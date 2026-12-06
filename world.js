@@ -5,6 +5,9 @@
 
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const STEP_MS = 170, JUMP_MS = 300, BIKE_MS = 95;
+  const NUDGE_MS = 170;   // 摇杆轻轻推的时候，每走完一格歇这么久再走下一格
+  let nudge = false;      // 摇杆现在是不是「轻轻推」那一档
+  let pushDir = null, pushSteps = 0;   // 这一次按住的方向、按住以后已经走了几格（「门口帮一把」只帮站住以后再推的，见 tryMove）
   const TRAINER_NAMES = ['Jack', 'Amy', 'Ben', 'Kate', 'Sam', 'Lucy', 'Mike', 'Anna', 'Leo', 'Mia', 'Max', 'Emma', 'Tony', 'Nora', 'Owen', 'Ruby', 'Dan', 'Ivy'];
   const PICKS = ['ball', 'potion', 'repel', 'superball', 'superpotion', 'revive', 'leafstone', 'firestone', 'waterstone', 'thunderstone', 'moonstone'];
 
@@ -292,6 +295,8 @@
   const hiddenAt = (x, y) => (M.hidden || []).find(h => h.x === x && h.y === y && !WS().flags[hiddenKey(h)]);
   const warpAt = (x, y) => M.warps.find(w => w.x === x && w.y === y);
   const signAt = (x, y) => M.signs.find(s => s.x === x && s.y === y);
+  // 一堵什么都没有的墙（没有人、牌子、藏着的东西，也不是电脑 / 小树 / 石头 / 雕像 / 机关门 / 柜台 / 水这些对着它能按 A 的）：tryMove 的「门口帮一把」用
+  const plainWall = (x, y) => !npcAt(x, y) && !signAt(x, y) && !hiddenAt(x, y) && !'PnbOZ|~DwQ'.includes(tile(x, y));
   const trainerKey = n => 't:' + M.id + ':' + n.id;
   const beaten = n => !!WS().flags[trainerKey(n)];
   const faceTo = (a, b) => Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? (b.x > a.x ? 'right' : 'left') : (b.y > a.y ? 'down' : 'up');
@@ -582,6 +587,7 @@
   // ---------- 移动 ----------
   function tryMove(dir) {
     if (PL.moving || dlg || busy || !$('modal').hidden) return;
+    if (dir !== pushDir) { pushDir = dir; pushSteps = 0; }
     PL.dir = dir;
     const [dx, dy] = DIRS[dir], nx = PL.x + dx, ny = PL.y + dy, t = tile(nx, ny);
     const w = warpAt(nx, ny);
@@ -608,7 +614,17 @@
       if (b && EM.WALK.includes(tile(bx, by)) && !npcAt(bx, by) && !warpAt(bx, by) && !(bx === FL.x && by === FL.y)) { b.x = bx; b.y = by; E.SFX.tap(); step(nx, ny, STEP_MS * 1.6, false); }
       return;
     }
-    if (!walkable(nx, ny)) return;
+    if (!walkable(nx, ny)) {
+      // 门口帮一把（2026-12-07 试玩的人：「要小范围移动的时候不容易操作，比如说进一扇门」）：往上走被墙挡住、门（洞口、楼梯口）就在斜上方一格、
+      // 旁边那格又能走——自己先横着挪一格；手没松，下一步就进门了。挡着的是人、牌子、电脑这些要按 A 的东西时不挪（那是想对着它）；
+      // 左右两边都有门也不挪（不知道要进哪个）。只帮「站住以后再往上推」的（pushSteps === 0）：一路往上走、撞到门旁边的墙的是路过，
+      // 不能把人吸进屋里（tests/look.test.js 的「左手走路右手转镜头」就这样被吸进去过）
+      if (dir === 'up' && !PL.surf && pushSteps === 0 && plainWall(nx, ny)) {
+        const side = [-1, 1].filter(sx => { const w2 = warpAt(PL.x + sx, ny); return w2 && !EM.WALK.includes(tile(PL.x + sx, ny)) && walkable(PL.x + sx, PL.y); });
+        if (side.length === 1) { PL.dir = side[0] < 0 ? 'left' : 'right'; step(PL.x + side[0], PL.y, STEP_MS, false); }
+      }
+      return;
+    }
     // 踏浪中走上岸就下来
     if (PL.surf && !isWater(nx, ny)) { PL.surf = false; E.toast(tx('w.shore')); E.music(mapMusic()); }
     step(nx, ny, PL.bike && !PL.surf ? BIKE_MS : STEP_MS, false);
@@ -618,6 +634,7 @@
     FL.fx = FL.x; FL.fy = FL.y; FL.x = PL.x; FL.y = PL.y;
     PL.fx = PL.x; PL.fy = PL.y; PL.x = nx; PL.y = ny;
     PL.moving = true; PL.jump = jump; PL.dur = dur; PL.t0 = performance.now();
+    pushSteps++;
   }
   // 逆流：一直往上爬到瀑布顶上
   async function climbFalls() {
@@ -1929,8 +1946,10 @@
     raf = requestAnimationFrame(frame);   // 不管这一帧出了什么事，下一帧照样约好：循环一停，画面就永远定在那里了
   }
   function tick(now) {
-    if (PL.moving && now - PL.t0 >= PL.dur) { PL.moving = false; PL.jump = false; PL.fx = PL.x; PL.fy = PL.y; FL.fx = FL.x; FL.fy = FL.y; onStep(); }
-    if (!PL.moving && held && !dlg && !busy) tryMove(camDir(held));
+    if (PL.moving && now - PL.t0 >= PL.dur) { PL.moving = false; PL.jump = false; PL.fx = PL.x; PL.fy = PL.y; FL.fx = FL.x; FL.fy = FL.y; PL.endT = now; onStep(); }
+    if (!held) pushDir = null;   // 松手了：下一次按算新的一次
+    // 摇杆轻轻推（nudge）：一步一停，每走完一格歇 NUDGE_MS 再走下一格，好对准门口、对准人；推到底照旧连着走
+    if (!PL.moving && held && !dlg && !busy && !(nudge && now - (PL.endT || 0) < NUDGE_MS)) tryMove(camDir(held));
     // 镇上的人会时不时转头看看四周
     M.npcs.forEach(n => {
       if (n.temp || n.role === 'trainer' || n.role === 'guard' || n.role === 'nurse' || n.role === 'clerk' || n.role === 'leader') return;
@@ -2612,6 +2631,9 @@
         const h = Math.abs(dx) > Math.abs(dy) * (J.dir === 'up' || J.dir === 'down' ? 1.25 : J.dir ? .8 : 1);
         dir = h ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
       }
+      // 轻轻推（离中心不到 30px）= 一步一停，推过去 = 连着走（2026-12-07 试玩的人：小范围移动不好操作）。进出这一档各留 4px，手抖不来回跳
+      nudge = !!dir && d < (nudge ? 34 : 30);
+      jb.classList.toggle('soft', nudge);
       if (dir === J.dir) return;
       J.dir = dir;
       if (overlay) { if (dir) overlay(dir); return; }
@@ -2620,8 +2642,8 @@
     });
     const jEnd = e => {
       if (e.pointerId !== J.id) return;
-      J.id = null; J.dir = null; held = null;
-      jb.classList.remove('on'); jb.style.left = ''; jb.style.top = ''; jk.style.transform = '';
+      J.id = null; J.dir = null; held = null; nudge = false;
+      jb.classList.remove('on', 'soft'); jb.style.left = ''; jb.style.top = ''; jk.style.transform = '';
     };
     jz.addEventListener('pointerup', jEnd);
     jz.addEventListener('pointercancel', jEnd);
@@ -2885,6 +2907,8 @@
       // 测试用：假装进大地图是在 d 这一天（检查过了零点回首页）；回声技能 / 徽章判断；重赛出题有没有换成课本
       fakeDay: d => { adv.day = d; }, adv, skillOpen: k => skillOpen(k), hasBadge: z => hasBadge(z), recentSrc: () => !!srcBak, debug: DEBUG,
       talk: (pages, done) => talk(pages, done),   // 测试用：直接放一段对话（说话任务 / 选回答，tests/apk.test.js）
+      // 测试用：这一格是什么、能不能走、是不是一堵什么都没有的墙、有没有门；摇杆是不是「轻轻推」那一档（tests/move.test.js）
+      tile: (x, y) => tile(x, y), walkable: (x, y) => walkable(x, y), plainWall: (x, y) => plainWall(x, y), warpAt: (x, y) => warpAt(x, y) || null, nudge: () => nudge,
       audit: () => { const was = window.__echoAudit; window.__echoAudit = true; try { auditPeople(); } finally { window.__echoAudit = was; } return (window.__auditFails || []).slice(); } }),
     _art: ART,
     signLabel: L => signLabel(L),   // 房子的招牌（world3d.js、world3d-open.js 也用）

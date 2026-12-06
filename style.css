@@ -1017,6 +1017,8 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .joy-base.on { opacity: 1; }
 .joy-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #dfe9f0); box-shadow: 0 3px 8px rgba(0, 0, 0, .35); transition: transform .12s ease-out; }
 .joy-base.on .joy-knob { transition: none; }
+/* 轻轻推 = 一步一停（world.js 的 nudge）：摇杆头小一圈、带一圈青色的边，看得出现在是「慢慢挪」那一档 */
+.joy-base.soft .joy-knob { width: 48px; height: 48px; margin: -24px; box-shadow: 0 0 0 3px rgba(14, 124, 134, .55), 0 3px 8px rgba(0, 0, 0, .35); }
 /* 方向键（设置里选「方向键」时） */
 #world .dpad { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 18px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); pointer-events: auto; display: none; }
 #world.ctl-pad .dpad { display: grid; }
