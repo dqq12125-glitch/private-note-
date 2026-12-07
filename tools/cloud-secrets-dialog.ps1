@@ -1,6 +1,8 @@
-# 回声岛公开版服务器 · 老板自己把两把钥匙放进 Cloudflare 的小窗口（cloud/README.md「配置和秘密」）：
+# 回声岛公开版服务器 · 老板自己把钥匙放进 Cloudflare 的小窗口（cloud/README.md「配置和秘密」）：
 #   DASHSCOPE_API_KEY  阿里云百炼的钥匙（默认从本机那份钥匙文件里读 DASHSCOPE_API_KEY= 那一行，也可以直接粘贴）
 #   RESEND_API_KEY     发登录验证码邮件用的 Resend 钥匙（粘贴）
+#   APPLE_SIGNIN_KEY   「通过 Apple 登录」的钥匙文件（开发者后台 Keys 里下载的 AuthKey_XXXXXXXXXX.p8，选文件；删号时撤销 Apple 登录要用）
+#   REVIEW_LOGIN       App Store 审核员的演示账号：一个邮箱 + 一个 6 位数字的码（送审前放，过审后删：npx wrangler secret delete REVIEW_LOGIN）
 # 钥匙从文件 / 输入框直接交给 wrangler，不打印、不落盘，只告诉你放好了哪几把。哪一栏空着就跳过哪一把。
 # 运行：pwsh -NoProfile -STA -File tools/cloud-secrets-dialog.ps1   （要 PowerShell 7 的 pwsh；wrangler 已经登录）
 param([string]$KeyFile = "D:\Claude\tools\echo-relay\game-key.env", [string]$CloudDir = (Join-Path $PSScriptRoot "..\cloud"))
@@ -10,7 +12,7 @@ Add-Type -AssemblyName System.Drawing
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "回声岛服务器 · 钥匙"
-$form.ClientSize = New-Object System.Drawing.Size(560, 400)
+$form.ClientSize = New-Object System.Drawing.Size(560, 640)
 $form.StartPosition = "CenterScreen"
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
@@ -24,10 +26,10 @@ function Add-Label($text, $y, $h = 24) {
   $l.Size = New-Object System.Drawing.Size(520, $h)
   $form.Controls.Add($l)
 }
-function Add-Box($y, $secret = $false) {
+function Add-Box($y, $secret = $false, $x = 20, $w = 520) {
   $b = New-Object System.Windows.Forms.TextBox
-  $b.Location = New-Object System.Drawing.Point(20, $y)
-  $b.Size = New-Object System.Drawing.Size(520, 28)
+  $b.Location = New-Object System.Drawing.Point($x, $y)
+  $b.Size = New-Object System.Drawing.Size($w, 28)
   if ($secret) { $b.UseSystemPasswordChar = $true }
   $form.Controls.Add($b)
   return $b
@@ -42,16 +44,34 @@ $dsPaste = Add-Box 100 $true
 Add-Label "② Resend 钥匙（发登录验证码邮件）：resend.com → API Keys → 新建一把，粘贴在这里" 146 44
 $resend = Add-Box 192 $true
 
+Add-Label "③「通过 Apple 登录」的钥匙文件（AuthKey_XXXXXXXXXX.p8，苹果只让下载一次）：" 236
+$p8 = Add-Box 262 $false 20 410
+$pick = New-Object System.Windows.Forms.Button
+$pick.Text = "选文件…"
+$pick.Location = New-Object System.Drawing.Point(440, 260)
+$pick.Size = New-Object System.Drawing.Size(100, 32)
+$form.Controls.Add($pick)
+$pick.Add_Click({
+  $dlg = New-Object System.Windows.Forms.OpenFileDialog
+  $dlg.Filter = "Apple 钥匙 (*.p8)|*.p8|所有文件 (*.*)|*.*"
+  if ($dlg.ShowDialog($form) -eq [System.Windows.Forms.DialogResult]::OK) { $p8.Text = $dlg.FileName }
+})
+
+Add-Label "④ 审核员的演示账号（送审前才放）：左边邮箱，右边自己定的 6 位数字（别用 123456 这种）" 306 44
+$rvMail = Add-Box 352 $false 20 330
+$rvCode = Add-Box 352 $false 360 180
+$rvCode.MaxLength = 6
+
 $ok = New-Object System.Windows.Forms.Button
 $ok.Text = "放进 Cloudflare"
-$ok.Location = New-Object System.Drawing.Point(370, 244)
+$ok.Location = New-Object System.Drawing.Point(370, 400)
 $ok.Size = New-Object System.Drawing.Size(170, 42)
 $form.Controls.Add($ok)
 $form.AcceptButton = $ok
 
 $state = New-Object System.Windows.Forms.Label
-$state.Location = New-Object System.Drawing.Point(20, 300)
-$state.Size = New-Object System.Drawing.Size(520, 90)
+$state.Location = New-Object System.Drawing.Point(20, 456)
+$state.Size = New-Object System.Drawing.Size(520, 170)
 $form.Controls.Add($state)
 
 function Put-Secret($name, $value) {
@@ -74,7 +94,25 @@ $ok.Add_Click({
     $fromFile = $true
   }
   $rs = $resend.Text.Trim()
-  if (-not $ds -and -not $rs) { $state.Text = "两栏都是空的"; return }
+  # ③ Apple 登录的钥匙文件：整份内容交给 wrangler；Key ID 从文件名里读（它不是秘密，要告诉 Claude 写进配置）
+  $pk = ""; $kid = ""
+  $p8Path = $p8.Text.Trim().Trim('"')
+  if ($p8Path) {
+    if (-not (Test-Path $p8Path)) { $state.Text = "找不到那个 .p8 文件"; return }
+    $pk = Get-Content -Raw $p8Path
+    if ($pk -notmatch 'BEGIN PRIVATE KEY') { $state.Text = "这个文件不像苹果的钥匙（里面应该有 BEGIN PRIVATE KEY 那一行）"; return }
+    if ([System.IO.Path]::GetFileName($p8Path) -match '^AuthKey_([A-Z0-9]{10})\.p8$') { $kid = $Matches[1] }
+  }
+  # ④ 审核员的演示账号：邮箱:6 位数字。码太好猜的不收
+  $rv = ""
+  $rm = $rvMail.Text.Trim().ToLower(); $rc = $rvCode.Text.Trim()
+  if ($rm -or $rc) {
+    if ($rm -notmatch '^[^\s@:]+@[a-z0-9-]+(\.[a-z0-9-]+)+$') { $state.Text = "演示账号的邮箱看着不对"; return }
+    if ($rc -notmatch '^\d{6}$') { $state.Text = "演示账号的码要正好 6 位数字"; return }
+    if ($rc -match '^(\d)\1{5}$' -or @('123456', '654321', '012345', '123123', '112233') -contains $rc) { $state.Text = "这个码太好猜了，换一个"; return }
+    $rv = "${rm}:${rc}"
+  }
+  if (-not $ds -and -not $rs -and -not $pk -and -not $rv) { $state.Text = "四栏都是空的"; return }
   # 只做最宽的检查（文件里的钥匙平时打安卓包一直在用，格式由阿里云定，不在这里卡死）：够长、中间没有空白。
   # 不对的时候只说「长什么样」（多长、是不是 sk- 开头、有没有奇怪的字符），不显示钥匙本身
   if ($ds -and ($ds.Length -lt 20 -or $ds -match '\s')) {
@@ -89,10 +127,15 @@ $ok.Add_Click({
   $done = @(); $bad = @()
   if ($ds) { if (Put-Secret "DASHSCOPE_API_KEY" $ds) { $done += "阿里云钥匙（$($ds.Length) 位" + $(if ($ds.StartsWith('sk-')) { "，sk- 开头" } else { "" }) + "）" } else { $bad += "阿里云钥匙" } }
   if ($rs) { if (Put-Secret "RESEND_API_KEY" $rs) { $done += "Resend 钥匙" } else { $bad += "Resend 钥匙" } }
-  $dsPaste.Text = ""; $resend.Text = ""
+  if ($pk) { if (Put-Secret "APPLE_SIGNIN_KEY" $pk) { $done += "Apple 登录的钥匙" } else { $bad += "Apple 登录的钥匙" } }
+  if ($rv) { if (Put-Secret "REVIEW_LOGIN" $rv) { $done += "审核员的演示账号（把邮箱和码填进 App Store Connect 的审核备注；码不用告诉 Claude）" } else { $bad += "审核员的演示账号" } }
+  $pk = ""; $rv = ""
+  $dsPaste.Text = ""; $resend.Text = ""; $p8.Text = ""; $rvCode.Text = ""
   $msg = ""
   if ($done.Count) { $msg += "放好了：" + ($done -join "、") + "。" }
   if ($bad.Count) { $msg += " 没放上去：" + ($bad -join "、") + "，请告诉 Claude。"; $ok.Enabled = $true }
+  if ($kid -and ($done -contains "Apple 登录的钥匙")) { $msg += " 这把钥匙的 Key ID 是 $kid（不是秘密），请把这 10 个字符告诉 Claude。" }
+  elseif ($done -contains "Apple 登录的钥匙") { $msg += " 请把这把钥匙的 Key ID（开发者后台 Keys 那一页上的 10 个字符，不是秘密）告诉 Claude。" }
   if (-not $bad.Count) { $msg += " 可以关掉这个窗口。" }
   $state.Text = $msg
 })

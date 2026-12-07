@@ -59,7 +59,7 @@ export default async function (C) {
     const rw = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: '135790' } });
     eq([rw.status, rw.json.reason], [401, 'code'], '演示账号码不对：401 reason code');
     const r1 = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode, tzOffsetMin: -480, ui: 'en' } });
-    ok(r1.status === 200 && r1.json.created === true && r1.json.me.email === rvMail && r1.json.me.plan === 'free', '演示账号固定的码：200，新账号，普通的免费档', r1.json);
+    ok(r1.status === 200 && r1.json.created === true && r1.json.me.email === rvMail && r1.json.me.plan === 'tester' && r1.json.me.quota.talk.limitSec === 86400, '演示账号固定的码：200，新账号，档位和测试账号一样（审核员不会聊到一半没额度）', r1.json);
     const r2 = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode } });
     eq([r2.status, r2.json.created, r2.json.me && r2.json.me.id], [200, false, r1.json.me.id], '同一个码还能再用：同一个账号');
     // 删了号再登录：重新建一个（审核会试删号）
@@ -70,6 +70,8 @@ export default async function (C) {
     const other = C.uniq('notreview');
     const ro = await A.api('POST', '/v1/auth/email/verify', { body: { email: other, code: rvCode } });
     eq([ro.status, ro.json.reason], [401, 'expired'], '别的邮箱用这个固定的码：401（没有这条路）');
+    const plain = await C.signup(A);
+    eq(plain.me && plain.me.plan, 'free', '别的账号还是免费档');
     // 没设 REVIEW_LOGIN 的服务器：这个邮箱就是普通邮箱
     const mb = F.mails.length;
     const bs = await B.api('POST', '/v1/auth/email/start', { body: { email: rvMail } });

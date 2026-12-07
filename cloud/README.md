@@ -93,7 +93,7 @@
 | `RESEND_API_KEY` | Resend 的 API Key | Resend 控制台 |
 | `DATA_KEY` | 加密 Apple refresh token 的钥匙（32 字节 base64） | 同上 |
 | `APPLE_SIGNIN_KEY` | Sign in with Apple 的 `.p8` 内容 | PowerShell：`Get-Content AuthKey_XXXX.p8 -Raw \| npx wrangler secret put APPLE_SIGNIN_KEY` |
-| `REVIEW_LOGIN` | **App Store 审核员的演示账号**（审核时登录要一个不用收邮件的账号）：`邮箱:6 位数字`，例如 `review@公司域名:xxxxxx`。只有这一个邮箱认这个固定的码（不发邮件、能用很多次；错的次数每小时最多 10 次，到了这一小时对的也不认）。**没设 = 没有这条路**。要审核员聊天时间不限，把同一个邮箱也写进 `TESTERS` | 码老板自己定、自己放：`npx wrangler secret put REVIEW_LOGIN --config wrangler.toml`；审核过了 `npx wrangler secret delete REVIEW_LOGIN --config wrangler.toml` 关上。改了不用重新部署代码 |
+| `REVIEW_LOGIN` | **App Store 审核员的演示账号**（审核时登录要一个不用收邮件的账号）：`邮箱:6 位数字`，例如 `review@公司域名:xxxxxx`。只有这一个邮箱认这个固定的码（不发邮件、能用很多次；错的次数每小时最多 10 次，到了这一小时对的也不认）。**没设 = 没有这条路**。这个账号的档位和测试账号一样（`tester`），审核员不会聊到一半没额度 | 码老板自己定、自己放：`pwsh -NoProfile -STA -File tools/cloud-secrets-dialog.ps1` 的第 ④ 栏（或者 `npx wrangler secret put REVIEW_LOGIN --config wrangler.toml`）；审核过了 `npx wrangler secret delete REVIEW_LOGIN --config wrangler.toml` 关上。改了不用重新部署代码 |
 | `TESTERS` | 我们自己的测试账号：账号 id（`u_…`）或邮箱，逗号隔开。这些账号的档位是 `tester`（`src/config.js` 的 `DEF_PLANS.tester`：每天聊 1440 分钟（一整天）、识别和别的各 100 万次 = 不限；用量照样记，每段聊天最长 10 分钟和每分钟限流照旧） | 账号 id 用 `npx wrangler d1 execute echo-island --remote --config wrangler.toml --command "SELECT id, created_at FROM users"` 查；改了不用重新部署代码 |
 
 **普通配置**（`wrangler.toml` 的 `[vars]`；不写就用 `src/config.js` 里的默认值）：

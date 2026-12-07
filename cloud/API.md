@@ -91,8 +91,8 @@ Errors: `401 auth` (`reason: "code"` wrong code, `reason: "expired"` no live cod
 For that one address only: `start` answers the same `200` but mails nothing and stores no code; `verify` accepts the
 fixed code any number of times (a deleted account is simply created again). Wrong codes for it are counted across all
 IPs (`RATE.reviewBadPerHour`, default 10 an hour); once the count is reached, every `verify` for that address answers
-`429 rate` (`what: "tries"`) until the hour is over, right code or not. The app needs no change: it is an ordinary
-free account (put the address in `TESTERS` if the reviewer should not run out of minutes).
+`429 rate` (`what: "tries"`) until the hour is over, right code or not. The app needs no change. The account's
+plan is `"tester"` (same limits as `TESTERS`), so a reviewer does not run out of minutes mid-review.
 
 ### `POST /v1/auth/apple`
 

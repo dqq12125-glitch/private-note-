@@ -36,10 +36,13 @@ export function subView(e, now) {
     environment: e ? e.env : null,
   };
 }
-// 测试账号（config 的 testers：账号 id 一字不差，或者邮箱不分大小写）
+// 测试账号（config 的 testers：账号 id 一字不差，或者邮箱不分大小写）；审核员的演示账号（REVIEW_LOGIN 的那个邮箱）也算——
+// 审核员不该聊到一半没额度（TESTERS 是秘密、读不回来，没法往里加一个，所以在这里认）
 export function isTester(cfg, U) {
-  if (!U || !cfg.testers || !cfg.testers.length) return false;
+  if (!U) return false;
   const mail = U.email ? String(U.email).toLowerCase() : '';
+  if (cfg.review && !!mail && cfg.review.email === mail) return true;
+  if (!cfg.testers || !cfg.testers.length) return false;
   return cfg.testers.some(t => t === U.id || (!!mail && t.toLowerCase() === mail));
 }
 // 几份订阅里挑一份：正在生效的里面每天聊天分钟最多的；都没生效就挑最近更新的那份（让 App 看到「已过期 / 已退款」）
