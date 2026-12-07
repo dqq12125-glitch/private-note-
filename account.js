@@ -127,6 +127,7 @@
       'ac.su.pr.2.open': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
       'ac.su.pr.4': '随时可以在设置里退出登录、删除账号、清空进度，或者卸载 App 删掉这台设备里的全部数据。',
       'ac.su.kid.under': '不同意的话请不要继续。',
+      'ac.su.dev.bad': '❌ 这台设备现在不合格：按上面的提示处理后点「重新检查」',
       // 家长须知（聊天页）
       'ac.pv.s2': '<li>聊天、口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给<b>阿里云（国际版）</b>处理。服务器<b>不保存</b>聊天记录和录音；只有在某句 AI 的话上按了「⚑ 举报」，那几句才会存 90 天给我们检查。</li>',
       'ac.pv.s5': '<li>聊天记录、岛民记住的小事<b>只存在这台设备里</b>（最近 30 段），卸载 App 就全部删掉。每天能用多少 AI 看账号的方案（「👑 会员」里写着）。</li>',
@@ -205,6 +206,7 @@
       'ac.su.pr.2.open': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
       'ac.su.pr.4': 'At any time you can sign out, delete the account or clear progress in Settings, or uninstall the app to remove all data on this device.',
       'ac.su.kid.under': 'If you do not agree, please do not continue.',
+      'ac.su.dev.bad': '❌ This device does not pass yet: follow the tips above, then tap "Check again"',
       'ac.pv.s2': '<li>During chats and speech scoring, the child\'s <b>voice and the recognised text</b> go through the Echo Island server to <b>Alibaba Cloud (international)</b>. The server does <b>not keep</b> chats or recordings; only the few lines around a message someone reports with "⚑ Report" are kept for 90 days so we can check them.</li>',
       'ac.pv.s5': '<li>The chat log and the small things islanders remember are <b>kept only on this device</b> (the last 30 chats). Uninstalling the app deletes all of it. How much AI can be used each day depends on the account\'s plan (see "👑 Membership").</li>',
     },

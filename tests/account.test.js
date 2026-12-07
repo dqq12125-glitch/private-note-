@@ -190,6 +190,8 @@ function serve() {
     await T.p.click('#su-consent'); await T.W(150);
     await T.p.click('#su-next'); await T.W(400);   // → 设备检查
     await T.until(() => T.E(() => !document.querySelector('#su-next[disabled]') && !/检查中/.test(document.querySelector('#su-box').innerText)), 8000);
+    const dev = await T.E(() => ({ pay: !!document.querySelector('#su-box .su-pay'), verdict: (document.querySelector('#su-verdict') || {}).innerText || '', txt: document.querySelector('#su-box').innerText }));
+    check(!dev.pay && /合格/.test(dev.verdict) && !/付款|帮您安装|不收费|退款/.test(dev.txt), '设备检查合格：公开版不提「付款链接」「帮您安装的人」（那是上门安装的卖法，App Store 里不许提 App 外面的付款）', dev.txt.slice(-160));
     await T.p.click('#su-next'); await T.W(300);   // → 家长密码
     for (const d of '1357') await T.p.click('#su-box [data-act=suPin][data-k="' + d + '"]');
     await T.W(300);
@@ -627,8 +629,14 @@ function serve() {
     check(bk.length === 6 && !bk.some(x => /locked/.test(x)) && !/🔒/.test(await T.p.textContent('.seg.books')), '云端模式的销售版：六册都开放、没有 🔒', bk);
     await T.p.click('.seg.books [data-b=hj9a]'); await T.W(250);
     check((await T.E(() => document.querySelector('#modal').hidden)) && /on/.test(await T.E(() => document.querySelector('.seg.books [data-b=hj9a]').className)), '点九上：直接换过去，不弹「下一学年的内容包」');
+    // 家长设置里没有「检查新版本」那一行（新版本从商店来；那一行还写着「帮您安装的人」）
+    const pset = async X => { await X.E(() => { const b = document.createElement('button'); b.dataset.act = 'parentSet'; document.body.appendChild(b); b.click(); b.remove(); }); await X.W(300); return X.E(() => ({ open: !!(document.querySelector('#set-parent') || {}).open, ver: !!document.querySelector('#sheet [data-act=verEdit]'), who: /帮您安装|person who installed/.test(document.querySelector('#sheet').innerText) })); };
+    const ps = await pset(T);
+    check(ps.open && !ps.ver && !ps.who, '云端模式：家长设置里没有「检查新版本」那一行、不提「帮您安装的人」', ps);
     await T.close();
     const T2 = await open({ cloud: false, edition: 'sales', native: { platform: 'ios', edition: 'sales', pin: null, key: 'sk-fake' }, settings: { family: fam }, tab: 'quiz' });
+    const ps2 = await pset(T2);
+    check(ps2.open && ps2.ver, '不是云端模式的销售版：「检查新版本」那一行还在', ps2);
     const bk2 = await books(T2);
     check(bk2.includes('hj7a') && bk2.includes('hj7b') && bk2.includes('hj8a:locked') && bk2.includes('hj9b:locked'), '不是云端模式的销售版：照旧只开放七上、七下', bk2);
     await T2.close();

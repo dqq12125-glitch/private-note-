@@ -6173,7 +6173,8 @@
       '<small>' + tr('g.bak.d1') + (nb ? trh('g.bak.last', { d: meta.d1 || tr('g.bak.before') }) : '') +
       (nat('backupWrite') ? tr('g.bak.dl') : '') + tr('g.bak.d2') +
       tr('g.bak.used', { n: (RT.store || storeCheck() || { pct: 0 }).pct }) + '</small></div>');
-    b.push('<div class="set"><label>' + tr('g.ver.h') + '</label><div class="say-row"><span class="set-v">' + esc(verText()) + '</span><button class="btn small ghost" data-act="verEdit">' + tr('g.ver.edit') + '</button></div>' +
+    // 公开版（云端模式）没有这一行：新版本从商店来，不让 App 自己去哪个地址找（也没有「帮您安装的人」）
+    if (!(window.EchoCloud && EchoCloud.on)) b.push('<div class="set"><label>' + tr('g.ver.h') + '</label><div class="say-row"><span class="set-v">' + esc(verText()) + '</span><button class="btn small ghost" data-act="verEdit">' + tr('g.ver.edit') + '</button></div>' +
       '<small>' + (myVer() ? (S.settings.verUrl || VER_URL0 ? trh('g.ver.on', { url: S.settings.verUrl || tr('g.ver.defaultUrl') }) : tr('g.ver.noaddr')) : tr('g.ver.web')) + '</small></div>');
     const ne = window.EchoErr ? EchoErr.count(7) : 0;
     b.push('<div class="set"><label>' + tr('g.err.h') + '</label><div class="say-row"><span class="set-v">' + tr('g.err.week', { n: ne }) + '</span><button class="btn small ghost" data-act="errLog">' + tr('g.err.look') + '</button></div><small>' + tr('g.err.d') + '</small></div>');

@@ -63,9 +63,9 @@ function SAVE(o) {
 
 // 开一页。o：{ view, lang, look: 'new' | '', bridge: 假原生桥的选项（false = 网页版）, query }
 async function open(browser, base, o) {
-  const V = VIEWS[o.view];
+  const V = o.viewDef || VIEWS[o.view];   // viewDef：不在 VIEWS 表里的临时屏幕（tools/store/shots.js 的 App Store 尺寸），VIEWS 不变
   const vp = { width: V.w, height: V.h };
-  const ctx = await browser.newContext({ viewport: vp, screen: vp, deviceScaleFactor: 2, hasTouch: true, isMobile: true, userAgent: IL.IPHONE.userAgent, locale: o.lang === 'en' ? 'en-US' : 'zh-CN' });
+  const ctx = await browser.newContext({ viewport: vp, screen: vp, deviceScaleFactor: o.dpr || 2, hasTouch: true, isMobile: true, userAgent: IL.IPHONE.userAgent, locale: o.lang === 'en' ? 'en-US' : 'zh-CN' });
   await ctx.route(u => /^https?:$/.test(u.protocol) && !u.href.startsWith(base + '/'), r => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(45000);

@@ -756,8 +756,9 @@
       '<ul class="su-dev">' + rows.map(r => { const tip = r.tip(); return '<li class="' + (r.ok === true ? 'ok' : r.ok === null ? 'na' : r.warn ? 'warn' : 'bad') + '" data-k="' + r.k + '"><i>' + icon(r) + '</i><div><b>' + esc(r.label()) + '</b><span>' + esc(r.val()) + '</span>' +
         (tip ? '<small>' + esc(tip) + '</small>' : '') + (r.fix && r.ok === false ? '<button class="btn small" data-act="suMicFix">' + h('su.dev.fix') + '</button>' : '') + '</div></li>'; }).join('') +
       (d && d.busy ? '<li class="na"><i>⏳</i><div><b>' + h('su.dev.checking') + '</b>' + (rows.some(r => r.k === 'storage') ? '<span>' + h(d.ios ? 'su.dev.ios.checking.mic' : 'su.dev.checking.mic') + '</span>' : '') + '</div></li>' : '') + '</ul>' +
-      (v ? '<div class="su-verdict ' + v + '" id="su-verdict">' + h(v === 'ok' ? 'su.dev.v.ok' : v === 'warn' ? 'su.dev.v.warn' : 'su.dev.v.bad') + '</div>' +
-        (v !== 'bad' && !WZ.edit && !selfPath(prof()) ? '<p class="su-small su-pay">' + h('su.dev.pay') + '</p>' : '') : '') +
+      (v ? '<div class="su-verdict ' + v + '" id="su-verdict">' + h(v === 'ok' ? 'su.dev.v.ok' : v === 'warn' ? 'su.dev.v.warn' : cloud() ? 'ac.su.dev.bad' : 'su.dev.v.bad') + '</div>' +
+        // 「合格了，这时候付款」「发给帮您安装的人」是上门安装那种卖法的话；公开版（云端模式，App Store）里没有这个人，也不许提 App 外面的付款
+        (v !== 'bad' && !WZ.edit && !selfPath(prof()) && !cloud() ? '<p class="su-small su-pay">' + h('su.dev.pay') + '</p>' : '') : '') +
       '<button class="btn small ghost" data-act="suDevRun"' + (d && d.busy ? ' disabled' : '') + '>' + h('su.dev.again') + '</button>';
   }
 
