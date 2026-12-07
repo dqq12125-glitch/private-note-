@@ -210,6 +210,20 @@
       // 一步一步学：单词小课（tools/course/STARTER.md）
       'g.mn.row': '🌱 一步一步学', 'g.mn.row.done': '学完了', 'g.mn.node': '第 {k} 节小课', 'g.mn.chip': '🌱 {k} / {n}',
       'g.mn.new': '新词', 'g.mn.got': '记住了，下一步 →', 'g.mn.mw.ty': '看意思选词', 'g.mn.mw.t': '这是哪个词？',
+      // 字母小课（tools/course/STARTER.md「字母小课」）：.abc 字母（英语、西语）/ .kana 假名 / .pinyin 拼音
+      'g.ab.k.abc': '字母', 'g.ab.k.kana': '假名', 'g.ab.k.pinyin': '拼音', 'g.ab.ks.abc': '字母', 'g.ab.ks.kana': '假名', 'g.ab.ks.pinyin': '拼音',
+      'g.ab.row.abc': '🔤 字母小课', 'g.ab.row.kana': '🔤 假名小课', 'g.ab.row.pinyin': '🔤 拼音小课', 'g.ab.node': '第 {k} 节', 'g.ab.row.tip': '一节一节来。已经认识的，可以直接学下面的单词。', 'g.ab.chip': '🔤 {k} / {n}',
+      'g.ab.ty.at.abc': '新字母', 'g.ab.ty.at.kana': '新假名', 'g.ab.ty.at.pinyin': '新拼音', 'g.ab.ty.al': '听音选一选', 'g.ab.ty.am': '配对', 'g.ab.ty.aw': '词里找一找',
+      'g.ab.al.t': '听一听，是哪个{s}？', 'g.ab.am.lo': '哪个是它的小写？', 'g.ab.am.up': '哪个是它的大写？', 'g.ab.am.rom': '这个假名怎么读？', 'g.ab.am.kana': '是哪个假名？', 'g.ab.aw.t': '这个词里有哪个{s}？', 'g.ab.aw.tone': '这个词里有哪个声调？',
+      'g.ab.ask.h.abc': '先从字母学起？', 'g.ab.ask.h.kana': '先从假名学起？', 'g.ab.ask.h.pinyin': '先从拼音学起？',
+      'g.ab.ask.p.abc': '先花几分钟认一认字母：一节学四五个，听它的读音、认大小写、看它在词里的样子。一共 {n} 节，学完再学单词更轻松。',
+      'g.ab.ask.p.kana': '日语的字是假名。一节学五个：听读音、认写法，再用学过的假名拼出真的词。一共 {n} 节，不用一口气学完，可以和单词小课穿插着来。',
+      'g.ab.ask.p.pinyin': '先学拼音：声调、声母、韵母，一节学四五个，听一听、认一认，再放进真的词里。一共 {n} 节，不用一口气学完，可以和单词小课穿插着来。',
+      'g.ab.ask.go.abc': '从字母开始', 'g.ab.ask.go.kana': '从假名开始', 'g.ab.ask.go.pinyin': '从拼音开始', 'g.ab.ask.know': '我已经会了', 'g.ab.ask.skip.abc': '字母我认识了', 'g.ab.ask.skip.kana': '假名我认识了', 'g.ab.ask.skip.pinyin': '拼音我会了',
+      'g.ab.card.abc': '从字母学起', 'g.ab.card.kana': '从假名学起', 'g.ab.card.pinyin': '从拼音学起', 'g.ab.card.n': '学完 {a} / {b} 节', 'g.ab.card.go': '开始', 'g.ab.card.go2': '接着学',
+      'g.ab.res.t': '认识了 {n} 个{ss}！', 'g.ab.res.all.abc': '字母全学完了！', 'g.ab.res.all.kana': '假名全学完了！', 'g.ab.res.all.pinyin': '拼音全学完了！', 'g.ab.res.sub': '第 {k} / {n} 节',
+      'g.ab.res.next': '下一节 →', 'g.ab.res.words': '开始学单词 →', 'g.ab.res.words.s': '我想直接学单词',
+      'g.rt.abc': '先学{ss}：一节一节来（{a} / {b}）',
       'g.mn.fb.wrong': '没关系，再认一认，等一下再问你一次', 'g.mn.say.soft': '没关系，多听几遍，先往下学',
       'g.mn.res.t': '学会了 {n} 个新词！', 'g.mn.res.sub': '{name} · 小课 {k} / {n}', 'g.mn.res.rev': '这几个词明天会出现在每日复习里。',
       'g.mn.res.next': '下一节小课 →', 'g.mn.res.go': '小课学完了，开始闯关 →', 'g.mn.res.again': '再学一遍',
@@ -224,7 +238,7 @@
       'g.ad.res.ai': '带「AI 生成」的句子是 AI 照你要练的词现写的，偶尔会有不自然的地方。', 'g.ad.res.noai': '这一轮是课程里现成的题（AI 现在出不了新句子）。',
       'g.ad.fb.fail': '这句先放一放',
       'g.set.gentle': '新手照顾', 'g.set.gentle.d': '给刚开始学的人：对战和剧情里没学过的词先教再考，念不准不会卡住——这一招改成听一听、点出来。分数还是照实打。',
-      'g.set.starter': '一步一步学', 'g.set.starter.d': '给零基础的人：每一课闯关以前先上几节小课，每节只学三四个新词，先教后练、答错不扣心。',
+      'g.set.starter': '一步一步学', 'g.set.starter.d': '给零基础的人：先上字母小课（字母、假名或者拼音），每一课闯关以前再上几节单词小课，每节只学三四个新词，先教后练、答错不扣心。',
       'g.set.slow': '朗读速度', 'g.set.slow.off': '正常', 'g.set.slow.on': '🐢 慢', 'g.set.slow.d': '慢：配音放慢一点（声音不变调）。每个 🔊 旁边的 🐢 只放慢那一次。',
       'g.set.route': '新手路线', 'g.set.route.d': '首页最上面一步一步教你怎么学（打通第 3 岛以后就不再显示）。',
       'g.det.later': '再想想', 'g.det.go': '开始闯关',
@@ -881,6 +895,20 @@
       // Step by step: mini word lessons (tools/course/STARTER.md)
       'g.mn.row': '🌱 Step by step', 'g.mn.row.done': 'Done', 'g.mn.node': 'Mini lesson {k}', 'g.mn.chip': '🌱 {k} / {n}',
       'g.mn.new': 'New word', 'g.mn.got': 'Got it. Next →', 'g.mn.mw.ty': 'Pick the word', 'g.mn.mw.t': 'Which word is it?',
+      // Letter lessons (tools/course/STARTER.md): .abc letters (English, Spanish) / .kana / .pinyin
+      'g.ab.k.abc': 'letter', 'g.ab.k.kana': 'kana', 'g.ab.k.pinyin': 'sound', 'g.ab.ks.abc': 'letters', 'g.ab.ks.kana': 'kana', 'g.ab.ks.pinyin': 'pinyin sounds',
+      'g.ab.row.abc': '🔤 Letter lessons', 'g.ab.row.kana': '🔤 Kana lessons', 'g.ab.row.pinyin': '🔤 Pinyin lessons', 'g.ab.node': 'Lesson {k}', 'g.ab.row.tip': 'One short lesson at a time. If you know these already, go straight to the words below.', 'g.ab.chip': '🔤 {k} / {n}',
+      'g.ab.ty.at.abc': 'New letter', 'g.ab.ty.at.kana': 'New kana', 'g.ab.ty.at.pinyin': 'New sound', 'g.ab.ty.al': 'Listen and pick', 'g.ab.ty.am': 'Match', 'g.ab.ty.aw': 'Find it in a word',
+      'g.ab.al.t': 'Listen. Which {s} is it?', 'g.ab.am.lo': 'Which is its small letter?', 'g.ab.am.up': 'Which is its capital letter?', 'g.ab.am.rom': 'How do you read this kana?', 'g.ab.am.kana': 'Which kana is it?', 'g.ab.aw.t': 'Which {s} is in this word?', 'g.ab.aw.tone': 'Which tone is in this word?',
+      'g.ab.ask.h.abc': 'Start with the letters?', 'g.ab.ask.h.kana': 'Start with the kana?', 'g.ab.ask.h.pinyin': 'Start with pinyin?',
+      'g.ab.ask.p.abc': 'Take a few minutes to meet the letters first: 4 or 5 per lesson. You hear each one, match capital and small, and see it inside a word. There are {n} short lessons, and words are easier afterwards.',
+      'g.ab.ask.p.kana': 'Japanese is written in kana. Each lesson teaches 5: you hear them, learn to recognise them, then read real words made only of kana you know. There are {n} lessons. No need to finish them in one go: mix them with the word lessons.',
+      'g.ab.ask.p.pinyin': 'Start with pinyin: tones, initials and finals, 4 or 5 per lesson. You listen, pick, then meet them inside real words. There are {n} lessons. No need to finish them in one go: mix them with the word lessons.',
+      'g.ab.ask.go.abc': 'Start with letters', 'g.ab.ask.go.kana': 'Start with kana', 'g.ab.ask.go.pinyin': 'Start with pinyin', 'g.ab.ask.know': 'I know them', 'g.ab.ask.skip.abc': 'I know the letters', 'g.ab.ask.skip.kana': 'I know the kana', 'g.ab.ask.skip.pinyin': 'I know pinyin',
+      'g.ab.card.abc': 'Start from the letters', 'g.ab.card.kana': 'Start from the kana', 'g.ab.card.pinyin': 'Start from pinyin', 'g.ab.card.n': '{a} of {b} lessons done', 'g.ab.card.go': 'Start', 'g.ab.card.go2': 'Continue',
+      'g.ab.res.t': '{n} new {ss} learned!', 'g.ab.res.all.abc': 'You know all the letters!', 'g.ab.res.all.kana': 'You know the kana!', 'g.ab.res.all.pinyin': 'You know the pinyin sounds!', 'g.ab.res.sub': 'Lesson {k} of {n}',
+      'g.ab.res.next': 'Next lesson →', 'g.ab.res.words': 'Start learning words →', 'g.ab.res.words.s': 'Skip to the words',
+      'g.rt.abc': 'First the {ss}, one short lesson at a time ({a} / {b})',
       'g.mn.fb.wrong': 'That\'s OK. Look again. You\'ll get this one again soon', 'g.mn.say.soft': 'That\'s OK. Listen a few more times and keep going',
       'g.mn.res.t': { one: 'You learned {n} new word!', other: 'You learned {n} new words!' }, 'g.mn.res.sub': '{name} · Mini lesson {k} of {n}', 'g.mn.res.rev': 'These words will come back in tomorrow\'s Daily review.',
       'g.mn.res.next': 'Next mini lesson →', 'g.mn.res.go': 'Mini lessons done. Start the levels →', 'g.mn.res.again': 'Do it again',
@@ -895,7 +923,7 @@
       'g.ad.res.ai': 'Sentences marked "AI-generated" were written by AI around the words you need to practise. Now and then one may sound a little unnatural.', 'g.ad.res.noai': 'This round used questions from the course (AI could not write new sentences just now).',
       'g.ad.fb.fail': 'Let\'s leave this one for now',
       'g.set.gentle': 'Beginner help', 'g.set.gentle.d': 'For people who are just starting: in battles and the story, new words are taught before they are asked, and a word you cannot say yet never blocks you. The move turns into listen-and-tap instead. Scores stay honest.',
-      'g.set.starter': 'Step by step', 'g.set.starter.d': 'For complete beginners: before the levels of each lesson you take a few mini lessons. Each one teaches only 3 or 4 new words, practises them right away, and a wrong answer never costs a heart.',
+      'g.set.starter': 'Step by step', 'g.set.starter.d': 'For complete beginners: you start with short letter lessons (letters, kana or pinyin). Then, before the levels of each lesson, you take a few mini lessons. Each one teaches only 3 or 4 new words, practises them right away, and a wrong answer never costs a heart.',
       'g.set.slow': 'Reading speed', 'g.set.slow.off': 'Normal', 'g.set.slow.on': '🐢 Slow', 'g.set.slow.d': 'Slow: recordings play a little slower (same pitch). The 🐢 next to each 🔊 slows down just that one time.',
       'g.set.route': 'Beginner\'s path', 'g.set.route.d': 'Step-by-step steps at the top of the home page (hidden after you clear Island 3).',
       'g.det.later': 'Not now', 'g.det.go': 'Start',
@@ -1400,8 +1428,10 @@
   // ENTRY：原文 → 条目 { t, seg, r, zh, en }（所有词、句子、对话的每一句、岛主的话、小剧场的每一句）；LEX：EchoLang.lexicon 的读音表。
   // 打分、提示、标读音都靠它们从一句话找回 seg / r。英语课两个都是空的、不用
   const ENTRY = new Map();
+  // ABX：字母小课的例词里课程词表没有的那几个（发音入门里写的，abcTrack 放进来）——打分、标读音、朗读时当条目用；不进 LEX
+  const ABX = new Map();
   let LEX = null;
-  const entryOf = text => (LANG && text != null ? ENTRY.get(String(text)) || ENTRY.get(String(text).trim()) || null : null);
+  const entryOf = text => (LANG && text != null ? ENTRY.get(String(text)) || ENTRY.get(String(text).trim()) || ABX.get(String(text)) || null : null);
   // 打分的 ctx：这句话的条目 + 整门课的读音表
   const lctx = text => ({ entry: entryOf(text), lex: LEX });
   function entryAdd(t, x, zh) {
@@ -1430,7 +1460,7 @@
     window.TALK_NPCS = { list: tl, byId: Object.fromEntries(tl.map(n => [n.id, n])) };
     if (window.EchoTalk && EchoTalk.useNpcs) EchoTalk.useNpcs(window.TALK_NPCS);
     if (window.EchoLevels && EchoLevels.addMap && c.MAP) EchoLevels.addMap(COURSE, c.MAP);
-    ENTRY.clear();
+    ENTRY.clear(); ABX.clear();
     WX.forEach(entriesOfWorld);
     (c.SCENES || []).forEach(sc => (sc.lines || []).forEach(L => entryAdd(L[1], L[3], L[2])));
     LEX = EchoLang.lexicon(COURSE, [...ENTRY.values()]);
@@ -1713,6 +1743,8 @@
       seenLesson: {},
       // 一步一步学（tools/course/STARTER.md）：n[小镇 / 单元编号] = 学完几节小课；skip[编号] = 说了「我学过了，直接闯关」。开关 settings.starter 不放在这里（没有 = 照默认）
       mini: { n: {}, skip: {} },
+      // 🔤 字母小课（tools/course/STARTER.md「字母小课」）：n 学完了几节、skip 说过「我认识了」的日期（'' = 没说过）
+      abc: { n: 0, skip: '' },
       // 🤝 新手照顾（2026-12-07）：met[复习本的键] = 冒险里答对过几次（最多记到 9；只在新手照顾开着时记）。开关 settings.gentle 不放在这里（没有 = 照默认）
       met: {},
       // 🎯 为你出的题（tools/course/ADAPT.md）：band 难度档 0–4（null = 还没做过，按能力检测的级别起）、n 做过几轮、
@@ -3402,7 +3434,7 @@
     const pc = window.EchoPlace && EchoPlace.homeCard ? EchoPlace.homeCard() : '';
     // 新手路线（WORDS.md §9）在最上面；它开着时发音入门的卡片不另出（路线的第 ① 步就是它）
     const rt = routeCard();
-    return rt + pc + (rt ? '' : primerCard()) + revCard() + adCard() + '<div class="q-head"><h3>' + trh('g.home.tasks') + '</h3><small>' + trh('g.home.reset', { n: hrs }) + '</small></div>' + rows + chest;
+    return rt + pc + (rt ? '' : abcCard() || primerCard()) + revCard() + adCard() + '<div class="q-head"><h3>' + trh('g.home.tasks') + '</h3><small>' + trh('g.home.reset', { n: hrs }) + '</small></div>' + rows + chest;
   }
   const OFFS = [0, -56, -78, -34, 38, 76, 0];
   // 小岛 / 课本单元的名字（按界面语言）：小岛 isleName（你好岛 / Crayon Island），单元 unitTxt（七上 Unit 1 友谊 / 7A Unit 1 Friendship）
@@ -3594,7 +3626,7 @@
     const seg = BK.length ? '<div class="seg qv"><button class="' + (book ? 'on' : '') + '" data-act="quizView" data-v="book">' + trh(LANG ? 'g.home.qv.course' : 'g.home.qv.book') + '</button><button class="' + (book ? '' : 'on') + '" data-act="quizView" data-v="isle">' + trh('g.home.qv.isle') + '</button></div>' : '';
     const cur = currentNode();
     // 最上面一排：📒 我的单词本、🔤 发音入门（WORDS.md §3 §4）
-    $('#map').innerHTML = wordsBar() + seg + (book ? bookHTML() : W.map((w, wi) => worldHTML(w, wi, cur)).join(''));
+    $('#map').innerHTML = wordsBar() + abcRow() + seg + (book ? bookHTML() : W.map((w, wi) => worldHTML(w, wi, cur)).join(''));
     if (RT.scrollCur) {
       RT.scrollCur = false;
       const n = $('.node.cur');
@@ -3785,6 +3817,8 @@
   // 开始一关：第一次进第 1 关先看「这一课学什么」（§7）、再过一遍单词卡，再开考
   function levelGo(wi, li) {
     // 开着「一步一步学」、这一课的小课还没学完：先问一句（tools/course/STARTER.md）
+    // 什么都还没学、字母小课一节都没上过：先问「先从字母学起？」（2026-12-07，不锁）
+    if (li === 0 && abcFirst()) { abcAsk({ w: wi, l: li }); return; }
     if (li === 0 && miniFirst(wi)) { miniAsk(wi, li); return; }
     if (lessonFirst(wi, li)) { lessonSheet(wi, { li }); return; }
     if (cardsFirst(wi, li)) { openCards(wi, { li }); return; }
@@ -3913,15 +3947,15 @@
   // 本机合成多出尾音、云端偶尔冒出几秒乱话；整词没这个问题，所以例词照常走 say()，课程包里有配音）。
   // 按这门课的语言挑本机声音：ja-JP / zh-CN / es-MX → es-US → es-ES，都没有再挑同一门语言别的地区；稍慢一点（0.8）。
   // 设置「只用配音」、本机声音坏过、这台设备没有这门语言的声音：退回 say()（课程包里有就放，没有就云端合成 → 本机）
-  const PR_LOC = { ja: ['ja-JP'], zh: ['zh-CN'], es: ['es-MX', 'es-US', 'es-ES'] };
+  const PR_LOC = { ja: ['ja-JP'], zh: ['zh-CN'], es: ['es-MX', 'es-US', 'es-ES'], en: ['en-US', 'en-GB', 'en-AU'] };   // en：字母小课念字母的名字（2026-12-07）
   function unitVoice() {
-    if (!TTS.ok || !LANG || S.settings.tts === 'online' || RT.ttsBroken) return null;
+    if (!TTS.ok || S.settings.tts === 'online' || RT.ttsBroken) return null;
     voicesNow();
     let all = [];
     try { all = speechSynthesis.getVoices() || []; } catch (e) { all = []; }
     const lc = s => String(s || '').replace('_', '-').toLowerCase();
     for (const loc of PR_LOC[COURSE] || []) { const v = all.find(x => lc(x.lang) === loc.toLowerCase()); if (v) return v; }
-    return all.find(x => LANG.tts.web.test(String(x.lang || ''))) || null;
+    return all.find(x => (LANG ? LANG.tts.web : /^en(?:[-_]|$)/i).test(String(x.lang || ''))) || null;
   }
   // rate：🐢 这一次放慢时给；不给 = 0.8（设置「朗读速度：慢」时 0.7）
   function sayUnit(text, rate) {
@@ -4108,7 +4142,8 @@
     const st = l => (S.stars[z + '-' + l] || 0) > 0, chat = !!(window.EchoTalk && EchoTalk.relayUrl && EchoTalk.relayUrl()) && talkLang();
     const sc = window.SCENES && window.SCENES[z];
     return [
-      LANG && PRIMER && z === 0 ? ['primer', !!S.primerSeen] : null,
+      // 有字母小课（2026-12-07）：第 ① 步是它（学完了 / 说过「我认识了」算做完）；发音入门那张表还在闯关练习最上面
+      z === 0 && abcOn() ? ['abc', abcAll() || !!AB().skip] : LANG && PRIMER && z === 0 ? ['primer', !!S.primerSeen] : null,
       lessonOf(z) ? ['lesson', !!(S.seenLesson || {})[z]] : null,
       // 开着「一步一步学」：这一步是上小课（每节 3 个新词），不是翻一遍单词卡
       starterOn() && miniN(z) ? ['mini', miniLeft(z) === 0 || !!MN().skip[z] || st(0)] : ['cards', !!(S.seenCards || {})[z] || st(0)],
@@ -4130,7 +4165,7 @@
     const idx = steps.map((s, k) => [s[0], s[1], k]), done = idx.filter(s => s[1]), todo = idx.filter(s => !s[1]), shown = todo.slice(0, 3);
     return '<div class="rt-card"><div class="rt-h"><b>' + trh('g.rt.h') + '</b><small>' + trh('g.rt.n', { a: done.length, b: steps.length }) + '</small></div><ol class="rt-steps">' +
       (done.length ? '<li class="rt-done">✅ ' + trh('g.rt.done', { n: done.length }) + '</li>' : '') +
-      shown.map(([id, , k], j) => '<li class="' + (j === 0 ? 'now' : '') + '"><button data-act="rtGo" data-s="' + id + '" data-z="0"><span class="rt-k">' + (k + 1) + '</span><span>' + trh('g.rt.' + id, { t: isleName(0) }) + '</span><span class="rt-go">›</span></button></li>').join('') +
+      shown.map(([id, , k], j) => '<li class="' + (j === 0 ? 'now' : '') + '"><button data-act="rtGo" data-s="' + id + '" data-z="0"><span class="rt-k">' + (k + 1) + '</span><span>' + trh('g.rt.' + id, id === 'abc' ? { ss: tr('g.ab.ks.' + abcKind()), a: abcDoneN(), b: abcN() } : { t: isleName(0) }) + '</span><span class="rt-go">›</span></button></li>').join('') +
       (todo.length > shown.length ? '<li class="rt-more">' + trh('g.rt.more', { n: todo.length - shown.length }) + '</li>' : '') + '</ol></div>';
   }
   // 去闯关练习里的第 z 岛，亮一下第 li 关
@@ -4142,7 +4177,8 @@
   }
   function routeGo(id, z) {
     const first = ls => { for (const l of ls) if (!((S.stars[z + '-' + l] || 0) > 0)) return l; return ls[ls.length - 1]; };
-    if (id === 'primer') primerSheet(0);
+    if (id === 'abc') abcGo(null);
+    else if (id === 'primer') primerSheet(0);
     else if (id === 'lesson') lessonSheet(z);
     else if (id === 'cards') openCards(z, {});
     else if (id === 'mini') miniGo(z, null);
@@ -4492,6 +4528,7 @@
   function miniGo(wi, k) {
     const n = miniN(wi);
     if (!WX[wi] || !n) return;
+    if (abcFirst()) { abcAsk({ w: wi, k: k == null || isNaN(k) ? null : k }); return; }   // 先问「先从字母学起？」（字母小课）
     const d = miniDone(wi);
     k = Math.max(0, Math.min(k == null || isNaN(k) ? d : k, d, n - 1));
     if (k === 0 && d === 0 && lessonOf(wi) && !(S.seenLesson || {})[wi]) { lessonSheet(wi, { mini: true }); return; }
@@ -4513,6 +4550,279 @@
       '<button class="mn-node ' + (k < d ? 'done' : k === d ? 'cur' : 'lock') + '" data-act="mini" data-w="' + wi + '" data-k="' + k + '"' + (k > d ? ' disabled' : '') +
       ' aria-label="' + esc(tr('g.mn.node', { k: k + 1 })) + '">' + (k < d ? '✓' : k + 1) + '</button>').join('') +
       (d >= n ? '<span class="mn-ok">' + trh('g.mn.row.done') + '</span>' : '') + '</div>';
+  }
+
+  // ---------- 🔤 字母小课：从字母（假名、拼音）学起，再一步步走到单词（2026-12-07，tools/course/STARTER.md「字母小课」）----------
+  // 老板：「初学者应该从最基础的学，从字母开始。然后再一步步走向单词」。
+  // 原来零基础的人第一节小课就是整个的词（西语 la abuela、日语 こんにちは），字母 / 假名 / 拼音只有一张自己翻的参考表（发音入门）。
+  // 现在单词小课前面多一排字母小课，四门课都有：
+  //   · 英语 26 个字母（5 节）；西语 27 个字母（7 节）；日语平假名、浊音半浊音（15 节）；中文声调、声母、韵母（约 17 节）
+  //   · 一节 3–5 个：教一个（大字、读音、一个例词）→ 听音认它 → 认大小写（日语：认罗马字）→ 例词里找它 → 跟着念这个词 → 小测
+  //   · 单个字母、假名不用话筒打分（太短，识别认不准）；跟读的是例词，分数照实打（两次没读准就往下走，和单词小课一样）
+  //   · 借的是单词小课的画面和规矩（P.mini + P.abc，题目带 q.abc）：没有红心、选错了过两题再问、不进复习本
+  // 内容：英语的字母表写在这里，例词是课程里现成的词（有图、有配音）；别的课用 course.json 的 PRIMER（发音入门那几张表，ABC_SECS 挑哪几段）；
+  // 日语的格子大多没有例词：从课程的词里现找「只用学过的假名拼得出来」的短词。
+  // 跟着「一步一步学」的开关走（starterOn，不另设开关）；进度 S.abc = { n 学完了几节, skip 说过「我认识了」的日期 }。不锁：什么时候都能直接去学单词
+  const ABC_EN = 'a:art b:book c:cake d:dance e:egg f:family g:gift h:hello i:island j:juice k:key l:lion m:milk n:name o:office p:panda q:queen r:red s:sunny t:tiger u:uncle v:voice w:whale x:fix y:yellow z:zebra';
+  const ABC_SECS = { es: ['abc'], ja: ['hira', 'daku'], zh: ['tones', 'initials', 'finals'] };
+  const AB = () => { if (!S.abc || typeof S.abc !== 'object' || Array.isArray(S.abc)) S.abc = { n: 0, skip: '' }; return S.abc; };
+  // 这门课的「字母」是什么：abc 字母（英语、西语）/ kana 假名 / pinyin 拼音。界面上的叫法在字表 g.ab.k.*（一个）、g.ab.ks.*（好几个）
+  const abcKind = () => (!LANG ? 'abc' : LANG.script === 'kana' ? 'kana' : LANG.script === 'han' ? 'pinyin' : 'abc');
+  const abcS = () => tr('g.ab.k.' + abcKind());
+  // 这门课的字母小课：[{ sec 哪一段, title 这一段的名字, units: [{ t 字, sub 小字, rom 读音, say 念什么, src 发音入门里的那一格, ex 例词, late }] }]
+  // 例词 { t, r 读音, zh, en, pic, it 课程里的那一条（没有 = 只在发音入门里有） }
+  let ABT = null;
+  function abcTrack() {
+    if (ABT && ABT.c === COURSE && ABT.p === PRIMER && ABT.n === WX.length) return ABT.L;
+    const L = [], voc = new Map();
+    WX.forEach(w => ((w && w.words) || []).forEach(it => { const k = wdNorm(it[0]); if (it[0] && !voc.has(k)) voc.set(k, it); }));
+    // 例词：课程词表里有就用那一条（图、配音、打分的条目都是现成的）；没有的用发音入门里写的，放进 ABX 当条目（entryOf 查得到）
+    const word = x => {
+      if (!x || !x.t) return null;
+      const it = voc.get(wdNorm(x.t));
+      if (it) { const e = entryOf(it[0]); return { t: it[0], zh: it[1] || '', pic: it[2] || x.pic || '', r: (e && typeof e.r === 'string' && e.r) || x.r || '', it }; }
+      if (!LANG) return null;
+      ABX.set(String(x.t), { t: String(x.t), r: x.r, zh: x.zh || '', en: x.en });
+      return { t: String(x.t), zh: x.zh || '', en: x.en, pic: x.pic || '', r: x.r || '', it: null };
+    };
+    // 一段切成几节：一排格子一节。不到 3 个的一排先攒着，攒够 3 个自己成一节（わ を ん）；到最后还不够就并进上一节（z c s + y w，一节最多 6 个）
+    const cut = (sec, title, rows) => {
+      const out = [];
+      let buf = [];
+      const flush = () => { if (!buf.length) return; const last = out[out.length - 1]; if (buf.length < 3 && last && last.length + buf.length <= 6) out[out.length - 1] = last.concat(buf); else out.push(buf); buf = []; };
+      rows.forEach(r => { if (!r.length) return; if (r.length >= 3) { flush(); out.push(r); } else { buf = buf.concat(r); if (buf.length >= 3) flush(); } });
+      flush();
+      out.forEach(us => L.push({ sec, title, units: us }));
+    };
+    if (!LANG) {
+      const us = ABC_EN.split(' ').map(p => { const a = p.split(':'); return { t: a[0], sub: a[0].toUpperCase(), rom: '', say: a[0].toUpperCase(), src: null, ex: word({ t: a[1] }) }; });
+      cut('abc', null, [us.slice(0, 5), us.slice(5, 10), us.slice(10, 15), us.slice(15, 20), us.slice(20)]);
+    } else if (PRIMER) (ABC_SECS[COURSE] || []).forEach(id => {
+      const s = PRIMER.sections.find(x => x.id === id);
+      if (!s) return;
+      const unit = it => (it == null || !it.t ? null : { t: String(it.t), sub: it.sub ? String(it.sub) : '', rom: it.rom && it.rom !== it.t ? String(it.rom) : '', say: String(it.say || it.t), src: it, tone: id === 'tones', ex: word((Array.isArray(it.ex) ? it.ex : []).find(e => e && e.t)) });
+      const grid = s.layout === 'grid', cols = grid ? Math.max(1, Math.min(10, s.cols | 0 || 5)) : 5, src = grid ? s.items : s.items.filter(Boolean), rows = [];
+      for (let i = 0; i < src.length; i += cols) rows.push(src.slice(i, i + cols).map(unit).filter(Boolean));
+      cut(id, s.title, rows);
+    });
+    // 日语：一节一节往后，例词只用到这一节为止学过的假名（2–4 个假名的短词，有图的在前）。发音入门自带的例词里有还没学的假名：
+    // 换一个找得到的；找不到就留着它（教学卡上照样能听），标 late——不拿它出「词里找」和跟读
+    if (LANG && LANG.script === 'kana') {
+      const KANA = /^[ぁ-ゖ]+$/, known = new Set(), cand = [], used = new Set();
+      voc.forEach(it => { const e = entryOf(it[0]), r = (e && typeof e.r === 'string' && e.r) || (KANA.test(it[0]) ? it[0] : ''), cs = Array.from(r); if (cs.length >= 2 && cs.length <= 4 && KANA.test(r)) cand.push({ it, r, cs }); });
+      cand.sort((a, b) => (b.it[2] ? 1 : 0) - (a.it[2] ? 1 : 0) || a.cs.length - b.cs.length);
+      L.forEach(les => {
+        les.units.forEach(u => known.add(u.t));
+        const ok = x => x.cs.every(ch => known.has(ch));
+        les.units.forEach(u => {
+          if (u.ex && Array.from(u.ex.r || u.ex.t).every(ch => known.has(ch))) { used.add(u.ex.t); return; }
+          const c = cand.find(x => !used.has(x.it[0]) && x.cs.includes(u.t) && ok(x)) || cand.find(x => x.cs.includes(u.t) && ok(x));
+          if (c) { used.add(c.it[0]); u.ex = { t: c.it[0], zh: c.it[1] || '', pic: c.it[2] || '', r: c.r, it: c.it }; }
+          else if (u.ex) u.late = true;
+        });
+      });
+    }
+    ABT = { c: COURSE, p: PRIMER, n: WX.length, L };
+    return L;
+  }
+  const abcN = () => abcTrack().length;
+  const abcDoneN = () => Math.min(abcN(), AB().n | 0);
+  const abcAll = () => abcN() > 0 && abcDoneN() >= abcN();
+  // 有没有字母小课：开着「一步一步学」，而且这门课有字母表（老的课程包没有发音入门 = 没有）
+  const abcOn = () => starterOn() && abcN() > 0;
+  // 第一次要学单词（点了第 1 节单词小课 / 第 1 关）、字母小课一节都没上过、什么都还没学：先问一句（abcAsk）
+  const abcFirst = () => abcOn() && abcDoneN() === 0 && !AB().skip && !Object.values(S.stars || {}).some(v => v > 0) && !Object.values(MN().n).some(v => v > 0);
+  // 大字：字母是「A a」，假名、拼音是它自己
+  const abLabel = u => (abcKind() === 'abc' ? u.sub + ' ' + u.t : u.t);
+  // 读音那一行：西语是字母的名字（hache），日语是罗马字和片假名（a · ア），中文是带着它的那个字和拼音（爸 bà）；英语没有（听就行）
+  const abRead = u => { const k = abcKind(); return k === 'kana' ? [u.rom, u.sub].filter(Boolean).join(' · ') : k === 'pinyin' ? [u.sub, u.rom].filter(Boolean).join(' ') : u.rom; };
+  // 例词怎么写：日语、中文一定带读音（不看「读音」设置——学假名 / 拼音就是要对着读音看），中文一个字一个音节；西语、英语就是词自己
+  function abWord(x) {
+    const t = String(x.t || ''), r = String(x.r || '').trim();
+    if (!LANG || LANG.script === 'latin' || !r || r === t) return esc(t);
+    if (LANG.script === 'han') { const cs = Array.from(t), syl = r.split(/\s+/); if (cs.length === syl.length) return cs.map((c, k) => '<ruby>' + esc(c) + '<rt>' + esc(syl[k]) + '</rt></ruby>').join(''); }
+    return '<ruby>' + esc(t) + '<rt>' + esc(r) + '</rt></ruby>';
+  }
+  const abMean = x => { const m = x.it ? meanOf(x.it) : LANG ? glossC({ zh: x.zh || '', en: x.en }) : null; return m != null && m !== '' ? m : null; };
+  // 这个词里有没有这个字母 / 假名 / 音。按读音比（日语的假名、中文的拼音）；没带调号的拼音、没带重音的字母，比的时候把词里的调号、重音去掉
+  // （ü 上的两点、ñ 上的波浪不是调号，留着）
+  const TONE0 = s => String(s).normalize('NFD').replace(/[̀́̄̌]/g, '').normalize('NFC');
+  // 声调那一段（mā má mǎ mà ma 是五个声调的代表）：比的是声调——词里有没有一个音节是这个声调。1–4 声看调号，没有调号是轻声 0
+  const TONE_N = s => { const d = String(s).normalize('NFD'); return /\u0304/.test(d) ? 1 : /\u0301/.test(d) ? 2 : /\u030c/.test(d) ? 3 : /\u0300/.test(d) ? 4 : 0; };
+  function abHas(u, x) {
+    if (u.tone) return String(x.r || '').trim().split(/\s+/).filter(Boolean).map(TONE_N).includes(TONE_N(u.t));
+    const w = String(x.r || x.t || '').toLowerCase().normalize('NFC'), t = String(u.t).toLowerCase().normalize('NFC');
+    return w.includes(t) || (TONE0(t) === t && TONE0(w).includes(t));
+  }
+  // 字母小课的一步。at 教一个；al 听音认它；am 认大小写（日语：假名 ⇄ 罗马字）；aw 例词里找它。pool：能当选项的别的格子（已经打乱过）。
+  // 出不成的（没有别的可选、这门课没有这一样）给 null。跟着念例词是普通的跟读题（abSayQ）
+  function abQ(type, u, pool, o) {
+    const q = Object.assign({ type, kind: 'word', mini: true, abc: true, u, en: abLabel(u), zh: '', mean: null }, o || null);
+    if (type === 'at') return q;
+    const others = (pool || []).filter(v => v && v !== u), ds = [];
+    if (type === 'al') {
+      const seen = new Set([u.say]);   // 念出来一样的不放在一起（じ / ぢ、ず / づ）
+      others.forEach(v => { if (ds.length >= 3 || seen.has(v.say)) return; seen.add(v.say); ds.push(v); });
+      if (!ds.length) return null;
+      q.opts = shuffle([{ c: true, t: abLabel(u) }].concat(ds.map(v => ({ t: abLabel(v) }))));
+    } else if (type === 'am') {
+      const kana = abcKind() === 'kana', part = v => (kana ? (q.rev ? v.t : v.rom) : q.rev ? v.sub : v.t);
+      q.show = kana ? (q.rev ? u.rom : u.t) : q.rev ? u.t : u.sub;
+      const seen = new Set([part(u)]);
+      others.forEach(v => { const pv = part(v); if (ds.length >= 3 || !pv || seen.has(pv) || v.rom === u.rom && kana) return; seen.add(pv); ds.push(v); });
+      if (abcKind() === 'pinyin' || !part(u) || !q.show || !ds.length) return null;
+      q.opts = shuffle([{ c: true, t: part(u) }].concat(ds.map(v => ({ t: part(v) }))));
+    } else if (type === 'aw') {
+      const x = q.x;
+      if (!x) return null;
+      others.forEach(v => { if (ds.length < 3 && !abHas(v, x)) ds.push(v); });   // 这个词里也有的不当错误选项（あお 里的 お）
+      if (!ds.length) return null;
+      q.opts = shuffle([{ c: true, t: abLabel(u) }].concat(ds.map(v => ({ t: abLabel(v) }))));
+    }
+    return q;
+  }
+  const abSayQ = x => ({ type: 'sr_w', kind: 'word', mini: true, abc: true, x, it: x.it || null, en: x.t, zh: x.zh || '', em: x.pic || '', mean: abMean(x), audio: x.t, target: x.t });
+  // 第 k 节字母小课的步骤
+  function buildAbc(k) {
+    const T = abcTrack(), les = T[k], qs = [];
+    if (!les) return qs;
+    const us = les.units, prev = k > 0 ? T[k - 1].units : [];
+    const Q = (t, u, pool, o) => { const q = abQ(t, u, pool, o); if (q) qs.push(q); return q; };
+    // ① 热身：上一节的听两个
+    shuffle(prev).slice(0, 2).forEach(u => Q('al', u, shuffle(prev)));
+    // ② 一个一个教，教完马上听音认一次：第 1 个两个里选（另一个是上一节的最后一个；第一节没有上一节，就用下一个要教的），后面的在这一节教过的里选
+    us.forEach((u, n) => { Q('at', u); Q('al', u, n ? shuffle(us.slice(0, n + 1)) : [prev.length ? prev[prev.length - 1] : us[1]]); });
+    // ③ 认大小写 / 罗马字（最多 4 题，正着反着轮流）；这门课没有这一样（中文）就换成再听音认几个
+    const pair = shuffle(us).slice(0, 4).map((u, n) => Q('am', u, shuffle(us), { rev: n % 2 === 1 }));
+    if (!pair.some(Boolean)) shuffle(us.slice(0, -1)).slice(0, 3).forEach(u => Q('al', u, shuffle(us)));
+    // ④ 走到单词：这一节的例词（最多 2 个）——词里找它，再跟着念这个词
+    const ws = [];
+    shuffle(us.filter(u => u.ex && !u.late && abHas(u, u.ex))).forEach(u => { if (ws.length < 2 && !ws.some(v => v.ex.t === u.ex.t)) ws.push(u); });
+    ws.forEach(u => { Q('aw', u, shuffle(us), { x: u.ex }); qs.push(abSayQ(u.ex)); });
+    // ⑤ 小测：这一节的再听一次（最多 4 个），选项里混着上一节的
+    shuffle(us).slice(0, 4).forEach(u => Q('al', u, shuffle(prev.concat(us))));
+    return qs;
+  }
+  function startAbc(k) {
+    const qs = buildAbc(k);
+    if (!qs.length) return;
+    primeTTS(); ac();
+    // 借单词小课的那一套（P.mini），另带 P.abc；wi、li 写 0（别处按它们读的不出错）
+    P = { wi: 0, li: 0, abc: true, mini: { k, n: abcN() }, review: false, qs, idx: 0, total: qs.length, hearts: 3, combo: 0, maxCombo: 0, correct: 0, xp: 0, lost: 0, hits: 0, boss: false, bossMax: 0, revived: false, aidedN: 0, recall: 0 };
+    show('play');
+    renderHearts();
+    $('#p-combo').textContent = '';
+    $('#p-boss').innerHTML = '';
+    renderQ();
+  }
+  // 去上第 k 节（不给 = 下一节没学的）。只能上学过的和下一节
+  function abcGo(k) {
+    const n = abcN();
+    if (!n) return;
+    const d = abcDoneN();
+    k = Math.max(0, Math.min(k == null || isNaN(k) ? d : k, d, n - 1));
+    closeModal();
+    startAbc(k);
+  }
+  // 这一步念什么：例词里找它 → 念这个词；别的 → 念这个字母 / 假名 / 音（手机自带的声音，sayUnit；没有就退回 say）
+  const abSay = (q, rate) => (q.type === 'aw' ? say(q.x.t, rate, LANG ? 'f' : undefined, true) : sayUnit(q.u.say, rate));
+  const sayQ = (q, rate) => (q.abc && q.u ? abSay(q, rate) : say(q.audio, rate));
+  const abOpts = q => '<div class="opts ab-opts">' + q.opts.map((o, i) => '<button class="opt abo" data-act="pick" data-i="' + i + '"><span class="k">' + (i + 1) + '</span><span class="o-t">' + esc(o.t) + '</span></button>').join('') + '</div>';
+  // 一个例词：图、词（带读音）、意思
+  const abWordHTML = x => { const m = abMean(x); return (x.pic ? '<span class="ab-pic" aria-hidden="true">' + esc(x.pic) + '</span>' : '') + '<span class="ab-wt"><b>' + abWord(x) + '</b>' + (m ? '<small>' + esc(m) + '</small>' : '') + '</span>'; };
+  function abcQHTML(q) {
+    const t = q.type, u = q.u, s = abcS();
+    if (t === 'at') {
+      const rd = abRead(u), note = u.src ? uiPick(u.src) : '';
+      return '<div class="q-main"><div class="say-card tc-card ab-card"><div class="ab-big">' + esc(abLabel(u)) + '</div>' + (rd ? '<div class="ab-rd">' + esc(rd) + '</div>' : '') + (note ? '<div class="say-zh ab-note">' + esc(note) + '</div>' : '') +
+        '<div class="say-row"><button class="spk mini" data-act="say" aria-label="' + trh('g.play.play') + '">' + SPK + '</button><button class="slow" data-act="saySlow" aria-label="' + trh('g.play.slowplay') + '"><span>🐢</span>' + trh('g.play.slow') + '</button></div>' +
+        (u.ex ? '<button class="ab-ex" data-act="abEx">' + abWordHTML(u.ex) + '<span class="ab-spk" aria-hidden="true">🔊</span></button>' : '') + '</div></div>' +
+        '<button class="btn wide" data-act="tcNext" id="tc-next">' + trh('g.mn.got') + '</button>';
+    }
+    if (t === 'al') return '<h2 class="q-title">' + trh('g.ab.al.t', { s }) + '</h2>' + audioBlock() + abOpts(q);
+    if (t === 'am') return '<h2 class="q-title">' + trh(abcKind() === 'kana' ? (q.rev ? 'g.ab.am.kana' : 'g.ab.am.rom') : q.rev ? 'g.ab.am.up' : 'g.ab.am.lo') + '</h2><div class="mw-cue ab-cue"><b>' + esc(q.show) + '</b></div>' + abOpts(q);
+    return '<h2 class="q-title">' + (u.tone ? trh('g.ab.aw.tone') : trh('g.ab.aw.t', { s })) + '</h2><div class="mw-cue ab-wcue">' + abWordHTML(q.x) + '<button class="spk mini" data-act="say" aria-label="' + trh('g.play.play') + '">' + SPK + '</button></div>' + abOpts(q);
+  }
+  // 答完以后反馈条上那一行：这个字母 / 假名 / 音和它的读音；例词里找它的，后面带上那个词
+  function abDetail(q) {
+    const u = q.u, rd = abRead(u), m = q.type === 'aw' && q.x ? abMean(q.x) : null;
+    return '<b>' + esc(abLabel(u)) + '</b>' + (rd ? ' · ' + esc(rd) : '') + (q.type === 'aw' && q.x ? ' — ' + abWord(q.x) + (m ? ' · ' + esc(m) : '') : '');
+  }
+  // 学完一节：记进度、给经验和金币（和单词小课一样）。字母不进每日复习（下一节的热身和小测里会再碰到）。
+  // 结算页：接着学下一节；全学完了，主按钮是「开始学单词」。什么时候都可以点「我想直接学单词」
+  function abcFinish() {
+    hideFb();
+    const k = P.mini.k, n = P.mini.n, les = abcTrack()[k] || { units: [] }, A = AB(), first = (A.n | 0) <= k, K = abcKind();
+    if (first) A.n = k + 1;
+    const all = abcAll();
+    if (all) RT.abOpen = null;   // 全学完：闯关练习里那一排回到默认（收成一行）
+    const xp = P.xp + 10, coins = first ? 5 : 2, before = lvInfo(S.xp).lv;
+    S.xp += xp; S.coins += coins;
+    const after = lvInfo(S.xp).lv;
+    if (after > before) S.coins += 20;
+    S.stats.maxCombo = Math.max(S.stats.maxCombo, P.maxCombo);
+    qProg('combo', P.maxCombo, true);
+    dayLog().abc = (dayLog().abc || 0) + 1;
+    const newDay = markToday();
+    save();
+    renderTop();
+    const next = all
+      ? '<button class="btn sun wide" data-act="abWords" data-focus>' + trh('g.ab.res.words') + '</button>'
+      : '<button class="btn wide" data-act="abc" data-k="' + (k + 1) + '" data-focus>' + trh('g.ab.res.next') + '</button>';
+    $('#result').innerHTML =
+      '<div class="r-hero"><div class="big" style="font-size:64px">🔤</div><h1 class="r-title">' + (all ? trh('g.ab.res.all.' + K) : trh('g.ab.res.t', { n: les.units.length, ss: tr('g.ab.ks.' + K) })) + '</h1>' +
+      '<p class="r-sub">' + trh('g.ab.row.' + K) + ' · ' + trh('g.ab.res.sub', { k: k + 1, n }) + '</p></div><div class="r-body">' +
+      // 这一节学的：一个一块小牌子，点一下念一遍
+      '<div class="mn-learned ab-learned">' + les.units.map((u, i) => '<button class="mn-w ab-w" data-act="abUnit" data-k="' + k + '" data-i="' + i + '"><b>' + esc(abLabel(u)) + '</b>' + (abRead(u) ? '<small>' + esc(abRead(u)) + '</small>' : '') + '</button>').join('') + '</div>' +
+      '<div class="r-stats"><div class="stat xp"><b>+' + xp + '</b><small>' + trh('g.res.xp') + '</small></div><div class="stat cn"><b>+' + coins + '</b><small>' + trh('g.res.coins') + '</small></div><div class="stat cb"><b>' + P.maxCombo + '</b><small>' + trh('g.res.combo') + '</small></div></div>' +
+      '<div class="r-actions">' + next + '<div class="row" style="display:flex;gap:10px"><button class="btn ghost" style="flex:1" data-act="home">' + trh('g.res.map') + '</button>' +
+      '<button class="btn ghost" style="flex:1" data-act="abc" data-k="' + k + '">' + trh('g.mn.res.again') + '</button></div>' +
+      (all ? '' : '<button class="link ab-skip" data-act="abWords">' + trh('g.ab.res.words.s') + '</button>') + '</div></div>';
+    show('result');
+    SFX.win();
+    confetti(all ? 160 : 70);
+    const f = $('#result [data-focus]') || $('#result button');
+    if (f) setTimeout(() => f.focus({ preventScroll: true }), 100);
+    setTimeout(() => {
+      if (newDay) toast(tr('g.res.streak', { n: S.streak }), 'gold');
+      checkAch();
+      if (after > before) {
+        confetti(200);
+        openModal('<div class="big">🎖️</div>' + trh('g.res.lvup', { lv: after, title: titleOf(after) }) + '<button class="btn sun wide" data-act="close" data-focus>' + trh('g.res.yay') + '</button>');
+      }
+    }, 1700);
+  }
+  // 去学单词：第一座还有单词小课没学的岛的下一节；小课都学完了（或者关着）就去闯关练习的第 1 岛
+  function abcWords() {
+    closeModal();
+    const wi = W.findIndex((w, i) => miniN(i) > 0 && miniLeft(i) > 0 && !MN().skip[i]);
+    if (starterOn() && wi >= 0) miniGo(wi, null); else goIsle(0, 0);
+  }
+  // 先问一句（abcFirst）。不锁：说「我认识了」就照常往下走（to：本来要去哪——{ w, l } 第几关 / { w, k } 第几节单词小课），以后不再问
+  function abcAsk(to) {
+    const K = abcKind(), d = (to && to.w != null ? ' data-w="' + to.w + '"' : '') + (to && to.l != null ? ' data-l="' + to.l + '"' : '') + (to && to.k != null ? ' data-k="' + to.k + '"' : '');
+    openModal('<div class="big">🔤</div><h2>' + trh('g.ab.ask.h.' + K) + '</h2><p>' + trh('g.ab.ask.p.' + K, { n: abcN() }) + '</p>' +
+      '<button class="btn sun wide" data-act="abc" data-focus>' + trh('g.ab.ask.go.' + K) + '</button>' +
+      '<div class="row"><button class="btn ghost" data-act="close">' + trh('g.det.later') + '</button><button class="btn ghost" data-act="abcSkip"' + d + '>' + trh('g.ab.ask.know') + '</button></div>');
+  }
+  // 首页的卡片：新手路线没开着时才出（开着时路线的第 ① 步就是它）；学完了 / 说过「我认识了」不出
+  function abcCard() {
+    if (!abcOn() || abcAll() || AB().skip) return '';
+    const d = abcDoneN(), K = abcKind();
+    return '<div class="pr-card ab-home"><span class="pr-ico" aria-hidden="true">🔤</span><div class="pr-ct"><b>' + trh('g.ab.card.' + K) + '</b><small>' + trh('g.ab.card.n', { a: d, b: abcN() }) + '</small></div>' +
+      '<div class="pr-cb"><button class="btn small sun" data-act="abc">' + trh(d ? 'g.ab.card.go2' : 'g.ab.card.go') + '</button>' + (d ? '' : '<button class="link" data-act="abcSkip">' + trh('g.ab.ask.skip.' + K) + '</button>') + '</div></div>';
+  }
+  // 闯关练习最上面的一排：🔤 字母小课 A–E F–J …（开着「一步一步学」、或者学过至少一节才显示；只能点学过的和下一节）。
+  // 学完了收成一行，点一下再展开（RT.abOpen）；有好几段的课（日语、中文）每一段前面写段名
+  const abNode = l => (abcKind() === 'abc' ? l.units[0].sub + '–' + l.units[l.units.length - 1].sub : l.units[0].t);
+  function abcRow() {
+    const T = abcTrack(), n = T.length, d = abcDoneN();
+    if (!n || !(abcOn() || d > 0)) return '';
+    const K = abcKind(), open = RT.abOpen != null ? RT.abOpen : d < n && !AB().skip, multi = T.some(l => l.sec !== T[0].sec);
+    return '<div class="ab-row' + (open ? ' open' : '') + '"><button class="ab-row-h" data-act="abTog" aria-expanded="' + open + '"><b>' + trh('g.ab.row.' + K) + '</b><small>' + (d >= n ? trh('g.mn.row.done') : d + ' / ' + n) + '</small><span class="ab-car" aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button>' +
+      (open ? '<div class="ab-nodes">' + T.map((l, k) => (multi && (k === 0 || T[k - 1].sec !== l.sec) ? '<span class="ab-sec">' + esc(lbl(l.title)) + '</span>' : '') +
+        '<button class="mn-node ' + (k < d ? 'done' : k === d ? 'cur' : 'lock') + '" data-act="abc" data-k="' + k + '"' + (k > d ? ' disabled' : '') + ' aria-label="' + esc(tr('g.ab.node', { k: k + 1 })) + '">' + (k < d ? '✓ ' : '') + esc(abNode(l)) + '</button>').join('') + '</div>' +
+        (d < n ? '<small class="ab-tip">' + trh('g.ab.row.tip') + '</small>' : '') : '') + '</div>';
   }
 
   // ---------- 🎯 为你出的题：按水平和最近的表现现出一轮题（tools/course/ADAPT.md，2026-11-24）----------
@@ -4788,7 +5098,7 @@
   }
   function renderHearts() {
     // 小课没有红心：这里写「🌱 第几节 / 共几节」
-    if (P.mini) { $('#p-hearts').innerHTML = '<span class="mn-chip">' + trh('g.mn.chip', { k: P.mini.k + 1, n: P.mini.n }) + '</span>'; return; }
+    if (P.mini) { $('#p-hearts').innerHTML = '<span class="mn-chip">' + trh(P.abc ? 'g.ab.chip' : 'g.mn.chip', { k: P.mini.k + 1, n: P.mini.n }) + '</span>'; return; }
     if (P.adapt) { $('#p-hearts').innerHTML = '<span class="mn-chip ad-chip">' + trh('g.ad.chip') + '</span>'; return; }   // 为你出的题也没有红心
     $('#p-hearts').innerHTML = range(3).map(i => '<span class="' + (i < P.hearts ? '' : 'lost') + '">❤️</span>').join('');
   }
@@ -4841,7 +5151,7 @@
     // 按掌握程度撤提示：fade 见 fadeRaw() / fadeFor()；看图说英语一直是凭记忆说；Boss 的对话题掌握了以后先不给选项（只在 AI 打分时，自评要点选项）
     // aided：这题点过提示 / 看过原文 / 第 2 次才说对（不算 Perfect、不加连击、经验减半、复习里不升格）；blind：题面上没有答案
     // 界面语言里没有意思时：P.cue（cueMode）= 'pic' 看图说 / 'hear' 先念一遍再看首字母说，格数按 fadeFor 换过；blind 的算法不变
-    const t = q.type, srm = speakMode() === 'sr', it = itemOfQ(q);
+    const t = q.type, srm = speakMode() === 'sr', it = q.abc ? q.it || null : itemOfQ(q);   // 字母小课的题不在课程的词表里（q.it：例词是课程里的词时带着）
     P.cue = cueMode(meanOf(it), it, q.kind, true);
     // 小课（q.mini）：跟读一直看着全文，不撤提示
     P.fade = q.mini || q.gen ? 0 : t === 'sp' ? 2 : /^sr_/.test(t) ? fadeFor(q, true) : t === 'bt' && srm ? Math.min(1, fadeFor(q, true)) : 0;
@@ -4852,7 +5162,7 @@
     $('#p-prog').style.width = (P.idx / P.total * 100) + '%';
     // 撤了提示的跟读题不再叫「跟读」：看首字母说 / 凭记忆说 / 改正说法
     const FADE_LABEL = { 1: trh('g.fade.1'), 2: trh('g.fade.2'), 3: trh('g.fade.3') };
-    let h = '<div class="q-type">' + (t === 'tc' ? trh('g.mn.new') : t === 'mw' ? trh('g.mn.mw.ty') : (/^sr_/.test(t) && FADE_LABEL[P.fade]) || (q.ear ? trh('g.cue.' + t + '.ty') : TYPE_LABEL[q.type])) + (q.gen ? ' <span class="ai-tag">' + trh('g.ad.tag') + '</span>' : '') + '</div>';
+    let h = '<div class="q-type">' + (q.abc && q.u ? trh(t === 'at' ? 'g.ab.ty.at.' + abcKind() : 'g.ab.ty.' + t) : t === 'tc' ? trh('g.mn.new') : t === 'mw' ? trh('g.mn.mw.ty') : (/^sr_/.test(t) && FADE_LABEL[P.fade]) || (q.ear ? trh('g.cue.' + t + '.ty') : TYPE_LABEL[q.type])) + (q.gen ? ' <span class="ai-tag">' + trh('g.ad.tag') + '</span>' : '') + '</div>';
     const hintRow = '<div class="say-row"><button class="btn small ghost" data-act="hint" id="hintbtn">' + trh('g.play.hint') + '</button></div>';
     const said = P.fade === 3 ? (S.rev.items[revKey(q)] || {}).said || '' : '';
     // 意思那一行（qMean：中文界面照旧是 q.zh；界面语言里没有意思就不显示）
@@ -4862,7 +5172,9 @@
     const pm = q.kind === 'dlg' ? dlgMean(q.prompt) : null, pmDiv = pm ? '<div class="q-m" hidden>' + esc(pm) + '</div>' : '';
     const pmBtn = pm || (q.opts || []).some(o => dlgMean(o.t)) ? ' <button class="link" data-act="revealMean">' + trh('g.q.mean') + '</button>' : '';
     // 小课的两样（tools/course/STARTER.md）：tc 教学卡——图、词（读音、罗马字）、意思，自动念一遍，点「记住了」往下走；mw 看意思（和图）选词
-    if (t === 'tc') h += '<div class="q-main"><div class="say-card tc-card">' + (q.em ? '<div class="say-emoji">' + q.em + '</div>' : '') + '<div class="say-text">' + rb(q.en) + '</div>' + romaHTML(q.en) + meanDiv +
+    // 字母小课的四样（at 教一个 / al 听音认 / am 配对 / aw 词里找，abcQHTML）；它的跟读是普通的 sr_w
+    if (q.abc && q.u) h += abcQHTML(q);
+    else if (t === 'tc') h += '<div class="q-main"><div class="say-card tc-card">' + (q.em ? '<div class="say-emoji">' + q.em + '</div>' : '') + '<div class="say-text">' + rb(q.en) + '</div>' + romaHTML(q.en) + meanDiv +
       '<div class="say-row"><button class="spk mini" data-act="say" aria-label="' + trh('g.play.play') + '">' + SPK + '</button><button class="slow" data-act="saySlow" aria-label="' + trh('g.play.slowplay') + '">' + slow + '</button></div></div></div>' +
       '<button class="btn wide" data-act="tcNext" id="tc-next">' + trh('g.mn.got') + '</button>';
     else if (t === 'mw') h += '<h2 class="q-title">' + trh('g.mn.mw.t') + '</h2><div class="mw-cue">' + (q.em ? '<span class="say-emoji">' + q.em + '</span>' : '') + (mean != null && mean !== '' ? '<b>' + esc(mean) + '</b>' : '') + '</div>' + optsHTML(q, 'en', true);
@@ -4903,8 +5215,9 @@
     // 自动先念一遍：跟读题撤了提示以后不念（不然等于把答案念出来）；说出回答 / Boss 念的是对方的问题，照常念。
     // 例外：界面语言里没有意思、换成「先听一遍，再看首字母说」的（cueMode 'hear'，格数 1）就念这一遍——再听要点提示，算带提示
     const once = P.cue === 'hear' && P.fade === 1;
-    if (t !== 'sp' && (once || !(P.fade && (t === 'sr_w' || t === 'sr_s')))) setTimeout(() => { if (P && P.q === q) say(q.audio); }, 380);
-    if (t === 'tc') { const b = $('#tc-next'); if (b) setTimeout(() => { if (P && P.q === q) b.focus({ preventScroll: true }); }, 60); }
+    // 字母小课：配对题（am）先不念——念了就不用认了，选完再念
+    if (t !== 'sp' && t !== 'am' && (once || !(P.fade && (t === 'sr_w' || t === 'sr_s')))) setTimeout(() => { if (P && P.q === q) sayQ(q); }, 380);
+    if (t === 'tc' || t === 'at') { const b = $('#tc-next'); if (b) setTimeout(() => { if (P && P.q === q) b.focus({ preventScroll: true }); }, 60); }
   }
   // 撤了提示的题：亮出答案（marks：每个词说对没有，标绿 / 标红）
   function showAnswer(marks) {
@@ -5028,6 +5341,7 @@
   // 2026-11-24 老板在西语课的「听问选答」里：「是不是写一下翻译比较好，我是纯初学者」——以前这类题从头到尾没有一句意思
   const dlgMean = t => { try { if (AIM.has(t)) return AIM.get(t); const m = LANG ? meanText(t) : null; return m != null && m !== '' ? m : null; } catch (e) { return null; } };
   function detailOf(q) {
+    if (q.abc && q.u) return abDetail(q);   // 字母小课：字母 / 假名 / 音和它的读音
     // 对话题：问句 → 答句，下面一行是它们的意思（别的课才有，dlgMean）
     if (q.kind === 'dlg') { const mq = dlgMean(q.prompt), ma = dlgMean(q.en); return '<b>' + rb(q.prompt) + '</b> → ' + rb(q.en) + (mq || ma ? '<small class="fb-mean">' + esc(mq || '…') + ' → ' + esc(ma || '…') + '</small>' : ''); }
     const m = qMean(q);   // 界面语言里没有意思：只给英文
@@ -5049,10 +5363,11 @@
       const g = good(false);
       showFb(true, praise() + tr('g.fb.xp', { n: g }) + (P.aided ? tr('g.fb.peek') : ''), detailOf(q));
       if (q.type === 'mw') setTimeout(() => say(q.en), 250);   // 看意思选词：选对了念一遍这个词
+      else if (q.type === 'am') setTimeout(() => sayQ(q), 250);   // 字母小课的配对：选对了念一遍
     } else {
       bad();
       showFb(false, tr(P.mini ? 'g.mn.fb.wrong' : 'g.fb.wrong'), trh('g.fb.ans') + detailOf(q));
-      setTimeout(() => say(q.type === 'lr' ? q.en : q.audio || q.en), 300);
+      setTimeout(() => (q.abc && q.u ? sayQ(q) : say(q.type === 'lr' ? q.en : q.audio || q.en)), 300);
     }
   }
   // 听音排句
@@ -5338,6 +5653,7 @@
   }
 
   function finish() {
+    if (P.abc) { abcFinish(); return; }   // 字母小课（也带着 P.mini，要先看它）
     if (P.mini) { miniFinish(); return; }   // 小课有自己的结算（tools/course/STARTER.md）
     if (P.adapt) { adaptFinish(); return; }   // 为你出的题也是（tools/course/ADAPT.md）
     hideFb();
@@ -6159,8 +6475,8 @@
       try { navigator.clipboard.writeText(txt).then(() => toast(tr('g.ev.err.copied')), () => toast(tr('g.ev.err.nocopy'))); } catch (e) { toast(tr('g.ev.err.nocopy')); }
     },
     errClear: () => { if (window.EchoErr) EchoErr.clear(); errSheet(); },
-    say: () => P && P.q && say(P.q.audio),
-    saySlow: () => P && P.q && say(P.q.audio, 0.6),
+    say: () => P && P.q && sayQ(P.q),
+    saySlow: () => P && P.q && sayQ(P.q, 0.6),
     sayT: () => P && P.q && (peekAnswer(), say(P.q.target || P.q.en)),
     sayTSlow: () => P && P.q && (peekAnswer(), say(P.q.target || P.q.en, 0.6)),
     sayText: t => say(t.dataset.t),
@@ -6209,7 +6525,7 @@
       openModal('<h2>' + trh('g.ev.quit.h') + '</h2><p>' + trh('g.ev.quit.p') + '</p><div class="row"><button class="btn ghost" data-act="home">' + trh('g.ev.quit.yes') + '</button><button class="btn" data-act="close" data-focus>' + trh('g.ev.quit.no') + '</button></div>');
     },
     home: () => { closeModal(); goHome(); },
-    retry: () => { closeModal(); const p = P; if (!p) { goHome(); return; } if (p.adapt) adaptStart(); else if (p.mini) startMini(p.wi, p.mini.k); else if (p.review) startLevel(0, 0, true); else startLevel(p.wi, p.li); },
+    retry: () => { closeModal(); const p = P; if (!p) { goHome(); return; } if (p.adapt) adaptStart(); else if (p.abc) startAbc(p.mini.k); else if (p.mini) startMini(p.wi, p.mini.k); else if (p.review) startLevel(0, 0, true); else startLevel(p.wi, p.li); },
     // ---- 🌱 一步一步学：单词小课（tools/course/STARTER.md）----
     // 小镇 / 单元卡片上的 ① ② ③、「先一步一步学」的弹窗、小课结算页的「下一节」「再学一遍」、新手路线
     mini: t => { SFX.tap(); miniGo(num(t, 'w'), t.dataset.k != null ? num(t, 'k') : null); },
@@ -6219,7 +6535,22 @@
     // 🎯 为你出的题：开始一轮；等 AI 出题的时候点「不等了」
     adapt: () => { SFX.tap(); adaptStart(); },
     adaptSkip: () => { if (RT.adSkip) RT.adSkip(); },
-    tcNext: () => { if (!P || !P.q || P.q.type !== 'tc' || P.answered) return; P.answered = true; SFX.tap(); onNext(); },
+    tcNext: () => { if (!P || !P.q || (P.q.type !== 'tc' && P.q.type !== 'at') || P.answered) return; P.answered = true; SFX.tap(); onNext(); },
+    // ---- 🔤 字母小课（tools/course/STARTER.md「字母小课」）----
+    // 那一排的格子、首页卡片、「先从字母学起？」、结算页的「下一节」「再学一遍」、新手路线
+    abc: t => { SFX.tap(); abcGo(t.dataset.k != null ? num(t, 'k') : null); },
+    // 「我认识了」：以后不再问，本来要去哪接着去（第几关 / 第几节单词小课；首页卡片上点的就留在首页）
+    abcSkip: t => {
+      AB().skip = dayStr(); save(); closeModal();
+      if (t.dataset.w == null) { renderHome(); return; }
+      const w = num(t, 'w');
+      if (t.dataset.l != null) levelGo(w, num(t, 'l')); else miniGo(w, t.dataset.k != null ? num(t, 'k') : null);
+    },
+    abWords: () => { SFX.tap(); abcWords(); },
+    // 教学卡上的例词：念一遍；结算页的小牌子：念这个字母 / 假名 / 音
+    abEx: () => { const u = P && P.q && P.q.u; if (u && u.ex) say(u.ex.t, undefined, LANG ? 'f' : undefined, true); },
+    abUnit: t => { const u = ((abcTrack()[num(t, 'k')] || {}).units || [])[num(t, 'i')]; if (u) sayUnit(u.say); },
+    abTog: () => { RT.abOpen = !(RT.abOpen != null ? RT.abOpen : abcDoneN() < abcN() && !AB().skip); renderHome(); },
     setStarter: t => { S.settings.starter = t.dataset.v === '1'; save(); settingsSheet(); },
     setGentle: t => { S.settings.gentle = t.dataset.v === '1'; save(); settingsSheet(); },
     revive: () => {
@@ -7303,6 +7634,9 @@
     // 🎯 为你出的题（测试用）：plan 这一轮练什么、go(gen) 直接用给好的 AI 结果开始一轮（不问 AI）、start 和点卡片一样、state 存档里的那一块
     // 新手照顾（测试用）：on() 现在开没开、metN(q) 学过几次、fade(q) 单词小招给多少提示、pick(kind, z, used, opt) 对战出题
     gentle: { on: () => gentleOn(), metN: q => metN(q), fade: q => gentleFade(q), pick: (kind, z, used, opt) => revPick(kind, z, used, opt) },
+    // 字母小课（测试用）：on() 有没有、kind() 字母 / 假名 / 拼音、track() 每一节有哪些、state() 存档里的那一块、go(k) 去上第 k 节、first() 会不会先问
+    abc: { on: () => abcOn(), kind: () => abcKind(), state: () => AB(), go: k => abcGo(k), first: () => abcFirst(),
+      track: () => abcTrack().map(l => ({ sec: l.sec, units: l.units.map(u => ({ t: u.t, sub: u.sub, rom: u.rom, say: u.say, ex: u.ex ? u.ex.t : null, r: u.ex ? u.ex.r : null, own: !!(u.ex && u.ex.it), late: !!u.late })) })) },
     adapt: { plan: () => adPlan(), go: gen => adaptGo(adPlan(), gen || null, false), start: () => adaptStart(), state: () => AD(), ready: () => adReady(), band: () => adBand() },
     P: () => P,
     // 测试用（tests/gate.test.js）：学习锁、冒险时间、家长密码、周报、每周记录、日报推送

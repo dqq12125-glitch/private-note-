@@ -36,6 +36,8 @@ const web = http.createServer((req, res) => {
   fs.readFile(file, (e, b) => (e ? send(404, '') : send(200, b, MIME[path.extname(file).slice(1)])));
 });
 // 测试存档：有进度（不进能力检测）、看过说明、口语自评、发音只用配音、不放音乐、自己学、单词卡关着；starter 另给
+// 字母小课（tests/abc.test.js 另测）：这里当成说过「字母我认识了」，不然点第 1 关会先问字母
+const SKIP_ABC = { n: 0, skip: 'x' };
 const SAVE = o => Object.assign({
   seenIntro: true, coins: 500, micCheck: 'x', xp: 120, homeTab: 'quiz',
   player: { gender: 'girl', name: 'Coco' },
@@ -107,7 +109,7 @@ const SAVE = o => Object.assign({
 
     // ======================= 2–6 开着 =======================
     {
-      const { ctx, p } = await openGame(SAVE({ settings: { starter: true } }));
+      const { ctx, p } = await openGame(SAVE({ abc: SKIP_ABC, settings: { starter: true } }));
       await quiz(p);
       let row = await E(p, () => { const r = document.querySelector('#w0 .mn-row'); return r ? { t: r.textContent, nodes: [...r.querySelectorAll('.mn-node')].map(b => b.className.replace('mn-node', '').trim() + (b.disabled ? '!' : '')) } : null; });
       check(!!row && /一步一步学/.test(row.t) && JSON.stringify(row.nodes) === JSON.stringify(['cur', 'lock!', 'lock!', 'lock!']), '2 开着：第 1 岛卡片上「🌱 一步一步学 ① ② ③ ④」，只有第 1 节能点（12 个词 = 4 节）', row);
@@ -212,7 +214,7 @@ const SAVE = o => Object.assign({
 
     // ======================= 7 我学过了，直接闯关 =======================
     {
-      const { ctx, p } = await openGame(SAVE({ settings: { starter: true } }));
+      const { ctx, p } = await openGame(SAVE({ abc: SKIP_ABC, settings: { starter: true } }));
       await quiz(p);
       await act(p, 'go', { w: '0', l: '0' }); await W(p, 300);
       check(/先一步一步学/.test(await modalText(p)), '7 开着：点第 1 关先问');
@@ -233,7 +235,7 @@ const SAVE = o => Object.assign({
       await ctx.close();
     }
     {
-      const { ctx, p } = await openGame(SAVE({ settings: { starter: true, route: true } }));
+      const { ctx, p } = await openGame(SAVE({ abc: SKIP_ABC, settings: { starter: true, route: true } }));
       await E(p, () => EchoGame.goHome('mon')); await W(p, 300);
       const rt = await E(p, () => [...document.querySelectorAll('#quests .rt-steps button')].map(b => b.dataset.s + '|' + b.textContent));
       check(rt.some(s => /^mini\|/.test(s) && /上小课/.test(s)) && !rt.some(s => /^cards\|/.test(s)), '8 新手路线：「用单词卡认识这一课的词」换成「上小课」', rt);
@@ -246,7 +248,7 @@ const SAVE = o => Object.assign({
 
     // ======================= 9 英语界面、横屏 =======================
     {
-      const { ctx, p } = await openGame(SAVE({ settings: { starter: true, ui: 'en' } }));
+      const { ctx, p } = await openGame(SAVE({ abc: SKIP_ABC, settings: { starter: true, ui: 'en' } }));
       await quiz(p);
       const texts = [];
       const grab = async tag => texts.push([tag, await E(p, () => ((document.getElementById('modal').hidden ? '' : document.getElementById('sheet').innerText) + ' ' + (document.getElementById('play').hidden ? '' : document.getElementById('play').innerText) + ' ' + (document.getElementById('result').hidden ? '' : document.getElementById('result').innerText) + ' ' + ((document.querySelector('#w0 .mn-row') || {}).innerText || '')))]);
@@ -270,7 +272,7 @@ const SAVE = o => Object.assign({
       await ctx.close();
     }
     {
-      const { ctx, p } = await openGame(SAVE({ settings: { starter: true }, seenLesson: { 0: 'x' } }), LAND);
+      const { ctx, p } = await openGame(SAVE({ abc: SKIP_ABC, settings: { starter: true }, seenLesson: { 0: 'x' } }), LAND);
       await quiz(p);
       await act(p, 'mini', { w: '0' }); await W(p, 700);
       let c = await cur(p);
