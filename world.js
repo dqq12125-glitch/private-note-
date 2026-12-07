@@ -958,8 +958,16 @@
       }, 26);
     }
     if (pg.onShow) pg.onShow();
-    if (pg.en) E.say(pg.en, undefined, pg.g);
+    const said = pg.en ? E.say(pg.en, undefined, pg.g) : null;
+    // 新手照顾（game.js 的「🤝 新手照顾」）：要说的那句话，对方说完以后先放一遍示范（已经点了话筒、翻了页就不放）
+    if (pg.kind === 'speak' && sr && !down && gentle() && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
+      const d = dlg;
+      Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g); });
+    }
   }
+  // 新手照顾：说话任务两次没说准 / 没听清就可以先跳过（平常三次）
+  const gentle = () => !!(E.gentle && E.gentle());
+  const tryMax = () => (gentle() ? 2 : 3);
   function finishType(d) {
     d = d || dlg;
     if (!d || !d.typing) return;
@@ -1025,8 +1033,8 @@
       const h = $('w-hint'), msg = E.failHint ? E.failHint(res) : tx('w.sr.unheard');
       if (res.fail === 'unheard' || !E.failHint) {
         d.tries++;
-        h.textContent = d.tries >= 3 ? tx('w.try.skip', { msg }) : msg;
-        if (d.tries >= 3) { const sk = $('w-skip'); if (sk) sk.hidden = false; }
+        h.textContent = d.tries >= tryMax() ? tx('w.try.skip', { msg }) : msg;
+        if (d.tries >= tryMax()) { const sk = $('w-skip'); if (sk) sk.hidden = false; }
         return;
       }
       if (msg) h.textContent = msg;
@@ -1042,14 +1050,14 @@
       if (r.score < 90 && E.aiTip) E.aiTip(pg.target, r.heard, $('w-heard'));
       document.querySelectorAll('#w-say .w').forEach((w, k) => { w.classList.toggle('ok', !!r.marks[k]); w.classList.toggle('miss', !r.marks[k]); });
       if (r.score >= 55) { $('w-hint').innerHTML = hx('w.score.ok', { n: r.score }); setTimeout(() => { if (page() === pg) passTask(r.score); }, 700); }
-      else { d.tries++; const lo = tx('w.score.low', { n: r.score }); $('w-hint').textContent = d.tries >= 3 ? tx('w.try.skip', { msg: lo }) : lo; if (d.tries >= 3) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
+      else { d.tries++; const lo = tx('w.score.low', { n: r.score }); $('w-hint').textContent = d.tries >= tryMax() ? tx('w.try.skip', { msg: lo }) : lo; if (d.tries >= tryMax()) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
     } else {
       const sc = pg.opts.map(o => E.bestScore(o.t, res.alts));
       let bi = 0; sc.forEach((s, k) => { if (s.score > sc[bi].score) bi = k; });
       $('w-heard').textContent = tx('w.heard', { t: sc[bi].heard });
       if (pg.opts[bi].c && sc[bi].score >= 45) { markOpts(bi); setTimeout(() => { if (page() === pg) passTask(sc[bi].score); }, 700); }
       else if (!pg.opts[bi].c && sc[bi].score >= 60) { markOpts(pg.opts.findIndex(o => o.c), bi); setTimeout(() => { if (page() === pg) failTask(); }, 900); }
-      else { d.tries++; const nm = tx('w.ans.nomatch'); $('w-hint').textContent = d.tries >= 3 ? tx('w.try.skip', { msg: nm }) : nm; if (d.tries >= 3) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
+      else { d.tries++; const nm = tx('w.ans.nomatch'); $('w-hint').textContent = d.tries >= tryMax() ? tx('w.try.skip', { msg: nm }) : nm; if (d.tries >= tryMax()) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
     }
   }
   function markOpts(ri, wi) { document.querySelectorAll('#w-dlg .opt').forEach((b, k) => b.classList.add(k === ri ? 'right' : k === wi ? 'wrong' : 'dim')); }

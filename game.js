@@ -223,6 +223,7 @@
       'g.ad.res.focus': '这一轮重点练的词（红的是这一轮错过的，明天复习还会出）', 'g.ad.res.again': '再来一轮',
       'g.ad.res.ai': '带「AI 生成」的句子是 AI 照你要练的词现写的，偶尔会有不自然的地方。', 'g.ad.res.noai': '这一轮是课程里现成的题（AI 现在出不了新句子）。',
       'g.ad.fb.fail': '这句先放一放',
+      'g.set.gentle': '新手照顾', 'g.set.gentle.d': '给刚开始学的人：对战和剧情里没学过的词先教再考，念不准不会卡住——这一招改成听一听、点出来。分数还是照实打。',
       'g.set.starter': '一步一步学', 'g.set.starter.d': '给零基础的人：每一课闯关以前先上几节小课，每节只学三四个新词，先教后练、答错不扣心。',
       'g.set.slow': '朗读速度', 'g.set.slow.off': '正常', 'g.set.slow.on': '🐢 慢', 'g.set.slow.d': '慢：配音放慢一点（声音不变调）。每个 🔊 旁边的 🐢 只放慢那一次。',
       'g.set.route': '新手路线', 'g.set.route.d': '首页最上面一步一步教你怎么学（打通第 3 岛以后就不再显示）。',
@@ -893,6 +894,7 @@
       'g.ad.res.focus': 'Words this round focused on (red = missed this round; they will come back in tomorrow\'s review)', 'g.ad.res.again': 'Another round',
       'g.ad.res.ai': 'Sentences marked "AI-generated" were written by AI around the words you need to practise. Now and then one may sound a little unnatural.', 'g.ad.res.noai': 'This round used questions from the course (AI could not write new sentences just now).',
       'g.ad.fb.fail': 'Let\'s leave this one for now',
+      'g.set.gentle': 'Beginner help', 'g.set.gentle.d': 'For people who are just starting: in battles and the story, new words are taught before they are asked, and a word you cannot say yet never blocks you. The move turns into listen-and-tap instead. Scores stay honest.',
       'g.set.starter': 'Step by step', 'g.set.starter.d': 'For complete beginners: before the levels of each lesson you take a few mini lessons. Each one teaches only 3 or 4 new words, practises them right away, and a wrong answer never costs a heart.',
       'g.set.slow': 'Reading speed', 'g.set.slow.off': 'Normal', 'g.set.slow.on': '🐢 Slow', 'g.set.slow.d': 'Slow: recordings play a little slower (same pitch). The 🐢 next to each 🔊 slows down just that one time.',
       'g.set.route': 'Beginner\'s path', 'g.set.route.d': 'Step-by-step steps at the top of the home page (hidden after you clear Island 3).',
@@ -1711,6 +1713,8 @@
       seenLesson: {},
       // 一步一步学（tools/course/STARTER.md）：n[小镇 / 单元编号] = 学完几节小课；skip[编号] = 说了「我学过了，直接闯关」。开关 settings.starter 不放在这里（没有 = 照默认）
       mini: { n: {}, skip: {} },
+      // 🤝 新手照顾（2026-12-07）：met[复习本的键] = 冒险里答对过几次（最多记到 9；只在新手照顾开着时记）。开关 settings.gentle 不放在这里（没有 = 照默认）
+      met: {},
       // 🎯 为你出的题（tools/course/ADAPT.md）：band 难度档 0–4（null = 还没做过，按能力检测的级别起）、n 做过几轮、
       // hist 最近几轮 [{ d 日期, ok 不带提示答对几题, n 共几题, ai 有没有 AI 写的句子, band }]、last 上一轮 AI 写的句子（下一轮别重复）
       adapt: { band: null, n: 0, hist: [], last: [] },
@@ -3131,9 +3135,11 @@
   // 再挑课本正在学的单元里还没学过的（src(z) 给出单元时），最后才随机。
   // kind：'word' / 'sent' / 'dlg'；used：这一场已经出过的题（revKey 的 Set，会往里加）
   // 返回 { q: 存进复习本用的 { kind, w, i }（聊天句子是 { kind:'sent', free, en, zh }）, it: 题目内容（words/sents/dlgs 里的一条）, d: 挑干扰项用的小岛 / 单元 }
-  function revPick(kind, z, used) {
+  // 新手照顾（gentleOn，见「🤝 新手照顾」那一段）：先出学过的，没学过的按课程里的先后一个个带进来（返回的带 fresh），一场最多 2 个新的；
+  // opt.def（防守）：只出学过的，这一类一个学过的都没有就返回 null（什么都不记）；opt.teach：那就出第一个没学过的（对手连图带字念出来）
+  function revPick(kind, z, used, opt) {
     used = used || new Set();
-    const take = (q, it, d) => { used.add(revKey(q)); return { q, it, d }; };
+    const take = (q, it, d, fresh) => { used.add(revKey(q)); const r = { q, it, d }; if (fresh) r.fresh = true; return r; };
     if (revDay().f < REV_FIELD) {
       const hit = dueList().find(([k, e]) => !used.has(k) && (e.k === 'free' ? kind === 'sent' && !!e.zh : e.k === kind && (S.book.mix > 0 || !isUnit(e.w))));
       if (hit) {
@@ -3144,6 +3150,22 @@
     }
     const sr = src(z), L = listOf(sr.d, kind);
     const keys = range(L.length).filter(i => !used.has(kind + ':' + sr.w + ':' + i));
+    if (gentleOn() && kind !== 'dlg' && L.length) {
+      const mk = i => ({ kind, w: sr.w, i }), isMet = i => metN(mk(i)) > 0;
+      const met = keys.filter(isMet), neu = keys.filter(i => !isMet(i)), all = range(L.length).filter(isMet);
+      const o = opt || {}, first = () => (neu.length ? neu[0] : keys.length ? keys[0] : 0);
+      // tau：这一场教过（带进来过）的——还没答对过的不算学过，可新的带够了就回头再教它们，不接着换新的
+      const tk = kind + ':' + sr.w, T = used.tau || (used.tau = {}), tau = (T[tk] || []).filter(i => i < L.length);
+      const bring = i => { (T[tk] || (T[tk] = [])).push(i); return take(mk(i), L[i], sr.d, true); };
+      if (o.teach) return bring(first());
+      if (o.def) { const i = met.length ? pick(met) : all.length ? pick(all) : -1; return i < 0 ? null : take(mk(i), L[i], sr.d); }
+      used.n = (used.n | 0) + 1;
+      const room = (used.neu | 0) < 2 + Math.floor((used.n - 1) / 6);   // 一场先带 2 个新的，往后每出 6 题再多带 1 个
+      if (neu.length && room && (!met.length || Math.random() < .4)) { used.neu = (used.neu | 0) + 1; return bring(neu[0]); }
+      if (!met.length && !all.length && !tau.length) { used.neu = (used.neu | 0) + 1; return bring(first()); }
+      const i = met.length ? pick(met) : all.length ? pick(all) : pick(tau);
+      return take(mk(i), L[i], sr.d, !isMet(i));
+    }
     const fresh = isUnit(sr.w) ? keys.filter(i => !S.rev.items[kind + ':' + sr.w + ':' + i]) : [];
     const i = fresh.length ? pick(fresh) : keys.length ? pick(keys) : rnd(L.length);
     return take({ kind, w: sr.w, i }, L[i], sr.d);
@@ -4300,6 +4322,47 @@
   // 小课借闯关的画面（#play、P、renderQ / onPick / 话筒那一套）：P.mini = { k 第几节（从 0 数）, n 共几节 }，题目带 q.mini。
   // 开关 S.settings.starter：true 开、false 关、没有 = 零基础（第 0 级）开（自动化测试的浏览器里没写就当关着，和单词卡一样）
   const starterOn = () => S.settings.starter === true || (S.settings.starter == null && !autoOff() && !!S.place && S.place.lv === 0);
+
+  // ---------- 🤝 新手照顾：冒险里没教过的先教再考（2026-12-07）----------
+  // 试玩的人：「对于语言初学者，这个游戏很难玩」；老板：「不只是西语，所有语言」。
+  // 原来零基础的人一进对战就要「看图凭记忆说」没教过的词，防守考的也是没教过的词、还带倒计时，念不准这一招就打不中——没法玩。
+  // 开着时（monsters.js / world.js 问 E.gentle()，四门课一样）：
+  //   · 对战出题先出学过的；没学过的按课程里的先后一个个带进来，一场最多 2 个新的（revPick）
+  //   · 没学过 / 刚学的词：整个词亮着、先念一遍，跟着念（gentleFade 0）；答对过 2 次只给首字母，4 次才「看图凭记忆说」
+  //   · 念不准：第一次不到 55 分都再给一次；第二次还不行，这一招改成「听一听、点出来」，点对了照常出招（不落空）
+  //   · 防守只考学过的；一个学过的都没有时，对手念的词连图带字亮出来（等于教一个），不计时；别的时候 20 秒
+  //   · 剧情里要说的话先放一遍示范，两次没说准就可以先跳过
+  // 分数还是照实打（不放宽），只是说不准不再卡住。
+  // 开关 S.settings.gentle：true 开、false 关、没有 = 零基础（第 0 级）和按能力走的初级（第 1 级）开（自动化测试的浏览器里没写就当关着）
+  const gentleOn = () => S.settings.gentle === true || (S.settings.gentle == null && !autoOff() && ((!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1)));
+  const MET = () => { if (!S.met || typeof S.met !== 'object' || Array.isArray(S.met)) S.met = {}; return S.met; };
+  // 这一条学过没有（0 = 没有）：冒险里答对过几次；没记过的，在复习本里 / 小课学到了这个词 / 这一课的单词卡看过或者第 1 关拿过星，算 1 次
+  function metN(q) {
+    if (!q || !q.kind) return 0;
+    if (q.free) return 1;
+    const k = revKey(q), n = MET()[k] | 0;
+    if (n) return n;
+    if (S.rev.items[k]) return 1;
+    if (q.kind !== 'word') return 0;
+    if ((S.seenCards || {})[q.w] || (S.stars[q.w + '-0'] || 0) > 0) return 1;
+    const gs = miniGroups(q.w), d = miniDone(q.w);
+    for (let g = 0; g < d; g++) if (gs[g].includes(q.i)) return 1;
+    return 0;
+  }
+  // 冒险里答了一次：对了加一次；没对退回「刚学」（下次整个词亮着重新教）
+  function metMark(q, ok) {
+    if (!q || !q.kind || q.free || !gentleOn()) return;
+    const k = revKey(q), n = metN(q);
+    if (ok) MET()[k] = Math.min(9, n + 1);
+    else if (n > 1) MET()[k] = 1;
+  }
+  // 对战里单词小招给多少提示：0 整个词亮着跟着念、1 只给首字母、2 看图凭记忆说（不开新手照顾的一律是 2，monsters.js）
+  function gentleFade(q) {
+    const e = q && S.rev.items[revKey(q)];
+    if (e && e.due && (e.b || 0) <= 1 && (e.x || 0) > 0) return 0;   // 复习本里刚错过的：重新教
+    const n = metN(q);
+    return n >= 4 ? 2 : n >= 2 ? 1 : 0;
+  }
   const MN = () => {
     if (!S.mini || typeof S.mini !== 'object') S.mini = {};
     if (!S.mini.n || typeof S.mini.n !== 'object') S.mini.n = {};
@@ -5668,6 +5731,7 @@
       // 新手路线（§9）：首页最上面那张卡片
       '<div class="set" id="set-route"><label>' + trh('g.set.route') + '</label><div class="seg"><button class="' + (routeOn() ? 'on' : '') + '" data-act="setRoute" data-v="1">' + trh('g.set.on') + '</button><button class="' + (routeOn() ? '' : 'on') + '" data-act="setRoute" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.route.d') + '</small></div>' +
       // 一步一步学（tools/course/STARTER.md）：闯关以前先上小课。零基础（第 0 级）默认开
+      '<div class="set" id="set-gentle"><label>' + trh('g.set.gentle') + '</label><div class="seg"><button class="' + (gentleOn() ? 'on' : '') + '" data-act="setGentle" data-v="1">' + trh('g.set.on') + '</button><button class="' + (gentleOn() ? '' : 'on') + '" data-act="setGentle" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.gentle.d') + '</small></div>' +
       '<div class="set" id="set-starter"><label>' + trh('g.set.starter') + '</label><div class="seg"><button class="' + (starterOn() ? 'on' : '') + '" data-act="setStarter" data-v="1">' + trh('g.set.on') + '</button><button class="' + (starterOn() ? '' : 'on') + '" data-act="setStarter" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.starter.d') + '</small></div>' +
       (window.ECHO_APP ? '<div class="set"><label>' + tr('g.set.sc.app') + '</label><small>' + tr('g.set.sc.app.d') + '</small></div>' :
       '<div class="set"><label>' + tr('g.set.sc.mode') + '</label><div class="seg">' +
@@ -6157,6 +6221,7 @@
     adaptSkip: () => { if (RT.adSkip) RT.adSkip(); },
     tcNext: () => { if (!P || !P.q || P.q.type !== 'tc' || P.answered) return; P.answered = true; SFX.tap(); onNext(); },
     setStarter: t => { S.settings.starter = t.dataset.v === '1'; save(); settingsSheet(); },
+    setGentle: t => { S.settings.gentle = t.dataset.v === '1'; save(); settingsSheet(); },
     revive: () => {
       if (!P || S.coins < 30 || P.revived) return;
       S.coins -= 30; P.revived = true; P.hearts = 2; save(); renderHearts(); closeModal(); SFX.coin();
@@ -6491,7 +6556,7 @@
       // 2026-11-19 按能力安排（placement.js / levels.js）：unitSpan() 挑战馆的课本门槛从哪个单元数到哪个单元（world.js gymNeed）、
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
-      unitSpan, lvListen, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
+      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); },
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
       save, say, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
@@ -7236,6 +7301,8 @@
       K: { GAP, REV_N, REV_MAX, REV_NEW, REV_BACKLOG, REV_FIELD } },
     playQs: (list, review) => startLevel(NB, 0, !!review, list.map(([t, w, i]) => makeQ(t, w, i))),
     // 🎯 为你出的题（测试用）：plan 这一轮练什么、go(gen) 直接用给好的 AI 结果开始一轮（不问 AI）、start 和点卡片一样、state 存档里的那一块
+    // 新手照顾（测试用）：on() 现在开没开、metN(q) 学过几次、fade(q) 单词小招给多少提示、pick(kind, z, used, opt) 对战出题
+    gentle: { on: () => gentleOn(), metN: q => metN(q), fade: q => gentleFade(q), pick: (kind, z, used, opt) => revPick(kind, z, used, opt) },
     adapt: { plan: () => adPlan(), go: gen => adaptGo(adPlan(), gen || null, false), start: () => adaptStart(), state: () => AD(), ready: () => adReady(), band: () => adBand() },
     P: () => P,
     // 测试用（tests/gate.test.js）：学习锁、冒险时间、家长密码、周报、每周记录、日报推送

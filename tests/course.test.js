@@ -464,6 +464,48 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       await shot(p, L + '-battle');
       await p.evaluate(() => { const b = document.querySelector('#b-panel [data-act=bDef]'); if (b) b.click(); });
       await W(p, 1500);
+      // ---------- 6b 新手照顾（game.js 的「🤝 新手照顾」：四门课一样；细的在 tests/gentle.test.js）----------
+      // 复习本先收起来（做完放回去）：今天到期的复习题在对战里排最前，有没有到期的要看前面几段随机答错了哪几道
+      // 没学过的岛（第 3 座）：第一回合先用药 → 对手念的词连图带字亮出来、不计时；单词小招整个词亮着（日语、中文带读音）；两次没念准 → 改成听
+      await p.evaluate(() => { if (MonsterGame.stop) MonsterGame.stop(); });
+      await W(p, 400);
+      const gz = 2, gw = c.WORLDS[gz].words.map(x => x[0]);
+      const plainOf = h => String(h).replace(/<rt[^>]*>[\s\S]*?<\/rt>/g, '').replace(/<rp[^>]*>[\s\S]*?<\/rp>/g, '').replace(/<[^>]+>/g, '').replace(/\s+/g, '');
+      const myTurnG = async () => { for (let k = 0; k < 80 && !(await p.$('#b-panel [data-act=bMove]:not([disabled])')); k++) await W(p, 300); };
+      await p.evaluate(z => { const S = EchoGame.S; window.__gk = { g: S.settings.gentle, mix: S.book.mix, met: S.met, rev: S.rev.items }; S.settings.gentle = true; S.settings.mode = 'auto'; S.book.mix = 0; S.met = {}; S.rev.items = {}; MonsterGame.battle('wild', z, { onEnd() {}, foes: [MonsterGame.newMon('twigling', 3)] }); }, gz);
+      await myTurnG();
+      await fakeSR(p);
+      await p.evaluate(() => { const b = MonsterGame._b(); Object.keys(b.hp).forEach(k => { b.hp[k] = 5; }); document.querySelector('#b-panel [data-act=bBag]').click(); });
+      await W(p, 300);
+      await p.evaluate(() => { const u = document.querySelector('#sheet [data-act=bUse]:not([disabled])'); if (u) u.click(); });
+      for (let k = 0; k < 60 && !(await p.$('#b-panel [data-act=bDef]')); k++) await W(p, 300);
+      const gd = await p.evaluate(() => { const d = MonsterGame._b().def, w = document.querySelector('#b-defw'), tm = document.querySelector('#b-panel .b-timer'); return { teach: !!d.teach, spell: d.spell, qi: d.q.i, qw: d.q.w, html: w ? w.innerHTML : '', txt: document.querySelector('#b-panel').innerText, hidden: !!(tm && tm.hidden) }; });
+      check(gd.teach && gd.qw === gz && gd.qi === 0 && gd.spell === gw[0] && gd.hidden && plainOf(gd.html) === gw[0].replace(/\s+/g, '') && !/英语|English/.test(gd.txt),
+        '新手照顾 · 防守：这座岛一个学过的词都没有，对手念的词（' + gw[0] + '）连图带字亮出来、不计时', gd);
+      await shot(p, L + '-gentle-def');
+      await p.evaluate(() => { const b = MonsterGame._b(), i = b.def.opts.findIndex(o => o.c); document.querySelectorAll('#b-panel [data-act=bDef]')[i].click(); });
+      await myTurnG();
+      await p.evaluate(() => { const b = MonsterGame._b(); Object.keys(b.hp).forEach(k => { b.hp[k] = 9999; }); const r0 = Math.random; Math.random = () => .9; document.querySelector('#b-panel [data-act=bMove][data-i="0"]').click(); Math.random = r0; });
+      await W(p, 400);
+      const gt = await p.evaluate(() => { const t = MonsterGame._b().task, s = document.querySelector('#b-say'); return { kind: t.kind, g: !!t.g, fade: t.fade, target: t.target, mean: t.mean, mask: s.classList.contains('mask'), html: s.innerHTML, head: document.querySelector('#b-panel .task-h').innerText, zh: [...document.querySelectorAll('#b-panel .say-zh')].map(e => e.textContent), hint: document.querySelector('#b-hint').textContent }; });
+      check(gt.kind === 'word' && gt.g && gt.fade === 0 && gw.slice(0, 2).includes(gt.target) && !gt.mask && plainOf(gt.html) === gt.target.replace(/\s+/g, '') && (!gt.mean || gt.zh.includes(gt.mean)) && !/英语|English/.test(gt.head + gt.hint),
+        '新手照顾 · 单词小招：没学过的词（' + gt.target + '）整个亮着、带意思，说明里没有「英语」', gt);
+      if (L !== 'es') check(/<ruby|<rt/.test(gt.html) || !NODE[L].byT.get(gt.target) || !(NODE[L].byT.get(gt.target).r || NODE[L].byT.get(gt.target).seg), '新手照顾 · 亮着的词标了读音', gt.html);
+      await shot(p, L + '-gentle-teach');
+      await say(p, 'zzz'); await p.click('#b-mic'); await W(p, 500);
+      const g1 = await p.evaluate(() => ({ tries: MonsterGame._b().tries, listen: !!MonsterGame._b().task.listen, hint: document.querySelector('#b-hint').textContent }));
+      await say(p, 'zzz'); await p.click('#b-mic'); await W(p, 500);
+      const g2 = await p.evaluate(() => { const t = MonsterGame._b().task; return { fb: !!t.fb, listen: !!t.listen, n: document.querySelectorAll('#b-panel .b-listen .opt').length, opts: (t.lopts || []).map(o => o.t), head: document.querySelector('#b-panel .task-h').innerText }; });
+      check(g1.tries === 1 && !g1.listen && g2.fb && g2.listen && g2.n >= 2 && g2.opts.every(o => gw.includes(o)) && !/英语|English/.test(g2.head + g1.hint),
+        '新手照顾 · 两次没念准：再给一次 → 这一招改成「听一听、点出来」（选项是这座岛的词）', { g1, g2 });
+      await shot(p, L + '-gentle-listen');
+      // 对手的体力先顶满（addHp 会夹回上限，这一下打不倒它）：不然有时对战就结束了，读到的是上一回合留下的防守
+      await p.evaluate(() => { const b = MonsterGame._b(), i = b.task.lopts.findIndex(o => o.c); b.foeHp = 99999; b.def = null; document.querySelectorAll('#b-panel [data-act=bLOpt]')[i].click(); });
+      for (let k = 0; k < 60 && !(await p.$('#b-panel [data-act=bDef]')); k++) await W(p, 300);
+      const gd2 = await p.evaluate(() => { const b = MonsterGame._b(), d = b && b.def; return d ? { teach: !!d.teach, done: !!d.done, qi: d.q.i, qw: d.q.w, kind: d.q.kind, met: EchoGame.S.met, used: [...b.usedQ] } : null; });
+      check(gd2 && !gd2.done && !gd2.teach && gd2.kind === 'word' && gd2.qw === gz && gd2.qi === 0, '新手照顾 · 第二次防守：考的是学过的那个词，不是没学过的', gd2);
+      await p.evaluate(() => { MonsterGame.stop(); const S = EchoGame.S, k = window.__gk; if (k.g === undefined) delete S.settings.gentle; else S.settings.gentle = k.g; S.book.mix = k.mix; S.met = k.met || {}; S.rev.items = k.rev; });
+      await W(p, 300);
       // ---------- 7 换回英语 ----------
       await p.evaluate(() => { if (window.MonsterGame && MonsterGame.stop) MonsterGame.stop(); EchoGame.goHome(); });
       await W(p, 300);

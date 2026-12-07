@@ -534,6 +534,10 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 .task-h b { color: var(--ink); }
 .task #b-rate { width: 100%; }
 .task.def { border: 2px solid var(--coral); }
+/* 新手照顾：防守时对手念的词连图带字亮出来（monsters.js 的 d.teach） */
+.def-word { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 2px; }
+.def-word .say-emoji { font-size: 34px; line-height: 1; margin: 0; }
+.def-word .say-text { margin: 0; }
 .b-timer { width: 100%; height: 8px; border-radius: 6px; background: #ffe1dc; overflow: hidden; }
 .b-timer i { display: block; height: 100%; width: 100%; background: var(--coral); }
 .b-result { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: 20px; background: var(--card); box-shadow: 0 4px 0 var(--line); text-align: center; }

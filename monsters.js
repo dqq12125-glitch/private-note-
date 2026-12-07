@@ -79,6 +79,11 @@
       'b.l.down': '📶 AI 打分暂时用不了：', 'b.l.ult': '听对手的问题，点出正确的回答', 'b.l.word': '听一听，点出你听到的词', 'b.l.sent': '听一听，点出你听到的咒语', 'b.l.use': '，发动 <b>{mv}</b>（这回合不能暴击）',
       'b.l.owe': '联网以后这一句要在复习里补说', 'b.l.catch': '<b>{name}</b> 已经很虚弱了，听准收服咒语！', 'b.l.hit': '听准了才能打中！', 'b.l.toast': '📶 AI 打分暂时用不了：这回合听一听、点出来',
       'b.back.move': '换个技能',
+      // 新手照顾（game.js 的「🤝 新手照顾」）：没学过的先教再考、念不准改成听
+      'b.g.word': '🗣 先听一遍，跟着念，发动 <b>{mv}</b>', 'b.g.cue': '🗣 看图和首字母，说出这个词，发动 <b>{mv}</b>', 'b.g.read': '👂 先听一遍，再点麦克风跟着念',
+      'b.g.retry': '{n} 分，还差一点。再听一遍，跟着念一次{nc}',
+      'b.g.fb': '👂 没关系，这次用耳朵：听一听，点出你听到的', 'b.g.fb.ult': '👂 没关系，这次用耳朵：听问题，点出正确的回答', 'b.g.fb.foot': '点对了照常出招',
+      'b.def.teach': '🛡️ 它念的就是这个词。选出它的意思就能挡住', 'b.def.teachEn': '🛡️ 它念的就是这个词。点出这个词就能挡住',
       'b.t.word': '🗣 说出图上的英文，发动 <b>{mv}</b>', 'b.hint.hear': '💡 听一下答案（这次就不能暴击了）', 'b.hint.see': '💡 看一下答案（这次就不能暴击了）',
       'b.blind': '🔥 不看字念（念对伤害 ×1.5）', 'b.t.mem': '🧠 凭记忆念出咒语，发动 <b>{mv}</b>', 'b.t.cue': '📜 看首字母，念出咒语，发动 <b>{mv}</b>', 'b.t.sent': '📜 大声念出咒语，发动 <b>{mv}</b>', 'b.t.blindOn': ' · 🔥 念对伤害 ×1.5',
       'b.t.ult.mem': '💬 大招 <b>{mv}</b>：听懂对手的问题，凭记忆大声回答！', 'b.t.ult.sr': '💬 大招 <b>{mv}</b>：听懂对手的问题，大声说出正确回答！', 'b.t.ult.self': '💬 大招 <b>{mv}</b>：听懂对手的问题，先选出正确回答，再大声说出来！',
@@ -237,6 +242,10 @@
       'b.l.down': '📶 AI scoring is not working right now: ', 'b.l.ult': "listen to the opponent's question and tap the right answer", 'b.l.word': 'listen and tap the word you hear', 'b.l.sent': 'listen and tap the spell you hear', 'b.l.use': ' to use <b>{mv}</b> (no power hit this turn)',
       'b.l.owe': 'When you are online, say this one again in review', 'b.l.catch': '<b>{name}</b> is very weak. Listen for the catch spell!', 'b.l.hit': 'Listen carefully to hit!', 'b.l.toast': '📶 AI scoring is not working right now: this turn, listen and tap',
       'b.back.move': 'Choose another move',
+      'b.g.word': '🗣 Listen first, then say it to use <b>{mv}</b>', 'b.g.cue': '🗣 Use the picture and the first letters. Say the word to use <b>{mv}</b>', 'b.g.read': '👂 Listen first, then tap the mic and say it',
+      'b.g.retry': { one: '{n} point. Almost there. Listen again and say it once more{nc}', other: '{n} points. Almost there. Listen again and say it once more{nc}' },
+      'b.g.fb': '👂 No problem. Use your ears this time: listen and tap what you hear', 'b.g.fb.ult': '👂 No problem. Use your ears this time: listen to the question and tap the right answer', 'b.g.fb.foot': 'A right answer makes the move',
+      'b.def.teach': '🛡️ This is the word it said. Choose its meaning to block it', 'b.def.teachEn': '🛡️ This is the word it said. Tap the same word to block it',
       'b.t.word': '🗣 Say the English for the picture to use <b>{mv}</b>', 'b.hint.hear': '💡 Hear the answer (no power hit this time)', 'b.hint.see': '💡 See the answer (no power hit this time)',
       'b.blind': '🔥 Say it without looking (×1.5 damage if right)', 'b.t.mem': '🧠 Say the spell from memory to use <b>{mv}</b>', 'b.t.cue': '📜 Use the first letters, say the spell and use <b>{mv}</b>', 'b.t.sent': '📜 Say the spell aloud to use <b>{mv}</b>', 'b.t.blindOn': ' · 🔥 ×1.5 damage if right',
       'b.t.ult.mem': '💬 Big move <b>{mv}</b>: understand the question and answer aloud from memory!', 'b.t.ult.sr': '💬 Big move <b>{mv}</b>: understand the question and say the right answer aloud!', 'b.t.ult.self': '💬 Big move <b>{mv}</b>: understand the question, choose the right answer, then say it aloud!',
@@ -1122,6 +1131,7 @@
     B.task = { kind: 'wake', target: (slp ? 'Wake up, ' : 'Warm up, ') + nm(m) + '!', zh: slp ? '快醒醒！' : '快暖和起来！' };
     const ln = learnL(slp ? 'wake up' : 'warm up', B.z, B.task.target, B.task.zh);   // 别的课：翻好的那句，没有就换成这座岛课程里的一句
     if (ln) Object.assign(B.task, { target: ln.t, zh: '', mean: ln.mean, q: ln.q });
+    B.task.g = gentle();
     listenIfDown(B.task);
     taskPanel();
     msg(hx(slp ? 'b.wake.slp' : 'b.wake.frz', { name: nm(m) }));
@@ -1172,8 +1182,10 @@
 
   // 这一题出什么：先挑今天到期的复习题（同一场不重复），再挑课本正在学的单元里没学过的，最后随机（game.js 的 revPick）
   // kind：'word' / 'sent' / 'dlg'；返回 { q: 存进复习本的题, it: 题目内容, d: 挑干扰项用的小岛 / 单元 }
-  function pickQ(kind) {
-    if (E.revPick) return E.revPick(kind, B.z, B.usedQ);
+  // 新手照顾（game.js 的「🤝 新手照顾」，四门课一样）：开着时出题先出学过的（E.revPick），opt 是防守用的 { def } / { teach }
+  const gentle = () => !!(E.gentle && E.gentle());
+  function pickQ(kind, opt) {
+    if (E.revPick) return E.revPick(kind, B.z, B.usedQ, opt);
     const sr = E.src ? E.src(B.z) : { w: B.z, d: E.W[B.z] }, L = kind === 'word' ? sr.d.words : kind === 'sent' ? sr.d.sents : sr.d.dlgs, k = rnd(L.length);
     return { q: { kind, w: sr.w, i: k }, it: L[k], d: sr.d };
   }
@@ -1190,15 +1202,28 @@
     else { const p = pickQ('dlg'), it = p.it; B.task = { kind: 'ult', q: p.q, prompt: it[0], target: it[1], opts: shuffle([{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]) }; }
     const t = B.task;
     if (E.lang && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.meanText(t.target);   // 别的课：咒语下面的意思（英语界面给英文意思）
-    t.fade = t.kind === 'word' ? 2 : E.fadeOf ? Math.min(2, E.fadeOf(t.q)) : 0;
+    // 新手照顾（t.g）：单词小招也按学过几次撤提示——没学过 / 刚学的整个词亮着跟着念（0）、只给首字母（1）、看图凭记忆说（2）；不开的一律是 2
+    t.g = gentle();
+    t.fade = t.kind === 'word' ? (t.g && E.gentleFade ? E.gentleFade(t.q) : 2) : E.fadeOf ? Math.min(2, E.fadeOf(t.q)) : 0;
     if (t.kind === 'sent' && t.fade >= 2 && canBlind()) B.blind = true;
     // 大招：掌握了以后先只播问题，凭记忆回答；说错一次（或者自己点「看选项」）才亮出选项，亮出来就不能暴击（只在 AI 打分时，自评要点选项）
     t.hid = t.kind === 'ult' && t.fade >= 1 && E.speakMode() === 'sr';
     // 按能力走的入门 / 初级（game.js 的 lvListen，levels.js 的 kinds）：单词、句子的招式有几成换成「听一听、点出来」，点对了照常出招
-    if (!listenIfDown(t) && E.speakMode() === 'sr' && (t.kind === 'word' || t.kind === 'sent') && E.lvListen && E.lvListen()) {
+    // 新手照顾：还没学过的那条不换成听音选（先亮着教一遍、跟着念）
+    if (!listenIfDown(t) && E.speakMode() === 'sr' && (t.kind === 'word' || t.kind === 'sent') && !(t.g && E.metN && !E.metN(t.q)) && E.lvListen && E.lvListen()) {
       t.listen = true; t.lv = true; B.blind = false; B.hinted = true; t.lopts = listenOpts(t);
     }
     taskPanel();
+  }
+  // 新手照顾：两次没念准 / 没听清——这一招不落空，改成「听一听、点出来」（点对了照常出招，不能暴击；复习本里按带提示记，不算开口说对）
+  function toListen(t) {
+    if (!t || !t.g || t.listen || t.fb || E.speakMode() !== 'sr') return false;
+    const opts = t.kind === 'ult' ? t.opts : listenOpts(t);
+    if (!opts || opts.length < 2) return false;
+    t.listen = true; t.lv = true; t.fb = true; t.lopts = opts; B.blind = false; B.hinted = true;
+    B.turn = 'task';
+    taskPanel();
+    return true;
   }
   // ---------- AI 打分用不了时：这一回合改成听音选招（家长 2026-10-07，评估第 3 条）----------
   // 没网 / 额度用完 / 没密钥（E.aiDown）：放一遍读音（大招放对手的问题），从 4 个里点出听到的那句（大招点出正确的回答）。
@@ -1244,6 +1269,7 @@
     B.task = { kind: 'catch', target: pick(CATCH_LINES) };
     const ln = learnL('catch:' + B.task.target, B.z, B.task.target);   // 别的课：翻好的那句，没有就换成这座岛课程里的一句（还是随机挑四句里的一句的样子）
     if (ln) Object.assign(B.task, { target: ln.t, mean: ln.mean, q: ln.q });
+    B.task.g = gentle();
     listenIfDown(B.task);
     taskPanel();
   }
@@ -1254,12 +1280,13 @@
     if (t.listen) {   // AI 打分用不了：听音选招（不能暴击）
       const ult = t.kind === 'ult';
       const I = window.EchoI18n;
-      head = t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
+      head = t.fb ? hx(ult ? 'b.g.fb.ult' : 'b.g.fb')   // 新手照顾：两次没念准，这一招改成听
+        : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
         : hx('b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
         '<div class="say-row"><button class="spk mini" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="say-zh">' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '</span></div>' +
         '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt en" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
-      panel('<div class="task"><div class="task-h">' + head + '</div>' + body + '<div class="task-foot"><div class="mic-hint" id="b-hint">' + (t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div>' +
+      panel('<div class="task"><div class="task-h">' + head + '</div>' + body + '<div class="task-foot"><div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div>' +
         (t.kind === 'wake' ? '' : '<button class="link" data-act="bBack">' + hx('b.back.move') + '</button>') + '</div>');
       if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.l.catch', { name: spN(SPECIES[foe().sp]) }) : hx('b.l.hit'));
       if (ult) E.say(t.prompt, undefined, 'm'); else E.say(t.target, 0.9);
@@ -1267,13 +1294,23 @@
     }
     // 英文下面的中文意思（中文界面才有；英语界面英文本身就是要学的内容）。别的课：t.mean 是课程内容在界面语言里的意思（英语界面也有）
     const zhLine = () => { const g = t.mean !== undefined ? t.mean : gloss({ zh: t.zh }); return g ? '<div class="say-zh">' + esc(g) + '</div>' : ''; };
-    if (t.kind === 'word') {
+    // 新手照顾：这一题整句 / 整个词亮着（没学过、刚学的）——先自动念一遍，跟着念
+    let teach = false;
+    if (t.kind === 'word' && t.g && t.fade < 2) {
+      const lv = B.hinted ? 0 : t.fade;
+      teach = !lv;
+      head = hx(lv ? 'b.g.cue' : 'b.g.word', { mv: mv[0] });
+      body = '<div class="say-emoji">' + t.em + '</div>' + (lv
+        ? zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.cueText(t.target, 1)) + '</div><button class="link" data-act="bHint">' + hx('b.hint.hear') + '</button>'
+        : '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + zhLine() + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>');
+    } else if (t.kind === 'word') {
       head = hx('b.t.word', { mv: mv[0] });
       body = '<div class="say-emoji">' + t.em + '</div>' + zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_')) + '</div>' +
         '<button class="link" data-act="bHint">' + hx('b.hint.hear') + '</button>';
     } else if (t.kind === 'sent') {
       const lv = B.hinted ? 0 : B.blind ? 2 : t.fade || 0;
       const blindBtn = canBlind() && !B.blind && !B.hinted ? '<button class="link" data-act="bBlind">' + hx('b.blind') + '</button>' : '';
+      teach = !!t.g && !lv;
       head = hx(lv >= 2 ? 'b.t.mem' : lv === 1 ? 'b.t.cue' : 'b.t.sent', { mv: mv[0] }) + (B.blind ? hx('b.t.blindOn') : '');
       body = lv
         ? zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.cueText(t.target, lv)) + '</div>' + blindBtn +
@@ -1292,14 +1329,17 @@
       head = hx('b.t.catch');
       body = '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + (t.mean ? zhLine() : '') + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>';
     }
+    if (t.g && (t.kind === 'catch' || t.kind === 'wake')) teach = true;
     const rate = '<div class="rate"><button class="btn coral" data-act="bRate" data-v="0">' + hx('b.rate.0') + '</button><button class="btn sun" data-act="bRate" data-v="1">' + hx('b.rate.1') + '</button><button class="btn leaf" data-act="bRate" data-v="2">' + hx('b.rate.2') + '</button></div>';
     // 话筒 / 提示 / 打分按钮放在一起（task-foot）：横屏时贴在面板底部，题目再长也看得见
     panel('<div class="task"><div class="task-h">' + head + '</div>' + body + '<div class="task-foot">' +
-      (sr ? '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button><div class="mic-hint" id="b-hint">' + hx('b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
+      (sr ? '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button><div class="mic-hint" id="b-hint">' + hx(teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
         : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div>') +
       '</div>' + (t.kind === 'wake' ? '' : '<button class="link" data-act="bBack">' + hx('b.back.move') + '</button>') + '</div>');
     if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.tip.catch', { name: spN(SPECIES[foe().sp]) }) : B.mv && B.mv.sup ? hx('b.tip.sup') : hx('b.tip.hit'));
     if (t.kind === 'ult') E.say(t.prompt, undefined, 'm');
+    // 新手照顾：亮着教的那一题先念一遍示范（只念一次，面板重画不再念；一点话筒朗读就停，recognize 管）
+    else if (teach && sr && !t.said) { t.said = true; E.say(t.target, 0.9); }
   }
   async function onMic() {
     if (!B || B.turn !== 'task') return;
@@ -1321,6 +1361,7 @@
       // 没听清算一次尝试：第 3 次还没听清，这一招就落空（不卡在这一回合）
       if (res.fail === 'unheard' || !E.failHint) {
         t.miss = (t.miss || 0) + 1;
+        if (t.g && t.miss >= 2 && toListen(t)) return;   // 新手照顾：两次没听清，这一招改成听一听、点出来
         if (t.miss >= 3) { reveal(0, t.target, () => finishTask(0, true, tx('b.why.unheard'))); return; }
         $('b-hint').textContent = (E.failHint ? E.failHint(res) : tx('b.mic.closer')) + tx('b.mic.try', { n: t.miss + 1 });
         return;
@@ -1342,6 +1383,7 @@
         const was = showOpts(true);   // 凭记忆没说对：亮出选项再给一次机会
         $('b-hint').textContent = tx(was ? 'b.ult.retry1' : 'b.ult.retry2');
       }
+      else if (toListen(t)) return;   // 新手照顾：改成点出正确的回答
       else { markOpts(ci); reveal(0, t.target, () => finishTask(0, true)); }
       return;
     }
@@ -1354,12 +1396,14 @@
       say.querySelectorAll('.w').forEach((w, k) => { w.classList.toggle('ok', !!r.marks[k]); w.classList.toggle('miss', !r.marks[k]); });
     }
     // 第二次机会：答案已经亮出来了（单词题还会念一遍），跟着念对了也只算普通命中，不能暴击
-    if (r.score < 30 && B.tries < 1) {
+    // 新手照顾（t.g）：不到 55 分（打不中 / 只擦过）都再给一次，示范再念一遍；第二次还不到，这一招改成听一听、点出来（toListen）
+    if (r.score < (t.g ? 55 : 30) && B.tries < 1) {
       B.tries++; B.hinted = true;
-      $('b-hint').textContent = tx('b.retry', { n: r.score, nc: B.mv && !B.mv.sup && t.kind !== 'catch' ? tx('b.retry.nc') : '' });
-      if (t.kind === 'word') E.say(t.target);
+      $('b-hint').textContent = tx(t.g ? 'b.g.retry' : 'b.retry', { n: r.score, nc: B.mv && !B.mv.sup && t.kind !== 'catch' ? tx('b.retry.nc') : '' });
+      if (t.kind === 'word' || t.g) E.say(t.target, t.g ? 0.9 : undefined);
       return;
     }
+    if (r.score < 55 && toListen(t)) return;
     reveal(r.score, t.target, () => finishTask(r.score, true));
   }
   // 出招前先停一下：亮出答案（念到的词绿、没念到的红），没念好的再放一遍标准读音——
@@ -1415,6 +1459,8 @@
   function finishTask(score, measured, why) {
     const t = B.task, b = B;
     B.turn = 'busy';
+    // 新手照顾：这一条答对了记一次（下次少给一点提示）；没对、或者是念不准才改成听的，退回「刚学」（下次整个亮着重新教）
+    if (t.g && t.q && E.metMark && (t.kind === 'word' || t.kind === 'sent')) E.metMark(t.q, score >= 55 && !t.fb);
     // 按能力换成听音选的回合（入门 / 初级，t.lv）：听对了按「带提示答对」记进复习（不升格），听错了降一格；不算开口说对，也不欠着
     if (t.listen && t.lv) { if (t.q) { if (score >= 55) { if (E.revRight) E.revRight(t.q, false, true); } else (E.revMiss || E.addWrong)(t.q); } }
     else if (t.listen) { if (t.q && E.revLater) E.revLater(t.q); }   // 听音选的回合（AI 用不了）：没开口，不算「开口说对」；这题欠着，联网后复习里要说
@@ -1424,7 +1470,7 @@
       // 复习本：今天到期的算一次复习、课本新学的排进明天；带着提示（第二次机会、看了答案）答对的不升格
       if (t.q && E.revRight) E.revRight(t.q, false, !!B.hinted);
       // 不看字说对（凭记忆说出来的）：周报「不看字说对了几句」和神兽里程碑只数句子（recall）；单词小招另记 recallW
-      const memory = !B.hinted && (t.kind === 'word' || B.blind || (t.kind === 'sent' && t.fade >= 2) || (t.kind === 'ult' && t.hid && !t.shown));
+      const memory = !B.hinted && ((t.kind === 'word' && t.fade >= 2) || B.blind || (t.kind === 'sent' && t.fade >= 2) || (t.kind === 'ult' && t.hid && !t.shown));
       if (measured && memory && t.q && E.dayLog) { const L = E.dayLog(), rk = t.kind === 'word' ? 'recallW' : 'recall'; L[rk] = (L[rk] || 0) + 1; }
     } else if (t.q) (E.revMiss || E.addWrong)(t.q);   // 对战里没念准：复习本里只降一格
     if (t.kind === 'catch') round(b, Object.assign(() => resolveCatch(score, b), { priority: true }));
@@ -1714,39 +1760,50 @@
   }
   async function foeTurn(b, mvo) {
     B.turn = 'foe';
-    const f = foe(), sf = SPECIES[f.sp], mv = mvo.tier === 0 && !mvo.sup ? 0 : 1, esc = E.esc;
+    const f = foe(), sf = SPECIES[f.sp], esc = E.esc;
     let d;
     // 听力防御也先出今天到期的复习题（pickQ），干扰项从同一个小岛 / 单元里挑
     // 选项是这句咒语的中文意思；界面语言里没有意思（英语界面）就改成「它念的是哪一句」，选项是英文原句（单词题照样带图）
     const mean = x => gloss({ zh: x[1] }), byEn = mean(['', '-']) == null;
-    if (E.lang) d = langDef(mv);   // 别的语言的课：意思按 E.meanOf（英语界面给英文意思），中文课的条目没有中文意思也挑得出干扰项
+    // 新手照顾（game.js 的「🤝 新手照顾」）：防守只考学过的。句子一句学过的都没有 → 这回合考单词；单词也一个都没学过 →
+    // 对手念的那个词连图带字亮出来（teach：等于教一个，不计时）
+    const G = gentle();
+    let mv = mvo.tier === 0 && !mvo.sup ? 0 : 1, pre = null, teach = false;
+    if (G) {
+      pre = pickQ(mv === 0 ? 'word' : 'sent', { def: true });
+      if (!pre && mv === 1) { mv = 0; pre = pickQ('word', { def: true }); }
+      if (!pre) { mv = 0; pre = pickQ('word', { teach: true }); teach = !!(pre && pre.fresh); }
+    }
+    if (E.lang) d = langDef(mv, pre);   // 别的语言的课：意思按 E.meanOf（英语界面给英文意思），中文课的条目没有中文意思也挑得出干扰项
     else if (mv === 0) {
-      const p = pickQ('word'), it = p.it;
+      const p = pre || pickQ('word'), it = p.it;
       const others = shuffle(p.d.words.filter(x => x !== it && x[1] !== it[1] && (!byEn || x[0] !== it[0]))).slice(0, 2);
       d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + it[1]), opts: shuffle([{ c: true, e: it[2], t: byEn ? it[0] : it[1] }, ...others.map(o => ({ e: o[2], t: byEn ? o[0] : o[1] }))]) };
     } else {
-      const p = pickQ('sent'), it = p.it;
+      const p = pre || pickQ('sent'), it = p.it;
       const others = shuffle(p.d.sents.filter(x => x[0] !== it[0] && x[1] !== it[1])).slice(0, 2);
       d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + it[1]), opts: shuffle([{ c: true, t: byEn ? it[0] : it[1] }, ...others.map(o => ({ t: byEn ? o[0] : o[1] }))]) };
     }
-    d.mv = mv; d.mvo = mvo; d.type = mvo.type; B.def = d;
+    d.mv = mv; d.mvo = mvo; d.type = mvo.type; d.g = G; d.teach = teach; d.em = teach && pre ? pre.it[2] || '' : ''; B.def = d;
     const nm = mvName(mvo);
     msg(hx(mvo.tier === 2 ? 'b.def.msgUlt' : 'b.def.msg', { name: spN(sf), mv: mvN(nm), zh: zhOfL({ zh: nm[1], en: nm[0], c: 'move' }) }));
-    panel('<div class="task def"><div class="task-h">' + hx((E.lang ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</div><div class="b-timer"><i id="b-timer"></i></div>' +
+    panel('<div class="task def' + (teach ? ' teach' : '') + '"><div class="task-h">' + hx(teach ? ((E.lang ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</div><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div>' +
+      (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
       '<div class="say-row"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button></div>' +
-      '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div>');
+      '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang && d.byEn ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div>');   // 选项是意思时不标读音（中文意思「家」碰巧也是日语词，以前被标上了 いえ）
     $('b-foe').classList.add('attack');
     await E.say(d.spell, undefined, 'm');
     if (!live(b) || B.def !== d || d.done) return;
     $('b-foe').classList.remove('attack');
     const bar = $('b-timer');
-    const dt = rule('listen') ? 8 : 12;
+    if (teach) return;   // 教的那一回合不计时
+    const dt = rule('listen') ? 8 : G ? 20 : 12;   // 新手照顾：20 秒
     if (bar) { bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width ' + dt + 's linear'; bar.style.width = '0%'; }
     B.defTimer = setTimeout(() => { if (live(b) && B.def === d) defend(-1); }, dt * 1000);
   }
   // 别的语言的课：对手念的咒语（课程里的词 / 句子），选它的意思；有一个选项没有意思（比如中文界面学中文）就选听到的原文
-  function langDef(mv) {
-    const p = pickQ(mv === 0 ? 'word' : 'sent'), it = p.it, L = mv === 0 ? p.d.words : p.d.sents, m = x => E.meanOf(x);
+  function langDef(mv, pre) {
+    const p = pre || pickQ(mv === 0 ? 'word' : 'sent'), it = p.it, L = mv === 0 ? p.d.words : p.d.sents, m = x => E.meanOf(x);
     const others = shuffle(L.filter(x => x !== it && x[0] !== it[0] && (m(x) == null || m(x) !== m(it)))).slice(0, 2);
     const byM = [it].concat(others).every(x => m(x) != null);
     const opt = x => Object.assign(mv === 0 ? { e: x[2] } : {}, { t: byM ? m(x) : x[0] });
@@ -1760,6 +1817,7 @@
     const b = B, ok = i >= 0 && d.opts[i].c, finish = () => { const r = B && B.defDone; if (B) B.defDone = null; if (r) r(); };
     document.querySelectorAll('#b-panel .opt').forEach((btn, k) => btn.classList.add(d.opts[k].c ? 'right' : k === i ? 'wrong' : 'dim'));
     const bar = $('b-timer'); if (bar) { bar.style.transition = 'none'; }
+    if (d.g && E.metMark) E.metMark(d.q, ok);   // 新手照顾：听对了记一次，没听懂的退回「刚学」
     if (ok) { B.energy = Math.min(3, B.energy + 1); E.S.stats.listen++; E.qProg('listen', 1); E.SFX.ok(2); if (E.revRight) E.revRight(d.q); }
     else { (E.revMiss || E.addWrong)(d.q); E.SFX.bad(); }   // 没听懂：复习本里只降一格
     msg(ok ? hx('b.def.ok') + hx(d.mvo.sup ? 'b.def.okSup' : 'b.def.okHit') : hx(i < 0 ? 'b.def.late' : 'b.def.wrong') + hx('b.def.ans', { ans: d.ans }));
