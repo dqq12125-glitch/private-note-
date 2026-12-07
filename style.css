@@ -2300,6 +2300,13 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 .opts.ab-opts .opt.abo { min-height: 88px; }
 .opt.abo .o-t { font-family: var(--f-display); font-size: 36px; line-height: 1.1; }
 .mw-cue.ab-cue b { font-family: var(--f-display); font-size: 76px; line-height: 1.05; }
+/* 认汉字：意思当选项（图 + 一两个词）字小一点；看意思选字的提示是「图 + 意思」排成一行 */
+.opt.abo.sm .o-t { font-family: inherit; font-size: 19px; font-weight: 800; line-height: 1.25; }
+.opt.abo .o-p { font-size: 30px; line-height: 1; margin-right: 6px; }
+.mw-cue.ab-cue.sm { flex-direction: row; justify-content: center; align-items: center; gap: 12px; }
+.mw-cue.ab-cue.sm b { font-size: 34px; }
+.mw-cue.ab-cue .ab-cp { font-size: 52px; line-height: 1; }
+.pr-ex-h em { font-style: normal; font-weight: 800; color: var(--ink); }
 .mw-cue.ab-wcue { flex-direction: row; justify-content: center; gap: 12px; }
 .mw-cue.ab-wcue .ab-pic { font-size: 44px; }
 .mw-cue.ab-wcue .ab-wt b { font-size: 28px; text-align: left; }
@@ -2322,8 +2329,12 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
   #p-body:is([data-q=am], [data-q=aw]) > .q-type, #p-body:is([data-q=am], [data-q=aw]) > .q-title { grid-column: 1 / -1; }
   #p-body:is([data-q=am], [data-q=aw]) > .opts.ab-opts { grid-template-columns: 1fr 1fr; }
   #play .mw-cue.ab-cue b { font-size: 56px; }
+  #play .mw-cue.ab-cue.sm b { font-size: 28px; }
+  #play .mw-cue.ab-cue .ab-cp { font-size: 40px; }
   #play .opts.ab-opts .opt.abo { min-height: 60px; }
   #play .opt.abo .o-t { font-size: 28px; }
+  #play .opt.abo.sm .o-t { font-size: 17px; }
+  #play .opt.abo .o-p { font-size: 24px; }
   .ab-row { margin-bottom: 8px; padding: 6px 10px; }
   /* 教学卡：左边图和词，右边「记住了」；看意思选词：左边意思，右边选项 */
   #p-body[data-q=tc] { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: 18px; align-items: center; }

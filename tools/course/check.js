@@ -462,6 +462,22 @@ function primerJson(fileArg) {
       if (!str(it.t)) E(x, '缺 t（大字）');
       for (const k of ['sub', 'rom', 'zh', 'en']) if (it[k] != null && typeof it[k] !== 'string') E(x, k + ' 要是字符串');
       if (!str(it.say)) E(x, '缺 say（点了念什么）');
+      // g：这一格的意思（可选；认汉字那一段每格都要有——字母小课的配对题拿它当选项，一两个词）
+      if (it.g != null) {
+        if (!lang2(it.g)) E(x, 'g（意思）要写成 { zh, en }');
+        else {
+          if (!/[A-Za-z]{2,}/.test(it.g.en) || HAN.test(it.g.en)) E(x, 'g.en 要用英语写：' + it.g.en);
+          if (it.g.en.length > 24 || it.g.zh.length > 12) Wn(x, 'g 太长了（配对题里当选项，一两个词就好）：' + it.g.zh + ' / ' + it.g.en);
+        }
+      }
+      // 认汉字（中文课的 hanzi 这一段，游戏里是字母小课的「认汉字」那几节）：一格一个汉字，要有拼音和意思；sub 是一个表情当图；例词里得有这个字
+      if (lang === 'zh' && s.id === 'hanzi') {
+        if (!str(it.t) || Array.from(it.t).length !== 1 || !HAN.test(it.t)) E(x, '认汉字这一段一格一个汉字：' + it.t);
+        if (!str(it.rom)) E(x, '认汉字要写 rom（这个字的拼音）');
+        if (!lang2(it.g)) E(x, '认汉字要写 g（这个字的意思，{ zh, en }）');
+        if (str(it.sub) && (HAN.test(it.sub) || /[A-Za-z]/.test(it.sub))) Wn(x, '认汉字的 sub 是一个表情（当图用），不写字：' + it.sub);
+        (Array.isArray(it.ex) ? it.ex : []).forEach(e => { if (e && str(e.t) && !e.t.includes(it.t)) E(x, '例词里没有这个字：' + e.t); });
+      }
       if (str(it.rom)) {
         if (lang === 'ja' && !/^[a-z']+$/.test(it.rom)) E(x, '日语的 rom 只能有 a–z 和 \'：' + it.rom);
         if (lang === 'zh') {

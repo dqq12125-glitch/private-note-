@@ -34,6 +34,7 @@ const check = (ok, what, more) => { console.log((ok ? '✓ ' : '✗ ') + what + 
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 const want = s => !ONLY.length || ONLY.includes(s);
 const CJK = /[぀-ヿ㐀-鿿]/;
+const HAN1 = /^[㐀-鿿]$/, PY = /^[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]+$/;   // 一个汉字；一个音节的拼音
 const PORT = { width: 390, height: 844 }, LAND = { width: 844, height: 390 };
 
 // ---------- 课程包小样（别的课）：课程内容和发音入门都是真的源文件，配音是借来的一段假字节 ----------
@@ -42,8 +43,8 @@ const VER = '20261207.1';
 const OGG = fs.readFileSync(path.join(ROOT, 'assets', 'voice', 'f', fs.readdirSync(path.join(ROOT, 'assets', 'voice', 'f')).find(f => f.endsWith('.ogg'))));
 const NAMES = { en: { zh: '英语', en: 'English', self: 'English' }, es: { zh: '西班牙语', en: 'Spanish', self: 'Español' }, ja: { zh: '日语', en: 'Japanese', self: '日本語' }, zh: { zh: '中文', en: 'Chinese', self: '中文' } };
 const UI = { ja: 'zh', es: 'zh', zh: 'en' };
-function pack(lang, texts, course) {
-  const dir = path.join(TMP, 'packs', lang, VER); fs.mkdirSync(dir, { recursive: true });
+function pack(lang, texts, course, root) {
+  const dir = path.join(TMP, root || 'packs', lang, VER); fs.mkdirSync(dir, { recursive: true });
   const files = [];
   if (course) { const b = Buffer.from(JSON.stringify(course)); fs.writeFileSync(path.join(dir, 'course.json'), b); files.push({ name: 'course.json', kind: 'course', bytes: b.length, crc: PK.crcHex(new Uint8Array(b)) }); }
   const seen = new Set(), items = [];
@@ -54,8 +55,9 @@ function pack(lang, texts, course) {
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ fmt: 1, lang, ver: VER, voice: { fmt: 'ogg-opus', f: 'x', m: 'y', n: { f: items.length, m: 0 } }, files }));
   return files.reduce((s, f) => s + f.bytes, 0);
 }
-const C = {}, CAT = { fmt: 1, packs: {} };
+const C = {}, CAT = { fmt: 1, packs: {} }, CAT_OLD = { fmt: 1, packs: {} };
 { const b = pack('en', ['Hello!']); CAT.packs.en = { ver: VER, name: NAMES.en, bytes: b, core: b, course: false }; }
+{ const b = pack('en', ['Hello!'], null, 'packs-old'); CAT_OLD.packs.en = { ver: VER, name: NAMES.en, bytes: b, core: b, course: false }; }
 for (const l of ['es', 'ja', 'zh']) {
   if (!want(l)) continue;
   const rf = path.join(ROOT, 'tools', 'course', l, 'primer.json');
@@ -65,6 +67,13 @@ for (const l of ['es', 'ja', 'zh']) {
     const ex = c.PRIMER.sections.flatMap(s => s.items.filter(Boolean).flatMap(it => (it.ex || []).map(x => x.t)));
     const b = pack(l, c.WORLDS[0].words.map(x => x[0]).concat(ex), c);
     CAT.packs[l] = { ver: VER, name: NAMES[l], bytes: b, core: b, course: true };
+    if (l === 'zh') {
+      // 老的课程包（/packs-old）：发音入门里没有「认汉字」那一段——新的 App 配着它要和以前一模一样
+      const old = Object.assign({}, c, { PRIMER: Object.assign({}, c.PRIMER, { sections: c.PRIMER.sections.filter(s => s.id !== 'hanzi') }) });
+      const exo = old.PRIMER.sections.flatMap(s => s.items.filter(Boolean).flatMap(it => (it.ex || []).map(x => x.t)));
+      const bo = pack(l, old.WORLDS[0].words.map(x => x[0]).concat(exo), old, 'packs-old');
+      CAT_OLD.packs.zh = { ver: VER, name: NAMES.zh, bytes: bo, core: bo, course: true };
+    }
   } catch (e) { check(false, l + '：课程 + 正式的 primer.json 没过 build / check.js', String(e.message).split('\n').slice(0, 6).join(' / ')); }
 }
 
@@ -74,10 +83,10 @@ const web = http.createServer((req, res) => {
   res.on('error', () => {});
   const u = decodeURIComponent(req.url.split('?')[0]);
   const send = (code, body, type) => { res.writeHead(code, { 'Content-Type': type || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body); };
-  const m = /^\/packs\/(.*)$/.exec(u);
+  const m = /^\/(packs|packs-old)\/(.*)$/.exec(u);
   if (m) {
-    if (m[1] === 'catalog.json') return send(200, JSON.stringify(CAT), MIME.json);
-    const file = path.join(TMP, 'packs', m[1]);
+    if (m[2] === 'catalog.json') return send(200, JSON.stringify(m[1] === 'packs' ? CAT : CAT_OLD), MIME.json);
+    const file = path.join(TMP, m[1], m[2]);
     if (!file.startsWith(TMP) || !fs.existsSync(file)) return send(404, '');
     return send(200, fs.readFileSync(file), MIME[path.extname(file).slice(1)]);
   }
@@ -143,7 +152,7 @@ const SAVE = o => Object.assign({
     if (!P || !P.q || document.getElementById('play').hidden) return null;
     const q = P.q;
     return { t: q.type, idx: P.idx, total: P.total, answered: !!P.answered, hearts: P.hearts, abc: !!P.abc, k: P.mini ? P.mini.k : null, n: (q.opts || []).length, ok: (q.opts || []).findIndex(o => o.c), labels: (q.opts || []).map(o => o.t),
-      u: q.u ? q.u.t : null, say: q.u ? q.u.say : null, x: q.x ? q.x.t : null, xr: q.x ? q.x.r : null, show: q.show || null, rev: !!q.rev, again: q.again || 0, target: q.target || null, qa: !!q.abc };
+      u: q.u ? q.u.t : null, say: q.u ? q.u.say : null, x: q.x ? q.x.t : null, xr: q.x ? q.x.r : null, show: q.show || null, rev: !!q.rev, mode: q.mode || null, again: q.again || 0, target: q.target || null, qa: !!q.abc };
   });
   const steps = p => E(p, () => EchoGame.P().qs.map(q => q.type + (q.u ? ':' + q.u.t : q.x ? ':' + q.x.t : '')));
   const next = async p => { await p.click('#fb-btn'); await W(p, 120); };
@@ -407,7 +416,8 @@ const SAVE = o => Object.assign({
     const EXPECT = {
       es: { kind: 'abc', n: 7, units: 27, sizes: '4,4,4,4,4,4,3', first: 'a', voice: /^es-/, row: /字母小课/, big: 'A a', rd: '', secs: 0, am: true, title: '认识了 4 个字母！' },
       ja: { kind: 'kana', n: 15, units: 71, sizes: '5,5,5,5,5,5,5,3,5,3,5,5,5,5,5', first: 'あ', voice: /^ja-/, row: /假名小课/, big: 'あ', rd: 'a · ア', secs: 2, am: true, title: '认识了 5 个假名！' },
-      zh: { kind: 'pinyin', units: 67, first: 'mā', voice: /^zh-/, row: /Pinyin lessons/, big: 'mā', rd: '妈', secs: 3, am: false, title: '5 new pinyin sounds learned!' },
+      // 中文：拼音 17 节 + 认汉字 7 节（han：认汉字从第几节开始——它是另一条线，第 1 节一直开着）
+      zh: { kind: 'pinyin', units: 95, first: 'mā', voice: /^zh-/, row: /Pinyin & character lessons/, big: 'mā', rd: '妈', secs: 4, am: false, title: '5 new pinyin sounds learned!', exMin: 85, han: 17 },
     };
     for (const L of ['es', 'ja', 'zh']) {
       if (!want(L) || !C[L]) continue;
@@ -430,15 +440,19 @@ const SAVE = o => Object.assign({
       if (L === 'zh') check(tr.T.filter(l => l.sec === 'tones').length === 2 && tr.T.filter(l => l.sec === 'initials').length === 6 && tr.T.filter(l => l.sec === 'initials').pop().units.map(u => u.t).join(' ') === 'z c s y w' && tr.T.filter(l => l.sec === 'finals').length >= 8, 'zh 声调 2 节、声母 6 节（z c s y w 并成一节）、韵母 ' + tr.T.filter(l => l.sec === 'finals').length + ' 节');
       // 每个例词都查得到条目（打分、标读音、朗读靠它）；课程词表里没有的那几个走 ABX
       const ent = await E(p, () => EchoGame.abc.track().flatMap(l => l.units).filter(u => u.ex).map(u => [u.ex, !!EchoGame.entryOf(u.ex), u.own]));
-      check(ent.length >= (L === 'ja' ? 30 : X.units - 2) && ent.every(e => e[1]), L + ' 每个例词都查得到条目（' + ent.length + ' 个，其中 ' + ent.filter(e => !e[2]).length + ' 个只在发音入门里有）', ent.filter(e => !e[1]));
+      check(ent.length >= (L === 'ja' ? 30 : X.exMin || X.units - 2) && ent.every(e => e[1]), L + ' 每个例词都查得到条目（' + ent.length + ' 个，其中 ' + ent.filter(e => !e[2]).length + ' 个只在发音入门里有）', ent.filter(e => !e[1]));
       const r = await row(p);
-      check(!!r && X.row.test(r.h) && r.open && r.nodes.length === tr.T.length && /^cur=/.test(r.nodes[0]) && r.nodes.slice(1).every(n => /^lock!=/.test(n)) && r.secs.length === X.secs && r.small >= 40, L + ' 闯关练习最上面那一排（' + (X.secs ? X.secs + ' 段各有段名' : '一段，不写段名') + '）', r);
+      check(!!r && X.row.test(r.h) && r.open && r.nodes.length === tr.T.length && /^cur=/.test(r.nodes[0]) && r.nodes.slice(1).every((n, i) => (X.han === i + 1 ? /^cur=/ : /^lock!=/).test(n)) && r.secs.length === X.secs && r.small >= 40, L + ' 闯关练习最上面那一排（' + (X.secs ? X.secs + ' 段各有段名' : '一段，不写段名') + '）', r);
       await E(p, () => document.querySelector('#map .ab-row').scrollIntoView({ block: 'center' })); await W(p, 200);
       await shot(p, L + '-row');
       // 先问一句：这门课自己的话
       await act(p, 'go', { w: '0', l: '0' }); await W(p, 300);
       const mt = await modalText(p);
-      check((L === 'es' ? /先从字母学起/ : L === 'ja' ? /先从假名学起/ : /Start with pinyin\?/).test(mt) && (ui === 'en' ? !CJK.test(mt) : true), L + ' 点第 1 关先问（' + mt.split('\n')[1] + '）', mt);
+      check((L === 'es' ? /先从字母学起/ : L === 'ja' ? /先从假名学起/ : /Start with pinyin and characters\?/).test(mt) && (ui === 'en' ? !CJK.test(mt) : true), L + ' 点第 1 关先问（' + mt.split('\n')[1] + '）', mt);
+      if (L === 'zh') {
+        const bs = await E(p, () => [...document.querySelectorAll('#sheet .btn')].map(b => { const r = document.createRange(); r.selectNodeContents(b); return [b.textContent, b.dataset.k || '', r.getClientRects().length]; }));
+        check(bs.some(b => b[0] === 'Start with characters' && b[1] === String(X.han)) && bs.every(b => b[2] === 1), 'zh 先问的弹窗里多一个「先认汉字」（去认汉字的第 1 节），按钮都不折行', bs);
+      }
       await shot(p, L + '-ask');
       await E(p, () => { window.__speak.length = 0; });
       await p.click('#sheet [data-act=abc]'); await W(p, 800);
@@ -481,7 +495,140 @@ const SAVE = o => Object.assign({
       // 存在这门课自己的存档里，英语的存档没动
       const sv = await E(p, l => ({ here: (JSON.parse(localStorage.getItem('echo-island-v1@' + l)).abc || {}).n, en: (JSON.parse(localStorage.getItem('echo-island-v1')).abc || {}).n || 0 }), L);
       check(sv.here === 1 && sv.en === 0, L + ' 进度记在这门课的存档里（英语的存档没动）', sv);
+      if (L === 'zh') {
+        // ======================= 认汉字（2026-12-08，老板：「老外学中文，你不考虑一下？」）=======================
+        await act(p, 'home'); await W(p, 300); await quiz(p);
+        const H = X.han, hl = tr.T.slice(H);
+        check(tr.T.findIndex(l => l.han) === H && hl.length === 7 && hl.every(l => l.han && l.sec === 'hanzi' && l.units.length === 4 && l.units.every(u => u.han && HAN1.test(u.t) && !!u.rom && !!u.g && !CJK.test(u.g))) && hl.map(l => l.units[0].t).join('') === '一人日火上马手' && tr.T.slice(0, H).every(l => !l.han), 'zh 认汉字：排在拼音后面，7 节、每节 4 个字，每个字有拼音和英文的意思', hl.map(l => l.units.map(u => u.t + '=' + u.g).join(' ')));
+        const exs = hl.flatMap(l => l.units).filter(u => u.ex);
+        check(exs.length >= 20 && exs.every(u => u.ex.includes(u.t)), 'zh 认汉字的例词里都有这个字（' + exs.length + ' 个字有例词）', exs.filter(u => !u.ex.includes(u.t)).map(u => u.t + ':' + u.ex));
+        let r2 = await row(p);
+        check(/1 \/ 24/.test(r2.h) && /^done=/.test(r2.nodes[0]) && /^cur=/.test(r2.nodes[1]) && /^lock!=/.test(r2.nodes[2]) && r2.nodes[H] === 'cur=一' && r2.nodes.slice(H + 1).every(n => /^lock!=/.test(n)) && r2.secs[3] === 'First characters', 'zh 那一排：拼音学了 1 节（1 / 24），认汉字的第 1 节「一」一直开着，不用先学完拼音', r2);
+        await E(p, () => document.querySelector('#map .ab-row').scrollIntoView({ block: 'center' })); await W(p, 200);
+        await shot(p, 'zh-han-row');
+        await E(p, () => { window.__speak.length = 0; });
+        await p.click('#map .ab-row [data-act=abc][data-k="' + H + '"]'); await W(p, 800);
+        let h = await cur(p);
+        const hs = await steps(p), hty = hs.map(s => s.split(':')[0]);
+        const hc = await E(p, () => ({ big: document.querySelector('.ab-big').textContent, rd: document.querySelector('.ab-rd').textContent, note: document.querySelector('.ab-note').textContent, ty: document.querySelector('#p-body .q-type').textContent, chip: document.querySelector('#p-hearts').textContent }));
+        check(h.abc && h.k === H && h.t === 'at' && hc.big === '一' && hc.rd === 'yī · 1️⃣ one' && /One stroke/.test(hc.note) && /New character/.test(hc.ty) && /1 \/ 7/.test(hc.chip), 'zh 认汉字第 1 节的教学卡：大字「一」、读音和意思「' + hc.rd + '」、来历、顶上「1 / 7」', hc);
+        const hsp = await E(p, () => window.__speak.slice());
+        check(hsp.length >= 1 && hsp[hsp.length - 1].text === '一' && /^zh-/.test(hsp[hsp.length - 1].lang), 'zh 认汉字：念的是中文的手机声音「一」', hsp);
+        await shot(p, 'zh-han-teach');
+        // 这一节的例词（二、十）就是字自己：不出「词里找」，直接跟着念；第 1 节不拿拼音来热身
+        check(hty[0] === 'at' && hty.filter(t => t === 'at').length === 4 && hty.includes('am') && hty.includes('sr_w') && !hty.includes('aw') && hs.filter(s => /^sr_w:/.test(s)).every(s => /^sr_w:[二十]$/.test(s)), 'zh 认汉字第 1 节的步骤：先教（不拿拼音来热身）、听音认字、配对、跟着念「二」「十」（例词就是字自己，不用找）', hs);
+        h = await until(p, 'al');
+        const alT = await E(p, () => document.querySelector('#p-body .q-title').textContent);
+        check(/Which character is it/.test(alT) && h.labels.every(l => HAN1.test(l)), 'zh 认汉字 听音认字（' + h.labels.join(' ') + '）', { alT, h });
+        await W(p, 150); await shot(p, 'zh-han-listen');
+        // 配对三种：看字选意思 m、看意思选字 c、看字选拼音 p
+        const modes = {};
+        for (let k = 0; k < 60; k++) {
+          h = await cur(p);
+          if (!h || h.t === 'sr_w') break;
+          if (h.t === 'am' && !modes[h.mode]) {
+            await W(p, 120);
+            const a = await E(p, () => ({ t: document.querySelector('#p-body .q-title').textContent, cue: document.querySelector('.ab-cue').textContent, pics: document.querySelectorAll('#p-body .opt .o-p').length, tf: [...document.querySelectorAll('#p-body .opt')].map(b => getComputedStyle(b).transform), fit: [...document.querySelectorAll('#p-body .opt')].every(b => b.scrollWidth <= b.clientWidth + 1) }));
+            modes[h.mode] = { h, a };
+            await shot(p, 'zh-han-match-' + h.mode);
+          }
+          await doStep(p);
+        }
+        check(!!modes.m && /What does this character mean/.test(modes.m.a.t) && HAN1.test(modes.m.h.show) && modes.m.h.labels.every(l => !CJK.test(l) && /[a-z]/.test(l)) && modes.m.a.pics >= 1 && modes.m.a.fit, 'zh 配对：看字选意思（' + (modes.m ? modes.m.h.show + ' → ' + modes.m.h.labels.join(' / ') : '') + '），意思是英文、带图、放得下', modes.m);
+        check(!!modes.c && /Which character means this/.test(modes.c.a.t) && !CJK.test(modes.c.a.cue) && modes.c.h.labels.every(l => HAN1.test(l)), 'zh 配对：看意思选字（' + (modes.c ? modes.c.a.cue + ' → ' + modes.c.h.labels.join(' ') : '') + '）', modes.c);
+        check(!!modes.p && /How do you read this character/.test(modes.p.a.t) && HAN1.test(modes.p.h.show) && modes.p.h.labels.every(l => PY.test(l)), 'zh 配对：看字选拼音（' + (modes.p ? modes.p.h.show + ' → ' + modes.p.h.labels.join(' ') : '') + '）', modes.p);
+        check(Object.values(modes).every(x => x.a.tf.every(t => t === 'none' || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t))), 'zh 认汉字的选项卡片是正的');
+        h = await cur(p);
+        check(!!h && h.t === 'sr_w' && /^[二十]$/.test(h.target), 'zh 认汉字：跟着念「' + (h && h.target) + '」');
+        await W(p, 200); await shot(p, 'zh-han-say');
+        await finishLesson(p);
+        const hr = await E(p, () => ({ t: document.querySelector('#result .r-title').textContent, sub: document.querySelector('#result .r-sub').textContent, n: EchoGame.S.abc.n, h: EchoGame.S.abc.h, rev: Object.keys(EchoGame.S.rev.items).length, chips: [...document.querySelectorAll('#result .ab-w')].map(e => e.innerText.replace(/\n/g, ' | ')), nk: (document.querySelector('#result [data-act=abc][data-focus]') || { dataset: {} }).dataset.k, all: document.getElementById('result').innerText }));
+        check(hr.t === '4 new characters learned!' && /First characters · Lesson 1 of 7/.test(hr.sub) && hr.h === 1 && hr.n === 1 && hr.rev === 0 && hr.chips.length === 4 && /^一 \| yī · 1️⃣ one$/.test(hr.chips[0]) && hr.nk === String(H + 1) && !CJK.test(hr.all.replace(/[一二三十]/g, '')), 'zh 认汉字的结算页「' + hr.t + '」：进度另记（h = 1，拼音的 n 还是 1），不进复习本，「下一节」是认汉字的第 2 节', hr);
+        await shot(p, 'zh-han-result');
+        // 第 2 节：先拿第 1 节的热身；例词是两个字的（大象、春天）才出「词里找」
+        await p.click('#result [data-act=abc][data-focus]'); await W(p, 800);
+        const s2 = await steps(p);
+        h = await cur(p);
+        check(h.k === H + 1 && /^al:[一二三十]$/.test(s2[0]) && /^al:[一二三十]$/.test(s2[1]) && s2[2] === 'at:人' && s2.filter(s => /^aw:/.test(s)).every(s => /^aw:[大天]$/.test(s)) && !s2.includes('aw:人') && s2.filter(s => /^sr_w:/.test(s)).every(s => /^sr_w:(人|大象|春天)$/.test(s)), 'zh 认汉字第 2 节：先拿上一节的字热身；两个字的例词（大象、春天）才出「词里找」，「人」这个词不用找', s2);
+        if (s2.some(s => /^aw:/.test(s))) {
+          h = await until(p, 'aw');
+          const awT = await E(p, () => ({ t: document.querySelector('#p-body .q-title').textContent, html: document.querySelector('.ab-wcue .ab-wt b').innerHTML }));
+          check(/Which character is in this word/.test(awT.t) && h.x.includes(h.labels[h.ok]) && h.labels.every((l, i) => i === h.ok || !h.x.includes(l)) && /<ruby>/.test(awT.html), 'zh 认汉字 词里找它：「' + h.x + '」里有「' + h.labels[h.ok] + '」，别的选项词里都没有', { h, awT });
+          await W(p, 300); await shot(p, 'zh-han-inword');
+        }
+        await finishLesson(p);
+        await act(p, 'home'); await W(p, 300); await quiz(p);
+        r2 = await row(p);
+        check(/3 \/ 24/.test(r2.h) && /^done=/.test(r2.nodes[H]) && /^done=/.test(r2.nodes[H + 1]) && /^cur=/.test(r2.nodes[H + 2]) && /^cur=/.test(r2.nodes[1]), 'zh 那一排：两条线各走各的（拼音下一节是第 2 节，认汉字下一节是第 3 节），一共 3 / 24', r2);
+        // 不点哪一节（首页卡片、「接着学」）：先接着拼音那条线
+        check((await E(p, () => EchoGame.abc.next())) === 1, 'zh 「接着学」先接着拼音的下一节');
+        // 发音入门那张表里也有这一段：点一格，上面写拼音、意思和来历
+        await act(p, 'primer'); await W(p, 300);
+        const tabs = await E(p, () => [...document.querySelectorAll('#sheet .pr-tabs button')].map(b => b.textContent));
+        const ti = tabs.indexOf('First characters');
+        await act(p, 'prSec', { s: String(ti) }); await W(p, 300);
+        await p.click('#sheet .pr-cell'); await W(p, 300);
+        const pe = await E(p, () => ({ cells: document.querySelectorAll('#sheet .pr-cell').length, h: (document.querySelector('#pr-ex .pr-ex-h') || {}).innerText || '' }));
+        check(ti >= 0 && pe.cells === 28 && /一/.test(pe.h) && /yī/.test(pe.h) && /one/.test(pe.h) && /One stroke/.test(pe.h), 'zh 发音入门多一段「First characters」（28 格），点一格写着拼音、意思和来历', { tabs, pe });
+        await shot(p, 'zh-han-primer');
+        await act(p, 'close'); await W(p, 150);
+      }
       await ctx.close();
+    }
+
+    if (want('zh') && C.zh) {
+      // ---- 老的课程包（发音入门里没有「认汉字」那一段——已经装在手机上的那一版）：和以前一模一样 ----
+      {
+        const { ctx, p } = await openGame(SAVE({ settings: { ui: 'en' } }), PORT, '?packs=' + encodeURIComponent('/packs-old'));
+        await toCourse(p, 'zh', { settings: { ui: 'en', tts: 'auto', starter: true } });
+        await quiz(p);
+        const o = await E(p, () => ({ T: EchoGame.abc.track(), at: EchoGame.abc.hanAt() }));
+        const r = await row(p);
+        await act(p, 'go', { w: '0', l: '0' }); await W(p, 300);
+        const mt = await modalText(p), bk = await E(p, () => [...document.querySelectorAll('#sheet [data-act=abc]')].map(b => b.dataset.k || ''));
+        check(o.T.length === 17 && o.at === 17 && o.T.every(l => !l.han) && /Pinyin lessons/.test(r.h) && !/character/.test(r.h) && /0 \/ 17/.test(r.h) && r.secs.length === 3 && /^cur=/.test(r.nodes[0]) && r.nodes.slice(1).every(n => /^lock!=/.test(n)) && /Start with pinyin\?/.test(mt) && !/character/i.test(mt) && bk.join() === '', 'zh 老的课程包（没有认汉字那一段）：17 节拼音，那一排和先问的话都和以前一样', { n: o.T.length, r, mt, bk });
+        await ctx.close();
+      }
+      // ---- 中文界面学中文：没有「意思」可给，教学卡不重复写意思，配对只出「看字选拼音」 ----
+      {
+        const { ctx, p } = await openGame(SAVE({ settings: { ui: 'zh' } }), PORT, '?packs=' + encodeURIComponent('/packs'));
+        await toCourse(p, 'zh', { settings: { ui: 'zh', tts: 'auto', starter: true } });
+        await quiz(p);
+        const H = await E(p, () => EchoGame.abc.hanAt());
+        const r = await row(p);
+        await E(p, k => EchoGame.abc.go(k), H); await W(p, 800);
+        const z = await E(p, () => ({ k: EchoGame.P().mini.k, rd: document.querySelector('.ab-rd').textContent, note: document.querySelector('.ab-note').textContent, ty: document.querySelector('#p-body .q-type').textContent, modes: EchoGame.P().qs.filter(q => q.type === 'am').map(q => q.mode) }));
+        check(/拼音和汉字小课/.test(r.h) && r.secs[3] === '认汉字' && z.k === H && z.rd === 'yī · 1️⃣' && /一横/.test(z.note) && /新汉字/.test(z.ty) && z.modes.length >= 2 && z.modes.every(m => m === 'p'), 'zh 中文界面学中文：那一排「拼音和汉字小课」，教学卡写拼音和来历，配对只出「看字选拼音」', { r, z });
+        const c = await until(p, 'am');
+        const t = await E(p, () => document.querySelector('#p-body .q-title').textContent);
+        check(/这个字怎么读/.test(t) && c.labels.every(l => PY.test(l)), 'zh 中文界面：「这个字怎么读？」' + c.labels.join(' '), { t, c });
+        await ctx.close();
+      }
+      // ---- 横屏：认汉字的每种题都在屏幕里、不用滚（从第 2 节走：有热身、有「词里找」）----
+      {
+        const { ctx, p } = await openGame(SAVE({ settings: { ui: 'en' } }), LAND, '?packs=' + encodeURIComponent('/packs'));
+        await toCourse(p, 'zh', { abc: { n: 0, skip: '', h: 1 }, settings: { ui: 'en', tts: 'auto', starter: true } });
+        await quiz(p);
+        const H = await E(p, () => EchoGame.abc.hanAt());
+        await E(p, k => EchoGame.abc.go(k), H + 1); await W(p, 800);
+        const seen = {};
+        for (let k = 0; k < 90 && !(await onResult(p)); k++) {
+          const c = await cur(p), id = c.t === 'am' ? 'am-' + c.mode : c.t;
+          if (!seen[id]) {
+            await W(p, 150);
+            const sels = c.t === 'at' ? ['.ab-big', '#tc-next', '.ab-ex'] : c.t === 'sr_w' ? ['#st'] : ['#p-body .opt:last-child', '#p-body .q-title'].concat(c.t === 'am' ? ['.ab-cue'] : c.t === 'aw' ? ['.ab-wcue'] : ['#p-body .spk']);
+            const vis = [];
+            for (const s of sels) vis.push(await inView(p, s));
+            const sc = await E(p, () => document.documentElement.scrollWidth <= innerWidth + 1);
+            seen[id] = true;
+            check(vis.every(Boolean) && sc, 'zh 横屏 认汉字「' + id + '」：大字、选项、按钮都在屏幕里，不用滚', { sels, vis, sc, u: c.u });
+            await shot(p, 'zh-han-land-' + id);
+          }
+          await doStep(p);
+        }
+        check(['at', 'al', 'am-m', 'am-c', 'am-p', 'sr_w'].every(k => seen[k]), 'zh 横屏：认汉字的每种题都走到了', Object.keys(seen));
+        await ctx.close();
+      }
     }
 
     check(errs.length === 0, '整个过程页面没有报错', errs.slice(0, 5));
