@@ -72,7 +72,7 @@
   if (I18N) I18N.add({
     zh: {
       // 别的语言的课（tools/course/ENGINE.md §4）
-      'tk.lang.h': '这门语言的 AI 聊天还在做', 'tk.lang.p': '岛民现在还只会用英语聊天。这门语言的聊天做好以后会在这里打开；学习锁里「聊天」这一项先每天自动免掉。先去闯关练习、每日复习和怪兽冒险吧！',
+      'tk.lang.h': '这门语言现在不能和岛民聊天', 'tk.lang.p': '岛民现在只会用英语聊天。学习锁里「聊天」这一项每天自动免掉。去闯关练习、每日复习和怪兽冒险吧！',
       // 别的语言的课、服务器会用这门语言聊的时候（tools/course/TALK.md §4）：原来写着「英语」「看中文」的句子的「.c」写法
       // （i18n.js 的 variant：{lang} = 在学的语言的名字；英语课不走这几句）
       'tk.prog.need.c': ' · 用语音说满 {n} 句{lang}，或者完成一个小目标', 'tk.h.book.c': '📗 课程单元 · {b}', 'tk.intro.h.c': '🗣️ 用{lang}和岛民聊天',
@@ -144,7 +144,7 @@
       'tk.pv.doc': '📄 儿童隐私说明（全文）', 'tk.pv.forget': '🧹 让岛民忘掉以前聊过的事', 'tk.forgot': '岛民忘掉以前聊过的事了',
     },
     en: {
-      'tk.lang.h': 'AI chat in this language is still being built', 'tk.lang.p': 'For now the islanders can only chat in English. Chat in this language will open here when it is ready; until then the "chat" part of the study lock is skipped every day. Try Practice, Daily review and the Monster Adventure!',
+      'tk.lang.h': 'Islander chat is not available in this language right now', 'tk.lang.p': 'Right now the islanders can only chat in English. The "chat" part of the study lock is skipped every day. Try Practice, Daily review and the Monster Adventure!',
       'tk.prog.need.c': { one: ' · Say {n} {lang} line aloud, or finish a chat goal', other: ' · Say {n} {lang} lines aloud, or finish a chat goal' },
       'tk.h.book.c': '📗 Course units · {b}', 'tk.intro.h.c': '🗣️ Chat with islanders in {lang}',
       'tk.intro.p.c': 'Hold the mic and speak {lang}, then let go to send. Each islander answers in their own voice. Every chat has a goal with a few small steps: you get a tick for each step, and coins when you finish! If you get stuck, tap "💡 Help me", or tap what the islander said to see what it means.',

@@ -438,7 +438,7 @@ async function browserTests() {
     s = await T.S();
     check(s.place.lv === 3 && s.place.adj === 1 && s.place.auto === 2 && s.place.from === 32 && s.book.at === 32 && await EV(() => /九上 Unit 1/.test(document.querySelector('#pl-box').textContent) && /检测结果是「初中级」/.test(document.querySelector('#pl-box').textContent) && window.EchoPlace.chatLevel() === 3), '调高一级：按 3 级重新排（九上 Unit 1），记着检测结果本来是 2 级');
     await p.click('[data-act=plAdj][data-d="1"]'); await p.click('[data-act=plAdj][data-d="1"]'); await W(150);
-    check((await T.S()).place.lv === 5 && await EV(() => /高级课程单元正在制作/.test(document.querySelector('#pl-box').textContent) && /九下 Unit 1/.test(document.querySelector('#pl-box').textContent) && document.querySelector('[data-act=plAdj][data-d="1"]').disabled), '调到 5 级：老实说高级课程还在做，先用最难的单元，不能再往上调');
+    check((await T.S()).place.lv === 5 && await EV(() => /你的级别比课程单元高/.test(document.querySelector('#pl-box').textContent) && /九下 Unit 1/.test(document.querySelector('#pl-box').textContent) && document.querySelector('[data-act=plAdj][data-d="1"]').disabled), '调到 5 级：老实说高级课程还在做，先用最难的单元，不能再往上调');
     await T.shot('6-result-top');
     for (let k = 0; k < 3; k++) await p.click('[data-act=plAdj][data-d="-1"]');
     await W(150);

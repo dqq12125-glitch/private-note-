@@ -90,7 +90,7 @@
       'ac.m.legal': '订阅会自动续期，直到你取消。费用从 Apple 账户扣；当期结束前至少 24 小时在 iPhone「设置 → 你的名字 → 订阅」里取消，就不会再续费。',
       'ac.m.terms': '📄 使用条款', 'ac.m.privacy': '📄 隐私说明',
       'ac.m.nopay': '这台设备不允许购买（可能是「屏幕使用时间」关掉了 App 内购买）。',
-      'ac.m.soon': '这个版本里还不能买会员，很快就可以了。每天的免费 AI 照常能用。',
+      'ac.m.soon': '这个版本里不能买会员。每天的免费 AI 照常能用。',
       'ac.buy.why': '购买会员', 'ac.buy.ok': '🎉 会员开通了！', 'ac.buy.pending': '等批准（家人共享的「询问购买」）或者付款处理好以后就会开通。',
       'ac.buy.later': '买好了，正在和服务器核对，稍后会自动开通。', 'ac.buy.owned': '这个订阅已经绑在另一个回声岛账号上了。',
       'ac.buy.e.disabled': '这台设备不允许购买', 'ac.buy.e.busy': '上一笔还没完成', 'ac.buy.e.network': '连不上 App Store，稍后再试', 'ac.buy.e.other': '没买成，稍后再试',
@@ -174,7 +174,7 @@
       'ac.m.legal': 'Subscriptions renew automatically until you cancel. Payment is charged to your Apple Account. To stop renewal, cancel at least 24 hours before the current period ends in Settings → your name → Subscriptions.',
       'ac.m.terms': '📄 Terms of Use', 'ac.m.privacy': '📄 Privacy Notice',
       'ac.m.nopay': 'This device does not allow purchases (Screen Time may have turned off in-app purchases).',
-      'ac.m.soon': 'Membership cannot be bought in this version yet. It is coming soon. Your free daily AI works as usual.',
+      'ac.m.soon': 'Membership cannot be bought in this version. Your free daily AI works as usual.',
       'ac.buy.why': 'Buy Membership', 'ac.buy.ok': '🎉 Membership is on!', 'ac.buy.pending': 'It will start once it is approved (Ask to Buy) or the payment goes through.',
       'ac.buy.later': 'Purchased. Checking with our server; it will switch on shortly.', 'ac.buy.owned': 'This subscription belongs to another Echo Island account.',
       'ac.buy.e.disabled': 'This device does not allow purchases', 'ac.buy.e.busy': 'The last purchase is not finished yet', 'ac.buy.e.network': 'Cannot reach the App Store. Try again later', 'ac.buy.e.other': 'The purchase did not go through. Try again later',
@@ -534,7 +534,7 @@
   }
   function memberSheet() {
     const me = A.me, k = kid();
-    let body = '';
+    let body = '', foot = '';
     if (!signed()) body = '<p>' + h('ac.m.signin') + '</p><button class="btn wide" data-act="ac_signin">' + h('ac.btn.signin') + '</button>';
     else {
       const premium = me && (me.plan === 'monthly' || me.plan === 'yearly'), sl = subLine(me);
@@ -552,12 +552,14 @@
           }).join('');
           if (!A.canPay) body += '<p class="ac-small">' + h('ac.m.nopay') + '</p>';
         }
-        body += '<div class="ac-row"><button class="btn small ghost" data-act="ac_restore">' + h('ac.m.restore') + '</button>' + (premium ? '<button class="btn small ghost" data-act="ac_manage">' + h('ac.m.manage') + '</button>' : '') + '</div>' +
+        // 「恢复购买」放在最下面那一排、和「关闭」并排（那一排是贴底的）：小屏上不用往下滑就看得到（2026-12-08，上架前；审核一定会点它）
+        body += (premium ? '<div class="ac-row"><button class="btn small ghost" data-act="ac_manage">' + h('ac.m.manage') + '</button></div>' : '') +
           '<p class="ac-small ac-auto">' + h('ac.m.legal') + '</p>';
+        foot = '<button class="btn ghost" data-act="ac_restore">' + h('ac.m.restore') + '</button>';
       } else body += '<p class="tip">' + h('ac.m.soon') + '</p>';
     }
     G.openModal('<div class="ac" id="ac-member"><h2>' + h(k ? 'ac.m.h.kid' : 'ac.m.h') + '</h2>' + (k ? '<p class="tip">' + h('ac.m.kid') + '</p>' : '') + body +
-      legalLinks('') + '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.close') + '</button></div></div>');
+      legalLinks('') + '<div class="row">' + foot + '<button class="btn ghost" data-act="close">' + h('ac.close') + '</button></div></div>');
   }
   async function loadProducts() {
     if (A.loadingProds) return; A.loadingProds = true;

@@ -215,7 +215,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       await pick('#pl-next');
       await p.waitForFunction(() => !!document.querySelector('#pl-box[data-step=result]'), null, { timeout: 8000 });
       const res = await p.evaluate(() => ({ txt: document.querySelector('#pl-box').innerText, lv: EchoGame.S.place.lv, track: EchoGame.S.settings.track, at: EchoGame.S.place.at, plv: EchoGame.lv.level() }));
-      check(res.lv === 1 && res.plv === 1 && res.track === 'level' && /检测题还在做|level check for/i.test(res.txt), '不测：按「学过多少」定在第 1 级，结果页写明检测题在做', res);
+      check(res.lv === 1 && res.plv === 1 && res.track === 'level' && /按你选的「学过多少」|matches what you told us/i.test(res.txt) && !/还在做|still being built/i.test(res.txt), '不测：按「学过多少」定在第 1 级，结果页写明检测题在做', res);
       await shot(p, L + '-result');
       await pick('[data-act=plFinish]');
       await p.waitForSelector('[data-act=introGo]');

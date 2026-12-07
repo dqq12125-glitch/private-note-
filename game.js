@@ -696,7 +696,7 @@
       'g.fail.lang': '🎤 这门语言的口语要用手机自带的识别，现在用不了：先跳过，句子放进每日复习',
       'g.home.qv.course': '📗 课程单元',
       'g.unit.head.c': '📗 课程单元', 'g.unit.all.c': '这门课的单元都开放：每个单元有单词、句子和对话，按单元的话题和语法编写。',
-      'g.gate.chat.lang': '和岛民聊天（这门语言的 AI 聊天还在做，今天先跳过）', 'g.rp.ex.lang': '这门语言的 AI 聊天还在做',
+      'g.gate.chat.lang': '和岛民聊天（这门语言现在不能和岛民聊天，今天先跳过）', 'g.rp.ex.lang': '这门语言现在不能和岛民聊天',
       'g.set.ruby': '读音', 'g.set.ruby.on': '显示', 'g.set.ruby.off': '不显示', 'g.set.ruby.d': '题目、选项、对话上面标出读音（凭记忆说的提示不标）。',
       'g.shell.foot.c': '回声岛 · {lang}听说闯关 · 进度只保存在这台设备上',
       // 下面这些「.c」是原来写着「英语」的句子在别的课里的写法（i18n.js 的 variant）
@@ -715,7 +715,7 @@
       'g.mic.covered.c': '没听到声音：麦克风是不是被挡住了？靠近一点、大声说 {word}，再点一次话筒', 'g.set.mic.btn.c': '检查一下（说一句 {word}）',
       'g.intro.c.p1': '<p><b>🐲 怪兽冒险</b>：选一只怪兽当伙伴，用{lang}念咒语攻击，听懂对手的{lang}来防御。收服新怪兽、升级进化，打败 13 个区域的岛主拿徽章。</p>',
       'g.intro.c.p2': '<p><b>📚 闯关练习</b>：📗 课程单元和 13 座话题小岛。每通关一关送回声球，用来收服怪兽。</p>',
-      'g.intro.c.p3': '<p><b>🗣️ 和岛民聊天</b>：这门语言的 AI 聊天还在做，做好了会在这里打开。剧情里的对话先用界面的语言显示。</p>',
+      'g.intro.c.p3': '<p><b>🗣️ 和岛民聊天</b>：这门语言现在不能和岛民聊天。剧情里的对话用界面的语言显示。</p>',
       // 和岛民聊天（tools/course/TALK.md §4，2026-11-21）：服务器会用这门语言聊的时候，学习锁、每日任务、周报、日报里说到「英语」的这几句
       'g.intro.c.p3.on': '<p><b>🗣️ 和岛民聊天</b>：按住话筒，用{lang}和岛上的人真的聊天；聊完 AI 写评语，告诉你怎样说更好。</p>',
       'g.qp.tk1.c': '用{lang}和岛民聊天，完成 1 个目标',
@@ -1386,7 +1386,7 @@
       'g.fail.lang': '🎤 Speaking in this language needs the phone\'s own speech recognition, which is not available now. Skip for now; the sentence goes into your daily review',
       'g.home.qv.course': '📗 Course units',
       'g.unit.head.c': '📗 Course units', 'g.unit.all.c': 'All units of this course are open: each has words, sentences and dialogues written for its topic and grammar.',
-      'g.gate.chat.lang': 'Chat with islanders (AI chat in this language is still being built, skipped today)', 'g.rp.ex.lang': 'AI chat in this language is still being built',
+      'g.gate.chat.lang': 'Chat with islanders (not available in this language right now, skipped today)', 'g.rp.ex.lang': 'Islander chat is not available in this language right now',
       'g.set.ruby': 'Readings', 'g.set.ruby.on': 'Show', 'g.set.ruby.off': 'Hide', 'g.set.ruby.d': 'Show how to read the words above questions, options and dialogues (not on memory hints).',
       'g.shell.foot.c': 'Echo Island · {lang} listening and speaking practice · Your progress is saved only on this device',
       'g.rc.1.d.c': 'Repeat the words, then look at the pictures and say them in {lang}.', 'g.type.sp.c': '🖼️ Say it in {lang} from the picture', 'g.tag.sp.c': 'Picture → {lang}',
@@ -1403,7 +1403,7 @@
       'g.mic.covered.c': 'No sound heard. Is the microphone covered? Move closer, say {word} loudly and tap the mic again', 'g.set.mic.btn.c': 'Check now (say "{word}")',
       'g.intro.c.p1': '<p><b>🐲 Monster Adventure</b>: pick a monster as your partner. Say spells in {lang} to attack, and understand your rival\'s {lang} to defend. Catch new monsters, grow them up, and beat the Isle Masters of 13 areas to win badges.</p>',
       'g.intro.c.p2': '<p><b>📚 Practice</b>: 📗 Course units and 13 topic islands. Each level you clear gives you Echo Balls to catch monsters.</p>',
-      'g.intro.c.p3': '<p><b>🗣️ Chat with islanders</b>: AI chat in this language is still being built; it will open here when it is ready. Story dialogues are shown in your interface language for now.</p>',
+      'g.intro.c.p3': '<p><b>🗣️ Chat with islanders</b>: Islander chat is not available in this language right now. Story dialogues are shown in your interface language.</p>',
       // Chat with islanders in other courses (tools/course/TALK.md §4)
       'g.intro.c.p3.on': '<p><b>🗣️ Chat with islanders</b>: hold the mic and really chat with the people on the islands in {lang}. After the chat, the AI writes comments and shows you better ways to say things.</p>',
       'g.qp.tk1.c': 'Chat with an islander in {lang} and finish 1 goal',
@@ -3475,6 +3475,9 @@
   // 打包时 -PECHO_BOOKS=hj7a,hj7b 写进原生（EchoNative.books()），没有就是七上、七下。家庭版全部开放
   const BOOK_OPEN = (() => {
     if (LANG || !(window.DEX && DEX.sales)) return null;   // 别的课：所有单元都开放（ENGINE.md §4）
+    // 公开版（云端模式：登录、买会员的那一种，App Store / TestFlight）全部开放（2026-12-08，上架前）：按册卖是上门装机那种销售版的做法，
+    // 公开版里没有买册的地方——锁着的册只会让人看到一把打不开的锁，按能力检测排到八、九年级的人也没有内容可学
+    if (window.EchoCloud && EchoCloud.on) return null;
     let v = ''; try { if (nat('books')) v = String(EchoNative.books() || ''); } catch (e) { v = ''; }
     const ids = v.split(',').map(x => x.trim()).filter(Boolean);
     return new Set(ids.length ? ids : ['hj7a', 'hj7b']);

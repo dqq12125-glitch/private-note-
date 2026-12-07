@@ -399,6 +399,7 @@ function serve() {
     check(/自动续期/.test(txt) && /设置 → 你的名字 → 订阅/.test(txt) && !!(await T.p.$('#sheet [data-doc=terms]')) && !!(await T.p.$('#sheet [data-doc=privacy]')), '写明自动续期、去哪里取消，有《使用条款》《隐私说明》链接');
     check(/免费版/.test(txt) && /今天 AI 聊天还剩 5 分钟/.test(txt) && /重置/.test(txt), '现在的方案、今天还剩几分钟、几点重置');
     check(!!(await T.p.$('#sheet [data-act=ac_restore]')) && !(await T.p.$('#sheet [data-act=ac_manage]')), '有「恢复购买」；还没买时没有「管理订阅」');
+    check(await T.E(() => { const b = document.querySelector('#sheet [data-act=ac_restore]'), c = document.querySelector('#sheet .ac > .row:last-child [data-act=close]'), r = b.getBoundingClientRect(); return !!c && b.parentNode === c.parentNode && r.height > 30 && r.top >= 0 && r.bottom <= innerHeight + 1; }), '「恢复购买」和「关闭」在最下面同一排，不用往下滑就看得到');
     await T.shot('member-zh-port');
     check(await T.fits(), '会员页竖屏不挤出屏幕');
     // 买：先把交给服务器的那一下拦住，看那时候有没有 finish
@@ -563,13 +564,13 @@ function serve() {
   }
 
   // =====================================================================================================
-  console.log('\n— 12. 安卓（还没有结算）：显示方案和额度，说「很快就能买」，没有买的按钮');
+  console.log('\n— 12. 安卓（还没有结算）：显示方案和额度，说这个版本里不能买，没有买的按钮');
   if (want(12)) {
     const U = await signup(A, 'adult');
     const T = await open({ token: U.token, native: { platform: 'android' } });
     await T.E(() => EchoAccount.memberSheet()); await T.W(500);
     const s = await T.sheet();
-    check(/免费版/.test(s) && /今天 AI 聊天还剩 5 分钟/.test(s) && /很快就可以了/.test(s), '安卓：方案、今天还剩几分钟、「很快就可以了」');
+    check(/免费版/.test(s) && /今天 AI 聊天还剩 5 分钟/.test(s) && /这个版本里不能买会员/.test(s) && !/很快|soon/.test(s), '安卓：方案、今天还剩几分钟、「这个版本里不能买会员」（不写「很快就可以」）');
     check(!(await T.p.$('#sheet [data-act=ac_buy]')) && !(await T.p.$('#sheet [data-act=ac_restore]')), '没有「订阅」「恢复购买」按钮（没有空按钮）');
     await T.shot('member-android-zh-port');
     await T.close();
@@ -585,6 +586,9 @@ function serve() {
       await T.E(() => EchoAccount.memberSheet()); await T.until(() => T.p.$('#sheet .ac-prod'));
       if (ui === 'en') check(/\$8\.99 per month/.test(await T.sheet()) && !/[一-鿿]/.test(await T.sheet()), '英语界面的会员页没有中文（' + view + '）', (await T.sheet()).slice(0, 200));
       check(await T.fits(), '会员页不挤出屏幕（' + tag + '）');
+      await T.W(450);   // 弹窗滑上来的动画走完再量
+      const rs = await T.E(() => { const b = document.querySelector('#sheet [data-act=ac_restore]'); if (!b) return { ok: false, why: 'none' }; const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { ok: r.height > 30 && r.top >= 0 && r.bottom <= innerHeight + 1 && !!e && (e === b || b.contains(e)), top: Math.round(r.top), bottom: Math.round(r.bottom), ih: innerHeight, on: e ? e.tagName + '.' + e.className + '#' + e.id : '' }; });
+      check(rs.ok, '「恢复购买」不用滑就在屏幕里、没被盖住（' + tag + '）', rs);
       await T.shot('member-' + tag);
       await T.E(() => EchoAccount.signInSheet()); await T.W(200);
       if (ui === 'en') check(/Sign in for 5 free AI minutes every day/.test(await T.sheet()) && !/[一-鿿]/.test(await T.sheet()), '英语界面的登录页没有中文（' + view + '）');
@@ -605,6 +609,29 @@ function serve() {
       await T.shot('home-' + tag);
       await T.close();
     }
+  }
+
+  // =====================================================================================================
+  console.log('\n— 14. 公开版（销售版 + 云端模式）：课本单元全部开放，没有打不开的锁；不是云端模式的销售版照旧只开放七上、七下');
+  if (want(14)) {
+    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-11-24' }, avatar: {}, starters: [], members: [] };
+    const books = async T => {
+      await T.E(() => window.EchoGame.closeModal()); await T.W(150);
+      await T.E(() => { const x = document.querySelector('[data-act=tab][data-t=quiz]'); if (x) x.click(); }); await T.W(250);
+      await T.E(() => { const x = document.querySelector('[data-act=quizView][data-v=book]'); if (x) x.click(); }); await T.W(250);
+      return T.E(() => [...document.querySelectorAll('.seg.books button')].map(x => x.dataset.b + (x.classList.contains('locked') ? ':locked' : '')));
+    };
+    const U = await signup(A, 'adult');
+    const T = await open({ token: U.token, edition: 'sales', native: { platform: 'ios', edition: 'sales', pin: null }, settings: { family: fam }, tab: 'quiz' });
+    const bk = await books(T);
+    check(bk.length === 6 && !bk.some(x => /locked/.test(x)) && !/🔒/.test(await T.p.textContent('.seg.books')), '云端模式的销售版：六册都开放、没有 🔒', bk);
+    await T.p.click('.seg.books [data-b=hj9a]'); await T.W(250);
+    check((await T.E(() => document.querySelector('#modal').hidden)) && /on/.test(await T.E(() => document.querySelector('.seg.books [data-b=hj9a]').className)), '点九上：直接换过去，不弹「下一学年的内容包」');
+    await T.close();
+    const T2 = await open({ cloud: false, edition: 'sales', native: { platform: 'ios', edition: 'sales', pin: null, key: 'sk-fake' }, settings: { family: fam }, tab: 'quiz' });
+    const bk2 = await books(T2);
+    check(bk2.includes('hj7a') && bk2.includes('hj7b') && bk2.includes('hj8a:locked') && bk2.includes('hj9b:locked'), '不是云端模式的销售版：照旧只开放七上、七下', bk2);
+    await T2.close();
   }
 
   await b.close();

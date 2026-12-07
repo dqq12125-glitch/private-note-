@@ -1961,6 +1961,11 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
   .ac:has(> .ac-prod) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 10px; }
   .ac:has(> .ac-prod) > :not(.ac-prod) { grid-column: 1 / -1; }
   .ac:has(> .ac-prod) > .ac-prod { flex-direction: column; align-items: stretch; text-align: center; }
+  /* 会员页横屏（2026-12-08，上架前）：现在的方案和今天还剩多少并排一行；最下面那排（恢复购买 / 关闭）贴底，不用往下滑就点得到 */
+  .ac:has(> .ac-prod) > .ac-plan:has(+ .ac-left) { grid-column: 1; align-self: center; padding: 6px 12px; }
+  .ac:has(> .ac-prod) > .ac-plan + .ac-left { grid-column: 2; align-self: center; }
+  .sheet > .ac:has(> .ac-prod) > .row:last-child { position: sticky; bottom: 0; z-index: 2; margin-top: -6px; padding-top: 6px; background: var(--foam); box-shadow: 0 -8px 8px -8px rgba(9, 30, 45, .3), 0 14px 0 var(--foam); }
+  .sheet > .ac:has(> .ac-prod) > .row:last-child .btn { min-height: 44px; padding-block: 8px; }
 }
 
 /* ---------- 点得到（2026-11-20 细节检查 tools/ui-audit：能点的东西至少约 40×40；字不变小，只把能点的地方撑大） ---------- */

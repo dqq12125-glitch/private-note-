@@ -307,7 +307,7 @@ const SAVE = () => ({
       await talkTab(p);
       const home = await p.evaluate(() => ({ txt: document.querySelector('.tk-home').innerText, ids: [...document.querySelectorAll('.tk-home .tk-card')].map(c => c.dataset.npc), heads: [...document.querySelectorAll('.tk-home .tk-h')].map(h => h.textContent), ai: !!document.querySelector('.tk-home .tk-ai-line'), btns: [...document.querySelectorAll('.tk-home [data-act]')].map(b => b.dataset.act) }));
       check(JSON.stringify(home.ids) === JSON.stringify(talk.map(n => n.id)) && home.heads.length === 1 && /课程单元|Course units/.test(home.heads[0]), '聊天页：列的是这门课的 ' + talk.length + ' 个单元角色，一栏「课程单元」，没有「岛上的人」', { ids: home.ids, heads: home.heads });
-      check(home.txt.includes(NAME) && !/英语|in English|speak English/.test(home.txt) && !/还在做|still being built/.test(home.txt) && /0\/6/.test(home.txt), '聊天页说的是' + NAME + '（没有「英语」、没有「还在做」），有「已开口说 0/6 句」', home.txt.slice(0, 260));
+      check(home.txt.includes(NAME) && !/英语|in English|speak English/.test(home.txt) && !/现在不能和岛民聊天|not available in this language/.test(home.txt) && /0\/6/.test(home.txt), '聊天页说的是' + NAME + '（没有「英语」、没有「还在做」），有「已开口说 0/6 句」', home.txt.slice(0, 260));
       check(home.ai && ['talk_log', 'talk_privacy', 'talk_concerns'].every(a => home.btns.includes(a)), '聊天页：AI 生成的标识、聊天记录、家长须知、家长看看都在', home.btns);
       check(home.txt.includes(npc.name) && (zhUi ? home.txt.includes(npc.topicZh) && !home.txt.includes(npc.topic) : home.txt.includes(npc.topic)), '角色卡片：名字、话题按界面语言（' + (zhUi ? npc.topicZh : npc.topic) + '）', home.txt.slice(0, 200));
       await p.screenshot({ path: path.join(SHOTS, 'ctalk-' + L + '-home.png'), fullPage: true });   // 整页：下面的角色卡片也要看
@@ -716,15 +716,15 @@ const SAVE = () => ({
         return { ok: EchoTalk.langOk(), home: document.querySelector('.tk-home').innerText, cards: document.querySelectorAll('.tk-home .tk-card').length, g, ex: EchoGame.dayLog().gateEx, quests: S.quests.list.map(q => q.id),
           cache: localStorage.getItem('echo-talk-langs'), blocked: EchoTalk.blocked() };
       }, npc.id);
-      check(STUB.hits >= 1 && o.ok === false && /这门语言的 AI 聊天还在做/.test(o.home) && o.cards === 0, '老服务器：聊天页照旧写「这门语言的 AI 聊天还在做」，不列角色', { hits: STUB.hits, home: o.home.slice(0, 80) });
+      check(STUB.hits >= 1 && o.ok === false && /这门语言现在不能和岛民聊天/.test(o.home) && o.cards === 0, '老服务器：聊天页照旧写「这门语言的 AI 聊天还在做」，不列角色', { hits: STUB.hits, home: o.home.slice(0, 80) });
       await p.screenshot({ path: path.join(SHOTS, 'ctalk-old-home.png'), fullPage: true });
       check(o.g.on && !o.g.chatOn && o.g.chatOk && o.g.open && o.g.exWhy === 'lang' && o.ex === 'lang', '老服务器：学习锁里聊天那一项照旧整天免（lang）', o.g);
-      check(!o.quests.includes('tk1') && /还在做/.test(o.blocked), '老服务器：每日任务没有「和岛民聊天」', o.quests);
+      check(!o.quests.includes('tk1') && /现在不能和岛民聊天/.test(o.blocked), '老服务器：每日任务没有「和岛民聊天」', o.quests);
       await p.evaluate(() => { EchoGame.S.homeTab = 'mon'; EchoGame.goHome('mon'); });
       const card = await p.evaluate(() => (document.querySelector('.gate-card') || {}).innerText || '');
-      check(/这门语言的 AI 聊天还在做，今天先跳过/.test(card), '老服务器：学习锁卡片照旧写「还在做，今天先跳过」', card.slice(0, 160));
+      check(/这门语言现在不能和岛民聊天，今天先跳过/.test(card), '老服务器：学习锁卡片照旧写「还在做，今天先跳过」', card.slice(0, 160));
       await p.evaluate(id => EchoTalk.open(id), npc.id); await W(p, 300);
-      check(!(await p.$('#tk-ov')) && /还在做/.test(await p.textContent('#toasts')) && STUB.talks === 0, '老服务器：打不开聊天（提示一句「还在做」，不去连）');
+      check(!(await p.$('#tk-ov')) && /现在不能和岛民聊天/.test(await p.textContent('#toasts')) && STUB.talks === 0, '老服务器：打不开聊天（提示一句「还在做」，不去连）');
       await p.evaluate(() => { EchoGame.S.homeTab = 'quiz'; EchoGame.goHome('quiz'); }); await W(p, 200);
       check(!(await p.$('#map [data-act=talk_open]')), '老服务器：单元上没有「聊这个单元」');
       // 记着「会」的旧结果（上次连的是新服务器）：问到现在不会，改过来、聊天页换回「还在做」
@@ -740,11 +740,11 @@ const SAVE = () => ({
       await p.waitForFunction(() => EchoTalk.langOk(), null, { timeout: 6000 }).catch(() => {});
       STUB.langs = undefined;
       await p.evaluate(id => EchoTalk.open(id), npc.id);
-      await p.waitForFunction(() => /还在做/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+      await p.waitForFunction(() => /现在不能和岛民聊天/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
       const st3 = await p.evaluate(() => ({ status: (document.querySelector('#tk-status') || {}).textContent || '', err: EchoGame.dayLog().chatErr || '', last: EchoTalk.lastErr() }));
       await closeChat(p);
       await p.waitForFunction(() => !EchoTalk.langOk(), null, { timeout: 6000 }).catch(() => {});
-      check(STUB.talks === 1 && /这门语言的 AI 聊天还在做/.test(st3.status) && !st3.err && !(st3.last && st3.last.where === 'chat') && (await p.evaluate(() => !EchoTalk.langOk())), '连接时服务器说不会用这门语言聊：状态行写「还在做」，不记成聊天连不上，之后按不会算', st3);
+      check(STUB.talks === 1 && /这门语言现在不能和岛民聊天/.test(st3.status) && !st3.err && !(st3.last && st3.last.where === 'chat') && (await p.evaluate(() => !EchoTalk.langOk())), '连接时服务器说不会用这门语言聊：状态行写「还在做」，不记成聊天连不上，之后按不会算', st3);
       // APK 直连阿里云（有原生桥、有密钥）：这一轮不做，照旧不会
       const dr = await p.evaluate(u => {
         localStorage.setItem('echo-talk-langs', JSON.stringify({ u, l: ['en', 'es'] }));
@@ -795,14 +795,14 @@ const SAVE = () => ({
       await wt.face('4'); await wt.A(); await wt.A(); await wt.A(); await wt.A();
       const talks0 = STUB.talks;
       await p.click('#w-dlg [data-act=wPick][data-i="0"]').catch(() => {});
-      await p.waitForFunction(() => /还在做/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+      await p.waitForFunction(() => /现在不能和岛民聊天/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
       const st4 = await p.evaluate(() => ({ status: (document.querySelector('#tk-status') || {}).textContent || '', err: EchoGame.dayLog().chatErr || '' }));
       await closeChat(p); await W(p, 700);
       STUB.quest = undefined;   // 重新问到的也是不会
       await p.evaluate(() => EchoTalk.langAsk());
       await p.waitForFunction(() => !EchoTalk.questOk(), null, { timeout: 6000 }).catch(() => {});
       const r4 = await p.evaluate(() => ({ talk: EchoTalk.langOk(), quest: EchoTalk.questOk(), flag: EchoGame.S.world.flags['q:q0-cap'] || 0 }));
-      check(STUB.talks === talks0 + 1 && /这门语言的 AI 聊天还在做/.test(st4.status) && !st4.err && r4.talk && !r4.quest && !r4.flag, '委托的连接被服务器拒了（lang）：状态行写「还在做」、不记成连不上；之后委托按不会算，聊天照旧开着，委托没完成', { st4, r4 });
+      check(STUB.talks === talks0 + 1 && /这门语言现在不能和岛民聊天/.test(st4.status) && !st4.err && r4.talk && !r4.quest && !r4.flag, '委托的连接被服务器拒了（lang）：状态行写「还在做」、不记成连不上；之后委托按不会算，聊天照旧开着，委托没完成', { st4, r4 });
       await wt.closeDlg();
       await ctx.close();
 
@@ -831,7 +831,7 @@ const SAVE = () => ({
         await talkTab(c2.p);
         const r = await c2.p.evaluate(() => ({ cloud: EchoCloud.on, tl: EchoAccount.talkLang('es'), en: EchoAccount.talkLang('en'), ok: EchoTalk.langOk(), home: document.querySelector('.tk-home').innerText, cards: document.querySelectorAll('.tk-home .tk-card').length, g: EchoGame.gate(),
           q: [EchoAccount.questLang('es'), EchoAccount.questLang('en'), EchoAccount.questLang('ja'), EchoTalk.questOk(), EchoTalk.questOk('q0-cap')], t: [EchoAccount.tipLang('es'), EchoAccount.tipLang('en'), EchoTalk.tipOk()] }));
-        check(r.cloud && r.en === true && r.tl === exp && r.ok === exp && (exp ? r.cards === 8 && !/还在做/.test(r.home) && r.g.exWhy !== 'lang' : r.cards === 0 && /还在做/.test(r.home) && r.g.exWhy === 'lang'), '云端模式 · ' + what, { tl: r.tl, ok: r.ok, cards: r.cards, ex: r.g.exWhy });
+        check(r.cloud && r.en === true && r.tl === exp && r.ok === exp && (exp ? r.cards === 8 && !/现在不能和岛民聊天/.test(r.home) && r.g.exWhy !== 'lang' : r.cards === 0 && /现在不能和岛民聊天/.test(r.home) && r.g.exWhy === 'lang'), '云端模式 · ' + what, { tl: r.tl, ok: r.ok, cards: r.cards, ex: r.g.exWhy });
         check(JSON.stringify(r.q) === JSON.stringify([expQ, true, false, expQ, expQ]) && JSON.stringify(r.t) === JSON.stringify([expQ, true, expQ]), '云端模式 · 委托 / 点评' + (expQ ? '开着（EchoAccount.questLang / tipLang）' : '关着'), { q: r.q, t: r.t });
         if (exp) await shot(c2.p, 'cloud-home');
         await c2.ctx.close();
