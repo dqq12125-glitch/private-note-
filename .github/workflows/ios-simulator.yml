@@ -150,6 +150,8 @@ jobs:
           test -f "$APP/www/index.html"
           test -f "$APP/echo-native.js"
           test -f "$APP/PrivacyInfo.xcprivacy"
+          # 图标名和权限说明有英文、简体中文两份（App/Resources/*.lproj/InfoPlist.strings）。少了一份 = 那种语言的手机看到的是另一种语言
+          for l in en zh-Hans; do test -f "$APP/$l.lproj/InfoPlist.strings" || { echo "::error::The Release app has no $l.lproj/InfoPlist.strings (app name and permission texts in that language)"; exit 1; }; done
           if [ -e "$APP/www-test" ]; then echo "::error::The Release app contains the bridge self-test page (www-test)"; exit 1; fi
           du -sh "$APP" | tee "$OUT/release-app-size.txt"
 

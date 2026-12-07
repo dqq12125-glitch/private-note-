@@ -256,6 +256,7 @@ jobs:
           [ "$fam" = "Array{1}" ] || { echo "::error::the app is built for more than iPhone (UIDeviceFamily $fam); set TARGETED_DEVICE_FAMILY to 1 on the app target"; exit 1; }
           test -f "$app/www/index.html"
           test -f "$app/PrivacyInfo.xcprivacy"
+          for l in en zh-Hans; do test -f "$app/$l.lproj/InfoPlist.strings" || { echo "::error::the signed app has no $l.lproj/InfoPlist.strings (app name and permission texts in that language)"; exit 1; }; done
           if [ -e "$app/www-test" ]; then echo "::error::the signed app contains the bridge self-test page"; exit 1; fi
           codesign -d --entitlements :- "$app" > "$RUNNER_TEMP/entitlements.plist" 2>/dev/null
           # 只打印权限的名字（值里有团队编号）

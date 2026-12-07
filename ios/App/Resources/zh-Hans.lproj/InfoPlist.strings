@@ -1,0 +1,4 @@
+/* 回声岛：图标下面的名字和两句权限说明，中文手机显示这一份（别的语言的手机显示 Info.plist / en.lproj 里的英文）。 */
+"CFBundleDisplayName" = "回声岛";
+"NSMicrophoneUsageDescription" = "回声岛要听你开口说正在学的语言，才能给口语打分、让你和岛民聊天。声音只用来识别和打分。";
+"NSSpeechRecognitionUsageDescription" = "口语题用 iPhone 自带的语音识别，在这台手机上把你说的话写成文字来打分。识别在手机上完成，这段声音不会上传。";

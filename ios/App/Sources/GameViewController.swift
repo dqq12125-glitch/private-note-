@@ -2,6 +2,11 @@ import UIKit
 import WebKit
 import AVFoundation
 
+// 原生自己写的几句话（出错画面、网页 alert / confirm 的按钮）：跟着手机的语言，中文手机中文，别的英文
+func echoText(_ zh: String, _ en: String) -> String {
+    return (Locale.preferredLanguages.first ?? "").hasPrefix("zh") ? zh : en
+}
+
 // 全屏的 WKWebView：铺满整个屏幕（刘海 / 灵动岛 / 底部横条下面也是网页，网页自己用 env(safe-area-inset-*) 让开）。
 // 这里管：建网页、原生桥的两条通道、麦克风放行、网页自己的 prompt / alert / confirm、屏幕方向、声音被打断以后接上、
 // 切到后台前让网页把存档存好、网页进程没了以后重建（连挂 3 次显示一句话，等孩子点一下）。
@@ -266,7 +271,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let now = ProcessInfo.processInfo.systemUptime
         goneAt.append(now)
         goneAt.removeAll { now - $0 > 120 }
-        if goneAt.count >= 3 { showCrashScreen("画面出了点问题 😵\n\n点这里重新打开\n（存档还在）"); return }
+        if goneAt.count >= 3 { showCrashScreen(echoText("画面出了点问题 😵\n\n点这里重新打开\n（存档还在）", "Something went wrong with the screen 😵\n\nTap here to open it again\n(your progress is safe)")); return }
         reopen()
     }
 
@@ -346,7 +351,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         if e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) { return }
         if webView !== web { return }
         NSLog("EchoIsland: page load failed: %@ %ld", e.domain, e.code)
-        showCrashScreen("打不开游戏画面 😵\n\n点这里再试一次\n（\(e.domain) \(e.code)）")
+        showCrashScreen(echoText("打不开游戏画面 😵\n\n点这里再试一次\n（\(e.domain) \(e.code)）", "The game screen could not open 😵\n\nTap here to try again\n(\(e.domain) \(e.code))"))
     }
 
     // ---------- 麦克风：自己的网页直接放行（系统那一次「允许使用麦克风」的弹窗还是会问），别的一律不给 ----------
@@ -375,23 +380,23 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             f.autocapitalizationType = .none
             f.clearButtonMode = .whileEditing
         }
-        a.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(nil) })
-        a.addAction(UIAlertAction(title: "好", style: .default) { [weak a] _ in completionHandler(a?.textFields?.first?.text ?? "") })
+        a.addAction(UIAlertAction(title: echoText("取消", "Cancel"), style: .cancel) { _ in completionHandler(nil) })
+        a.addAction(UIAlertAction(title: echoText("好", "OK"), style: .default) { [weak a] _ in completionHandler(a?.textFields?.first?.text ?? "") })
         if !show(a) { completionHandler(nil) }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable () -> Void) {
         let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler() })
+        a.addAction(UIAlertAction(title: echoText("好", "OK"), style: .default) { _ in completionHandler() })
         if !show(a) { completionHandler() }
     }
 
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable (Bool) -> Void) {
         let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "取消", style: .cancel) { _ in completionHandler(false) })
-        a.addAction(UIAlertAction(title: "好", style: .default) { _ in completionHandler(true) })
+        a.addAction(UIAlertAction(title: echoText("取消", "Cancel"), style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: echoText("好", "OK"), style: .default) { _ in completionHandler(true) })
         if !show(a) { completionHandler(false) }
     }
 

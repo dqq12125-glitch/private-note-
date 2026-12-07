@@ -20,7 +20,7 @@
 | --- | --- |
 | `project.yml` | XcodeGen 的工程定义（不手写 `.xcodeproj`）：App、单元测试、UI 测试三个 target；最低 iOS 18.4；Swift 语言版本钉在 5 |
 | `Config/Base.xcconfig` | 进仓库的默认打包设置：App 标识 `ECHO_BUNDLE_ID` = **`com.echoisland.app`**（和安卓的包名一样，只写在这一处，`make-config.mjs` 也从这里读）、版本号、开发者团队。`Generated/Echo.xcconfig` 盖掉同名的 |
-| `App/Info.plist` | App 名「回声岛」、麦克风说明和语音识别说明（中文）、竖屏 + 横屏、不显示状态栏、`ITSAppUsesNonExemptEncryption = false`、备份在「文件」App 里看得到 |
+| `App/Info.plist` | App 名、麦克风说明和语音识别说明（**底是英文**，`CFBundleDevelopmentRegion = en`；中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，见下面「两种语言」）、竖屏 + 横屏、不显示状态栏、`ITSAppUsesNonExemptEncryption = false`、备份在「文件」App 里看得到 |
 | `App/Resources/` | `echo-native.js`（EchoNative 那一层 + iPhone 才要管的声音、触摸、横屏标记）、`PrivacyInfo.xcprivacy`（隐私清单）、图标 |
 | `App/Sources/` | `AppDelegate`（场景、屏幕常亮、一开 App 就听订阅的交易）、`GameViewController`（网页、prompt/alert、麦克风放行、方向、后台前存档、进程挂了重建）、`WebAssetHandler`、`Bridge`、`DashScope`、`PinGuard`、`BackupNames`、`Stores`（钥匙串里的密钥、「文稿」里的备份）、`AppAudio`（声音会话）、`Store`（订阅，StoreKit 2）、`AppleSignIn`（通过 Apple 登录）、`LocalSpeech`（口语题的本机识别） |
 | `App/EchoIsland.entitlements` | 「通过 Apple 登录」的权限。**只有签名的包带**（`make-config.mjs` 的 `ECHO_APPLE_SIGNIN`），见「通过 Apple 登录的权限」 |
@@ -42,6 +42,17 @@
 | `../tools/ios/` | 用 Playwright 的 WebKit 检查网页在 iPhone 内核上的问题（见「WebKit 检查」） |
 
 不进仓库（`.gitignore`）：`Generated/`、`www/`、`.sales-web/`、`*.xcodeproj`、`echo.properties`、证书和描述文件。
+
+## 两种语言：图标下面的名字和权限说明（2026-12-08，上架前）
+
+以前包里只登记了中文：英语手机上图标名是「回声岛」、麦克风和语音识别的权限框全是中文，App Store 页面的「语言」一栏也只有简体中文。现在：
+
+- **底是英文**：`Info.plist` 的 `CFBundleDevelopmentRegion = en`、`CFBundleLocalizations = [en, zh-Hans]`，`CFBundleDisplayName`、`NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` 写英文；`project.yml` 的 `developmentLanguage: en`。不是中文也不是英文的手机看到的是英文。
+- 中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，英文另有一份 `en.lproj/InfoPlist.strings`（和 `Info.plist` 里的三句一字不差）。**改这三句要三处一起改**，`tests/ios.test.js` 核对。
+- 权限说明不写「英语」（有四门课），写「正在学的语言 / the language you are learning」。
+- 原生自己写的几句话（出错画面、网页 alert / confirm 的按钮）走 `GameViewController.swift` 的 `echoText(中文, 英文)`：手机第一语言是中文给中文，别的给英文。
+- 云上的两个工作流都核对编出来的 App 里有 `en.lproj/InfoPlist.strings` 和 `zh-Hans.lproj/InfoPlist.strings`（XcodeGen 没把哪个文件夹带进去就停下）。
+- 网页里的界面语言是另一回事（`S.settings.ui`）：公开版全新安装时按手机的语言定（中文手机中文、别的英语，game.js 的 `devUi()`），之后在设置里改。
 
 ## 两个版本
 
@@ -379,4 +390,5 @@ git push origin testflight-20261119-1
 - 课程包（2026-11-20）：自测页 `run=packs` / `packs2`、UI 测试第 8 个还没在云上跑过——`echoisland://` 的 IndexedDB 存 ArrayBuffer、重开还在、`blob:` 的 Ogg Opus 在 WKWebView 里放不放得出声，只有云上的模拟器 / 真 iPhone 能证明（Windows 上的 WebKit 连 WAV 都放不了，证明不了）。真 iPhone 上 100 MB 下载切后台、断网、杀进程以后接着下，也要实际试。
 - 口语题的本机识别（2026-11-20）：真 iPhone 上孩子的口音认得准不准、说完到出分多快（周报诊断一行、`EchoTalk.lastSpeech()`）、第一次的两个权限框、问完以后配乐和朗读是不是还从扬声器出来、音量照旧、来电打断以后。
 - 真 iPhone 上：麦克风录音和阿里云实时识别、AI 聊天（直连）、配音的 Ogg Opus、静音键、来电打断以后声音接不接得上、横屏的灵动岛、长按会不会出放大镜、存档在 WebKit 里能放多少、内存大的 3D 场景会不会把网页进程挤掉。
+- 两种语言（2026-12-08）：XcodeGen 会不会把 `App/Resources/*.lproj` 当成本地化资源带进包（工作流里有核对）；中文手机上图标名是不是「回声岛」、权限框是不是中文；WKWebView 里 `navigator.language` 是不是跟着手机的语言（全新安装的界面语言靠它）。
 - 销售版的首次设置向导第 ② 步「设备检查」是按安卓写的（系统版本那一行、「iPhone 装不上」那句说明），iPhone 上要改成认 `diag().platform === 'ios'`（`setup.js`，见交接说明）。

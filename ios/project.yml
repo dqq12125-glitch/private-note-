@@ -7,7 +7,8 @@ name: EchoIsland
 options:
   minimumXcodeGenVersion: "2.38.0"
   bundleIdPrefix: com.example
-  developmentLanguage: zh-Hans
+  # 英文是底：别的语言的手机（不是中文也不是英文）看到的是英文的图标名和权限说明；中文在 App/Resources/zh-Hans.lproj/InfoPlist.strings
+  developmentLanguage: en
   createIntermediateGroups: true
   deploymentTarget:
     # 18.4 = 第一个能直接播放打包配音（Ogg 里的 Opus）的 iOS（WebKit 的 Safari 18.4 说明）。

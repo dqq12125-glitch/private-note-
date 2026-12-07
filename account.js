@@ -119,7 +119,7 @@
       'ac.su.p1': '和岛民用英语聊天、给口语打分，是由<b>人工智能（AI）</b>完成的。AI 生成的内容在 App 里都标着「AI 生成」。',
       // 别的语言的课（i18n.js 的 variant）：不写是哪门语言（这门语言的聊天服务器会不会，向导这时还不知道）
       'ac.su.p1.c': '和岛民聊天、给口语打分，是由<b>人工智能（AI）</b>完成的。AI 生成的内容在 App 里都标着「AI 生成」。',
-      'ac.su.p2': '<b>登录一个账号</b>（邮箱验证码，或者通过 Apple 登录），每天免费用 {n} 分钟 AI 聊天；想多用可以买会员。不用自己准备任何密钥。',
+      'ac.su.p2': '<b>登录一个账号</b>（邮箱验证码，或者通过 Apple 登录），每天免费用 {n} 分钟 AI 聊天；想多用可以买会员。',
       'ac.su.p3': '现在登录、以后再登录都可以。不登录也能玩冒险、闯关和复习，只是不能用 AI。',
       'ac.su.kid': '给孩子用：请<b>家长</b>来登录。13 岁以下的孩子，第一次聊天前还要家长在邮件里按「同意」。',
       'ac.su.signin': '现在登录', 'ac.su.done': '✅ 已登录：{who}', 'ac.su.sum': '🤖 AI 账号：{v}', 'ac.su.sum.in': '已登录', 'ac.su.sum.out': '还没登录（以后在设置里登录）',
@@ -127,6 +127,13 @@
       'ac.su.pr.2.open': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
       'ac.su.pr.4': '随时可以在设置里退出登录、删除账号、清空进度，或者卸载 App 删掉这台设备里的全部数据。',
       'ac.su.kid.under': '不同意的话请不要继续。',
+      'ac.su.who.kid.note': '给孩子用：下面几页请家长来填（同意书、设备检查、家长密码、AI 账号、家庭定制）。',
+      'ac.su.who.open.note': '青少年 / 成人自己学：不设家长密码，没有学习锁，也不限时。只要看 AI 和隐私说明、检查设备、登录 AI 账号（也可以以后再登录）。',
+      'ac.su.kid.lead': '回声岛是一个练外语听说的软件：孩子要<b>开口说</b>才能让怪兽出招、和岛民聊天。下面几页请<b>家长</b>来设置，设置只存在这台手机里。',
+      'ac.su.kid.ai': '和岛民聊天、口语打分，是由<b>人工智能</b>完成的。AI 生成的内容在 App 里都标着「AI 生成」，每天第一次聊天开头还有一句提示。AI 只扮演 App 里的角色、只聊岛上的事和日常话题，不会问孩子的真名、学校、住址、电话。',
+      'ac.su.pin.p': '关学习锁、改冒险时间、看有安全提示的聊天、买会员……都要输这个 4 位数字密码。<b>别告诉孩子</b>，也别用 1234、1111、生日这种好猜的。',
+      'ac.su.pin.done.p': '关学习锁、改冒险时间、看聊天记录、买会员……都要输它。以后要改：设置 → 🔒 家长设置 → 家长密码。忘了密码：先「💾 导出存档」（不用密码）→ {how} → 重新设置 →「从备份恢复」，进度不会丢。',
+      'ac.su.pin.wipe': '清除这个 App 的数据', 'ac.su.pin.wipe.ios': '删掉这个 App 再重新安装（导出的文件别放在「回声岛」文件夹里）',
       'ac.su.dev.bad': '❌ 这台设备现在不合格：按上面的提示处理后点「重新检查」',
       // 家长须知（聊天页）
       'ac.pv.s2': '<li>聊天、口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给<b>阿里云（国际版）</b>处理。服务器<b>不保存</b>聊天记录和录音；只有在某句 AI 的话上按了「⚑ 举报」，那几句才会存 90 天给我们检查。</li>',
@@ -198,7 +205,7 @@
       'ac.su.tab': 'AI account', 'ac.su.title': 'AI and your account',
       'ac.su.p1': 'Chatting with islanders in English and scoring speaking are done by <b>artificial intelligence (AI)</b>. AI-generated content is labelled "AI" in the app.',
       'ac.su.p1.c': 'Chatting with islanders and scoring speaking are done by <b>artificial intelligence (AI)</b>. AI-generated content is labelled "AI" in the app.',
-      'ac.su.p2': '<b>Sign in</b> (email code or Sign in with Apple) to get {n} minutes of AI chat free every day; Membership gives you more. You do not need any key of your own.',
+      'ac.su.p2': '<b>Sign in</b> (email code or Sign in with Apple) to get {n} minutes of AI chat free every day; Membership gives you more.',
       'ac.su.p3': 'You can sign in now or later. Without an account you can still play the adventure, levels and reviews, just without AI.',
       'ac.su.kid': 'For a child: a <b>parent</b> should sign in. For children under 13, a parent also taps "I agree" in an email before the first chat.',
       'ac.su.signin': 'Sign in now', 'ac.su.done': '✅ Signed in: {who}', 'ac.su.sum': '🤖 AI account: {v}', 'ac.su.sum.in': 'signed in', 'ac.su.sum.out': 'not signed in (sign in later in Settings)',
@@ -206,6 +213,13 @@
       'ac.su.pr.2.open': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
       'ac.su.pr.4': 'At any time you can sign out, delete the account or clear progress in Settings, or uninstall the app to remove all data on this device.',
       'ac.su.kid.under': 'If you do not agree, please do not continue.',
+      'ac.su.who.kid.note': 'For a child: a parent fills in the next pages (consent, device check, parent PIN, AI account, family setup).',
+      'ac.su.who.open.note': 'For a teenager or adult learning alone: no parent PIN, no study gate, no time limits. You only read the AI and privacy notes, check the device and sign in for AI (you can also sign in later).',
+      'ac.su.kid.lead': 'Echo Island is an app for practising listening and speaking in a new language: your child has to <b>speak aloud</b> to make the monsters move and to chat with the islanders. A <b>parent</b> should fill in the next pages. These settings stay on this phone.',
+      'ac.su.kid.ai': 'Chats with the islanders and speech scoring are done by <b>artificial intelligence</b>. AI-generated content is labelled "AI-generated" in the app, and the first chat of each day starts with a short written notice. The AI only plays characters in the app and only talks about the islands and everyday topics. It will not ask for your child\'s real name, school, address or phone number.',
+      'ac.su.pin.p': 'You need this 4-digit PIN to turn off the study gate, change adventure time, read chats with a safety flag, buy Membership and more. <b>Do not tell your child</b>, and do not use easy ones like 1234, 1111 or a birthday.',
+      'ac.su.pin.done.p': 'You need it to turn off the study gate, change adventure time, read chats, buy Membership and more. To change it later: Settings → 🔒 Parent Settings → Parent PIN. Forgot the PIN? First "💾 Export save" (no PIN needed) → {how} → set up again → "Restore from backup". No progress is lost.',
+      'ac.su.pin.wipe': 'clear this app\'s data', 'ac.su.pin.wipe.ios': 'delete this app and install it again (keep the exported file outside the Echo Island folder)',
       'ac.su.dev.bad': '❌ This device does not pass yet: follow the tips above, then tap "Check again"',
       'ac.pv.s2': '<li>During chats and speech scoring, the child\'s <b>voice and the recognised text</b> go through the Echo Island server to <b>Alibaba Cloud (international)</b>. The server does <b>not keep</b> chats or recordings; only the few lines around a message someone reports with "⚑ Report" are kept for 90 days so we can check them.</li>',
       'ac.pv.s5': '<li>The chat log and the small things islanders remember are <b>kept only on this device</b> (the last 30 chats). Uninstalling the app deletes all of it. How much AI can be used each day depends on the account\'s plan (see "👑 Membership").</li>',
@@ -763,7 +777,7 @@
   function setupPage(forKid) {
     const me = A.me;
     return '<div class="su-hero">🤖</div><h2>' + h('ac.su.title') + '</h2>' +
-      '<div class="su-card ai"><p>' + h('ac.su.p1') + '</p><p>' + h('ac.su.p2', { n: freeMin() }) + '</p></div>' +
+      '<div class="su-card ai"><p>' + h(window.EchoPacks && EchoPacks.on ? 'ac.su.p1.c' : 'ac.su.p1') + '</p><p>' + h('ac.su.p2', { n: freeMin() }) + '</p></div>' +
       (forKid ? '<p>' + h('ac.su.kid') + '</p>' : '') +
       (signed() ? '<p class="su-done-line">' + h('ac.su.done', { who: (me && (me.email || (me.apple ? t('ac.a.apple') : ''))) || '' }) + '</p>'
         : '<button class="btn sun" data-act="ac_signin" id="su-ac-signin">' + h('ac.su.signin') + '</button>') +

@@ -200,10 +200,16 @@ for (const file of Object.keys(FILES).filter(f => !ONLY || f === ONLY)) {
   const phBad = zk.filter(k => k in en).filter(k => { const a = ph(zh[k]), b = ph(en[k]); a.delete('{n}'); b.delete('{n}'); return a.size !== b.size || [...a].some(x => !b.has(x)); });
   const enCjk = Object.keys(en).filter(k => !EN_CJK_OK[k] && vals(en[k]).some(v => CJK.test(v)));
   const shape = zk.filter(k => k in en && (Array.isArray(zh[k]) !== Array.isArray(en[k]) || (Array.isArray(zh[k]) && zh[k].length !== en[k].length)));
+  // 同一个键在一门语言里写了两次：后写的悄悄盖掉先写的（2026-12-08：'g.set.mix.c' 既是「只用岛上话题」那个选项、又是「g.set.mix」在别的课里的版本，
+  // 选项一直显示成「冒险里的{lang}题」）。一个键在字表里最多出现两次：中文一次、英文一次
+  const seenKey = {};
+  inTable.forEach(k => { const t = toks[k]; if (t && t.type === 'str' && toks[k + 1] && toks[k + 1].v === ':') { const s = unq(t.v); if (mine(s)) seenKey[s] = (seenKey[s] || 0) + 1; } });
+  const twice = Object.keys(seenKey).filter(k => seenKey[k] > 2);
   const ui = lits.filter(x => x.kind === 'ui');
   const by = {}; lits.forEach(x => { by[x.kind] = (by[x.kind] || 0) + 1; });
   report[file] = { keys: zk.length, used: used.size, dyn: dyn.size, lits: by, regions: regions.map(r => r[0] + '–' + r[1] + ' ' + r[2]) };
   check(!foreign.length, file + '：字表里的键都用自己的前缀 ' + pre.join(' '), foreign.slice(0, 20));
+  check(!twice.length, file + '：字表里没有写了两次的键（后写的会盖掉先写的）', twice.slice(0, 20));
   check(!missZh.length && !missEn.length, file + '：用到的 ' + used.size + ' 个键中文、英文都有', { zh: missZh.slice(0, 30), en: missEn.slice(0, 30) });
   check(!deadDyn.length, file + '：拼出来的键（' + dyn.size + ' 种开头）字表里都有', deadDyn);
   check(!miss.length, file + '：EchoI18n.missing() 对 ' + pre.join(' ') + ' 是空的', miss);

@@ -1,0 +1,5 @@
+/* Echo Island: the app name under the icon and the two permission texts, in English.
+   English is the base language (Info.plist carries the same English text); Chinese is in zh-Hans.lproj. */
+"CFBundleDisplayName" = "Echo Island";
+"NSMicrophoneUsageDescription" = "Echo Island listens to you speak the language you are learning, so it can score your speaking and let you chat with the islanders. Your voice is used only for recognition and scoring.";
+"NSSpeechRecognitionUsageDescription" = "Speaking questions use the iPhone's own speech recognition to write down what you say on this phone and score it. Recognition happens on the phone; this audio is not uploaded.";

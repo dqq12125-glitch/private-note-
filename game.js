@@ -341,7 +341,7 @@
       'g.set.gate.d': '开着时，每天先做完每日复习、用英语和岛民聊一聊（用语音说满 6 句，或者完成一个小目标），才能去怪兽冒险。关掉要家长密码，关过的天周报上会标出来；关着时冒险也不限时。',
       'g.set.lim': '⏱️ 冒险时间', 'g.set.edit': '改',
       'g.set.lim.d': '只算大地图和对战的时间。时间到了不会半路掐断，等这一场战斗或这段对话结束再回首页。多做一轮复习、多完成一个聊天目标、多通关一关新练习（或拿到更多星星），每样 +10 分钟。',
-      'g.set.mix': '冒险里的英语题', 'g.set.mix.a': '多出课本', 'g.set.mix.b': '少量课本', 'g.set.mix.c': '只用岛上话题',
+      'g.set.mix': '冒险里的英语题', 'g.set.mix.a': '多出课本', 'g.set.mix.b': '少量课本', 'g.set.mix.none': '只用岛上话题',
       'g.set.mix.d': '打怪兽、答村民的题时，有一部分换成课本正在学的单元（{unit}，在闯关页「📗 课本单元」里改）。',
       'g.set.ai': '🗣️ AI 聊天和口语打分', 'g.set.ai.on': '✅ 已连上阿里云', 'g.set.ai.off': '⚠️ 还没有 AI 密钥', 'g.set.ai.change': '换密钥', 'g.set.ai.paste': '粘贴密钥',
       'g.set.ai.on.d': '用阿里云百炼的 API Key，只存在这台手机里，装新版也不用重填。',
@@ -364,6 +364,13 @@
       'g.bak.h': '💾 存档备份', 'g.bak.export': '📤 导出存档', 'g.bak.restore': '🗂️ 从备份恢复',
       'g.bak.d1': '每天第一次打开时自动备份：这台设备上留 3 份', 'g.bak.last': '（最近一份是 {d} 的）', 'g.bak.before': '以前',
       'g.bak.dl': '，手机「下载/EchoIsland」文件夹里留 7 份（卸载 App 也不会删）',
+      'g.bak.dl.ios': '，「文件」App 的「回声岛」文件夹里留 7 份（删掉 App 会一起删掉）',
+      'g.bak.d2.pub': '。「导出存档」可以把存档另存一份（存到「文件」App、网盘，或者发给自己），换手机、重装以后用「从备份恢复」。',
+      'g.set.pin.d1.ios': '首次设置时家长设的 4 位密码（手机里只存加了随机盐的哈希），输错 5 次锁 10 分钟。忘了密码：先「💾 导出存档」（不用密码），把文件存到「回声岛」文件夹以外的地方（比如 iCloud 云盘）→ 删掉这个 App 再重新安装 → 重新走一遍家长设置、设新密码 → 「从备份恢复」里选这个文件，进度就回来了。',
+      'g.save.phone.ios': '「文件」App 里 {d} 的备份', 'g.bak.row.dl.ios': '📁 「文件」App · {d}',
+      'g.err.d.pub': '游戏出错时自动记下最近 50 条，只存在这台设备里。向我们反馈问题时，可以把这一页截图一起发来。',
+      'g.store.p2.pub': '<p class="tip">请家长：先在「设置 → 🔒 家长设置 → 💾 存档备份」里点「导出存档」，把存档另存一份（存到「文件」App、网盘，或者发给自己）。</p>',
+      'g.set.priv.ok.pub': '监护人 {d} 同意过（{v} 版）。要撤回同意：在设置最上面的「👤 账号和会员」里退出登录或者删除账号（就不再用 AI），或者卸载 App。',
       'g.bak.d2': '。「导出存档」可以发到微信里存着，换手机、重装以后用「从备份恢复」。', 'g.bak.used': '存档空间已用 {n}%。',
       'g.ver.h': '🆕 检查新版本', 'g.ver.edit': '改地址', 'g.ver.defaultUrl': '默认地址',
       'g.ver.on': '打开 App 时去看一眼有没有新版本（{url}），有就在首页提示「请家长更新」。',
@@ -1031,7 +1038,7 @@
       'g.set.gate.d': 'When it is on, each day you first finish the Daily review and chat with an islander in English (say 6 sentences by voice, or finish one small goal). Then you can go on a Monster Adventure. Turning it off needs the parent PIN, and the days it was off show in the Weekly report. While it is off, adventure time has no limit either.',
       'g.set.lim': '⏱️ Adventure time', 'g.set.edit': 'Change',
       'g.set.lim.d': 'Only time on the world map and in battles counts. When time is up, the game does not cut you off. It waits until the battle or talk ends, then goes to the home page. Do one more round of review, finish one more chat goal, or clear one more new level (or win more stars), and each one adds 10 minutes.',
-      'g.set.mix': 'English questions in the adventure', 'g.set.mix.a': 'More textbook', 'g.set.mix.b': 'A little textbook', 'g.set.mix.c': 'Island topics only',
+      'g.set.mix': 'English questions in the adventure', 'g.set.mix.a': 'More textbook', 'g.set.mix.b': 'A little textbook', 'g.set.mix.none': 'Island topics only',
       'g.set.mix.d': 'When you battle monsters or answer islanders, some questions come from the textbook unit you are on now ({unit}). Change it on the Practice page, in "📗 Textbook units".',
       'g.set.ai': '🗣️ AI chat and speech scoring', 'g.set.ai.on': '✅ Connected to Alibaba Cloud', 'g.set.ai.off': '⚠️ No AI key yet', 'g.set.ai.change': 'Change key', 'g.set.ai.paste': 'Paste key',
       'g.set.ai.on.d': 'Uses an Alibaba Cloud Bailian API key. It is kept only on this phone, and you do not need to enter it again after an update.',
@@ -1054,6 +1061,13 @@
       'g.bak.h': '💾 Save backup', 'g.bak.export': '📤 Export save', 'g.bak.restore': '🗂️ Restore from backup',
       'g.bak.d1': 'The game backs up the first time you open it each day. This device keeps 3 copies', 'g.bak.last': ' (the latest is from {d})', 'g.bak.before': 'earlier',
       'g.bak.dl': ', and the phone\'s Downloads/EchoIsland folder keeps 7 (they stay even if you uninstall the app)',
+      'g.bak.dl.ios': ', and the Echo Island folder in the Files app keeps 7 (deleting the app deletes them too)',
+      'g.bak.d2.pub': '. "Export save" lets you keep a copy somewhere else (the Files app, a cloud drive, or send it to yourself). After changing phone or reinstalling, use "Restore from backup". ',
+      'g.set.pin.d1.ios': 'The 4-digit PIN a parent set during first set-up (the phone stores only a salted hash). Five wrong tries lock it for 10 minutes. If you forget it: first "💾 Export save" (no PIN needed) and save the file outside the Echo Island folder (in iCloud Drive, for example) → delete this app and install it again → go through the parent set-up again and set a new PIN → in "Restore from backup", choose that file, and your progress comes back.',
+      'g.save.phone.ios': 'Backup from {d} in the Files app', 'g.bak.row.dl.ios': '📁 Files app · {d}',
+      'g.err.d.pub': 'When the game has an error, the last 50 are saved automatically. They stay only on this device. If you report a problem to us, a screenshot of this page helps.',
+      'g.store.p2.pub': '<p class="tip">Parents: first go to "Settings → 🔒 Parent Settings → 💾 Save backup" and tap "Export save". Keep the file somewhere else (the Files app, a cloud drive, or send it to yourself).</p>',
+      'g.set.priv.ok.pub': 'A guardian agreed on {d} (version {v}). To withdraw consent: sign out or delete the account in "👤 Account & Membership" at the top of Settings (then the app no longer uses AI), or uninstall the app.',
       'g.bak.d2': '. "Export save" lets you send the file somewhere safe, such as a chat app. After changing phone or reinstalling, use "Restore from backup". ', 'g.bak.used': 'Save space used: {n}%.',
       'g.ver.h': '🆕 Check for a new version', 'g.ver.edit': 'Change address', 'g.ver.defaultUrl': 'default address',
       'g.ver.on': 'When the app opens, it checks if there is a new version ({url}). If there is, the home page asks a parent to update.',
@@ -1878,7 +1892,7 @@
       try {
         for (const b of JSON.parse(EchoNative.backupList() || '[]').slice(0, 7)) {
           const txt = EchoNative.backupRead(b.name), o = parseSave(txt);
-          if (o && mine(o)) return { o, txt, get label() { return tr('g.save.phone', { d: b.date || b.name }); } };
+          if (o && mine(o)) return { o, txt, get label() { return tr(window.ECHO_IOS ? 'g.save.phone.ios' : 'g.save.phone', { d: b.date || b.name }); } };
         }
       } catch (e) { /* 读不到就算了 */ }
     }
@@ -1915,6 +1929,10 @@
       RT.posKey = true; RT.walkDirty = true;   // 存档里还是原来的位置：下一次整份存的时候带上
     } else lsDel(POS);
   }
+  // 这台设备上有没有存档（哪门课的、备份都算）
+  function anySave() { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).indexOf('echo-island-v1') === 0) return true; } catch (e) { return true; } return false; }
+  // 手机的语言：中文 → 'zh'，别的 → 'en'
+  function devUi() { let l = ''; try { l = String((navigator.languages && navigator.languages[0]) || navigator.language || ''); } catch (e) { /* 读不到就当不是中文 */ } return /^zh/i.test(l) ? 'zh' : 'en'; }
   function load(fallback) {
     const raw = lsGet(KEY);
     RT.lastTxt = raw || '';
@@ -1938,6 +1956,7 @@
       return s;
     }
     lsDel(POS);
+    RT.bornNew = !fallback && !anySave();   // 这台设备上哪门课的存档都没有：真的是第一次打开（start() 里定界面语言用）
     const s = fallback ? merge(fresh(), fallback) : fresh();
     RT.posBase = posOf(s.world);
     return s;
@@ -2066,7 +2085,7 @@
     if (!st || !st.warn) return;
     openModal('<div class="big">💾</div><h2>' + tr('g.store.h') + '</h2>' +
       trh('g.store.p1', { pct: st.pct }) +
-      trh('g.store.p2') +
+      trh(cloudOn() ? 'g.store.p2.pub' : 'g.store.p2') +   // 公开版：没有「帮你装游戏的人」、不提微信
       '<div class="row"><button class="btn ghost" data-act="parentSet">' + tr('g.bar.parent') + '</button><button class="btn" data-act="close" data-focus>' + tr('g.ok') + '</button></div>');
   }
 
@@ -6141,19 +6160,21 @@
     if (kid) b.push('<div class="set"><label>' + tr('g.set.lim') + '</label><div class="say-row"><span class="set-v">' + esc(limText(c)) + '</span><button class="btn small ghost" data-act="limEdit">' + tr('g.set.edit') + '</button></div>' +
       '<small>' + tr('g.set.lim.d') + '</small></div>');
     if (BK.length) b.push('<div class="set"><label>' + tr('g.set.mix') + '</label><div class="seg">' +
-      [[.6, 'a'], [.3, 'b'], [0, 'c']].map(([m, n]) => '<button class="' + (S.book.mix === m ? 'on' : '') + '" data-act="setBookMix" data-m="' + m + '">' + tr('g.set.mix.' + n) + '</button>').join('') +
+      [[.6, 'a'], [.3, 'b'], [0, 'none']].map(([m, n]) => '<button class="' + (S.book.mix === m ? 'on' : '') + '" data-act="setBookMix" data-m="' + m + '">' + tr('g.set.mix.' + n) + '</button>').join('') +
       '</div><small>' + trh('g.set.mix.d', { unit: unitTxt(curUnit()) }) + '</small></div>');
     if (window.EchoWorld && EchoWorld.storyZhHTML) b.push(EchoWorld.storyZhHTML());
     if (window.EchoNative && !cloudOn()) b.push('<div class="set"><label>' + tr('g.set.ai') + '</label><div class="say-row"><span class="set-v">' + tr(cloud ? 'g.set.ai.on' : 'g.set.ai.off') + '</span><button class="btn small ghost" data-act="talk_cfg">' + tr(cloud ? 'g.set.ai.change' : 'g.set.ai.paste') + '</button></div>' +
       '<small>' + tr(cloud ? 'g.set.ai.on.d' : 'g.set.ai.off.d') + '</small></div>');
     b.push('<div class="set"><label>' + tr('g.set.unl') + '</label><div class="seg"><button class="' + (st.unlockAll ? '' : 'on') + '" data-act="unlock" data-v="0">' + tr('g.set.unl.0') + '</button><button class="' + (st.unlockAll ? 'on' : '') + '" data-act="unlock" data-v="1">' + tr('g.set.unl.1') + '</button></div>' +
       '<small>' + tr('g.set.unl.d') + '</small></div>');
-    b.push('<div class="set"><label>' + tr('g.set.push') + '</label><div class="say-row"><span class="set-v">' + (pk ? tr('g.set.push.on', { k: pk === 'wecom' ? tr('g.set.push.wecom') : 'PushPlus' }) : tr('g.set.push.off')) + '</span><button class="btn small ghost" data-act="pushEdit">' + tr('g.set.push.btn') + '</button></div></div>');
+    // 学习日报发到家长微信（PushPlus / 企业微信）：只有家庭版、上门安装的销售版有。公开版（云端模式）没有这一行，也不发（pushTick）：
+    // 那是把学习数据交给另外两家，公开版的隐私说明里没有这一条
+    if (!cloudOn()) b.push('<div class="set"><label>' + tr('g.set.push') + '</label><div class="say-row"><span class="set-v">' + (pk ? tr('g.set.push.on', { k: pk === 'wecom' ? tr('g.set.push.wecom') : 'PushPlus' }) : tr('g.set.push.off')) + '</span><button class="btn small ghost" data-act="pushEdit">' + tr('g.set.push.btn') + '</button></div></div>');
     if (window.EchoTalk) b.push('<div class="set"><label>' + tr('g.set.saf') + '</label><div class="say-row"><button class="btn small ghost" data-act="talk_concerns">' + (nc ? tr('g.set.saf.n', { n: nc }) : tr('g.set.saf.look')) + '</button><button class="btn small ghost" data-act="talk_privacy">' + tr('g.set.saf.info') + '</button></div>' +
       '<small>' + tr('g.set.saf.d') + '</small></div>');
     b.push('<div class="set"><label>' + tr('g.set.pin') + '</label>' + (ps.native && ps.sales
       ? '<div class="say-row"><span class="set-v">' + tr(ps.has ? 'g.set.pin.has' : 'g.set.pin.none') + '</span><button class="btn small ghost" data-act="pinChange">' + tr(ps.has ? 'g.set.pin.change' : 'g.set.pin.set') + '</button></div>' +
-        '<small>' + tr('g.set.pin.d1') + '</small>'
+        '<small>' + tr(window.ECHO_IOS ? 'g.set.pin.d1.ios' : 'g.set.pin.d1') + '</small>'   // iPhone：没有「清除 App 数据」，是删掉重装；备份在「文件」App 里、删 App 会一起删
       : ps.native
       ? '<small>' + tr(ps.has ? 'g.set.pin.nat.has' : 'g.set.pin.nat.none') + '</small>'
       : '<div class="say-row"><span class="set-v">' + tr(ps.has ? 'g.set.pin.has' : 'g.set.pin.web.none') + '</span>' + (ps.has ? '<button class="btn small ghost" data-act="pinChange">' + tr('g.set.pin.change') + '</button>' : '') + '</div><small>' + tr('g.set.pin.lock') + '</small>') + '</div>');
@@ -6164,20 +6185,20 @@
         '<small>' + tr('g.set.fam.d') + '</small></div>');
       b.push('<div class="set"><label>' + tr('g.set.dev') + '</label><div class="say-row"><span class="set-v">' + (F.device ? tr(F.device.ok === 'ok' ? 'g.set.dev.ok' : F.device.ok === 'warn' ? 'g.set.dev.warn' : 'g.set.dev.bad') : tr('g.set.dev.none')) + '</span><button class="btn small ghost" data-act="suDevice">' + tr('g.set.dev.again') + '</button></div></div>');
       b.push('<div class="set"><label>' + tr('g.set.priv') + '</label><div class="say-row"><button class="btn small ghost" data-act="suDoc" data-doc="privacy">' + tr('g.set.priv.doc') + '</button><button class="btn small ghost" data-act="suDoc" data-doc="consent">' + tr('g.set.priv.consent') + '</button></div>' +
-        (F.consent && F.consent.at ? '<small>' + trh('g.set.priv.ok', { d: new Date(F.consent.at).toLocaleDateString(loc()), v: F.consent.v || '' }) + '</small>' : '') + '</div>');
+        (F.consent && F.consent.at ? '<small>' + trh(cloudOn() ? 'g.set.priv.ok.pub' : 'g.set.priv.ok', { d: new Date(F.consent.at).toLocaleDateString(loc()), v: F.consent.v || '' }) + '</small>' : '') + '</div>');
     }
     // 存档备份（评估第 7 条）：导出（分享到微信 / 下载成文件）不用密码；从备份恢复要家长密码
     // （有没有备份只看在不在，不一份份解开来读：存档大了以后，设置页每点一下都重画，读三份备份要一两百毫秒）
     const meta = bakMeta(), nb = BAK.filter(k => lsGet(k)).length;
     b.push('<div class="set"><label>' + tr('g.bak.h') + '</label><div class="say-row"><button class="btn small ghost" data-act="bakExport">' + tr('g.bak.export') + '</button><button class="btn small ghost" data-act="bakRestore">' + tr('g.bak.restore') + '</button></div>' +
       '<small>' + tr('g.bak.d1') + (nb ? trh('g.bak.last', { d: meta.d1 || tr('g.bak.before') }) : '') +
-      (nat('backupWrite') ? tr('g.bak.dl') : '') + tr('g.bak.d2') +
+      (nat('backupWrite') ? tr(window.ECHO_IOS ? 'g.bak.dl.ios' : 'g.bak.dl') : '') + tr(cloudOn() ? 'g.bak.d2.pub' : 'g.bak.d2') +
       tr('g.bak.used', { n: (RT.store || storeCheck() || { pct: 0 }).pct }) + '</small></div>');
     // 公开版（云端模式）没有这一行：新版本从商店来，不让 App 自己去哪个地址找（也没有「帮您安装的人」）
     if (!(window.EchoCloud && EchoCloud.on)) b.push('<div class="set"><label>' + tr('g.ver.h') + '</label><div class="say-row"><span class="set-v">' + esc(verText()) + '</span><button class="btn small ghost" data-act="verEdit">' + tr('g.ver.edit') + '</button></div>' +
       '<small>' + (myVer() ? (S.settings.verUrl || VER_URL0 ? trh('g.ver.on', { url: S.settings.verUrl || tr('g.ver.defaultUrl') }) : tr('g.ver.noaddr')) : tr('g.ver.web')) + '</small></div>');
     const ne = window.EchoErr ? EchoErr.count(7) : 0;
-    b.push('<div class="set"><label>' + tr('g.err.h') + '</label><div class="say-row"><span class="set-v">' + tr('g.err.week', { n: ne }) + '</span><button class="btn small ghost" data-act="errLog">' + tr('g.err.look') + '</button></div><small>' + tr('g.err.d') + '</small></div>');
+    b.push('<div class="set"><label>' + tr('g.err.h') + '</label><div class="say-row"><span class="set-v">' + tr('g.err.week', { n: ne }) + '</span><button class="btn small ghost" data-act="errLog">' + tr('g.err.look') + '</button></div><small>' + tr(cloudOn() ? 'g.err.d.pub' : 'g.err.d') + '</small></div>');
     b.push('<div class="set"><label>' + tr('g.set.reset') + '</label><button class="btn small coral" data-act="reset" id="resetbtn">' + tr('g.set.reset.btn') + '</button><small>' + tr('g.set.reset.d') + '</small></div>');
     return '<details class="parent" id="set-parent"' + (RT.parentOpen ? ' open' : '') + '><summary>' + (kid ? tr('g.set.parent') : trh('place.set.more')) + '</summary><div class="parent-in">' + b.join('') + '</div></details>';
   }
@@ -6260,7 +6281,7 @@
     const meta = bakMeta(), rows = [];
     BAK.forEach((k, i) => { const o = parseSave(lsGet(k)); if (o) rows.push(['l', i, tr('g.bak.row.dev', { d: meta['d' + (i + 1)] || tr('g.bak.before') }), saveSum(o)]); });
     const pre = parseSave(lsGet(PRE)); if (pre) rows.push(['p', 0, tr(meta.preWhy === 'reset' ? 'g.bak.row.reset' : 'g.bak.row.restore') + (meta.pre ? ' · ' + meta.pre : ''), saveSum(pre)]);
-    if (nat('backupList')) { try { JSON.parse(EchoNative.backupList() || '[]').forEach(b => rows.push(['n', b.name, tr('g.bak.row.dl', { d: b.date || b.name }), Math.max(1, Math.round((b.size || 0) / 1024)) + ' KB'])); } catch (e) { /* 读不到就不列 */ } }
+    if (nat('backupList')) { try { JSON.parse(EchoNative.backupList() || '[]').forEach(b => rows.push(['n', b.name, tr(window.ECHO_IOS ? 'g.bak.row.dl.ios' : 'g.bak.row.dl', { d: b.date || b.name }), Math.max(1, Math.round((b.size || 0) / 1024)) + ' KB'])); } catch (e) { /* 读不到就不列 */ } }
     const list = rows.map(r => '<button class="pre-item bak-item" data-act="bakUse" data-src="' + r[0] + '" data-k="' + esc(r[1]) + '"><b>' + esc(r[2]) + '</b><span>' + esc(r[3]) + '</span></button>').join('');
     openModal('<h2>' + tr('g.bak.sheet.h') + '</h2><p>' + tr('g.bak.sheet.p') + '</p>' +
       '<div class="pre-list bak-list">' + (list || '<p class="tip">' + tr('g.bak.none') + '</p>') + '</div>' +
@@ -7551,7 +7572,7 @@
       (top ? '<h3>' + trh('g.rp.top') + '</h3><ul class="rp-list">' + top + '</ul>' : '') +
       (tips.length ? '<h3>' + trh('g.rp.tips') + '</h3><ul class="rp-list">' + tips.map(t => '<li><s>' + esc(t.said) + '</s> → <b>' + esc(t.better) + '</b></li>').join('') + '</ul>' : '') +
       histLine +
-      '</div><p class="rp-diag">' + trh('g.rp.cost', { c: costTxt }) + (window.ECHO_APP ? '' : trh('g.rp.cost.web')) + ' · 🔧 ' + esc(diagLine(W0)) + '</p>' +
+      '</div><p class="rp-diag">' + (cloudOn() ? '' : trh('g.rp.cost', { c: costTxt }) + (window.ECHO_APP ? '' : trh('g.rp.cost.web')) + ' · ') + '🔧 ' + esc(diagLine(W0)) + '</p>' +
       '<div class="rp-end"><span>' + trh('g.rp.end') + '</span><button class="btn small ghost" data-act="close">' + trh('g.close') + '</button></div></div>');
   }
 
@@ -7626,7 +7647,7 @@
   }
   function pushTick() {
     try {
-      if (!S || !pushKind(S.settings.push) || navigator.onLine === false || RT.pushBusy || Date.now() - RT.pushTry < 5 * 60e3) return;
+      if (!S || cloudOn() || !pushKind(S.settings.push) || navigator.onLine === false || RT.pushBusy || Date.now() - RT.pushTry < 5 * 60e3) return;
       const now = nowD(), y = new Date(now); y.setDate(y.getDate() - 1);
       const want = now.getHours() >= 20 ? dayStr(now) : dayStr(y);
       if (!S.push || typeof S.push !== 'object') S.push = { sent: '' };
@@ -7722,6 +7743,10 @@
     revMigrate();
     revTrim();   // 老存档里攒了很多掌握了的聊天句子：打开时理一次
     if (S.book.cur && S.book.at < 0) { S.book.at = S.book.cur - 1; delete S.book.cur; }
+    // 公开版（云端模式）第一次打开：界面语言跟着手机的语言（中文手机 → 中文，别的 → English），当场记进存档，以后照存档、在设置里改。
+    // App Store 上的陌生人第一眼不该是看不懂的字。家庭版、上门安装的销售版、已经有存档的人：照旧（没写就是中文）
+    // （fresh() 里 ui 本来就是 'zh'，所以看的是「这台设备上一份存档都没有」RT.bornNew，不是看 ui 空不空）
+    if (RT.bornNew && cloudOn()) S.settings.ui = devUi();
     if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');   // 界面语言（<html lang> 也跟着换）
     shellUi();   // index.html 里写死的字按界面语言写一遍
     applyOrient();

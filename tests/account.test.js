@@ -107,13 +107,15 @@ function serve() {
   // 一个页面：o = { X（哪个 Worker）, native（假原生桥的设置，null = 网页版）, token, ui, view, save（false = 全新）, edition, cloud（false = 不是云端模式） }
   async function open(o) {
     o = Object.assign({ X: A, native: { platform: 'ios' }, ui: 'zh', view: 'port', save: true, cloud: true }, o);
-    const ctx = await b.newContext({ viewport: VIEW[o.view] });
+    // 手机的语言：公开版第一次打开时界面语言跟着它（game.js devUi）。这里的检查大多对着中文，所以默认当成中文手机；o.locale 另给
+    const ctx = await b.newContext({ viewport: VIEW[o.view], locale: o.locale || 'zh-CN' });
     const outside = [];
     // 外面的网址一律挡掉、记下来；家庭版打开时查新版本（version.json）是老功能、/v1/tts 回的是阿里云的音频地址（假的），回 404 就好
     await ctx.route(u => !u.href.startsWith(HOST) && !u.href.startsWith(A.url) && !u.href.startsWith(B.url), r => { if (/\/version\.json|dashscope-result\.example/.test(r.request().url())) return r.fulfill({ status: 404, body: '' }); outside.push(r.request().url()); r.abort(); });
     await ctx.exposeFunction('__mintJws', pay => signJws(pay, P.good));
     await ctx.exposeFunction('__appleToken', nonce => idToken(K, { iss: 'https://appleid.apple.com', aud: 'com.echoisland.app', sub: 'apple-sub-' + nonce.slice(0, 10), exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000), nonce: sha256hex(nonce), email: 'apple-' + nonce.slice(0, 6) + '@privaterelay.example', email_verified: 'true' }));
     if (o.native) await ctx.addInitScript(FN.install, Object.assign({ key: '', pin: '1234', net: 'ok', mic: 'granted' }, o.native));
+    if (o.ios) await ctx.addInitScript(() => { window.ECHO_IOS = 1; });   // 真的 iPhone App 里 echo-native.js 设的：备份在「文件」App、没有「清除数据」这些说法看它
     // 假原生的订阅状态跨刷新保留（真手机上没 finish 的交易在 StoreKit 里，App 重开还在）
     await ctx.addInitScript(() => {
       const F = window.__fakeNative; if (!F || !F.iap) return;
@@ -182,25 +184,31 @@ function serve() {
   // =====================================================================================================
   console.log('\n— 3. 首次设置向导（销售版、iPhone、云端模式）：没有「粘贴 AI 密钥」那一页');
   if (want(3)) {
-    const T = await open({ edition: 'sales', save: false, native: { platform: 'ios', edition: 'sales', pin: null } });
+    const T = await open({ edition: 'sales', save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null } });
     check(await T.until(() => T.E(() => !!document.querySelector('#setup'))), '全新打开：家长首次设置向导');
     check(await T.E(() => EchoCloud.on && EchoCloud.url.startsWith('http://127.0.0.1')), '?cloud= 打开了云端模式');
     const welcome = await T.p.textContent('#su-box');
     check(!/您自己的阿里云账号/.test(welcome) && /经过回声岛的服务器/.test(welcome) && /使用条款/.test(welcome), '欢迎页的隐私要点换成「经过回声岛的服务器」，有《使用条款》链接', welcome.slice(0, 300));
+    const top = await T.p.textContent('#setup');
+    check(/AI 账号、家庭定制/.test(top) && !/密钥/.test(top) && /练外语听说/.test(top) && !/练英语|说英语|英语聊天/.test(top), '欢迎页：公开版不提「AI 密钥」（是 AI 账号），有四门课、不写「练英语」', top.slice(0, 400));
     await T.p.click('#su-consent'); await T.W(150);
     await T.p.click('#su-next'); await T.W(400);   // → 设备检查
     await T.until(() => T.E(() => !document.querySelector('#su-next[disabled]') && !/检查中/.test(document.querySelector('#su-box').innerText)), 8000);
     const dev = await T.E(() => ({ pay: !!document.querySelector('#su-box .su-pay'), verdict: (document.querySelector('#su-verdict') || {}).innerText || '', txt: document.querySelector('#su-box').innerText }));
     check(!dev.pay && /合格/.test(dev.verdict) && !/付款|帮您安装|不收费|退款/.test(dev.txt), '设备检查合格：公开版不提「付款链接」「帮您安装的人」（那是上门安装的卖法，App Store 里不许提 App 外面的付款）', dev.txt.slice(-160));
     await T.p.click('#su-next'); await T.W(300);   // → 家长密码
+    const pin1 = await T.p.textContent('#su-box');
     for (const d of '1357') await T.p.click('#su-box [data-act=suPin][data-k="' + d + '"]');
     await T.W(300);
     for (const d of '1357') await T.p.click('#su-box [data-act=suPin][data-k="' + d + '"]');
     await T.W(400);
+    const pin2 = await T.p.textContent('#su-box');
+    check(/买会员/.test(pin1) && !/密钥/.test(pin1) && /买会员/.test(pin2) && !/密钥/.test(pin2), '家长密码那一页：公开版不提「换 AI 密钥」', [pin1.slice(0, 120), pin2.slice(0, 200)]);
+    check(/删掉这个 App 再重新安装/.test(pin2) && !/清除这个 App 的数据/.test(pin2), 'iPhone 上忘了密码：是「删掉这个 App 再重新安装」，没有「清除这个 App 的数据」', pin2.slice(-200));
     await T.p.click('#su-next'); await T.W(400);   // → 原来的「AI 密钥」
     const step = await T.E(() => document.querySelector('#su-box .su-step').dataset.step);
     const box = await T.p.textContent('#su-box');
-    check(step === 'key' && !(await T.p.$('#su-key')) && !(await T.p.$('[data-doc=guide]')) && !/粘贴|百炼|API Key/.test(box) && /不用自己准备任何密钥/.test(box), '这一步没有粘贴密钥的输入框、没有百炼开通指南（只说「不用自己准备任何密钥」）', box.slice(0, 300));
+    check(step === 'key' && !(await T.p.$('#su-key')) && !(await T.p.$('[data-doc=guide]')) && !/粘贴|百炼|API Key/.test(box) && !/密钥/.test(box) && /买会员/.test(box), '这一步没有粘贴密钥的输入框、没有百炼开通指南（只说「不用自己准备任何密钥」）', box.slice(0, 300));
     check(/AI 和账号/.test(box) && /每天免费用 5 分钟/.test(box) && /以后再登录都可以/.test(box) && !!(await T.p.$('#su-box [data-act=ac_signin]')), '换成「AI 和账号」：AI 是什么、登录送 5 分钟、现在或以后登录');
     check(await T.E(() => [...document.querySelectorAll('.su-tabs li span')].map(x => x.textContent)[3] === 'AI 账号'), '步骤条上那一格叫「AI 账号」');
     await T.shot('wizard-zh-port');
@@ -624,22 +632,58 @@ function serve() {
       return T.E(() => [...document.querySelectorAll('.seg.books button')].map(x => x.dataset.b + (x.classList.contains('locked') ? ':locked' : '')));
     };
     const U = await signup(A, 'adult');
-    const T = await open({ token: U.token, edition: 'sales', native: { platform: 'ios', edition: 'sales', pin: null }, settings: { family: fam }, tab: 'quiz' });
+    const T = await open({ token: U.token, edition: 'sales', ios: true, native: { platform: 'ios', edition: 'sales', pin: null }, settings: { family: fam }, tab: 'quiz' });
     const bk = await books(T);
     check(bk.length === 6 && !bk.some(x => /locked/.test(x)) && !/🔒/.test(await T.p.textContent('.seg.books')), '云端模式的销售版：六册都开放、没有 🔒', bk);
     await T.p.click('.seg.books [data-b=hj9a]'); await T.W(250);
     check((await T.E(() => document.querySelector('#modal').hidden)) && /on/.test(await T.E(() => document.querySelector('.seg.books [data-b=hj9a]').className)), '点九上：直接换过去，不弹「下一学年的内容包」');
     // 家长设置里没有「检查新版本」那一行（新版本从商店来；那一行还写着「帮您安装的人」）
-    const pset = async X => { await X.E(() => { const b = document.createElement('button'); b.dataset.act = 'parentSet'; document.body.appendChild(b); b.click(); b.remove(); }); await X.W(300); return X.E(() => ({ open: !!(document.querySelector('#set-parent') || {}).open, ver: !!document.querySelector('#sheet [data-act=verEdit]'), who: /帮您安装|person who installed/.test(document.querySelector('#sheet').innerText) })); };
+    const pset = async X => { await X.E(() => { const b = document.createElement('button'); b.dataset.act = 'parentSet'; document.body.appendChild(b); b.click(); b.remove(); }); await X.W(300); return X.E(() => ({ open: !!(document.querySelector('#set-parent') || {}).open, ver: !!document.querySelector('#sheet [data-act=verEdit]'), who: /帮您安装|person who installed/.test(document.querySelector('#sheet').innerText),
+      push: !!document.querySelector('#sheet [data-act=pushEdit]'), mix: [...document.querySelectorAll('#sheet [data-act=setBookMix]')].map(x => x.textContent), txt: document.querySelector('#sheet').innerText })); };
     const ps = await pset(T);
-    check(ps.open && !ps.ver && !ps.who, '云端模式：家长设置里没有「检查新版本」那一行、不提「帮您安装的人」', ps);
+    check(ps.open && !ps.ver && !ps.who, '云端模式：家长设置里没有「检查新版本」那一行、不提「帮您安装的人」', { open: ps.open, ver: ps.ver, who: ps.who });
+    // 2026-12-08 按「App Store 上一个陌生人」把设置页整页看了一遍：下面这些是家庭版 / 上门安装 / 安卓的说法，公开版的 iPhone 上不该有
+    check(!ps.push && !/微信|WeChat|PushPlus/.test(ps.txt), '云端模式：没有「学习日报发到微信」那一行，整页不提微信', (ps.txt.match(/.{0,30}(微信|WeChat|PushPlus).{0,30}/) || [''])[0]);
+    check(!/帮你装游戏|密钥/.test(ps.txt), '云端模式：设置页不提「帮你装游戏的人」「密钥」（出错记录、撤回同意那两处）', (ps.txt.match(/.{0,40}(帮你装游戏|密钥).{0,30}/) || [''])[0]);
+    check(/「文件」App 的「回声岛」文件夹里留 7 份（删掉 App 会一起删掉）/.test(ps.txt) && !/下载\/EchoIsland|卸载 App 也不会删|清除这个 App 的数据/.test(ps.txt), 'iPhone：备份写的是「文件」App（删 App 会一起删），没有「下载/EchoIsland」「清除这个 App 的数据」', (ps.txt.match(/每天第一次打开.{0,160}/) || [''])[0]);
+    check(ps.mix.length === 3 && ps.mix[2] === '只用岛上话题', '「冒险里的英语题」第三个选项是「只用岛上话题」（以前和别的课的标题撞了键，显示成「冒险里的{lang}题」）', ps.mix);
+    await T.E(() => window.EchoGame.closeModal()); await T.W(150);
+    await T.E(() => { const b = document.createElement('button'); b.dataset.act = 'report'; document.body.appendChild(b); b.click(); b.remove(); }); await T.W(500);
+    const rp = await T.sheet();
+    check(/周报/.test(rp) && /AI 出错/.test(rp) && !/¥|AI 花费/.test(rp), '云端模式：周报底下不写「本周 AI 花费约 ¥…」（那是家长用自己的密钥时的估算）', rp.slice(-160));
     await T.close();
     const T2 = await open({ cloud: false, edition: 'sales', native: { platform: 'ios', edition: 'sales', pin: null, key: 'sk-fake' }, settings: { family: fam }, tab: 'quiz' });
     const ps2 = await pset(T2);
-    check(ps2.open && ps2.ver, '不是云端模式的销售版：「检查新版本」那一行还在', ps2);
+    check(ps2.open && ps2.ver, '不是云端模式的销售版：「检查新版本」那一行还在', { open: ps2.open, ver: ps2.ver });
+    check(ps2.push && /学习日报发到微信/.test(ps2.txt) && /帮你装游戏的人/.test(ps2.txt) && /下载\/EchoIsland/.test(ps2.txt), '不是云端模式的销售版（安卓的说法）：日报、出错记录、备份那几行照旧', (ps2.txt.match(/每天第一次打开.{0,120}/) || [''])[0]);
+    check(ps2.mix.length === 3 && ps2.mix[2] === '只用岛上话题', '不是云端模式：第三个选项同样是「只用岛上话题」', ps2.mix);
+    await T2.E(() => window.EchoGame.closeModal()); await T2.W(150);
+    await T2.E(() => { const b = document.createElement('button'); b.dataset.act = 'report'; document.body.appendChild(b); b.click(); b.remove(); }); await T2.W(500);
+    check(/AI 花费约 ¥/.test(await T2.sheet()), '不是云端模式：周报照旧有「本周 AI 花费约 ¥…」');
     const bk2 = await books(T2);
     check(bk2.includes('hj7a') && bk2.includes('hj7b') && bk2.includes('hj8a:locked') && bk2.includes('hj9b:locked'), '不是云端模式的销售版：照旧只开放七上、七下', bk2);
     await T2.close();
+  }
+
+  // =====================================================================================================
+  console.log('\n— 15. 公开版第一次打开：界面语言跟着手机的语言（中文手机 → 中文，别的 → English）；有存档的人、不是云端模式的照旧');
+  if (want(15)) {
+    const nat = { platform: 'ios', edition: 'sales', pin: null };
+    const first = async o => { const T = await open(Object.assign({ edition: 'sales', save: false, native: nat }, o)); await T.until(() => T.E(() => !!document.querySelector('#setup'))); const r = await T.E(() => ({ ui: EchoGame.S.settings.ui || '', html: document.documentElement.lang, txt: (document.querySelector('#setup') || document.body).innerText.slice(0, 400) })); await T.close(); return r; };
+    const en = await first({ locale: 'en-US' });
+    check(en.ui === 'en' && /First-time setup/.test(en.txt) && /Welcome to Echo Island/.test(en.txt) && /AI account/.test(en.txt) && !/AI key/.test(en.txt), '英语手机第一次打开公开版：向导是英文的（不提 AI key）', en);
+    const fr = await first({ locale: 'fr-FR' });
+    check(fr.ui === 'en' && /Welcome to Echo Island/.test(fr.txt), '别的语言的手机（法语）：English', fr.ui);
+    const zh = await first({ locale: 'zh-CN' });
+    check(zh.ui === 'zh' && /欢迎使用回声岛/.test(zh.txt), '中文手机：中文', zh.ui);
+    const tw = await first({ locale: 'zh-TW' });
+    check(tw.ui === 'zh' && /欢迎使用回声岛/.test(tw.txt), '繁体中文的手机：也是中文（只有简体这一种）', tw.ui);
+    const off = await first({ locale: 'en-US', cloud: false, native: Object.assign({ key: 'sk-fake' }, nat) });
+    check(off.ui !== 'en' && /欢迎使用回声岛/.test(off.txt), '不是云端模式（上门安装的销售版）：照旧是中文', off.ui);
+    // 已经有存档的人（老的测试用户没碰过语言开关，存档里没有 ui）：更新以后不变
+    const T = await open({ locale: 'en-US', save: JSON.stringify({ seenIntro: true, micCheck: 'skip', coins: 5, settings: { learner: 'open', gate: false, sfx: false, music: 'off', gfx: '2d' } }) });
+    check(await T.E(() => EchoGame.S.settings.ui === 'zh' && !/^en/.test(document.documentElement.lang) && /[一-鿿]/.test(document.querySelector('#home').innerText)), '英语手机、已经有存档（存档里没写界面语言）：照旧是中文', await T.E(() => ({ ui: EchoGame.S.settings.ui, html: document.documentElement.lang, home: document.querySelector('#home').innerText.slice(0, 80) })));
+    await T.close();
   }
 
   await b.close();

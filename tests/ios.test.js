@@ -208,14 +208,27 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   // ---------- 2. Info.plist、隐私清单 ----------
   const plist = read('ios/App/Info.plist');
   const pv = key => ((plist.match(new RegExp('<key>' + key + '</key>\\s*<(string|true|false)\\s*/?>([^<]*)')) || []).slice(1));
+  // 2026-12-08（上架前）：包的底是英文（CFBundleDevelopmentRegion = en），中文在 zh-Hans.lproj/InfoPlist.strings。
+  // 以前只登记了中文一种：英语手机上图标名、权限弹窗全是中文，App Store 的「语言」一栏也只有简体中文
+  const strs = f => { const o = {}; read(f).replace(/^"([A-Za-z]+)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$/gm, (m, k, v) => { o[k] = v; return m; }); return o; };
+  const sEn = strs('ios/App/Resources/en.lproj/InfoPlist.strings'), sZh = strs('ios/App/Resources/zh-Hans.lproj/InfoPlist.strings');
+  const NEED = ['CFBundleDisplayName', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
+  const locs = (plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/) || ['', ''])[1].match(/<string>[^<]+<\/string>/g) || [];
+  check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === '<string>en</string>,<string>zh-Hans</string>' && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
+    '包的底是英文、登记了英文和简体中文两种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
+  check(NEED.every(k => sEn[k] && !/[一-鿿]/.test(sEn[k]) && sEn[k] === pv(k)[1]), 'en.lproj 的三句是英文，和 Info.plist 里的一字不差', NEED.map(k => [k, sEn[k] === pv(k)[1]]));
+  check(NEED.every(k => sZh[k] && /[一-鿿]/.test(sZh[k])) && Object.keys(sZh).sort().join() === NEED.slice().sort().join() && Object.keys(sEn).sort().join() === NEED.slice().sort().join(), 'zh-Hans.lproj 的三句是中文；两份都正好是这三个键', [Object.keys(sEn), Object.keys(sZh)]);
+  check(sZh.CFBundleDisplayName === '回声岛' && sEn.CFBundleDisplayName === 'Echo Island', '图标下面的名字：中文手机「回声岛」，别的 Echo Island');
   const mic = pv('NSMicrophoneUsageDescription');
-  check(mic[0] === 'string' && /[一-鿿]/.test(mic[1]) && mic[1].length >= 15, 'Info.plist 有中文的麦克风说明', mic[1]);
+  check(mic[0] === 'string' && mic[1].length >= 40 && sZh.NSMicrophoneUsageDescription.length >= 15 && !/英语/.test(sZh.NSMicrophoneUsageDescription) && !/English/.test(mic[1]), '麦克风说明中英文都有，不只说「英语」（有四门课）', [mic[1], sZh.NSMicrophoneUsageDescription]);
   // 本机识别第一次要弹「语音识别」的权限框：没有这条说明，requestAuthorization 会让 App 直接崩
   const spd = pv('NSSpeechRecognitionUsageDescription');
-  check(spd[0] === 'string' && /[一-鿿]/.test(spd[1]) && /手机上/.test(spd[1]) && /不会上传/.test(spd[1]), 'Info.plist 有中文的语音识别说明（在手机上识别、声音不上传）', spd[1]);
+  check(spd[0] === 'string' && /on this phone/.test(spd[1]) && /not uploaded/.test(spd[1]) && /手机上/.test(sZh.NSSpeechRecognitionUsageDescription) && /不会上传/.test(sZh.NSSpeechRecognitionUsageDescription), '语音识别说明中英文都有（在手机上识别、声音不上传）', [spd[1], sZh.NSSpeechRecognitionUsageDescription]);
   check(!/NSAppTransportSecurity|NSAllowsArbitraryLoads|NSExceptionDomains|NSAllowsLocalNetworking/.test(plist), 'Info.plist 没有放开 http 的例外（App Transport Security 照默认：只许 https）');
   check(pv('ITSAppUsesNonExemptEncryption')[0] === 'false', '出口合规：ITSAppUsesNonExemptEncryption = false（只用系统的 HTTPS 和 SHA-256）');
-  check(pv('CFBundleDisplayName')[1] === '回声岛' && pv('UIStatusBarHidden')[0] === 'true' && pv('UIFileSharingEnabled')[0] === 'true', 'App 名字「回声岛」、不显示状态栏、备份在「文件」App 里看得到');
+  check(pv('CFBundleDisplayName')[1] === 'Echo Island' && pv('UIStatusBarHidden')[0] === 'true' && pv('UIFileSharingEnabled')[0] === 'true', 'App 名字（底）Echo Island、不显示状态栏、备份在「文件」App 里看得到');
+  const gvcTxt = read('ios/App/Sources/GameViewController.swift');
+  check(/func echoText\(_ zh: String, _ en: String\)/.test(gvcTxt) && !/(showCrashScreen|UIAlertAction\(title:)\s*\(?"[^"]*[一-鿿]/.test(gvcTxt), '原生自己写的几句话（出错画面、alert / confirm 的按钮）都有英文（echoText）');
   check(['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'].every(o => plist.includes('<string>' + o + '</string>')) && plist.includes('UILaunchScreen'),
     '竖屏 + 两个横屏、有启动画面');
   check(/UISceneDelegateClassName[\s\S]{0,80}SceneDelegate/.test(plist), '用「场景」的写法（以后的 iOS 必须这样）');

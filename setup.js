@@ -189,7 +189,7 @@
       'su.who.open.note': 'For a teenager or adult learning alone: no parent PIN, no study gate, no time limits. You only read the AI and privacy notes, check the device and enter an AI key.',
       'su.open.head': '🧭 First-time setup', 'su.open.head.s': 'about 3 minutes', 'su.open.tabs': ['Welcome', 'Device check', 'AI key', 'Done'],
       'su.open.title': 'Welcome to Echo Island',
-      'su.open.lead': 'Echo Island is an app for practising listening and speaking in a new language: you have to <b>speak aloud</b> for your monsters to move and to chat with the islanders. The next pages set things up. Everything stays on this phone.',
+      'su.open.lead': 'Echo Island is an app for practising listening and speaking in a new language: you have to <b>speak aloud</b> for your monsters to move and to chat with the islanders. The next pages set things up. These settings stay on this phone.',
       'su.open.ai.t': '🤖 About AI',
       'su.open.ai': 'Chatting with islanders, scoring your speaking and the speaking part of the level check are done by <b>artificial intelligence</b>. AI-generated content is labelled in the app, and the first chat of each day starts with a short written notice. The AI only plays characters in the app and talks about the islands and everyday topics. It will not ask for your real name, workplace, address or phone number.',
       'su.open.pr.t': '🔒 Privacy in brief',
@@ -485,7 +485,7 @@
     return '<div class="su-who" id="su-who">' +
       (I18N ? '<b>' + h('su.ui') + '</b><div class="seg">' + I18N.LANGS.map(l => '<button class="' + (l.id === ui ? 'on' : '') + '" data-act="suUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' : '') +
       '<b>' + h('su.who.q') + '</b><div class="seg">' + [['kid', 'su.who.kid'], ['open', 'su.who.open']].map(([m, k]) => '<button class="' + ((self ? 'open' : 'kid') === m ? 'on' : '') + '" data-act="suWho" data-m="' + m + '">' + h(k) + '</button>').join('') + '</div>' +
-      '<small class="su-small">' + h(self ? 'su.who.open.note' : 'su.who.kid.note') + '</small></div>';
+      '<small class="su-small">' + h((cloud() ? 'ac.' : '') + (self ? 'su.who.open.note' : 'su.who.kid.note')) + '</small></div>';   // 公开版：没有「AI 密钥」这一步，是「AI 账号」
   }
   // 隐私要点第 2、4 条：云端模式换成「经过回声岛的服务器」「退出登录、删账号」（account.js 的 ac.su.pr.*）
   const prKey = (who, k) => (cloud() && k === 2 ? 'ac.su.pr.2.' + who : cloud() && k === 4 ? 'ac.su.pr.4' : 'su.' + who + '.pr.' + k);
@@ -512,8 +512,8 @@
   function pWelcome() {
     const F = draft(), on = !!(F.consent && F.consent.v === DOC_V);
     return '<div class="su-hero">🏝️</div><h2>' + h('su.open.title') + '</h2>' +
-      '<p class="su-lead">' + h('su.kid.lead') + '</p>' +
-      '<div class="su-card ai"><b>' + h('su.open.ai.t') + '</b><p>' + h('su.kid.ai') + '</p></div>' +
+      '<p class="su-lead">' + h(cloud() ? 'ac.su.kid.lead' : 'su.kid.lead') + '</p>' +   // 公开版有四门课：不写「练英语」
+      '<div class="su-card ai"><b>' + h('su.open.ai.t') + '</b><p>' + h(cloud() ? 'ac.su.kid.ai' : 'su.kid.ai') + '</p></div>' +
       '<div class="su-card"><b>' + h('su.open.pr.t') + '</b><ul>' + [1, 2, 3, 4].map(k => '<li>' + h(prKey('kid', k)) + '</li>').join('') + '</ul></div>' +
       '<div class="su-links"><button class="btn small ghost" data-act="suDoc" data-doc="privacy">' + h('su.kid.doc.privacy') + '</button><button class="btn small ghost" data-act="suDoc" data-doc="consent">' + h('su.kid.doc.consent') + '</button>' +
       (cloud() ? '<button class="btn small ghost" data-act="suDoc" data-doc="terms">' + h('ac.m.terms') + '</button>' : '') + '</div>' +
@@ -533,13 +533,13 @@
   function pPin() {
     if (pinHas() && !WZ.pin) {
       return '<div class="su-hero">🔑</div><h2>' + h('su.pin.t.done') + '</h2><p class="su-done-line">' + h('su.pin.done') + '</p>' +
-        '<p class="su-small">' + h('su.pin.done.p') + '</p>';
+        '<p class="su-small">' + (cloud() ? h('ac.su.pin.done.p', { how: t(window.ECHO_IOS ? 'ac.su.pin.wipe.ios' : 'ac.su.pin.wipe') }) : h('su.pin.done.p')) + '</p>';   // 公开版：没有「换 AI 密钥」；iPhone 没有「清除数据」
     }
     const p = WZ.pin || (WZ.pin = { mode: 'set1', buf: '', first: '', msg: '' });
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clr', '0', 'del'].map(k => k === 'clr' ? '<button class="pin-k fn" data-act="suPinClr">' + h('su.pin.clear') + '</button>'
       : k === 'del' ? '<button class="pin-k fn" data-act="suPinDel" aria-label="' + h('su.pin.del') + '">⌫</button>' : '<button class="pin-k" data-act="suPin" data-k="' + k + '">' + k + '</button>').join('');
     return '<div class="su-hero">🔑</div><h2>' + h('su.pin.title') + '</h2>' +
-      '<p>' + h('su.pin.p') + '</p>' +
+      '<p>' + h(cloud() ? 'ac.su.pin.p' : 'su.pin.p') + '</p>' +
       '<div class="pin su-pin"><p class="pin-t">' + h(p.mode === 'set1' ? 'su.pin.new' : 'su.pin.again') + '</p>' +
       '<div class="pin-dots" id="su-pin-dots">' + [0, 1, 2, 3].map(i => '<i class="' + (i < p.buf.length ? 'on' : '') + '">' + (i < p.buf.length ? '●' : '○') + '</i>').join('') + '</div>' +
       '<p class="pin-msg" id="su-pin-msg">' + esc(p.msg) + '</p><div class="pin-pad">' + keys + '</div></div>' +
