@@ -1997,11 +1997,11 @@ void main() {
       if (!sp || CUT.sp === sp.id) return;
       CUT.sp = sp.id;
       const snap = () => { try { return Mon3D.snapshot(sp, 256) || ''; } catch (e) { return ''; } };
-      const shiny = sp.shiny || /_shiny$/.test(String(sp.id || ''));
+      const shiny = !!(Mon3D.variant ? Mon3D.variant(sp) : sp.shiny || /_shiny$/.test(String(sp.id || '')));   // 稀有色、幻彩都要用转好色的图
       img.style.visibility = 'hidden';
       img.onload = () => { img.style.visibility = ''; };
       img.onerror = () => { img.onerror = null; const u = snap(); if (u && u !== img.src) img.src = u; };
-      img.src = (shiny || Mon3D.mode === 'proc' ? snap() : '') || assetUrl('assets/mon2d/' + String(sp.id || '').replace(/_shiny$/, '') + '.webp');
+      img.src = (shiny || Mon3D.mode === 'proc' ? snap() : '') || assetUrl('assets/mon2d/' + (Mon3D.baseId ? Mon3D.baseId(sp) : String(sp.id || '').replace(/_shiny$/, '')) + '.webp');
     }
     function showCut(ctx) {
       const el = cutDom();

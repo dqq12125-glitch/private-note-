@@ -90,7 +90,9 @@
   const ART_MODE = (() => { try { return window.ECHO_ART || new URLSearchParams(location.search).get('art') || localStorage.getItem('echo-art') || ''; } catch (e) { return ''; } })();
   const SAMPLES = ['emberpup', 'flamewolf', 'bubbly', 'sprouty', 'zappy', 'songlet', 'owlet', 'twigling', 'moonbunny', 'echodrake'];
   const EXT = {};
-  const baseId = sp => String(sp.id || '').replace(/_shiny$/, '');
+  // 变体的 id：稀有色是「id_shiny」，幻彩（2026-12-07，monsters.js 的 SKINS / spOf）是「id~幻彩名」。去掉后缀就是手册里的 id
+  const VAR_RE = /(_shiny|~[a-z0-9-]+)$/;
+  const baseId = sp => String(sp.id || '').replace(VAR_RE, '');
   // 默认模式 PUB：用发布的资源（assets/mon3d/*.glb 会动的模型、assets/mon2d/*.webp 图标），没有的怪兽用程序拼的模型
   // ?art=proc（或 localStorage echo-art=proc）强制全用程序模型；blender / gemini / 3d 是老的样品对比模式
   const PUB = !['proc', 'blender', 'gemini', '3d'].includes(ART_MODE);
@@ -150,7 +152,38 @@
   // → tools/mon3d/publish.js 压缩成 assets/mon3d/*.glb 随网页发布。?art=3d 是老的样品模式，直接读 art/mon3d 里那 10 只
   // 稀有色：贴图颜色转 150°（和 monsters.js 的 spOf 一样），用和 CSS hue-rotate 同一个矩阵，这样 3D 模型和 2D 图标颜色一致
   const SHINY_DEG = 150;
-  const isShiny = sp => !!(sp && (sp.shiny || /_shiny$/.test(String(sp.id || ''))));
+  // 幻彩：sp.skin = { id, dark, mid, light, amt, gamma }——把颜色按明暗换成一套色阶（暗的地方 dark、中间 mid、亮的地方 light），盖 amt 那么多。
+  // mid 不写 = dark 和 light 的正中；gamma（不写 = 1）先把明暗压一压：贴图大多偏亮，不压的话全落在 mid 到 light 那一半、颜色发白。
+  // 和稀有色一样只改颜色、不用另画，全部怪兽都能穿；有幻彩时不再转稀有色
+  const skinOf = sp => (sp && sp.skin && sp.skin.id && sp.skin.dark && sp.skin.light ? sp.skin : null);
+  const isShiny = sp => !!(sp && !skinOf(sp) && (sp.shiny || /_shiny$/.test(String(sp.id || ''))));
+  const varKey = sp => { const k = skinOf(sp); return k ? '~' + k.id : isShiny(sp) ? '_shiny' : ''; };   // '' 原色 / '_shiny' / '~jade'
+  const hex3 = h => { const n = parseInt(String(h).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+  // 色阶的三个颜色（0–1 的 sRGB）、盖多少、明暗怎么压；一个颜色 c（0–1）穿上以后是什么颜色：skinTint——着色器、图标、monsters.js 给程序模型算颜色都用这一个式子
+  function skinRamp(k) {
+    const d = hex3(k.dark), l = hex3(k.light), m = k.mid ? hex3(k.mid) : [0, 1, 2].map(i => (d[i] + l[i]) / 2);
+    return { dark: d, mid: m, light: l, amt: Math.max(0, Math.min(1, +k.amt || 0.8)), gamma: +k.gamma > 0 ? +k.gamma : 1 };
+  }
+  function skinTint(c, R) {
+    const L = Math.pow(Math.max(0, Math.min(1, 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])), R.gamma);
+    return [0, 1, 2].map(i => { const t = L < 0.5 ? R.dark[i] + (R.mid[i] - R.dark[i]) * L * 2 : R.mid[i] + (R.light[i] - R.mid[i]) * (L * 2 - 1); return Math.max(0, Math.min(1, c[i] + (t - c[i]) * R.amt)); });
+  }
+  // 给 monsters.js：'#rrggbb' 穿上这套幻彩以后的 '#rrggbb'（程序拼的模型、SVG 小图的颜色）
+  function skinHex(hex, k) {
+    const o = skinTint(hex3(hex), skinRamp(k));
+    return '#' + o.map(v => ('0' + Math.round(v * 255).toString(16)).slice(-2)).join('');
+  }
+  function skinPatch(m, k) {
+    const f = v => v.toFixed(5), v3 = c => 'vec3(' + c.map(f).join(',') + ')', R = skinRamp(k);
+    m.onBeforeCompile = sh => {
+      // 贴图在 shader 里是线性颜色：转回 sRGB，按明暗换成双色调，再转回去（和下面 varIcon 逐像素算的同一个式子，模型和图标颜色一致）
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { vec3 skC = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)); float skL = pow(clamp(dot(skC, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), ' + f(R.gamma) + ');' +
+        ' vec3 skT = skL < 0.5 ? mix(' + v3(R.dark) + ', ' + v3(R.mid) + ', skL * 2.0) : mix(' + v3(R.mid) + ', ' + v3(R.light) + ', skL * 2.0 - 1.0);' +
+        ' diffuseColor.rgb = pow(clamp(mix(skC, skT, ' + f(R.amt) + '), 0.0, 1.0), vec3(2.2)); }');
+    };
+    m.customProgramCacheKey = () => 'mon-skin-' + k.id + '-' + [R.dark, R.mid, R.light].map(c => c.map(f).join('/')).join('-') + f(R.amt) + f(R.gamma);
+    m.userData.skin = k.id;
+  }
   function shinyPatch(m) {
     const a = SHINY_DEG * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), f = v => v.toFixed(5);
     // CSS/SVG feColorMatrix hueRotate（按行），GLSL mat3 按列填，所以转置
@@ -178,11 +211,11 @@
     root.add(R.body);
     const model = T3.cloneSkinned(ext.scene);
     const meshes = []; model.traverse(o => { if (o.isMesh) meshes.push(o); });
-    const shiny = isShiny(sp);
+    const shiny = isShiny(sp), skin = skinOf(sp);
     meshes.forEach(o => {
       o.material = new T3.MeshToonMaterial({ map: o.material.map, gradientMap: grad });  // 每只一份材质，受击闪白、倒下变透明互不影响
       o.material.userData.own = true;    // 已经是这一只自己的材质（battle3d 不用再 clone，clone 会丢掉稀有色的 onBeforeCompile）
-      if (shiny) shinyPatch(o.material);
+      if (skin) skinPatch(o.material, skin); else if (shiny) shinyPatch(o.material);
       o.frustumCulled = false;
       if (o.isSkinnedMesh) {
         const ol = new T3.SkinnedMesh(o.geometry, skinLine());
@@ -288,7 +321,7 @@
         // 没有 2D 图标的，菜单截图之前用的是程序模型，模型到了重截
         if (!HAS2D.has(id)) {
           let n = 0;
-          for (const k in snapCache) if (k.split(':')[0].replace(/_shiny$/, '') === id) { delete snapCache[k]; n++; }
+          for (const k in snapCache) if (k.split(':')[0].replace(VAR_RE, '') === id) { delete snapCache[k]; n++; }
           if (n) window.dispatchEvent(new Event('mon3d-ready'));
         }
         res(e);
@@ -298,20 +331,20 @@
   // 把这些怪兽（手册条目或 id）的模型下载好；返回 Promise，全部下完（或失败）时完成
   function preload(list) {
     if (!PUB) return Promise.resolve();
-    const ids = [...new Set((list || []).filter(Boolean).map(x => typeof x === 'string' ? x.replace(/_shiny$/, '') : baseId(x)))];
+    const ids = [...new Set((list || []).filter(Boolean).map(x => typeof x === 'string' ? x.replace(VAR_RE, '') : baseId(x)))];
     prepIcons(list);   // 稀有色的 2D 图标顺便准备好
     return idxP.then(() => Promise.all(ids.filter(id => HAS3D.has(id)).map(loadRig))).then(() => undefined);
   }
   // 稀有色怪兽的 2D 图标要先读图再转色（异步）；提前准备好，打开菜单时就已经是稀有色的颜色
   function prepIcons(list) {
     if (!PUB) return;
-    idxP.then(() => (list || []).forEach(x => { if (x && typeof x === 'object' && isShiny(x) && HAS2D.has(baseId(x))) shinyIcon(baseId(x)); }));
+    idxP.then(() => (list || []).forEach(x => { if (x && typeof x === 'object' && varKey(x) && HAS2D.has(baseId(x))) varIcon(x); }));
   }
   // 2D 图标做成贴图（纸片用）。图还没读好时纸片先藏起来（没图的贴图会画成黑块），读好再显示；稀有色的没转好色先用原色
   const ICON_TEX = {};
   function iconTex(sp) {
-    const id = baseId(sp), su = isShiny(sp) ? shinyIcon(id) : '';
-    const key = su ? id + '_shiny' : id;
+    const id = baseId(sp), su = varKey(sp) ? varIcon(sp) : '';
+    const key = su ? id + varKey(sp) : id;
     if (ICON_TEX[key]) return ICON_TEX[key];
     const e = ICON_TEX[key] = { tex: new T3.Texture(), img: true, wait: [] };
     const im = new Image();
@@ -627,8 +660,8 @@
     if (!(opts && opts.proc) && EXT[baseId(sp)] && EXT[baseId(sp)].img) return (snapCache[key] = GEM_URL(baseId(sp)));
     // 有发布的 2D 图标就直接用图标（稀有色的先用原色图标顶着，转好色再换）
     if (PUB && !(opts && (opts.proc || opts.ry != null)) && HAS2D.has(baseId(sp))) {
-      if (!isShiny(sp)) return (snapCache[key] = icon2d(baseId(sp)));
-      const u = shinyIcon(baseId(sp));
+      if (!varKey(sp)) return (snapCache[key] = icon2d(baseId(sp)));
+      const u = varIcon(sp);
       return u ? (snapCache[key] = u) : icon2d(baseId(sp));
     }
     try {
@@ -658,16 +691,18 @@
   // 2D 图标（assets/mon2d/<id>.webp，publish.js 做的 256×256 透明图）
   const icon2d = id => assetUrl('assets/mon2d/' + id + '.webp');
   // 稀有色图标：把图标读进来，逐像素转色相（和 3D 模型的 shinyPatch 同一个矩阵），存成 dataURL；还没转好返回 ''
-  const SHINY_ICON = {};
-  function shinyIcon(id) {
-    const c = SHINY_ICON[id];
+  // 幻彩的图标也在这里做：同样逐像素算，式子和 skinPatch 一样。一种变体（id + 后缀）只做一次
+  const VAR_ICON = {};
+  function varIcon(sp) {
+    const id = baseId(sp), vk = varKey(sp), key = id + vk, skin = skinOf(sp);
+    const c = VAR_ICON[key];
     if (typeof c === 'string') return c;
     if (c) return '';
     const im = new Image();
-    SHINY_ICON[id] = im;
+    VAR_ICON[key] = im;
     const done = url => {
-      SHINY_ICON[id] = url;
-      for (const k in snapCache) if (k.split(':')[0] === id + '_shiny') delete snapCache[k];
+      VAR_ICON[key] = url;
+      for (const k in snapCache) if (k.split(':')[0] === key) delete snapCache[k];
       window.dispatchEvent(new Event('mon3d-ready'));
     };
     im.onload = () => {
@@ -679,9 +714,15 @@
         const M = [.213 + co * .787 - si * .213, .715 - co * .715 - si * .715, .072 - co * .072 + si * .928,
           .213 - co * .213 + si * .143, .715 + co * .285 + si * .140, .072 - co * .072 - si * .283,
           .213 - co * .213 - si * .787, .715 - co * .715 + si * .715, .072 + co * .928 + si * .072];
+        const R = skin ? skinRamp(skin) : null;
         for (let i = 0; i < p.length; i += 4) {
           if (!p[i + 3]) continue;
           const r = p[i], gg = p[i + 1], b = p[i + 2];
+          if (skin) {   // 幻彩：按明暗换成色阶（skinTint，和着色器同一个式子）
+            const o = skinTint([r / 255, gg / 255, b / 255], R);
+            p[i] = o[0] * 255; p[i + 1] = o[1] * 255; p[i + 2] = o[2] * 255;
+            continue;
+          }
           p[i] = M[0] * r + M[1] * gg + M[2] * b; p[i + 1] = M[3] * r + M[4] * gg + M[5] * b; p[i + 2] = M[6] * r + M[7] * gg + M[8] * b;
         }
         g.putImageData(d, 0, 0);
@@ -693,5 +734,5 @@
     return '';
   }
 
-  window.Mon3D = { build, animate, dispose, snapshot, shade, ready, play, preload, prepIcons, hasModel, isLoaded, mode: ART_MODE, samples: SAMPLES };
+  window.Mon3D = { build, animate, dispose, snapshot, shade, ready, play, preload, prepIcons, hasModel, isLoaded, mode: ART_MODE, samples: SAMPLES, baseId: sp => baseId(typeof sp === 'string' ? { id: sp } : sp || {}), variant: sp => varKey(sp), skinHex };
 })();

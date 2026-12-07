@@ -14,6 +14,16 @@
   const zhOf = o => { const g = gloss(o); return g ? tx('b.zhName', { zh: g }) : ''; };
   if (I18N) I18N.add({
     zh: {
+      // 幻彩 / 这里的怪兽（2026-12-07）
+      'b.sk.row': '🎨 幻彩', 'b.sk.orig': '原色', 'b.sk.rare': ['常见', '少见', '稀有'],
+      'b.sk.hint': '点一个颜色换上，再点一下换回原色。没有的可以用金币买，打赢野外的怪兽也有机会掉落。',
+      'b.sk.lock': '{name}，{n} 金币，还没有', 'b.sk.buy.t': '买下幻彩', 'b.sk.buy.p': '花 {n} 金币买下 {name}？', 'b.sk.buy.have': '你现在有 {n} 金币。', 'b.sk.buy.yes': '买下', 'b.sk.buy.no': '再想想',
+      'b.sk.need': '金币不够，还差 {n} 金币', 'b.sk.bought': '🎨 买到了 {skin}，已经换上！',
+      'b.sk.worn.toast': '{name} 换上了 {skin}', 'b.sk.off.toast': '{name} 换回了原色',
+      'b.sk.drop.t': '✨ 掉落幻彩！', 'b.sk.drop.p': '{fam} 一家有了新颜色：{name}', 'b.sk.drop.keep': '收下', 'b.sk.drop.wear': '给 TA 换上',
+      'b.sk.full': '「{fam}」一家的幻彩已经收齐了，送你 {n} 金币！',
+      'b.md.line': '📖 这一片：已收服 {n}/{m}', 'b.md.line.left': '📖 这一片：已收服 {n}/{m}，还差 {k} 种', 'b.md.line.done': '📖 这一片：已收服 {n}/{m}，收齐了！去领奖励',
+      'b.md.reward.t': '📖 收齐啦！', 'b.md.reward.coins': '🪙 +{n} 金币',
       'b.zhName': '（{zh}）', 'b.q': '？', 'b.sep.list': '、', 'b.sep.comma': '，', 'b.sep.semi': '；',
       'b.task': ['🗣 说单词', '📜 念句子', '💬 对话大招'], 'b.tier': ['小招', '中招', '大招'],
       'b.eff.weak': '打中弱点！', 'b.eff.barely': '几乎没用', 'b.eff.low': '不太管用',
@@ -168,6 +178,15 @@
       'b.flee.wild': '要逃跑吗？', 'b.flee.t': '要放弃挑战吗？', 'b.flee.p': '这场战斗不会有奖励。', 'b.flee.go': '离开', 'b.flee.stay': '继续战斗',
     },
     en: {
+      'b.sk.row': '🎨 Colour skins', 'b.sk.orig': 'Original', 'b.sk.rare': ['Common', 'Uncommon', 'Rare'],
+      'b.sk.hint': 'Tap a colour to wear it, tap again to go back to the original. Buy new ones with coins, or find them after wild battles.',
+      'b.sk.lock': '{name}, {n} coins, not owned yet', 'b.sk.buy.t': 'Buy this skin', 'b.sk.buy.p': 'Spend {n} coins on {name}?', 'b.sk.buy.have': 'You have {n} coins.', 'b.sk.buy.yes': 'Buy', 'b.sk.buy.no': 'Not now',
+      'b.sk.need': 'Not enough coins. You need {n} more.', 'b.sk.bought': '🎨 You got {skin} and put it on!',
+      'b.sk.worn.toast': '{name} is wearing {skin}', 'b.sk.off.toast': '{name} is back to its own colours',
+      'b.sk.drop.t': '✨ A colour skin dropped!', 'b.sk.drop.p': 'A new colour for the {fam} family: {name}', 'b.sk.drop.keep': 'Keep it', 'b.sk.drop.wear': 'Put it on now',
+      'b.sk.full': 'You have every colour of the {fam} family. Here are {n} coins!',
+      'b.md.line': '📖 This area: {n}/{m} caught', 'b.md.line.left': '📖 This area: {n}/{m} caught, {k} to go', 'b.md.line.done': '📖 This area: {n}/{m} caught. All done! Go and claim your reward',
+      'b.md.reward.t': '📖 Area complete!', 'b.md.reward.coins': '🪙 +{n} coins',
       'b.zhName': ' ({zh})', 'b.q': '?', 'b.sep.list': ', ', 'b.sep.comma': ', ', 'b.sep.semi': '; ',
       'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer a question'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
       'b.eff.weak': 'Weak spot!', 'b.eff.barely': 'Barely works', 'b.eff.low': 'Not so good',
@@ -497,9 +516,29 @@
     return '#' + [f(h + 1 / 3), f(h), f(h - 1 / 3)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
   }
   const SHINY_SP = {};
-  // 画这只怪兽用的手册数据：稀有色的换一套颜色
+  // ---------- 幻彩（2026-12-07，老板：「要有上瘾机制，有皮肤啥的，可以刷怪获得，也可以消费购买」） ----------
+  // 怪兽的颜色皮肤：id → 名字、稀有度（1 常见 / 2 少见 / 3 稀有）、金币价、双色调（暗部色、亮部色、盖多少）。
+  // 一家（进化链第一阶）买到 / 掉到一套，这一家的每一只、每一阶都能换上；只是颜色，不影响战斗
+  const SKINS = {
+    jade:     { zh: '翡翠', en: 'Jade',     rare: 1, price: 300,  dark: '#0b4f43', mid: '#2fbf8f', light: '#d9fff0', amt: 0.86, gamma: 1.5 },
+    sakura:   { zh: '樱粉', en: 'Sakura',   rare: 1, price: 300,  dark: '#7a2450', mid: '#ff8fbf', light: '#fff0f6', amt: 0.86, gamma: 1.5 },
+    frost:    { zh: '霜银', en: 'Frost',    rare: 1, price: 300,  dark: '#2f4a66', mid: '#9fc6e8', light: '#f6fbff', amt: 0.86, gamma: 1.5 },
+    crimson:  { zh: '绯红', en: 'Crimson',  rare: 2, price: 600,  dark: '#4d0a14', mid: '#e23a3a', light: '#ffd2c2', amt: 0.88, gamma: 1.5 },
+    midnight: { zh: '暗夜', en: 'Midnight', rare: 2, price: 600,  dark: '#070b24', mid: '#3b4fd1', light: '#c9d2ff', amt: 0.90, gamma: 1.5 },
+    gold:     { zh: '金辉', en: 'Gold',     rare: 3, price: 1200, dark: '#6b3d00', mid: '#f5b821', light: '#fff7cf', amt: 0.90, gamma: 1.5 },
+  };
+  const SKIN_IDS = Object.keys(SKINS);
+  const SKIN_SP = {};
+  // 颜色换算交给 monster3d.js 的 skinHex（着色器、图标用的是同一条公式）；没有它就不换
+  const duo = (hex, k) => (window.Mon3D && Mon3D.skinHex ? Mon3D.skinHex(hex, k) : hex);
+  // 画这只怪兽用的手册数据：穿着幻彩的换成双色调（幻彩盖过稀有色）；稀有色的换一套颜色
   function spOf(mon) {
     const sp = SPECIES[mon.sp];
+    const sk = mon.skin && SKINS[mon.skin];
+    if (sk) {
+      const key = sp.id + '~' + mon.skin;
+      return SKIN_SP[key] || (SKIN_SP[key] = Object.assign({}, sp, { id: key, skin: { id: mon.skin, dark: sk.dark, mid: sk.mid, light: sk.light, amt: sk.amt, gamma: sk.gamma }, c: duo(sp.c, sk), a: duo(sp.a, sk) }));
+    }
     if (!mon.shiny) return sp;
     return SHINY_SP[sp.id] || (SHINY_SP[sp.id] = Object.assign({}, sp, { id: sp.id + '_shiny', c: hueShift(sp.c, 150), a: hueShift(sp.a, 150), shiny: true }));
   }
@@ -558,6 +597,129 @@
   const lead = () => M().team.map(byUid).find(m => m && !m.egg) || M().box.find(m => !m.egg);
   // 手册里点亮了几种：只数有编号的（番外不算）
   const caughtN = () => ORDER.filter(id => COUNTED.has(id) && M().dex[id] === 'caught').length;
+
+  // ---------- 幻彩：拥有、掉落、购买 ----------
+  const skinName = id => (SKINS[id] ? label(SKINS[id]) : '');
+  const famOf = sp => baseOf(typeof sp === 'string' ? sp : sp.sp);   // 一家：进化链第一阶的 id（进化不换家，穿着的幻彩跟着走）
+  const skinsOf = fam => { const m = M(); return (m.skins && m.skins[fam]) || []; };
+  function giveSkin(fam, id) { const m = M(); m.skins = m.skins || {}; const a = m.skins[fam] = m.skins[fam] || []; if (!a.includes(id)) a.push(id); }
+  // 抽一套这一家还没有的幻彩：先掷稀有度（常见 70 / 少见 25 / 稀有 5），那一档没有了就在没有的里面随便挑；六套都有了返回 null。
+  // 测试钩子 window.__skinPick：指定一套（这一家没有才算数）
+  function pickSkin(fam) {
+    const own = skinsOf(fam), left = SKIN_IDS.filter(id => !own.includes(id));
+    if (!left.length) return null;
+    if (window.__skinPick && left.includes(window.__skinPick)) return window.__skinPick;
+    const r = Math.random(), rare = r < .70 ? 1 : r < .95 ? 2 : 3;
+    const pool = left.filter(id => SKINS[id].rare === rare);
+    return pick(pool.length ? pool : left);
+  }
+  // 掉落的机会：12% + 4% × 连着没掉的场数，连着 10 场没掉就一定掉；掉了从头数。测试钩子 window.__skinRoll（[0,1) 的数）代替掷骰子
+  // 自动化测试的浏览器里（navigator.webdriver）没给 __skinRoll 就不掉、也不数场数：别的测试打赢野生怪兽以后不该多出一个挡路的窗口
+  function skinDropCheck() {
+    const m = M(), dry = m.skinDry | 0;
+    const hook = typeof window.__skinRoll === 'number' && window.__skinRoll >= 0 && window.__skinRoll < 1;
+    if (!hook && typeof navigator !== 'undefined' && navigator.webdriver) return false;
+    const roll = hook ? window.__skinRoll : Math.random();
+    if (dry >= 10 || roll < .12 + .04 * dry) { m.skinDry = 0; return true; }
+    m.skinDry = dry + 1;
+    return false;
+  }
+  // 打赢野生怪兽以后：这一家掉不掉幻彩。掉了就排进「战斗以后的窗口」队列；这一家六套都有了，改送 50 金币
+  function skinDrop(f, uid) {
+    if (!f || !SPECIES[f.sp] || !skinDropCheck()) return;
+    const fam = famOf(f.sp), id = pickSkin(fam), m = M();
+    if (!id) { E.S.coins += 50; E.renderTop && E.renderTop(); setTimeout(() => E.toast(tx('b.sk.full', { fam: spN(SPECIES[fam]), n: 50 }), 'gold'), 900); return; }
+    giveSkin(fam, id);
+    (m.pendingSkin = m.pendingSkin || []).push({ fam, sp: f.sp, skin: id, u: uid || null });
+  }
+  // 这一家现在有的怪兽（队伍里的先，再箱子里的；蛋不算）。prefer：优先给这一只
+  const famMons = (fam, prefer) => {
+    const m = M(), all = m.team.map(byUid).concat(m.box).filter((x, i, a) => x && !x.egg && SPECIES[x.sp] && famOf(x) === fam && a.indexOf(x) === i);
+    const p = prefer && all.find(x => x.uid === prefer);
+    return p ? [p].concat(all.filter(x => x !== p)) : all;
+  };
+  let skinCtx = null;
+  // 掉落（或领奖）的庆祝窗口：画着穿上新颜色的样子；q 表示是排队来的（收下以后从队列里拿掉）
+  function skinModal(it, q) {
+    const sk = SKINS[it.skin]; if (!sk) { if (q) M().pendingSkin.shift(); return false; }
+    const mons = famMons(it.fam, it.u);
+    skinCtx = { it, q: !!q, u: mons[0] ? mons[0].uid : null };
+    const famN = spN(SPECIES[it.fam]);
+    E.openModal('<div class="sk-drop"><div class="sk-pic">' + svgMon({ sp: it.sp, skin: it.skin }) + '</div><h2>' + (it.coins ? hx('b.md.reward.t') : hx('b.sk.drop.t')) + '</h2>' +
+      '<p class="sk-name"><b>' + E.esc(skinName(it.skin)) + '</b> <span class="sk-rare">' + E.esc(rareName(sk.rare)) + '</span></p>' +
+      '<p>' + hx('b.sk.drop.p', { fam: famN, name: skinName(it.skin) }) + (it.coins ? '<br>' + hx('b.md.reward.coins', { n: it.coins }) : '') + '</p>' +
+      (mons[0] ? '<button class="btn sun wide" data-act="mSkinWear" data-focus>' + hx('b.sk.drop.wear') + '</button>' : '') +
+      '<button class="btn ' + (mons[0] ? 'ghost' : 'sun') + ' wide" data-act="mSkinOk"' + (mons[0] ? '' : ' data-focus') + '>' + hx('b.sk.drop.keep') + '</button></div>', { locked: true });
+    E.jingle('win', E.SFX.win); if (E.confetti) E.confetti(120);
+    return true;
+  }
+  const rareName = r => ((I18N && I18N.raw('b.sk.rare')) || [])[r - 1] || '';
+  function skinNext() {
+    const q = M().pendingSkin || [];
+    if (!q.length || B || !$('modal').hidden) return false;
+    if (!skinModal(q[0], true)) return skinNext();
+    return true;
+  }
+  function skinClose(wear) {
+    const c = skinCtx; skinCtx = null;
+    if (c && c.q) { const q = M().pendingSkin || []; if (q[0] === c.it || q.includes(c.it)) q.splice(q.indexOf(c.it), 1); else q.shift(); }
+    const mon = c && wear && c.u && byUid(c.u);
+    if (mon) { mon.skin = c.it.skin; E.SFX.win(); E.toast(tx('b.sk.worn.toast', { name: nm(mon), skin: skinName(c.it.skin) }), 'gold'); }
+    E.save(); E.closeModal(); E.renderHome && E.renderHome();
+    setTimeout(afterBattleQueue, 300);
+  }
+  // 穿上 / 脱下（skin 为空 = 原色）；穿的必须是这一家有的
+  function wearSkin(mon, skin) {
+    if (!mon || mon.egg) return false;
+    if (skin && !skinsOf(famOf(mon)).includes(skin)) return false;
+    if (skin) mon.skin = skin; else delete mon.skin;
+    E.save(); E.SFX.tap();
+    return true;
+  }
+  function buySkin(mon, skin) {
+    const sk = SKINS[skin]; if (!mon || !sk || skinsOf(famOf(mon)).includes(skin)) return false;
+    if (E.S.coins < sk.price) { E.toast(tx('b.sk.need', { n: sk.price - E.S.coins })); return false; }
+    E.S.coins -= sk.price; giveSkin(famOf(mon), skin); mon.skin = skin;
+    E.save(); E.SFX.coin(); E.renderTop && E.renderTop();
+    E.toast(tx('b.sk.bought', { skin: skinName(skin) }), 'gold');
+    return true;
+  }
+
+  // ---------- 这里的怪兽（怪兽册）：一片地方（岛 z + 栖息地）遇得到的怪兽收服了几种 ----------
+  const lineIds = id => { const out = [id]; ((SPECIES[id] && SPECIES[id].evo) || []).forEach(e => { if (SPECIES[e.to]) lineIds(e.to).forEach(x => out.push(x)); }); return out; };
+  // 一种怪兽的状态：它自己或者它后面的哪一阶收服了 = caught；见过（同上）= seen；没见过 = none
+  function areaState(id) {
+    const dex = M().dex || {}; let st = 'none';
+    for (const x of lineIds(id)) { if (dex[x] === 'caught') return 'caught'; if (dex[x]) st = 'seen'; }
+    return st;
+  }
+  const mdKey = (z, hab) => 'md:' + z + ':' + hab;
+  const mdClaimed = (z, hab) => !!(E.S.world && E.S.world.flags && E.S.world.flags[mdKey(z, hab)]);
+  // habs：这张图有的栖息地（world.js 的 areaHabs 说了算）；返回每片的名单和进度，总数里同一种只算一次
+  function areaDex(z, habs) {
+    const seen = new Set(), got = new Set();
+    const sections = habs.map(hab => {
+      const list = wildTable(z, hab).map(s => ({ id: s.id, st: areaState(s.id) }));
+      list.forEach(x => { seen.add(x.id); if (x.st === 'caught') got.add(x.id); });
+      const n = list.filter(x => x.st === 'caught').length;
+      return { hab, list, n, total: list.length, done: n === list.length && list.length > 0, claimed: mdClaimed(z, hab) };
+    });
+    return { sections, n: got.size, total: seen.size };
+  }
+  // 领取一片收齐的奖励：120 金币 + 一套幻彩（这一片里随便一种的那一家，照常掷稀有度）；一片只领一次。返回 null = 不能领
+  function claimArea(z, hab) {
+    const tb = wildTable(z, hab), w = E.S.world;
+    if (!tb.length || !w || mdClaimed(z, hab) || !tb.every(s => areaState(s.id) === 'caught')) return null;
+    (w.flags = w.flags || {})[mdKey(z, hab)] = 1;
+    E.S.coins += 120;
+    const sp = pick(tb), fam = famOf(sp.id), id = pickSkin(fam);
+    const res = { coins: 120, fam, sp: sp.id, skin: id };
+    if (id) giveSkin(fam, id); else { E.S.coins += 50; res.coins2 = 50; }
+    E.save(); E.renderTop && E.renderTop();
+    if (id) skinModal({ fam, sp: sp.id, skin: id, coins: 120 }, false);
+    else E.toast(tx('b.sk.full', { fam: spN(SPECIES[fam]), n: 50 }), 'gold');
+    return res;
+  }
 
   // ---------- 基地（首页“怪兽冒险”标签） ----------
   // 首页「冒险」那一栏：top 放在最上面（每日任务卡片上面）的「继续冒险」和它下面那行 📍——2026-11-23 老板：「挪」（竖屏要往下滑才看得到这个主按钮；
@@ -764,7 +926,7 @@
     const ti = team.findIndex(u => curHp(byUid(u)) > 0);
     B = {
       kind, z, foes, fi: 0, team, ti, hp: {}, energy: 0, fen: 0, turn: 'intro', over: false, used: new Set([team[ti]]), task: null, tries: 0, usedQ: new Set(),   // usedQ：这一场出过的英语题（不重复）
-      onEnd: opts.onEnd, trainer: opts.trainer, result: '', noCatch: !!opts.noCatch,
+      onEnd: opts.onEnd, trainer: opts.trainer, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
       stg: { me: newStages(), foe: newStages() }, conf: { me: 0, foe: 0 },
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
       rules: opts.rules || null,
@@ -1702,7 +1864,9 @@
   function afterBattleQueue() {
     const pn = M().pendingNick;
     if (pn && pn.length && !B) { const u = pn.shift(); E.save(); if (byUid(u)) { nickSheet(u, 'queue'); return; } }
-    if (!learnNext()) evolveNext();
+    if (learnNext()) return;
+    evolveNext();
+    skinNext();
   }
 
   async function foeFaint(b) {
@@ -1794,6 +1958,7 @@
       if (f.shiny) { mon.shiny = true; (M().shinyDex = M().shinyDex || {})[f.sp] = 1; }
       mon.fr = 70;
       addMon(mon);
+      B.caughtUid = mon.uid;
       if (!M().team.includes(mon.uid)) B.toBox = true;
       M().dex[f.sp] = 'caught';
       (M().pendingNick = M().pendingNick || []).push(mon.uid);
@@ -1836,6 +2001,11 @@
     writeBack();
     lines.unshift(hx('b.win.coins', { n: coins }));
     lines.push(hx('b.win.xp', { n: 10 + topLv * 8 }) + (itemCount('expshare') > 0 && m.expShareOn !== false ? hx('b.win.share') : ''));
+    // 野生对战：这一片收服了几种；掉不掉幻彩（训练师、岛主、联赛不掉）
+    if (B.kind === 'wild') {
+      if (B.rand && B.hab) { const ad = areaDex(z, [B.hab]).sections[0], left = ad.total - ad.n; lines.push(left > 0 ? hx('b.md.line.left', { n: ad.n, m: ad.total, k: left }) : ad.claimed ? hx('b.md.line', { n: ad.n, m: ad.total }) : hx('b.md.line.done', { n: ad.n, m: ad.total })); }
+      skinDrop(foe(), caught ? B.caughtUid : null);
+    }
     E.gainXp(15 + topLv);
     B.used.forEach(u => befriend(byUid(u), B.kind === 'wild' ? 1 : 3));
     m.wins = (m.wins || 0) + 1;
@@ -1920,6 +2090,30 @@
     const tier = (I18N ? I18N.raw('b.tier') || [] : [])[mv.tier] || '';
     return '<span class="mv-card" style="--tc:' + TYPES[mv.type].color + '"><span class="mv-ico">' + TICON[mv.type] + '</span><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b><small>' + [zhL({ zh: nm[1], en: nm[0], c: 'move' }) || '', label(TYPES[mv.type]), mv.sup ? mv.sup.desc : tier].filter(Boolean).map(x => E.esc(x)).join(' · ') + '</small></span>';
   }
+  // 详情页里的「🎨 幻彩」一行：原色 + 六个色块；有的点一下穿上 / 脱下，没有的写着价钱、点了问要不要买
+  function skinRow(mon, back) {
+    const own = skinsOf(famOf(mon)), bk = back ? ' data-back="' + back + '"' : '';
+    const sw = (id) => {
+      const k = SKINS[id], has = own.includes(id), on = mon.skin === id, nmx = E.esc(skinName(id));
+      return '<button class="sk-b' + (on ? ' on' : '') + (has ? '' : ' lock') + '" data-act="mSkin" data-u="' + mon.uid + '" data-k="' + id + '"' + bk + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + (has ? nmx : E.esc(tx('b.sk.lock', { name: skinName(id), n: k.price }))) + '"><i style="--sk:' + k.mid + ';--skd:' + k.dark + ';--skl:' + k.light + '"></i><span>' + nmx + '</span><small>' + (has ? (on ? '✓' : '&nbsp;') : '🪙' + k.price) + '</small></button>';
+    };
+    return '<div class="sk-row" id="sk-row"><h3 class="pc-h">' + hx('b.sk.row') + '</h3><div class="sk-sw"><button class="sk-b' + (mon.skin ? '' : ' on') + '" data-act="mSkin" data-u="' + mon.uid + '" data-k=""' + bk + ' aria-pressed="' + (mon.skin ? 'false' : 'true') + '"><i class="orig"></i><span>' + hx('b.sk.orig') + '</span><small>' + (mon.skin ? '&nbsp;' : '✓') + '</small></button>' + SKIN_IDS.map(sw).join('') + '</div><p class="tip">' + hx('b.sk.hint') + '</p></div>';
+  }
+  function skinTap(u, k, back) {
+    const mon = byUid(u); if (!mon || mon.egg) return;
+    if (!k) { if (mon.skin) { wearSkin(mon, null); E.toast(tx('b.sk.off.toast', { name: nm(mon) })); } }
+    else if (skinsOf(famOf(mon)).includes(k)) {
+      if (mon.skin === k) { wearSkin(mon, null); E.toast(tx('b.sk.off.toast', { name: nm(mon) })); } else { wearSkin(mon, k); E.toast(tx('b.sk.worn.toast', { name: nm(mon), skin: skinName(k) })); }
+    } else {
+      const sk = SKINS[k];
+      if (E.S.coins < sk.price) { E.toast(tx('b.sk.need', { n: sk.price - E.S.coins })); return; }
+      const bk = back ? ' data-back="' + back + '"' : '';
+      E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon({ sp: mon.sp, skin: k }) + '</span><div><h2>' + hx('b.sk.buy.t') + '</h2><p>' + hx('b.sk.buy.p', { n: sk.price, name: skinName(k) }) + '</p><p class="tip">' + hx('b.sk.buy.have', { n: E.S.coins }) + '</p></div></div>' +
+        '<div class="row"><button class="btn sun" data-act="mSkinBuy" data-u="' + u + '" data-k="' + k + '"' + bk + ' data-focus>' + hx('b.sk.buy.yes') + '</button><button class="btn ghost" data-act="mSum" data-u="' + u + '"' + bk + '>' + hx('b.sk.buy.no') + '</button></div>');
+      return;
+    }
+    summarySheet(u, back);
+  }
   function summarySheet(u, back) {
     const mon = byUid(u); if (!mon) return;
     if (mon.egg) { E.openModal('<div class="sum-top"><span class="sum-pic">' + EGG_SVG + '</span><div><h2>' + hx('b.egg', { w: T_('ui', 'Egg') }) + '</h2><p>' + hx(eggHint(mon)) + '</p><p class="tip">' + hx('b.egg.tip') + '</p></div></div><button class="btn ghost wide" data-act="' + (back || 'mTeam') + '">' + hx('b.back') + '</button>'); return; }
@@ -1933,6 +2127,7 @@
       '<div class="sum-fr">' + hx('b.fr') + ' ' + heartsHTML(mon) + ' <button class="btn small ' + (talked ? 'ghost' : 'sun') + '" data-act="mTalk" data-u="' + mon.uid + '">' + hx(talked ? 'b.talk.done' : 'b.talk.go') + '</button> <button class="btn small ghost" data-act="mNick" data-u="' + mon.uid + '">' + hx('b.nick.btn') + '</button></div><div class="chips">' + chips(mon.sp) + '<span class="lvchip">Lv ' + mon.lv + '</span>' + (mon.st ? '<span class="st-chip" style="--sc:' + STATUS[mon.st].color + '">' + esc(label(STATUS[mon.st])) + '</span>' : '') + '</div>' +
       '<small>' + hx('b.sum.xp', { a: mon.xp, b: xpNeed(mon.lv) }) + '</small><div class="xpbar"><i style="width:' + (mon.xp / xpNeed(mon.lv) * 100) + '%"></i></div></div></div>' +
       '<div class="sum-stats">' + bar(hx('b.sum.hp'), hp + '/' + st.hp, st.hp) + bar(hx('b.sum.atk'), st.atk, 250) + bar(hx('b.sum.def'), st.def, 250) + bar(hx('b.sum.spd'), st.spd, 250) + '</div>' +
+      skinRow(mon, back) +
       '<h3 class="pc-h">' + hx('b.sum.moves') + '</h3><div class="sum-moves">' + mon.moves.map(id => moveCard(parseMove(id))).join('') + '</div>' +
       (nextMoves ? '<p class="tip">' + hx('b.sum.next', { list: nextMoves }) + '</p>' : '') + (nextEvo ? '<p class="tip">' + hx('b.sum.evo', { list: nextEvo }) + '</p>' : '') +
       dexText(s, '') +
@@ -2302,7 +2497,11 @@
     bBag: battleBag,
     bUse: t => usePotion(t.dataset.id),
     mEvoOk: () => { E.closeModal(); E.renderHome(); E.sceneMusic(); afterBattleQueue(); },
-    mSum: t => summarySheet(t.dataset.u),
+    mSum: t => summarySheet(t.dataset.u, t.dataset.back),
+    mSkin: t => skinTap(t.dataset.u, t.dataset.k, t.dataset.back),
+    mSkinBuy: t => { const mon = byUid(t.dataset.u); if (mon && buySkin(mon, t.dataset.k)) summarySheet(t.dataset.u, t.dataset.back); else summarySheet(t.dataset.u, t.dataset.back); E.renderHome && E.renderHome(); },
+    mSkinOk: () => skinClose(false),
+    mSkinWear: () => skinClose(true),
     mPc: () => pcSheet(),
     mBox: t => pcSheet(+t.dataset.b),
     mPcSort: t => { M().pcSort = t.dataset.k; E.save(); pcSheet(); },
@@ -2365,8 +2564,9 @@
     migrate() {
       const m = M();
       (m.box || []).forEach(ensureMoves);
+      m.skins = m.skins || {}; m.skinDry = m.skinDry | 0;   // 幻彩：每一家有的、连着没掉的场数
       // 箱子里稀有色怪兽的 2D 图标先转好色（菜单、手册、队伍打开时就是稀有色）
-      if (window.Mon3D && Mon3D.prepIcons) Mon3D.prepIcons((m.box || []).filter(x => x.shiny && !x.egg && SPECIES[x.sp]).map(spOf));
+      if (window.Mon3D && Mon3D.prepIcons) Mon3D.prepIcons((m.box || []).filter(x => (x.shiny || (x.skin && SKINS[x.skin])) && !x.egg && SPECIES[x.sp]).map(spOf));   // 稀有色、穿着幻彩的：图标要先转色，提前做好
       if (m.v === 2) return;
       m.v = 2;
       m.bag = m.bag || {};
@@ -2407,6 +2607,8 @@
     lead: () => lead(),
     nm, spOf, hearts, befriend, talkSheet, nickSheet, daycareSheet, stepHook, hatch, giveEgg, makeEgg,
     habitats: id => habitatsOf(id),
+    _pickSkin: pickSkin,   // 测试用：抽一套这一家还没有的幻彩
+    SKINS, skinsOf, famOf, areaDex, claimArea, wearSkin, buySkin,
     wildTable,   // 一个区域某种栖息地平时会出的怪兽（今日目击用它来挑「平时在这里遇不到的」）
     zoneLv,
     afterHome: () => setTimeout(afterBattleQueue, 400),

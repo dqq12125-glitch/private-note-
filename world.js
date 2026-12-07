@@ -27,6 +27,11 @@
   const CONTENT_GLOSS = ['zh'];
   if (I18N) I18N.add({
     zh: {
+      // 幻彩 / 这里的怪兽（2026-12-07）
+      'w.md.chip': '这里的怪兽：已收服 {n}/{m}', 'w.md.t': '📖 这里的怪兽',
+      'w.md.p': '把这一片遇得到的怪兽都收服，每一类收齐了可以领一次奖励：{coins} 金币，外加一套随机的幻彩（怪兽的新颜色）。',
+      'w.md.hab.grass': '🌿 草丛', 'w.md.hab.cave': '🪨 洞穴', 'w.md.hab.water': '🌊 水里', 'w.md.unknown': '？？？',
+      'w.md.claim': '领取', 'w.md.claimed': '已领取 ✓', 'w.md.left': '还差 {k} 种', 'w.md.got': '见过但还没收服', 'w.md.none': '还没见过',
       'w.who.nar': '旁白', 'w.who.sign': '告示牌', 'w.who.statue': '雕像',
       'w.place.isle': '第 {n} 岛', 'w.place.town': '第 {n} 镇', 'w.place.route': '{n} 号路', 'w.place.cave': '回声洞 {n}', 'w.place.cave.sub': '{n} 号路旁边',
       'w.room.C': '休息站', 'w.room.M': '商店', 'w.room.G': '挑战馆', 'w.room.H': '民居', 'w.room.J': '民居', 'w.room.L': '英语冠军赛会场',
@@ -112,6 +117,10 @@
       'w.zh.note': '自动：前 4 座岛总是显示中文；从第 5 座岛起，人物说的话先只给英文，听不懂再点「译」（周报里能看到点了几次）。任务说明、机关规则一直有中文。',
     },
     en: {
+      'w.md.chip': 'Monsters here: {n}/{m} caught', 'w.md.t': '📖 Monsters here',
+      'w.md.p': 'Catch every monster you can meet here. Finish a set to claim a reward once: {coins} coins and a random colour skin.',
+      'w.md.hab.grass': '🌿 Tall grass', 'w.md.hab.cave': '🪨 Cave', 'w.md.hab.water': '🌊 Water', 'w.md.unknown': '???',
+      'w.md.claim': 'Claim', 'w.md.claimed': 'Claimed ✓', 'w.md.left': '{k} to go', 'w.md.got': 'Seen, not caught yet', 'w.md.none': 'Not seen yet',
       'w.who.nar': 'Narrator', 'w.who.sign': 'Sign', 'w.who.statue': 'Statue',
       'w.place.isle': 'Island {n}', 'w.place.town': 'Island {n}', 'w.place.route': 'Route {n}', 'w.place.cave': 'Echo Cave {n}', 'w.place.cave.sub': 'Next to Route {n}',
       'w.room.C': 'Rest Stop', 'w.room.M': 'Shop', 'w.room.G': 'Challenge Hall', 'w.room.H': 'House', 'w.room.J': 'House', 'w.room.L': 'English Championship',
@@ -518,8 +527,45 @@
     clearTimeout(b._t); b._t = setTimeout(() => { b.hidden = true; }, 2600);
     E.say(M.kind === 'town' ? 'Welcome to ' + p.en + '!' : p.en);
   }
+  // 这张图平时遇得到哪几种栖息地的怪兽：规矩和 onStep / wildHab 一样——有草丛 / 洞穴地面（EM.ENCOUNTER 的格子）就遇 M.hab（默认草丛，洞穴是洞穴），
+  // 水面（~ D）能乘水路遇水里的，海底只有水里的；室内没有
+  function areaHabs() {
+    if (!M || M.kind === 'inside') return [];
+    if (M.kind === 'under') return ['water'];
+    let enc = false, wet = false;
+    for (const r of M.grid || []) for (let i = 0; i < r.length; i++) { const c = r[i]; if (EM.ENCOUNTER[c]) enc = true; else if (c === '~' || c === 'D') wet = true; }
+    const base = M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), out = [];
+    if (enc) out.push(base);
+    if (wet && (enc || M.kind === 'route' || M.kind === 'cave') && !out.includes('water')) out.push('water');
+    return out;
+  }
+  function dexChip() {
+    const el = $('w-dexchip'); if (!el) return;
+    const hs = areaHabs();
+    if (!hs.length) { el.hidden = true; return; }
+    const d = MG.areaDex(M.z, hs);
+    el.hidden = false;
+    el.textContent = '📖 ' + d.n + '/' + d.total;
+    el.setAttribute('aria-label', tx('w.md.chip', { n: d.n, m: d.total }));
+    el.classList.toggle('full', d.sections.some(x => x.done && !x.claimed));
+  }
+  function dexSheet() {
+    const hs = areaHabs(); if (!hs.length) return;
+    const d = MG.areaDex(M.z, hs), esc = E.esc;
+    const tile = x => {
+      const s = MG.species(x.id), nmx = T_('monster', s.en), zh = gloss(s);
+      return '<div class="md-i ' + x.st + '"><span class="md-svg">' + (window.Cartoon ? Cartoon.monster(s) : '') + '</span><b>' + (x.st === 'none' ? tx('w.md.unknown') : esc(nmx)) + '</b>' + (zh && x.st !== 'none' ? '<small>' + esc(zh) + '</small>' : '') + '</div>';
+    };
+    E.openModal('<h2>' + hx('w.md.t') + '</h2><p>' + hx('w.md.p', { coins: 120 }) + '</p>' + d.sections.map(sec => {
+      const left = sec.total - sec.n;
+      return '<h3 class="pc-h md-h"><span>' + hx('w.md.hab.' + (sec.hab === 'cave' || sec.hab === 'water' ? sec.hab : 'grass')) + ' <small>' + sec.n + '/' + sec.total + '</small></span>' +
+        (sec.claimed ? '<em class="md-got">' + hx('w.md.claimed') + '</em>' : sec.done ? '<button class="btn small sun" data-act="wDexClaim" data-hab="' + sec.hab + '">' + hx('w.md.claim') + '</button>' : '<em>' + hx('w.md.left', { k: left }) + '</em>') + '</h3>' +
+        '<div class="md-grid">' + sec.list.map(tile).join('') + '</div>';
+    }).join('') + '<button class="btn ghost wide" data-act="close">' + hx('w.close') + '</button>');
+  }
   function hud() {
     const p = placeName();
+    dexChip();
     // 别的课：地名这门课有写法的，大字写它，小字是界面语言的名字（野外再接上怪兽等级）
     const pc = placeC(p.en), wild = M.kind === 'route' || M.kind === 'cave' || M.kind === 'under' ? tx('w.hud.wild', { a: MG.zoneLv(M.z) + (M.lvBonus || 0), b: MG.zoneLv(M.z) + (M.lvBonus || 0) + 2 }) : null;
     $('w-zname').textContent = p.icon + ' ' + (pc || p.name);
@@ -2600,7 +2646,7 @@
     sec.innerHTML =
       '<div class="w-hud"><button class="x" data-act="wExit" aria-label="' + hx('w.hud.home') + '">✕</button><div class="w-zone"><b id="w-zname"></b><small id="w-zsub"></small>' +
       '<button id="w-goal" data-act="wGoal" aria-label="' + hx('w.hud.goal') + '" style="display:block;max-width:100%;margin:-11px 0 -12px;padding:12px 0;border:0;background:none;color:#ffe08a;font:inherit;font-size:12px;font-weight:800;line-height:1.3;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;text-shadow:0 1px 3px rgba(0,0,0,.55)" hidden></button></div>' +
-      '<span class="chip" id="w-badges"></span><span class="chip" id="w-balls"></span><button class="w-bike" id="w-bike" data-act="wBike" aria-label="' + hx('w.hud.bike') + '" hidden>🚲</button><button class="w-menu" data-act="wMenu" aria-label="' + hx('w.hud.menu') + '">☰</button></div>' +
+      '<button class="chip dexchip" id="w-dexchip" data-act="wDex" hidden></button><span class="chip" id="w-badges"></span><span class="chip" id="w-balls"></span><button class="w-bike" id="w-bike" data-act="wBike" aria-label="' + hx('w.hud.bike') + '" hidden>🚲</button><button class="w-menu" data-act="wMenu" aria-label="' + hx('w.hud.menu') + '">☰</button></div>' +
       '<div class="w-view" id="w-view"><div class="w-note" id="w-note" hidden></div><div class="w-scene" id="w-scene" hidden></div><div class="w-banner" id="w-banner" hidden></div><div class="w-wipe" id="w-wipe"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="w-dlg" id="w-dlg" data-act="wA" hidden></div></div>' +
       // 操作：浮在画面上——左边摇杆（手指按哪里就从哪里推），右边 A / B / 英语聊天（像手机上的动作游戏）；设置里可以换回方向键
       '<div class="w-ctrl" id="w-ctrl"><div class="joy-zone" id="w-joy"><div class="joy-base"><i class="joy-knob"></i></div></div><div class="dpad" id="w-dpad">' +
@@ -2776,6 +2822,8 @@
     wB: () => overlay ? overlay('B') : bButton(),
     wPick: t => { const pg = page(); if (!pg || pg.kind !== 'choice') return; const extra = pg.pick(+t.dataset.i); insertPages(extra); pg.kind = null; nextPage(); },
     wMenu: () => menuSheet(),
+    wDex: () => dexSheet(),
+    wDexClaim: t => { if (MG.claimArea(M.z, t.dataset.hab)) hud(); else dexSheet(); },
     wGoal: () => { if (!dlg && !overlay && !busy) goalGo('hud'); },
     wGoalGo: () => { if (!dlg && !overlay && !busy) goalGo('menu'); },
     wGoalHome: t => { if (E.goUnit) E.goUnit(+t.dataset.w); },   // 首页「继续冒险」下面那行 📍 的「去闯关练习」
@@ -2903,6 +2951,7 @@
     gfxTier: () => gfxTier(),
     ctlMode: () => ctlMode(),
     placeLabel: () => { const ws = E.S.world; if (!ws.started || !ws.map || !window.EchoMaps) return null; const m = EchoMaps.get(ws.map); return m ? placeName(m) : null; },
+    areaHabs,
     _debug: () => ({ M, PL, FL, dlg, busy, R, perf, gl: GL, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
       // 测试用：假装进大地图是在 d 这一天（检查过了零点回首页）；回声技能 / 徽章判断；重赛出题有没有换成课本
       fakeDay: d => { adv.day = d; }, adv, skillOpen: k => skillOpen(k), hasBadge: z => hasBadge(z), recentSrc: () => !!srcBak, debug: DEBUG,

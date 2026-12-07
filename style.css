@@ -2306,3 +2306,50 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
   .sheet p.wc-hint { display: none; }
   .pr-cell { min-height: 54px; }
 }
+
+/* ---------- 幻彩（怪兽的颜色皮肤）和「这里的怪兽」怪兽册（2026-12-07） ---------- */
+/* 大地图左上角的怪兽册：竖屏时浮在地名下面（HUD 一行已经满了），横屏时排在地名后面；对话框 / 过场出来时跟着整条 HUD 一起藏起来 */
+#world .w-hud .dexchip { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 66px); min-height: 40px; min-width: 64px; padding: 6px 12px; border: 0; border-radius: 20px; font: 800 15px/1 var(--f-display, inherit); background: rgba(255, 255, 255, .92); color: var(--ink); box-shadow: 0 3px 0 rgba(14, 32, 48, .45); cursor: pointer; touch-action: manipulation; }
+#world .w-hud .dexchip[hidden] { display: none; }
+#world .w-hud .dexchip.full { background: #ffe08a; animation: goalFlash 1.2s ease-in-out infinite; }
+/* 详情页里的「🎨 幻彩」一行：原色 + 六个色块 */
+.sk-row { margin: 10px 0 4px; }
+.sk-sw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sk-b { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 64px; padding: 6px 2px 4px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font: inherit; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.sk-b i { display: block; width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, var(--skl), var(--sk) 55%, var(--skd)); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12); }
+.sk-b i.orig { background: conic-gradient(#ff8a65, #ffd54f, #9ccc65, #4fc3f7, #ba68c8, #ff8a65); }
+.sk-b span { font-size: 12px; font-weight: 800; line-height: 1.2; }
+.sk-b small { font-size: 11px; color: var(--ink-3); min-height: 13px; }
+.sk-b.on { border-color: var(--lagoon, #14a3a8); box-shadow: 0 0 0 2px var(--lagoon, #14a3a8) inset; }
+.sk-b.lock i { opacity: .55; filter: saturate(.7); }
+.sk-b.lock small { color: #b26a00; font-weight: 800; }
+/* 掉落的庆祝窗口 */
+.sk-drop { text-align: center; }
+.sk-pic { width: 150px; margin: 0 auto; }
+.sk-pic svg, .sk-pic img { width: 100%; height: auto; display: block; }
+.sk-name { font-size: 18px; }
+.sk-rare { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #ffe08a; color: #6b3d00; font-weight: 800; }
+.sum-pic svg, .sum-pic img { max-width: 100%; }
+/* 这里的怪兽的窗口 */
+.md-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.md-h small { font-size: 12px; color: var(--ink-3); }
+.md-h em { font-style: normal; font-size: 12px; color: var(--ink-3); }
+.md-h .md-got { color: var(--lagoon-d, #0d6b74); font-weight: 800; }
+.md-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+.md-i { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); text-align: center; min-height: 40px; }
+.md-i b { font-size: 12px; }
+.md-i small { font-size: 11px; color: var(--ink-3); }
+.md-svg { width: 100%; max-width: 84px; }
+.md-svg svg, .md-svg img { width: 100%; height: auto; display: block; }
+.md-i.seen .md-svg { opacity: .42; filter: grayscale(1); }
+.md-i.seen b { color: var(--ink-3); }
+.md-i.none .md-svg { filter: brightness(0); opacity: .2; }
+@media (orientation: landscape) and (max-height: 600px) {
+  #world .w-hud .dexchip { position: static; flex: none; box-shadow: 0 3px 0 rgba(14, 32, 48, .45); }
+  .sk-sw { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .md-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .sk-pic { width: 110px; }
+  .sk-drop { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; text-align: left; }
+  .sk-drop .sk-pic { grid-row: 1 / 6; margin: 0; }
+  .sk-drop > .btn { grid-column: 2; }
+}
