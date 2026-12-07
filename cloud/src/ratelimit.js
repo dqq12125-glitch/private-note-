@@ -16,6 +16,14 @@ export async function hitD1(R, kind, id, limit, windowSec) {
   if (r && r.n > limit) throw rate((r.exp - R.now) / 1000, kind);
 }
 
+// 只看不加：这个窗口里是不是已经到上限了（键的算法和 hitD1 一样）
+export async function fullD1(R, kind, id, limit) {
+  if (!(limit > 0)) return false;
+  const k = kind + ':' + (await hmacHex(need(R.cfg, 'pepper'), kind + '|' + id)).slice(0, 40);
+  const r = await R.env.DB.prepare('SELECT n, exp FROM rl WHERE k = ?1').bind(k).first();
+  return !!(r && r.exp > R.now && r.n >= limit);
+}
+
 // 每分钟的：先用绑定，没有绑定用内存
 const mem = new Map();
 function memHit(key, limit, now) {

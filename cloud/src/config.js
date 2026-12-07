@@ -1,6 +1,6 @@
 // 配置：全部从 Worker 的环境变量（wrangler.toml 的 [vars] + `wrangler secret put` 的秘密）读，这里只放默认值。
 // 每个名字的说明在 cloud/README.md「配置和秘密」。数字（每天几分钟、多少次、限流……）都在这里或 wrangler.toml，不写死在逻辑里。
-import { HttpError } from './util.js';
+import { HttpError, normEmail } from './util.js';
 import { CORE, questTable } from './shared.js';
 
 // Apple Root CA - G3 的 SHA-256 指纹（Apple 公布的根证书列表 support.apple.com/121728：ECDSA 384 位、SHA-384、
@@ -26,6 +26,7 @@ const DEF_RATE = {
   wsPerUserMin: 12,        // 每个账号每分钟最多开几次 WebSocket（RL_WS_USER）
   reportPerUserDay: 20,    // 每个账号每天最多举报几次
   consentPerUserDay: 5,    // 每个账号每天最多发几次家长同意邮件
+  reviewBadPerHour: 10,    // 审核员演示账号（REVIEW_LOGIN）：固定的码每小时最多错几次（不分 IP 一起数），到了以后这一小时对的码也不认
 };
 
 // 识别 / 合成认的语言（API.md §8 的 lang）：代码 → 阿里云合成的 language_type。只认这几种；SPEECH_LANGS 能关掉其中几种（英语一直在）
@@ -35,6 +36,13 @@ export const SPEECH_KNOWN = { en: 'English', es: 'Spanish', ja: 'Japanese', zh: 
 const DEF_TTS_VOICES = { es: { f: 'Sonrisa', m: 'Bodega' }, ja: { f: 'Ono Anna', m: 'Ryan' }, zh: { f: 'Serena', m: 'Ryan' } };
 
 const num = (v, d) => (v === undefined || v === null || v === '' || !isFinite(+v) ? d : +v);
+// 审核员的演示账号（App Store 审核要一个不用收邮件就能登录的账号，ios/README.md「审核备注」）：REVIEW_LOGIN = "邮箱:6 位数字"，
+// 放在 Worker 的秘密里。没设、写得不对 = 没有这条路。只有这一个邮箱认这个固定的码；审核过了把秘密删掉就关上
+function reviewOf(v) {
+  const m = /^\s*(\S+@[^\s:]+)\s*:\s*(\d{6})\s*$/.exec(String(v == null ? '' : v));
+  const email = m && normEmail(m[1]);
+  return email ? { email, code: m[2] } : null;
+}
 const list = (v, d) => String(v == null || v === '' ? d : v).split(',').map(s => s.trim()).filter(Boolean);
 function obj(v, d) {
   if (v == null || v === '') return d;
@@ -73,6 +81,7 @@ export function config(env) {
     plans,
     // 测试账号：账号 id（u_…）或邮箱，逗号隔开。放在 Worker 的秘密里（wrangler secret put TESTERS），不写进公开的仓库
     testers: list(env.TESTERS, ''),
+    review: reviewOf(env.REVIEW_LOGIN),
     rate: Object.assign({}, DEF_RATE, obj(env.RATE, {})),
     consentGated: list(env.CONSENT_GATED, 'talk,place,steps'),
     sessionDays: num(env.SESSION_DAYS, 180),

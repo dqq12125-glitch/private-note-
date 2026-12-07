@@ -12,7 +12,13 @@ for i in $(seq 1 40); do
   sleep 15
 done
 [ -z "$id" ] && { echo "没找到 $TAG 的上传"; exit 1; }
-gh run watch "$id" --repo $R --exit-status --interval 60 > /dev/null 2>&1
+# 自己一分钟问一次，等到 completed（2026-12-08：上传还在排队时 gh run watch 马上就返回了，后面读不到包号，整条链白跑）
+for i in $(seq 1 180); do
+  st=$(gh run view "$id" --repo $R --json status --jq .status 2>/dev/null)
+  [ "$st" = "completed" ] && break
+  sleep 60
+done
+[ "$st" = "completed" ] || { echo "等了 3 小时上传还没跑完（$st）"; exit 1; }
 echo "testflight: $(gh run view "$id" --repo $R --json conclusion --jq .conclusion)"
 code=$(gh run view "$id" --repo $R --log 2>/dev/null | grep -o "ECHO_VERSION_CODE: [0-9]*" | head -1 | grep -o "[0-9]*")
 echo "ECHO_VERSION_CODE: $code"

@@ -1,7 +1,7 @@
 // 登录：邮箱一次性验证码、Sign in with Apple；会话是长期有效的 bearer token（只存哈希）。API.md §1、§3
-import { HttpError, bad, randId, rand, b64url, sha256hex, hmacHex, digits6, normEmail, uuid, fetchT } from './util.js';
+import { HttpError, bad, randId, rand, b64url, sha256hex, hmacHex, digits6, normEmail, uuid, fetchT, sameSecret } from './util.js';
 import { need } from './config.js';
-import { hitD1 } from './ratelimit.js';
+import { hitD1, fullD1 } from './ratelimit.js';
 import { clampTz, tzUpdate, planOf } from './quota.js';
 import { send, codeMail } from './email.js';
 import { verifyIdToken, es256Jwt, seal, unseal, JwsError } from './jws.js';
@@ -10,6 +10,8 @@ import { CORE } from './shared.js';
 const DAY = 86400000;
 const unauth = (reason, msg) => new HttpError(401, 'auth', msg || 'Not signed in', { reason });
 const uiOf = v => CORE.uiOk(String(v || ''));
+// 审核员的演示账号（config.js 的 REVIEW_LOGIN）：是这个邮箱才返回 { email, code }
+const reviewOf = (R, email) => (R.cfg.review && R.cfg.review.email === email ? R.cfg.review : null);
 
 // ---------- 会话 → 用户（一次往返：会话 + 用户 + 家长同意 + 订阅） ----------
 export async function authUser(R, token) {
@@ -60,6 +62,10 @@ export async function emailStart(R, body) {
   const email = normEmail(body.email);
   if (!email) throw bad('email', 'Not a valid email address');
   const pep = need(R.cfg, 'pepper');
+  if (reviewOf(R, email)) {   // 演示账号：不发邮件、不存码（码是固定的那个）；回的和别的邮箱一模一样
+    await hitD1(R, 'mail-ip', R.ip, R.cfg.rate.emailPerIpHour, 3600);
+    return { ok: true, expiresInSec: R.cfg.codeMin * 60 };
+  }
   await hitD1(R, 'mail-addr', email, R.cfg.rate.emailPerAddrHour, 3600);
   await hitD1(R, 'mail-ip', R.ip, R.cfg.rate.emailPerIpHour, 3600);
   const code = digits6();
@@ -77,14 +83,26 @@ export async function emailVerify(R, body) {
   const pep = need(R.cfg, 'pepper');
   await hitD1(R, 'signin-ip', R.ip, R.cfg.rate.signinPerIpHour, 3600);
   const DB = R.env.DB;
-  const row = await DB.prepare('SELECT * FROM email_codes WHERE email = ?1').bind(email).first();
-  if (!row || row.expires_at <= R.now) throw unauth('expired', 'No live code for this address');
-  if (row.tries >= R.cfg.codeTries) throw new HttpError(429, 'rate', 'Too many wrong codes', { retryAfter: Math.ceil((row.expires_at - R.now) / 1000), what: 'tries' });
-  if (row.code_hash !== await hmacHex(pep, email + '|' + code)) {
-    await DB.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ?1').bind(email).run();
-    throw unauth('code', 'Wrong code');
+  const rv = reviewOf(R, email);
+  if (rv) {
+    // 演示账号：码是固定的、能用很多次。错的次数不分 IP 一起数，一小时里错够了连对的码也不认——
+    // 不然一百万个码可以换着 IP 挨个试（先看满没满、再比码：满了以后对错都是同一个回答）
+    const lim = R.cfg.rate.reviewBadPerHour;
+    if (await fullD1(R, 'review-bad', email, lim)) throw new HttpError(429, 'rate', 'Too many wrong codes', { retryAfter: 3600, what: 'tries' });
+    if (!(await sameSecret(code, rv.code))) {
+      await hitD1(R, 'review-bad', email, 1e9, 3600);   // 只记数；封顶在上面那一句
+      throw unauth('code', 'Wrong code');
+    }
+  } else {
+    const row = await DB.prepare('SELECT * FROM email_codes WHERE email = ?1').bind(email).first();
+    if (!row || row.expires_at <= R.now) throw unauth('expired', 'No live code for this address');
+    if (row.tries >= R.cfg.codeTries) throw new HttpError(429, 'rate', 'Too many wrong codes', { retryAfter: Math.ceil((row.expires_at - R.now) / 1000), what: 'tries' });
+    if (row.code_hash !== await hmacHex(pep, email + '|' + code)) {
+      await DB.prepare('UPDATE email_codes SET tries = tries + 1 WHERE email = ?1').bind(email).run();
+      throw unauth('code', 'Wrong code');
+    }
+    await DB.prepare('DELETE FROM email_codes WHERE email = ?1').bind(email).run();   // 一个码只能用一次
   }
-  await DB.prepare('DELETE FROM email_codes WHERE email = ?1').bind(email).run();   // 一个码只能用一次
   let u = await DB.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first(), created = false;
   if (u) await touchUser(R, u, body.tzOffsetMin, body.ui);
   else { await createUser(R, { email, tz: body.tzOffsetMin, ui: body.ui }); created = true; u = await DB.prepare('SELECT * FROM users WHERE email = ?1').bind(email).first(); }

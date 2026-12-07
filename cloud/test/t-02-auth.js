@@ -49,6 +49,44 @@ export default async function (C) {
   const keys = await A.all('SELECT k FROM rl');
   ok(keys.length && keys.every(x => !x.k.includes('@') && !x.k.includes('example')), '限流表里没有原始邮箱');
 
+  // ---------- 审核员的演示账号（REVIEW_LOGIN：只有 A 设了；一个邮箱 + 一个固定的码，不发邮件） ----------
+  {
+    const { B } = C, rvMail = 'app-review@example.test', rvCode = '246810';
+    const m0 = F.mails.length;
+    const rs = await A.api('POST', '/v1/auth/email/start', { body: { email: 'App-Review@Example.Test' } });
+    eq([rs.status, rs.json], [200, { ok: true, expiresInSec: 600 }], '演示账号要码：回的和别的邮箱一样');
+    eq([F.mails.length - m0, (await A.one('SELECT COUNT(*) AS n FROM email_codes WHERE email = ?1', rvMail)).n], [0, 0], '演示账号：不发邮件、不存码');
+    const rw = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: '135790' } });
+    eq([rw.status, rw.json.reason], [401, 'code'], '演示账号码不对：401 reason code');
+    const r1 = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode, tzOffsetMin: -480, ui: 'en' } });
+    ok(r1.status === 200 && r1.json.created === true && r1.json.me.email === rvMail && r1.json.me.plan === 'free', '演示账号固定的码：200，新账号，普通的免费档', r1.json);
+    const r2 = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode } });
+    eq([r2.status, r2.json.created, r2.json.me && r2.json.me.id], [200, false, r1.json.me.id], '同一个码还能再用：同一个账号');
+    // 删了号再登录：重新建一个（审核会试删号）
+    const del = await A.api('DELETE', '/v1/me', { token: r2.json.token, body: {} });
+    const r3 = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode } });
+    ok(del.status === 200 && r3.status === 200 && r3.json.created === true && r3.json.me.id !== r1.json.me.id, '演示账号删号以后再登录：新的账号', { del: del.status, r3: r3.status });
+    // 别的邮箱拿这个码没用
+    const other = C.uniq('notreview');
+    const ro = await A.api('POST', '/v1/auth/email/verify', { body: { email: other, code: rvCode } });
+    eq([ro.status, ro.json.reason], [401, 'expired'], '别的邮箱用这个固定的码：401（没有这条路）');
+    // 没设 REVIEW_LOGIN 的服务器：这个邮箱就是普通邮箱
+    const mb = F.mails.length;
+    const bs = await B.api('POST', '/v1/auth/email/start', { body: { email: rvMail } });
+    const bv = await B.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode } });
+    const sent = F.mails.slice(mb).find(m => m.to && m.to[0] === rvMail);
+    ok(bs.status === 200 && !!sent && (bv.status === 401 || new RegExp('\\b' + rvCode + '\\b').test(sent.text)), '没设 REVIEW_LOGIN：照常发邮件，固定的码不认', { bs: bs.status, bv: bv.status, sent: !!sent });
+    // 错够 3 次（测试配置）：这一小时连对的码也不认；过了一小时又行
+    const t0 = Date.now() + 3 * 3600000;
+    const bads = [];
+    for (let i = 0; i < 3; i++) bads.push((await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: '11111' + i }, now: t0 })).status);
+    const lock = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode }, now: t0 + 1000 });
+    const lockBad = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: '111119' }, now: t0 + 2000 });
+    const after = await A.api('POST', '/v1/auth/email/verify', { body: { email: rvMail, code: rvCode }, now: t0 + 3601000 });
+    ok(bads.every(x => x === 401) && lock.status === 429 && lock.json.what === 'tries' && lockBad.status === 429 && after.status === 200,
+      '演示账号错够次数：这一小时对的、错的都回 429，过了一小时对的码又能登录', { bads, lock: lock.status, lockBad: lockBad.status, after: after.status });
+  }
+
   // ---------- 会话过期、往后推、退出 ----------
   const S = await C.signup(A);
   const now = Date.now();
