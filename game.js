@@ -2631,11 +2631,12 @@
     if (!box) { box = document.createElement('div'); box.id = 'home-bars'; tabs.parentNode.insertBefore(box, tabs.nextSibling); }
     const st = aiBarState(), up = updNew(), full = RT.store && RT.store.warn ? RT.store : null;
     const pk = PK() ? EchoPacks.homeBar() : '';   // 课程包模式：这门课的语音包没下 / 没下完 / 正在下（packs.js）
-    box.innerHTML = pk + (st ? '<button class="ai-bar" data-act="aiBarInfo" data-cls="' + st.cls + '">' + esc(barText(st)) + '<em>' + esc(tr('g.bar.how')) + '</em></button>' : '') +
+    const cur = PK() && EchoPacks.learnBar ? EchoPacks.learnBar() : '';   // 课程包模式：「🌍 正在学：… · 换一门」，一直在最上面
+    box.innerHTML = cur + pk + (st ? '<button class="ai-bar" data-act="aiBarInfo" data-cls="' + st.cls + '">' + esc(barText(st)) + '<em>' + esc(tr('g.bar.how')) + '</em></button>' : '') +
       // 存档空间快满了（storeCheck）：还存得进去的时候就说，请家长导出
       (full ? '<button class="ai-bar" data-act="storeInfo" data-cls="store">' + trh('g.store.bar', { pct: full.pct }) + '<em>' + esc(tr('g.bar.how')) + '</em></button>' : '') +
       (up ? '<button class="upd-bar" data-act="updInfo">' + (S.upd.name ? trh('g.bar.upd.n', { name: S.upd.name }) : trh('g.bar.upd')) + '<em>' + esc(tr('g.bar.see')) + '</em></button>' : '');
-    box.hidden = !st && !up && !full && !pk;
+    box.hidden = !st && !up && !full && !pk && !cur;
   }
   function refreshBars() { try { if (!$('#home').hidden) homeBars(); } catch (e) { /* 还没启动 */ } }
   function aiBarInfo() {

@@ -10,7 +10,7 @@ const P_WORLD = ['#world .ab .ba', '#world .ab .bb', '#world .w-hud .x', '#world
 const P_SHEET = ['#sheet [data-act=close]', '#sheet .btn.wide', '#sheet [data-focus]'];
 const P_PLAY = ['#mic', '#p-body .opt', '#fb-btn', '#lo-check', '#self [data-act=rate]', '#p-skip:not([hidden])', '#p-body [data-act=btOpt]', '#p-body [data-act=bossGo]'];
 const P_BATTLE = ['#b-mic', '#b-panel [data-act=bMove]', '#b-panel [data-act=bDef]', '#b-panel .opt', '#b-panel [data-act=bEnd]', '#b-panel [data-act=bRate]', '#b-panel [data-act=bLOpt]', '#b-panel [data-act=bBack]', '#b-panel [data-act=bCatch]', '#b-panel [data-act=bFlee]'];
-const P_PLACE = ['#place [data-act=plPick]', '#place [data-act=plMic]', '#place [data-act=plSay]', '#place [data-act=plStart]', '#place [data-act=plWhoNext]', '#place [data-act=plResume]', '#place [data-act=plFinish]', '#place [data-act=plIdk]', '#place [data-act=plPause]'];
+const P_PLACE = ['#place [data-act=plPick]', '#place [data-act=plMic]', '#place [data-act=plSay]', '#place [data-act=plQuick]', '#place [data-act=plStart]', '#place [data-act=plWhoNext]', '#place [data-act=plResume]', '#place [data-act=plFinish]', '#place [data-act=plIdk]', '#place [data-act=plPause]'];
 const P_SU = ['#su-next', '#su-back', '#su-box [data-act=suPin]', '#su-consent'];
 const P_TALK = ['#tk-mic', '#tk-ov [data-act=talk_end]', '#tk-ov [data-act=talk_help]', '#tk-ov [data-act=talk_close]', '.tk-eval [data-act=talk_close]'];
 // 省略号允许的：大地图顶上 📍 目标那一行、地名（点开有全文 / 只是个名字）、聊天列表里的角色简介
@@ -129,6 +129,7 @@ function screens() {
 
   // ================= 能力检测 =================
   add({ id: 'place-card', grp: 'place', primary: ['#place-card [data-act=plOpen]'], async setup(t) { await t.boot(SV(t)); await t.home('mon'); await t.E(() => { const c = document.querySelector('#place-card'); if (c) c.scrollIntoView({ block: 'center' }); }); } });
+  add({ id: 'place-lang', grp: 'place', primary: ['#place [data-act=plGo]', '#place [data-act=plTarget]', '#place [data-act=plUi]'], async setup(t) { await t.boot(SV(t)); await t.E(() => window.EchoPlace.open('lang')); await t.W(400); } });
   add({ id: 'place-who', grp: 'place', primary: P_PLACE.concat(['#place [data-act=plWho]']), async setup(t) { await t.boot(SV(t)); await t.E(() => window.EchoPlace.open('who')); await t.W(400); } });
   add({ id: 'place-ready', grp: 'place', primary: P_PLACE, async setup(t) { await placeTo(t, 'ready'); } });
   for (const k of ['vocab', 'listen', 'read', 'speak']) add({ id: 'place-q-' + k, grp: 'place', primary: P_PLACE, async setup(t) { await placeTo(t, k); } });

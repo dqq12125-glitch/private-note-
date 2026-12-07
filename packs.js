@@ -741,7 +741,7 @@
       'pk.bar.err': '📦 {lang}语音包没下完：{why}', 'pk.bar.upd': '📦 {lang}语音包有新版本', 'pk.bar.nostore': '📦 这台设备存不了语音包，朗读会用备用的声音',
       'pk.bar.more': '看看',
       'pk.set.row': '📦 课程和语音包', 'pk.set.open': '打开', 'pk.set.note': '朗读用的配音放在网上，要学哪门语言再下载到这台设备上。',
-      'pk.sh.title': '📦 课程和语音包', 'pk.sh.cur': '现在学：{lang}', 'pk.sh.total': '语音包一共占了 {mb} MB。', 'pk.soon': '更多语言正在准备，以后会加进来。',
+      'pk.sh.title': '📦 课程和语音包', 'pk.sh.cur': '现在学：{lang}', 'pk.sh.total': '语音包一共占了 {mb} MB。', 'pk.home.cur': '🌍 正在学：{lang}', 'pk.home.sw': '换一门',
       'pk.sh.upd': '有新版本（{ver}）：先下新的，下齐了再换掉旧的。', 'pk.sh.upding': '正在下载新版本（{ver}），下齐以前还用旧的。',
       'pk.sh.cell': '建议连着 Wi-Fi 下载。',
       'pk.st.none': '还没下载', 'pk.st.part': '下了一部分', 'pk.st.core': '可以用了，其余还在下', 'pk.st.full': '已装好',
@@ -772,7 +772,7 @@
       'pk.bar.err': '📦 {lang} voice pack not finished: {why}', 'pk.bar.upd': '📦 New version of the {lang} voice pack', 'pk.bar.nostore': '📦 This device cannot store voice packs; a backup voice reads aloud',
       'pk.bar.more': 'See',
       'pk.set.row': '📦 Courses and voice packs', 'pk.set.open': 'Open', 'pk.set.note': 'The recorded voices are online; download the language you are learning to this device.',
-      'pk.sh.title': '📦 Courses and voice packs', 'pk.sh.cur': 'Learning now: {lang}', 'pk.sh.total': 'Voice packs use {mb} MB in total.', 'pk.soon': 'More languages are on the way.',
+      'pk.sh.title': '📦 Courses and voice packs', 'pk.sh.cur': 'Learning now: {lang}', 'pk.sh.total': 'Voice packs use {mb} MB in total.', 'pk.home.cur': '🌍 Learning: {lang}', 'pk.home.sw': 'Switch',
       'pk.sh.upd': 'New version ({ver}): it downloads first and replaces the old one when complete.', 'pk.sh.upding': 'Downloading the new version ({ver}); the old one is used until it is complete.',
       'pk.sh.cell': 'Wi-Fi is recommended for downloading.',
       'pk.st.none': 'Not downloaded', 'pk.st.part': 'Partly downloaded', 'pk.st.core': 'Ready to use, the rest is downloading', 'pk.st.full': 'Installed',
@@ -844,6 +844,12 @@
     if (i.paused) return bar(h('pk.bar.paused', { lang: nm, pct: pctOf(i.done, i.bytes) }), h('pk.bar.resume'));
     return bar(h('pk.bar.part', { lang: nm, mb: mbOf(i.bytes - i.done) }), h('pk.bar.resume'));
   }
+  // 首页最上面那一条「🌍 正在学：西班牙语 · 换一门」（2026-12-08，试玩的人：「想选其他语言，不知道什么地方可以选」——
+  // 以前换课只在 设置 → 📦 课程和语音包 里）。点了就是那一页（每门课一行「学这门」）；课程包模式里一直有
+  function learnBar() {
+    if (!ON || !G) return '';
+    return '<button class="pk-bar cur" id="pk-cur" data-act="pkHome"><span>' + h('pk.home.cur', { lang: langName(course()) }) + '</span><em>' + h('pk.home.sw') + '</em></button>';
+  }
   // 设置页里的一行（game.js 的 settingsSheet）
   function settingsRow() {
     if (!ON || !G) return '';
@@ -881,7 +887,7 @@
       '<p>' + h('pk.sh.cur', { lang: langName(L) }) + '</p>' +
       (STORE === 'none' ? '<p class="pk-warn">' + h('pk.err.store') + '</p>' : '') +
       '<div class="pk-list">' + shown().map(rowHTML).join('') + '</div>' +
-      '<p class="tip">' + h('pk.sh.total', { mb: mbOf(used) }) + ' ' + h('pk.sh.cell') + ' ' + h('pk.soon') + '</p>' +
+      '<p class="tip">' + h('pk.sh.total', { mb: mbOf(used) }) + ' ' + h('pk.sh.cell') + '</p>' +
       '<button class="btn wide" data-act="' + (fromSet ? 'setBack' : 'close') + '" data-focus>' + h('pk.btn.done') + '</button></div>');
     if (!CAT_FRESH) catalog().then(() => { if ($('#pk-sheet')) sheet(); }, () => {});
   }
@@ -1012,6 +1018,7 @@
       // 还不知道多大（目录还没取到）：先打开那一页（那一页去取目录、写上大小），不直接开始下
       pkBar: () => { const L = course(), i = info(L); if (STORE !== 'idb' || i.busy || (i.state === 'full' && !i.err) || (i.state === 'none' && !i.bytes)) { sheet(false); return; } install(L); if (G.refreshBars) G.refreshBars(); },
       pkSheet: () => sheet(),
+      pkHome: () => sheet(false),   // 从首页那一条进来：「完成」是关掉，不是回设置
       pkSet: () => sheet(true),
       pkGet: el => { install(el.dataset.l); sheet(); },
       pkPause: el => { pause(el.dataset.l).then(() => { if ($('#pk-sheet')) sheet(); }); },
@@ -1037,7 +1044,7 @@
     // 怪兽昵称、玩家名字这种要游戏里的存档才认得：game.js 的 lineOf 自己带上 opt 调 _.lineFind
     line: (en, opt) => { const c = course() === 'en' ? null : CONTENT; if (!c) return null; if (LTAB.c !== c) { LTAB.c = c; LTAB.t = lineTable(c); } return lineFind(LTAB.t, en, opt); },
     // 界面（game.js / placement.js 调）
-    init, homeBar, settingsRow, sheet, firstStep, missing,
+    init, homeBar, learnBar, settingsRow, sheet, firstStep, missing,
     _: pure,
   };
   root.EchoPacks = api;

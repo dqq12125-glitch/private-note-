@@ -92,7 +92,7 @@
       'su.open.done.t': '设置好了！', 'su.open.done.key': '🗝️ AI 密钥：{v}', 'su.open.done.dev': '🩺 设备检查：{v}',
       'su.key.ok': '测试通过', 'su.key.has': '已粘贴（还没测试通过）', 'su.key.none': '还没有（口语不能自动打分，也不能和岛民聊天）',
       'su.dev.ok': '合格', 'su.dev.warn': '能用（有一项不太好）', 'su.dev.bad': '不合格', 'su.dev.none': '没做',
-      'su.open.done.p': '接下来选要学的语言，做一个大约 6 分钟的能力检测，然后就可以开始了。以后要改，都在「设置」里。',
+      'su.open.done.p': '接下来选要学的语言，再做一个简短的能力检测（最快 2 分钟），然后就可以开始了。以后要改，都在「设置」里。',
       'su.open.finish': '🎉 开始', 'su.back': '上一步',
       // ---- 2026-11-19 搬进来的：给孩子用的家长向导（原来写在下面各页里） ----
       'su.doc.privacy': '儿童隐私说明', 'su.doc.consent': '监护人同意书', 'su.doc.guide': '怎么开通阿里云百炼、拿到 API Key', 'su.doc.licenses': '开源许可与致谢', 'su.doc.terms': '使用条款',
@@ -204,7 +204,7 @@
       'su.open.done.t': 'All set!', 'su.open.done.key': '🗝️ AI key: {v}', 'su.open.done.dev': '🩺 Device check: {v}',
       'su.key.ok': 'tested and working', 'su.key.has': 'entered (not tested yet)', 'su.key.none': 'none yet (speaking cannot be scored and you cannot chat with islanders)',
       'su.dev.ok': 'passed', 'su.dev.warn': 'usable (one item is not ideal)', 'su.dev.bad': 'failed', 'su.dev.none': 'not done',
-      'su.open.done.p': 'Next you choose the language to learn and take a level check of about 6 minutes. Then you can start. You can change everything later in Settings.',
+      'su.open.done.p': 'Next you choose the language to learn and take a short level check (from 2 minutes). Then you can start. You can change everything later in Settings.',
       'su.open.finish': '🎉 Start', 'su.back': 'Back',
       'su.doc.privacy': 'Children\'s privacy notice (in Chinese)', 'su.doc.consent': 'Guardian consent form (in Chinese)', 'su.doc.guide': 'How to set up Alibaba Cloud Bailian and get an API key (in Chinese)', 'su.doc.licenses': 'Open-source licences and thanks', 'su.doc.terms': 'Terms of Use',
       'su.close': 'Close', 'su.next': 'Next', 'su.cancel': 'Cancel', 'su.save': 'Save', 'su.saved': '✅ Saved', 'su.sep': ', ',

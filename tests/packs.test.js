@@ -409,6 +409,11 @@ const SAVE = learner => ({
       resetSrv();
       const ctx = await newCtx({ save: false }), p = await openPage(ctx, '?packs=' + encodeURIComponent(PACKS), { home: false });
       await p.waitForSelector('#pl-box[data-step=lang]', { timeout: 20000 });
+      // 选语言页（2026-12-08 重排）：目录到了就没有「正在载入」；写着以后在首页「正在学」那里换
+      await p.waitForFunction(() => !document.querySelector('#pl-more'), null, { timeout: 8000 }).catch(() => {});
+      const l0 = await p.evaluate(() => ({ t: document.querySelector('#pl-box').innerText, n: document.querySelectorAll('#pl-langs [data-act=plTarget]').length, more: !!document.querySelector('#pl-more'), ui: document.querySelectorAll('.pl-seg [data-act=plUi]').length }));
+      check(/你想学哪门语言/.test(l0.t) && /在首页点「正在学」随时能换/.test(l0.t) && l0.n >= 1 && !l0.more && l0.ui === 2 && !/正在准备|还在做/.test(l0.t), '课程包模式的选语言页：只问想学哪门，目录到了没有「正在载入」，写着以后在首页「正在学」那里换', l0);
+      await shot(p, 'first-lang');
       await p.click('[data-act=plGo][data-to=who]');
       await p.waitForSelector('#pl-box[data-step=pack] #pk-first');
       await p.waitForSelector('#pl-box [data-act=pkFirstGet]:not([disabled])');
@@ -455,6 +460,35 @@ const SAVE = learner => ({
       await p.waitForSelector('#pl-box[data-step=who]');
       check(!(await p.$('#pk-first')), '老模式的全新开始：选语言以后照旧直接到「谁在学」');
       await ctx.close();
+    }
+    if (want('I')) {
+      // 目录取不到（没网）：只有英语一张卡片，写明为什么、联网以后在哪儿换
+      resetSrv(); SRV.fail['catalog.json'] = 99;
+      const ctx = await newCtx({ save: false }), p = await openPage(ctx, '?packs=' + encodeURIComponent(PACKS), { home: false });
+      await p.waitForSelector('#pl-box[data-step=lang]', { timeout: 20000 });
+      const ok = await p.waitForSelector('#pl-more.warn', { timeout: 8000 }).then(() => true, () => false);
+      const l1 = await p.evaluate(() => ({ t: document.querySelector('#pl-box').innerText, n: document.querySelectorAll('#pl-langs [data-act=plTarget]').length }));
+      check(ok && l1.n === 1 && /暂时只能学英语/.test(l1.t) && /联网以后在首页点「正在学」/.test(l1.t), '目录取不到：只有英语一张卡片，写明暂时只能学英语、联网以后在首页换', l1);
+      await shot(p, 'first-lang-offline');
+      await ctx.close();
+    }
+    if (want('I')) {
+      // 首页一直有一条「🌍 正在学：… · 换一门」（试玩的人：「想选其他语言，不知道什么地方可以选」），点了是课程那一页
+      resetSrv();
+      const ctx = await newCtx(), p = await openPage(ctx, '?packs=' + encodeURIComponent(PACKS));
+      await p.waitForSelector('#home-bars #pk-cur');
+      const b = await p.evaluate(() => ({ t: document.querySelector('#pk-cur').innerText.replace(/\s+/g, ' '), first: document.querySelector('#home-bars').firstElementChild.id, h: document.querySelector('#pk-cur').offsetHeight }));
+      check(/正在学：英语/.test(b.t) && /换一门/.test(b.t) && b.first === 'pk-cur' && b.h >= 40, '课程包模式的首页：最上面一条「🌍 正在学：英语 · 换一门」', b);
+      await shot(p, 'home-cur');
+      await p.click('#pk-cur');
+      await p.waitForSelector('#pk-sheet');
+      const sh = await p.evaluate(() => ({ t: document.querySelector('#pk-sheet').innerText, act: document.querySelector('#pk-sheet .btn.wide').dataset.act }));
+      check(/课程和语音包/.test(sh.t) && sh.act === 'close' && !/正在准备|on the way/.test(sh.t), '点了是「课程和语音包」那一页（「完成」是关掉，不是回设置）；不写「更多语言正在准备」', sh);
+      await p.click('#pk-sheet .btn.wide');
+      await ctx.close();
+      const ctx2 = await newCtx(), p2 = await openPage(ctx2, '');
+      check(!(await p2.$('#pk-cur')), '老模式的首页没有这一条');
+      await ctx2.close();
     }
 
     // ================= J 有新版本 =================

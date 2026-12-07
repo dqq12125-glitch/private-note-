@@ -45,14 +45,15 @@ function learner(kind, T, rnd) {
   const th = T + 0.25 + rnd() * 0.5, a = 1.8 + rnd() * 0.8;
   return it => { const g = E.guessOf(it); return rnd() < g + (1 - g) * sig(a * (th - it.band)) * (1 - slip) ? 1 : 0; };
 }
-function simulate(kind, N, seed, items, ui) {
-  const rnd = rng(seed), R = { n: 0, exact: 0, within: 0, items: 0, max: 0, min: 99, repeat: 0, stuck: 0, by: {}, allExact: 0, allWithin: 0 };
+function simulate(kind, N, seed, items, ui, quick) {
+  const rnd = rng(seed), R = { n: 0, exact: 0, within: 0, items: 0, max: 0, min: 99, repeat: 0, stuck: 0, by: {}, allExact: 0, allWithin: 0, ovE: 0, ovW: 0, ovHi: 0, pass: 0, spk: 0 };
+  const byId = quick ? new Map(items.map(x => [x.id, x])) : null;
   for (let i = 0; i < N; i++) {
     const base = Math.floor(rnd() * 6), T = {};
     for (const s of SK) T[s] = clamp(base + (rnd() < 0.5 ? 0 : rnd() < 0.5 ? 1 : -1) + (rnd() < 0.1 ? (rnd() < 0.5 ? 2 : -2) : 0), 0, 5);
     // 自己报的「学过多少」：大致靠谱，一成的人差得很远
     const mean = SK.reduce((a, s) => a + T[s], 0) / 4, know = clamp(Math.round(mean * 0.75 + (rnd() - 0.5) * 2 + (rnd() < 0.1 ? (rnd() - 0.5) * 4 : 0)), 0, 3);
-    const run = E.create({ lang: 'en', ui: ui || 'zh', know }), ans = {};
+    const run = E.create({ lang: 'en', ui: ui || 'zh', know, quick: !!quick }), ans = {};
     for (const s of SK) ans[s] = learner(kind, T[s], rnd);
     let it, guard = 0;
     while ((it = E.next(run, items, { rnd })) && guard++ < 60) E.answer(run, it, ans[it.skill](it));
@@ -61,6 +62,12 @@ function simulate(kind, N, seed, items, ui) {
     const r = E.result(run);
     R.items += r.n; R.max = Math.max(R.max, r.n); R.min = Math.min(R.min, r.n);
     let ex = 0, wi = 0;
+    if (quick) {
+      // 综合级别对不对：和「四项都知道真实级别、口语没测」时算出来的综合级别比（levels.js 的同一个算法）
+      const tsk = {}; for (const s of SK) tsk[s] = r.sk[s].skip ? { skip: r.sk[s].skip, n: 0 } : { e: T[s] + 0.5, lv: T[s], n: 5 };
+      const dd = r.lv - LV.overall(tsk).lv; if (!dd) R.ovE++; if (Math.abs(dd) <= 1) R.ovW++; if (dd >= 2) R.ovHi++;
+      run.used.forEach(id => { const x = byId.get(id); if (x && x.passage) R.pass++; if (x && x.skill === 'speak') R.spk++; });
+    }
     for (const s of SK) {
       if (r.sk[s].skip) continue;
       const d = r.sk[s].lv - T[s];
@@ -71,6 +78,7 @@ function simulate(kind, N, seed, items, ui) {
   }
   const pct = (a, b) => +(a / b * 100).toFixed(1);
   return { exact: pct(R.exact, R.n), within: pct(R.within, R.n), avg: +(R.items / N).toFixed(1), max: R.max, min: R.min, repeat: R.repeat, stuck: R.stuck, all4within: pct(R.allWithin, N),
+    ovExact: pct(R.ovE, N), ovWithin: pct(R.ovW, N), ovHigh2: pct(R.ovHi, N), pass: R.pass, spk: R.spk,
     by: Object.fromEntries(SK.map(s => [s, R.by[s] ? pct(R.by[s].ex, R.by[s].n) + '/' + pct(R.by[s].wi, R.by[s].n) : '-'])) };
 }
 
@@ -84,6 +92,17 @@ function engineTests() {
   check(a.exact > 50 && b.exact > 50 && c.exact > 50, '多数正好（' + a.exact + '% / ' + b.exact + '% / ' + c.exact + '%）');
   check(a.max <= 26 && b.max <= 26 && a.min >= 21 && a.avg >= 21 && a.avg <= 26, '一次 21–26 道（平均 ' + a.avg + '，最多 ' + a.max + '，最少 ' + a.min + '）', a);
   check(!a.repeat && !b.repeat && !c.repeat && !a.stuck && !b.stuck && !c.stuck, '没有重复的题，每一次都结束');
+  // 快速定级（2026-12-08，试玩的人：「这个英文测试实在太长了」「好像考了一个 PTE」）：词汇 4 + 听力 3 + 语法 3 = 10 道，没有口语、没有短文
+  const qa = simulate('step', 3000, 7, ITEMS, 'zh', true), qb = simulate('logit', 3000, 11, ITEMS, 'zh', true), qc = simulate('step', 1500, 23, ITEMS, 'en', true);
+  console.log('  快速定级                            step ', JSON.stringify(qa));
+  console.log('                                      logit', JSON.stringify(qb));
+  console.log('                                      界面英语', JSON.stringify(qc));
+  check([qa, qb, qc].every(x => x.max === 10 && x.min === 10 && !x.pass && !x.spk && !x.repeat && !x.stuck), '快速定级：每一次正好 10 道，没有口语题、没有带短文的题，不重复、都结束', { a: [qa.min, qa.max, qa.pass, qa.spk], b: [qb.min, qb.max, qb.pass, qb.spk] });
+  check([qa, qb, qc].every(x => x.ovWithin >= 93 && x.within >= 88 && x.ovHigh2 <= 2), '快速定级：综合级别在上下一级以内 ≥ 93%（' + qa.ovWithin + '% / ' + qb.ovWithin + '% / ' + qc.ovWithin + '%），各项 ≥ 88%（' + qa.within + '% / ' + qb.within + '% / ' + qc.within + '%），排高两级以上的 ≤ 2%（' + qa.ovHigh2 + '% / ' + qb.ovHigh2 + '%）');
+  const qr = E.create({ know: 2, quick: true }), qres = (() => { let x, n = 0; while ((x = E.next(qr, ITEMS)) && n++ < 30) E.answer(qr, x, x.band <= 2 ? 1 : 0); return E.result(qr); })();
+  check(qr.q === 1 && E.total(E.create({ know: 1, quick: true })) === 10 && qres.sk.speak.skip === 'quick' && !qres.speak && qres.n === 10 && Math.abs(qres.lv - 2) <= 1 && E.QCFG.speak.max === 0 && E.CFG.vocab.max > E.QCFG.vocab.max,
+    '快速定级：run.q = 1，进度条一开始就是 10 道；口语记「未测（quick）」，综合级别按另外三项；完整检测的配置没被动', { lv: qres.lv, n: qres.n, sk: qres.sk.speak });
+  check(E.total(E.create({ know: 1 })) > 20, '完整检测的进度条照旧（不是 10 道）');
   // 哪一级的题用完了：把 0 级和 5 级的题只留 2 道、3 级的全拿掉
   const thin = ITEMS.filter(it => it.band !== 3).filter((it, i, arr) => (it.band !== 0 && it.band !== 5) || arr.filter(x => x.skill === it.skill && x.band === it.band).indexOf(it) < 2);
   const t1 = simulate('step', 1500, 31, thin);
@@ -359,13 +378,17 @@ async function browserTests() {
   // ===== 5.1 全新的开始：选语言 → 谁在学 → 检测 → 结果 → 游戏说明 → 开场剧情 =====
   {
     const p = await newPage(PAGE), T = mk(p), { W, EV } = T;
-    check(await T.until(async () => await T.step() === 'lang'), '全新的开始：先是选语言（界面语言 + 要学的语言）');
-    check(await EV(() => !document.querySelector('#modal:not([hidden])') && document.documentElement.lang === 'zh-CN' && /选择语言 · Choose your language/.test(document.querySelector('#pl-box').textContent) && document.querySelectorAll('[data-act=plUi]').length === 2 && document.querySelectorAll('[data-act=plTarget]').length === 1 && /coming|on the way/.test(document.querySelector('#pl-box').textContent)),
-      '语言页：中英文都写着，界面语言 2 种，要学的语言现在只有英语（写着更多语言在准备）');
+    check(await T.until(async () => await T.step() === 'lang'), '全新的开始：先是选语言');
+    check(await EV(() => !document.querySelector('#modal:not([hidden])') && document.documentElement.lang === 'zh-CN' && /你想学哪门语言/.test(document.querySelector('#pl-box h2').textContent) && /界面语言 · App language/.test(document.querySelector('.pl-ui').textContent) && document.querySelectorAll('.pl-seg [data-act=plUi]').length === 2 && document.querySelector('.pl-seg .on').dataset.l === 'zh' &&
+      document.querySelectorAll('#pl-langs [data-act=plTarget]').length === 1 && /Hello!/.test(document.querySelector('#pl-langs .pl-choice.on').textContent) && /英语/.test(document.querySelector('#pl-langs .pl-choice.on b').textContent) && !document.querySelector('#pl-more') &&
+      !/coming|on the way|正在准备|还在做/.test(document.querySelector('#pl-box').textContent) && !/正在学/.test(document.querySelector('#pl-box').textContent)),
+      '语言页（2026-12-08 重排）：大标题只问「你想学哪门语言」，要学的语言是大卡片（老模式只有英语）；界面语言是右上角的小开关（两种语言都写着）；不写「更多语言在准备」，老模式也不写「在首页点正在学」（首页没有那一条）');
     await EV(() => { const s = window.EchoGame.S.settings; s.tts = 'online'; s.sfx = false; s.gfx = '2d'; s.music = 'off'; });
     await T.shot('1-lang');
     await p.click('[data-act=plUi][data-l=en]'); await W(150);
-    check(await EV(() => window.EchoGame.S.settings.ui === 'en' && document.documentElement.lang === 'en' && !/only the new screens|still in Chinese/.test(document.querySelector('#pl-box').textContent) && document.querySelector('[data-act=plGo]').textContent === 'Next'), '选 English：界面语言存进存档，这一页换成英文（2026-11-19 第二批搬完，不再写「别的画面还是中文」）');
+    check(await EV(() => window.EchoGame.S.settings.ui === 'en' && document.documentElement.lang === 'en' && !/only the new screens|still in Chinese/.test(document.querySelector('#pl-box').textContent) && document.querySelector('[data-act=plGo]').textContent === 'Next' && /What do you want to learn\?/.test(document.querySelector('#pl-box h2').textContent) &&
+      document.querySelector('.pl-seg .on').dataset.l === 'en' && /界面语言 · App language/.test(document.querySelector('.pl-ui').textContent) && window.EchoGame.S.place.lang === 'en' && document.querySelector('#pl-langs .pl-choice.on b').textContent === 'English'),
+      '小开关点 English：界面语言存进存档，这一页换成英文；要学的语言没变（开关上那一行两种语言都还写着，点错了找得回来）');
     await p.click('[data-act=plGo]'); await W(150);
     check(await T.step() === 'who' && await EV(() => /Who is learning\?/.test(document.querySelector('#pl-box').textContent) && /How much English do you know\?/.test(document.querySelector('#pl-box').textContent) && document.querySelector('#pl-next').disabled), '谁在学 / 学过多少（英文界面），没选完不能往下');
     await T.shot('2-who-en');
@@ -378,7 +401,10 @@ async function browserTests() {
     await p.click('#pl-next'); await W(250);
     let s = await T.S();
     check(await T.step() === 'ready' && s.settings.learner === 'open' && s.place.who === 'teen' && s.place.know === 1 && !('birth' in s.place) && Object.keys(s.place).every(k => !/name|birth|age$/i.test(k)), '青少年（这台设备没有家长密码）：直接是「自己学」，存档里只有年龄段', { l: s.settings.learner, pl: Object.keys(s.place) });
-    check(await EV(() => { const t = document.querySelector('#pl-box').textContent; return /四个部分/.test(t) && /可以随时暂停/.test(t) && /这不是考试/.test(t) && /不知道/.test(t) && document.querySelectorAll('.pl-parts li').length === 4 && !document.querySelector('.pl-tmp'); }), '开始之前：四个部分、能暂停、不是考试、不会就点「不知道」');
+    check(await EV(() => { const t = document.querySelector('#pl-box').textContent; return /四个部分/.test(t) && /可以随时暂停/.test(t) && /这不是考试/.test(t) && /不知道/.test(t) && document.querySelectorAll('#pl-full .pl-chips em').length === 4 && !document.querySelector('.pl-tmp'); }), '开始之前：四个部分、能暂停、不是考试、不会就点「不知道」');
+    check(await EV(() => { const k = [...document.querySelectorAll('#pl-kinds .pl-choice')], q = k[0], f = k[1]; return k.length === 2 && q.dataset.act === 'plQuick' && f.dataset.act === 'plStart' && /快速定级/.test(q.textContent) && /10 道/.test(q.textContent) && /2 分钟/.test(q.textContent) && /不用开口/.test(q.textContent) &&
+      /完整检测/.test(f.textContent) && /24 道题、8 分钟/.test(f.textContent) && !/6 分钟/.test(document.querySelector('#pl-box').textContent) && !document.querySelector('[data-act=plLater]') && /先不测/.test(document.querySelector('.pl-nav [data-act=plSelf]').textContent); }),
+      '开始之前（2026-12-08）：两种里选一种——「快速定级」在前（约 10 道、2 分钟、不用开口）、「完整检测」写 24 道 8 分钟；全新开始时左下角是「先不测，按我刚才选的开始」');
     await T.shot('3-ready');
     await p.click('[data-act=plStart]'); await W(400);
     let it = await T.item();
@@ -457,6 +483,41 @@ async function browserTests() {
     await EV(() => window.EchoGame.goHome('mon')); await W(200);
     await p.reload(); await W(700);
     check(!(await EV(() => !!document.querySelector('#place'))) && (await T.S()).place.lv === 2, '再打开：不再出检测');
+    // --- 快速定级（2026-12-08）：从设置重新检测进来，10 道选择题，没有口语、没有短文 ---
+    const again = async () => { await EV(() => window.EchoGame.T.settings()); await W(150); await p.click('#sheet [data-act=plSheet]'); await W(150); await p.click('#sheet [data-act=plRetest]'); await W(250); await p.click('#pl-next'); await W(250); };
+    await T.fakeAI();
+    await again();
+    check(await T.step() === 'ready' && await EV(() => !!document.querySelector('[data-act=plQuick]') && !document.querySelector('[data-act=plSelf]') && /以后再测/.test(document.querySelector('.pl-nav [data-act=plLater]').textContent)), '已经测过的人重新检测：开始页一样有两种，左下角是「以后再测」（不是「先不测」，不动他现在的安排）');
+    await p.click('[data-act=plQuick]'); await W(350);
+    check(await EV(() => { const r = window.EchoGame.S.place.run; return !!r && r.q === 1 && window.EchoPlace.engine.total(r) === 10 && /1\/3 · 词汇/.test(document.querySelector('.pl-part').textContent); }), '点「快速定级」就开始：第一题是词汇，顶上写 1/3（三个部分），进度条按 10 道');
+    await T.shot('4-quick-q1');
+    const qs = await T.finishAs(2);
+    await T.until(async () => await T.step() === 'result');
+    s = await T.S();
+    const qtxt = await EV(() => document.querySelector('#pl-box').textContent);
+    check(qs.length === 10 && !qs.some(x => x.skill === 'speak' || x.passage) && qs.filter(x => x.skill === 'vocab').length === 4 && qs.filter(x => x.skill === 'listen').length === 3 && qs.filter(x => x.skill === 'read').length === 3 && (await EV(() => window.__lo.length)) === 0,
+      '快速定级：词汇 4 + 听力 3 + 语法 3 = 10 道，没有口语题（话筒一次没开）、没有带短文的题', qs.map(x => x.skill + (x.passage ? '*' : '')));
+    check(s.place.sk.speak.skip === 'quick' && Math.abs(s.place.lv - 2) <= 1 && s.place.talk === s.place.lv && /这是快速定级的结果/.test(qtxt) && /完整检测/.test(qtxt) && !!(await p.$('#pl-quick')) && !(await p.$('#pl-nospeak')) && s.place.hist.length === 2 && s.place.hist[0].n === 10 && !s.place.run,
+      '快速定级的结果：口语「未测」，写明这是快速定级、想细测去设置里做完整检测；聊天按综合级别；级别在 2 级上下（' + s.place.lv + '）', { lv: s.place.lv, talk: s.place.talk, sp: s.place.sk.speak });
+    await T.shot('6-result-quick');
+    await p.click('[data-act=plFinish]'); await W(300);
+    // --- 暂停页「不做了，按已经做的给结果」：做够一项的给结果；一项都没做够、以前测过的不动原来的结果 ---
+    const lvBefore = s.place.lv;
+    await again(); await p.click('[data-act=plQuick]'); await W(300);
+    await p.click('[data-act=plPause]'); await W(200);
+    check(await T.step() === 'pause' && await EV(() => /不做了，按已经做的给结果/.test(document.querySelector('[data-act=plStop]').textContent)), '暂停页多一个「不做了，按已经做的给结果」');
+    await T.shot('5-pause-stop');
+    await p.click('[data-act=plStop]'); await W(400);
+    s = await T.S();
+    check(!(await EV(() => !!document.querySelector('#place'))) && !s.place.run && s.place.lv === lvBefore && s.place.hist.length === 2 && s.place.sk.speak.skip === 'quick', '一道都没答就「不做了」（以前测过）：关掉，级别、各项、记录都还是上一次的', { lv: s.place.lv, h: s.place.hist.length });
+    await EV(() => window.EchoGame.closeModal());
+    await again(); await p.click('[data-act=plStart]'); await W(300);
+    let done5 = 0;
+    await T.finishAs(4, async (q, seen) => { if (q.skill !== 'vocab') { done5 = seen.length; await p.click('[data-act=plPause]'); await W(150); await p.click('[data-act=plStop]'); await W(400); return 'stop'; } });
+    s = await T.S();
+    check(await T.step() === 'result' && done5 >= 5 && !s.place.run && s.place.sk.vocab.n === done5 && !s.place.sk.vocab.skip && ['listen', 'read'].every(k => s.place.sk[k].skip === 'user') && !!s.place.sk.speak.skip && s.place.hist.length === 3 && s.place.lv === s.place.sk.vocab.lv,
+      '完整检测做完词汇（' + done5 + ' 道）就「不做了」：出结果，只按词汇定级，听力和语法写「未测（自己跳过）」，口语也是未测', { lv: s.place.lv, sk: s.place.sk });
+    await p.click('[data-act=plFinish]'); await W(300);
     await p.context().close();
   }
 
@@ -472,7 +533,7 @@ async function browserTests() {
     };
     // (a) AI 没开通：一开始就写着跳过，不出口语题
     await startAs('adult', 2);
-    check(await EV(() => /这次测不了，会跳过/.test(document.querySelector('.pl-parts').textContent) && /AI 还没开通/.test(document.querySelector('.pl-parts').textContent)), '没有 AI 识别（网页版没连中转服务）：开始前就写着口语这次测不了、为什么');
+    check(await EV(() => /口语这次测不了，会跳过/.test(document.querySelector('#pl-off').textContent) && /AI 还没开通/.test(document.querySelector('#pl-off').textContent) && !document.querySelector('#pl-full small.mic')), '没有 AI 识别（网页版没连中转服务）：开始前就写着口语这次测不了、为什么');
     await T.shot('3-ready-nospeak');
     await p.click('[data-act=plStart]'); await W(300);
     let seen = await T.finishAs(3);
@@ -578,7 +639,7 @@ async function browserTests() {
     let s = await T.S();
     check(!(await EV(() => !!document.querySelector('#place'))) && await EV(() => document.querySelector('#modal').hidden) && s.settings.ui === 'zh' && s.settings.learner === 'kid' && s.settings.track === 'book' && s.place.lv === -1,
       '老存档：不出检测、不弹任何东西；界面中文、孩子、按课本——都是默认值', { ui: s.settings.ui, l: s.settings.learner, tr: s.settings.track });
-    check(await EV(() => { const c = document.querySelector('#place-card'); return !!c && /测一测英语水平/.test(c.textContent) && /约 6 分钟/.test(c.textContent) && !!c.querySelector('[data-act=plOpen]') && !!c.querySelector('[data-act=plCardNo]'); }), '首页有一张卡片：测一测英语水平（约 6 分钟），可以开始，也可以关掉');
+    check(await EV(() => { const c = document.querySelector('#place-card'); return !!c && /测一测英语水平/.test(c.textContent) && /最快 2 分钟/.test(c.textContent) && !!c.querySelector('[data-act=plOpen]') && !!c.querySelector('[data-act=plCardNo]'); }), '首页有一张卡片：测一测英语水平（最快 2 分钟），可以开始，也可以关掉');
     const before = await EV(() => ({ cur: window.EchoGame.curIdx(), free: window.EchoGame.lv.free(0), span: window.EchoGame.lv.span(), lv: window.EchoGame.lv.level(), chat: window.EchoPlace.chatLevel(), gym: window.EchoWorld.nextGymNeed(), listen: [1, 2, 3, 4, 5, 6, 7, 8].some(() => window.EchoGame.lv.listen()) }));
     check(before.cur === 3 && !before.free && before.span.from === 0 && before.lv === null && before.chat === null && before.gym.need === 2 && !before.listen, '老存档的内容安排和以前一样：正在学的单元是自己选的、没有已免修、挑战馆从第一个单元数起、岛民不按级别', before);
     await T.shot('7-home-card');
@@ -750,8 +811,8 @@ async function browserTests() {
     await T.until(async () => await T.step() === 'result');
     const s = await T.S(), txt = await EV(() => document.querySelector('#pl-box').textContent);
     check(!bad && kinds['vocab-pic'] && seen.length >= 21, '英文界面的入门学习者：题目和选项里没有中文、没有「译」，词汇题用图', { bad, kinds });
-    check(s.place.lv === 0 && s.place.hist[0].ui === 'en' && /Starter/.test(txt) && /roughly CEFR Pre-A1/.test(txt) && /not an exam score or a certificate/.test(txt) && /no separate starter course yet/.test(txt) && !/[一-鿿]/.test(txt.replace(/七上 Unit 1[^.]*\./, '')),
-      '结果是 0 级 Starter：写明没有专门的入门课程、从最容易的单元学起；结果页除了单元的名字没有中文', { lv: s.place.lv, t: txt.slice(0, 200) });
+    check(s.place.lv === 0 && s.place.hist[0].ui === 'en' && /Starter/.test(txt) && /roughly CEFR Pre-A1/.test(txt) && /not an exam score or a certificate/.test(txt) && /Step by step/.test(txt) && /letters first, then words/.test(txt) && !/no separate starter course/.test(txt) && !/[一-鿿]/.test(txt.replace(/七上 Unit 1[^.]*\./, '')),
+      '结果是 0 级 Starter：写明从最基础的学起（闯关前面有「一步一步学」的小课），不写「还没有」；结果页除了单元的名字没有中文', { lv: s.place.lv, t: txt.slice(0, 200) });
     await T.shot('6-result-en');
     await p.click('[data-act=plFinish]'); await W(300);
     // 聊天：发给中转服务的地址里带着 lv 和 ui，别的不带；首页卡片上「下次」的目标按级别挑
@@ -809,14 +870,20 @@ async function browserTests() {
     await p.click('[data-act=plGo]'); await W(150);
     await p.click('[data-act=plWho][data-v=adult]'); await p.click('[data-act=plKnow][data-v="2"]'); await p.click('#pl-next'); await W(250);
     check(await T.step() === 'ready' && await EV(() => document.querySelector('#modal').hidden), '销售版的大人：选完谁在学直接到开始页（不问密码）');
-    await p.click('[data-act=plLater]'); await W(500);
-    check(await EV(() => !document.querySelector('#place') && /欢迎来到回声岛/.test(document.querySelector('#sheet').textContent)), '以后再测：接着看游戏说明');
+    await p.click('[data-act=plSelf]'); await W(400);
+    s = await T.S();
+    check(await T.step() === 'result' && s.place.lv === 2 && s.place.talk === 2 && s.settings.track === 'level' && s.place.hist[0].self === 1 && !Object.keys(s.place.sk).length && !s.place.skip &&
+      await EV(() => { const t = document.querySelector('#pl-box').textContent; return /准备好了/.test(t) && /按你选的「学过多少」从这一级开始/.test(t) && /做一次快速定级/.test(t) && !document.querySelector('.pl-sk') && !!document.querySelector('[data-act=plAdj]'); }),
+      '先不测，按我刚才选的开始（2026-12-08）：按「学过多少」定级（2 级）、按能力排课，结果页写明怎么来的、以后在哪儿测，可以自己调', { lv: s.place.lv, track: s.settings.track, h: s.place.hist[0] });
+    await T.shot('6-result-self');
+    await p.click('[data-act=plFinish]'); await W(500);
+    check(await EV(() => !document.querySelector('#place') && /欢迎来到回声岛/.test(document.querySelector('#sheet').textContent)), '点「开始」：接着看游戏说明');
     await EV(() => { window.EchoGame.S.micCheck = 'skip'; });
     await p.click('[data-act=introGo]'); await W(300);
     await p.reload(); await W(700);
     s = await T.S();
-    check(!(await EV(() => !!document.querySelector('#setup') || !!document.querySelector('#place'))) && !!(await p.$('#place-card')) && !(await p.$('.gate-card')) && s.place.skip && await EV(() => { window.EchoGame.T.settings(); return !/家庭定制/.test(document.querySelector('#sheet').textContent) && /更多设置/.test(document.querySelector('#set-parent summary').textContent); }),
-      '再打开：不再出向导和检测，首页有检测卡片、没有学习锁；设置里没有「家庭定制」');
+    check(!(await EV(() => !!document.querySelector('#setup') || !!document.querySelector('#place'))) && !(await p.$('#place-card')) && !(await p.$('.gate-card')) && s.place.lv === 2 && !s.place.skip && await EV(() => { window.EchoGame.T.settings(); return !/家庭定制/.test(document.querySelector('#sheet').textContent) && /更多设置/.test(document.querySelector('#set-parent summary').textContent); }),
+      '再打开：不再出向导和检测，定过级了首页就没有检测卡片（想测去设置）、没有学习锁；设置里没有「家庭定制」');
     await p.context().close();
     // --- 销售版，给孩子用：走完向导是游戏说明（不是检测），首页有卡片，开场还是家长填的那一版 ---
     p = await newPage(HOST + '/index.html?edition=sales', async pg => { await pg.addInitScript(FN.install, { edition: 'sales', pin: null, key: '', net: 'ok', mic: 'granted' }); await pg.addInitScript(fakeMic); });
@@ -849,7 +916,7 @@ async function browserTests() {
     await EV(() => window.EchoGame.closeModal()); await W(500);
     s = await T.S();
     check(await T.step() === 'ready' && s.settings.learner === 'kid' && s.place.who === 'adult', '不输密码（关掉）：照样往下做检测，但还是「孩子」（学习锁还在），年龄段照记');
-    await p.click('[data-act=plLater]'); await W(300);
+    await p.click('[data-act=plSelf]'); await W(300); await p.click('[data-act=plFinish]'); await W(300);
     await EV(() => { window.EchoGame.S.seenIntro = true; window.EchoGame.closeModal(); window.EchoPlace.first(); }); await W(200);
     await p.click('[data-act=plGo]'); await W(150); await p.click('[data-act=plWho][data-v=teen]'); await p.click('[data-act=plKnow][data-v="2"]'); await p.click('#pl-next'); await W(300);
     for (const k of '1234') { await p.click('#sheet [data-act=pinKey][data-k="' + k + '"]'); await W(70); }
