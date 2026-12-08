@@ -147,6 +147,7 @@ Response `200`:
   "questLangs": ["en", "es", "ja", "zh"],
   "tipLangs": ["en", "es", "ja", "zh"],
   "genLangs": ["en", "es", "ja", "zh"],
+  "ai": "dashscope",
   "plan": "free",
   "subscription": { "state": "none", "plan": null, "productId": null, "expiresAt": null, "graceUntil": null, "environment": null },
   "quota": {
@@ -184,6 +185,9 @@ Response `200`:
 - `genLangs`: the languages `POST /v1/gen` can write practice sentences in (`lang`), always starting with `"en"` (server config
   `GEN_LANGS`, default: the same as `talkLangs`). A server without this field (older version) **cannot generate**: the app must
   not call `/v1/gen` and keeps using the course's own sentences.
+- `ai`: who processes this account's voice and text: `"dashscope"` (Alibaba Cloud) or `"gemini"` (Google, Gemini API) — server
+  config `AI_PROVIDER` / `AI_PROVIDER_UNDER18`. The app names this company in its privacy points and consent text. A server
+  without this field (older version) uses Alibaba Cloud.
 - `plan`: the plan in effect now: `"free"`, `"monthly"` or `"yearly"`; `"tester"` for accounts listed in the server's `TESTERS` secret (our own test accounts: effectively unlimited — 1440 chat minutes a day and a million of each count — still counted; the app shows it like the free plan's name but with the server's numbers). `subscription`: see §7.
 - `quota`: see §6.
 
@@ -548,7 +552,7 @@ Wrong or missing admin token → `401 auth`.
 
 ## 10. Health
 
-`GET /v1/health` → `200 { "ok": true, "version": "…", "time": "…", "speechLangs": ["en", …], "talkLangs": ["en", …], "questLangs": ["en", …], "tipLangs": ["en", …], "genLangs": ["en", …] }`. No authentication.
+`GET /v1/health` → `200 { "ok": true, "version": "…", "time": "…", "speechLangs": ["en", …], "talkLangs": ["en", …], "questLangs": ["en", …], "tipLangs": ["en", …], "genLangs": ["en", …], "ai": "dashscope" }`. No authentication. `ai` is the provider for adult accounts (see `GET /v1/me` for the one that applies to a signed-in account).
 The language lists are the same as in `GET /v1/me` (§4); they are here so that an app that is not signed in can tell
 "the server can do this language, the user only needs to sign in" from "the server cannot do this language".
 

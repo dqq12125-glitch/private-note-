@@ -2170,7 +2170,7 @@
   function privacySheet() {
     if (cloudOn()) {   // 云端模式：经过回声岛的服务器，服务器不存聊天记录（举报的那几句存 90 天）
       G.openModal('<h2>' + hx('tk.pv.h') + '</h2><ul class="tk-notice">' +
-        hx('tk.pv.s1', { l: aiLabel() }) + hx('ac.pv.s2') + (nspHas() ? hx('tk.pv.dev') : '') + hx('tk.pv.role') + hx('tk.pv.safe') + hx('ac.pv.s5') + hx('tk.pv.name') + '</ul>' +
+        hx('tk.pv.s1', { l: aiLabel() }) + hx(EchoAccount.aiK('ac.pv.s2')) + (nspHas() ? hx('tk.pv.dev') : '') + hx('tk.pv.role') + hx('tk.pv.safe') + hx('ac.pv.s5') + hx('tk.pv.name') + '</ul>' +
         '<div class="tk-btns"><button class="btn ghost small" data-act="suDoc" data-doc="privacy">' + hx('tk.pv.doc') + '</button><button class="btn ghost small" data-act="talk_forget">' + hx('tk.pv.forget') + '</button><button class="btn" data-act="close">' + hx('g.ok') + '</button></div>');
       return;
     }

@@ -193,7 +193,8 @@ function talkBridge(R, ws, B) {
   const usageQ = u => {
     if (!u) return undefined;
     const by = (a, k) => ((Array.isArray(a) ? a : []).find(x => x && String(x.modality).toUpperCase() === k) || {}).tokenCount | 0;
-    return { input_tokens: u.promptTokenCount | 0, output_tokens: u.responseTokenCount | 0, input_tokens_details: { audio_tokens: by(u.promptTokensDetails, 'AUDIO') }, output_tokens_details: { audio_tokens: by(u.responseTokensDetails, 'AUDIO') } };
+    // 「想」的字（thoughtsTokenCount）不在 responseTokenCount 里，可也按输出的文字收钱（2026-12-09 实测每段回答 30–270 个）
+    return { input_tokens: u.promptTokenCount | 0, output_tokens: (u.responseTokenCount | 0) + (u.thoughtsTokenCount | 0), input_tokens_details: { audio_tokens: by(u.promptTokensDetails, 'AUDIO') }, output_tokens_details: { audio_tokens: by(u.responseTokensDetails, 'AUDIO') } };
   };
   const begin = () => { clearTimeout(emptyT); if (!resp) resp = { id: 'gr_' + (++rid) }; };
   const done = () => {

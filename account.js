@@ -125,6 +125,8 @@
       'ac.su.signin': '现在登录', 'ac.su.done': '✅ 已登录：{who}', 'ac.su.sum': '🤖 AI 账号：{v}', 'ac.su.sum.in': '已登录', 'ac.su.sum.out': '还没登录（以后在设置里登录）',
       'ac.su.pr.2.kid': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
       'ac.su.pr.2.open': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
+      'ac.su.pr.2.kid.gm': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
+      'ac.su.pr.2.open.gm': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
       'ac.su.pr.4': '随时可以在设置里退出登录、删除账号、清空进度，或者卸载 App 删掉这台设备里的全部数据。',
       'ac.su.kid.under': '不同意的话请不要继续。',
       'ac.su.who.kid.note': '给孩子用：下面几页请家长来填（同意书、设备检查、家长密码、AI 账号、家庭定制）。',
@@ -137,6 +139,7 @@
       'ac.su.dev.bad': '❌ 这台设备现在不合格：按上面的提示处理后点「重新检查」',
       // 家长须知（聊天页）
       'ac.pv.s2': '<li>聊天、口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给<b>阿里云（国际版）</b>处理。服务器<b>不保存</b>聊天记录和录音；只有在某句 AI 的话上按了「⚑ 举报」，那几句才会存 90 天给我们检查。</li>',
+      'ac.pv.s2.gm': '<li>聊天、口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给<b>谷歌（Gemini API）</b>处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器<b>不保存</b>聊天记录和录音；只有在某句 AI 的话上按了「⚑ 举报」，那几句才会存 90 天给我们检查。</li>',
       'ac.pv.s5': '<li>聊天记录、岛民记住的小事<b>只存在这台设备里</b>（最近 30 段），卸载 App 就全部删掉。每天能用多少 AI 看账号的方案（「👑 会员」里写着）。</li>',
     },
     en: {
@@ -211,6 +214,8 @@
       'ac.su.signin': 'Sign in now', 'ac.su.done': '✅ Signed in: {who}', 'ac.su.sum': '🤖 AI account: {v}', 'ac.su.sum.in': 'signed in', 'ac.su.sum.out': 'not signed in (sign in later in Settings)',
       'ac.su.pr.2.kid': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
       'ac.su.pr.2.open': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
+      'ac.su.pr.2.kid.gm': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server only keeps the account and how much AI was used each day, never chats or recordings.',
+      'ac.su.pr.2.open.gm': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server only keeps the account and how much AI was used each day, never chats or recordings.',
       'ac.su.pr.4': 'At any time you can sign out, delete the account or clear progress in Settings, or uninstall the app to remove all data on this device.',
       'ac.su.kid.under': 'If you do not agree, please do not continue.',
       'ac.su.who.kid.note': 'For a child: a parent fills in the next pages (consent, device check, parent PIN, AI account, family setup).',
@@ -222,6 +227,7 @@
       'ac.su.pin.wipe': 'clear this app\'s data', 'ac.su.pin.wipe.ios': 'delete this app and install it again (keep the exported file outside the Echo Island folder)',
       'ac.su.dev.bad': '❌ This device does not pass yet: follow the tips above, then tap "Check again"',
       'ac.pv.s2': '<li>During chats and speech scoring, the child\'s <b>voice and the recognised text</b> go through the Echo Island server to <b>Alibaba Cloud (international)</b>. The server does <b>not keep</b> chats or recordings; only the few lines around a message someone reports with "⚑ Report" are kept for 90 days so we can check them.</li>',
+      'ac.pv.s2.gm': '<li>During chats and speech scoring, the child\'s <b>voice and the recognised text</b> go through the Echo Island server to <b>Google (Gemini API)</b>. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server does <b>not keep</b> chats or recordings; only the few lines around a message someone reports with "⚑ Report" are kept for 90 days so we can check them.</li>',
       'ac.pv.s5': '<li>The chat log and the small things islanders remember are <b>kept only on this device</b> (the last 30 chats). Uninstalling the app deletes all of it. How much AI can be used each day depends on the account\'s plan (see "👑 Membership").</li>',
     },
   });
@@ -330,7 +336,7 @@
     return call('GET', '/health', undefined, { noAuth: true, ms: 8000 }).then(r => {
       if (!r.ok || !r.json) return;
       const ok = v => (Array.isArray(v) ? v.map(String).filter(x => /^[a-z]{2,3}$/.test(x)).slice(0, 12) : null);
-      const pub = { speechLangs: ok(r.json.speechLangs), talkLangs: ok(r.json.talkLangs), questLangs: ok(r.json.questLangs), tipLangs: ok(r.json.tipLangs) }, before = JSON.stringify(A.pub);
+      const pub = { speechLangs: ok(r.json.speechLangs), talkLangs: ok(r.json.talkLangs), questLangs: ok(r.json.questLangs), tipLangs: ok(r.json.tipLangs), ai: provName(r.json.ai) }, before = JSON.stringify(A.pub);
       A.pub = pub; LS(K.pub, JSON.stringify(pub));
       if (JSON.stringify(pub) !== before) changed();
     }, () => { /* 连不上：上次问到的先留着 */ });
@@ -343,6 +349,11 @@
   // 和 talkLangs 一样的规矩：英语一直会；老服务器没有这两个字段 = 只会英语（别的课里委托人头上没有「?」、没有点评，和以前一样）
   const questLang = c => { const l = String(c || ''); return l === 'en' || langList('questLangs').includes(l); };
   const tipLang = c => { const l = String(c || ''); return l === 'en' || langList('tipLangs').includes(l); };
+  // 声音和文字交给哪家处理（GET /v1/me 的 ai，没登录看 /v1/health 的；2026-12-09）：dashscope 阿里云 / gemini 谷歌。
+  // 老服务器没有这个字段 = 阿里云（那时只有它）。隐私要点、聊天页的家长须知、向导里同意的文书版本都按它（setup.js 的 docV）
+  const provName = v => (v === 'gemini' || v === 'dashscope' ? v : null);
+  const aiProv = () => provName(A.me && A.me.ai) || provName(A.pub && A.pub.ai) || 'dashscope';
+  const aiK = k => (aiProv() === 'gemini' ? k + '.gm' : k);   // 写着处理方的那几句：谷歌的另有一句 键.gm
   const freeMin = () => FREE_MIN;
   const planName = me => t('ac.plan.' + (me && /^(monthly|yearly)$/.test(me.plan) ? me.plan : 'free'));
 
@@ -838,7 +849,7 @@
   }
 
   W.EchoAccount = {
-    init, cfg: CFG, token, signed, me: () => A.me, refresh, talkLeft, speechLang, talkLang, questLang, tipLang, need, ask, nudge, fix, post, noteQuota, lost,
+    init, cfg: CFG, token, signed, me: () => A.me, refresh, talkLeft, speechLang, talkLang, questLang, tipLang, aiProv, aiK, need, ask, nudge, fix, post, noteQuota, lost,
     strip, settingsRow, gateWhy, failText, barText, barInfo, setupPage, setupSum, reportSheet, memberSheet, signInSheet, accountSheet,
     reconcile, planName: () => planName(A.me), MIN_START,
   };

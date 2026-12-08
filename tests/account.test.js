@@ -114,6 +114,8 @@ function serve() {
     await ctx.route(u => !u.href.startsWith(HOST) && !u.href.startsWith(A.url) && !u.href.startsWith(B.url), r => { if (/\/version\.json|dashscope-result\.example/.test(r.request().url())) return r.fulfill({ status: 404, body: '' }); outside.push(r.request().url()); r.abort(); });
     await ctx.exposeFunction('__mintJws', pay => signJws(pay, P.good));
     await ctx.exposeFunction('__appleToken', nonce => idToken(K, { iss: 'https://appleid.apple.com', aud: 'com.echoisland.app', sub: 'apple-sub-' + nonce.slice(0, 10), exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000), nonce: sha256hex(nonce), email: 'apple-' + nonce.slice(0, 6) + '@privaterelay.example', email_verified: 'true' }));
+    // o.aiGm：服务器说声音交给谷歌处理（/v1/health 的 ai 改成 gemini，别的照服务器的）
+    if (o.aiGm) await ctx.route(u => u.href.startsWith(o.X.url) && /\/v1\/health$/.test(u.pathname), async r => { const resp = await r.fetch(); const j = await resp.json(); j.ai = 'gemini'; await r.fulfill({ response: resp, json: j }); });
     if (o.native) await ctx.addInitScript(FN.install, Object.assign({ key: '', pin: '1234', net: 'ok', mic: 'granted' }, o.native));
     if (o.ios) await ctx.addInitScript(() => { window.ECHO_IOS = 1; });   // 真的 iPhone App 里 echo-native.js 设的：备份在「文件」App、没有「清除数据」这些说法看它
     // 假原生的订阅状态跨刷新保留（真手机上没 finish 的交易在 StoreKit 里，App 重开还在）
@@ -234,6 +236,16 @@ function serve() {
     await T2.p.setViewportSize(VIEW.land); await T2.W(300);
     await T2.shot('wizard-en-land');
     await T2.close();
+    // 服务器说声音交给谷歌（2026-12-09）：隐私要点第 2 条写谷歌、不提阿里云；同意记下的版本多一截 +gm（在阿里云那一版上同意的要重新勾）
+    const T3 = await open({ edition: 'sales', save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null }, aiGm: true });
+    const gmTxt = await T3.until(async () => { const t = await T3.p.textContent('#su-box').catch(() => ''); return /谷歌（Gemini API）/.test(t) ? t : ''; }, 8000);
+    check(!!gmTxt && !/阿里云/.test(gmTxt) && /不拿来训练模型/.test(gmTxt), '服务器的 ai 是 gemini：欢迎页的隐私要点写「交给谷歌（Gemini API）」，不提阿里云', (gmTxt || await T3.p.textContent('#su-box')).slice(0, 400));
+    const dv = await T3.E(() => [EchoSetup.DOC_V, EchoSetup.docV(), EchoAccount.aiProv()]);
+    check(dv[1] === dv[0] + '+gm' && dv[2] === 'gemini', '同意的文书版本跟着处理方：DOC_V + "+gm"', dv);
+    await T3.p.click('#su-consent'); await T3.W(150);
+    check(await T3.E(() => { const f = EchoGame.S.settings.family; return !!(f && f.consent && f.consent.v === EchoSetup.docV()); }) && !(await T3.p.$('#su-next[disabled]')), '勾了同意：记下的是谷歌那一版，可以往下走');
+    await T3.shot('wizard-zh-gemini');
+    await T3.close();
   }
 
   // =====================================================================================================

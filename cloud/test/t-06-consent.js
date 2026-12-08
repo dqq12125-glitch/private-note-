@@ -27,7 +27,8 @@ export default async function (C) {
   ok(mail && link && /回声岛/.test(mail.text) && /Echo Island/.test(mail.text) && /Echo of Forest Pty Ltd/.test(mail.text), '家长邮件：中英文、公司名、同意链接', mail && mail.subject);
   const path = new URL(link).pathname;
   const page = await A.api('GET', path);
-  ok(page.status === 200 && /I agree/.test(page.text) && /我同意/.test(page.text) && /method="post"/.test(page.text) && /Alibaba Cloud/.test(page.text) && /90 天/.test(page.text), '同意页：中英文、说清楚收集什么、有按钮', page.status);
+  ok(page.status === 200 && /I agree/.test(page.text) && /我同意/.test(page.text) && /method="post"/.test(page.text) && /Alibaba Cloud/.test(page.text) && !/Google|谷歌/.test(page.text) && /90 天/.test(page.text), '同意页：中英文、说清楚收集什么（默认交给阿里云，不提谷歌）、有按钮', page.status);
+  eq([(await A.api('GET', '/v1/health')).json.ai, me.ai], ['dashscope', 'dashscope'], '默认：/v1/health、/v1/me 的 ai 是 dashscope（阿里云）');
   me = (await A.api('GET', '/v1/me', { token: kid.token })).json;
   eq(me.consent.state, 'pending', '只是打开链接（邮箱扫描也会打开）：不算同意');
   const n1 = F.mails.length;

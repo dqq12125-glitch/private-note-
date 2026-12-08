@@ -78,6 +78,9 @@ const guard = (r, what) => { if (r.status === 503 && /\b(402|429|RESOURCE_EXHAUS
   if ((want('tts') || want('asr') || want('rt') || want('talk')) && !stop) {
     for (const c of CL) {
       if (stop) break;
+      // 没点名要测合成、上次合成好的还在：直接用（合成每分钟能叫几次有上限，2026-12-09 实测一分钟里第 6 次就被挡了）
+      const f16 = path.join(OUT, 'tts-' + c.k + '.16k.wav');
+      if (!want('tts') && fs.existsSync(f16)) { clips[c.k] = pcmOf(fs.readFileSync(f16)); continue; }
       const t0 = Date.now(), r = guard(await A.api('POST', '/v1/tts', { token: tk, body: c.body }), 'tts ' + c.k);
       if (r.status !== 200) { log('tts ' + c.k, { st: r.status, err: scrub(r.text).slice(0, 300) }); continue; }
       const buf = Buffer.from(await (await fetch(r.json.url)).arrayBuffer()), f0 = path.join(OUT, 'tts-' + c.k + '.wav');

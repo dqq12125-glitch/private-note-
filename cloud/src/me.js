@@ -3,6 +3,7 @@ import { HttpError, bad, isoOrNull, maskEmail } from './util.js';
 import { clampTz, tzUpdate, dayOf, usageRow, quotaView, subView, planOf } from './quota.js';
 import { appleRevoke } from './auth.js';
 import { CORE } from './shared.js';
+import { provOf } from './upstream.js';
 
 const AGES = ['child', 'teen', 'adult'];
 const RANK = { child: 0, teen: 1, adult: 2 };
@@ -43,6 +44,7 @@ export async function meView(R, U) {
     questLangs: R.cfg.questLangs.slice(),     // 支线委托认哪些语言（QUEST_LANGS，还要服务器上有这门语言的委托译文）；老服务器没有这个字段 = 只有英语的委托
     tipLangs: R.cfg.tipLangs.slice(),         // AI 发音点评认哪些语言（TIP_LANGS）；老服务器没有这个字段 = 只点评英语
     genLangs: R.cfg.genLangs.slice(),         // 「为你出的题」（/v1/gen）认哪些语言（GEN_LANGS）；老服务器没有这个字段 = 这台服务器不会出题
+    ai: provOf(R.cfg, U),                     // 这个账号的声音和文字交给哪家处理（dashscope / gemini）：App 的隐私要点、同意按它写；老服务器没有 = 阿里云
     plan: pick.plan, subscription: subView(pick.ent, R.now),
     quota: quotaView(R.cfg, U, row, R.now),
   };

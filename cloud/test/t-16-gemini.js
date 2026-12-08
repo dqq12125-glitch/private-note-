@@ -208,6 +208,19 @@ export default async function (C) {
     ok(F.gws.length === wg + 1 && F.ws.length === wq, '青少年账号的聊天也走 Gemini Live');
     ct.send({ type: 'end' }); await ct.done;
 
+    // ---------- 交给哪家处理：/v1/health、/v1/me 的 ai（App 的隐私要点按它写）、家长同意页 ----------
+    eq((await G.api('GET', '/v1/health')).json.ai, 'gemini', 'AI_PROVIDER=gemini：/v1/health 的 ai 是 gemini');
+    eq((await G.api('GET', '/v1/me', { token: tk })).json.ai, 'gemini', '/v1/me 的 ai 是 gemini');
+    eq([(await M.api('GET', '/v1/health')).json.ai, (await M.api('GET', '/v1/me', { token: ad.token })).json.ai, (await M.api('GET', '/v1/me', { token: teen.token })).json.ai], ['dashscope', 'dashscope', 'gemini'],
+      'AI_PROVIDER_UNDER18=gemini：health 说的是成人用的那家，/v1/me 按这个账号的年龄段');
+    for (const [W, name] of [[G, 'gemini'], [M, 'UNDER18=gemini']]) {
+      const kid = await C.signup(W, { age: 'child', ui: 'zh' }), parent = C.uniq('parent'), n0 = F.mails.length;
+      await W.api('POST', '/v1/consent/request', { token: kid.token, body: { parentEmail: parent } });
+      const mail = F.mails.slice(n0).find(m => m.to[0] === parent);
+      const page = await W.api('GET', new URL(/(https?:\/\/\S+\/v1\/consent\/c\/[A-Za-z0-9_-]{43})/.exec(mail.text)[1]).pathname);
+      ok(page.status === 200 && /Google, Gemini API/.test(page.text) && /谷歌 Gemini API/.test(page.text) && !/Alibaba|阿里云/.test(page.text), name + '：家长同意页写的是谷歌，不提阿里云', page.status);
+    }
+
     // ---------- N：选了 Gemini 却没放钥匙：503 unavailable，别悄悄用阿里云 ----------
     const nU = await C.signup(N, { age: 'adult' });
     h0 = F.http.length;

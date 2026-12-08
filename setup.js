@@ -19,7 +19,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sales = () => !!(D && D.sales);
   const nat = f => { try { return !!(window.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
-  const DOC_V = '2026-11-24';   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
+  const DOC_V = '2026-11-24';
+  // 同意记下的版本：云端模式里处理方换成谷歌，版本后面多一截 +gm——在阿里云那一版上同意的，走向导时要重新勾（2026-12-09）
+  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
   const BASE_LOOK = P ? { boy: Object.assign({}, P.LOOKS.boy), girl: Object.assign({}, P.LOOKS.girl) } : {};   // 改造型之前的主角
   const BASE_STARTERS = window.MonsterGame ? MonsterGame.STARTERS.slice() : [];
 
@@ -87,6 +89,7 @@
       'su.open.pr.4': '随时可以在设置里删掉 AI 密钥（就不再连 AI）、清空进度，或者卸载 App 删掉全部数据。',
       'su.open.doc': '📄 隐私说明（全文）',
       'su.open.consent': '我是使用者本人，已年满 14 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给阿里云处理）。',
+      'su.open.consent.gm': '我是使用者本人，已年满 14 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给谷歌的 Gemini API 处理）。',
       'su.open.under': '不满 14 周岁请选上面的「给孩子用」，由家长来设置。不同意的话请不要继续。',
       'su.open.need': '请先勾选同意（在这一页最下面）',
       'su.open.done.t': '设置好了！', 'su.open.done.key': '🗝️ AI 密钥：{v}', 'su.open.done.dev': '🩺 设备检查：{v}',
@@ -108,6 +111,7 @@
       'su.kid.pr.4': '家长随时可以看聊天记录（要家长密码），可以在设置里删掉 AI 密钥（就不再连 AI）、清空进度，或者卸载 App 删掉全部数据。',
       'su.kid.doc.privacy': '📄 儿童隐私说明（全文）', 'su.kid.doc.consent': '📄 监护人同意书（全文）',
       'su.kid.consent': '我是孩子的父母（或其他监护人），已经读过《儿童隐私说明》和《监护人同意书》，<b>单独同意</b>孩子使用 AI 聊天和口语打分（孩子的声音和识别出来的文字会发给阿里云处理）。',
+      'su.kid.consent.gm': '我是孩子的父母（或其他监护人），已经读过《儿童隐私说明》和《监护人同意书》，<b>单独同意</b>孩子使用 AI 聊天和口语打分（孩子的声音和识别出来的文字会发给谷歌的 Gemini API 处理）。',
       'su.kid.under': '不同意的话请不要继续，可以联系帮您安装的人办理退款。',
       'su.need.pin': '请先设好家长密码', 'su.need.nick': '这个昵称像真名，请换一个，或者勾选「这不是孩子的真名」', 'su.need.mons': '请选 3 只伙伴（现在选了 {n} 只）',
       'su.pin.t.done': '家长密码', 'su.pin.done': '✅ 家长密码已经设好了。',
@@ -199,6 +203,7 @@
       'su.open.pr.4': 'At any time you can delete the AI key in Settings (the app then stops using AI), clear your progress, or uninstall the app to remove everything.',
       'su.open.doc': '📄 Privacy notice (full text, in Chinese)',
       'su.open.consent': 'I am the user, I am 14 or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Alibaba Cloud for processing).',
+      'su.open.consent.gm': 'I am the user, I am 14 or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Google\'s Gemini API for processing).',
       'su.open.under': 'If you are under 14, choose "A child" above and ask a parent to do the setup. If you do not agree, please do not continue.',
       'su.open.need': 'Please tick the consent box at the bottom of this page first',
       'su.open.done.t': 'All set!', 'su.open.done.key': '🗝️ AI key: {v}', 'su.open.done.dev': '🩺 Device check: {v}',
@@ -219,6 +224,7 @@
       'su.kid.pr.4': 'At any time a parent can read the chat history (with the parent PIN), delete the AI key in Settings (the app then stops using AI), clear the progress, or uninstall the app to remove all data.',
       'su.kid.doc.privacy': '📄 Children\'s privacy notice (full text, in Chinese)', 'su.kid.doc.consent': '📄 Guardian consent form (full text, in Chinese)',
       'su.kid.consent': 'I am the child\'s parent (or other guardian). I have read the "Children\'s privacy notice" and the "Guardian consent form", and I <b>separately agree</b> that my child may use AI chat and speech scoring (my child\'s voice and the recognised text are sent to Alibaba Cloud for processing).',
+      'su.kid.consent.gm': 'I am the child\'s parent (or other guardian). I have read the "Children\'s privacy notice" and the "Guardian consent form", and I <b>separately agree</b> that my child may use AI chat and speech scoring (my child\'s voice and the recognised text are sent to Google\'s Gemini API for processing).',
       'su.kid.under': 'If you do not agree, please do not continue. You can contact the person who installed the app for you to get a refund.',
       'su.need.pin': 'Please set the parent PIN first', 'su.need.nick': 'This nickname looks like a real name. Please choose another one, or tick "This is not my child\'s real name"', 'su.need.mons': 'Please choose 3 partners (chosen so far: {n})',
       'su.pin.t.done': 'Parent PIN', 'su.pin.done': '✅ The parent PIN is set.',
@@ -439,7 +445,7 @@
   // 这一页还不能往下走的原因（'' = 可以）
   function blocked() {
     const F = draft();
-    if (WZ.step === 'welcome') return F.consent && F.consent.v === DOC_V ? '' : t('su.open.need');   // 两条路说的是同一句
+    if (WZ.step === 'welcome') return F.consent && F.consent.v === docV() ? '' : t('su.open.need');   // 两条路说的是同一句
     if (WZ.step === 'pin') return pinHas() ? '' : t('su.need.pin');
     if (WZ.step === 'nick') { const r = checkNick(($('#su-nick') || {}).value || F.nick); return !r.ok ? r.msg : r.warn && !WZ.nickWarnOk ? t('su.need.nick') : ''; }
     if (WZ.step === 'mons') return F.starters.length === 3 ? '' : t('su.need.mons', { n: F.starters.length });
@@ -488,16 +494,17 @@
       '<small class="su-small">' + h((cloud() ? 'ac.' : '') + (self ? 'su.who.open.note' : 'su.who.kid.note')) + '</small></div>';   // 公开版：没有「AI 密钥」这一步，是「AI 账号」
   }
   // 隐私要点第 2、4 条：云端模式换成「经过回声岛的服务器」「退出登录、删账号」（account.js 的 ac.su.pr.*）
-  const prKey = (who, k) => (cloud() && k === 2 ? 'ac.su.pr.2.' + who : cloud() && k === 4 ? 'ac.su.pr.4' : 'su.' + who + '.pr.' + k);
+  // 第 2 条写着处理方：服务器说交给谷歌（GET /v1/health、/v1/me 的 ai）就用谷歌那一句（account.js 的 aiK）
+  const prKey = (who, k) => (cloud() && k === 2 ? EchoAccount.aiK('ac.su.pr.2.' + who) : cloud() && k === 4 ? 'ac.su.pr.4' : 'su.' + who + '.pr.' + k);
   // ① 欢迎（我自己学）：AI 说明、隐私要点、本人同意
   function pWelcomeSelf() {
-    const F = draft(), on = !!(F.consent && F.consent.v === DOC_V);
+    const F = draft(), on = !!(F.consent && F.consent.v === docV());
     return '<div class="su-hero">🏝️</div><h2>' + h('su.open.title') + '</h2>' +
       '<p class="su-lead">' + h('su.open.lead') + '</p>' +
       '<div class="su-card ai"><b>' + h('su.open.ai.t') + '</b><p>' + h('su.open.ai') + '</p></div>' +
       '<div class="su-card"><b>' + h('su.open.pr.t') + '</b><ul>' + [1, 2, 3, 4].map(k => '<li>' + h(prKey('open', k)) + '</li>').join('') + '</ul></div>' +
       '<div class="su-links"><button class="btn small ghost" data-act="suDoc" data-doc="privacy">' + h('su.open.doc') + '</button>' + (cloud() ? '<button class="btn small ghost" data-act="suDoc" data-doc="terms">' + h('ac.m.terms') + '</button>' : '') + '</div>' +
-      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h('su.open.consent') + '</span></label>' +
+      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h(cloud() ? EchoAccount.aiK('su.open.consent') : 'su.open.consent') + '</span></label>' +
       '<p class="su-small">' + h('su.open.under') + '</p>';
   }
   // ④ 完成（我自己学）
@@ -510,14 +517,14 @@
   }
   // ① 欢迎
   function pWelcome() {
-    const F = draft(), on = !!(F.consent && F.consent.v === DOC_V);
+    const F = draft(), on = !!(F.consent && F.consent.v === docV());
     return '<div class="su-hero">🏝️</div><h2>' + h('su.open.title') + '</h2>' +
       '<p class="su-lead">' + h(cloud() ? 'ac.su.kid.lead' : 'su.kid.lead') + '</p>' +   // 公开版有四门课：不写「练英语」
       '<div class="su-card ai"><b>' + h('su.open.ai.t') + '</b><p>' + h(cloud() ? 'ac.su.kid.ai' : 'su.kid.ai') + '</p></div>' +
       '<div class="su-card"><b>' + h('su.open.pr.t') + '</b><ul>' + [1, 2, 3, 4].map(k => '<li>' + h(prKey('kid', k)) + '</li>').join('') + '</ul></div>' +
       '<div class="su-links"><button class="btn small ghost" data-act="suDoc" data-doc="privacy">' + h('su.kid.doc.privacy') + '</button><button class="btn small ghost" data-act="suDoc" data-doc="consent">' + h('su.kid.doc.consent') + '</button>' +
       (cloud() ? '<button class="btn small ghost" data-act="suDoc" data-doc="terms">' + h('ac.m.terms') + '</button>' : '') + '</div>' +
-      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h('su.kid.consent') + '</span></label>' +
+      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h(cloud() ? EchoAccount.aiK('su.kid.consent') : 'su.kid.consent') + '</span></label>' +
       '<p class="su-small">' + h(cloud() ? 'ac.su.kid.under' : 'su.kid.under') + '</p>';
   }
 
@@ -780,7 +787,7 @@
   function finish() {
     const F = draft(), self = selfPath(F);
     if (!self && !pinHas()) { G.toast(t('su.need.pin')); go('pin'); return; }
-    if (!(F.consent && F.consent.v === DOC_V)) { go('welcome'); return; }
+    if (!(F.consent && F.consent.v === docV())) { go('welcome'); return; }
     F.done = G.dayStr(); F.step = 'done';
     if (self) G.S.settings.learner = 'open';   // 我自己学：没有学习锁、不限时、不要家长密码（game.js 的 kidMode）
     apply(true);
@@ -937,7 +944,7 @@
       suNext: () => next(),
       suBack: () => back(),
       suCancel: () => close(),
-      suConsent: t => { const F = draft(); F.consent = t.checked ? { at: Date.now(), v: DOC_V } : null; G.save(); const b = $('#su-next'); if (b) b.disabled = !t.checked; },
+      suConsent: t => { const F = draft(); F.consent = t.checked ? { at: Date.now(), v: docV() } : null; G.save(); const b = $('#su-next'); if (b) b.disabled = !t.checked; },
       // 第一页：谁来用（换了就要重新勾同意：两条路的同意书说的不是一回事）、界面语言
       suWho: el => { if (WZ.edit || WZ.step !== 'welcome') return; const F = draft(), m = el.dataset.m === 'open' ? 'open' : 'kid'; if ((F.who || 'kid') === m) return; F.who = m; F.consent = null; G.save(); render(); },
       suUi: el => { if (G.setUi) G.setUi(el.dataset.l); render(); },
@@ -964,7 +971,8 @@
     };
   }
   // 云端模式：在「AI 和账号」那一页登录好了（account.js 发 echo-account）→ 重画这一页，显示「已登录」
-  window.addEventListener('echo-account', () => { if (isOpen() && WZ.step === 'key') render(); });
+  // 第一页的隐私要点写着处理方：服务器的回答晚到了（阿里云 → 谷歌）也重画，同意框按新的版本算
+  window.addEventListener('echo-account', () => { if (isOpen() && (WZ.step === 'key' || WZ.step === 'welcome')) render(); });
   // 安卓返回键：先关文书，再在向导里退一页（第一页不退出：向导必须做完）
   function onBack() {
     if (closeDoc()) return true;
@@ -974,6 +982,6 @@
   }
   window.EchoSetup = {
     init, open, close, needed, apply, sales, back: onBack, isOpen, openDoc, closeDoc, library, checkNick, avatarLook, members: () => { const F = famOn(); return F ? members(F) : []; },
-    RELS, DOCS, DOC_V,
+    RELS, DOCS, DOC_V, docV,
   };
 })();

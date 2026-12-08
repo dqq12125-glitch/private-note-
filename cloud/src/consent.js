@@ -4,6 +4,7 @@ import { HttpError, bad, rand, b64url, sha256hex, normEmail, isoOrNull } from '.
 import { hitD1 } from './ratelimit.js';
 import { send, consentMail, consentDoneMail, esc } from './email.js';
 import { consentView, features } from './me.js';
+import { provOf } from './upstream.js';
 
 const DAY = 86400000;
 const base = R => R.cfg.publicUrl || R.url.origin;
@@ -32,16 +33,20 @@ const page = (title, body, status) => new Response('<!doctype html><html><head><
   '</head><body><main>' + body + '</main></body></html>', { status: status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' } });
 
 function explain(R) {
+  // 处理声音的是哪家，按孩子账号实际用的（AI_PROVIDER / AI_PROVIDER_UNDER18）写
+  const gm = provOf(R.cfg, { age_group: 'child' }) === 'gemini';
   const c = esc(R.cfg.company), priv = R.cfg.privacyUrl ? '<p class="t"><a href="' + esc(R.cfg.privacyUrl) + '">Privacy policy / 隐私政策</a></p>' : '';
   return '<section><h2>What you are agreeing to</h2><ul>' +
     '<li>Your child can talk by voice with the AI characters in <b>Echo Island</b>, an English speaking game by ' + c + '.</li>' +
-    '<li>While they talk, their voice and words go to our AI provider (Alibaba Cloud Model Studio, Singapore region) to be understood and answered. We do not keep recordings or chat logs.</li>' +
+    (gm ? '<li>While they talk, their voice and words go to our AI provider (Google, Gemini API) to be understood and answered. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. We do not keep recordings or chat logs.</li>'
+      : '<li>While they talk, their voice and words go to our AI provider (Alibaba Cloud Model Studio, Singapore region) to be understood and answered. We do not keep recordings or chat logs.</li>') +
     '<li>We keep only: the account email, the age group (not the birth date), how many minutes of AI were used each day, your email and the time you agreed.</li>' +
     '<li>If your child presses <b>Report</b> on an AI message, the last few lines of that chat are kept for up to 90 days so we can check it.</li>' +
     '<li>You can withdraw this at any time (the confirmation email has the link), and the account can be deleted in the app.</li></ul></section>' +
     '<section><h2>您同意的是什么</h2><ul>' +
     '<li>孩子可以在「回声岛」（' + c + ' 出品的英语口语游戏）里用语音和 AI 角色对话。</li>' +
-    '<li>对话时，孩子的声音和说的话会发给我们的 AI 服务商（阿里云百炼，新加坡）来听懂和回答。我们不保存录音，也不保存聊天记录。</li>' +
+    (gm ? '<li>对话时，孩子的声音和说的话会发给我们的 AI 服务商（谷歌 Gemini API）来听懂和回答。谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。我们不保存录音，也不保存聊天记录。</li>'
+      : '<li>对话时，孩子的声音和说的话会发给我们的 AI 服务商（阿里云百炼，新加坡）来听懂和回答。我们不保存录音，也不保存聊天记录。</li>') +
     '<li>我们只保存：账号邮箱、年龄段（不是生日）、每天用了几分钟 AI、您的邮箱和您同意的时间。</li>' +
     '<li>如果孩子在某句 AI 的话上按了「举报」，那段对话的最后几句会保存最多 90 天，供我们检查。</li>' +
     '<li>您随时可以撤回同意（确认邮件里有链接），也可以在 App 里删除整个账号。</li></ul></section>' + priv;
