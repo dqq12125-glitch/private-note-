@@ -113,6 +113,8 @@
       'w.chest.stone': '开出进化曲：{name}！', 'w.chest.stone.en': '{en}。', 'w.chest.stone.p': '在背包里放给能进化的怪兽听，它就会进化。',
       'w.chest.shiny': '<h2>开出一个闪闪发光的蛋！</h2><p>孵出来的会是<b>稀有色</b>的怪兽！放在队伍里多走路就会孵出来。</p>',
       'w.chest.egg': '<h2>开出一个怪兽蛋！</h2><p>里面是谁呢？放在队伍里多走路就会孵出来（队伍满了就在电脑箱子里）。</p>',
+      'w.hear.label': '👂 对话要听完再翻页', 'w.hear.on': '开', 'w.hear.off': '关',
+      'w.hear.note': '开着时，一句话第一次出来要等它念完才能翻页（最多等 6 秒），免得一路点过去、等于没听。听过的句子不用再等。',
       'w.zh.label': '📖 剧情中文', 'w.zh.auto': '自动', 'w.zh.tap': '点一下才显示', 'w.zh.always': '总是显示',
       'w.zh.note': '自动：前 4 座岛总是显示中文；从第 5 座岛起，人物说的话先只给英文，听不懂再点「译」（周报里能看到点了几次）。任务说明、机关规则一直有中文。',
     },
@@ -198,6 +200,8 @@
       'w.chest.stone': 'You got a growth song: {name}!', 'w.chest.stone.en': '{en}. ', 'w.chest.stone.p': 'Play it from your Bag to a monster that can grow, and it will grow up.',
       'w.chest.shiny': '<h2>You got a shining egg!</h2><p>The monster inside will have a <b>rare colour</b>! Keep it in your team and walk a lot, and it will hatch.</p>',
       'w.chest.egg': '<h2>You got a monster egg!</h2><p>Who is inside? Keep it in your team and walk a lot, and it will hatch. (If your team is full, it goes to the Monster Box.)</p>',
+      'w.hear.label': '👂 Listen before turning the page', 'w.hear.on': 'On', 'w.hear.off': 'Off',
+      'w.hear.note': 'When on, a line has to finish playing the first time it appears before the page turns (6 seconds at most), so lines are not tapped through unheard. Lines already heard do not wait.',
       'w.zh.label': '📖 Story translation', 'w.zh.auto': 'Auto', 'w.zh.tap': 'Tap to show', 'w.zh.always': 'Always',
       'w.zh.note': 'Auto: on the first 4 islands the translation is always shown. From island 5, people\'s lines are in English first; tap the translate button if you need it (the weekly report shows how often). Task notes and puzzle rules always have the translation.',
     },
@@ -959,11 +963,42 @@
     }
     if (pg.onShow) pg.onShow();
     const said = pg.en ? E.say(pg.en, undefined, pg.g) : null;
+    holdPage(pg, said);
     // 新手照顾（game.js 的「🤝 新手照顾」）：要说的那句话，对方说完以后先放一遍示范（已经点了话筒、翻了页就不放）
     if (pg.kind === 'speak' && sr && !down && gentle() && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
       const d = dlg;
       Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g); });
     }
+  }
+  // ---------- 孩子模式「对话要听完再翻页」（2026-12-08）----------
+  // 试玩的人：「你点那个对话框儿，它所有的对话都可以快速地闪过……有些小孩儿为了快速地去完成这个游戏……其实跟没听到英语没有什么差别。」
+  // 一句话第一次出来、还在念的时候，按 A / B / 点对话框只把字显示全，不翻页（右下角的 ▼ 换成 👂）；
+  // 念完了、或者按词数估的时间到了（最多 6 秒）才能翻。这一次打开游戏听过的句子不再等；没有声音可放的（一下就「念完」）不等。
+  // 只管孩子模式（「自己学」的大人不管）；家长设置里能关：S.settings.hear = false（true 一直开；没有 = 孩子模式开，自动化测试的浏览器里没写就当关着）
+  const HEARD = new Set();
+  const hearFirst = () => { const v = E.S.settings.hear; return v === true || (v == null && !(E.autoOff ? E.autoOff() : navigator.webdriver) && !!(E.kidMode && E.kidMode())); };
+  function holdPage(pg, said) {
+    if (!dlg || pg.kind || !pg.en || !said || !hearFirst() || HEARD.has(pg.en)) return;
+    const d = dlg, t0 = Date.now(), n = String(pg.en).trim().split(/\s+/).length;
+    const mark = on => { const a = document.querySelector('#w-dlg .d-next'); if (a && dlg === d && d.pages[d.i] === pg) { a.textContent = on ? '👂' : '▼'; a.classList.toggle('wait', on); } };
+    const free = () => { if (d.hold !== pg) return; d.hold = null; HEARD.add(pg.en); mark(false); };
+    d.hold = pg; mark(true);
+    Promise.resolve(said).then(() => { if (Date.now() - t0 < 250) free(); else setTimeout(free, 120); });
+    setTimeout(free, Math.min(6000, 1200 + n * 450));
+  }
+  // 人按的翻页（A、B、点对话框）；任务做完自己往下走的不经过这里
+  function userNext() {
+    if (dlg && dlg.typing) { finishType(); return; }
+    if (dlg && dlg.hold && dlg.hold === page()) { const a = document.querySelector('#w-dlg .d-next'); if (a) { a.classList.remove('nudge'); void a.offsetWidth; a.classList.add('nudge'); } return; }
+    nextPage();
+  }
+  // 家长设置里的那一行（给 game.js 的设置页；只有孩子模式有）
+  function hearHTML() {
+    if (!E || !(E.kidMode && E.kidMode())) return '';
+    const on = E.S.settings.hear !== false;
+    return '<div class="set" id="set-hear"><label>' + hx('w.hear.label') + '</label><div class="seg">' +
+      [[1, 'w.hear.on'], [0, 'w.hear.off']].map(([m, k]) => '<button class="' + (on === !!m ? 'on' : '') + '" data-act="wHearSet" data-m="' + m + '">' + hx(k) + '</button>').join('') +
+      '</div><small>' + hx('w.hear.note') + '</small></div>';
   }
   // 新手照顾：说话任务两次没说准 / 没听清就可以先跳过（平常三次）
   const gentle = () => !!(E.gentle && E.gentle());
@@ -1126,7 +1161,7 @@
     return null;
   }
   function interact() {
-    if (dlg) { nextPage(); return; }
+    if (dlg) { userNext(); return; }
     if (busy || PL.moving || !$('modal').hidden) return;
     const f = facing();
     if (!f || f.falls) {
@@ -2794,7 +2829,7 @@
 
   // ---------- 菜单 ----------
   function bButton() {
-    if (dlg) { const pg = page(); if (!pg.kind) nextPage(); return; }
+    if (dlg) { const pg = page(); if (!pg.kind) userNext(); return; }
     menuSheet();
   }
   function menuSheet() {
@@ -2842,6 +2877,12 @@
       if (!['always', 'tap', 'auto'].includes(v)) return;
       E.S.settings.storyZh = v; E.save(); E.SFX.tap();
       const seg = t.closest('.seg'); if (seg) seg.querySelectorAll('[data-act=wZhMode]').forEach(b => b.classList.toggle('on', b === t));
+    },
+    // 「对话要听完再翻页」的设置按钮（EchoWorld.hearHTML() 给家长设置用）：就地换高亮
+    wHearSet: t => {
+      if (t.dataset.m === '1') delete E.S.settings.hear; else E.S.settings.hear = false;
+      E.save(); E.SFX.tap();
+      const seg = t.closest('.seg'); if (seg) seg.querySelectorAll('[data-act=wHearSet]').forEach(b => b.classList.toggle('on', b === t));
     },
     wHelp: () => helpSheet(),
     wSkills: () => skillsSheet(),
@@ -2950,6 +2991,7 @@
     // 第一大区手册：{ caught, total }（total = DEX.region1Total）
     dexRegion: s => dexRegion(s),
     storyZhHTML: () => storyZhHTML(),
+    hearHTML: () => hearHTML(),
     // 支线委托（quests.js）的进度：[{ id, z, seen 去过那座岛, state: 'open' 能接 / 'locked' 还不能接 / 'done' 做完了, stars, lock 不能接的原因 }]
     quests: () => (E ? questRows().map(r => ({ id: r.q.id, z: r.q.z, seen: r.seen, state: r.state, stars: r.stars, lock: r.lock })) : []),
     // 设置里改了画质
@@ -2963,6 +3005,7 @@
     _debug: () => ({ M, PL, FL, dlg, busy, R, perf, gl: GL, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
       // 测试用：假装进大地图是在 d 这一天（检查过了零点回首页）；回声技能 / 徽章判断；重赛出题有没有换成课本
       fakeDay: d => { adv.day = d; }, adv, skillOpen: k => skillOpen(k), hasBadge: z => hasBadge(z), recentSrc: () => !!srcBak, debug: DEBUG,
+      E, held: () => !!(dlg && dlg.hold), heard: () => HEARD.size,   // 测试用：game.js 给的那一套工具（换掉 say）、这一页是不是还等着听完
       talk: (pages, done) => talk(pages, done),   // 测试用：直接放一段对话（说话任务 / 选回答，tests/apk.test.js）
       // 测试用：这一格是什么、能不能走、是不是一堵什么都没有的墙、有没有门；摇杆是不是「轻轻推」那一档（tests/move.test.js）
       tile: (x, y) => tile(x, y), walkable: (x, y) => walkable(x, y), plainWall: (x, y) => plainWall(x, y), warpAt: (x, y) => warpAt(x, y) || null, nudge: () => nudge,

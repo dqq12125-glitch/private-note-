@@ -4,6 +4,7 @@
 // 念不准再给一次（不到 55 分都给）、两次不行这一招改成听一听点出来（点对照常出招、点错落空）、两次没听清也改成听；
 // 防守只考学过的、20 秒；一个学过的都没有时连图带字亮出来、不计时；句子没学过的回合考单词；
 // 大地图说话任务：先放一遍示范、两次没说准就可以先跳过；英语界面没有中文；竖屏横屏截图 gentle-*.png
+// 最后一段是「先教再考」（2026-12-08，不开新手照顾的人）：没学过的词先亮着教、隔一题回头考、结算页再亮一遍、明天进复习；截图 meet-*.png
 // 运行：node tests/gentle.test.js
 const H = require('./helpers');
 const path = require('path');
@@ -296,5 +297,145 @@ const path = require('path');
   await p.screenshot({ path: path.join(out, 'gentle-teach-zh-land.png') });
   await stop();
 
+  // ---------- 先教再考（不开新手照顾的人，2026-12-08；game.js 同名的那一段）----------
+  // 没学过的词第一次出来整个词亮着、先念一遍；隔一题回头再考（学会了就是看图凭记忆说，没说对再教一遍）；
+  // 结算页把这一场新学的词再亮一遍；按能力走的入门 / 初级，教的那一下说对了明天进每日复习
+  await p.setViewportSize({ width: 390, height: 844 });
+  await put({}, { gentle: false });
+  check(!(await EV(() => window.EchoGame.meet.on())), '先教再考：自动化测试的浏览器里没写开关就当关着（老测试不变）');
+  await put({}, { gentle: false, meet: true });
+  check(await EV(() => window.EchoGame.meet.on() && !window.EchoGame.gentle.on()), 'meet: true：开着（新手照顾关着）');
+  const mp = await EV(() => {
+    const G = window.EchoGame.gentle, M = window.EchoGame.meet, S = window.EchoGame.S, r0 = Math.random, used = new Set(), out = [];
+    M.reset(); S.met = {};
+    const one = (kind, opt) => { Math.random = () => 0; const r = G.pick(kind, 0, used, opt); Math.random = r0; return r && { i: r.q.i, fresh: !!r.fresh, back: !!r.back }; };
+    out.push(one('word'));               // 0 没学过：教
+    out.push(one('word'));               // 1 中间还没隔一题：不回头，再教一个新的
+    S.met['word:0:' + out[0].i] = 1;     //   第 1 个说对了
+    out.push(one('word'));               // 2 第 1 个隔了一题：回头考它（学过了，不是教）
+    out.push(one('word'));               // 3 第 2 个没说对：回头再教一遍
+    out.push(one('word'));               // 4 没有该回头的：新的
+    out.push(one('word'));               // 5 第 2 个再回头一次（一共两次）
+    const q = M.back();
+    out.push(one('word', { soft: true }));   // 6 防守：学过的那个这一场出过了 → 照旧挑一个，不算教、不排回头
+    S.met['word:0:9'] = 1;
+    out.push(one('word', { soft: true }));   // 7 防守：有学过的先考学过的
+    const f = { a: M.fade({ kind: 'word', w: 0, i: out[0].i }), b: M.fade({ kind: 'word', w: 0, i: 11 }), q2: M.back().length };
+    M.reset(); S.met = {};
+    return { out, q, f };
+  });
+  check(mp.out[0].i === 0 && mp.out[0].fresh && !mp.out[0].back && mp.out[1].i === 1 && mp.out[1].fresh && !mp.out[1].back, '出题：没学过的是「教」；刚教完不马上回头，再教下一个', mp.out);
+  check(mp.out[2].i === 0 && mp.out[2].back && !mp.out[2].fresh, '隔了一题：回头考第 1 个（已经学过，不是教）', mp.out);
+  check(mp.out[3].i === 1 && mp.out[3].back && mp.out[3].fresh && mp.out[4].i === 2 && !mp.out[4].back && mp.out[5].i === 1 && mp.out[5].back, '没说对的回头再教一遍，一共回头两次', mp.out);
+  check(mp.q.length === 1 && mp.q[0].i === 2, '两次以后不再排它（排着的只剩第 3 个词）', mp.q);
+  check(mp.out[6] && !mp.out[6].fresh && !mp.out[6].back && mp.out[7].i === 9 && mp.f.q2 === 1, '防守：有学过的先考学过的；防守出的不算教、不排回头', mp);
+  check(mp.f.a === 2 && mp.f.b === 0, '给多少提示：学过的看图凭记忆说（2），没学过的整个词亮着（0）', mp.f);
+
+  // 对战走一遍
+  const nwOf = () => EV(() => { const b = MonsterGame._b(); return !!(b && b.task && b.task.nw); });
+  await put({}, { gentle: false, meet: true });
+  await EV(() => window.EchoGame.meet.reset());
+  await start();
+  s0 = await sayId();
+  tk = await move('word', 0); await W(300); pn = await panel();
+  check(tk && !tk.g && tk.fade === 0 && tk.target === W0[0] && (await nwOf()), '第一题：没学过的词（' + W0[0] + '）整个词亮着', tk);
+  check(!pn.mask && pn.say.replace(/\s+/g, ' ').trim() === W0[0] && pn.hear && !pn.hintBtn && /🆕 新词/.test(pn.head) && /先听一遍，跟着念/.test(pn.head) && (await sayId()) > s0, '面板：写着「🆕 新词：先听一遍，跟着念」，一出来就念了一遍示范', pn);
+  await p.screenshot({ path: path.join(out, 'meet-teach-zh-port.png') });
+  await hear(W0[0]); await mic();
+  check(await defPanel(), '念对了：出招，轮到对手');
+  check(await EV(() => window.EchoGame.S.met['word:0:0'] === 1), '记成学过 1 次');
+  st = await B();
+  check(st.def && !st.def.g && !st.def.teach, '防守照旧（不亮字、不是教）', st.def);
+  await defPick(true); check(await myTurn(), '又轮到自己');
+  // 第二个新词：两次没念准（不开新手照顾：不改成听，这一招落空）
+  // （防守出的那个词这一场不再出，所以第二个新词不一定是课程里的第 2 个）
+  tk = await move('word', 0); pn = await panel();
+  const w2 = tk ? tk.target : '', q2 = tk ? tk.q : null;
+  check(tk && w2 !== W0[0] && W0.includes(w2) && tk.fade === 0 && /🆕 新词/.test(pn.head) && (await nwOf()), '第二题：再教一个新词（' + w2 + '）', tk);
+  await hear('banana pancake'); await mic();
+  st = await B(); pn = await panel();
+  check(st.turn === 'task' && st.tries === 1 && /再试一次/.test(pn.hint), '没念准：再给一次（和平常一样）', { st, hint: pn.hint });
+  await mic();
+  check(await defPanel(), '第二次还没念准：这一招落空，轮到对手（不改成听）');
+  check(await EV(q => window.EchoGame.meet.fade(q) === 0 && !window.EchoGame.S.met['word:' + q.w + ':' + q.i], q2), '没说对：不算学会（记进了复习本，下次还是亮着教）');
+  await defPick(true); check(await myTurn(), '又轮到自己');
+  // 第三题：回头考第 1 个词——学过了，看图凭记忆说
+  tk = await move('word', 0); pn = await panel();
+  check(tk && tk.target === W0[0] && tk.fade === 2 && pn.mask && /说出图上的英文/.test(pn.head) && !(await nwOf()), '第三题：回头考第 1 个词，这次看图凭记忆说', { tk, head: pn.head });
+  await hear(W0[0]); await mic();
+  check(await defPanel(), '念对了');
+  await defPick(true); check(await myTurn(), '又轮到自己');
+  // 第四题：第 2 个词没说对过，回头再教一遍；这一下打赢 → 结算页把这一场新学的词再亮一遍
+  tk = await move('word', 0); pn = await panel();
+  check(tk && tk.target === w2 && tk.fade === 0 && /🆕 新词/.test(pn.head), '第四题：没说对的那个词回头再教一遍', tk);
+  await EV(() => { MonsterGame._b().foeHp = 1; });
+  await hear(w2); await mic();
+  check(await until(() => EV(() => !!document.querySelector('#b-panel .b-result #b-new')), 100, 150), '打赢了：结算页有「这一场新学的」');
+  let rc = await EV(() => { const n = document.querySelector('#b-new'); return { head: n.querySelector('small').textContent, w: [...n.querySelectorAll('.res-w')].map(b => ({ t: b.querySelector('b').textContent, m: (b.querySelector('span') || {}).textContent || '', say: b.dataset.t, act: b.dataset.act, h: b.getBoundingClientRect().height })) }; });
+  check(/这一场新学的/.test(rc.head) && rc.w.length === 2 && rc.w[0].t === W0[0] && rc.w[1].t === w2 && rc.w.every(x => x.m && x.act === 'sayText' && x.say === x.t && x.h >= 40), '两个新词都在（带意思，点得动，够 40px 高）', rc);
+  await p.screenshot({ path: path.join(out, 'meet-recap-zh-port.png') });
+  s0 = await sayId();
+  await EV(() => document.querySelector('#b-new .res-w').click()); await W(200);
+  check((await sayId()) > s0, '点一下：再念一遍');
+  await W(1600);
+  for (let i = 0; i < 6 && await EV(() => !document.querySelector('#modal').hidden); i++) { await EV(() => { const c = document.querySelector('#sheet [data-act=mForget][data-k="-1"], #evo-ok:not([hidden]), #sheet [data-act=close]'); if (c) c.click(); }); await W(400); }
+  await stop();
+
+  // 明天进每日复习：按能力走的初级（1 级）——教的那一下说对了，小岛的词也排进明天
+  const tomorrow = await EV(() => { const d = new Date(Date.now() + 864e5), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); });
+  await put({ place: { lang: 'en', lv: 1, auto: 1, adj: 0, from: 0 } }, { gentle: true, track: 'level' });
+  await start();
+  tk = await move('word', .9);
+  check(tk && tk.target === W0[0] && tk.fade === 0 && (await nwOf()), '初级（新手照顾）：第一个词是教', tk);
+  await hear(W0[0]); await mic(); await defPanel();
+  let rv = await EV(() => window.EchoGame.S.rev.items['word:0:0'] || null);
+  check(rv && rv.b === 1 && rv.due === tomorrow && !rv.x, '教的那一下说对了：这个词明天进每日复习', { rv, tomorrow });
+  await stop();
+  // 中级（3 级）：小岛的词比他的级别低，不占复习的名额；按课本走的老存档也不进
+  await put({ place: { lang: 'en', lv: 3, auto: 3, adj: 0, from: 0 } }, { gentle: false, meet: true, track: 'level' });
+  await EV(() => window.EchoGame.meet.reset());
+  await start();
+  tk = await move('word', 0);
+  await hear(tk.target); await mic(); await defPanel();
+  check(tk.fade === 0 && await EV(k => !window.EchoGame.S.rev.items[k] && window.EchoGame.S.met[k] === 1, 'word:' + tk.q.w + ':' + tk.q.i), '中级：照样先教，可小岛的词不进每日复习', tk);
+  await stop();
+  await put({}, { gentle: true });
+  await start();
+  tk = await move('word', .9);
+  await hear(W0[0]); await mic(); await defPanel();
+  check(await EV(() => !window.EchoGame.S.rev.items['word:0:0']), '按课本走的存档：小岛的词照旧不进每日复习');
+  await stop();
+
+  // 句子：没学过的整句亮着，多念一遍示范
+  await put({}, { gentle: false, meet: true });
+  await EV(() => window.EchoGame.meet.reset());
+  await start();
+  s0 = await sayId();
+  tk = await move('sent', 0);
+  if (tk) {
+    await W(300); pn = await panel();
+    check(!tk.g && S0.includes(tk.target) && !pn.mask && /🆕 新句子/.test(pn.head) && /先听一遍，再点麦克风跟着念/.test(pn.hint) && (await sayId()) > s0, '句子：没学过的整句亮着，写着「🆕 新句子」，先念一遍示范', { tk, head: pn.head, hint: pn.hint });
+  } else check(false, '这只怪兽没有念句子的招式（测试要换一只）');
+  await stop();
+
+  // 英语界面没有中文；横屏结算页的按钮在屏幕里
+  await put({}, { gentle: false, meet: true, ui: 'en' });
+  await EV(() => window.EchoGame.meet.reset());
+  await start();
+  tk = await move('word', 0); await W(300); pn = await panel();
+  check(tk && tk.fade === 0 && !CJK.test(pn.text) && /New word\. Listen first/.test(pn.head), '英语界面：教的面板没有中文', pn.text.slice(0, 160));
+  await p.setViewportSize({ width: 844, height: 390 }); await W(400);
+  await EV(() => { MonsterGame._b().foeHp = 1; });
+  await hear(tk.target); await mic();
+  check(await until(() => EV(() => !!document.querySelector('#b-panel .b-result #b-new')), 100, 150), '英语界面：打赢了有「New in this battle」');
+  rc = await EV(() => { const n = document.querySelector('#b-new'), g = document.querySelector('#b-panel .b-result [data-act=bEnd]'), r = g.getBoundingClientRect(), nr = n.getBoundingClientRect(); return { text: n.textContent, go: { top: r.top, bottom: r.bottom, right: r.right }, nb: nr.bottom, h: innerHeight, w: innerWidth }; });
+  check(/New in this battle/.test(rc.text) && !CJK.test(rc.text), '英语界面：那一排没有中文', rc.text);
+  check(rc.go.top >= 0 && rc.go.bottom <= rc.h + 1 && rc.go.right <= rc.w + 1 && rc.nb <= rc.go.top + 1, '横屏：新学的词在「继续」按钮上面，按钮在屏幕里', rc);
+  await p.screenshot({ path: path.join(out, 'meet-recap-en-land.png') });
+  await W(1600);
+  for (let i = 0; i < 6 && await EV(() => !document.querySelector('#modal').hidden); i++) { await EV(() => { const c = document.querySelector('#sheet [data-act=mForget][data-k="-1"], #evo-ok:not([hidden]), #sheet [data-act=close]'); if (c) c.click(); }); await W(400); }
+  await stop();
+
+  check(!t.errs.length, '没有页面错误', t.errs);
   await t.done();
 })();

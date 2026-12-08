@@ -186,6 +186,7 @@
       'place.plan.kinds.mid': '⚔️ 冒险里的题：多数出自正在学的单元，练熟了的句子会让你凭记忆说。',
       'place.plan.kinds.high': '⚔️ 冒险里的题：都出自课程单元，学过的句子很快就要凭记忆说。',
       'place.plan.chat': '🗣️ 岛民按「{name}」的难度和你聊：{how}',
+      'place.plan.talk': '💬 想直接开口说？点下面的按钮以后，首页会先打开「🗣️ 和岛民聊天」，可以马上对话；冒险和闯关在旁边两个标签里。',
       'place.chat.0': '说得很慢，只用单词和很短的句子；实在不懂时用中文提示一句。',
       'place.chat.1': '说得慢，句子短而简单；连着卡住两次会用中文提示一句。',
       'place.chat.2': '说得慢而清楚，用常见的词，会请你把话说成完整的句子。',
@@ -269,6 +270,7 @@
       'place.plan.kinds.mid': '⚔️ In adventures: most questions come from your current unit, and sentences you know well are said from memory.',
       'place.plan.kinds.high': '⚔️ In adventures: all questions come from course units, and you say sentences from memory sooner.',
       'place.plan.chat': '🗣️ Islanders talk with you at "{name}" level: {how}',
+      'place.plan.talk': '💬 Want to start speaking right away? After you tap the button below, the home screen opens on "🗣️ Chat with islanders", so you can talk straight away. Adventure and Practice are in the two tabs next to it.',
       'place.chat.0': 'very slowly, with single words and very short sentences.',
       'place.chat.1': 'slowly, in short simple sentences.',
       'place.chat.2': 'slowly and clearly with common words, and they ask you for full sentences.',
@@ -752,7 +754,8 @@
       if (a && a.fit === 'beyond') li.push(h('place.plan.beyond'));
       if (a && a.fit === 'locked') li.push(h('place.plan.locked'));
       li.push(h('place.plan.kinds.' + (lv <= 1 ? 'low' : lv === 2 ? 'mid' : 'high')));
-      if (!(G && G.lang)) li.push(h('place.plan.chat', { name: LV.name(talk), how: t('place.chat.' + talk) }));   // 别的语言的课：AI 聊天还没有，不说岛民怎么聊
+      if (!(G && G.lang)) li.push(h('place.plan.chat', { name: LV.name(talk), how: t('place.chat.' + talk) }));
+      if (G.talkFirst && G.talkFirst(lv)) li.push(h('place.plan.talk'));   // 中高级第一次定完级：首页先打开聊天（game.js 的 talkFirst）   // 别的语言的课：AI 聊天还没有，不说岛民怎么聊
     }
     if (P0.cap && !P0.adj) li.push(h('place.plan.cap'));
     return '<ul class="pl-plan">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';

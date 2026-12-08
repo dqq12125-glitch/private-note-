@@ -3201,6 +3201,9 @@
   function revPick(kind, z, used, opt) {
     used = used || new Set();
     const take = (q, it, d, fresh) => { used.add(revKey(q)); const r = { q, it, d }; if (fresh) r.fresh = true; return r; };
+    // 先教再考（不开新手照顾的人；见「先教再考」那一段）：进攻的题先看有没有教过、该回头考的
+    const MT = !gentleOn() && meetOn() && kind !== 'dlg', soft = !!(opt && opt.soft);
+    if (MT && !soft) { const bk = meetBack(kind); if (bk) { used.add(revKey(bk.q)); return bk; } }
     if (revDay().f < REV_FIELD) {
       const hit = dueList().find(([k, e]) => !used.has(k) && (e.k === 'free' ? kind === 'sent' && !!e.zh : e.k === kind && (S.book.mix > 0 || !isUnit(e.w))));
       if (hit) {
@@ -3228,8 +3231,14 @@
       return take(mk(i), L[i], sr.d, !isMet(i));
     }
     const fresh = isUnit(sr.w) ? keys.filter(i => !S.rev.items[kind + ':' + sr.w + ':' + i]) : [];
+    if (MT && soft && L.length) {   // 防守（opt.soft）：有学过的先考学过的，没有再照旧
+      const met = keys.filter(i => metN({ kind, w: sr.w, i }) > 0);
+      if (met.length) { const i = pick(met); return take({ kind, w: sr.w, i }, L[i], sr.d); }
+    }
     const i = fresh.length ? pick(fresh) : keys.length ? pick(keys) : rnd(L.length);
-    return take({ kind, w: sr.w, i }, L[i], sr.d);
+    const r = take({ kind, w: sr.w, i }, L[i], sr.d);
+    if (MT && !soft && L.length && !metN(r.q)) { r.fresh = true; meetQueue(kind, r); }   // 没学过的：这一下是教（亮着），排上回头再考
+    return r;
   }
   function freeQ(type, e, k) {   // AI 聊天句子出题：跟读或听音排句
     const q = { type, kind: 'sent', w: -1, i: -1, free: k, en: e.en, zh: e.zh, mean: meanOf(e), audio: e.en };
@@ -3581,7 +3590,11 @@
     if (!done) iv = setInterval(() => { if ($('#modal').hidden || !RT.pin) end(); }, 200);
   }
   // 能力检测的画面关掉了（how：'done' 做完了 / 'later' 以后再测 / 'paused' 做到一半先退出）：重画首页；全新的开始接着看游戏说明
-  function afterPlace() {
+  // 中高级（3 级以上）的人第一次定完级，首页先打开「和岛民聊天」那一页（2026-12-08，试玩的人：「稍微中高级一点的学者，可能更愿意用 AI 来沟通交流……直接就开始口语的交流」）。
+  // 只在全新开始那一次（还没看过游戏说明、首页的标签没动过）、按能力排课、连得上对话服务、这门课能聊的时候；以后首页停在哪一页还是自己点的那一页
+  const talkFirst = lv => lv >= 3 && !S.seenIntro && S.settings.track === 'level' && S.homeTab === 'mon' && !!(window.EchoTalk && EchoTalk.relayUrl()) && talkLang();
+  function afterPlace(how) {
+    if (how === 'done' && S.place && talkFirst(S.place.lv)) { S.homeTab = 'talk'; save(); }
     if (!$('#home').hidden) renderHome();
     if (!S.seenIntro && $('#modal').hidden) setTimeout(introSheet, 200);
   }
@@ -4419,7 +4432,7 @@
   }
   // 冒险里答了一次：对了加一次；没对退回「刚学」（下次整个词亮着重新教）
   function metMark(q, ok) {
-    if (!q || !q.kind || q.free || !gentleOn()) return;
+    if (!q || !q.kind || q.free || !meetOn()) return;
     const k = revKey(q), n = metN(q);
     if (ok) MET()[k] = Math.min(9, n + 1);
     else if (n > 1) MET()[k] = 1;
@@ -4430,6 +4443,49 @@
     if (e && e.due && (e.b || 0) <= 1 && (e.x || 0) > 0) return 0;   // 复习本里刚错过的：重新教
     const n = metN(q);
     return n >= 4 ? 2 : n >= 2 ? 1 : 0;
+  }
+  // ---------- 先教再考：对战里第一次遇到的词先亮着教一遍（2026-12-08，不只零基础）----------
+  // 试玩的人（教英语的）：「突然间闪现这个词我会觉得有点费解……之前完全没有学过」「语言的本质还是 repetition：
+  // 第一遍先让学生知道要学什么，中间再强化，通关的时候再闪回来复习，最后一遍检查」。
+  // 不开新手照顾的人（中级以上、老存档）原来第一次见到一个词就是「看图凭记忆说」。现在：
+  //   · 没学过的词（metN 是 0）第一次出来整个词亮着、先念一遍，跟着念（monsters.js 的 t.fade 0）；没学过的句子本来就亮着，多念一遍示范
+  //   · 教过以后隔一题回头再考一次（meetBack：学会了就是凭记忆说；这一场没轮到就留到下一场，只在内存里）
+  //   · 打完在结算页把这一场新学的词再亮一遍、点一下再听（monsters.js 的 newWordsHTML）
+  //   · 第二天进每日复习（revMeet）：课本单元的词 revRight 本来就排；小岛的词只给按能力走的入门 / 初级排（话题小镇约等于 1 级，
+  //     再高的人不拿它占复习的名额）；按课本走的老存档照旧，小岛的词不进
+  // 学过一次以后和以前一样（看图凭记忆说）。新手照顾开着时出题和撤提示走它自己的那一套（撤得更慢）。
+  // 开关 S.settings.meet：true 开、false 关、没有 = 开（自动化测试的浏览器里没写就当关着）；没有设置项
+  const meetOn = () => gentleOn() || S.settings.meet === true || (S.settings.meet == null && !autoOff());
+  // 对战里单词小招给多少提示（monsters.js 问它）：新手照顾按答对几次撤；别的人没学过的亮着（0）、学过的看图凭记忆说（2）
+  // 还要教：没学过，或者刚在对战 / 复习里错过（没念准的词会记进复习本，metN 就不是 0 了——照样重新亮着教，和新手照顾的 gentleFade 一个规矩）
+  const justWrong = q => { const e = q && S.rev.items[revKey(q)]; return !!(e && e.due && (e.b || 0) <= 1 && (e.x || 0) > 0); };
+  const toTeach = q => !metN(q) || justWrong(q);
+  const wordFade = q => (gentleOn() ? gentleFade(q) : meetOn() && toTeach(q) ? 0 : 2);
+  let MEET_BACK = [], MEET_N = 0;   // 教过、等着回头再考的：{ kind, q, it, d, at, c }；MEET_N 是出过几道进攻的题（算隔了几题）
+  function meetQueue(kind, r) {
+    const k = revKey(r.q);
+    MEET_BACK = MEET_BACK.filter(x => revKey(x.q) !== k);
+    MEET_BACK.push({ kind, q: r.q, it: r.it, d: r.d, at: MEET_N, c: 0 });
+    if (MEET_BACK.length > 8) MEET_BACK.shift();
+  }
+  // 轮到出一道进攻的题：有教过的、中间已经隔了一题，就回头考它。上次没说对（还不算学过）的再教一遍，最多回头两次
+  function meetBack(kind) {
+    MEET_N++;
+    const j = MEET_BACK.findIndex(x => x.kind === kind && MEET_N - x.at >= 2 && WX[x.q.w] && listOf(WX[x.q.w], kind)[x.q.i] === x.it);
+    if (j < 0) return null;
+    const x = MEET_BACK.splice(j, 1)[0], r = { q: x.q, it: x.it, d: x.d, back: true };
+    if (toTeach(x.q)) { r.fresh = true; if (x.c < 1) MEET_BACK.push({ kind, q: x.q, it: x.it, d: x.d, at: MEET_N, c: x.c + 1 }); }
+    return r;
+  }
+  // 对战里教的那一下说对了：明天进每日复习（最后检查一遍）。规矩见上面
+  function revMeet(q, aided) {
+    if (!q || q.kind !== 'word' || q.free || !meetOn() || isUnit(q.w)) return;   // 课本单元的词 revRight 已经排了
+    if (!(PLV() != null && PLV() <= 1)) return;
+    const k = revKey(q);
+    if (S.rev.items[k] || !revNewOk()) return;
+    const n = revNew(q, k); n.b = aided ? 0 : 1; n.due = addDays(dayStr(), 1); n.x = 0;
+    dayLog().fresh = (dayLog().fresh || 0) + 1;
+    revTrim();
   }
   const MN = () => {
     if (!S.mini || typeof S.mini !== 'object') S.mini = {};
@@ -6164,6 +6220,7 @@
       [[.6, 'a'], [.3, 'b'], [0, 'none']].map(([m, n]) => '<button class="' + (S.book.mix === m ? 'on' : '') + '" data-act="setBookMix" data-m="' + m + '">' + tr('g.set.mix.' + n) + '</button>').join('') +
       '</div><small>' + trh('g.set.mix.d', { unit: unitTxt(curUnit()) }) + '</small></div>');
     if (window.EchoWorld && EchoWorld.storyZhHTML) b.push(EchoWorld.storyZhHTML());
+    if (window.EchoWorld && EchoWorld.hearHTML) b.push(EchoWorld.hearHTML());   // 孩子模式：对话要听完再翻页
     if (window.EchoNative && !cloudOn()) b.push('<div class="set"><label>' + tr('g.set.ai') + '</label><div class="say-row"><span class="set-v">' + tr(cloud ? 'g.set.ai.on' : 'g.set.ai.off') + '</span><button class="btn small ghost" data-act="talk_cfg">' + tr(cloud ? 'g.set.ai.change' : 'g.set.ai.paste') + '</button></div>' +
       '<small>' + tr(cloud ? 'g.set.ai.on.d' : 'g.set.ai.off.d') + '</small></div>');
     b.push('<div class="set"><label>' + tr('g.set.unl') + '</label><div class="seg"><button class="' + (st.unlockAll ? '' : 'on') + '" data-act="unlock" data-v="0">' + tr('g.set.unl.0') + '</button><button class="' + (st.unlockAll ? 'on' : '') + '" data-act="unlock" data-v="1">' + tr('g.set.unl.1') + '</button></div>' +
@@ -6959,7 +7016,7 @@
       // 2026-11-19 按能力安排（placement.js / levels.js）：unitSpan() 挑战馆的课本门槛从哪个单元数到哪个单元（world.js gymNeed）、
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
-      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
+      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); },
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
       save, say, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
@@ -6995,7 +7052,7 @@
     // 能力检测（placement.js）：和向导一样拿一份带 S 的工具
     if (window.EchoPlace) {
       Object.assign(ACT, EchoPlace.init(Object.assign(Object.create(api), {
-        placeApply, placePlan, learnerPick, setUi, afterPlace,
+        placeApply, placePlan, learnerPick, setUi, afterPlace, talkFirst,
         // 口语问答题：听写出来的话交给文字模型按这道题的评分要点判（talk.js：APK 直连 / 网页版走中转服务的 /place）；判不了返回 null
         placeJudge: (item, heard, lang) => (window.EchoTalk && EchoTalk.placeJudge ? EchoTalk.placeJudge(item, heard, lang) : Promise.resolve(null)),
       })));
@@ -7706,6 +7763,8 @@
     // 🎯 为你出的题（测试用）：plan 这一轮练什么、go(gen) 直接用给好的 AI 结果开始一轮（不问 AI）、start 和点卡片一样、state 存档里的那一块
     // 新手照顾（测试用）：on() 现在开没开、metN(q) 学过几次、fade(q) 单词小招给多少提示、pick(kind, z, used, opt) 对战出题
     gentle: { on: () => gentleOn(), metN: q => metN(q), fade: q => gentleFade(q), pick: (kind, z, used, opt) => revPick(kind, z, used, opt) },
+    // 先教再考（测试用）：on() 开没开、fade(q) 单词小招给多少提示、back() 等着回头再考的、reset() 清掉
+    meet: { on: () => meetOn(), fade: q => wordFade(q), back: () => MEET_BACK.map(x => ({ kind: x.kind, w: x.q.w, i: x.q.i, c: x.c })), reset: () => { MEET_BACK = []; MEET_N = 0; } },
     // 字母小课（测试用）：on() 有没有、kind() 字母 / 假名 / 拼音、track() 每一节有哪些、state() 存档里的那一块、go(k) 去上第 k 节、first() 会不会先问
     abc: { on: () => abcOn(), kind: () => abcKind(), state: () => AB(), go: k => abcGo(k), first: () => abcFirst(), hanAt: () => abM(), next: () => abNext(),
       track: () => abcTrack().map(l => ({ sec: l.sec, han: !!l.han, units: l.units.map(u => ({ t: u.t, sub: u.sub, rom: u.rom, say: u.say, han: !!u.han, pic: u.pic || '', g: abGloss(u), ex: u.ex ? u.ex.t : null, r: u.ex ? u.ex.r : null, own: !!(u.ex && u.ex.it), late: !!u.late })) })) },

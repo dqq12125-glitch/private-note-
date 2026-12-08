@@ -544,6 +544,15 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 .b-result .big { font-size: 52px; line-height: 1; }
 .b-result > b { font-family: var(--f-display); font-size: 24px; }
 .b-result p { margin: 0; color: var(--ink-2); line-height: 1.7; font-size: 14px; }
+/* 结算页的按钮贴在面板底部：新学的词、收服的那几行多了，按钮也不用滚才看得见 */
+.b-result > .say-row:last-child { position: sticky; bottom: 0; align-self: stretch; padding: 6px 0 2px; margin: -2px 0 -4px; background: var(--card); }
+.res-new { width: 100%; }
+.res-new small { display: block; color: var(--ink-3); font-size: 12px; margin-bottom: 4px; }
+.res-new-l { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.res-w { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--foam); color: var(--ink); font: inherit; }
+.res-w i { font-style: normal; font-size: 18px; line-height: 1; }
+.res-w b { font-family: var(--f-display); font-size: 16px; font-weight: 600; }
+.res-w span { color: var(--ink-3); font-size: 12px; }
 
 /* ---------- 进化 / 队伍 / 手册 ---------- */
 .evo-stage { position: relative; width: 170px; height: 170px; margin: 0 auto; }
@@ -624,6 +633,9 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .d-en { font-family: var(--f-display); font-size: 21px; line-height: 1.25; }
 .d-zh { font-size: 14px; color: var(--ink-2); }
 .d-next { align-self: flex-end; color: var(--coral); animation: blinkArrow 1s steps(2) infinite; }
+.d-next.wait { animation: none; opacity: .8; }
+.d-next.wait.nudge { animation: nudgeNext .4s ease; }
+@keyframes nudgeNext { 0%, 100% { transform: none; } 30% { transform: scale(1.5); } 60% { transform: scale(.9); } }
 .d-task { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; }
 .d-task .say-text { font-size: 22px; }
 .d-task .mic { width: 76px; height: 76px; }
@@ -1155,6 +1167,11 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   body.scr-battle #battle .b-result { gap: 6px; padding: 12px; }
   body.scr-battle #battle .b-result .big { font-size: 40px; }
   body.scr-battle #battle .b-result p { line-height: 1.5; }
+  /* 有「这一场新学的」时：奖杯让开，小标题和词排在一行里 */
+  body.scr-battle #battle .b-result:has(.res-new) .big { display: none; }
+  body.scr-battle #battle .res-new { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; }
+  body.scr-battle #battle .res-new small { margin: 0; }
+  body.scr-battle #battle .res-new-l { flex: 0 1 auto; }
 
   /* ===== 弹窗：放宽、居中、长列表分栏，标题和按钮不用滚很远 ===== */
   .modal { align-items: center; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); }
