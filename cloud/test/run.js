@@ -56,7 +56,7 @@ function build() {
   const B = await startWorker(script, Object.assign({}, base, { TALK_SESSION_MAX_SEC: '3' }), rl);
 
   let n = 0;
-  const ctx = { A, B, F, P, K, key, models, dataKey, script, rl, startWorker, QFX, testQuests, uniq: tag => (tag || 'u') + (++n) + '-' + Date.now().toString(36) + '@example.test' };
+  const ctx = { A, B, F, P, K, key, models, dataKey, script, rl, base, startWorker, QFX, testQuests, uniq: tag => (tag || 'u') + (++n) + '-' + Date.now().toString(36) + '@example.test' };
   // 邮箱注册 / 登录一条龙：发码 → 从假邮箱里读码 → 验证。返回 { token, me, created }
   ctx.signup = async (X, o) => {
     o = o || {};

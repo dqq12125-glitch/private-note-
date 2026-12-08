@@ -12,6 +12,10 @@ export class HttpError extends Error {
   }
 }
 export const bad = (field, message, extra) => new HttpError(400, 'bad_request', message || ('Bad field: ' + field), Object.assign({ field }, extra));
+// AI 供应商（阿里云 / Gemini）出错：带着它的错误代码（密钥、欠费、限流……），和中转服务的 up 一样
+export class ProviderError extends HttpError {
+  constructor(up) { super(503, 'provider', 'AI provider failed', { up: String(up || '').slice(0, 40) }); }
+}
 
 export function json(status, obj, headers) {
   return new Response(JSON.stringify(obj), { status, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers || {}) });

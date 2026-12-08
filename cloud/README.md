@@ -2,7 +2,7 @@
 
 公开发到 App Store（以后 Google Play）的回声岛不能带 AI 密钥，所以要有自己的服务器：
 
-- 保管阿里云百炼（国际版，新加坡）的密钥，替 App 连 AI；
+- 保管 AI 的密钥，替 App 连 AI（阿里云百炼；海外版换谷歌 Gemini，见「Gemini」一节）；
 - 每个用户一个账号（邮箱验证码，iPhone 上还有 Sign in with Apple；没有密码）；
 - 按账号、按天计 AI 用量（实时聊天按秒，识别和别的小调用按次）；
 - 订阅（App Store 内购）的人多给额度。
@@ -88,6 +88,7 @@
 | 名字 | 是什么 | 怎么来 |
 | --- | --- | --- |
 | `DASHSCOPE_API_KEY` | 阿里云国际版百炼的 API Key | 控制台建 |
+| `GEMINI_API_KEY` | 谷歌 Gemini 的 API Key（`AI_PROVIDER` / `AI_PROVIDER_UNDER18` 里有 `gemini` 时要） | Google AI Studio（回声岛自己的、开了结算的项目）；`tools/cloud-secrets-dialog.ps1` 第 ⑤ 栏 |
 | `AUTH_PEPPER` | 登录码和限流哈希用的密钥（正式环境没有它就 503） | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 | `ADMIN_TOKEN` | 看举报的管理口令（`GET /v1/admin/reports`） | 同上，自己保管 |
 | `RESEND_API_KEY` | Resend 的 API Key | Resend 控制台 |
@@ -100,7 +101,7 @@
 
 | 名字 | 默认 | 说明 |
 | --- | --- | --- |
-| `ENVIRONMENT` | `production`（toml 里） | `production` 时：测试钩子不认、上游只许 `*.aliyuncs.com` / `appleid.apple.com` / `api.resend.com`、邮件不许只打印 |
+| `ENVIRONMENT` | `production`（toml 里） | `production` 时：测试钩子不认、上游只许 `*.aliyuncs.com` / `generativelanguage.googleapis.com` / `appleid.apple.com` / `api.resend.com`、邮件不许只打印 |
 | `COMPANY_NAME` | Echo of Forest Pty Ltd | 邮件和同意页上 |
 | `PUBLIC_URL` | 空（用请求的地址） | 家长同意链接的前缀，填真的 `https://` 域名 |
 | `PRIVACY_URL` | 空 | 同意页上的隐私政策链接 |
@@ -122,6 +123,11 @@
 | `TEST_QUESTS` | 空 | **只给测试用**（`TEST_HOOKS=1` 而且不是正式环境才认）：委托译文的小样，JSON，形状和 `talk-courses.js` 的 `quests` 一样，并到它上面（同一个 id 以小样为准）。`test/quests-sample.cjs` 是现成的小样 |
 | `SPEECH_LANGS` | `en,es,ja,zh` | 口语题识别（`/v1/asr`、`/v1/asr-rt`）和现场合成（`/v1/tts`）认哪些语言（API.md §8 的 `lang`）。只认这四种，写别的会被忽略，英语一直在；`GET /v1/me` 的 `speechLangs` 就是它——App 看这个决定别的语言的课走不走服务器。某门语言的识别 / 合成上线后发现不行，从这里去掉即可（改 `[vars]`，不用改 App） |
 | `TTS_VOICES` | `{"es":{"f":"Sonrisa","m":"Bodega"},"ja":{"f":"Ono Anna","m":"Ryan"},"zh":{"f":"Serena","m":"Ryan"}}` | 别的语言现场合成用的音色（女 `f` / 男 `m`；只写要改的那几个就行，英语照旧 `TTS_VOICE_F` / `TTS_VOICE_M`）。默认是说这门语言地道的那几个，和实时聊天用的同名；**2026-11-21 对着真的阿里云（北京区）实测过**：合成模型认这些名字，合成出来的西语 / 日语 / 中文识别一字不差。换国际版时再对着它的音色表核对一遍 |
+| `AI_PROVIDER` / `AI_PROVIDER_UNDER18` | `dashscope` / 空 | 用哪家 AI：`dashscope` / `gemini`；第二个是儿童 / 青少年账号另走哪家（空 = 一样）。写错了 503 `config`（见「Gemini」一节） |
+| `GM_TALK_MODEL` / `GM_ASR_MODEL` / `GM_ASR_RT_MODEL` / `GM_EVAL_MODEL` / `GM_TTS_MODEL` | `gemini-4-live` / `gemini-3.5-transcribe` / `gemini-3.5-transcribe-live` / `gemini-3.5-flash-lite` / `gemini-3.8-flash-lite-tts` | 谷歌那边各用哪个模型 |
+| `GM_VOICES` / `GM_LANGS` | 见 `src/config.js` 的 `DEF_GM_VOICES` / `DEF_GM_LANGS` | 阿里云音色名 → 谷歌音色 + 口音；课程语言 → 谷歌的语言代码（JSON，只写要改的） |
+| `GM_THINKING` / `GM_THINK_ROOM` / `GM_TX_MODE` / `GM_TTS_LANG` | `MINIMAL` / 512 / `VERBATIM` / `1` | 文字模型想多少、给它想留多少 token；听写逐字；合成带不带 `languageCode`（`0` = 不带，谷歌不认时关掉） |
+| `GM_HTTP_BASE` / `GM_WS_BASE` | `https://` / `wss://generativelanguage.googleapis.com` | 只给测试换成假谷歌 |
 | `TALK_SESSION_MAX_SEC` | 600 | 每段聊天最长几秒 |
 | `TALK_WARN_SEC` | 60 | 还剩几秒时提醒 |
 | `TALK_MIN_START_SEC` | 20 | 今天剩下不到几秒就不让开新的一段 |
@@ -166,6 +172,37 @@ curl https://api.你的域名/v1/health                       # {"ok":true,...}
 
 以后改了表结构：在 `migrations/` 加 `0002_….sql`，`npx wrangler d1 migrations apply DB --remote`，再 `npx wrangler deploy`。
 看日志：`npx wrangler tail`。看举报：`curl -H "Authorization: Bearer <ADMIN_TOKEN>" https://api.你的域名/v1/admin/reports`。
+
+## Gemini（谷歌，2026-12-08，老板：「发海外，用 Gemini 吧」）
+
+**一行切换：** `wrangler.toml` 的 `AI_PROVIDER = "gemini"`（默认 `dashscope`，和以前一模一样）。App 不用改、不用发新包：手机还是照 `API.md` 打这个服务器，服务器里 `src/gemini.js` 把阿里云那套消息翻成谷歌的、再翻回来——talk-core 和手机看到的还是阿里云的样子（`src/upstream.js` 按 `R.prov` 分两条路）。`AI_PROVIDER_UNDER18` 可以让儿童 / 青少年账号另走一家（看下面「谷歌的条款」）。
+
+| App 的功能 | 阿里云 | Gemini（`GM_*`，都能在 `[vars]` 里改） |
+| --- | --- | --- |
+| 和岛民实时聊天 `/v1/talk` | `qwen3.8-omni-flash-realtime` | `gemini-4-live`（Live API 的 WebSocket。自动断句关掉，按住说话 = `activityStart` / `activityEnd`，不到 0.3 秒的一段不发；打字、开场、帮帮我 = `clientContent`；学习者说的话用 `inputAudioTranscription`（逐字），岛民说的话用 `outputAudioTranscription`；手机只收到声音和岛民的字，模型自己的文字 part 不交；学习者打断时这一段马上算说完，谷歌后来再发的那截不交） |
+| 口语题整段识别 `/v1/asr` | `qwen3-asr-flash` | `gemini-3.5-transcribe`（Interactions 接口；逐字是默认；只告诉它语言、不给答案） |
+| 口语题实时识别 `/v1/asr-rt` | `qwen3-asr-flash-realtime` | `gemini-3.5-transcribe-live`（Live API 只要文字、自动断句；中间结果 → `stash`，定下来的一截 → `completed`） |
+| 评价、打勾、点评、翻译、出题、检测判分 | `qwen-plus` | `gemini-3.5-flash-lite`（`generateContent`。thinking 关不掉，用最低档 `GM_THINKING = MINIMAL`，`maxOutputTokens` 另多给 `GM_THINK_ROOM`（512）；要 JSON 的用 `responseMimeType`；「想」的那部分不交） |
+| 现场合成 `/v1/tts` | `qwen3-tts-flash` | `gemini-3.8-flash-lite-tts`（回来的是 24 kHz PCM，服务器包成 WAV：`url` 是 `data:audio/wav;base64,…`，App 照样 `new Audio(url)` 放，不用改） |
+
+**音色和口音**（`src/config.js` 的 `DEF_GM_VOICES`，按阿里云的音色名对过去；`GM_VOICES` 只写要改的）：Jennifer → Aoede（美式）、Aiden → Puck（美式）、Mione → Leda（英式，`en-GB`）；西语 Sonrisa → Laomedeia、Bodega → Achird；日语 Ono Anna → Kore、Ryan → Charon；中文 Serena → Despina、Maia → Callirrhoe、Momo → Leda。英语的口音靠 `languageCode`（`en-US` / `en-GB`；谷歌还有 `en-AU`——老板以前要的澳式口音，加一个音色就有）。**这些对应是我挑的，没听过**：上线前用 `live-gemini.mjs` 合成出来让老板听。
+
+**语言代码**（`DEF_GM_LANGS`，`GM_LANGS` 改）：en → `en-US`、es → `es`、ja → `ja`、zh → `zh-Hans`。识别只告诉它这门课的语言；英语课的实时聊天和以前一样不指定（学的人说中文就显示中文）。
+
+**钥匙：** `GEMINI_API_KEY`（Google AI Studio → API keys）。**要绑了结算的项目**：免费档的内容谷歌会拿去改进产品，欧洲经济区 / 英国 / 瑞士的用户只能用付费档；付费档的内容不拿去训练，为了查滥用保留一段时间。**用回声岛自己的项目，不要用 JoyRadius 那把**。老板用 `tools/cloud-secrets-dialog.ps1` 第 ⑤ 栏放（勾着「同时存一份到本机」我才能在本机实测）。**钥匙在 Live 的 WebSocket 地址里（`?key=`）**：服务器不打印这个地址，连接断了只记关闭代码和谷歌给的原因。`AI_PROVIDER = "gemini"` 却没放钥匙：所有 AI 调用回 503 `unavailable`（`what: gm`），不会悄悄改走阿里云。正式环境只许连 `generativelanguage.googleapis.com`。刚开的账号（Tier 1）谷歌有花费上限（每 10 分钟 10 美元、账单封顶 250 美元），用户多了要在 AI Studio 里申请升级。
+
+**谷歌的条款（要老板定）：** Gemini API 附加条款（2026-03-23 版）写着用的人要满 18 岁，而且不能用在「面向、或者很可能会有 18 岁以下的人用」的 App 里，没有例外；Vertex AI 的条款一样（Service Specific Terms §20(d)），违反了谷歌可以当场停用（§20(f)）。回声岛有孩子模式和儿童账号。只把未成年账号改走阿里云（`AI_PROVIDER_UNDER18 = "dashscope"`，代码已经支持）字面上还是「很可能有未成年人用」。合规的做法是海外版只给成年人（年龄段选 13 岁以下 / 13–17 时不开 AI、商店分级跟着改）——等老板定，定了再改 App。
+
+**换过去的步骤：**
+
+1. 老板在 Google AI Studio 建回声岛专用的项目、开结算、建钥匙，用对话框第 ⑤ 栏放进 Cloudflare。
+2. 本机实测 `node scripts/live-gemini.mjs`（**花钱，先报预算问老板**；按标价跑一遍约 0.05–0.15 美元）：五样都通、合成的声音让老板听、量出每分钟聊天的成本、看谷歌是不是每一轮把前面的对话再算一遍钱。不花钱先试脚本本身：`GM_FAKE=1 node scripts/live-gemini.mjs`。
+3. 重新量机房（谷歌不在北京，东京未必最好）：`scripts/placement-probe/` 改成量 `generativelanguage.googleapis.com`，按结果改 `[placement]`。
+4. 隐私说明、同意书、条款里「声音和文字交给谁处理」从阿里云改成谷歌，`setup.js` 的 `DOC_V` 跟着改，发新包。**先改文书、先发包，再切服务器**（不然 App 里写的和服务器做的对不上）。
+5. `AI_PROVIDER = "gemini"`，照「部署」一节部署（先 `--dry-run`）。回退：改回 `dashscope` 再部署。
+6. 「放在哪个机房」「成本」两节的数按实测的改。
+
+测试：`node test/run.js gemini`（`test/t-16-gemini.js`，假谷歌在 `test/fakes.js`）——文字 / 识别 / 合成发出去的样子、实时聊天两边怎么翻（开场、按住说话、太短的不发、听写比回答晚到、打字、打断、迟到的「打断」不变成空回答、一个字没说的回答、谷歌断开、连不上）、实时识别、钥匙不到手机、按秒记账、未成年另走一家、没钥匙 503。阿里云那条路的测试一个没改、照样全过。
 
 ## 放在哪个机房（`wrangler.toml` 的 `[placement]`）
 
@@ -222,6 +259,8 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 
 **注意：年付的人如果每天都用满 20 分钟，聊天成本可能超过收入**；月付天天用满也几乎不赚。大多数人用不满，但定价和额度最好等 TestFlight 上量到真实用量再定（额度都在 `PLANS` 里，改了不用发版）。免费用户每人每月最多约 1 美元。
 
+**AI（谷歌 Gemini，标价，2026-12；还没实测）**：实时聊天 `gemini-4-live` 学习者的声音每分钟约 0.005 美元、岛民的声音每分钟约 0.018 美元，人设和规矩（几千个 token 的文字）每百万 0.75 美元。谷歌的文档没写清楚每一轮是不是把前面的对话再算一遍钱——要是算，越聊越贵。按「两边各说一半时间」粗算一分钟约 0.012 美元（不重算），重算的话 0.03 美元以上；阿里云按上面老板查的是一分钟 0.006–0.008 美元。也就是说**换 Gemini 以后，年付（每天 20 分钟，一个月最多 600 分钟 ≈ 7 美元以上）和月付（30 分钟，900 分钟 ≈ 11 美元以上）天天用满都比收入高**；定价和 `PLANS` 之前一定先用 `live-gemini.mjs` 量真的数。别的：识别 `gemini-3.5-transcribe` 每百万进 2 / 出 12 美元（一句口语题不到 0.0005 美元），文字 `gemini-3.5-flash-lite` 进 0.30 / 出 2.50，合成 `gemini-3.8-flash-lite-tts` 进 0.50 / 出 6（2027-01-01 起是 1 / 12）。
+
 **Cloudflare**（Workers Paid：每月 5 美元，含 1000 万次请求、3000 万 CPU 毫秒、D1 每月 250 亿行读 / 5000 万行写 / 5 GB；超出部分：请求每百万 0.30 美元、CPU 每百万毫秒 0.02 美元、D1 写每百万行 1 美元）。估算每个日活每天：约 60 次请求、约 1 秒 CPU（实时聊天转发约 0.2 秒 + 每次 HTTP 调用几毫秒）、约 100 行 D1 写（每次调用 1 行用量、聊天的心跳每 20 秒 1 行）：
 
 | 日活 | 请求 / 月 | CPU / 月 | D1 写 / 月 | Cloudflare 每月 |
@@ -234,6 +273,7 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 ## 没能在本机验证的
 
 - 真的阿里云国际版：地址（公共域名还是工作空间域名）、模型名、岛民音色、限流和报错的样子。测试里是假的阿里云，只证明服务器发出去的东西和家庭版中转服务一样。
+- 真的 Gemini（还没有钥匙，一次都没连过）：文档里没写清楚、只能实测的——Live 的中间听写是不是累积的（现在按「累积」处理）、`inputAudioTranscription` 认不认 `mode: VERBATIM` 和 `zh-Hans`、合成认不认 `languageCode`（不认就 `GM_TTS_LANG = "0"`）、Interactions 回答的确切样子（`src/gemini.js` 的 `ixText` 几种都认）、按住说话时 `activityStart` 会不会打断岛民（会的话发 `interrupted`）、每一轮的计费、音色好不好听、从东京连谷歌快不快。`scripts/live-gemini.mjs` 一次全量出来。
 - 真的 Apple：StoreKit 2 真交易的 JWS（测试用的是自己造的同样形状的证书链；正式的根证书指纹来自 Apple 公布的列表，但没拿真交易验过）、真的 Sign in with Apple 身份令牌和撤销接口、服务器通知 V2 真的送到。第一次在 TestFlight 上买沙盒订阅时看 `npx wrangler tail`。
 - 真的 Resend 发信和到达率（要先验证域名）。
 - Cloudflare 线上：几分钟长的 WebSocket 转发（本机只跑过几秒到十几秒的）、CPU 上限、Rate Limiting 绑定在线上的行为、远离 D1 主库的用户的延迟、定时任务。

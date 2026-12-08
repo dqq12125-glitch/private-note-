@@ -31,6 +31,18 @@ const DEF_RATE = {
 
 // 识别 / 合成认的语言（API.md §8 的 lang）：代码 → 阿里云合成的 language_type。只认这几种；SPEECH_LANGS 能关掉其中几种（英语一直在）
 export const SPEECH_KNOWN = { en: 'English', es: 'Spanish', ja: 'Japanese', zh: 'Chinese' };
+// Gemini（AI_PROVIDER = gemini，gemini.js）：服务器各处写的音色名还是阿里云的，这张表换成 Gemini 的音色 + 口音（lc）。
+// 没写 lc 的按这门课的语言（GM_LANGS）。英语：美式女 / 美式男 / 英式女，和阿里云那三个一样的分法；Gemini 还有澳式（en-AU），要用改 GM_VOICES。
+// 音色是谷歌文档里那 30 个现成的（男女按文档的介绍挑的，没用真钥匙听过）
+const DEF_GM_VOICES = {
+  Jennifer: { v: 'Aoede', lc: 'en-US' }, Aiden: { v: 'Puck', lc: 'en-US' }, Mione: { v: 'Leda', lc: 'en-GB' },
+  Sonrisa: { v: 'Laomedeia' }, Bodega: { v: 'Achird' }, 'Ono Anna': { v: 'Kore' }, Ryan: { v: 'Charon' },
+  Serena: { v: 'Despina' }, Maia: { v: 'Callirrhoe' }, Momo: { v: 'Leda' },
+  _default: { v: 'Aoede', lc: 'en-US' },
+};
+// 课程语言 → 谷歌的语言代码（听写提示、口音）
+const DEF_GM_LANGS = { en: 'en-US', es: 'es', ja: 'ja', zh: 'zh-Hans' };
+
 // 别的语言合成用的音色（英语照旧用 TTS_VOICE_F / TTS_VOICE_M）：说这门语言地道的那几个，和实时聊天用的同名（tools/course/TALK.md §0）。
 // 2026-11-21 对着真的阿里云实测过：合成模型认这些名字，合成出来的西语 / 日语 / 中文识别一字不差。TTS_VOICES 可改
 const DEF_TTS_VOICES = { es: { f: 'Sonrisa', m: 'Bodega' }, ja: { f: 'Ono Anna', m: 'Ryan' }, zh: { f: 'Serena', m: 'Ryan' } };
@@ -44,6 +56,12 @@ function reviewOf(v) {
   return email ? { email, code: m[2] } : null;
 }
 const list = (v, d) => String(v == null || v === '' ? d : v).split(',').map(s => s.trim()).filter(Boolean);
+// AI_PROVIDER 只认这两个；写错了 503（别悄悄退回另一家：钥匙、数据去向都不一样）
+function provOk(v, d) {
+  const s = String(v == null || v === '' ? d : v).trim().toLowerCase();
+  if (s === '' || s === 'dashscope' || s === 'gemini') return s;
+  throw new HttpError(503, 'unavailable', 'Bad AI_PROVIDER', { what: 'config' });
+}
 function obj(v, d) {
   if (v == null || v === '') return d;
   if (typeof v === 'object') return v;
@@ -117,6 +135,27 @@ export function config(env) {
     // 为你出的题（/v1/gen 的 lang）能用哪些语言：GEN_LANGS（没配 = 和 talkLangs 一样），只留 talk-core 认得的；英语一直在。genLangs 就是它
     genLangs: ['en'].concat(list(env.GEN_LANGS, talkLangs.join(',')).filter((l, i, a) => l !== 'en' && !!CORE.langOk(l) && a.indexOf(l) === i)),
     quests,
+    // 用哪家 AI：dashscope（阿里云，默认，和以前一字不差）/ gemini（谷歌，gemini.js）。AI_PROVIDER_UNDER18：child / teen 账号另用哪家（空 = 一样）
+    provider: provOk(env.AI_PROVIDER, 'dashscope'),
+    providerMinor: env.AI_PROVIDER_UNDER18 ? provOk(env.AI_PROVIDER_UNDER18, '') : '',
+    // Gemini：模型名、地址都是配置（谷歌换模型名不用改代码）。2026-12-08 按文档挑的：实时语音 gemini-4-live、听写 gemini-3.5-transcribe(-live)、
+    // 文字 gemini-3.5-flash-lite（最便宜的那档，评语 / 打勾 / 出题够用）、合成 gemini-3.8-flash-lite-tts
+    gm: {
+      key: String(env.GEMINI_API_KEY || ''),
+      httpBase: String(env.GM_HTTP_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),
+      wsBase: String(env.GM_WS_BASE || 'wss://generativelanguage.googleapis.com').replace(/\/+$/, ''),
+      talkModel: String(env.GM_TALK_MODEL || 'gemini-4-live'),
+      asrModel: String(env.GM_ASR_MODEL || 'gemini-3.5-transcribe'),
+      asrRtModel: String(env.GM_ASR_RT_MODEL || 'gemini-3.5-transcribe-live'),
+      evalModel: String(env.GM_EVAL_MODEL || 'gemini-3.5-flash-lite'),
+      ttsModel: String(env.GM_TTS_MODEL || 'gemini-3.8-flash-lite-tts'),
+      thinking: env.GM_THINKING === undefined ? 'MINIMAL' : String(env.GM_THINKING),   // 文字模型想多少（关不掉）；空 = 不写，用模型的默认
+      thinkRoom: num(env.GM_THINK_ROOM, 512),                                            // 想的字数也算在 maxOutputTokens 里：多给这么多
+      txMode: env.GM_TX_MODE === undefined ? 'VERBATIM' : String(env.GM_TX_MODE),       // 实时听写逐字（SMART 会整理说法）；空 = 不写
+      ttsLang: String(env.GM_TTS_LANG == null ? '1' : env.GM_TTS_LANG) === '1',          // 合成时带口音代码（en-GB …）
+      voices: Object.assign({}, DEF_GM_VOICES, obj(env.GM_VOICES, {})),
+      langs: Object.assign({}, DEF_GM_LANGS, obj(env.GM_LANGS, {})),
+    },
     // 阿里云百炼国际版（新加坡）。模型名、地址都是配置：国际版和北京区的模型列表不一样，上线前对着控制台核对（README）
     ds: {
       key: String(env.DASHSCOPE_API_KEY || ''),
@@ -159,6 +198,7 @@ export function config(env) {
     let h; try { h = new URL(url).hostname; } catch (e) { return false; }
     if (c.testHooks) return true;
     if (kind === 'ds') return /(^|\.)aliyuncs\.com$/.test(h);
+    if (kind === 'gm') return h === 'generativelanguage.googleapis.com';
     if (kind === 'apple') return h === 'appleid.apple.com';
     if (kind === 'email') return h === 'api.resend.com';
     return false;
@@ -196,7 +236,7 @@ function langIn(langs, v) {
 
 // 一定要有的秘密：没有就 503（部署了但没配好时，别带着默认值跑）
 export function need(c, what) {
-  const ok = what === 'pepper' ? (c.pepper || !c.prod) : what === 'ds' ? !!c.ds.key : true;
+  const ok = what === 'pepper' ? (c.pepper || !c.prod) : what === 'ds' ? !!c.ds.key : what === 'gm' ? !!c.gm.key : true;
   if (!ok) throw new HttpError(503, 'unavailable', 'Server is not configured: ' + what, { what });
   return what === 'pepper' ? (c.pepper || 'dev-only-pepper') : true;
 }

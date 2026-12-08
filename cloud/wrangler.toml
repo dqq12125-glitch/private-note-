@@ -1,5 +1,5 @@
 # 回声岛公开版服务器（Cloudflare Workers + D1）。说明见 README.md，接口见 API.md。
-# 秘密（DASHSCOPE_API_KEY、AUTH_PEPPER、ADMIN_TOKEN、RESEND_API_KEY、DATA_KEY、APPLE_SIGNIN_KEY）不写在这里：
+# 秘密（DASHSCOPE_API_KEY、GEMINI_API_KEY、AUTH_PEPPER、ADMIN_TOKEN、RESEND_API_KEY、DATA_KEY、APPLE_SIGNIN_KEY）不写在这里：
 #   npx wrangler secret put 名字
 name = "echo-island-cloud"
 main = "src/index.js"
@@ -78,6 +78,19 @@ ASR_RT_MODEL = "qwen3-asr-flash-realtime"
 ASR_MODEL = "qwen3-asr-flash"
 EVAL_MODEL = "qwen-plus"
 TTS_MODEL = "qwen3-tts-flash"
+# 用哪家 AI（2026-12-08 老板：「发海外，用 Gemini 吧」）：dashscope（阿里云，现在用的）/ gemini（谷歌）。App 不用改，服务器这一行说了算。
+# 换成 gemini 之前（README「Gemini」一节）：GEMINI_API_KEY 放好（tools/cloud-secrets-dialog.ps1 第 ⑤ 栏）、scripts/live-gemini.mjs 实测过、
+# 上面的 [placement] 重新量（谷歌不在北京）、隐私说明 / 同意书里「声音交给谁处理」改成谷歌并发新包（setup.js 的 DOC_V）。
+# AI_PROVIDER_UNDER18：儿童 / 青少年账号另走哪家（空 = 和 AI_PROVIDER 一样）
+AI_PROVIDER = "dashscope"
+AI_PROVIDER_UNDER18 = ""
+# Gemini 的模型名（上线前对着 AI Studio 的模型表核对）。音色、语言代码有默认的表（src/config.js 的 DEF_GM_VOICES / DEF_GM_LANGS），
+# 要改就写 GM_VOICES / GM_LANGS（JSON，只写要改的那几个）
+GM_TALK_MODEL = "gemini-4-live"
+GM_ASR_MODEL = "gemini-3.5-transcribe"
+GM_ASR_RT_MODEL = "gemini-3.5-transcribe-live"
+GM_EVAL_MODEL = "gemini-3.5-flash-lite"
+GM_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 # 孩子年龄段是 child、还没得到家长同意时不能用的功能
 CONSENT_GATED = "talk,place,steps"
 ALLOWED_ORIGINS = "echoisland://localhost,https://appassets.androidplatform.net"

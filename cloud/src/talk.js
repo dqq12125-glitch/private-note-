@@ -11,7 +11,7 @@ import { authUser } from './auth.js';
 import { requireConsent } from './me.js';
 import { wsLimit } from './ratelimit.js';
 import { take, refund, talkOpen, talkBeat, talkClose, talkDrop, resetAt } from './quota.js';
-import { dsSocket, dsPost, EVAL_PATH } from './upstream.js';
+import { aiSocket, evalPost, setProv } from './upstream.js';
 import { speechLang, talkLang, questLang, noLang } from './config.js';
 
 // 给学习者看的一句话（按这段的界面语言；没有的语言用英文）
@@ -121,6 +121,7 @@ export function talkParams(qs, lang) {
 async function talkRun(R, C, qs) {
   const U = await authUser(R, await getToken(R, C, qs));
   if (C.closed) return;
+  setProv(R, U);   // 这个账号用哪家 AI
   requireConsent(R, U, 'talk');
   await wsLimit(R, U);
   const npc = npcFrom(qs, R.cfg);   // 角色的语言服务器没开：400 unsupported_lang（还没开这段、不扣额度、不连上游）
@@ -134,7 +135,7 @@ async function talkRun(R, C, qs) {
     throw new HttpError(402, 'quota', 'Daily allowance used up', { meter: 'talk', limit: live.cap, used: Math.round(live.used), resetsAt: isoOrNull(resetAt(R.now, U.tz_min)) });
   }
   let up;
-  try { up = await dsSocket(R, R.cfg.ds.talkModel); }
+  try { up = await aiSocket(R, 'talk'); }
   catch (e) { await talkDrop(R, id).catch(() => {}); throw e; }
   if (C.closed) { try { up.close(); } catch (e) {} return talkDrop(R, id); }
 
@@ -146,6 +147,7 @@ async function talkRun(R, C, qs) {
     talkBeat(R, id, s, now()).then(() => { beatSec = s; }).catch(() => {});
   }, T.beatSec * 1000);
   // 发给阿里云的 session.update：音色按配置改名（国际版没有的音色）、转写模型按配置——默认都不改，和中转服务发的一字不差
+  // （选了 Gemini 时 gemini.js 再把它翻成 Gemini 的 setup：音色按 GM_VOICES 换，这两样它不看）
   const patch = m => {
     if (m.type !== 'session.update' || !m.session) return m;
     const s = Object.assign({}, m.session), vm = R.cfg.ds.voiceMap;
@@ -156,8 +158,7 @@ async function talkRun(R, C, qs) {
   const evaluate = async (n, turns, o) => {
     const body = CORE.evalBody(n, turns, o);
     if (!body) return null;
-    body.model = R.cfg.ds.evalModel;
-    try { return CORE.parseEval(await dsPost(R, EVAL_PATH, body, 15000), o && o.ui, n.lang); } catch (e) { return null; }
+    try { return CORE.parseEval(await evalPost(R, body, 15000), o && o.ui, n.lang); } catch (e) { return null; }
   };
   const S = CORE.session({
     npc, player: P.player, limitSec, leftSec: left, goal: P.goal, memory: P.memory, level: P.level, ui: P.ui,
@@ -198,11 +199,12 @@ async function asrRun(R, C, qs) {
   C.onMsg = (m, raw) => { qn += raw.length; if (qn > R.cfg.asrRt.maxB64 + 65536) return C.fail(new HttpError(413, 'too_large', 'Too much audio before connecting', { limit: R.cfg.asrRt.maxB64 })); q.push(m); };
   const U = await authUser(R, await getToken(R, C, qs));
   if (C.closed) return;
+  setProv(R, U);
   await wsLimit(R, U);
   const language = speechLang(R.cfg, qs.get('lang'));   // 不认得的语言：400（不扣次数、不连上游）
   const t = await take(R, U, 'asr');
   let up;
-  try { up = await dsSocket(R, R.cfg.ds.asrRtModel); }
+  try { up = await aiSocket(R, 'asr'); }
   catch (e) { await refund(R, U, t).catch(() => {}); throw e; }
   if (C.closed) { try { up.close(); } catch (e) {} return; }
   let bytes = 0;
