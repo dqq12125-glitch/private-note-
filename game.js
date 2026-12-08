@@ -1300,7 +1300,7 @@
       'g.rp.hb.say': { one: ' · 💡 With hints: {h} · 🗣️ Spoken in chat: {n} line', other: ' · 💡 With hints: {h} · 🗣️ Spoken in chat: {n} lines' },
       'g.rp.hb.max': ' (longest: {n} words)',
       'g.rp.hb.zh': ' · Said in Chinese: {n}',
-      'g.rp.hb.look': ' · Chinese looked up: {a} · "Help me" used: {b}',
+      'g.rp.hb.look': ' · Meanings looked up: {a} · "Help me" used: {b}',
       'g.rp.hist': '<h3>Recent weeks</h3><p class="rp-line">📈 Study days {a} &nbsp; 🔥 Said from memory {b}</p>',
       'g.rp.cost.lt': 'under 0.01',
       'g.rp.title.n': '{name}\'s weekly report',

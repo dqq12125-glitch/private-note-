@@ -131,7 +131,8 @@ const SETUP = {
 };
 let PRACTICE = arg('practice', 'q-sr_d');
 const BR = { bridge: { version: { code: 100, name: '1.0.0' } } };   // 假原生桥默认版本号写着 fake000，周报底下会露出来
-const CFG = { chat: TALKCFG };
+// 周报按公开版（云端模式）拍：家庭版才有的「AI 花费约 ¥」那一行不出来。地址指着本机这个小网站（/v1/… 立刻 404，等于没登录）
+const CFG = { chat: TALKCFG, report: { bridge: BR.bridge, init: [() => { window.ECHO_CLOUD_URL = location.origin; }] } };
 
 // ---------- 检查：画面不是空的 ----------
 async function inspect(browser, file) {
