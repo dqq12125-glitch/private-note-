@@ -1,5 +1,5 @@
 // 回声岛 Echo Island — 关卡内容
-// 每个岛 = 七年级一个常见话题。words: [英文, 中文, 图], sents: [英文, 中文], dlgs: [对方说, 正确回答, [干扰项, 干扰项]]
+// 每个岛 = 七年级一个常见话题。words: [英文, 中文, 图]（图够直接的后面带 { pic: 1 }，见 tools/pic/README.md）, sents: [英文, 中文], dlgs: [对方说, 正确回答, [干扰项, 干扰项]]
 window.WORLDS = [
   {
     name: '你好岛', en: 'Hello!', icon: '👋', color: '#FF8A5B',
@@ -7,7 +7,7 @@ window.WORLDS = [
     words: [
       ['hello', '你好', '👋'], ['good morning', '早上好', '🌅'], ['good afternoon', '下午好', '🌤️'],
       ['good evening', '晚上好', '🌙'], ['goodbye', '再见', '🚶'], ['name', '名字', '🏷️'],
-      ['friend', '朋友', '🧑‍🤝‍🧑'], ['teacher', '老师', '👩‍🏫'], ['student', '学生', '🧑‍🎓'],
+      ['friend', '朋友', '🧑‍🤝‍🧑'], ['teacher', '老师', '👩‍🏫', { pic: 1 }], ['student', '学生', '🧑‍🎓', { pic: 1 }],
       ['classmate', '同学', '👫'], ['thank you', '谢谢', '🙏'], ['sorry', '对不起', '🙇'],
     ],
     sents: [
@@ -30,10 +30,10 @@ window.WORLDS = [
     name: '彩色文具岛', en: 'Keep Tidy!', icon: '🎨', color: '#F2B705',
     boss: { emoji: '🦀', name: '彩虹蟹', en: 'Crabby', hello: "I'm Crabby the rainbow crab. What colour is my shell?" },
     words: [
-      ['pen', '钢笔', '🖊️'], ['pencil', '铅笔', '✏️'], ['ruler', '尺子', '📏'], ['book', '书', '📘'],
-      ['schoolbag', '书包', '🎒'], ['key', '钥匙', '🔑'], ['cap', '帽子', '🧢'], ['red', '红色', '🔴'],
-      ['blue', '蓝色', '🔵'], ['green', '绿色', '🟢'], ['yellow', '黄色', '🟡'], ['black', '黑色', '⚫'],
-      ['white', '白色', '⚪'],
+      ['pen', '钢笔', '🖊️', { pic: 1 }], ['pencil', '铅笔', '✏️', { pic: 1 }], ['ruler', '尺子', '📏', { pic: 1 }], ['book', '书', '📘'],
+      ['schoolbag', '书包', '🎒', { pic: 1 }], ['key', '钥匙', '🔑', { pic: 1 }], ['cap', '帽子', '🧢', { pic: 1 }], ['red', '红色', '🔴', { pic: 1 }],
+      ['blue', '蓝色', '🔵', { pic: 1 }], ['green', '绿色', '🟢', { pic: 1 }], ['yellow', '黄色', '🟡', { pic: 1 }], ['black', '黑色', '⚫', { pic: 1 }],
+      ['white', '白色', '⚪', { pic: 1 }],
     ],
     sents: [
       ["What's this in English?", '这个用英语怎么说？'], ["It's a ruler.", '它是一把尺子。'],
@@ -54,10 +54,10 @@ window.WORLDS = [
     name: '温馨家庭岛', en: "We're Family!", icon: '🏡', color: '#E85D75',
     boss: { emoji: '🐢', name: '海龟奶奶', en: 'Granny Turtle', hello: "Hello, dear. I'm Granny Turtle. Tell me about your family." },
     words: [
-      ['family', '家庭', '👨‍👩‍👧'], ['father', '父亲', '👨'], ['mother', '母亲', '👩'],
+      ['family', '家庭', '👨‍👩‍👧', { pic: 1 }], ['father', '父亲', '👨'], ['mother', '母亲', '👩'],
       ['grandfather', '祖父', '👴'], ['grandmother', '祖母', '👵'], ['brother', '兄弟', '👦'],
       ['sister', '姐妹', '👧'], ['uncle', '叔叔', '🧔'], ['aunt', '阿姨', '👩‍🦰'],
-      ['cousin', '堂(表)兄弟姐妹', '🧒'], ['baby', '婴儿', '👶'], ['photo', '照片', '📷'],
+      ['cousin', '堂(表)兄弟姐妹', '🧒'], ['baby', '婴儿', '👶', { pic: 1 }], ['photo', '照片', '📷', { pic: 1 }],
     ],
     sents: [
       ['This is my family.', '这是我的家人。'], ['Who is she?', '她是谁？'],
@@ -79,10 +79,10 @@ window.WORLDS = [
     name: '校园岛', en: 'My School', icon: '🏫', color: '#3A86FF',
     boss: { emoji: '🦉', name: '猫头鹰校长', en: 'Principal Owl', hello: "Welcome! I'm Principal Owl. Let me test you." },
     words: [
-      ['classroom', '教室', '🏫'], ['library', '图书馆', '📚'], ['playground', '操场', '🛝'],
+      ['classroom', '教室', '🏫'], ['library', '图书馆', '📚'], ['playground', '操场', '🛝', { pic: 1 }],
       ['dining hall', '食堂', '🍽️'], ['gym', '体育馆', '🏀'], ['lab', '实验室', '🔬'],
-      ['office', '办公室', '🗄️'], ['building', '大楼', '🏢'], ['computer', '电脑', '💻'],
-      ['chair', '椅子', '🪑'], ['clock', '钟', '🕒'], ['map', '地图', '🗺️'],
+      ['office', '办公室', '🗄️'], ['building', '大楼', '🏢'], ['computer', '电脑', '💻', { pic: 1 }],
+      ['chair', '椅子', '🪑', { pic: 1 }], ['clock', '钟', '🕒', { pic: 1 }], ['map', '地图', '🗺️', { pic: 1 }],
     ],
     sents: [
       ['Where is the library?', '图书馆在哪里？'], ["It's next to the dining hall.", '它在食堂旁边。'],
@@ -105,9 +105,9 @@ window.WORLDS = [
     name: '学科岛', en: 'Favourite Subjects', icon: '📐', color: '#8E6CEF',
     boss: { emoji: '🐙', name: '八爪博士', en: 'Doctor Octo', hello: "I'm Doctor Octo. I teach eight subjects at the same time!" },
     words: [
-      ['English', '英语', '🔤'], ['Chinese', '语文', '🀄'], ['maths', '数学', '➗'],
+      ['English', '英语', '🔤'], ['Chinese', '语文', '🀄'], ['maths', '数学', '➗', { pic: 1 }],
       ['science', '科学', '🧪'], ['history', '历史', '🏺'], ['geography', '地理', '🌏'],
-      ['music', '音乐', '🎵'], ['art', '美术', '🎨'], ['PE', '体育', '🏃'],
+      ['music', '音乐', '🎵', { pic: 1 }], ['art', '美术', '🎨', { pic: 1 }], ['PE', '体育', '🏃'],
       ['biology', '生物', '🌱'], ['interesting', '有趣的', '🤩'], ['boring', '无聊的', '🥱'],
     ],
     sents: [
@@ -130,10 +130,10 @@ window.WORLDS = [
     name: '社团岛', en: 'Fun Clubs', icon: '🎸', color: '#FF5E9C',
     boss: { emoji: '🦩', name: '火烈鸟乐手', en: 'Flo', hello: "Hi! I'm Flo. I can sing, dance and play the drums. What can you do?" },
     words: [
-      ['club', '社团', '🎪'], ['sing', '唱歌', '🎤'], ['dance', '跳舞', '💃'], ['swim', '游泳', '🏊'],
-      ['draw', '画画', '🖍️'], ['play chess', '下国际象棋', '♟️'], ['play the guitar', '弹吉他', '🎸'],
-      ['play the piano', '弹钢琴', '🎹'], ['play the drums', '打鼓', '🥁'], ['speak English', '说英语', '🗣️'],
-      ['cook', '烹饪', '🍳'], ['join', '加入', '🙋'],
+      ['club', '社团', '🎪'], ['sing', '唱歌', '🎤'], ['dance', '跳舞', '💃', { pic: 1 }], ['swim', '游泳', '🏊', { pic: 1 }],
+      ['draw', '画画', '🖍️'], ['play chess', '下国际象棋', '♟️', { pic: 1 }], ['play the guitar', '弹吉他', '🎸', { pic: 1 }],
+      ['play the piano', '弹钢琴', '🎹', { pic: 1 }], ['play the drums', '打鼓', '🥁', { pic: 1 }], ['speak English', '说英语', '🗣️'],
+      ['cook', '烹饪', '🍳', { pic: 1 }], ['join', '加入', '🙋'],
     ],
     sents: [
       ['Can you swim?', '你会游泳吗？'], ['I can play the guitar.', '我会弹吉他。'],
@@ -154,7 +154,7 @@ window.WORLDS = [
     name: '作息岛', en: 'A Day in the Life', icon: '⏰', color: '#14A38B',
     boss: { emoji: '🐓', name: '闹钟公鸡', en: 'Rooster Rex', hello: "Cock-a-doodle-doo! I'm Rooster Rex. Wake up and answer me!" },
     words: [
-      ['get up', '起床', '🛏️'], ['brush teeth', '刷牙', '🪥'], ['shower', '淋浴', '🚿'],
+      ['get up', '起床', '⏰'], ['brush teeth', '刷牙', '🪥', { pic: 1 }], ['shower', '淋浴', '🚿', { pic: 1 }],
       ['breakfast', '早餐', '🥣'], ['lunch', '午餐', '🍱'], ['dinner', '晚餐', '🍲'],
       ['homework', '家庭作业', '📝'], ['go to school', '去上学', '🚌'], ['go to bed', '上床睡觉', '😴'],
       ["o'clock", '……点钟', '🕗'], ['always', '总是', '🔁'], ['never', '从不', '🚫'],
@@ -182,9 +182,9 @@ window.WORLDS = [
     name: '生日派对岛', en: 'Happy Birthday!', icon: '🎂', color: '#F77F00',
     boss: { emoji: '🐡', name: '河豚派对王', en: 'Puffy', hello: "It's my party! I'm Puffy. Answer me and get some cake!" },
     words: [
-      ['birthday', '生日', '🎂'], ['cake', '蛋糕', '🍰'], ['party', '派对', '🎉'], ['gift', '礼物', '🎁'],
-      ['candle', '蜡烛', '🕯️'], ['balloon', '气球', '🎈'], ['noodles', '面条', '🍜'], ['egg', '鸡蛋', '🥚'],
-      ['juice', '果汁', '🧃'], ['January', '一月', '🧣'], ['May', '五月', '🌸'], ['October', '十月', '🎃'],
+      ['birthday', '生日', '🎂'], ['cake', '蛋糕', '🍰', { pic: 1 }], ['party', '派对', '🎉', { pic: 1 }], ['gift', '礼物', '🎁', { pic: 1 }],
+      ['candle', '蜡烛', '🕯️', { pic: 1 }], ['balloon', '气球', '🎈', { pic: 1 }], ['noodles', '面条', '🍜', { pic: 1 }], ['egg', '鸡蛋', '🥚', { pic: 1 }],
+      ['juice', '果汁', '🧃', { pic: 1 }], ['January', '一月', '🧣'], ['May', '五月', '🌸'], ['October', '十月', '🎃'],
       ['month', '月份', '🗓️'],
     ],
     sents: [
@@ -206,9 +206,9 @@ window.WORLDS = [
     name: '动物岛', en: 'Animal Friends', icon: '🐼', color: '#2E9E4F',
     boss: { emoji: '🐊', name: '鳄鱼巡查员', en: 'Croc', hello: "Snap snap! I'm Croc. Do you really know animals?" },
     words: [
-      ['panda', '熊猫', '🐼'], ['elephant', '大象', '🐘'], ['tiger', '老虎', '🐯'], ['lion', '狮子', '🦁'],
-      ['giraffe', '长颈鹿', '🦒'], ['monkey', '猴子', '🐒'], ['koala', '考拉', '🐨'], ['dolphin', '海豚', '🐬'],
-      ['penguin', '企鹅', '🐧'], ['zebra', '斑马', '🦓'], ['cute', '可爱的', '🥰'], ['smart', '聪明的', '🧠'],
+      ['panda', '熊猫', '🐼', { pic: 1 }], ['elephant', '大象', '🐘', { pic: 1 }], ['tiger', '老虎', '🐯', { pic: 1 }], ['lion', '狮子', '🦁', { pic: 1 }],
+      ['giraffe', '长颈鹿', '🦒', { pic: 1 }], ['monkey', '猴子', '🐒', { pic: 1 }], ['koala', '考拉', '🐨', { pic: 1 }], ['dolphin', '海豚', '🐬', { pic: 1 }],
+      ['penguin', '企鹅', '🐧', { pic: 1 }], ['zebra', '斑马', '🦓', { pic: 1 }], ['cute', '可爱的', '🥰'], ['smart', '聪明的', '🧠'],
     ],
     sents: [
       ["Let's see the pandas first.", '我们先去看熊猫吧。'], ['Why do you like koalas?', '你为什么喜欢考拉？'],
@@ -229,9 +229,9 @@ window.WORLDS = [
     name: '规则岛', en: 'No Rules, No Order', icon: '🚦', color: '#D62828',
     boss: { emoji: '🦈', name: '鲨鱼纪律官', en: 'Sharky', hello: "I'm Sharky. I make the rules here. Do you know them?" },
     words: [
-      ['rule', '规则', '📜'], ['late', '迟到的', '🐌'], ['quiet', '安静的', '🤫'], ['run', '跑', '🏃'],
-      ['fight', '打架', '🥊'], ['listen', '听', '👂'], ['wear', '穿', '👕'], ['uniform', '校服', '🧥'],
-      ['hallway', '走廊', '🚪'], ['phone', '手机', '📱'], ['clean', '打扫', '🧹'], ['wait', '等待', '⏳'],
+      ['rule', '规则', '📜'], ['late', '迟到的', '⏰'], ['quiet', '安静的', '🤫', { pic: 1 }], ['run', '跑', '🏃', { pic: 1 }],
+      ['fight', '打架', '🥊', { pic: 1 }], ['listen', '听', '👂', { pic: 1 }], ['wear', '穿', '👕'], ['uniform', '校服', '🧥'],
+      ['hallway', '走廊', '🚪'], ['phone', '手机', '📱', { pic: 1 }], ['clean', '打扫', '🧹', { pic: 1 }], ['wait', '等待', '⏳'],
     ],
     sents: [
       ["Don't run in the hallways.", '不要在走廊里奔跑。'], ["Don't be late for class.", '上课不要迟到。'],
@@ -252,10 +252,10 @@ window.WORLDS = [
     name: '运动美食岛', en: 'Keep Fit, Eat Well', icon: '🥗', color: '#6A994E',
     boss: { emoji: '🦭', name: '海狮教练', en: 'Coach Seal', hello: "I'm Coach Seal. Healthy body, happy mind! Ready?" },
     words: [
-      ['basketball', '篮球', '🏀'], ['football', '足球', '⚽'], ['ping-pong', '乒乓球', '🏓'],
-      ['exercise', '锻炼', '🏋️'], ['healthy', '健康的', '💪'], ['vegetables', '蔬菜', '🥦'],
-      ['fruit', '水果', '🍎'], ['rice', '米饭', '🍚'], ['beef', '牛肉', '🥩'], ['chicken', '鸡肉', '🍗'],
-      ['dumplings', '饺子', '🥟'], ['milk', '牛奶', '🥛'], ['hamburger', '汉堡', '🍔'],
+      ['basketball', '篮球', '🏀', { pic: 1 }], ['football', '足球', '⚽', { pic: 1 }], ['ping-pong', '乒乓球', '🏓', { pic: 1 }],
+      ['exercise', '锻炼', '🏋️', { pic: 1 }], ['healthy', '健康的', '💪'], ['vegetables', '蔬菜', '🥦', { pic: 1 }],
+      ['fruit', '水果', '🍎', { pic: 1 }], ['rice', '米饭', '🍚', { pic: 1 }], ['beef', '牛肉', '🥩'], ['chicken', '鸡肉', '🍗', { pic: 1 }],
+      ['dumplings', '饺子', '🥟', { pic: 1 }], ['milk', '牛奶', '🥛', { pic: 1 }], ['hamburger', '汉堡', '🍔', { pic: 1 }],
     ],
     sents: [
       ["Let's play basketball after school.", '放学后我们打篮球吧。'], ['How often do you exercise?', '你多久锻炼一次？'],
@@ -276,9 +276,9 @@ window.WORLDS = [
     name: '天气岛', en: 'Rain or Shine', icon: '🌦️', color: '#4895EF',
     boss: { emoji: '🐳', name: '天气鲸', en: 'Whaley', hello: "Hello from the sea! I'm Whaley. How's the weather up there?" },
     words: [
-      ['sunny', '晴朗的', '☀️'], ['rainy', '下雨的', '🌧️'], ['cloudy', '多云的', '☁️'], ['windy', '有风的', '🌬️'],
-      ['snowy', '下雪的', '❄️'], ['hot', '热的', '🥵'], ['cold', '冷的', '🥶'], ['warm', '温暖的', '🌡️'],
-      ['weather', '天气', '🌦️'], ['umbrella', '雨伞', '☂️'], ['watch TV', '看电视', '📺'], ['read', '读书', '📖'],
+      ['sunny', '晴朗的', '☀️', { pic: 1 }], ['rainy', '下雨的', '🌧️', { pic: 1 }], ['cloudy', '多云的', '☁️', { pic: 1 }], ['windy', '有风的', '🌬️', { pic: 1 }],
+      ['snowy', '下雪的', '❄️'], ['hot', '热的', '🥵', { pic: 1 }], ['cold', '冷的', '🥶', { pic: 1 }], ['warm', '温暖的', '🌡️'],
+      ['weather', '天气', '🌦️'], ['umbrella', '雨伞', '☂️', { pic: 1 }], ['watch TV', '看电视', '📺', { pic: 1 }], ['read', '读书', '📖', { pic: 1 }],
     ],
     sents: [
       ["How's the weather today?", '今天天气怎么样？'], ["It's sunny and warm.", '天气晴朗温暖。'],
@@ -301,9 +301,9 @@ window.WORLDS = [
     boss: { emoji: '🐉', name: '回忆巨龙', en: 'Memory Dragon', hello: "I am the Memory Dragon. Tell me about your past, if you dare!" },
     words: [
       ['went', '去了', '🚶'], ['visited', '参观了', '🏛️'], ['saw', '看见了', '👀'], ['ate', '吃了', '🍽️'],
-      ['took photos', '拍了照片', '📸'], ['bought', '买了', '🛍️'], ['trip', '旅行', '🧳'],
-      ['yesterday', '昨天', '⏪'], ['last weekend', '上周末', '📅'], ['farm', '农场', '🚜'],
-      ['beach', '海滩', '🏖️'], ['fun', '有趣的', '🥳'],
+      ['took photos', '拍了照片', '📸', { pic: 1 }], ['bought', '买了', '🛍️'], ['trip', '旅行', '🧳', { pic: 1 }],
+      ['yesterday', '昨天', '⏪'], ['last weekend', '上周末', '📅'], ['farm', '农场', '🚜', { pic: 1 }],
+      ['beach', '海滩', '🏖️', { pic: 1 }], ['fun', '有趣的', '🥳'],
     ],
     sents: [
       ['What did you do last weekend?', '你上周末做了什么？'], ['I visited my grandparents.', '我去看望了我的祖父母。'],

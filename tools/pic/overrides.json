@@ -1,0 +1,21 @@
+{
+ "//": "人看过以后定的（2026-12-08 这一轮）。键 = 单元|英文。keep：第一遍换的图不要（新图不对、太新的表情老手机显示不出来、或者和同单元够直接的词撞了图），用回原来的图，值 = 用原来的图算不算够直接（还要过第二遍）。weak：两遍都过了、人看了觉得还是不够直接的。",
+ "keep": {
+  "w3|clock": 1,
+  "hj7a-2|grade": 0,
+  "hj7a-4|cover": 0,
+  "hj7a-7|launch": 0,
+  "hj7b-3|to begin with": 0,
+  "hj7b-4|grey": 0,
+  "hj8a-5|tai chi": 0,
+  "hj8b-5|corn": 0,
+  "hj8b-5|shoulder": 0,
+  "hj8b-8|throat": 0,
+  "hj9a-7|bet": 0,
+  "hj9a-8|oven": 0,
+  "hj9b-2|pink": 0
+ },
+ "weak": [
+  "hj9a-1|in addition to"
+ ]
+}

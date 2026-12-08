@@ -707,22 +707,26 @@ async function screens(view, tag, srv) {
       const lv = await E(() => { const s = document.querySelector('#sheet [data-act=start]'); return s ? s.dataset.w + '-' + s.dataset.l : ''; });
       check(lv === '0-5', T('练习：从首页点开第 1 岛的「挑战」关（7 种题）'), lv);
       await tap(p, '#sheet [data-act=start]'); await W(500);
-      const qs = await playThrough('practice', { 'lw·选听到的': 'ear', 'lm·选听到的': 'ear-sent', lo: 'order', lr: 'dialog', 'sp·格2·pic': 'pic', self: 1, fb: 1 });
+      const qs = await playThrough('practice', { 'lw·选听到的': 'ear', 'lm·选听到的': 'ear-sent', lo: 'order', lr: 'dialog', 'sp·格2·pic': 'pic', 'sr_w·格1·hear': 'pic-weak', self: 1, fb: 1 });
       const types = [...new Set(qs.map(q => q.type))].sort().join(',');
-      check(types === 'lm,lo,lr,ls,lw,sp,sr_s', T('练习：七种题都做到了（' + types + '）'));
+      // 「看图说英语」那一道：这座岛 12 个词里只有 teacher、student 的图够直接（tools/pic/README.md），抽到别的词就换成「先听一遍，再看首字母说」（sr_w）
+      check(types === 'lm,lo,lr,ls,lw,sp,sr_s' || types === 'lm,lo,lr,ls,lw,sr_s,sr_w', T('练习：七种题都做到了（' + types + '）'));
       const ear = qs.filter(q => q.type === 'lw' || q.type === 'lm');
       check(ear.length && ear.every(q => q.ear && q.title === (q.type === 'lw' ? 'Listen and choose the word you hear' : 'Listen and choose the sentence you hear')), T('练习：英语界面的「听音选义 / 听句选意」换成「选你听到的词 / 句子」'), ear.map(q => q.title));
-      check(qs.filter(q => q.type === 'sp').every(q => q.mean === null && q.cue === 'pic'), T('练习：看图说英语没有意思那一行（只有图）'), qs.filter(q => q.type === 'sp'));
+      const sp = qs.filter(q => q.type === 'sp' || q.type === 'sr_w');
+      check(sp.length === 1 && sp.every(q => q.mean === null && (q.type === 'sp' ? q.cue === 'pic' && q.fade === 2 : q.cue === 'hear' && q.fade === 1 && /^Listen once, then use the first letters/.test(q.title))),
+        T('练习：看图说英语——图够直接的只有图；不够直接的先听一遍、再看首字母说'), sp);
       await result('practice', 'practice-result');
       // 撤了提示的题（复习本里的格子）、跟读、对话题（看着说 / 凭记忆）、Boss 题
-      await E(t0 => { Object.assign(EchoGame.S.rev.items, { 'word:0:2': { k: 'word', w: 0, i: 2, b: 4, due: t0 }, 'sent:0:3': { k: 'sent', w: 0, i: 3, b: 2, due: t0 }, 'sent:0:4': { k: 'sent', w: 0, i: 4, b: 5, due: t0 }, 'dlg:0:2': { k: 'dlg', w: 0, i: 2, b: 4, due: t0 } }); EchoGame.goHome(); EchoGame.playQs([['sr_w', 0, 2], ['sr_s', 0, 3], ['sr_s', 0, 4], ['sr_w', 0, 5], ['sr_d', 0, 1], ['sr_d', 0, 2], ['bt', 0, 0]]); }, T0);
+      await E(t0 => { Object.assign(EchoGame.S.rev.items, { 'word:0:7': { k: 'word', w: 0, i: 7, b: 4, due: t0 }, 'word:0:2': { k: 'word', w: 0, i: 2, b: 4, due: t0 }, 'sent:0:3': { k: 'sent', w: 0, i: 3, b: 2, due: t0 }, 'sent:0:4': { k: 'sent', w: 0, i: 4, b: 5, due: t0 }, 'dlg:0:2': { k: 'dlg', w: 0, i: 2, b: 4, due: t0 } }); EchoGame.goHome(); EchoGame.playQs([['sr_w', 0, 7], ['sr_s', 0, 3], ['sr_s', 0, 4], ['sr_w', 0, 5], ['sr_d', 0, 1], ['sr_d', 0, 2], ['sr_w', 0, 2], ['bt', 0, 0]]); }, T0);
       await W(400);
-      const q2 = await playThrough('practice', { 'sr_w·格2·pic': 'mem-pic', 'sr_s·格1·hear': 'mem-hear', sr_d: 'say-reply', bt: 'boss' });
+      const q2 = await playThrough('practice', { 'sr_w·格2·pic': 'mem-pic', 'sr_s·格1·hear': 'mem-hear', 'sr_w·格1·hear': 'mem-hear-word', sr_d: 'say-reply', bt: 'boss' });
       const at = i => q2[i] || {};
-      check(at(0).cue === 'pic' && at(0).fade === 2 && at(0).title === 'Look at the picture and say it in English from memory' && at(0).mean === null, T('练习：单词凭记忆说 → 英语界面看图说（没有意思那一行）'), at(0));
+      check(at(0).cue === 'pic' && at(0).fade === 2 && at(0).title === 'Look at the picture and say it in English from memory' && at(0).mean === null, T('练习：单词凭记忆说 → 英语界面看图说（teacher：图够直接，没有意思那一行）'), at(0));
+      check(at(6).cue === 'hear' && at(6).fade === 1 && /^Listen once, then use the first letters to say this word/.test(at(6).title) && at(6).mean === null, T('练习：图不够直接的词（good afternoon）凭记忆说 → 先听一遍、再看首字母说'), at(6));
       check(at(1).cue === 'hear' && at(1).fade === 1 && /^Listen once, then use the first letters/.test(at(1).title), T('练习：句子看首字母说 → 英语界面先听一遍、再看首字母说'), at(1));
       check(at(2).cue === 'hear' && at(2).fade === 1 && at(2).mean === null, T('练习：句子凭记忆说 → 英语界面也只撤到首字母（没有意思可看）'), at(2));
-      check(at(4).type === 'sr_d' && at(5).fade === 2 && at(6).type === 'bt', T('练习：对话题（看着说、凭记忆说）、Boss 题都出了'), q2.map(q => q.key));
+      check(at(4).type === 'sr_d' && at(5).fade === 2 && at(7).type === 'bt', T('练习：对话题（看着说、凭记忆说）、Boss 题都出了'), q2.map(q => q.key));
       await result('practice', 'practice-result2');
       await toastCheck(p, T('练习'));
     },

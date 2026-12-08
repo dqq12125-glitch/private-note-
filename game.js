@@ -37,6 +37,11 @@
   // 拿到 null 时不显示意思那一行，也不拿「意思」出题——闯关 / 复习 / 对战换成什么题见 cueMode()
   const glossObj = it => { const g = Array.isArray(it) ? it[it.length - 1] : it && it.gloss; return g && typeof g === 'object' && !Array.isArray(g) ? g : null; };
   const meanOf = it => (it ? glossC(Object.assign({ zh: Array.isArray(it) ? it[1] : it.zh }, glossObj(it))) : null);
+  // 图够不够直接（2026-12-08，试玩的人：「图片跟这个单词一定是强相关的」）：单词条目最后带 { pic: 1 } = 只看这张图就认得出是这个词。
+  // 没标的（抽象的词、只是沾边的图、同一个单元里别的词也对得上这张图、还没人看过的新词）图照样显示，只当装饰，不拿它当唯一的提示——
+  // 界面语言里有意思的时候没区别；没有意思的时候（英语界面学英语）：闯关 / 复习先念一遍再说（「看图说英语」那种题也换成这样，makeQ 的 q.h1）、对战整个词亮着跟着念、看意思选词出不了、村民不拿它问「这是什么」。
+  // 标记是 tools/pic/ 逐词看过定的（两遍：一遍定、一遍只看图在这个单元的词里认），写在 tools/book/<册>.json 和 data.js 里；怎么重做见 tools/pic/README.md
+  const picOk = it => { const g = Array.isArray(it) && it[2] ? glossObj(it) : null; return !!(g && g.pic); };
   // 课本的册名（七上……）：book.js 里只有中文的 short；别的界面语言用字表 g.book.<册 id>。别的课（course.json）的册自己带着英文的 x.en.short（L1）
   const bookShort = b => { if (LANG && b && b.x) return lbl({ zh: b.short, en: b.x.en && b.x.en.short }); const k = 'g.book.' + (b && b.id); return I18N && I18N.lang() !== 'zh' && I18N.has(k) ? tr(k) : (b && b.short) || ''; };
   // 岛主 / 单元 BOSS 的名字：中文界面用中文名；别的语言用英文名（data.js 的 boss.en；课本单元的 BOSS 没有 en，从开场白里取：I'm Ollie.）
@@ -2996,6 +3001,9 @@
         q.opts = shuffle([{ c: true, e: it[2], t: ear ? it[0] : q.mean }, ...ds.map((o, k) => ({ e: o[2], t: ear ? o[0] : ms[k] }))]);
       }
       if (type === 'ls') { q.audio = it[0]; q.opts = shuffle([{ c: true, t: it[0] }, ...distract(w.words, i, 3, 0).map(o => ({ t: o[0] }))]); }
+      // 看图说（sp）：界面语言里没有意思可看、图又不够直接（picOk；cueMode 给 'hear'）——题面上只剩一张认不出的图，说不出来。
+      // 换成跟读题、固定撤到 1 格（q.h1）：先自动念一遍，再看首字母说
+      if (type === 'sp' && cueMode(q.mean, it, 'word', true) === 'hear') { type = q.type = 'sr_w'; q.h1 = true; }
       if (type === 'sr_w') { q.audio = it[0]; q.target = it[0]; }
       if (type === 'sp') { q.audio = null; q.target = it[0]; }
     } else if (q.kind === 'sent') {
@@ -3308,7 +3316,7 @@
   const zhUi = () => !I18N || I18N.lang() === 'zh';
   function cueMode(mean, it, kind, live) {
     if (kind === 'dlg' || mean != null || zhUi()) return 'mean';
-    if (kind === 'word' && Array.isArray(it) && it[2]) return 'pic';
+    if (kind === 'word' && picOk(it)) return 'pic';   // 图不够直接的（没标 pic）不算「有图」：往下走，先念一遍 / 看着念
     return live ? 'hear' : 'read';
   }
   // 题对应的内容条目：单词 / 句子是 words / sents 里的那一条，聊天句子是复习本里的 { en, zh }
@@ -4460,7 +4468,9 @@
   // 还要教：没学过，或者刚在对战 / 复习里错过（没念准的词会记进复习本，metN 就不是 0 了——照样重新亮着教，和新手照顾的 gentleFade 一个规矩）
   const justWrong = q => { const e = q && S.rev.items[revKey(q)]; return !!(e && e.due && (e.b || 0) <= 1 && (e.x || 0) > 0); };
   const toTeach = q => !metN(q) || justWrong(q);
-  const wordFade = q => (gentleOn() ? gentleFade(q) : meetOn() && toTeach(q) ? 0 : 2);
+  // 图不够直接（或者没有图）、界面语言里又没有意思的词：遮起来只剩一张认不出的图，说不出来——对战里一直亮着、先念一遍、跟着念
+  const picOnlyBad = q => { const it = q && q.kind === 'word' ? itemOfQ(q) : null; return !!(it && !picOk(it) && meanOf(it) == null); };
+  const wordFade = q => (picOnlyBad(q) ? 0 : gentleOn() ? gentleFade(q) : meetOn() && toTeach(q) ? 0 : 2);
   let MEET_BACK = [], MEET_N = 0;   // 教过、等着回头再考的：{ kind, q, it, d, at, c }；MEET_N 是出过几道进攻的题（算隔了几题）
   function meetQueue(kind, r) {
     const k = revKey(r.q);
@@ -4534,7 +4544,7 @@
     g.forEach((i, n) => { Q('tc', i); Q('lw', i, n ? g.slice(0, n + 1) : [i, prev.length ? prev[prev.length - 1] : g[1]]); });
     // ③ 混着来：听音选意思（最后教的那个刚问过，不再问）→ 看意思选词（没有意思也没有图的词换成听音选）→ 跟读
     shuffle(g.slice(0, -1)).forEach(i => Q('lw', i, g));
-    shuffle(g).forEach(i => Q(meanOf(w.words[i]) != null || w.words[i][2] ? 'mw' : 'lw', i, g));
+    shuffle(g).forEach(i => Q(meanOf(w.words[i]) != null || picOk(w.words[i]) ? 'mw' : 'lw', i, g));
     g.forEach(i => Q('sr_w', i));
     // ④ 小测：这一节的词每个再听一次，选项里混着上一节的词（最多 4 个选项）
     shuffle(g).forEach(i => Q('lw', i, [i].concat(shuffle(prev.concat(g).filter(j => j !== i)).slice(0, 3))));
@@ -5011,7 +5021,7 @@
   // 课程里现成的词题：听音选意思 lw / 看意思选词 mw / 跟读 sr_w。错误选项从这一轮别的词里挑（可以跨小镇，所以不用 miniQ）
   function adWordQ(type, f, pool) {
     const it = f.it, q = { type, kind: 'word', w: f.wi, i: f.i, ad: true, en: it[0], zh: it[1], em: it[2], mean: meanOf(it), audio: it[0] };
-    if (type === 'mw' && !((q.mean != null && q.mean !== '') || it[2])) type = q.type = 'lw';   // 没有意思也没有图：看意思选词出不了
+    if (type === 'mw' && !((q.mean != null && q.mean !== '') || picOk(it))) type = q.type = 'lw';   // 没有意思也没有（够直接的）图：看意思选词出不了
     const mk = x => (type === 'mw' || q.mean == null ? wdNorm(x[0]) : LANG ? meanKey(x) : x[1]);
     const seen = new Set([mk(it)]), ds = [];
     if (type !== 'sr_w') shuffle(pool).forEach(p => { if (ds.length >= 3 || seen.has(mk(p.it))) return; seen.add(mk(p.it)); ds.push(p.it); });
@@ -5279,7 +5289,7 @@
     const t = q.type, srm = speakMode() === 'sr', it = q.abc ? q.it || null : itemOfQ(q);   // 字母小课的题不在课程的词表里（q.it：例词是课程里的词时带着）
     P.cue = cueMode(meanOf(it), it, q.kind, true);
     // 小课（q.mini）：跟读一直看着全文，不撤提示
-    P.fade = q.mini || q.gen ? 0 : t === 'sp' ? 2 : /^sr_/.test(t) ? fadeFor(q, true) : t === 'bt' && srm ? Math.min(1, fadeFor(q, true)) : 0;
+    P.fade = q.mini || q.gen ? 0 : q.h1 ? 1 : t === 'sp' ? 2 : /^sr_/.test(t) ? fadeFor(q, true) : t === 'bt' && srm ? Math.min(1, fadeFor(q, true)) : 0;
     P.aided = false;
     P.blind = t === 'sp' || P.fade >= 2 || (t === 'bt' && P.fade >= 1);
     hideFb();
@@ -7016,7 +7026,7 @@
       // 2026-11-19 按能力安排（placement.js / levels.js）：unitSpan() 挑战馆的课本门槛从哪个单元数到哪个单元（world.js gymNeed）、
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
-      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
+      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); },
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
       save, say, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
@@ -7765,6 +7775,8 @@
     gentle: { on: () => gentleOn(), metN: q => metN(q), fade: q => gentleFade(q), pick: (kind, z, used, opt) => revPick(kind, z, used, opt) },
     // 先教再考（测试用）：on() 开没开、fade(q) 单词小招给多少提示、back() 等着回头再考的、reset() 清掉
     meet: { on: () => meetOn(), fade: q => wordFade(q), back: () => MEET_BACK.map(x => ({ kind: x.kind, w: x.q.w, i: x.q.i, c: x.c })), reset: () => { MEET_BACK = []; MEET_N = 0; } },
+    // 图够不够直接（测试用）：ok(wi, i) 这个词的图够不够、cue(wi, i, live) 凭记忆说这个词时给什么提示（cueMode）、mini(wi, k) 第 k 节单词小课每一步的题型
+    pic: { ok: (wi, i) => picOk(WX[wi].words[i]), cue: (wi, i, live) => cueMode(meanOf(WX[wi].words[i]), WX[wi].words[i], 'word', live !== false), mini: (wi, k) => buildMini(wi, k).map(q => ({ type: q.type, i: q.i })) },
     // 字母小课（测试用）：on() 有没有、kind() 字母 / 假名 / 拼音、track() 每一节有哪些、state() 存档里的那一块、go(k) 去上第 k 节、first() 会不会先问
     abc: { on: () => abcOn(), kind: () => abcKind(), state: () => AB(), go: k => abcGo(k), first: () => abcFirst(), hanAt: () => abM(), next: () => abNext(),
       track: () => abcTrack().map(l => ({ sec: l.sec, han: !!l.han, units: l.units.map(u => ({ t: u.t, sub: u.sub, rom: u.rom, say: u.say, han: !!u.han, pic: u.pic || '', g: abGloss(u), ex: u.ex ? u.ex.t : null, r: u.ex ? u.ex.r : null, own: !!(u.ex && u.ex.it), late: !!u.late })) })) },

@@ -1305,7 +1305,12 @@
       ]);
     } else if (n.role === 'gift') {
       // 看图说单词，答对每天送一瓶药水
-      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.words, k = (n.seed + new Date().getDate()) % L.length, it = L[k];
+      // 界面语言里没有意思可看的时候（英语界面学英语），问「这是什么」的那个词要图够直接（E.picOk）：轮到的那个不够，就在够直接的里按日子挑；
+      // 这个单元一个够直接的都没有才照老办法。有意思可看的（中文界面、别的课）一个字不变
+      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.words, day = n.seed + new Date().getDate();
+      let k = day % L.length;
+      if (E.picOk && E.meanOf && E.meanOf(L[k]) == null && !E.picOk(L[k])) { const good = L.map((x, j) => j).filter(j => E.picOk(L[j])); if (good.length) k = good[day % good.length]; }
+      const it = L[k];
       // 错的选项不能也对得上这张图（2026-11-20 细节检查：英语界面只有图，没有中文意思）：同一个图、一个词包着另一个（focus / focus on）、
       // 同一组只靠图分不开的词（早上好 / 下午好 / 晚上好、三顿饭、家里人、起床 / 睡觉、生日 / 蛋糕 / 派对）都不当错的选项
       const others = L.filter((x, j) => j !== k && !picClash(x, it)).sort(() => Math.random() - .5).slice(0, 2);

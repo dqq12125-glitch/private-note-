@@ -5,6 +5,8 @@ tests/logs/
 # 性能测量的结果、JVM 崩溃记录
 tools/perf/out/
 tools/mon3d/_vdiff/
+# 逐词看图的中间结果（tools/pic/README.md）
+tools/pic/work/
 hs_err_pid*.log
 
 # 美术样品（生成的模型和图片，还没定用哪种）

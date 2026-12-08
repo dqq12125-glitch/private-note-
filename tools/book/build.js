@@ -14,7 +14,7 @@ const books = SERIES.filter(id => fs.existsSync(path.join(__dirname, id + '.json
 let out = '// 回声岛 — 课本单元：沪教版（上海教育出版社）初中英语，七年级上册到九年级下册\n' +
   '// 由 tools/book/build.js 从 tools/book/<册>.json 生成，改内容请改 json 再生成。\n' +
   '// 单词和短语 = 课本每个单元要学的词（中文意思自己写，不搬课本释义）；句子和对话按单元话题、语法新编（不抄课文）。格式和 data.js 的岛一样：\n' +
-  '// words: [英文, 中文, 图]，sents: [英文, 中文]，dlgs: [对方说, 正确回答, [干扰项, 干扰项]]\n' +
+  '// words: [英文, 中文, 图]（图够直接的后面带 { pic: 1 }，见 tools/pic/README.md），sents: [英文, 中文]，dlgs: [对方说, 正确回答, [干扰项, 干扰项]]\n' +
   'window.BOOKS = {\n  start: ' + START + ',   // 七上是哪年秋季学期（按日期猜孩子现在学到哪）\n  list: [\n';
 for (const B of books) {
   out += '  {\n    id: ' + J(B.id) + ', name: ' + J(B.name) + ', short: ' + J(B.short) + ', press: ' + J(B.press) + (B.old ? ', old: true' : '') + ',\n    units: [\n';
