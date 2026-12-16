@@ -20,8 +20,9 @@ async function open(o) {
   p.on('console', m => { if (m.type() === 'error') console.log('  [cerr]', m.text()); });
   // 地图上看得见的人都走得到吗（world.js 的 auditPeople，2026-11-22 五班门口的课桌把剧情里的低语围死在教室里）：done() 里查
   if (o.audit !== false) await p.addInitScript(() => { window.__echoAudit = true; });
+  if (o.clock) await p.addInitScript(require('./clock'));   // 假时钟（tests/clock.js）：开着的时候 W = 把页面往前推这么久
   await p.goto(PAGE);
-  const W = ms => p.waitForTimeout(ms);
+  const W = o.clock ? ms => p.evaluate(ms => (window.__vt && __vt.on ? __vt.run(ms).then(() => true) : false), ms).then(v => (v ? null : p.waitForTimeout(ms))) : ms => p.waitForTimeout(ms);
   const t = {
     p, b, W, out, errs,
     check(ok, what) { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; },
@@ -44,7 +45,7 @@ async function open(o) {
     // 存档大了以后（6 万字以上）走路只记位置，整份存档要等停下来 1 秒（game.js 的 savePos / flushWalk）。
     // 测试用的小存档还是每一步都整份存，平时不用管；用大存档测、又要直接读 localStorage 里的位置 / 步数时，先 flush() 让游戏整份存一次
     flush: () => p.evaluate(() => !!(window.EchoGame && EchoGame.flush && EchoGame.flush())),
-    async go(id, how) { await p.evaluate(([id, how]) => EchoWorld._debug().goMap(id, how), [id, how]); await W(500); },
+    async go(id, how) { await p.evaluate(([id, how]) => { const r = EchoWorld._debug().goMap(id, how); return window.__vt && __vt.on ? null : r; }, [id, how]); await W(500); },
     tp: (x, y, dir) => p.evaluate(([x, y, dir]) => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = x; d.PL.y = d.PL.fy = y; d.PL.dir = dir || d.PL.dir; d.PL.moving = false; d.FL.x = d.FL.fx = x; d.FL.y = d.FL.fy = y; }, [x, y, dir]),
     async typed() { for (let i = 0; i < 50; i++) { const ty = await p.evaluate(() => { const d = EchoWorld._debug().dlg; return !!(d && d.typing); }); if (!ty) return; await W(80); } },
     async en() { await t.typed(); return p.evaluate(() => { const e = document.querySelector('#w-dlg:not([hidden]) .d-en'); return e ? e.textContent : ''; }); },

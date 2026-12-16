@@ -12,7 +12,7 @@ const H = require('./helpers');
 const arg = k => { const a = process.argv.find(v => v.startsWith('--' + k + '=')); return a ? a.split('=')[1].split(',') : null; };
 const only = arg('only'), on = k => !only || only.includes(k);
 (async () => {
-  const t = await H.open();
+  const t = await H.open({ clock: true });   // 假时钟：机器再忙，量出来的快慢、远近都一样（touch 那一段另开一页，用真时钟）
   const { p, W } = t;
   const check = (ok, what, more) => { t.check(ok, what); if (!ok && more !== undefined) console.log('    ' + JSON.stringify(more).slice(0, 700)); return ok; };   // 没过的把数字也打出来
   const near = (a, b, e) => Math.abs(a - b) <= e;
@@ -64,7 +64,8 @@ const only = arg('only'), on = k => !only || only.includes(k);
   });
   // 页面里的小工具：推着假摇杆跑一阵，每一帧记一笔
   const install = () => p.evaluate(() => {
-    const dbg = () => EchoWorld._debug(), raf = () => new Promise(r => requestAnimationFrame(r));
+    const dbg = () => EchoWorld._debug(), raf = () => __vt.frame();
+    __vt.start();
     dbg().E.S.settings.run = true;
     window.__pos = () => { const d = dbg(), F = d.free.FR; return { map: d.M.id, x: d.PL.x, y: d.PL.y, cx: F.cx, cy: F.cy, dir: d.PL.dir, yaw: F.yaw, sp: F.sp, moving: d.PL.moving, dlg: !!d.dlg, busy: !!d.busy, surf: !!d.PL.surf, gx: F.gx, gy: F.gy }; };
     // 放到 (x, y)（可以是小数）、松开所有的键
@@ -181,7 +182,7 @@ const only = arg('only'), on = k => !only || only.includes(k);
     const box = await p.evaluate(() => { const r = document.getElementById('w-joy').getBoundingClientRect(); return { x: r.left + r.width * .5, y: r.top + r.height * .55 }; });
     const drag = async (dx, dy, ms) => {
       await at(3, 3, 'down'); await p.mouse.move(box.x, box.y); await p.mouse.down(); await p.mouse.move(box.x + dx, box.y + dy, { steps: 3 }); await W(250);
-      const r = await p.evaluate(async ms => { const a = __pos(), t0 = performance.now(); await new Promise(r => setTimeout(r, ms)); const b = __pos(), s = (performance.now() - t0) / 1000; return { v: Math.hypot(b.cx - a.cx, b.cy - a.cy) / s, a: Math.atan2(b.cx - a.cx, b.cy - a.cy), soft: !!document.querySelector('#w-joy .soft') }; }, ms);
+      const r = await p.evaluate(async ms => { const a = __pos(), t0 = performance.now(); await __vt.run(ms); const b = __pos(), s = (performance.now() - t0) / 1000; return { v: Math.hypot(b.cx - a.cx, b.cy - a.cy) / s, a: Math.atan2(b.cx - a.cx, b.cy - a.cy), soft: !!document.querySelector('#w-joy .soft') }; }, ms);
       await p.mouse.up(); await W(220); return r;
     };
     const j0 = await drag(9, 0, 400), j1 = await drag(22, 0, 900), j2 = await drag(33, 0, 900), j3 = await drag(46, 0, 900);
@@ -210,21 +211,22 @@ const only = arg('only'), on = k => !only || only.includes(k);
 
   // ---------- touch ----------
   if (on('touch')) {
+    const RW = ms => p.waitForTimeout(ms);
     const ctx = await t.b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), q = await ctx.newPage();
     q.on('pageerror', e => t.errs.push(e.message));
     await q.goto(p.url()); await q.evaluate(v => localStorage.setItem('echo-island-v1', v), await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('echo-island-v1')); v.settings.run = true; return JSON.stringify(v); }));
-    await q.reload(); await W(500); await q.click('[data-act=wEnter]'); await W(1000);
-    await q.evaluate(() => { EchoMaps.define('zt1', { kind: 'route', z: 3, noGrass: true, name: 'x', en: 'x', rows: ['RRRRRRRRRRRRRRRRRRRRRRRR', ...Array(8).fill('R......................R'), 'RRRRRRRRRRRRRRRRRRRRRRRR'] }); EchoWorld._debug().goMap('zt1', null); }); await W(900);
+    await q.reload(); await RW(500); await q.click('[data-act=wEnter]'); await RW(1000);
+    await q.evaluate(() => { EchoMaps.define('zt1', { kind: 'route', z: 3, noGrass: true, name: 'x', en: 'x', rows: ['RRRRRRRRRRRRRRRRRRRRRRRR', ...Array(8).fill('R......................R'), 'RRRRRRRRRRRRRRRRRRRRRRRR'] }); EchoWorld._debug().goMap('zt1', null); }); await RW(900);
     const cdp = await ctx.newCDPSession(q), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
     const st = () => q.evaluate(() => { const d = EchoWorld._debug(), F = d.free.FR; return { x: F.cx, sp: F.sp, jm: d.free.IN.jm, dlg: !!d.dlg }; });
     const push = async id => { await q.evaluate(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 3; d.PL.y = d.PL.fy = 4; d.FL.x = d.FL.fx = 3; d.FL.y = d.FL.fy = 4; }); await T('touchStart', [[110, 640, id]]); for (let i = 1; i <= 5; i++) await T('touchMove', [[110 + i * 11, 640, id]]); };
     const say = () => q.evaluate(() => { const o = EchoStory.step; EchoStory.step = C => { if (C.pl.x < 6) return null; EchoStory.step = o; return async () => { await C.talk([{ who: 'x', en: 'Hello!', zh: '你好' }]); }; }; });
-    const shut = async () => { for (let i = 0; i < 14 && (await st()).dlg; i++) { await q.evaluate(() => document.querySelector('#world [data-act=wA].ba').click()); await W(160); } await W(250); };
-    await push(1); await W(400); let a = await st(); await T('touchEnd', []); await W(450); let b = await st(); check(a.sp > 3 && b.sp < .05, '手指推着跑、抬手就停', { a, b });
-    await say(); await push(2); await W(1500); a = await st(); await T('touchEnd', []); await W(100); await shut(); b = await st(); await W(400); const c = await st();
+    const shut = async () => { for (let i = 0; i < 14 && (await st()).dlg; i++) { await q.evaluate(() => document.querySelector('#world [data-act=wA].ba').click()); await RW(160); } await RW(250); };
+    await push(1); await RW(400); let a = await st(); await T('touchEnd', []); await RW(450); let b = await st(); check(a.sp > 3 && b.sp < .05, '手指推着跑、抬手就停', { a, b });
+    await say(); await push(2); await RW(1500); a = await st(); await T('touchEnd', []); await RW(100); await shut(); b = await st(); await RW(400); const c = await st();
     check(a.dlg && !b.dlg && c.x === b.x && c.sp === 0 && c.jm === 0, '推着摇杆弹出对话、对话里抬手：关了以后站着，不会自己跑', { a, b, c });
-    await push(3); await T('touchStart', [[165, 640, 3], [330, 400, 4]]); await T('touchMove', [[165, 640, 3], [340, 420, 4]]); await W(120); await T('touchMove', [[165, 640, 3]]); await W(150); a = await st(); check(a.jm > .9 && a.sp > 3, '左手推着、右手在右边划一下：摇杆不断', a);
-    await T('touchEnd', []); await W(450); a = await st(); check(a.sp < .05, '都抬手：停', a); await ctx.close();
+    await push(3); await T('touchStart', [[165, 640, 3], [330, 400, 4]]); await T('touchMove', [[165, 640, 3], [340, 420, 4]]); await RW(120); await T('touchMove', [[165, 640, 3]]); await RW(150); a = await st(); check(a.jm > .9 && a.sp > 3, '左手推着、右手在右边划一下：摇杆不断', a);
+    await T('touchEnd', []); await RW(450); a = await st(); check(a.sp < .05, '都抬手：停', a); await ctx.close();
   }
 
   // ---------- warp ----------
@@ -251,6 +253,11 @@ const only = arg('only'), on = k => !only || only.includes(k);
     check(s.map === door.to, '站在门的斜下方往上推：自己挪到门口、进门', s);
     await go('t0'); await at(door.x + door.sx * .95, door.y + 2, 'up'); await run(0, -1, 1, 900); s = await pos();
     check(s.map === 't0' && s.x === door.x + door.sx, '一路跑过来撞到门旁边的墙：是路过，不会被吸进门里', s);
+    // 站在门旁边、朝着门推（只有三十几度往上）：是想进门，不从门口滑过去；同样的角度、不是对着门的照旧滑过去
+    await go('t0'); await at(door.x + door.sx * .9, door.y + 1, 'up'); await run(-door.sx * .9, -.6, 1, 1500, 'map'); await W(500); s = await pos();
+    check(s.map === door.to, '站在门旁边、直接朝着门推：进门，不会贴着墙滑过去', s);
+    await go('t0'); await at(door.x, door.y + 1, 'down'); await run(door.sx * .9, -.6, 1, 500); s = await pos();
+    check(s.map === 't0' && !s.busy && Math.abs(s.cx - door.x) > 1, '站在门口、斜着往旁边跑：贴着墙跑开，不会被吸进去', s);
     // 走出地图边上：一直按着接着跑，连过两张图
     await go('zr4'); await at(3, 5, 'up'); const ids = [...new Set((await run(0, -1, 1, 4200)).map(q => q.map))]; s = await pos();
     check(ids.join(',') === 'zr4,zr5,zr6', '从北边跑出去，手不松：接着跑过两张图（' + ids.join(' → ') + '）', s);
@@ -265,7 +272,7 @@ const only = arg('only'), on = k => !only || only.includes(k);
     await go('zr4');
     s = await p.evaluate(async () => {
       const R = EchoWorld._debug().R, old = Object.getOwnPropertyDescriptor(R, 'heading'); let o = -Math.PI / 2; R.heading = () => o;   // 镜头朝东看：摇杆的「左」是北
-      await __at(3, 3, 'up'); await __run(-1, 0, 1, 2500, 'map', true); o = 0; await new Promise(r => setTimeout(r, 650));
+      await __at(3, 3, 'up'); await __run(-1, 0, 1, 2500, 'map', true); o = 0; await __vt.run(650);
       const q = __pos(); EchoWorld._debug().free.stick(0, 0); if (old) Object.defineProperty(R, 'heading', old); else delete R.heading; return q;
     });
     check(s.map === 'zr5' && s.y < 6 && s.x === 3, '换图时镜头变了、手没松：还是照原来的方向跑', s);
@@ -308,6 +315,20 @@ const only = arg('only'), on = k => !only || only.includes(k);
     await W(1800); s = await pos(); check(s.y <= 2 && s.surf, '爬上了瀑布', s);
     await run(0, 1, 1, 500); await W(1500); s = await pos(); check(s.y >= 5 && s.surf, '往下：冲下瀑布', s);
     await at(6, 8, 'down'); o = await run(.2, 1, 1, 900); s = await pos(); check(!s.surf && s.y >= 10, '跑上岸，不踏浪了，接着跑', s); check(jump(o) < 10, '上岸没有跳一下（最大 ' + jump(o).toFixed(1) + '）');
+    // 挑战馆的机关地板：一格一格踩（踩错一块要回起点，跑着蹭到隔壁那块不能算）
+    const pads = (x, y, a, b, m, ms, tap) => p.evaluate(async ([x, y, a, b, m, ms, tap]) => {
+      const old = EchoStory.step, log = []; EchoStory.step = C => { log.push(C.pl.x + ',' + C.pl.y); return null; };
+      await __at(x, y, 'up'); log.length = 0;
+      for (let i = 0; i < (tap || 1); i++) { await __run(a, b, m, ms); await __vt.run(260); }
+      EchoStory.step = old; return { log: log.join(' '), q: __pos() };
+    }, [x, y, a, b, m, ms, tap]);
+    await go('i1G'); await p.evaluate(() => { const d = EchoWorld._debug(); d.M.npcs.forEach(n => { if (n.role === 'trainer') n.sight = 0; }); }); await t.closeDlg(); await t.idle();
+    let pd = await pads(3, 14.05, 1, -.35, 1, 900); check(pd.log.split(' ').every(q => / ?\d+,14$/.test(q)), '贴着机关地板边上跑：蹭不上去', pd);
+    pd = await pads(6, 14, 0, -1, 1, 150, 3); check(pd.log === '6,13 6,12 6,11' && pd.q.cx === 6 && pd.q.cy === 11, '推一下走一块，停在那一块的中间', pd);
+    pd = await pads(6, 14, .5, -1, 1, 900); check(pd.log.startsWith('6,13 6,12 6,11 6,10'), '推歪一点（27°）：还是直直地一块一块过去，没踩到隔壁', pd);
+    pd = await pads(6, 14, 0, -1, .2, 1500); check(/^6,13 6,12( 6,11)?( 6,10)?$/.test(pd.log) , '轻轻推：一步一停', pd);
+    check(await p.evaluate(() => { const d = EchoWorld._debug(), M = d.M, a = d.free.pad(6, 12); M.gates.forEach(g => M._open.add(g.x + ',' + g.y)); const b = d.free.pad(6, 12), c = d.free.go(6, 12); M.gates.forEach(g => M._open.delete(g.x + ',' + g.y)); return a && !b && c; }), '门全开了以后地板照常自由跑');
+    await go('zr2');
     // 万一站在不能站的地方
     await p.evaluate(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 9; d.PL.y = d.PL.fy = 8; }); await W(200); await run(1, 0, .1, 100);
     check(await p.evaluate(() => { const d = EchoWorld._debug(); return d.walkable(d.PL.x, d.PL.y); }), '放在墙里：一推摇杆就挪到最近能站的一格', await pos());
@@ -355,7 +376,7 @@ const only = arg('only'), on = k => !only || only.includes(k);
     s = await p.evaluate(async () => {
       const old = EchoStory.step; let hit = 0, home = null, end = null;
       EchoStory.step = C => { if (hit || C.pl.x !== 5) return null; hit = 1; return async () => { await C.wait(400); home = __pos(); await C.walkPlayer('down', 2); await C.walkPlayer('left', 1); C.facePlayer('up'); await C.wait(200); end = __pos(); }; };
-      const o = await __run(1, .1, 1, 900); while (!end) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 200)); EchoStory.step = old; return { home, end, after: __pos(), o };
+      const o = await __run(1, .1, 1, 900); while (!end) await __vt.run(50); await __vt.run(200); EchoStory.step = old; return { home, end, after: __pos(), o };
     });
     check(near(s.home.cx, 5, .02) && near(s.home.cy, s.home.y, .02), '剧情开始：先站回格子中间', s.home);
     check(s.end.y === s.home.y + 2 && s.end.x === 4 && s.end.cx === 4 && s.end.dir === 'up' && near(Math.abs(s.end.yaw), Math.PI, .3), '剧情里往下走两格、往左一格、转身朝上', s.end);
@@ -368,6 +389,22 @@ const only = arg('only'), on = k => !only || only.includes(k);
     check(s.dlg && Math.abs(s.n[0] - s.x) + Math.abs(s.n[1] - s.y) === 1 && near(s.cx, s.x, .02) && Math.abs(wrapA(s.yaw - s.want)) < .05, 'TA 走到主角旁边，主角站在格子中间、转过去对着 TA', s);
     check(s.f > .6, '跟着走的怪兽让开了，没和 TA 叠在一起', s);
     await t.idle(); await W(400);
+    // 斜着跑进 TA 的视线（主角的四方向本来就朝着 TA）：也要整个人转过去；在旁边说过话的人被剧情叫去走路，不再斜着身子看刚才那里
+    await go('zr7'); s = await p.evaluate(async () => {
+      const d = EchoWorld._debug(); d.E.S.world.repel = 999; Object.keys(d.E.S.world.flags).forEach(k => { if (/zr7/.test(k)) delete d.E.S.world.flags[k]; });
+      await __at(5.6, 7.6, 'left'); await __run(-1, -.75, 1, 900, 'stop'); await __vt.run(4000, () => !EchoWorld._debug().dlg);
+      const n = d.M.npcs[0], q = __pos(); return { busy: q.busy, dlg: q.dlg, yaw: EchoWorld._debug().free.FR.yawT, want: Math.atan2(n.x - q.cx, n.y - q.cy), q, n: [n.x, n.y] };
+    });
+    check(s.dlg && Math.abs(wrapA(s.yaw - s.want)) < .05, '斜着跑进训练师的视线：停下来正对着 TA', s); await t.idle(); await W(300);
+    s = await p.evaluate(async () => {
+      const d = EchoWorld._debug(), old = EchoStory.talk; d.M.npcs.forEach(n => { if (n.role === 'trainer') n.sight = 0; });
+      const n = { id: 'zy', role: 'story', name: 'Zy', look: 'hiker', g: 'm', x: 9, y: 5, face: 'down', home: 'down', seed: 1, sight: 0, temp: true }; d.M.npcs.push(n);
+      const yaw = () => EchoWorld._debug().free.view().npcs.find(v => v.n === n).yaw; let a = null, b = 0;
+      EchoStory.talk = C => async () => { C.faceEach(n); a = yaw(); await C.walk(n, n.face, 1, 60); b = yaw(); };
+      await __at(9.75, 5.8, 'up'); await __run(-.75, -.8, .1, 60); document.querySelector('#world [data-act=wA].ba').click(); await __vt.run(600); EchoStory.talk = old; const q = __pos();
+      d.M.npcs = d.M.npcs.filter(v => v !== n); return { a, b: b === undefined, want: Math.atan2(q.cx - 9, q.cy - 5) };
+    });
+    check(s.a != null && Math.abs(wrapA(s.a - s.want)) < .1 && s.b, '剧情里的人先正对着主角，走起来就朝着走的方向', s);
     // 守卫：从哪个角度蹭都踩不进去
     await go('zr7');
     const gd = await p.evaluate(async () => {
@@ -442,10 +479,10 @@ function flood(id) {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const push = (x, y, dir) => {
     const [dx, dy] = DIRS[dir], k = F.special(x, y, dir);
-    return k === 'door' || k === 'warp' ? { exit: K(x + dx, y + dy) } : k === 'ledge' ? (d.warpAt(x, y + 2) ? { exit: K(x, y + 2) } : { x, y: y + 2 }) : k === 'ice' ? slide(x + dx, y + dy, dx, dy) : null;
+    return k === 'door' || k === 'warp' ? { exit: K(x + dx, y + dy) } : k === 'ledge' ? (d.warpAt(x, y + 2) ? { exit: K(x, y + 2) } : { x, y: y + 2 }) : k === 'ice' ? slide(x + dx, y + dy, dx, dy) : k === 'pad' ? { x: x + dx, y: y + dy } : null;
   };
   const free = ([x, y, cx, cy], add, exits) => {
-    if (d.tile(x, y) === 'I') { for (const dir in DIRS) { const [dx, dy] = DIRS[dir]; add(push(x, y, dir) || (F.go(x + dx, y + dy) ? { x: x + dx, y: y + dy } : null)); } return; }
+    if (d.tile(x, y) === 'I' || F.pad(x, y)) { for (const dir in DIRS) { const [dx, dy] = DIRS[dir]; add(push(x, y, dir) || (F.go(x + dx, y + dy) ? { x: x + dx, y: y + dy } : null)); } return; }
     for (let i = 0; i < 12; i++) {
       const a = i < 8 ? i * Math.PI / 4 : rnd() * Math.PI * 2, w = { x: Math.sin(a), z: Math.cos(a), v: i % 3 ? 5.2 : 9 }, S = { cx, cy, vx: 0, vy: 0, ix: x, iy: y, rest: true };
       let px = x, py = y;
