@@ -2472,7 +2472,7 @@
         { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
         const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
-        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 圆房子没有方墙基：范围给个空的，不画地板
+        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK + .006 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 分界线比墙基顶面高一点点：一样高的话，舍入差一丝地板就被当成墙淡掉，露出一道道草。圆房子没有方墙基：范围给个空的，不画地板
         const sg = bake(bag); own.push(sg, bm);
         const sMesh = still(add(new T3.Mesh(sg, bm), true));
         if (dq.p.length) {

@@ -339,12 +339,15 @@
   }
 
   // ---------- 人物造型 ----------
+  // 主角挑的那个形象，路人和训练师里也有：轮到同一个就换名单里的下一个，别在地图上碰见自己
+  const meId = () => { const P = window.EchoPeople, l = playerLook(); return P && P.modelOf ? P.modelOf(l) : l.id; };
+  const notMe = (list, i, at) => { const me = meId(), n = list.length; for (let k = 0; k < n; k++) { const e = list[(i + k) % n]; if (e[at].id !== me) return e; } return list[i % n]; };
   function trainerInfo(n) {
     const k = (M.z * 5 + n.seed) % TRAINER_NAMES.length;
     if (n.look) { const l = typeof n.look === 'string' ? LOOKS[n.look] : n.look; return { name: n.name || TRAINER_NAMES[k], g: n.g || 'm', look: l || HIKER_LOOK }; }
     if (M.kind === 'cave') return { name: 'Hiker ' + TRAINER_NAMES[k], g: 'm', look: HIKER_LOOK };
-    if (M.kind === 'inside') return { name: TRAINER_NAMES[k], g: n.seed % 2 ? 'f' : 'm', look: Object.assign({}, TRAINER_LOOKS[n.seed % TRAINER_LOOKS.length][1], { shirt: E.W[M.z].color }) };
-    const e = TRAINER_LOOKS[(M.z + n.seed) % TRAINER_LOOKS.length];
+    if (M.kind === 'inside') { const e = notMe(TRAINER_LOOKS, n.seed, 1); return { name: TRAINER_NAMES[k], g: e[0], look: Object.assign({}, e[1], { shirt: E.W[M.z].color }) }; }
+    const e = notMe(TRAINER_LOOKS, M.z + n.seed, 1);
     return { name: TRAINER_NAMES[k], g: e[0], look: e[1] };
   }
   function npcLook(n) {
@@ -359,7 +362,7 @@
     if (n.role === 'clerk') return { name: 'Clerk Tom', g: 'm', look: LOOKS.clerk };
     if (n.role === 'hiker') return { name: 'Hiker Bob', g: 'm', look: HIKER_LOOK };
     if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, LOOKS.leader, { shirt: E.W[M.z].color }), emo: b.emoji }; }
-    const v = VILLAGER_LOOKS[(M.z * 3 + n.seed) % VILLAGER_LOOKS.length];
+    const v = notMe(VILLAGER_LOOKS, M.z * 3 + n.seed, 2);
     return { name: v[0], g: v[1], look: v[2] };
   }
 
