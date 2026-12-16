@@ -374,7 +374,7 @@
     ['Stand up straight and don\'t cross your arms.', '站直，别把手臂抱在胸前。', 'Stand up straight.', '站直。'],
     ['Body language means a lot. It shows how we feel.', '肢体语言很重要，它表现出我们的感受。', 'It shows how we feel.', '它表现出我们的感受。'],
     // hj8b-u3 Iris 一起策划一部连环漫画
-    ['My favourite cartoon is called Big Head Son.', '我最喜欢的动画片叫《大头儿子》。', 'I like Big Head Son.', '我喜欢《大头儿子》。'],
+    ['My favourite cartoon is called The Umbrella Boy.', '我最喜欢的动画片叫《雨伞男孩》。', 'I like The Umbrella Boy.', '我喜欢《雨伞男孩》。'],
     ['The main character is a clever boy.', '主角是一个聪明的男孩。', 'He is a clever boy.', '他是一个聪明的男孩。'],
     ['I like it because it is funny.', '我喜欢它，因为它很好笑。', 'It is very funny.', '它很好笑。'],
     ['Cartoons are drawn by artists.', '动画片是艺术家画的。'],

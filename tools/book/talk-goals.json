@@ -264,7 +264,7 @@
     "steps": [["给漫画起个标题", "It is called The Brave Cat."], ["介绍主角", "The hero is a little cat with a red hat."], ["说出主题和故事里发生了什么", "The theme is friendship. The cat saves a bird."], ["给对话气泡写一句警告语", "Watch out!"]],
     "more": [
       { "goal": "Tell Iris about your favourite cartoon or comic: what it is called, who the main character is, and why you like it.", "goalZh": "告诉艾瑞丝你最喜欢的动画或漫画：叫什么名字、主角是谁、你为什么喜欢它。", "opener": "Hi! I'm Iris, a comic artist. What's your favourite cartoon?",
-        "steps": [["说出最喜欢的动画或漫画", "My favourite cartoon is called Big Head Son."], ["说说主角是谁", "The main character is a clever boy."], ["说说为什么喜欢它", "I like it because it is funny."]] },
+        "steps": [["说出最喜欢的动画或漫画", "My favourite cartoon is called The Umbrella Boy."], ["说说主角是谁", "The main character is a clever boy."], ["说说为什么喜欢它", "I like it because it is funny."]] },
       { "goal": "Talk with Iris about comics and cartoons. Use the passive voice (is / are + done) at least twice, for example 'Comics are drawn by artists' or 'This cartoon is loved by many children', and say what comics bring to our lives.", "goalZh": "和艾瑞丝聊漫画和动画：至少用两次被动语态（is / are + 过去分词），比如 Comics are drawn by artists. / This cartoon is loved by many children.，再说说漫画给我们的生活带来了什么。", "opener": "Do you know how cartoons are made?",
         "steps": [["用被动语态说一句", "Cartoons are drawn by artists."], ["再用被动语态说一句", "This cartoon is loved by many children."], ["说说漫画给我们带来了什么", "Comics make us laugh and relax."]] }
     ]
