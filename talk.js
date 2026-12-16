@@ -565,7 +565,7 @@
   const WORKLET = 'class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("tk-cap",P);';
   const workletUrl = () => workletUrl.u || (workletUrl.u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
   // got：这次按住收到了多少样本（一个都没有 = 麦克风死了，见 up）；st：换 16kHz 用的状态
-  const MIC = { ctx: null, stream: null, node: null, on: false, buf: [], len: 0, rate: 16000, got: 0, st: { pos: 0 } };
+  const MIC = { ctx: null, stream: null, node: null, on: false, buf: [], len: 0, rate: 16000, got: 0, st: { pos: 0 }, bad: false };   // bad：重开没开成
   async function micOpen() {
     if (MIC.ctx) return true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
@@ -580,7 +580,7 @@
       // MIC.rec：这一次按住说的话另存一份（最多 30 秒），最后的听写结果一直不来时拿它整段再认一遍（settleHeard）
       node.port.onmessage = e => { if (MIC.on) { MIC.got += e.data.length; MIC.buf.push(e.data); MIC.len += e.data.length; if (MIC.rec && MIC.recLen < MIC.rate * 30) { MIC.rec.push(e.data); MIC.recLen += e.data.length; } if (MIC.len >= MIC.rate / 10) flushMic(); } };
       src.connect(node);   // 不接到扬声器，免得回声
-      MIC.node = node; MIC.src = src;   // src 也留着引用（见 LM.src）
+      MIC.bad = false; MIC.node = node; MIC.src = src;   // src 也留着引用（见 LM.src）
       return true;
     } catch (e) { micClose(); throw e; }   // 打开到一半失败：别留下半个麦克风（不然界面以为能说话）
   }
@@ -969,18 +969,24 @@
       const b = c.live; c.live = null;
       const stop = () => { MIC.on = false; flushMic(); const rec = MIC.rec ? { chunks: MIC.rec, len: MIC.recLen, rate: MIC.rate } : null; MIC.rec = null; return rec; };
       if (Date.now() - c.pressAt < 400) { stop(); wsSend({ type: 'commit' }); if (b) { b.remove(); dropPend(c, b); } status(tx('tk.st.short')); return; }
-      // 按住了却一点声音都没收到（iPhone 放过别的声音、来过电话以后会这样）：说清楚、重开麦克风，不把空的一段交出去
-      if (MIC.ctx && !MIC.got) {
-        stop(); wsSend({ type: 'commit' }); if (b) { b.remove(); dropPend(c, b); }
-        status(tx('tk.st.nosound'));
-        micClose(); micOpen().then(() => { if (!C) micClose(); }, () => {});
-        return;
-      }
       if (b && !b._has) b.textContent = '……';
       status(tx('tk.st.think'));
       // 手指常常比最后一个音先离开，声音从麦克风到这里也要一小会儿：松手后再收 0.2 秒才交
       const tm = setTimeout(() => c.tail && c.tail(), 200);
-      c.tail = () => { clearTimeout(tm); c.tail = null; const rec = stop(); if (b) b._pcm = rec; wsSend({ type: 'commit' }); };   // 这一句的声音跟着气泡走，最后的结果到了就扔掉
+      c.tail = () => {
+        clearTimeout(tm); c.tail = null;
+        if (C !== c) return;   // 聊天已经关了
+        const rec = stop(); wsSend({ type: 'commit' });
+        // 这一句的声音跟着气泡走，最后的结果到了就扔掉。不到 0.3 秒的那边不收（talk-core 的 commit），也不会有回话：按没说上算，别让气泡一直挂着
+        if (MIC.got >= MIC.rate * 0.3 || !(MIC.ctx || MIC.bad)) { if (b) b._pcm = rec; return; }
+        // 按住了却一点声音都没收到（iPhone 放过别的声音、来过电话以后会这样）：说清楚、重开麦克风。
+        // 收完这 0.2 秒才下结论：画面忙的时候，松手这一下会排到已经录好的声音前面
+        if (b) { b.remove(); dropPend(c, b); }
+        if (c.ending) return;
+        if (MIC.got) { status(tx('tk.st.short')); return; }
+        status(tx('tk.st.nosound'));
+        micClose(); micOpen().then(() => { if (!C) micClose(); }, () => { MIC.bad = true; });
+      };
     };
     mic.addEventListener('pointerdown', down);
     mic.addEventListener('contextmenu', e => e.preventDefault());   // 安卓长按会弹菜单 / 选字，按住说话时不要
@@ -2418,7 +2424,7 @@
     // iPhone 的本机识别：口语题现在会不会先用它、最近一次 / 最近 20 次识别的计时（只在内存里）、给设置页 / 小检查 / 周报的话
     localSR, level: micLevel, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
     // 测试用：装成 iPhone 上「麦克风开着、一点声音都不送」（截掉 AudioWorklet 送来的声音；重开麦克风是新的一份，不受影响）
-    _micMute: () => { if (LM.node) LM.node.port.onmessage = null; },
+    _micMute: n => { [LM, MIC].forEach(m => { if (!m.node) return; const f = m.node.port.onmessage; m.node.port.onmessage = n ? e => { if (m === MIC && MIC.on && MIC.got < n) f(e); } : null; }); },
     // 测试用：换采样率（滤波 + 取样）和「有没有人说话」这两个纯函数
     _to16: to16, _voiceMeter: voiceMeter,
     // game.js 打完分告诉这里用了第几种听法（0 = 第一种）、得了几分：角标上看得到「几种听法」有没有帮上忙
