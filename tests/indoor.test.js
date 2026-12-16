@@ -40,11 +40,12 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
     check(await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')]; return c.length === 2 && c.filter(q => q.style.display !== 'none').length === 1; }), '两张画布只显示一张');
     check(Math.abs(pr.orb - Math.PI / 2) < .01 && Math.abs(await t.E(() => EchoWorld._debug().R.heading()) - Math.PI / 2) < .01 && await t.E(() => EchoWorld._debug().R.quarter()) !== 0, '镜头转到的角度带进屋里，摇杆的「上」跟着镜头');
     check(pr.p3.player && pr.p3.people >= 1 && pr.p3.paper === 0 && pr.model && pr.follower, '主角、屋里的人是 3D 小人，跟着走的怪兽是会动的模型 ' + JSON.stringify(pr.p3));
-    await t.E(() => EchoWorld._debug().R.orbit('behind')); await t.W(900);
+    const turned = () => t.p.waitForFunction(() => { const o = EchoWorld._debug().R.orbit(), d = (o.yaw - o.to) % (Math.PI * 2); return Math.min(Math.abs(d), Math.PI * 2 - Math.abs(d)) < .005; }, null, { timeout: 15000 }).catch(() => {});   // 镜头慢慢转到位（软件渲染慢，别写死等多久）
+    await t.E(() => EchoWorld._debug().R.orbit('behind')); await t.W(200); await turned();
     { const q = await t.E(() => ({ h: EchoWorld._debug().R.heading(), d: EchoWorld._debug().PL.dir })), want = { up: 0, down: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[q.d]; check(Math.abs(Math.atan2(Math.sin(q.h - want), Math.cos(q.h - want))) < .03, '轻点两下：镜头回到主角身后（面朝 ' + q.d + '）'); }
     // 自由跑的字段（world.js 的 V.free / V.pyaw）：主角的朝向是连续的角度，「回到身后」按它算；画起来不报错
     await t.E(() => { const R = EchoWorld._debug().R, d0 = R.draw; window.__un = () => { R.draw = d0; }; R.draw = (now, V) => d0(now, Object.assign(V, { free: true, pyaw: 2.2, pspeed: 2.6, fyaw: 2.2, fspeed: 2.6, fmoving: true })); }); await t.frames(3);
-    await t.E(() => EchoWorld._debug().R.orbit('behind')); await t.W(900);
+    await t.E(() => EchoWorld._debug().R.orbit('behind')); await t.W(200); await turned();
     { const h = await t.E(() => EchoWorld._debug().R.heading()), w = 2.2 + Math.PI; check(Math.abs(Math.atan2(Math.sin(h - w), Math.cos(h - w))) < .03, '自由跑：主角朝着 126° 时，「回到身后」镜头也斜着转到正后面（' + Math.round(h * 180 / Math.PI) + '°）'); await t.E(() => window.__un()); }
     st = await t.to('t0', 'door:H'); check(st.using === 'open' && st.calls > 8, '出门：换回户外的渲染器');
     { const q = await t.E(() => ({ p3: EchoWorld._debug().R.probe().p3, live: EchoPeople3D.stats().live })); check(q.live === q.p3.people + (q.p3.player ? 1 : 0), '出门以后屋里的 3D 小人收掉了 ' + JSON.stringify({ live: q.live, people: q.p3.people })); }
@@ -162,7 +163,8 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   if (on(8)) {
     for (const [vp, what] of [[{ width: 390, height: 844 }, '竖屏'], [{ width: 844, height: 390 }, '横屏']]) {
       t = await open({ gfx: 'high', vp }); const over = [], top = [0, 0];
-      for (const id of ['i0H', 'i2G', 'i5G', 'i8G', 'c3', 'v2', 'h8a', 'd12a', 'u9', 'i125']) { await t.to(id); if (id === 'u9') await t.tp(36, 20, 'up'); await t.frames(4); const q = await t.st(); if (q.tris > 350000 || q.calls > 120 || q.using !== 'in') over.push(id + ' ' + q.tris + '/' + q.calls); top[0] = Math.max(top[0], q.tris); top[1] = Math.max(top[1], q.calls); if (id === 'i5G' || id === 'u9') await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'indoor-' + id + (vp.width > 500 ? '-l' : '') + '.png') }); }
+      for (const id of ['i0H', 'i2G', 'i5G', 'i8G', 'c3', 'v2', 'h8a', 'd12a', 'u9', 'i125']) { await t.to(id); if (id === 'u9') await t.tp(36, 20, 'up'); await t.frames(4); const q = await t.st(), pk = await t.E(() => new Promise(res => { const R = EchoWorld._debug().R, M = EchoWorld._debug().M; let a = 0, b = 0, k = 0, f0 = -1; const f = () => { const i = R.info().render; if (i.frame !== f0) { f0 = i.frame; if (k > 0) { a = Math.max(a, i.triangles); b = Math.max(b, i.calls); } if (++k === 3) EchoWorld._debug().PL.x += EchoWorld._debug().PL.x > M.W / 2 ? -6 : 6; } if (k > 9) res([a, b]); else requestAnimationFrame(f); }; f(); })); q.tris = Math.max(q.tris, pk[0]); q.calls = Math.max(q.calls, pk[1]);   // 中间挪 6 格：影子图要重画，那一帧最重
+        if (q.tris > 350000 || q.calls > 120 || q.using !== 'in') over.push(id + ' ' + q.tris + '/' + q.calls); top[0] = Math.max(top[0], q.tris); top[1] = Math.max(top[1], q.calls); if (id === 'i5G' || id === 'u9') await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'indoor-' + id + (vp.width > 500 ? '-l' : '') + '.png') }); }
       check(!over.length && !t.errs.length, '精美档' + what + '：都在预算里（最多 ' + top[0] + ' 个三角形、' + top[1] + ' 次 draw call）' + over.join(' | ')); await t.ctx.close();
     }
   }

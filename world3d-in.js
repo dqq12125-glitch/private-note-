@@ -409,9 +409,10 @@
       q([x - i, y2, z + j], [x + i, y2, z + j], [x + i, y2, z - j], [x - i, y2, z - j], _a, _a);
       return b;
     }
+    // 半径 5 厘米以下的小圆珠（珊瑚尖、按钮）用省的那种：一丛珊瑚十二颗，圆得没人看得出来、影子图还要再画一遍
     const WHITE = C('#ffffff'), seg = n => (tier === 'high' ? n : tier === 'mid' ? Math.max(6, Math.round(n * .7)) : Math.max(5, Math.round(n * .5)));
     const cyl = (b, r0, r1, h, col, x, y, z, n) => put(b, new T3.CylinderGeometry(r1, r0, h, seg(n || 14)).translate(0, h / 2, 0), col, x, y, z);
-    const sph = (b, r, col, x, y, z, sx, sy, sz) => ball(b, r, tier === 'high' ? 2 : 1, x, y, z, { sx: sx || 1, sy: sy || 1, sz: sz || 1, col: typeof col === 'function' ? col : (o => c => c.copy(o))(C(col)) });
+    const sph = (b, r, col, x, y, z, sx, sy, sz) => ball(b, r, tier === 'high' && r > .05 ? 2 : 1, x, y, z, { sx: sx || 1, sy: sy || 1, sz: sz || 1, col: typeof col === 'function' ? col : (o => c => c.copy(o))(C(col)) });
     const tor = (b, r, t, col, x, y, z, rx, ry, arc) => put(b, new T3.TorusGeometry(r, t, tier === 'high' ? 8 : 5, seg(22), arc || Math.PI * 2).rotateX(rx || 0).rotateY(ry || 0), col, x, y, z);
     // 一根斜着的圆棍（从 a 到 c）
     const _m4 = new T3.Matrix4(), _vx = new T3.Vector3(), _vy = new T3.Vector3(), _vz = new T3.Vector3();
@@ -1062,8 +1063,9 @@
     }
     const pushV = (b, x, y, z, n, c) => { b.p.push(x, y, z); b.n.push(n[0], n[1], n[2]); b.c.push(c.r, c.g, c.b); };
     // 石头山体
+    const subOf = () => (m.W * m.H > 700 ? Math.min(Q.sub, 3) : Q.sub);   // 石头一格分几份：特别大的图（海底隧道 40 × 24）粗一点，重画影子的那一帧也在预算里
     function rockMass(o) {
-      const st = 1 / Q.sub, b = mkBag(), F = fieldOf((x, y) => (rockAt(x, y) ? 1 : 0)), THR = .56;
+      const st = 1 / subOf(), b = mkBag(), F = fieldOf((x, y) => (rockAt(x, y) ? 1 : 0)), THR = .56;
       const jit = (X, Z) => F(X, Z) + (vnoise(X * 1.7 + 3, Z * 1.7) - .5) * .2 * (1 - Math.abs(F(X, Z) * 2 - 1));
       // 离路多远：越往里越高、越暗
       const W2 = m.W + 2 * (MG + 1), H2 = m.H + 2 * (MG + 1), dg = new Uint8Array(W2 * H2).fill(9); let q = [];
@@ -1104,7 +1106,7 @@
       for (let y = -2; y < m.H + 2; y++) for (let x = -2; x < m.W + 2;) { if (near(x, y)) { any = true; x++; continue; } let n = 1; while (x + n < m.W + 2 && !near(x + n, y)) n++; cells.push([x, y, x + n, y + 1]); x += n; }
       cells.forEach(([x0, z0, x1, z1]) => [[x0, z1], [x1, z1], [x1, z0], [x0, z1], [x1, z0], [x0, z0]].forEach(v => pushV(b, v[0], 0, v[1], up, c)));
       if (any) {
-        const F = fieldOf((x, y) => (isW(x, y) ? 0 : 1)), g = (X, Z) => F(X, Z) + (vnoise(X * 1.9 + 5, Z * 1.9) - .5) * .16 * (1 - Math.abs(F(X, Z) * 2 - 1)), dk = C(A.shade(o.side, .7)), st = 1 / Q.sub;
+        const F = fieldOf((x, y) => (isW(x, y) ? 0 : 1)), g = (X, Z) => F(X, Z) + (vnoise(X * 1.9 + 5, Z * 1.9) - .5) * .16 * (1 - Math.abs(F(X, Z) * 2 - 1)), dk = C(A.shade(o.side, .7)), st = 1 / subOf();
         march(-1, -1, m.W + 1, m.H + 1, st, g, .5, pts => { for (let i = 1; i + 1 < pts.length; i++) [pts[0], pts[i + 1], pts[i]].forEach(k => pushV(b, k[0], 0, k[1], up, c)); }, (p, q) => {
           const e = .2, nx = g(p[0] - e, p[1]) - g(p[0] + e, p[1]), nz = g(p[0], p[1] - e) - g(p[0], p[1] + e), l = Math.hypot(nx, nz) || 1, n = [nx / l * .8, .6, nz / l * .8], s = (q[0] - p[0]) * n[2] - (q[1] - p[1]) * n[0], A1 = s > 0 ? p : q, B1 = s > 0 ? q : p, ox = nx / l * .16, oz = nz / l * .16;
           [[A1, -.5, dk, 1], [B1, -.5, dk, 1], [B1, 0, c, 0], [A1, -.5, dk, 1], [B1, 0, c, 0], [A1, 0, c, 0]].forEach(k => pushV(b, k[0][0] + ox * k[3], k[1], k[0][1] + oz * k[3], n, k[2]));
