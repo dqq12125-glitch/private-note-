@@ -1066,6 +1066,8 @@
       const h = ISLES[C.map.isle];
       if (h && h.look) { const r = h.look(C, n); if (r) return r; }
       if (C.map.id === 'i0H' && n.role === 'house') return { name: 'Mom', g: 'f', look: P.LOOKS.mom };
+      // 冠军赛的四位擂主和冠军：站在地图上的也是他们自己（以前没登记，画出来的是随便一个村民）
+      if ((n.role === 'master' || n.role === 'champion') && LEAGUE[C.map.room]) { const l = LEAGUE[C.map.room]; return { name: l.name, g: l.g, look: P.LOOKS[l.look] }; }
       return null;
     },
   };

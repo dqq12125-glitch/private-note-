@@ -451,7 +451,7 @@ function fakeCloud() {
   s = await last();
   check(okStuck && s.eng === 'cloud' && s.fell === 'notext' && s.stuck === 1 && s.pre === 1 && tStuck > 3300 && tStuck < 6800, '新引擎出声 3.5 秒不出字：不干等到 8 秒，这一句改走云端，过了（' + tStuck + ' 毫秒）', s);
   check(await E(() => window.EchoTalk.localSR() && !window.EchoTalk.speechState().off), '只关掉「提前备好」，本机识别下一题照样先试（不算一次失败）', await E(() => window.EchoTalk.speechState()));
-  check(await E(() => !document.querySelector('#mic') || document.querySelector('#mic').style.getPropertyValue('--lv') === ''), '听完了话筒上的 --lv 拿掉');
+  check(await until(() => E(() => !document.querySelector('#mic') || document.querySelector('#mic').style.getPropertyValue('--lv') === ''), 20, 50), '听完了话筒上的 --lv 拿掉');
   target = await question(1);
   await fake({ speech: { pre: false, script: [[150, 'partial', target]] } });
   await p.click('#mic');
@@ -652,7 +652,8 @@ function fakeCloud() {
     await p.click('#sheet [data-act=micTest]'); await W(200);
     await p.screenshot({ path: out + '/speech-mictest-' + ui + '-0.png' });
     const n0 = (await calls()).filter(c => /wsOpen|^post/.test(c)).length, ls0 = await E(() => JSON.stringify(localStorage).length);
-    await p.click('#mt-mic'); await W(700);
+    await p.click('#mt-mic'); await W(500);
+    await until(() => E(() => parseFloat(document.querySelector('#mt-lv').style.width) > 20), 30, 50);   // 机器忙时麦克风开得慢
     a = await E(() => ({ lv: parseFloat(document.querySelector('#mt-lv').style.width), on: document.querySelector('#mt-mic').classList.contains('on') }));
     check(a.on && a.lv > 20, ui + ' 说的时候音量条在动', a);
     await p.screenshot({ path: out + '/speech-mictest-' + ui + '-1.png' });
@@ -701,7 +702,7 @@ function fakeCloud() {
   mc = await E(() => window.__micOpens || 0);
   await E(() => { const F = window.__fakeNative, on = F.onWsOpen; F.onWsOpen = (id, url, cb) => { on(id, url, cb); setTimeout(() => window.EchoTalk._micMute(), 30); F.onWsOpen = on; }; });   // 连上的那一下就断声音
   await p.click('#mic');
-  check(await until(() => E(() => window.EchoGame.P().answered), 80, 100), '安卓 / 云端：听的时候麦克风不出声 → 1 秒后重开，接着听，过了');
+  check(await until(() => E(() => window.EchoGame.P().answered), 80, 100), '安卓 / 云端：听的时候麦克风不出声 → 1 秒后重开，接着听，过了', await last());
   s = await last();
   check((await E(() => window.__micOpens)) === mc + 1 && s.remic === 1, '安卓 / 云端：听的时候重开了一次（remic 1）', s);
   // 云端那条路也一样：听到的比这句话少，服务器说「这一段完了」以后多等一会儿

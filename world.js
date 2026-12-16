@@ -339,14 +339,20 @@
   }
 
   // ---------- 人物造型 ----------
+  // 主角挑的那个形象，路人和训练师里也有：轮到同一个就换名单里的下一个，别在地图上碰见自己
+  const meId = () => { const P = window.EchoPeople, l = playerLook(); return P && P.modelOf ? P.modelOf(l) : l.id; };
+  const notMe = (list, i, at) => { const me = meId(), n = list.length; for (let k = 0; k < n; k++) { const e = list[(i + k) % n]; if (e[at].id !== me) return e; } return list[i % n]; };
   function trainerInfo(n) {
     const k = (M.z * 5 + n.seed) % TRAINER_NAMES.length;
     if (n.look) { const l = typeof n.look === 'string' ? LOOKS[n.look] : n.look; return { name: n.name || TRAINER_NAMES[k], g: n.g || 'm', look: l || HIKER_LOOK }; }
     if (M.kind === 'cave') return { name: 'Hiker ' + TRAINER_NAMES[k], g: 'm', look: HIKER_LOOK };
-    if (M.kind === 'inside') return { name: TRAINER_NAMES[k], g: n.seed % 2 ? 'f' : 'm', look: Object.assign({}, TRAINER_LOOKS[n.seed % TRAINER_LOOKS.length][1], { shirt: E.W[M.z].color }) };
-    const e = TRAINER_LOOKS[(M.z + n.seed) % TRAINER_LOOKS.length];
+    if (M.kind === 'inside') { const e = notMe(TRAINER_LOOKS, n.seed, 1); return { name: TRAINER_NAMES[k], g: e[0], look: Object.assign({}, e[1], { shirt: E.W[M.z].color }) }; }
+    const e = notMe(TRAINER_LOOKS, M.z + n.seed, 1);
     return { name: TRAINER_NAMES[k], g: e[0], look: e[1] };
   }
+  // 地图上没写造型的岛主长什么样（2026-12-17：原来全是同一个人）。挑的时候避开那座挑战馆里的训练师；2 / 3 / 4 岛在 isles 里写着
+  const LEADER_LOOK = ['leader', 'strong', '', '', '', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
+  const leaderLook = z => { const id = LEADER_LOOK[z]; return LOOKS[id] || (VILLAGER_LOOKS.find(v => v[2].id === id) || [])[2] || (TRAINER_LOOKS.find(v => v[1].id === id) || [])[1] || LOOKS.leader; };
   function npcLook(n) {
     if (n.look && n.role !== 'trainer') return { name: n.name || 'Friend', g: n.g || 'm', look: typeof n.look === 'string' ? LOOKS[n.look] || LOOKS.hiker : n.look };
     const o = window.EchoStory && EchoStory.look(SC, n);
@@ -358,8 +364,8 @@
     if (n.role === 'nurse') return { name: 'Amy', g: 'f', look: LOOKS.nurse };   // 休息站的站长（角色名 nurse 是老的叫法，只在代码里）
     if (n.role === 'clerk') return { name: 'Clerk Tom', g: 'm', look: LOOKS.clerk };
     if (n.role === 'hiker') return { name: 'Hiker Bob', g: 'm', look: HIKER_LOOK };
-    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, LOOKS.leader, { shirt: E.W[M.z].color }), emo: b.emoji }; }
-    const v = VILLAGER_LOOKS[(M.z * 3 + n.seed) % VILLAGER_LOOKS.length];
+    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, leaderLook(M.z), { shirt: E.W[M.z].color }), emo: b.emoji }; }
+    const v = notMe(VILLAGER_LOOKS, M.z * 3 + n.seed, 2);
     return { name: v[0], g: v[1], look: v[2] };
   }
 

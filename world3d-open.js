@@ -415,6 +415,7 @@
               'mvPosition = modelMatrix * mvPosition; mvPosition.xyz += oW; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
         let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : '') + (o.cor ? '\n  if (vCor > 0.03 && bayer4(gl_FragCoord.xy + 3.0) < vCor) discard;' : ''));
+        if (o.grass) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT.replace('vWp.y > uHoleY', 'vWp.y > uHoleY + 1.0'));   // 岩壁顶上的草跟着岩壁一起开圆窗；主角身边的草不挖
         if (o.sprite) f = f.replace('void main() {', 'void main() {\n' + NEAR_P(false));
         if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n' + NEAR_P(true) + '\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
         // 房子淡出去以后剩下的那块墙基顶面：里面画成木地板（一条条木板、墙根暗一圈），像把房子剖开看——原来是一整块灰白的板，占掉小半个屏幕很难看
@@ -553,7 +554,7 @@
     // 铅笔树、棒棒糖树、蜡笔花丛：每棵一种颜色，只染纯白的部分（见 o.tintW）；笔杆是硬的，摆得少
     const tintTreeMat = toon({ gradientMap: rampTex }, { key: 'treeT', wind: .008, occ: true, near: true, cor: COR_T, flag: 0, rim: .5, tintW: true });
     const leafMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'leaf', wind: .022, flutter: true, occ: true, near: true, cor: COR_T, flag: 0, leaf: true, bill: 'pv' });
-    const fringeMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'fringe', flag: 0, leaf: true });
+    const fringeMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'fringe', occ: true, flag: 0, leaf: true });
 
     // ---------- 每张地图的内容 ----------
     let world = null, m = null, own = [], THEME = {}, PAL = {}, LAND = null, MOOD = MOODS[0], GND = GROUND.hello;
@@ -1328,7 +1329,7 @@
       const cornerOut = (ix, iz) => { let ox = 0, oz = 0; [[0, 0], [-1, 0], [0, -1], [-1, -1]].forEach(([dx, dy]) => { if (isCliff(ix + dx, iz + dy)) { ox += -(dx + .5); oz += -(dy + .5); } }); const l = Math.hypot(ox, oz); return l < .01 ? [0, 0] : [ox / l, oz / l]; };
       // 岩壁的颜色跟着地貌（GROUND.rock：暗、中、亮）；顶上是草 / 雪 / 光石头 / 苔藓
       const gr3 = GND.rock || [A.shade(rock, .62), earth, A.shade(rock, 1.04)], kLo = C(gr3[0]), kMid = C(gr3[1]), kHi = C(gr3[2]), cap = GND.cap || 'grass';
-      const capC = cap === 'snow' ? C('#f2f7fb') : cap === 'rock' ? mixC(gr3[2], gr3[1], .3) : cap === 'moss' ? mixC(gr3[1], '#6f9a4c', .55) : mixC(A.shade(P.grass, .9), rock, .25), darkC = C('#17100c');
+      const capC = cap === 'snow' ? C('#f2f7fb') : cap === 'rock' ? mixC(gr3[2], gr3[1], .3) : cap === 'moss' ? mixC(gr3[1], '#6f9a4c', .55) : mixC(A.shade(P.grass, .9), rock, .08), darkC = C('#17100c');
       const capLip = cap === 'snow' ? C('#ffffff') : capC, capFr = cap !== 'rock';
       const postG = (r, h, seg) => new T3.CylinderGeometry(r * .92, r, h, seg).translate(0, h / 2, 0);
       // 岩壁侧面的一层层：每层的上沿往外伸一点（顶面朝上、受光，是亮的一道），下沿往里收（背光，暗的一道），像一层层叠起来的岩层
@@ -1349,8 +1350,10 @@
             return { x: px, z: pz, b, h, ox: out[0], oz: out[1] };
           });
           occH[y * W + x] = top; cliffTop[y * W + x] = (cr[0].h + cr[1].h + cr[2].h + cr[3].h) / 4;
-          const cc = c === 'X' ? rMid : capC;
-          quadN(rk, [cr[0].x, cr[0].h, cr[0].z], [cr[3].x, cr[3].h, cr[3].z], [cr[2].x, cr[2].h, cr[2].z], [cr[1].x, cr[1].h, cr[1].z], UP, UP, UP, UP, cc, cc, cc, cc);
+          if (c !== 'X') cliffQ[y * W + x] = cr;
+          // 顶面的颜色四个角各深浅一点，大片岩壁顶上不是一块平涂的板
+          const cc = cr.map((p, i) => (c === 'X' ? rMid : capC).clone().multiplyScalar(.86 + .3 * fbm((x + (i === 1 || i === 2 ? 1 : 0)) * .37 + 2, (y + (i > 1 ? 1 : 0)) * .37 + 9)));
+          quadN(rk, [cr[0].x, cr[0].h, cr[0].z], [cr[3].x, cr[3].h, cr[3].z], [cr[2].x, cr[2].h, cr[2].z], [cr[1].x, cr[1].h, cr[1].z], UP, UP, UP, UP, cc[0], cc[3], cc[2], cc[1]);
           [[3, 2, 0, 1], [1, 0, 0, -1], [2, 1, 1, 0], [0, 3, -1, 0]].forEach(([a, b, dx, dz]) => {
             if (isCliff(x + dx, y + dz)) return;
             const pa = cr[a], pb = cr[b];
@@ -1902,6 +1905,14 @@
           }
         }
       }
+      // 岩壁顶上也长草（草皮、苔藓盖着的那些）：从下面、对面看过去不是一块光板
+      if (tier !== 'low' && (GND.cap === 'grass' || GND.cap === 'moss' || !GND.cap)) Object.keys(cliffQ).forEach(key => {
+        const x = key % W, y = (key - x) / W, cr = cliffQ[key], n = Math.ceil(nL * .6);
+        for (let k = 0; k < n; k++) {
+          const u = .05 + .9 * rnd(x * 5 + k, y, 71), v = .05 + .9 * rnd(x, y * 5 + k, 72), r = rnd(x + k * 3, y + k, 73), a = cr[0], d = cr[2], b = u > v ? cr[1] : cr[3], kb = Math.abs(u - v), kd = Math.min(u, v), at = q => a[q] + (b[q] - a[q]) * kb + (d[q] - a[q]) * kd;
+          into(0, x, y, { x: at('x'), y: at('h') - .012, z: at('z'), s: .9 + r * .35, sy: .72 + rnd(k, x - y, 74) * .62, ry: (r - .5) * 1.2, c: new T3.Color(rnd(x * 7 + k, y * 5 + 2, 75), rnd(k + x, y * 3, 76), rnd(x + 2 * k, y + 5, 77)) });
+        }
+      });
       // 每块：近处用细的零件（草坪、草丛各一个网格，带三叶草小花的另算），远处换成省的（草坪一个、草丛一个）。
       // 每个网格里的簇按「能留到多远」从大到小排好：远了只画前面那些（着色器里用同一个数把它们缩回地里）
       const kits = {}, kit = (kind, coarse) => kits[kind + (coarse ? 'c' : '')] || (kits[kind + (coarse ? 'c' : '')] = bladeKit(kind, coarse)), fineOK = GRASS_NEAR > 0;
@@ -2472,7 +2483,7 @@
         { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
         const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
-        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 圆房子没有方墙基：范围给个空的，不画地板
+        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK + .006 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 分界线比墙基顶面高一点点：一样高的话，舍入差一丝地板就被当成墙淡掉，露出一道道草。圆房子没有方墙基：范围给个空的，不画地板
         const sg = bake(bag); own.push(sg, bm);
         const sMesh = still(add(new T3.Mesh(sg, bm), true));
         if (dq.p.length) {
@@ -2543,7 +2554,7 @@
         }
       }
     }
-    let occH = null, cliffTop = null;   // occH：每格上面的岩壁顶有多高，镜头要从它上面看过去；cliffTop：岩壁这一格顶面的平均高度（顶上种灌木用）
+    let occH = null, cliffTop = null, cliffQ = null;   // occH：每格上面的岩壁顶有多高，镜头要从它上面看过去；cliffTop：岩壁这一格顶面的平均高度（顶上种灌木用）；cliffQ：顶面的四个角（顶上种草用）
 
     // ---------- 回声技能的障碍（小树、裂开的岩石、大石头）、机关门、地上的道具 ----------
     let obstM = [], bouldM = [], gateM = [], pickS = [];
@@ -3309,7 +3320,7 @@
       sun.color.set(MOOD.sun); sun.intensity = Math.PI * .84 * MOOD.sunK; hemi.color.set(MOOD.hemi[0]); hemi.groundColor.set(MOOD.hemi[1]);
       U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
       lifeSet(MOOD.life, MOOD.lifeK);
-      occH = new Float32Array(m.W * m.H); cliffTop = new Float32Array(m.W * m.H);
+      occH = new Float32Array(m.W * m.H); cliffTop = new Float32Array(m.W * m.H); cliffQ = {};
       INFO = { life: MOOD.life, path: GND.path, sand: GND.sand, cap: GND.cap };
       buildLand(); buildTerrain(); buildWater(); buildFalls(); buildIce(); buildStatics(); planProps(); buildTrees(); buildProps(); buildGrass(); buildPebbles(); buildBuildings(); buildHouseGrass(); buildMovables(); buildFar();
       INFO.falls = LAND.falls.map(f => +f.drop.toFixed(2)); INFO.lava = !!waterMat.uniforms.uHot.value; INFO.over = !!(m.over && m.def && m.def.paint);
@@ -3602,13 +3613,13 @@
       CAM.cur = snapCam || !CAM.cur ? need : CAM.cur + (need - CAM.cur) * (1 - Math.exp(-dt * (need > CAM.cur ? 5 : 2.5)));
       // 说话时（对话框开着）主角往画面上面挪，下面让给对话框
       CAM.talk = snapCam ? 0 : CAM.talk + ((talking && V.npcs.some(atTalk, talkX + talkY * 1000) ? 1 : 0) - CAM.talk) * (1 - Math.exp(-dt * 4)); if (CAM.talk < .002) CAM.talk = 0;
-      const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk);
+      const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk) * (1 - .6 * sstep(0, .55, CAM.cur - base));   // 被岩壁逼着抬高的时候看不到天了，主角往画面中间挪
       // 拉近：镜头那边是岩壁、山坡，抬高了也还挡着的时候，镜头往主角这边收（收得快、放得慢）
       { let dm = CAM.D; const s1 = Math.sin(ya), c1 = Math.cos(ya), cc = Math.cos(CAM.cur), ss = Math.sin(CAM.cur);
         for (let al = 1.2; al < CAM.D; al += .3) {
           const wx = camT.x + s1 * cc * al, wz = camT.z + c1 * cc * al, gx0 = Math.floor(wx), gz0 = Math.floor(wz);
           let top = L.ground(wx, wz); if (gx0 >= 0 && gz0 >= 0 && gx0 < m.W && gz0 < m.H) top = Math.max(top, occH[gz0 * m.W + gx0]);
-          if (top + .12 > fy0 + ss * al) { dm = Math.max(1.9, al - .35); break; }
+          if (top + .12 > fy0 + ss * al) { dm = Math.max(CAM.D * .62, al - .35); break; }
         }
         CAM.d = snapCam || !CAM.d ? dm : CAM.d + (dm - CAM.d) * (1 - Math.exp(-dt * (dm < CAM.d ? 12 : 2.2))); }
       const ch = Math.cos(CAM.cur) * CAM.d, cx = camT.x + Math.sin(ya) * ch, cz = camT.z + Math.cos(ya) * ch;
@@ -3829,7 +3840,7 @@
     return {
       kind: '3d', look: 'new',
       // 换了渲染器：镜头转到哪了带过去（进屋、出门画面朝的方向不变）
-      load(map, api) { const was = cur; cur = pick(map); if (cur !== was && cur.camState && was.camState) cur.camState(was.camState()); show(); cur.load(map, api); },
+      load(map, api) { const was = cur; cur = pick(map); if (cur !== was && cur.camState && was.camState) cur.camState(was.camState()); if (cur !== was && was.rest) was.rest(); show(); cur.load(map, api); },
       resize() { cur.resize(); },
       draw(now, V) { cur.draw(now, V); },
       destroy() { try { open.destroy(); } finally { try { if (inn) inn.destroy(); } finally { if (old) old.destroy(); } } },

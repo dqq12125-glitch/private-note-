@@ -2872,7 +2872,7 @@
   const mtRow = (cls, k, v) => '<li' + (cls ? ' class="chk-' + cls + '"' : '') + ' style="display:flex;justify-content:space-between;gap:14px"><span style="flex:none;font-weight:600;opacity:.75">' + esc(tr(k)) + '</span><span style="text-align:right">' + esc(v) + '</span></li>';
   function micTestSheet() {
     stopListening();
-    openModal('<div class="big">🎙️</div><h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
+    openModal('<h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
       '<div class="mic-wrap" style="gap:16px"><button class="mic" id="mt-mic" data-act="mtMic" data-focus aria-label="' + esc(tr('w.mic.aria')) + '">' + MIC + '</button><div class="mic-hint" id="mt-hint">' + tr('g.mt.hint') + '</div>' +
       '<div class="pbar" style="flex:none;width:100%;max-width:280px" role="img" aria-label="' + esc(tr('g.mt.lv')) + '"><i id="mt-lv" style="transition:none"></i></div><div class="heard" id="mt-heard"></div></div>' +
       '<ul class="chk" id="mt-out"></ul>' + trh('g.mt.note') +
@@ -2892,6 +2892,11 @@
     out.sort((a, b) => a - b);
     return out.length ? out[Math.floor(out.length * .9)] : 0;
   }
+  // 横屏、小屏：要看的那一块在下面就把弹窗滚一点（只滚弹窗自己；让开贴底的那排按钮）
+  function mtSee(el) {
+    const b = $('#sheet'), r = el.getBoundingClientRect(), s = b.getBoundingClientRect(), low = r.bottom + 100 - s.bottom;
+    if (low > 0) b.scrollTop += Math.max(0, Math.min(low, r.top - s.top - 12));
+  }
   async function mtMic() {
     const M = RT.mt; if (!M) return;
     if (RT.listening) { stopListening(); return; }
@@ -2901,6 +2906,7 @@
     if (M.url) { URL.revokeObjectURL(M.url); M.url = ''; }
     RT.mtWav = null; M.busy = true;
     m.classList.add('on'); m.innerHTML = STOP; hint.textContent = tr('g.mt.on'); heard.textContent = ''; out.innerHTML = ''; pb.hidden = true; pb.textContent = tr('g.mt.play');
+    mtSee(heard);
     let top = 0;
     const tick = setInterval(() => { const lv = window.EchoTalk && EchoTalk.level ? EchoTalk.level() : 0, b = $('#mt-lv'); top = Math.max(top * .9, lv); if (b) b.style.width = Math.round(Math.min(1, top / .12) * 100) + '%'; }, 60);
     const can = cloudSR() || localSR() ? !(aiNoKey() && !localSR()) && !langNoCloud() : !window.ECHO_APP && !!SRC;
@@ -2922,6 +2928,7 @@
       if (d.we != null) h += mtRow('', 'g.mt.end', sec(d.end - d.we));
     }
     out.innerHTML = h;
+    if (h) mtSee(out);
     if (!alts.length) hint.textContent = res.fail === 'unheard' || !res.fail ? tr(lv != null && lv >= .006 ? 'g.mt.none' : 'g.mt.quiet') : failHint(res);
     if (wav) { M.url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })); pb.hidden = false; }
   }
@@ -6167,6 +6174,11 @@
   }
   const playLabel = () => T.playing ? tr('g.th.pause') : (T.idx >= 0 && !T.done ? tr('g.th.resume') : T.done ? tr('g.th.again') : tr('g.th.start'));
   function updPlay() { const b = $('#th-play'); if (b) b.textContent = playLabel(); }
+  // 对话动画的演员：画好的人物立绘（assets/people2d）。英语课的四个人是定好的；别的课的名字各不相同，按名字固定挑一个，同一段里的两个人不会是同一张
+  const STAGE_PIC = { gate: 'school', campus: 'school', street: 'city' };   // 户外的几段用画好的远景，屋里的还是 cartoon.js 现画的
+  const ACTORS = { Lily: 'lily', Tom: 'student', 'Ms Wang': 'msli', Waiter: 'clerk' };
+  const ACT_F = ['studentF', 'tr1', 'tr5', 'lily'], ACT_M = ['student', 'tr0', 'tr2', 'kid'];
+  const actorId = c => ACTORS[c[0]] || (c[1] === '👩' ? 'mom' : c[1] === '👨' ? 'dad' : (l => l[[...c[0]].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 9973, 7) % l.length])(c[2] === 'm' ? ACT_M : ACT_F));
   function renderTheater() {
     const sc = T.sc, w = W[T.wi], toon = !!window.Cartoon;
     const modes = ['watch', 'shadow', 'role'].map(m => [m, tr('g.th.m.' + m)]);
@@ -6175,9 +6187,9 @@
     $('#theater').innerHTML =
       '<div class="p-top"><button class="x" data-act="thClose" aria-label="' + tr('g.th.exit') + '">✕</button><div class="th-title"><b>🎬 ' + esc(ttl) + '</b><small>' + (plc != null ? esc(isleName(T.wi)) + ' · ' + esc(plc) : tr('g.th.ep', { n: T.wi + 1 })) + '</small></div></div>' +
       '<div class="stage' + (toon ? ' cartoon' : '') + ' live" id="stage" style="--wc:' + w.color + '">' +
-      (toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
+      (STAGE_PIC[sc.set] ? '<div class="stage-set"><img class="set-img" alt="" src="' + (window.ECHO_BASE || '') + 'assets/arena/' + STAGE_PIC[sc.set] + '.jpg"></div>' : toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
       sc.cast.map((c, k) => '<div class="actor a' + k + '" id="actor' + k + '">' +
-        (toon && Cartoon.has(c[0]) ? Cartoon.actor(c[0]) : '<span class="ae"><span class="af">' + c[1] + '</span></span>') +
+        '<img class="toon-p' + (actorId(c) === 'lily' || actorId(c) === 'kid' ? ' sm' : '') + '" alt="" src="' + (window.ECHO_BASE || '') + 'assets/people2d/' + actorId(c) + '.webp">' +
         '<span class="an">' + esc(c[0]) + (T.mode === 'role' && T.me === k ? tr('g.th.you') : '') + '</span></div>').join('') +
       '<div class="stage-sub" id="th-sub"></div>' +
       '<div class="clap" id="th-clap" hidden><small>' + tr('g.th.ep', { n: T.wi + 1 }) + '</small><b>' + esc(ttl) + '</b>' + (plc != null ? '<span>' + esc(plc) + '</span>' : '') + '</div></div>' +
