@@ -69,7 +69,7 @@
   // 巡林员罗莎请你找跑散的怪兽（听描述找对的那只）→ 丛林里看到云朵羊，用英语描述给她听
   // → 伪装成灌木的团员 → 基地 1F 偷听口令、开机关门 → 2F 打败低语、打开笼子、放走怪兽 → 小凯送乘风
   // =====================================================================
-  const RANGER = { name: 'Ranger Rosa', g: 'f', look: Object.assign({}, LK.ranger, { style: 'ponytail', hair: '#6d4c41', eye: '#2e6fa0' }) };
+  const RANGER = { name: 'Ranger Rosa', g: 'f', look: LK.rangerF };
   const KAI = { name: 'Kai', g: 'm', look: LK.kai };
   const BUSH = Object.assign({}, LK.grunt, { hat: 'straw', hatC: '#2e7d32', shirt: '#66bb6a', jacket: '#2e7d32', bottom: '#1b5e20', shoes: '#33691e' });
   const rosa = L.sayer(RANGER.name, RANGER.look, 'f');
@@ -192,10 +192,10 @@
     people: [
       TR('Ranger Jo', 'ranger', 'm', 'down', 3, ['bug', 'grass'], ['I protect the jungle. Show me your monsters!', '我保护这片丛林。让我看看你的怪兽！'], ["You're strong! Please be kind to the animals.", '你真厉害！请善待动物。'], ['Elephants are smart animals.', '大象是聪明的动物。'], { x: 23, y: 9, under: ',' }),
       TR('Bug Fan Ben', 'kid', 'm', 'right', 3, ['bug'], ['I catch bugs in the jungle every day!', '我每天都在丛林里抓虫子！'], ['My bugs lost...', '我的虫子输了……'], ['Monkeys like bananas. Bugs like leaves!', '猴子喜欢香蕉，虫子喜欢树叶！'], { x: 4, y: 9, under: ',' }),
-      TR('Explorer Lin', 'hiker', 'f', 'down', 2, ['grass', 'ground'], ["Let's see the pandas first... Oh, a battle!", '我们先去看熊猫吧……哦，要对战了！'], ['You are a good explorer!', '你是个好探险家！'], ['Pandas are black and white.', '熊猫是黑白相间的。'], { x: 11, y: 14, under: ',' }),
-      TR('Ranger Sue', RANGER.look, 'f', 'right', 3, ['grass', 'flying'], ['Why do you like tigers? Because they are strong. Like me!', '你为什么喜欢老虎？因为它们很强壮。就像我！'], ['Wow, your monsters are strong too!', '哇，你的怪兽也很强壮！'], ['Tigers are from Asia.', '老虎来自亚洲。'], { x: 6, y: 27, under: ',' }),
+      TR('Explorer Lin', 'rangerF', 'f', 'down', 2, ['grass', 'ground'], ["Let's see the pandas first... Oh, a battle!", '我们先去看熊猫吧……哦，要对战了！'], ['You are a good explorer!', '你是个好探险家！'], ['Pandas are black and white.', '熊猫是黑白相间的。'], { x: 11, y: 14, under: ',' }),
+      TR('Ranger Sue', 'rangerF2', 'f', 'right', 3, ['grass', 'flying'], ['Why do you like tigers? Because they are strong. Like me!', '你为什么喜欢老虎？因为它们很强壮。就像我！'], ['Wow, your monsters are strong too!', '哇，你的怪兽也很强壮！'], ['Tigers are from Asia.', '老虎来自亚洲。'], { x: 6, y: 27, under: ',' }),
       TR('Zoo Fan Tim', 'student', 'm', 'down', 3, ['normal', 'flying'], ['Where are koalas from? Answer with a battle!', '考拉来自哪里？用对战回答我！'], ["They're from Australia! I know now.", '它们来自澳大利亚！我知道了。'], ['Koalas sleep in trees.', '考拉睡在树上。'], { x: 28, y: 26, under: ',' }),
-      TR('Animal Doctor Kim', 'scientist', 'f', 'up', 3, ['water', 'bug'], ['I help sick animals. My monsters help me!', '我给生病的动物看病，我的怪兽是我的帮手！'], ['Your monsters look very healthy.', '你的怪兽看起来非常健康。'], ['We must save the animals.', '我们必须保护动物。'], { x: 28, y: 34, under: ',' }),
+      TR('Animal Doctor Kim', 'scientistF', 'f', 'up', 3, ['water', 'bug'], ['I help sick animals. My monsters help me!', '我给生病的动物看病，我的怪兽是我的帮手！'], ['Your monsters look very healthy.', '你的怪兽看起来非常健康。'], ['We must save the animals.', '我们必须保护动物。'], { x: 28, y: 34, under: ',' }),
       // 伪装成灌木的嘘声团团员，挡住基地的入口
       { id: 'bush', role: 'story', name: 'A Strange Bush', look: BUSH, g: 'm', x: 18, y: 6, face: 'down', hideIf: 'a8bush' },
     ],
@@ -374,7 +374,7 @@
     paint: Object.fromEntries(Object.entries(PAW).map(([k, v]) => [k, { c: v[1], t: v[0] }])),
     npc: {
       1: { role: 'leader' },
-      2: TR('Keeper Nia', 'ranger', 'f', 'left', 4, ['water', 'ground'], ['Snap snap! Croc taught me everything.', '咔嚓咔嚓！鳄鱼巡查员教会了我一切。'], ['Your ears are good!', '你的耳朵真灵！'], ['Listen to the speaker. Then follow the paw prints.', '听广播，再跟着脚印走。']),
+      2: TR('Keeper Nia', 'rangerF', 'f', 'left', 4, ['water', 'ground'], ['Snap snap! Croc taught me everything.', '咔嚓咔嚓！鳄鱼巡查员教会了我一切。'], ['Your ears are good!', '你的耳朵真灵！'], ['Listen to the speaker. Then follow the paw prints.', '听广播，再跟着脚印走。']),
       3: TR('Keeper Sam', 'ranger', 'm', 'left', 4, ['grass', 'water'], ['What do pandas eat? They eat bamboo!', '熊猫吃什么？它们吃竹子！'], ['You know animals well!', '你很了解动物！'], ['Pandas eat bamboo. Koalas eat leaves.', '熊猫吃竹子，考拉吃树叶。']),
       4: TR('Keeper Joy', 'kidF', 'f', 'left', 4, ['normal', 'water'], ['Are giraffes tall? Yes, they are!', '长颈鹿高吗？是的，很高！'], ['You win! You can go on.', '你赢了！可以往前走了。'], ['The first path is easy. The last one is hard!', '第一段路很简单，最后一段很难！']),
     },
@@ -417,8 +417,8 @@
       2: TR('Swimmer Leo', 'swimmer', 'm', 'right', 4, ['water', 'ice'], ['Penguins can swim, too. Did you know?', '企鹅也会游泳，你知道吗？'], ['Brr... I lost!', '呜……我输了！'], ["Penguins can't fly, but they can swim.", '企鹅不会飞，但是会游泳。'], { under: '~' }),
       3: TR('Fisher Joe', 'fisher', 'm', 'down', 3, ['water'], ['I caught a big fish today! Want to battle?', '我今天钓到一条大鱼！要对战吗？'], ['The big one got away...', '大家伙跑掉了……'], ['Fish live in the sea. Monkeys live in trees.', '鱼住在海里，猴子住在树上。']),
       4: { role: 'guard', badge: 9, name: 'Sea Patrol Sam', look: 'swimmer', g: 'm', face: 'left', under: '~', say: [['Stop! This is the Sea Patrol.', '停一下！这里是海上巡逻队。'], ['The sea to Rule City is dangerous. Only trainers with nine badges can go.', '去规则城的海路很危险，只有 9 枚徽章的训练师才能过去。'], ['Win the badge on Animal Island first!', '先去赢下动物岛的徽章吧！']] },
-      5: TR('Swimmer Nora', 'swimmerF', 'f', 'up', 4, ['water', 'flying'], ['Do you like dolphins? I love them!', '你喜欢海豚吗？我超爱它们！'], ["You're a strong swimmer!", '你游泳真厉害！'], ['Dolphins are smart and cute.', '海豚又聪明又可爱。'], { under: '~' }),
-      6: TR('Swimmer Owen', 'swimmer', 'm', 'left', 4, ['water', 'spark'], ['Rule City is just ahead. Its rules are strict!', '前面就是规则城，那里的规矩很严！'], ['OK, OK, you can go!', '好啦好啦，你过去吧！'], ["Don't swim too far from the island.", '别游得离岛太远。'], { under: '~' }),
+      5: TR('Swimmer Nora', 'swimmerF2', 'f', 'up', 4, ['water', 'flying'], ['Do you like dolphins? I love them!', '你喜欢海豚吗？我超爱它们！'], ["You're a strong swimmer!", '你游泳真厉害！'], ['Dolphins are smart and cute.', '海豚又聪明又可爱。'], { under: '~' }),
+      6: TR('Swimmer Owen', 'swimmer2', 'm', 'left', 4, ['water', 'spark'], ['Rule City is just ahead. Its rules are strict!', '前面就是规则城，那里的规矩很严！'], ['OK, OK, you can go!', '好啦好啦，你过去吧！'], ["Don't swim too far from the island.", '别游得离岛太远。'], { under: '~' }),
     },
     signs: [
       ['Route 9 (sea). West: Animal Island.', '9 号水路（海上）。往西：动物岛。'],
@@ -684,10 +684,10 @@
   const orion = L.sayer('Orion', 'orion', 'm');
   // 乔装的团员：红帽子 + 眼镜 + 包；另外三个人各差一样
   const SUSPECTS = [
-    { name: 'Tourist', look: { skin: '#f1d0b8', hair: '#4a4a55', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#90caf9', bottom: '#455a64', shoes: '#22252c', bag: '#795548' }, x: 20, y: 23, spy: false, miss: ["He doesn't have glasses.", '他没戴眼镜。'] },
-    { name: 'Tourist', look: { skin: '#ffdcc2', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#1e88e5', hatLogo: '#ffffff', shirt: '#fff59d', bottom: '#5d4037', glasses: true, bag: '#8d6e63' }, x: 16, y: 19, spy: false, miss: ['His cap is blue, not red.', '他的帽子是蓝色的，不是红色的。'] },
-    { name: 'Tourist', look: { skin: '#f6d5c0', hair: '#5a4a6a', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#a5d6a7', bottom: '#37474f', glasses: true, shoes: '#22252c', bag: '#6d4c41' }, x: 16, y: 23, spy: true },
-    { name: 'Tourist', look: { skin: '#e8b88f', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#ffcc80', bottom: '#263238', glasses: true }, x: 20, y: 19, spy: false, miss: ["He doesn't have a bag.", '他没有背包。'] },
+    { name: 'Tourist', look: { id: 'tourA', skin: '#f1d0b8', hair: '#4a4a55', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#90caf9', bottom: '#455a64', shoes: '#22252c', bag: '#795548' }, x: 20, y: 23, spy: false, miss: ["He doesn't have glasses.", '他没戴眼镜。'] },
+    { name: 'Tourist', look: { id: 'tourB', skin: '#ffdcc2', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#1e88e5', hatLogo: '#ffffff', shirt: '#fff59d', bottom: '#5d4037', glasses: true, bag: '#8d6e63' }, x: 16, y: 19, spy: false, miss: ['His cap is blue, not red.', '他的帽子是蓝色的，不是红色的。'] },
+    { name: 'Tourist', look: { id: 'spy', skin: '#f6d5c0', hair: '#5a4a6a', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#a5d6a7', bottom: '#37474f', glasses: true, shoes: '#22252c', bag: '#6d4c41' }, x: 16, y: 23, spy: true },
+    { name: 'Tourist', look: { id: 'tourC', skin: '#e8b88f', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#e53935', hatLogo: '#ffffff', shirt: '#ffcc80', bottom: '#263238', glasses: true }, x: 20, y: 19, spy: false, miss: ["He doesn't have a bag.", '他没有背包。'] },
   ];
   const CLUES = 'He is wearing a red cap. He has glasses. He has a bag on his back.';
   // 不守规矩的人：跑着横穿马路、乱扔垃圾、红灯看手机过马路
@@ -773,7 +773,7 @@
     ],
     paint: { z: '#fafafa' },
     npc: {
-      1: { role: 'talk', name: 'Officer Kim', look: 'police', g: 'f', face: 'down', say: [['Welcome to Rule City. No rules, no order!', '欢迎来到规则城。没有规矩，不成方圆！'], ['Walk on the zebra crossing. Wait for the green light.', '走斑马线，等绿灯。']], speak: 'No rules, no order.' },
+      1: { role: 'talk', name: 'Officer Kim', look: 'policeF', g: 'f', face: 'down', say: [['Welcome to Rule City. No rules, no order!', '欢迎来到规则城。没有规矩，不成方圆！'], ['Walk on the zebra crossing. Wait for the green light.', '走斑马线，等绿灯。']], speak: 'No rules, no order.' },
       2: { role: 'talk', name: 'Mr. Grey', look: 'grandpa', g: 'm', face: 'down', say: [['In our city, we must keep quiet in the library.', '在我们城里，图书馆里必须保持安静。'], ['And we can\'t eat in the classroom!', '而且不能在教室里吃东西！']], speak: 'Keep quiet in the library.' },
       3: { role: 'talk', name: 'Student Lily', look: 'studentF', g: 'f', face: 'up', say: [['We must wear a uniform at school.', '我们上学必须穿校服。'], ["Don't be late for class!", '上课不要迟到！']], speak: 'We must wear a uniform.' },
       4: { role: 'talk', name: 'Mrs. Park', look: 'mom', g: 'f', face: 'left', say: [['Do you have to clean your room at home?', '你在家要打扫房间吗？'], ['I have to wash the dishes every day.', '我每天都要洗碗。']], speak: 'I have to wash the dishes.' },
@@ -867,7 +867,7 @@
     paint: { r: '#546e7a', z: '#fafafa' },
     npc: {
       1: { role: 'leader' },
-      2: TR('Officer Tina', 'police', 'f', 'left', 3, ['water', 'dark'], ['Stop! You must wait for the green light!', '站住！你必须等绿灯！'], ['OK, you know the rules.', '好吧，你懂规矩。'], ['Red means stop. Green means go.', '红灯停，绿灯行。']),
+      2: TR('Officer Tina', 'policeF', 'f', 'left', 3, ['water', 'dark'], ['Stop! You must wait for the green light!', '站住！你必须等绿灯！'], ['OK, you know the rules.', '好吧，你懂规矩。'], ['Red means stop. Green means go.', '红灯停，绿灯行。']),
       3: TR('Cadet Max', 'police', 'm', 'left', 3, ['steel', 'water'], ["Don't run in the hallways! Let's battle!", '不要在走廊里奔跑！来对战吧！'], ['You follow the rules well!', '你很守规矩！'], ['Rules keep us safe.', '规则保护我们的安全。']),
     },
     signs: [
@@ -953,9 +953,9 @@
     npc: {
       1: TR('Swimmer Amy', 'swimmerF', 'f', 'down', 4, ['water'], ["Don't swim alone! Let's battle together!", '不要一个人游泳！我们一起对战吧！'], ['You are a good swimmer.', '你游得真好。'], ['We must wear a life jacket on a boat.', '坐船时必须穿救生衣。'], { under: '~' }),
       2: TR('Swimmer Dan', 'swimmer', 'm', 'right', 4, ['water', 'poison'], ['The sea is deep here. Be careful!', '这里的海很深，小心！'], ['Glub glub... I lost.', '咕噜咕噜……我输了。'], ['Dark blue water is very deep.', '深蓝色的海水非常深。'], { under: '~' }),
-      3: TR('Swimmer Ruby', 'swimmerF', 'f', 'left', 4, ['water', 'ice'], ['Rule number one: have fun!', '第一条规则：玩得开心！'], ['Rule number two: lose with a smile!', '第二条规则：输了也要笑！'], ["Don't forget to warm up before you swim.", '游泳前别忘了热身。'], { under: '~' }),
+      3: TR('Swimmer Ruby', 'swimmerF2', 'f', 'left', 4, ['water', 'ice'], ['Rule number one: have fun!', '第一条规则：玩得开心！'], ['Rule number two: lose with a smile!', '第二条规则：输了也要笑！'], ["Don't forget to warm up before you swim.", '游泳前别忘了热身。'], { under: '~' }),
       4: TR('Swimmer Ivy', 'swimmerF', 'f', 'up', 4, ['water', 'flying'], ['Sports Island is behind the reefs. You can\'t swim there!', '运动美食岛在礁石后面，游不过去的！'], ['Maybe you can go under the sea...', '也许你可以从海底过去……'], ['People say there is a tunnel under the sea.', '听说海底有一条隧道。'], { under: '~' }),
-      5: TR('Swimmer Tony', 'swimmer', 'm', 'right', 4, ['water', 'fight'], ['I swim here three times a week!', '我每周来这儿游三次！'], ['I need more practice.', '我还得多练练。'], ['Exercise every day and you will be strong.', '每天锻炼，你就会变强。'], { under: '~' }),
+      5: TR('Swimmer Tony', 'swimmer2', 'm', 'right', 4, ['water', 'fight'], ['I swim here three times a week!', '我每周来这儿游三次！'], ['I need more practice.', '我还得多练练。'], ['Exercise every day and you will be strong.', '每天锻炼，你就会变强。'], { under: '~' }),
     },
     signs: [['Route 10. Sports Island is behind the reefs. Only divers can get there.', '10 号水路。运动美食岛在礁石后面，只有会潜海的人才能到达。']],
     items: ['superpotion', 'icestone', 'revive'],
@@ -1148,7 +1148,7 @@
   // 一到岛上妈妈打电话 → 对手吃太多零食肚子疼，帮他选健康食物 → 接力赛 + 对战
   // → 嘘声团在集市发垃圾食品，打败两个团员夺回健康水晶；北边冰洞守卫要 11 枚徽章
   // =====================================================================
-  const chef = L.sayer('Chef Mei', 'chef', 'f');
+  const chef = L.sayer('Chef Mei', 'chefmei', 'f');
   const coach = L.sayer('Coach Tom', 'athlete', 'm');
   EM.define('s10', {  // @i18n-content 地图名、副标题是数据：英语界面用 en 字段和通用的岛名（world.js placeName）
     kind: 'route', z: 10, sea: true, name: '11 号水路', en: 'Route 11', sub: '礁石环绕的海',
@@ -1184,8 +1184,8 @@
     npc: {
       1: TR('Swimmer Zoe', 'swimmerF', 'f', 'down', 4, ['water'], ['I swim every morning. How often do you exercise?', '我每天早上都游泳。你多久锻炼一次？'], ['You must exercise a lot!', '你一定经常锻炼！'], ['I exercise three times a week.', '我每周锻炼三次。'], { under: '~' }),
       2: TR('Swimmer Jack', 'swimmer', 'm', 'left', 4, ['water', 'fight'], ["After this battle, let's have some dumplings!", '打完这场，我们去吃饺子吧！'], ["I'm hungry now...", '我现在饿了……'], ["I'd like some dumplings, please.", '请给我来些饺子。'], { under: '~' }),
-      3: TR('Swimmer Rose', 'swimmerF', 'f', 'right', 4, ['water', 'grass'], ['Fruit gives me energy for swimming!', '水果给我游泳的力气！'], ['I need another banana...', '我还需要一根香蕉……'], ['Eat more vegetables and fruit.', '多吃蔬菜和水果。'], { under: '~' }),
-      4: TR('Swimmer Hank', 'swimmer', 'm', 'left', 4, ['water', 'ice'], ["Welcome to the reef sea! Sports Island is north.", '欢迎来到礁石海！运动美食岛就在北边。'], ['Good race!', '比得好！'], ['Drink milk every day.', '每天喝牛奶。'], { under: '~' }),
+      3: TR('Swimmer Rose', 'swimmerF2', 'f', 'right', 4, ['water', 'grass'], ['Fruit gives me energy for swimming!', '水果给我游泳的力气！'], ['I need another banana...', '我还需要一根香蕉……'], ['Eat more vegetables and fruit.', '多吃蔬菜和水果。'], { under: '~' }),
+      4: TR('Swimmer Hank', 'swimmer2', 'm', 'left', 4, ['water', 'ice'], ["Welcome to the reef sea! Sports Island is north.", '欢迎来到礁石海！运动美食岛就在北边。'], ['Good race!', '比得好！'], ['Drink milk every day.', '每天喝牛奶。'], { under: '~' }),
       5: TR('Swimmer Lucy', 'swimmerF', 'f', 'up', 4, ['water', 'spark'], ['Ready, steady, go!', '预备——开始！'], ['You are fast!', '你真快！'], ["Let's play ping-pong on the island later!", '等会儿去岛上打乒乓球吧！'], { under: '~' }),
     },
     signs: [['North: Sports Island. Keep fit, eat well!', '往北：运动美食岛。锻炼身体，好好吃饭！']],
@@ -1240,7 +1240,7 @@
     ],
     npc: {
       9: { role: 'guard', badge: 11, name: 'Ranger Frost', look: 'skier', g: 'm', face: 'down', say: [['Stop! The Ice Cave is very cold and slippery.', '站住！冰洞里又冷又滑。'], ['Only trainers with eleven badges can go in.', '只有 11 枚徽章的训练师才能进去。'], ['Win the badge from Coach Seal first!', '先去赢下海狮教练的徽章吧！']] },
-      1: { role: 'talk', name: 'Chef Mei', look: 'chef', g: 'f', face: 'down', say: [['What would you like to eat?', '你想吃点什么？'], ["I'd like some beef noodles, please. That's my favourite!", '请给我来些牛肉面——我最喜欢吃！']], speak: "I'd like some beef noodles, please." },
+      1: { role: 'talk', name: 'Chef Mei', look: 'chefmei', g: 'f', face: 'down', say: [['What would you like to eat?', '你想吃点什么？'], ["I'd like some beef noodles, please. That's my favourite!", '请给我来些牛肉面——我最喜欢吃！']], speak: "I'd like some beef noodles, please." },
       2: { role: 'talk', name: 'Coach Tom', look: 'athlete', g: 'm', face: 'left', say: [['How often do you exercise?', '你多久锻炼一次？'], ['I exercise every day! Running is good for you.', '我每天都锻炼！跑步对身体好。']], speak: 'I exercise three times a week.' },
       3: { role: 'talk', name: 'Little Sam', look: 'kid', g: 'm', face: 'up', say: [["Let's play basketball after school!", '放学后我们打篮球吧！'], ['Or football! I like all sports.', '或者踢足球！我什么运动都喜欢。']], speak: "Let's play basketball after school." },
       4: { role: 'talk', name: 'Grandpa Joe', look: 'grandpa', g: 'm', face: 'down', say: [['These fruit trees are my friends.', '这些果树是我的朋友。'], ['An apple a day keeps the doctor away!', '一天一苹果，医生远离我！']], speak: 'Eat more vegetables and fruit.' },
@@ -1308,7 +1308,7 @@
     paint: Object.fromEntries(Object.entries(FOOD).map(([k, v]) => [k, { c: v[2] ? '#c8e6c9' : '#ffcdd2', t: v[0] }])),
     npc: {
       1: { role: 'leader' },
-      2: TR('Athlete Kim', 'athlete', 'f', 'right', 3, ['water', 'ice'], ['Slide, stop, eat healthy food! Easy, right?', '滑、停、吃健康食物！很简单，对吧？'], ['You have good balance!', '你的平衡感真好！'], ['Stop on the apple, not the chips!', '要停在苹果上，别停在薯条上！']),
+      2: TR('Athlete Kim', 'athleteF', 'f', 'right', 3, ['water', 'ice'], ['Slide, stop, eat healthy food! Easy, right?', '滑、停、吃健康食物！很简单，对吧？'], ['You have good balance!', '你的平衡感真好！'], ['Stop on the apple, not the chips!', '要停在苹果上，别停在薯条上！']),
       3: TR('Athlete Bo', 'athlete', 'm', 'left', 3, ['fight', 'ice'], ['I eat vegetables every day. That is why I am strong!', '我每天都吃蔬菜，所以我这么强壮！'], ['I need more broccoli...', '我得多吃点西兰花……'], ['Hamburgers are not healthy.', '汉堡不健康。']),
     },
     marks: [[['A sea lion statue holding a ball.', '一座顶着球的海狮雕像。']], [['A sea lion statue holding a ball.', '一座顶着球的海狮雕像。']]],
@@ -1378,7 +1378,7 @@
       'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
     ],
     npc: {
-      1: TR('Skier Lena', 'skier', 'f', 'down', 3, ['ice'], ['This ice is perfect for skiing!', '这冰面最适合滑雪了！'], ['I slipped...', '我滑倒了……'], ['Think before you slide!', '滑之前先想好路线！']),
+      1: TR('Skier Lena', 'skierF', 'f', 'down', 3, ['ice'], ['This ice is perfect for skiing!', '这冰面最适合滑雪了！'], ['I slipped...', '我滑倒了……'], ['Think before you slide!', '滑之前先想好路线！']),
       2: TR('Hiker Pete', 'hiker', 'm', 'right', 4, ['ice', 'rock'], ['Brr! It is cold in here. A battle will warm us up!', '呜，这里好冷！打一场就暖和了！'], ['I feel warm now. Thanks!', '现在暖和了，谢谢！'], ['Slide up, then left, then up. That is how I got out!', '往上滑，再往左，再往上——我就是这样出去的！']),
     },
     people: [{ id: 'icegiant', role: 'legend', mon: 'icegiant', x: 29, y: 3, face: 'down', hideIf: 'leg:icegiant' }],
@@ -1426,10 +1426,10 @@
       '##############vv##############',
     ],
     npc: {
-      1: TR('Skier Anna', 'skier', 'f', 'right', 4, ['ice'], ['I ski here every weekend!', '我每个周末都来这里滑雪！'], ['You are faster than the wind!', '你比风还快！'], ['Skiing is great exercise.', '滑雪是很好的锻炼。'], { under: ',' }),
+      1: TR('Skier Anna', 'skierF', 'f', 'right', 4, ['ice'], ['I ski here every weekend!', '我每个周末都来这里滑雪！'], ['You are faster than the wind!', '你比风还快！'], ['Skiing is great exercise.', '滑雪是很好的锻炼。'], { under: ',' }),
       2: TR('Skier Bill', 'skier', 'm', 'down', 3, ['ice', 'normal'], ['Hot soup and dumplings after skiing. Yum!', '滑完雪喝热汤吃饺子，好香！'], ['Time for soup...', '该去喝汤了……'], ['Weather Island is north of here.', '天气岛就在北边。'], { under: ',' }),
-      3: TR('Skier Nina', 'skier', 'f', 'right', 4, ['ice', 'flying'], ['Warm up first, then play!', '先热身，再玩！'], ['I should warm up more.', '我应该多热热身。'], ['Always warm up before sports.', '运动前一定要热身。'], { under: ',' }),
-      4: TR('Skier Ken', 'skier', 'm', 'left', 4, ['ice', 'fight'], ['Snowballs are my favourite food! Just kidding!', '雪球是我最爱的食物！开玩笑的！'], ['Brr... I lost.', '呜……我输了。'], ["Don't eat snow. Drink warm milk!", '别吃雪，喝热牛奶！'], { under: ',' }),
+      3: TR('Skier Nina', 'skierF2', 'f', 'right', 4, ['ice', 'flying'], ['Warm up first, then play!', '先热身，再玩！'], ['I should warm up more.', '我应该多热热身。'], ['Always warm up before sports.', '运动前一定要热身。'], { under: ',' }),
+      4: TR('Skier Ken', 'skier2', 'm', 'left', 4, ['ice', 'fight'], ['Snowballs are my favourite food! Just kidding!', '雪球是我最爱的食物！开玩笑的！'], ['Brr... I lost.', '呜……我输了。'], ["Don't eat snow. Drink warm milk!", '别吃雪，喝热牛奶！'], { under: ',' }),
     },
     signs: [['Snowfield. North: Weather Island. The frozen lake is slippery!', '雪原。往北：天气岛。结冰的湖面很滑！']],
     items: ['superpotion', 'icestone', 'revive'],

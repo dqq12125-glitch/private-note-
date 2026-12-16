@@ -3,7 +3,7 @@
 #   输入 art/people/raw/<名字>.glb（gen3d.py 出的）、art/people/cut/<名字>.png（原画）、cut/<名字>_b.png（有的话：背面的原画）
 #   输出 art/people/rig/<名字>.glb（没压缩的母版；publish.js 压好放进 assets/people3d）、art/people/rig/<名字>.json（关节）、art/people/_j/<名字>.jpg（关节画在轮廓上，检查用）
 # 坐标：脚底 y = 0，头顶 y = 1（连帽子），面朝 +z，x 正的一边是画面右边（= 人自己的左手边）
-# 关节位置从轮廓上量（人都是同一个张开手臂的站姿）；量不准的在 joints.json 里写死：{ "<名字>": { "crotch": .46, "arm": [.12,.80,.27,.45] … } }
+# 关节位置从轮廓上量（人都是同一个张开手臂的站姿）；量不准的在 joints.json 里写死：{ "<名字>": { "crotch": .46, "arm": [.12,.80,.27,.45], "neck": 下巴的高度（头发长、留胡子、有围巾的会量高）, "visor": [r, g, b, 模型帽檐下边的高度, 画里眼睛的高度, 画里帽檐下边正中的高度] … } }
 import os, sys, json, struct, io, time
 import numpy as np, cv2, trimesh, xatlas, pymeshlab
 from PIL import Image
@@ -134,6 +134,7 @@ def raster(uv, f, S):
     return T, B
 
 # ---------- 原画投上去 ----------
+FIT = {}
 def art(path, M, rows=False):
     """原画对到轮廓上（先按外框，再小范围挪一挪、缩一缩让两个轮廓重合得最多），返回 (N, N) 的颜色、去掉描线的颜色、能用的范围"""
     im = np.asarray(Image.open(path).convert('RGBA')).astype(np.float32); al = im[..., 3] / 255; ys, xs = np.where(al > .5); bx = (xs.min(), xs.max() + 1, ys.min(), ys.max() + 1); my, mx = np.where(M); tx = (mx.min(), mx.max() + 1, my.min(), my.max() + 1)
@@ -148,6 +149,7 @@ def art(path, M, rows=False):
             for dx, dy, ds, dt in ((st, 0, 0, 0), (-st, 0, 0, 0), (0, st, 0, 0), (0, -st, 0, 0), (0, 0, st, 0), (0, 0, -st, 0), (0, 0, 0, st), (0, 0, 0, -st)):
                 kx, ky = 1 + ds / 500, 1 + dt / 1000; q = [p[0] * kx, p[1] * ky, p[2] + dx + cxy[0] * p[0] * (1 - kx), p[3] + dy + cxy[1] * p[1] * (1 - ky)]; s = iou(q)
                 if s > best + 1e-5: best, p, go = s, q, True
+    FIT['p'], FIT['bx'] = p, bx
     er = ndi.binary_erosion(al > .9, iterations=3); idx = ndi.distance_transform_edt(~er, return_distances=False, return_indices=True); rgb = im[..., :3][idx[0], idx[1]]   # 最外面那圈描线不要，用里面的颜色往外铺
     soft = cv2.morphologyEx(rgb.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))); soft = cv2.medianBlur(soft, 7).astype(np.float32)
     C = warp(*p, rgb, cv2.INTER_CUBIC); S = warp(*p, soft, cv2.INTER_LINEAR); K = warp(*p, er.astype(np.float32), cv2.INTER_LINEAR)
@@ -172,10 +174,13 @@ def bake(i, v, nrm, f, uv, P, PN, PC, M, Df, J):
     # 四个方向的原画：正面、背面、左右侧面（侧面只有一张，脸朝画面右边，左右两边共用）。每个方向先把人转成「正对镜头」的坐标：x 画面右、y 上、z 朝镜头
     VW = {'f': (lambda q: q, ''), 'b': (lambda q: q * [-1, 1, -1], '_b'), 'l': (lambda q: np.stack([q[:, 2], q[:, 1], q[:, 0]], 1), '_s'), 'r': (lambda q: np.stack([q[:, 2], q[:, 1], -q[:, 0]], 1), '_s')}
     ny = J['head'][1]; fz = float(np.median(Df[int((1 - ny - .06) * N):int((1 - ny - .02) * N), int((J['cx'] - .02 - X0) * N):int((J['cx'] + .02 - X0) * N)])); face = sst(ny + (1 - ny) * .72, ny + (1 - ny) * .55, p[:, 1]) * sst(ny - .02, ny + .01, p[:, 1])   # fz 脸最前面在哪
+    def brim(*Z):   # 戴鸭舌帽、大盖帽的：画里帽檐翘得比模型高，照原样印会把眼睛印到帽檐上。脸不动，从眼睛往上按「眼睛 → 帽檐下边 → 头顶」三个高度一段段对齐。visor = [r, g, b, 模型帽檐下边, 画里眼睛, 画里帽檐下边（正中）]
+        y0, ea, ba = OV[i]['visor'][3:6]; p_, b_ = FIT['p'], FIT['bx']; ra = lambda y: p_[1] * (b_[2] + (1 - y) * (b_[3] - b_[2])) + p_[3]; rm = lambda y: (1 - y) * N; em = min(ea, y0 - .015); kn = [(0, 0), (rm(1), ra(1)), (rm(y0 + .006), ra(ba)), (rm(em + .008), ra(ea + .008)), (rm(em - .008), ra(ea - .008)), (rm(ny), ra(ny)), (rm(ny) + 30, rm(ny) + 30), (N, N)]
+        Yd = np.interp(np.arange(N), [k[0] for k in kn], [k[1] for k in kn]).astype(np.float32); Xd = np.tile(np.arange(N, dtype=np.float32), (N, 1)); return [cv2.remap(z.astype(np.float32), Xd, np.tile(np.maximum(Yd, ra(1) + 4).astype(np.float32)[:, None], (1, N)), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for z in Z]
     def view(v):
         T_, suf = VW[v]; path = A + 'cut/' + i + suf + '.png'
         if not os.path.exists(path): return None
-        Q, qn, pp, pn = T_(P), T_(PN), T_(p), T_(n); M, D = front(Q); C, Sf, K, a0, a1 = art(path, M, v in 'lr'); px = np.stack([(pp[:, 0] - X0) * N - .5, (1 - pp[:, 1]) * N - .5], 1).astype(np.float32)
+        Q, qn, pp, pn = T_(P), T_(PN), T_(p), T_(n); M, D = front(Q); C, Sf, K, a0, a1 = art(path, M, v in 'lr'); C, Sf, K = brim(C, Sf, K) if v == 'f' and 'visor' in OV.get(i, {}) else (C, Sf, K); px = np.stack([(pp[:, 0] - X0) * N - .5, (1 - pp[:, 1]) * N - .5], 1).astype(np.float32)
         if PC is None: F = np.zeros((N, N, 2), np.float32)
         else:
             ix = np.clip(((Q[:, 0] - X0) * N).astype(int), 0, N - 1); iy = np.clip(((1 - Q[:, 1]) * N).astype(int), 0, N - 1); vis = (qn[:, 2] > .1) & (Q[:, 2] > D[iy, ix] - .012); ref = np.zeros((N, N, 3), np.float32); cnt = np.zeros((N, N), np.float32); np.add.at(ref, (iy[vis], ix[vis]), PC[vis]); np.add.at(cnt, (iy[vis], ix[vis]), 1); ref /= np.maximum(cnt, 1)[..., None]; g = ndi.distance_transform_edt(cnt == 0, return_distances=False, return_indices=True); ref = ref[g[0], g[1]]
@@ -216,6 +221,10 @@ def bake(i, v, nrm, f, uv, P, PN, PC, M, Df, J):
     o = OV.get(i, {})
     if 'cap' in o:   # 帽檐：原画里帽檐和模型的对不上，印上去的是头发。探到脸前面的那一片直接涂帽子的颜色（底下暗一点）
         m = sst(fz + .020, fz + .030, p[:, 2]) * sst(*o['cap'][3:5], p[:, 1]); cc = np.array(o['cap'][:3], np.float32) * (1 - .38 * sst(0, -.5, n[:, 1]))[:, None]; c = c * (1 - m[:, None]) + cc * m[:, None]; s = s * (1 - m[:, None]) + cc * m[:, None]; cov = np.maximum(cov, m)
+    if 'visor' in o:   # 鸭舌帽、大盖帽的帽檐（visor，见 joints.json）。比同一列里帽檐上面那一截帽子（crown）更靠前的就是帽檐（两头弯下去一点），不许印上额头、头发
+        y0 = o['visor'][3]; dx = np.abs(p[:, 0] - J['cx']); r_ = Df[int((1 - y0 - .050) * N):int((1 - y0 - .040) * N)]; r_ = np.where(r_ > -8, r_, -1.).max(0); r_ = ndi.gaussian_filter1d(r_, 2)
+        zf = np.interp((p[:, 0] - X0) * N, np.arange(N), r_); yb = y0 - 3.5 * dx ** 2; m = sst(zf + .002, zf + .009, p[:, 2]) * sst(yb - .003, yb + .001, p[:, 1]) * sst(y0 + .042, y0 + .034, p[:, 1]) * (dx < .09); cc = np.array(o['visor'][:3], np.float32) * (1 - .40 * sst(0, -.5, n[:, 1]))[:, None]; m2 = sst(yb - .001, yb + .003, p[:, 1]) * sst(y0 + .070, y0 + .060, p[:, 1]) * sst(zf - .060, zf - .045, p[:, 2]) * (dx < .085); dl_ = np.linalg.norm((lab(c) - lab(cc)) * [.35, 1, 1], axis=1); m = np.maximum(m, m2 * sst(11, 19, dl_))   # 画里帽檐翘得比模型高，额头、眉毛、刘海会印到帽子正面上：不像帽子颜色的一律盖掉
+        c = c * (1 - m[:, None]) + cc * m[:, None]; s = s * (1 - m[:, None]) + cc * m[:, None]; cov = np.maximum(cov, m)
     # 哪个方向都看不到的地方（腋下、包和背之间……）：从看得到的地方往外「长」过去——沿着表面走，生成的贴图颜色一变就当成分界（走过去很贵），所以包长出来的是包的颜色、袖子的是袖子的
     rng = np.random.default_rng(3); q = rng.permutation(len(p))[:120000]; Q = p[q] + n[q] * .006; kt = cKDTree(Q); nd, near = kt.query(Q, k=13, workers=-1); hs = hl[q]
     for _ in range(3): hs = hs[near].mean(1)
@@ -287,6 +296,9 @@ def run(i):
     sh = trimesh.load(A + 'raw/' + i + '_shape.glb', force='mesh', process=True); a = np.asarray(sh.vertices, np.float64); l2 = a.min(0); a = (a - [0, l2[1], 0]) / (a[:, 1].max() - l2[1]); a[:, 0] -= c
     lv, lf = lowpoly(a, np.asarray(sh.faces), J, int(OV.get(i, {}).get('faces', FACES))); vm, f, uv = unwrap(lv, lf, J); v = lv[vm]; n = normals(v, f)
     W = weights(lv, lf, P, J); W = skirt(lv, W, J, None); W = smooth(lv, lf, W); W = W[vm]; im = bake(i, v, n, f, uv, P, PN, PC, M, D, J)
+    vz = OV.get(i, {}).get('visor')
+    if vz:   # 贴图印好以后把帽檐收短、抬高一点：游戏的镜头在斜上方，帽檐太长就把眼睛挡没了
+        y0 = vz[3]; r_ = D[int((1 - y0 - .050) * N):int((1 - y0 - .040) * N)]; r_ = ndi.gaussian_filter1d(np.where(r_ > -8, r_, -1.).max(0), 2); zf = np.interp((v[:, 0] - X0) * N, np.arange(N), r_); dx = np.abs(v[:, 0] - J['cx']); out = np.clip(v[:, 2] - zf, 0, .07) * (zf > -.06) * (v[:, 1] > y0 - 3.5 * dx ** 2 - .004) * (v[:, 1] < y0 + .046) * (dx < .09); v = v + np.stack([np.zeros(len(v)), out * .20, -out * .45], 1)
     # 脸上的明暗要干净：脸那一块的法线换成鼓鼓的一整块（不跟着鼻子、嘴的小起伏走），卡通明暗才不会在脸上切出碎块
     hc = np.array(J['head']) + [0, (1 - J['head'][1]) * .42, 0]; d = v - hc; d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]; fc = np.array([0, .35, 1.]); fc /= np.linalg.norm(fc); k = (sst(J['head'][1] - .005, J['head'][1] + .03, v[:, 1]) * sst(.15, .6, n[:, 2]) * sst(hc[1] + .10, hc[1] + .04, v[:, 1]))[:, None]; n2 = n * (1 - k) + (d * .45 + fc * .55) * k; n2 /= np.maximum(np.linalg.norm(n2, axis=1), 1e-9)[:, None]
     glb(A + 'rig/' + i + '.glb', v, n2, uv, f, W, J, im); json.dump(J, open(A + 'rig/' + i + '.json', 'w')); print(i, len(f), '面', len(v), '点', '%.0f 秒' % (time.time() - t0), flush=True)

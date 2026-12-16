@@ -49,30 +49,30 @@
   //  造型（配角和路人）
   // ======================================================================
   const LK = {
-    farmer: { skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#e53935', bottom: '#1565c0', shoes: '#6d4c41' },
-    farmerF: { skin: '#ffdcc2', hair: '#8d5524', style: 'ponytail', eye: '#3a2a20', hat: 'straw', shirt: '#ffb74d', bottom: '#6d8b3a', skirt: true, shoes: '#6d4c41' },
-    tim: { skin: '#ffe0c4', hair: '#8d5524', style: 'spiky', eye: '#2e6fa0', shirt: '#4fc3f7', bottom: '#6d4c41', shoes: '#e53935' },
+    farmer: { id: 'farmer', skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#e53935', bottom: '#1565c0', shoes: '#6d4c41' },
+    farmerF: { id: 'farmerF', skin: '#ffdcc2', hair: '#8d5524', style: 'ponytail', eye: '#3a2a20', hat: 'straw', shirt: '#ffb74d', bottom: '#6d8b3a', skirt: true, shoes: '#6d4c41' },
+    tim: { id: 'kid', skin: '#ffe0c4', hair: '#8d5524', style: 'spiky', eye: '#2e6fa0', shirt: '#4fc3f7', bottom: '#6d4c41', shoes: '#e53935' },
     // 蒂姆的家人和长得像的人（听描述找人）
-    mom2: { skin: '#ffdcc2', hair: '#4e342e', style: 'long', eye: '#5a3a26', shirt: '#e53935', bottom: '#c62828', skirt: true, shoes: '#6d4c41' },
-    momB: { skin: '#ffdcc2', hair: '#4e342e', style: 'bob', eye: '#5a3a26', shirt: '#e53935', bottom: '#c62828', skirt: true, shoes: '#6d4c41' },
-    momC: { skin: '#ffe1c8', hair: '#6d4c41', style: 'long', eye: '#3d5f96', shirt: '#42a5f5', bottom: '#1e88e5', skirt: true, shoes: '#ffffff' },
-    dad2: { skin: '#f1c7a0', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#43a047', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#8d6e63', bottom: '#37474f', shoes: '#3e2723', glasses: true },
-    dadB: { skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', shirt: '#ffe082', jacket: '#6d4c41', bottom: '#37474f', shoes: '#3e2723', glasses: true },
-    dadC: { skin: '#e8b88f', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#43a047', hatLogo: '#ffffff', shirt: '#ff8a65', bottom: '#455a64', shoes: '#3e2723' },
-    gran2: { skin: '#f6d5bd', hair: '#eeeeee', style: 'bun', eye: '#5a3a26', shirt: '#f48fb1', bottom: '#8e24aa', skirt: true, shoes: '#6d4c41' },
-    granB: { skin: '#f6d5bd', hair: '#e0e0e0', style: 'bob', eye: '#5a3a26', shirt: '#90caf9', bottom: '#5c6bc0', skirt: true, shoes: '#6d4c41' },
-    grandpa2: { skin: '#efc9a8', hair: '#e0e0e0', style: 'bald', eye: '#3a2a20', hat: 'straw', shirt: '#aed581', bottom: '#5d4037' },
-    crow: { skin: '#f1d0b8', hair: '#e8c35a', style: 'spiky', eye: '#3a3a4a', hat: 'straw', shirt: '#8d6e63', jacket: '#e57373', bottom: '#5d4037', shoes: '#3e2723' },
+    mom2: { id: 'momR', skin: '#ffdcc2', hair: '#4e342e', style: 'long', eye: '#5a3a26', shirt: '#e53935', bottom: '#c62828', skirt: true, shoes: '#6d4c41' },
+    momB: { id: 'momB', skin: '#ffdcc2', hair: '#4e342e', style: 'bob', eye: '#5a3a26', shirt: '#e53935', bottom: '#c62828', skirt: true, shoes: '#6d4c41' },
+    momC: { id: 'momC', skin: '#ffe1c8', hair: '#6d4c41', style: 'long', eye: '#3d5f96', shirt: '#42a5f5', bottom: '#1e88e5', skirt: true, shoes: '#ffffff' },
+    dad2: { id: 'dadG', skin: '#f1c7a0', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#43a047', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#8d6e63', bottom: '#37474f', shoes: '#3e2723', glasses: true },
+    dadB: { id: 'teacher', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', shirt: '#ffe082', jacket: '#6d4c41', bottom: '#37474f', shoes: '#3e2723', glasses: true },
+    dadC: { id: 'farmG', skin: '#e8b88f', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#43a047', hatLogo: '#ffffff', shirt: '#ff8a65', bottom: '#455a64', shoes: '#3e2723' },
+    gran2: { id: 'granny', skin: '#f6d5bd', hair: '#eeeeee', style: 'bun', eye: '#5a3a26', shirt: '#f48fb1', bottom: '#8e24aa', skirt: true, shoes: '#6d4c41' },
+    granB: { id: 'grannyB', skin: '#f6d5bd', hair: '#e0e0e0', style: 'bob', eye: '#5a3a26', shirt: '#90caf9', bottom: '#5c6bc0', skirt: true, shoes: '#6d4c41' },
+    grandpa2: { id: 'grandpa', skin: '#efc9a8', hair: '#e0e0e0', style: 'bald', eye: '#3a2a20', hat: 'straw', shirt: '#aed581', bottom: '#5d4037' },
+    crow: { id: 'hiker', skin: '#f1d0b8', hair: '#e8c35a', style: 'spiky', eye: '#3a3a4a', hat: 'straw', shirt: '#8d6e63', jacket: '#e57373', bottom: '#5d4037', shoes: '#3e2723' },
     // 家族树迷宫里的人
-    gGran: { skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#5a3a26', shirt: '#b39ddb', bottom: '#5e35b1', skirt: true, glasses: true },
-    gGranB: { skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#5a3a26', shirt: '#80cbc4', bottom: '#00897b', skirt: true },
-    gAunt: { skin: '#ffe0c8', hair: '#6d4c41', style: 'bun', eye: '#5a3a26', shirt: '#ffcc80', bottom: '#ef6c00', skirt: true, glasses: true },
-    gDad: { skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#212121', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#1e88e5', bottom: '#263238' },
-    gUncle: { skin: '#e8b88f', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#212121', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#43a047', bottom: '#263238' },
-    gBro: { skin: '#ffdcc2', hair: '#4e342e', style: 'spiky', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e88e5', bottom: '#455a64' },
-    gSis: { skin: '#ffe0c4', hair: '#5d4037', style: 'pigtails', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#ec407a', skirt: true, shoes: '#ffffff' },
-    gCousin: { skin: '#ffe0c4', hair: '#5d4037', style: 'pigtails', eye: '#6a3fa0', shirt: '#ffeb3b', bottom: '#fbc02d', skirt: true, shoes: '#ffffff' },
-    gBigSis: { skin: '#ffe1c8', hair: '#5d4037', style: 'ponytail', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#ec407a', skirt: true, shoes: '#ffffff' },
+    gGran: { id: 'granny', skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#5a3a26', shirt: '#b39ddb', bottom: '#5e35b1', skirt: true, glasses: true },
+    gGranB: { id: 'grannyB', skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#5a3a26', shirt: '#80cbc4', bottom: '#00897b', skirt: true },
+    gAunt: { id: 'aunt', skin: '#ffe0c8', hair: '#6d4c41', style: 'bun', eye: '#5a3a26', shirt: '#ffcc80', bottom: '#ef6c00', skirt: true, glasses: true },
+    gDad: { id: 'dadB', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#212121', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#1e88e5', bottom: '#263238' },
+    gUncle: { id: 'uncle', skin: '#e8b88f', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#212121', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#43a047', bottom: '#263238' },
+    gBro: { id: 'tr2', skin: '#ffdcc2', hair: '#4e342e', style: 'spiky', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e88e5', bottom: '#455a64' },
+    gSis: { id: 'sisP', skin: '#ffe0c4', hair: '#5d4037', style: 'pigtails', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#ec407a', skirt: true, shoes: '#ffffff' },
+    gCousin: { id: 'lily', skin: '#ffe0c4', hair: '#5d4037', style: 'pigtails', eye: '#6a3fa0', shirt: '#ffeb3b', bottom: '#fbc02d', skirt: true, shoes: '#ffffff' },
+    gBigSis: { id: 'sisB', skin: '#ffe1c8', hair: '#5d4037', style: 'ponytail', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#ec407a', skirt: true, shoes: '#ffffff' },
     // 校园岛
     bell: { skin: '#ffe0c8', hair: '#6d4c41', style: 'bob', eye: '#3a2a20', shirt: '#ffffff', jacket: '#e57373', bottom: '#455a64', skirt: true, glasses: true, shoes: '#5d4037' },
     libr: { skin: '#ffe0c8', hair: '#bdbdbd', style: 'bun', eye: '#3a2a20', shirt: '#a5d6a7', coat: '#6d4c41', bottom: '#4e342e', skirt: true, glasses: true },
@@ -140,7 +140,7 @@
     links: { s: 'r1', n: 'r2', e: ['r2e', 'r2e'] },
     people: [
       // 怪兽幼儿园的奶奶（养成系统）：寄养两只怪兽会有蛋，第一次见面送一个蛋
-      { id: 'daycare', role: 'daycare', name: 'Grandma Lin', look: 'granny', g: 'f', x: 28, y: 26, face: 'down' },
+      { id: 'daycare', role: 'daycare', name: 'Grandma Lin', look: 'grannyT', g: 'f', x: 28, y: 26, face: 'down' },
       // 走丢的小男孩蒂姆（井边）
       { id: 'tim', x: 15, y: 21, face: 'down', name: 'Tim', g: 'm', look: LK.tim, role: 'story' },
       // 找到以后，家人来到井边
@@ -239,7 +239,7 @@
     ],
     links: { e: 't2' },
     people: [
-      { id: 'leader', role: 'leader', x: 8, y: 2, face: 'down', name: 'Granny Turtle', g: 'f', look: { skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#2e7d32', shirt: '#a5d6a7', coat: '#2e7d32', bottom: '#1b5e20', skirt: true, glasses: true, shoes: '#5d4037' } },
+      { id: 'leader', role: 'leader', x: 8, y: 2, face: 'down', name: 'Granny Turtle', g: 'f', look: { id: 'grannyT', skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#2e7d32', shirt: '#a5d6a7', coat: '#2e7d32', bottom: '#1b5e20', skirt: true, glasses: true, shoes: '#5d4037' } },
       // 第一间：找奶奶（白头发、戴眼镜）
       { id: 'g1', fam: 'gran', ok: true, x: 14, y: 20, face: 'left', name: 'Lady A', g: 'f', look: LK.gGran, role: 'story' },
       { id: 'g1b', fam: 'gran', x: 4, y: 20, face: 'down', name: 'Lady B', g: 'f', look: LK.gGranB, role: 'story',
@@ -307,13 +307,13 @@
     npc: {
       1: { role: 'trainer', name: 'Farmer Ben', look: LK.farmer, g: 'm', face: 'left', sight: 4, under: ',', types: ['grass', 'normal'], n: 2,
         lines: [['My family grows apples. Let\'s battle!', '我们家种苹果。来对战吧！']], win: ['Wow! You\'re as strong as my big brother!', '哇！你和我哥哥一样厉害！'], after: [['My brother and I pick apples every autumn.', '每年秋天我和哥哥一起摘苹果。']] },
-      2: { role: 'trainer', name: 'Farmer Rose', look: LK.farmerF, g: 'f', face: 'down', sight: 3, types: ['grass', 'bug'], n: 2,
+      2: { role: 'trainer', name: 'Farmer Rose', look: 'farmerF', g: 'f', face: 'down', sight: 3, types: ['grass', 'bug'], n: 2,
         lines: [['Who is he? Oh, he\'s my father. And I\'m a trainer!', '他是谁？哦，他是我爸爸。而我是训练师！']], win: ['My father will laugh at me!', '我爸爸要笑话我了！'], after: [['My father is a farmer. My mother is a teacher.', '我爸爸是农民，我妈妈是老师。']] },
       3: { role: 'trainer', name: 'Cousin Kim', look: 'kidF', g: 'f', face: 'right', sight: 4, under: ',', types: ['bug', 'normal'], n: 2, lv: 1,
         lines: [['My cousins and I play here every day!', '我和表兄弟姐妹们每天都在这里玩！']], win: ['I\'ll tell my cousins about you!', '我要告诉我的表兄弟姐妹们你有多厉害！'], after: [['Those are my cousins over there.', '那边那些是我的表兄弟姐妹。']] },
       4: { role: 'trainer', name: 'Uncle Bob', look: 'hiker', g: 'm', face: 'left', sight: 5, under: ',', types: ['water', 'grass'], n: 2, lv: 1,
         lines: [['I\'m Kim\'s uncle. Show me your monsters!', '我是小金的叔叔。给我看看你的怪兽！']], win: ['You are good! Is your father a trainer too?', '你真棒！你爸爸也是训练师吗？'], after: [['My brother has three children. I am their uncle.', '我哥哥有三个孩子，我是他们的叔叔。']] },
-      5: { role: 'trainer', name: 'Aunt Mary', look: LK.farmerF, g: 'f', face: 'down', sight: 3, types: ['normal', 'flying'], n: 2, lv: 1,
+      5: { role: 'trainer', name: 'Aunt Mary', look: 'aunt', g: 'f', face: 'down', sight: 3, types: ['normal', 'flying'], n: 2, lv: 1,
         lines: [['How many people are there in your family?', '你家有几口人？'], ['Tell me after our battle!', '对战完再告诉我吧！']], win: ['There are four people in my family. And you beat us all!', '我家有四口人，你把我们都打败了！'], after: [['My sister is Kim\'s mother. I\'m Kim\'s aunt.', '我姐姐是小金的妈妈，我是小金的阿姨。']] },
     },
   });
@@ -608,7 +608,7 @@
         lines: [['No talking in class! Unless it\'s a battle!', '上课不许说话！除非是对战！']], win: ['Oh no, I\'ll be late for class!', '糟了，我上课要迟到了！'], after: [['The answer is on the blackboard. Listen carefully!', '题目在黑板上，仔细听！']] },
       { id: 's2', x: 1, y: 16, face: 'right', name: 'Student Rose', g: 'f', look: 'studentF', role: 'trainer', sight: 2, types: ['psychic', 'bug'], n: 2,
         lines: [['Our school has a big library. Do you like reading?', '我们学校有个大图书馆。你喜欢读书吗？']], win: ['You must read a lot!', '你一定读了很多书！'], after: [['The library is next to the dining hall.', '图书馆在食堂旁边。']] },
-      { id: 's3', x: 12, y: 9, face: 'left', name: 'Monitor Jay', g: 'm', look: 'student', role: 'trainer', sight: 2, types: ['steel', 'psychic'], n: 2, lv: 1,
+      { id: 's3', x: 12, y: 9, face: 'left', name: 'Monitor Jay', g: 'm', look: 'student2', role: 'trainer', sight: 2, types: ['steel', 'psychic'], n: 2, lv: 1,
         lines: [['I\'m the class monitor. Sit down, please!', '我是班长。请坐好！']], win: ['OK, OK. You can go!', '好吧好吧，你可以过去了！'], after: [['The principal\'s office is behind this door.', '校长室就在这扇门后面。']] },
     ],
   });
@@ -664,7 +664,7 @@
         lines: [['I climb this mountain after school every day!', '我每天放学后都来爬这座山！']], win: ['My legs are tired now!', '我的腿都累了！'], after: [['The top of the mountain is up there. It is very quiet.', '山顶就在上面，那里很安静。']] },
       2: { role: 'trainer', name: 'Club Leader Zoe', look: 'studentF', g: 'f', face: 'left', sight: 4, types: ['psychic', 'normal'], n: 2, lv: 1,
         lines: [['I\'m in the hiking club at school. Let\'s battle!', '我是学校登山社的。来对战吧！']], win: ['Our club needs a trainer like you!', '我们社团需要你这样的训练师！'], after: [['Our club meets in the gym on Friday.', '我们社团每周五在体育馆集合。']] },
-      3: { role: 'trainer', name: 'Hiker Ivan', look: 'hiker', g: 'm', face: 'right', sight: 3, under: ',', types: ['rock', 'fight'], n: 2, lv: 2,
+      3: { role: 'trainer', name: 'Hiker Ivan', look: 'tourA', g: 'm', face: 'right', sight: 3, under: ',', types: ['rock', 'fight'], n: 2, lv: 2,
         lines: [['Where is the top? I\'m lost!', '山顶在哪儿？我迷路了！']], win: ['I will find my way. Bye!', '我自己会找到路的。再见！'], after: [['Jump down the ledges. It\'s faster!', '从台阶上跳下去，比较快！']] },
       4: { role: 'trainer', name: 'Student Leo', look: 'student', g: 'm', face: 'up', sight: 3, types: ['bug', 'grass'], n: 2, lv: 1,
         lines: [['I lost my map of the school. Did you see it?', '我把学校地图弄丢了。你看见了吗？']], win: ['Never mind the map!', '地图就算了吧！'], after: [['Our school has a big library.', '我们学校有一个大图书馆。']] },
@@ -715,7 +715,7 @@
     npc: {
       1: { role: 'trainer', name: 'Miner Gus', look: 'miner', g: 'm', face: 'down', sight: 3, types: ['rock', 'ground'], n: 2, lv: 1,
         lines: [['I dig here every day. Where is my map?', '我每天都在这里挖。我的地图去哪儿了？']], win: ['My map says: "The exit is north."', '我的地图上写着：“出口在北边。”'], after: [['The exit is north. Keep going!', '出口在北边，继续走！']] },
-      2: { role: 'trainer', name: 'Miner Rita', look: 'miner', g: 'f', face: 'left', sight: 3, types: ['rock', 'steel'], n: 2, lv: 1,
+      2: { role: 'trainer', name: 'Miner Rita', look: 'minerF', g: 'f', face: 'left', sight: 3, types: ['rock', 'steel'], n: 2, lv: 1,
         lines: [['This tunnel goes from the school to the lab!', '这条隧道从学校一直通到实验室！']], win: ['You are strong like a rock!', '你像石头一样坚强！'], after: [['Cracked rocks? Only Clear Way 2 can open them.', '裂开的岩石？只有「开路 2 级」才能敲碎它们。']] },
       3: { role: 'trainer', name: 'Student Dan', look: 'student', g: 'm', face: 'left', sight: 3, types: ['bug', 'rock'], n: 2, lv: 1,
         lines: [['I\'m on a school trip! Our teacher is lost!', '我在春游！我们老师迷路了！']], win: ['Where is my teacher?', '我的老师在哪儿？'], after: [['My teacher is in the library, I think.', '我觉得我的老师在图书馆。']] },
@@ -773,7 +773,7 @@
         lines: [['We have music on Wednesday. I can\'t wait!', '我们星期三有音乐课，我等不及了！']], win: ['I like music more than battles!', '比起对战，我更喜欢音乐！'], after: [['Why do I like music? Because it\'s relaxing.', '我为什么喜欢音乐？因为它让人放松。']] },
       3: { role: 'trainer', name: 'Artist Paul', look: LK.farmer, g: 'm', face: 'right', sight: 4, types: ['bug', 'fairy'], n: 2, lv: 1,
         lines: [['We have art on Friday. Let me draw your monster!', '我们周五有美术课。让我画画你的怪兽！']], win: ['What a beautiful battle!', '多美的一场对战！'], after: [['Art is my favourite subject.', '美术是我最喜欢的科目。']] },
-      4: { role: 'trainer', name: 'Runner Kate', look: 'athlete', g: 'f', face: 'down', sight: 4, types: ['fight', 'normal'], n: 2, lv: 1,
+      4: { role: 'trainer', name: 'Runner Kate', look: 'athleteF', g: 'f', face: 'down', sight: 4, types: ['fight', 'normal'], n: 2, lv: 1,
         lines: [['I like PE best! Let\'s go!', '我最喜欢体育课！开始吧！']], win: ['You are faster than me!', '你比我还快！'], after: [['We have PE on Monday and Thursday.', '我们周一和周四有体育课。']] },
       5: { role: 'trainer', name: 'Teacher Wu', look: 'teacher', g: 'm', face: 'right', sight: 4, types: ['psychic', 'steel'], n: 2, lv: 2,
         lines: [['I think maths is difficult. But battles are easy!', '我觉得数学很难，可对战很简单！']], win: ['Hmm, battles are difficult too!', '嗯，对战也挺难的！'], after: [['How many subjects do you have? We have nine.', '你们有几门课？我们有九门。']] },
@@ -850,7 +850,7 @@
       { id: 'q4', x: 24, y: 22, face: 'down', role: 'quiz' },
       { id: 'kidL', x: 5, y: 17, face: 'right', name: 'Student Max', g: 'm', look: 'student', role: 'talk',
         say: [['I think maths is difficult.', '我觉得数学很难。'], ['But my maths teacher is very kind.', '可是我的数学老师很和蔼。']], speak: 'I think maths is difficult.' },
-      { id: 'sci', x: 30, y: 27, face: 'left', name: 'Scientist Ivy', g: 'f', look: 'scientist', role: 'talk',
+      { id: 'sci', x: 30, y: 27, face: 'left', name: 'Scientist Ivy', g: 'f', look: 'scientistF2', role: 'talk',
         say: [['History is interesting. Biology is interesting too!', '历史很有趣，生物也很有趣！'], ['Who is your English teacher?', '你的英语老师是谁？']], speak: 'History is interesting.' },
     ],
   });
@@ -964,9 +964,9 @@
     links: { e: 't4' },
     people: [
       { id: 'leader', role: 'leader', x: 8, y: 2, face: 'down', name: 'Doctor Octo', g: 'm', look: 'octo' },
-      { id: 'octoNote', x: 8, y: 2, face: 'down', name: 'Hall Guide', g: 'f', look: 'scientist', role: 'talk', hideIf: 'ch4',
+      { id: 'octoNote', x: 8, y: 2, face: 'down', name: 'Hall Guide', g: 'f', look: 'msli', role: 'talk', hideIf: 'ch4',
         say: [['Doctor Octo is not here. He is in his lab.', '八爪博士不在，他在自己的实验室里。'], ['Team Hush mixed up all his books!', '嘘声团把他的书全弄乱了！']] },
-      { id: 'k1', x: 15, y: 16, face: 'left', name: 'Scientist Ann', g: 'f', look: 'scientist', role: 'trainer', sight: 2, types: ['spark', 'steel'], n: 2, lv: 1,
+      { id: 'k1', x: 15, y: 16, face: 'left', name: 'Scientist Ann', g: 'f', look: 'scientistF', role: 'trainer', sight: 2, types: ['spark', 'steel'], n: 2, lv: 1,
         lines: [['Science first? Or maths first? Listen to the timetable!', '先上科学？还是先上数学？听课程表！']], win: ['My experiment failed!', '我的实验失败了！'], after: [['When do you have science? We have it every day!', '你们什么时候上科学课？我们天天都上！']] },
       { id: 'k2', x: 1, y: 8, face: 'right', name: 'Student Lucy', g: 'f', look: 'studentF', role: 'trainer', sight: 2, types: ['psychic', 'normal'], n: 2, lv: 1,
         lines: [['I think history is interesting. What do you think?', '我觉得历史很有趣。你觉得呢？']], win: ['History is still interesting!', '历史还是很有趣！'], after: [['Why do you like art? Because it\'s fun!', '你为什么喜欢美术？因为它很好玩！']] },
@@ -1017,7 +1017,7 @@
     links: { w: 't4' },
     start: [2, 16],
     npc: {
-      1: { role: 'trainer', name: 'Birdwatcher Sue', look: 'ranger', g: 'f', face: 'right', sight: 4, under: ',', types: ['flying', 'normal'], n: 2, lv: 1,
+      1: { role: 'trainer', name: 'Birdwatcher Sue', look: 'rangerF', g: 'f', face: 'right', sight: 4, under: ',', types: ['flying', 'normal'], n: 2, lv: 1,
         lines: [['We have biology on Tuesday. I study birds!', '我们星期二有生物课。我研究鸟！']], win: ['Biology is still my favourite!', '生物还是我最喜欢的科目！'], after: [['Birds fly south in winter. That\'s biology!', '冬天鸟儿往南飞。这就是生物学！']] },
       2: { role: 'trainer', name: 'Fisher Jack', look: 'fisher', g: 'm', face: 'down', sight: 3, types: ['water'], n: 3, lv: 1,
         lines: [['I don\'t like school. I like fishing!', '我不喜欢上学，我喜欢钓鱼！']], win: ['Maybe I should go to geography class...', '也许我该去上地理课了……'], after: [['Geography teaches you about the sea.', '地理课会教你关于大海的知识。']] },

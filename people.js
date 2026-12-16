@@ -341,6 +341,42 @@
     studentF: { id: 'studentF', skin: '#ffe1c8', hair: '#3e2723', style: 'ponytail', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e40af', bottom: '#1e3a8a', skirt: true, shoes: '#111827', bag: '#ec407a' },
     skier: { id: 'skier', skin: '#ffe0c8', hair: '#6d4c41', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#e53935', shirt: '#ffffff', jacket: '#e53935', bottom: '#1e293b', shoes: '#111111' },
     monk: { id: 'monk', skin: '#e8b88f', hair: '#9e9e9e', style: 'bald', eye: '#3a2a20', shirt: '#ffb74d', coat: '#8d6e63', bottom: '#6d4c41', shoes: '#3e2723' },
+    // 2026-12-17 补画的一批：各种职业的女性、「听描述找人」那几关的人（衣服、头发、帽子、眼镜要和台词说的对得上，改了跑 tests/people-match.test.js）
+    scientistF: { id: 'scientistF', skin: '#ffe0c8', hair: '#6d4c41', style: 'bun', eye: '#3a2a20', shirt: '#b2dfca', coat: '#ffffff', bottom: '#3a4656', glasses: true, shoes: '#5d4037' },
+    minerF: { id: 'minerF', skin: '#f6cfae', hair: '#b5452c', style: 'bob', eye: '#4a2a1a', hat: 'helmet', hatC: '#ffca28', shirt: '#cdb892', jacket: '#8a5a35', bottom: '#4a4a48', shoes: '#212121' },
+    athleteF: { id: 'athleteF', skin: '#f6cfae', hair: '#3e2c28', style: 'ponytail', eye: '#3a2a20', hat: 'band', hatC: '#ffffff', shirt: '#f28232', bottom: '#2c3e66', shoes: '#ffffff' },
+    rangerF: { id: 'rangerF', skin: '#ffdcc2', hair: '#a8452c', style: 'ponytail', eye: '#4a3a20', hat: 'straw', shirt: '#8a9058', jacket: '#7a4f33', bottom: '#4a4c34', shoes: '#6a3d28' },
+    policeF: { id: 'policeF', skin: '#ffdcc2', hair: '#3a2a28', style: 'ponytail', eye: '#3a2a20', hat: 'helmet', hatC: '#1c2a4c', shirt: '#24345c', jacket: '#24345c', bottom: '#24345c', shoes: '#111111' },
+    skierF: { id: 'skierF', skin: '#ffe1c8', hair: '#e6c27a', style: 'long', eye: '#2e6fa0', hat: 'band', hatC: '#f1ece0', shirt: '#ffffff', jacket: '#35aeb0', bottom: '#2c3e66', shoes: '#f4f1ea' },
+    painterF: { id: 'painterF', skin: '#ffdcc2', hair: '#2b2424', style: 'bob', eye: '#3a2a20', hat: 'band', hatC: '#6a4a8c', shirt: '#f6f1e6', apron: '#46709a', bottom: '#6a4a34', shoes: '#5d4037' },
+    farmerF: { id: 'farmerF', skin: '#ffdcc2', hair: '#8d5524', style: 'ponytail', eye: '#3a2a20', hat: 'straw', shirt: '#e08a30', apron: '#efe3c4', bottom: '#6d7f3e', skirt: true, shoes: '#6d4c41' },
+    aunt: { id: 'aunt', skin: '#ffe0c8', hair: '#7a4a34', style: 'bun', eye: '#5a3a26', shirt: '#fff4e0', jacket: '#df8440', bottom: '#a54a2c', skirt: true, glasses: true, shoes: '#6d4c41' },
+    momR: { id: 'momR', skin: '#ffdcc2', hair: '#3c2a2a', style: 'long', eye: '#5a3a26', shirt: '#c8403a', bottom: '#c8403a', skirt: true, shoes: '#6d4c41' },
+    momB: { id: 'momB', skin: '#ffdcc2', hair: '#4e342e', style: 'bob', eye: '#5a3a26', shirt: '#c8403a', bottom: '#c8403a', skirt: true, shoes: '#6d4c41' },
+    momC: { id: 'momC', skin: '#ffdcc2', hair: '#3c2a2a', style: 'long', eye: '#5a3a26', shirt: '#3a78c8', bottom: '#3a78c8', skirt: true, shoes: '#6d4c41' },
+    dadG: { id: 'dadG', skin: '#f1c7a0', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#3f7a4c', shirt: '#ffffff', jacket: '#7a5c3c', bottom: '#4a4c50', glasses: true, shoes: '#3e2723' },
+    farmG: { id: 'farmG', skin: '#e8b88f', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#3f7a4c', shirt: '#e07a35', bottom: '#4a6478', shoes: '#6d4c41' },
+    dadB: { id: 'dadB', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#2a2a2e', shirt: '#ffffff', jacket: '#3f6fa8', bottom: '#4a4a50', shoes: '#2a2a2e' },
+    uncle: { id: 'uncle', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#2a2a2e', shirt: '#ffffff', jacket: '#3f9a55', bottom: '#4a4a50', shoes: '#2a2a2e' },
+    grannyB: { id: 'grannyB', skin: '#f6d5bd', hair: '#e6e6e6', style: 'bob', eye: '#5a3a26', shirt: '#ffffff', jacket: '#8fbfdf', bottom: '#3c5684', skirt: true, shoes: '#6d4c41' },
+    grannyT: { id: 'grannyT', skin: '#f6d5bd', hair: '#f0f0f0', style: 'bun', eye: '#2e7d32', shirt: '#7cc08a', bottom: '#2e7d4a', skirt: true, glasses: true, shoes: '#5d4037' },
+    sisP: { id: 'sisP', skin: '#ffe0c4', hair: '#7a5238', style: 'pigtails', eye: '#6a3fa0', shirt: '#f07f96', bottom: '#f07f96', skirt: true, shoes: '#ffffff' },
+    sisB: { id: 'sisB', skin: '#ffe1c8', hair: '#5d4037', style: 'ponytail', eye: '#6a3fa0', shirt: '#f3a3b4', bottom: '#f3a3b4', skirt: true, shoes: '#ffffff' },
+    spy: { id: 'spy', skin: '#f6d5c0', hair: '#6a4f7e', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#e53935', shirt: '#a9c79a', bottom: '#4a4a50', glasses: true, shoes: '#22252c', bag: '#6d4c41' },
+    tourA: { id: 'tourA', skin: '#f1c7a0', hair: '#8d8d8d', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#e53935', shirt: '#5d9fd6', bottom: '#4a4a50', shoes: '#22252c', bag: '#6d4c41' },
+    tourB: { id: 'tourB', skin: '#f6d5c0', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#1e78d0', shirt: '#ecd46a', bottom: '#4a4a50', glasses: true, shoes: '#22252c', bag: '#6d4c41' },
+    tourC: { id: 'tourC', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#e53935', shirt: '#f0a63c', bottom: '#2a2a2c', glasses: true, shoes: '#6d4c41' },
+    // 同一张图上有两个这样的人时，第二个换一身颜色（tools/people3d/recolor.py 改出来的）
+    kid2: { id: 'kid2', skin: '#ffe0c4', hair: '#8d5a3a', style: 'spiky', eye: '#2e6fa0', shirt: '#7ccf9a', bottom: '#4a78a8', shoes: '#e53935' },
+    kidF2: { id: 'kidF2', skin: '#ffe0c4', hair: '#212121', style: 'pigtails', eye: '#2f8f7a', shirt: '#f2de84', bottom: '#3f7a6a', skirt: true, shoes: '#ffffff' },
+    student2: { id: 'student2', skin: '#ffdcc2', hair: '#212121', style: 'short', eye: '#3a2a20', shirt: '#ffffff', jacket: '#6e2f3a', bottom: '#5a2630', shoes: '#111827' },
+    studentF2: { id: 'studentF2', skin: '#ffe1c8', hair: '#3e2723', style: 'ponytail', eye: '#3a2a20', shirt: '#ffffff', jacket: '#2f6e4c', bottom: '#2a5f43', skirt: true, shoes: '#111827', bag: '#ec8fa8' },
+    swimmer2: { id: 'swimmer2', skin: '#f1c7a0', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', shirt: '#f0706a', bottom: '#7a3028', shoes: '#5a4636' },
+    swimmerF2: { id: 'swimmerF2', skin: '#ffe0c4', hair: '#f08a3c', style: 'ponytail', eye: '#a0522d', shirt: '#7adfe4', bottom: '#2f4672', skirt: true, shoes: '#3f8f88' },
+    skier2: { id: 'skier2', skin: '#ffe0c8', hair: '#6d4c41', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#2f62c8', shirt: '#ffffff', jacket: '#2f62c8', bottom: '#1e293b', shoes: '#111111' },
+    skierF2: { id: 'skierF2', skin: '#ffe1c8', hair: '#e6c27a', style: 'long', eye: '#2e6fa0', hat: 'band', hatC: '#f1ece0', shirt: '#ffffff', jacket: '#a77cc8', bottom: '#2c3e66', shoes: '#f4f1ea' },
+    rangerF2: { id: 'rangerF2', skin: '#ffdcc2', hair: '#a8452c', style: 'ponytail', eye: '#4a3a20', hat: 'straw', hatC: '#4f7a80', shirt: '#5f8ba0', jacket: '#7a4f33', bottom: '#33525e', shoes: '#6a3d28' },
+    scientistF2: { id: 'scientistF2', skin: '#ffe0c8', hair: '#6d4c41', style: 'bun', eye: '#3a2a20', shirt: '#d2b4e2', coat: '#ffffff', bottom: '#3a4656', glasses: true, shoes: '#5d4037' },
   };
   const VILLAGERS = [
     ['Granny', 'f', { id: 'granny', skin: '#f6d5bd', hair: '#e6e6e6', style: 'bun', shirt: '#b388ff', bottom: '#6a5acd', skirt: true, glasses: true }],
@@ -364,6 +400,7 @@
   // ---------- 这个造型用哪个人物模型（assets/people3d/<id>.glb、assets/people2d/<id>.webp） ----------
   // 写了 id 的就是它；没写的（剧情里临时写的造型）挑最像的：先看男女、老小、帽子，再看衣服和头发的颜色
   const MODELS = {}; Object.keys(LOOKS).forEach(k => { MODELS[LOOKS[k].id] = LOOKS[k]; }); VILLAGERS.forEach(v => { MODELS[v[2].id] = v[2]; }); TRAINERS.forEach(t => { if (!MODELS[t[1].id]) MODELS[t[1].id] = t[1]; });
+  Object.keys(MODELS).forEach(id => { if (!LOOKS[id]) LOOKS[id] = MODELS[id]; });   // 村民和训练师也能按名字写：look: 'msli'、look: 'chefmei'
   const HERO = { boy: 1, girl: 1, leo: 1, mia: 1, prof: 1, whisper: 1, rumble: 1, mute: 1, champion: 1 };   // 主角、对手、有名字的大角色：别人不许长成他们
   const FEM = { long: 1, bob: 1, pigtails: 1, ponytail: 1, bun: 1 }, near = {};
   const hex3 = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''), n = m ? parseInt(m[1], 16) : 0x888888; return [n >> 16, (n >> 8) & 255, n & 255]; }, cdist = (a, b) => { const p = hex3(a), q = hex3(b); return (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2])) / 765; };
