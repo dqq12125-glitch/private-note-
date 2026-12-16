@@ -9,7 +9,7 @@
 #   --lines   句子表：tools/voice/lines.json 那样的 [{ t, g, p }]，或者 course.json（取里面的 VOICE）。别的语言一定要有（默认 dist/course/<语言>/course.json）
 #   --out     输出目录（f/、m/、index.json）。英语默认 assets/voice，别的语言默认 dist/voice/<语言>；别的语言（或给了 --lines）时把句子表也存成 <out>/lines.json（打包排先后用）
 #   --g2p     日语的读法：ojt（默认，pyopenjtalk，见 _OjtG2P）/ ojtu / cutlet（misaki 默认，日期钟点会读错）
-#   --notrim  中文、日语默认剪掉首尾的长静音（见 trim），这个关掉
+#   --notrim  中文、日语默认剪掉首尾的长静音（见 trim），这个关掉；--trim 英语、西语也剪
 #   --readings 日语：读音表 { 原文: 读音 }（node tools/course/build.js ja 会在 course.json 旁边写 readings.json，默认读它）；有读音表就让 TTS 念课程写的读音
 #             （见 fix_ja），并只重做 TTS 文字变了的配音（dist/voice/ja/inputs.json 记着每段当时的文字，fixes.json 是改了哪些）；--noreadfix 关掉
 #   --dry     只数一数还有多少段没合成，不合成、不写任何文件
@@ -54,8 +54,8 @@ SPEED = float(opt.get('speed', 0.92))   # 稍微慢一点，初一学生听得�
 OPUS_KBPS = 16
 
 # 中文、日语的 Kokoro 在句子前后各留很长的静音（实测中文开头约 0.4 秒、结尾 0.9–1.3 秒，男声更长）：放一个词要多等一秒多。
-# 这两门语言把首尾静音剪到开头 0.1 秒、结尾 0.15 秒（下面再补 0.1 秒）；中间的停顿不动。英语、西语不剪（和以前、已有的文件一样）。--notrim 关掉
-TRIM = LANG in ('zh', 'ja') and '--notrim' not in ARGV
+# 这两门语言把首尾静音剪到开头 0.1 秒、结尾 0.15 秒（下面再补 0.1 秒）；中间的停顿不动。英语、西语不剪（和以前、已有的文件一样；单个的词要一碰就响，tools/finds/voice.js 加 --trim 也剪）。--notrim 关掉
+TRIM = (LANG in ('zh', 'ja') or '--trim' in ARGV) and '--notrim' not in ARGV
 def trim(wav, sr=24000):
     env = np.abs(wav)
     k = sr // 100   # 10 毫秒一格，取每格最大值

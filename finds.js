@@ -170,7 +170,7 @@
       'fd.gift': '🎁 {n} different finds! You get {what}', 'fd.hear': 'Hear it: {w}', 'fd.none': 'Not found yet',
     },
   });
-  let E = null, MG = null, WH = null;   // game.js 的 api、MonsterGame、world.js 的钩子 { save() 走 savePos, hud() }
+  let E = null, MG = null, WH = null;   // game.js 的 api、MonsterGame、world.js 的钩子 { save() 走 savePos, hud(), idle() 没有对话和弹窗 }
   let cur = null, shown = [], fly = [], cardT = 0;   // cur 这张图今天的 { id, day, list, t 上次看日期, px, py 主角上一帧在哪 }；shown 给渲染器的；fly 正飞向主角的
   const FLY = 460, CARD = 2200;
   const on = () => { if (!E) return false; const v = E.S.settings.finds; return v === true || (v == null && !(E.autoOff ? E.autoOff() : navigator.webdriver)); };
@@ -189,7 +189,8 @@
   function onMap(m) {
     fly = []; shown = []; cur = null;
     if (!on() || !okMap(m)) return;
-    try { const day = E.dayStr(), got = new Set(gotOf()); cur = { id: m.id, day, t: 0, px: null, py: 0, list: plan(m, day, salt()).filter(q => !got.has(m.id + ':' + q.i)).map(q => ({ id: m.id + ':' + q.i, name: q.name, x: q.x, y: q.y, yaw: q.yaw })) }; shown = cur.list; } catch (e) { if (root.EchoErr) root.EchoErr.log('finds', String(e && e.message || e), m.id); }
+    const day = E.dayStr(), got = new Set(gotOf()); cur = { id: m.id, day, t: 0, px: null, py: 0, list: [] };   // 万一算不出来：这张图今天没有，别每一帧再算
+    try { cur.list = plan(m, day, salt()).filter(q => !got.has(m.id + ':' + q.i)).map(q => ({ id: m.id + ':' + q.i, name: q.name, x: q.x, y: q.y, yaw: q.yaw })); shown = cur.list; } catch (e) { if (root.EchoErr) root.EchoErr.log('finds', String(e && e.message || e), m.id); }
   }
   // 每一帧（走完路以后）：at 主角中心 [x, y]；idle 现在没有对话、剧情、弹窗
   function tick(now, m, at, idle) {
@@ -216,7 +217,7 @@
     WH.save(); E.SFX.coin(); if (E.renderTop) E.renderTop();
     card(q.name, first, pay, f.n[q.name]);
     gift.forEach(k => { E.toast(tx('fd.gift', { n: k, what: giftText(k) }), 'gold'); WH.hud(); });
-    setTimeout(() => speak(q.name), 140);   // 等「叮」响一下再念
+    setTimeout(() => { if (!WH.idle || WH.idle()) speak(q.name); }, 140);   // 等「叮」响一下再念；正好开始对话了就不抢话
   }
   // 给渲染器的：[{ id, name, x, y, yaw, k? }]；k = 0–1 正在飞向主角（飞完就没了）
   function view(now) {

@@ -1,7 +1,7 @@
 // 「路上捡到的东西」的配音：node tools/finds/voice.js [en es ja zh] [--force]
 // 从 finds.js 里取 32 个词，四门课各念一遍，用本机的 Kokoro（tools/voice/gen.py，免费、不联网）合成，放到 assets/finds/<课>/<词>.ogg（Opus）。
-// 这些跟着安装包走（课程包里没有，所以不放在 assets/voice）。日语念的是假名读音（汉字交给它会猜错读法），西语带冠词；中文、日语首尾的长静音 gen.py 会剪掉。
-// 已经有的跳过；改了词或者想重做加 --force。装不装了 Kokoro：D:/Claude/tools/kokoro（只有做配音的这台电脑需要）
+// 这些跟着安装包走（课程包里没有，所以不放在 assets/voice）。日语念的是假名读音（汉字交给它会猜错读法），西语带冠词；首尾的长静音 gen.py 会剪掉（--trim：碰到就要响，不能先等半秒）。
+// 已经有的跳过；改了词或者想重做加 --force。Kokoro 装在 D:/Claude/tools/kokoro（只有做配音的这台电脑需要）
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process'), { key } = require('../voice/key');
 const ROOT = path.join(__dirname, '../..'), F = require('../../finds.js'), PY = process.env.KOKORO_PY || 'D:/Claude/tools/kokoro/Scripts/python';
 const args = process.argv.slice(2), force = args.includes('--force'), langs = args.filter(a => /^(en|es|ja|zh)$/.test(a));
@@ -10,7 +10,7 @@ for (const l of langs.length ? langs : ['en', 'es', 'ja', 'zh']) {
   console.log(l + '：' + F.LIST.length + ' 个词，要合成 ' + todo.length); if (!todo.length) continue;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'finds-voice-')), say = id => F.word(id, l).say; fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(path.join(tmp, 'l.json'), JSON.stringify(todo.map(id => ({ t: say(id), g: 'f', p: 0 }))));
-  execFileSync(PY, [path.join(ROOT, 'tools/voice/gen.py'), '--lang', l, '--lines', path.join(tmp, 'l.json'), '--out', path.join(tmp, 'o')], { stdio: 'inherit' });
+  execFileSync(PY, [path.join(ROOT, 'tools/voice/gen.py'), '--lang', l, '--lines', path.join(tmp, 'l.json'), '--out', path.join(tmp, 'o'), '--trim'], { stdio: 'inherit' });
   todo.forEach(id => fs.copyFileSync(path.join(tmp, 'o', 'f', key(say(id)) + '.ogg'), path.join(out, id + '.ogg')));
   fs.rmSync(tmp, { recursive: true });
 }
