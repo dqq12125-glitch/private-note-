@@ -25,7 +25,7 @@ const launch = (o) => chromium.launch({ args: (o && o.gpu === false ? ['--enable
 
 // 存档：刚拿到第一只怪兽（火苗狗跟在后面）、开场剧情和各岛的主线都过了（进地图不会演剧情、不会被对手拦住）、学习锁关着、没有声音
 const SAVE = (gfx, o) => Object.assign({
-  seenIntro: true, coins: 500, micCheck: 1, settings: { tts: 'online', mode: 'self', gfx: gfx || 'high', sfx: false, gate: false, music: 'off' }, player: { gender: (o && o.gender) || 'boy', name: 'Leo' },
+  seenIntro: true, coins: 500, micCheck: 1, settings: { tts: 'online', mode: 'self', gfx: gfx || 'high', sfx: false, gate: false, music: 'off', ...(o && o.run ? { run: true, finds: true } : {}) }, player: { gender: (o && o.gender) || 'boy', name: 'Leo' },
   mon: { v: 2, box: [{ uid: 'm1', sp: (o && o.lead) || 'emberpup', lv: 12, xp: 0, shiny: !!(o && o.shiny) }], team: ['m1'], dex: { emberpup: 'caught' }, balls: 10, potions: 10, bag: {}, badges: (o && o.badges) || {} },
   world: { v: 3, started: true, map: 't0', x: 14, y: 9, dir: 'up', visited: { 0: 1 }, flags: Object.assign({ 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1, qtip: 1 }, Object.fromEntries([...Array(13).keys()].map(i => ['s:ch' + i, 1]).concat(['rival2', 'rival3', 'rival4', 'rival5', 'kai_final', 'w11in', 'z1intro', 'z1kai', 'f3in', 'f4in', 'c5intro', 'c7intro', 'a9in', 'f2call', 'c6call'].map(k => ['s:' + k, 1])))), daily: {}, repel: 99999 },
 });

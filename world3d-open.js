@@ -583,7 +583,7 @@
     }
     // 地图上的格子：地图外面按最靠边的那一格延伸（出口外面还是路，海边外面还是海）
     const tAt = (x, y) => { const r = m.grid[y < 0 ? 0 : y >= m.H ? m.H - 1 : y]; return r[x < 0 ? 0 : x >= m.W ? m.W - 1 : x] || '.'; };
-    const tIn = (x, y) => (x < 0 || y < 0 || x >= m.W || y >= m.H ? '' : m.grid[y][x]);
+    const tIn = (x, y) => { const r = m.grid[y = Math.round(y)]; return (r && r[Math.round(x)]) || ''; };   // 自由跑时有些位置带小数（跟着走的怪兽脚下的「A」）：按最近的那一格算，不能抛异常
 
     // ---------- 地形：从地图数据推出每个点多高 ----------
     // 规则（都只看地图上的字，逻辑一点不碰）：
