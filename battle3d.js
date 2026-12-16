@@ -1,6 +1,10 @@
-// 回声岛 · 3D 战斗画面：两只 3D 怪兽站在台子上，招式有按属性做的特效（粒子、光束、闪电、冰刺、落石……）
+// 回声岛 · 3D 战斗画面：两只 3D 怪兽侧面对站（自己在左、对手在右），训练师站在后面，招式有按属性做的特效
 // monsters.js 负责战斗规则，这里只负责画面：enter 出场、attack 放招（返回命中时刻）、hit 受击、faint 倒下、catchThrow 扔球
-// 特效 2.0（规格见 tools/FX_SPEC.md）：这里管场景、怪兽、运镜、attack() 的流程（蓄力 → 大招过场 → 扑出去 → 出招 → 命中 → 余韵），
+// 第三版（2026-12-17，合同 tools/battle/BATTLE.md）：
+//   · 全屏画，界面浮在上面：frame({ top, right, bottom, left }) 告诉镜头哪几边被界面盖住，两只怪兽总在露出来的那一块正中（fit 按怪兽的大小反算镜头）；
+//   · 高 / 中画质先画进离屏缓冲，再一遍全屏合成（POST：发光、冲击波扭曲、径向模糊、色差、调色、暗角）；低画质、自检不过就直接画到屏幕；
+//   · 场地交给 battle-stage.js（opts.stage），没有就用这里老的布景（setEnv）；更多特效工具在 battle-fx-kit.js（BattleFX.tools，建 kit 时并进来）。
+// 特效 2.0 的规矩（tools/FX_SPEC.md 的安全、防泄漏、预热）照旧：这里管场景、怪兽、运镜、attack() 的流程（蓄力 → 大招过场 → 扑出去 → 出招 → 命中 → 余韵），
 // 再把一整套特效工具打包成 kit 交给特效库。各属性的招式特效登记在 window.BattleFX（battle-fx-elements / energy / physical.js），
 // 音效在 battle-sfx.js（window.BattleSFX）。没登记的属性用这里保底的老特效
 (function () {
@@ -15,14 +19,15 @@
     psychic: ['#ff5ea8', '#ffd0e8'], bug: ['#a6d11f', '#eaff9a'], rock: ['#b09a50', '#e8dcb0'], ghost: ['#7d5ce6', '#2a1a4a'], dragon: ['#6a4dff', '#ff5ea8'],
     dark: ['#4a3a55', '#b388ff'], steel: ['#b0c4d4', '#ffffff'],
   };
-  // 画质（FX_SPEC §7）：粒子上限、粒子数量倍率、临时点光源个数、发光后期、同时最多几块贴花、贴花和拖尾的长短（低画质减半）
+  // 画质（FX_SPEC §7）：粒子上限、粒子数量倍率、临时点光源个数、全屏合成（post：发光 / 扭曲 / 径向模糊 / 调色）和它的抗锯齿、
+  // 残影（同时几个）、影子图大小、同时最多几块贴花、贴花和拖尾的长短（低画质减半）
   const QUAL = {
-    high: { maxp: 2000, pmul: 1, lights: 2, bloom: true, decals: 8, trail: 1 },
-    mid: { maxp: 900, pmul: .7, lights: 0, bloom: false, decals: 6, trail: 1 },
-    low: { maxp: 400, pmul: .45, lights: 0, bloom: false, decals: 3, trail: .5 },
+    high: { maxp: 2400, pmul: 1, lights: 2, bloom: true, post: true, msaa: 4, ghosts: 4, shadow: 2048, decals: 8, trail: 1 },
+    mid: { maxp: 1100, pmul: .7, lights: 0, bloom: true, post: true, msaa: 2, ghosts: 2, shadow: 1024, decals: 6, trail: 1 },
+    low: { maxp: 400, pmul: .45, lights: 0, bloom: false, post: false, msaa: 0, ghosts: 0, shadow: 1024, decals: 3, trail: .5 },
   };
   // 从开始蓄力到命中的时长上限（毫秒）：小招 / 中招 / 大招；辅助招式。出招超过上限 + 1.2 秒还没命中就当命中了（保险，别卡住战斗）
-  const CAP = [1000, 1600, 2800], CAP_SUPPORT = 1200;
+  const CAP = [1100, 1900, 3600], CAP_SUPPORT = 1300;
   const warn = (what, e) => { try { console.warn('[Battle3D] ' + what, e && e.message ? e.message : (e || '')); } catch (x) { /* 忽略 */ } };
   // 特效登记表：battle-fx-*.js 往 types / support 里登记，common 放所有属性共用的环节（编排用：charge / cutin / impact / after）
   const BFX = () => { const R = window.BattleFX = window.BattleFX || { types: {}, support: {} }; R.types = R.types || {}; R.support = R.support || {}; return R; };
@@ -292,10 +297,22 @@ void main() {
   float A = t.a * vA * mix(0.55, 1.0, vCv);
   gl_FragColor = vec4(mix(vC, vec3(1.0), core * wh) * A, A * vCv);
 }`;
-  // 发光后期：全屏三角形、可分离的高斯模糊（5 次取样 = 9 格）、叠加回屏幕
+  // ---------- 全屏合成（高 / 中画质）：场景先画进一张 8 位的离屏缓冲，再从它提亮、模糊、合成到屏幕 ----------
+  // 离屏缓冲里存的就是屏幕上的颜色（sRGB 的数，见 makePost），这几个着色器都直接拿来算，不再来回换
   const POST_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+  // 提亮：缩到四分之一（一次取四块的平均）。亮而且鲜艳的（特效）整份留下，亮而发白的（云、天边）只留一点——白天的场地不会整个发雾
+  const BRIGHT_FS = `
+uniform sampler2D tSrc; uniform vec2 uPx; uniform vec2 uThr;
+varying vec2 vUv;
+void main() {
+  vec3 s = (texture2D(tSrc, vUv + uPx * vec2(-1., -1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(1., -1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(-1., 1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(1., 1.)).rgb) * .25;
+  float m = max(s.r, max(s.g, s.b)), lo = min(s.r, min(s.g, s.b));
+  float k = smoothstep(uThr.x, uThr.y, m) * (.28 + .72 * smoothstep(.10, .42, m - lo));
+  gl_FragColor = vec4(s * k, 1.);
+}`;
+  // 可分离的高斯模糊（5 次取样 = 9 格）
   const BLUR_FS = `
-uniform sampler2D tSrc; uniform vec2 uDir; uniform float uThr;
+uniform sampler2D tSrc; uniform vec2 uDir;
 varying vec2 vUv;
 void main() {
   vec3 s = texture2D(tSrc, vUv).rgb * .2270270270;
@@ -303,18 +320,56 @@ void main() {
   s += texture2D(tSrc, vUv - uDir * 1.3846153846).rgb * .3162162162;
   s += texture2D(tSrc, vUv + uDir * 3.2307692308).rgb * .0702702703;
   s += texture2D(tSrc, vUv - uDir * 3.2307692308).rgb * .0702702703;
-  if (uThr > 0.) s = max(s - uThr, 0.) / (1. - uThr);
   gl_FragColor = vec4(s, 1.);
 }`;
+  // 合成：扭曲（冲击波 / 热浪，最多 4 处）→ 径向模糊 / 色差 → 叠发光 → 调色（对比、饱和、暗部偏冷亮部偏暖）→ 染色 → 暗角 → 一点点抖动（8 位不出色带）
   const COMP_FS = `
-uniform sampler2D tA; uniform sampler2D tB; uniform float uS;
+uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB;
+uniform vec4 uDis[4]; uniform vec4 uDisB[4]; uniform int uDisN;
+uniform vec4 uRad; uniform float uChr; uniform vec2 uAsp; uniform vec3 uBl;
+uniform vec4 uGrade; uniform vec3 uCool; uniform vec3 uWarm; uniform vec4 uTint; uniform float uTime;
 varying vec2 vUv;
+float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
-  vec3 c = (texture2D(tA, vUv).rgb * .9 + texture2D(tB, vUv).rgb * .6) * uS;
-  gl_FragColor = vec4(c, 1.);
-  #include <colorspace_fragment>
+  vec2 uv = vUv, off = vec2(0.);
+  for (int i = 0; i < 4; i++) {
+    if (i >= uDisN) break;
+    vec4 D = uDis[i], B = uDisB[i];
+    vec2 d = (vUv - D.xy) * uAsp; float r = length(d);
+    if (B.y > .5) {
+      float R = D.z * B.x, w = D.z * (.10 + .14 * B.x), x = (r - R) / w;
+      off -= d / max(r, 1e-4) * exp(-x * x * 1.8) * D.w;
+    } else {
+      float q = smoothstep(D.z, D.z * .25, r);
+      off += vec2(sin(vUv.y * 70. + uTime * 11. + B.z) + .6 * sin(vUv.y * 131. - uTime * 17.), cos(vUv.x * 60. + uTime * 8. + B.z)) * q * D.w * .35;
+    }
+  }
+  uv = clamp(uv + off / uAsp, .001, .999);
+  vec3 c;
+  vec2 dr = uv - uRad.xy; float fr = smoothstep(uRad.w, .85, length(dr * uAsp)) * uRad.z;
+  if (fr > .002) {
+    float j = h1(gl_FragCoord.xy + uTime); vec3 s = vec3(0.);
+    for (int i = 0; i < 9; i++) s += texture2D(tS, uv - dr * fr * (float(i) + j) * .111).rgb;
+    c = s * .1111;
+  } else c = texture2D(tS, uv).rgb;
+  if (uChr > .0002) {
+    vec2 q = (uv - .5) * uChr;
+    c.r = mix(c.r, texture2D(tS, uv + q).r, .9); c.b = mix(c.b, texture2D(tS, uv - q).b, .9);
+  }
+  vec3 bl = texture2D(tA, uv).rgb * uBl.x + texture2D(tB, uv).rgb * uBl.y;
+  c += bl * (1. - c * .62);
+  c = min(c * uGrade.w, 1.);
+  float l = dot(c, vec3(.299, .587, .114));
+  c = mix(vec3(l), c, uGrade.x);
+  c = clamp(c, 0., 1.);
+  c = mix(c, c * c * (3. - 2. * c), uGrade.y);
+  c *= mix(uCool, uWarm, smoothstep(.12, .75, l));
+  vec2 p = vUv - .5; float v = smoothstep(.30, .98, length(p * vec2(min(1., uAsp.x) * .55 + .62, 1.05)) * 1.25);
+  c = mix(c, c * uTint.rgb, clamp(uTint.a * (.35 + v), 0., 1.));
+  c *= 1. - uGrade.z * v;
+  gl_FragColor = vec4(c + (h1(gl_FragCoord.xy) - .5) / 255., 1.);
 }`;
-  const BLOOM_BASE = .32;   // 放招时发光后期的基础强度（kit.bloom 临时加强）
+  const BLOOM_BASE = [.34, .42];   // 平时的发光强度 [近的一层, 远的一层]；有特效时加到 FX_BLOOM 倍，kit.bloom 再临时加强
   // 大招过场横幅里的速度线（横向能平铺的一张图，所有战斗共用，只画一次）：长短粗细不一的光痕，头亮尾淡。
   // speedTex(cb)：做好了调 cb(地址)（做不出来给 ''）。画完用 toBlob 在后台线程编码成 PNG——以前第一次放大招时同步 toDataURL，
   // 那一帧要多花十几毫秒（手机上更久）；现在开战预热时就做好（见 create 里的 warm）
@@ -354,6 +409,53 @@ void main() {
     return c;
   }
 
+  // ---------- 怪兽、训练师的材质：和大地图一条路子 ----------
+  // 贴图本来就是画好的，光影只负责「立得起来」：软的两档明暗（暗部往蓝紫偏、不发黑）、脚下暗一点（站在地上）、一圈轮廓光；颜色封顶，多亮的场地都不会发白。
+  // uniform 全部共用一份（同时只有一场战斗），开战时按场地的 light 写一次，蓄力变暗 / 染色时每帧改
+  const LK = {
+    uSh: { value: new T3.Color(.64, .68, .9) }, uLi: { value: new T3.Color(1.05, 1.03, .98) },   // 暗部、亮部乘的颜色
+    uRimC: { value: new T3.Color(1, .95, .82) }, uRimD: { value: V(-.42, .62, -.28).normalize() }, uRimK: { value: .55 },   // 太阳那边的轮廓光（方向是镜头坐标）
+    uGlC: { value: new T3.Color(0, 0, 0) },   // 招式的光：两边都有的一圈（mood 时染上属性色）
+  };
+  const LOOK_PARS = `
+uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; uniform float uRimK; uniform vec3 uGlC;`;
+  const LOOK_MAIN = `
+  {
+    vec3 bd = diffuseColor.rgb, bn = normal, bv = normalize(vViewPosition);
+    float blit = 1.; vec3 bpt = vec3(0.);
+    #if NUM_DIR_LIGHTS > 0
+      float bnl = dot(bn, directionalLights[0].direction);
+      blit = .74 * smoothstep(-.16, .14, bnl) + .26 * smoothstep(.34, .62, bnl);
+      bpt = max(reflectedLight.directDiffuse - getGradientIrradiance(bn, directionalLights[0].direction) * directionalLights[0].color * BRDF_Lambert(bd), 0.);
+    #endif
+    float bwy = cameraPosition.y + dot(viewMatrix[1].xyz, -vViewPosition);
+    float bao = mix(.74, 1., smoothstep(-.02, .42, bwy));
+    float bf = 1. - clamp(dot(bn, bv), 0., 1.);
+    float brim = smoothstep(.42, .78, bf) * smoothstep(-.15, .45, dot(bn, uRimD));
+    float bgl = pow(bf, 2.2);
+    outgoingLight = bd * mix(uSh, uLi, blit) * bao + min(bpt, bd * 1.1 + .08) + (bd * .55 + .45) * uRimC * brim * uRimK + (bd * .5 + .5) * uGlC * bgl + totalEmissiveRadiance;
+  }
+#include <opaque_fragment>`;
+  function lookPatch(mat) {
+    if (!mat || !mat.isMeshToonMaterial || mat.userData.b3look) return mat;
+    mat.userData.b3look = true;
+    const prev = mat.onBeforeCompile, k0 = mat.customProgramCacheKey();   // 稀有色、幻彩已经改过着色器：接着它的改
+    mat.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      Object.assign(sh.uniforms, LK);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + LOOK_PARS).replace('#include <opaque_fragment>', LOOK_MAIN);
+    };
+    mat.customProgramCacheKey = () => k0 + '|b3look';
+    return mat;
+  }
+  // 训练师的材质（EchoPeople3D 按这个函数缓存，所以整个文件只有这一个；彻底释放渲染器时把显卡那份放掉，材质留着下次用）
+  const PMATS = [];
+  const personMat = (kind, p) => {
+    const m = lookPatch(new T3.MeshToonMaterial(kind === 'face' || kind === 'model' ? Object.assign({ map: p && p.map }, (p && p.opts) || {}) : { vertexColors: true }));
+    PMATS.push(m);
+    return m;
+  };
+
   // 上一场战斗用完留下来的 3D 画面（见 create 开头和里面的 park / revive / kill）；留着不用的时候挂在一个空壳上，不抓着上一场战斗的 DOM
   let PARKED = null;
   const PARK_HOST = document.createElement('div');
@@ -376,7 +478,9 @@ void main() {
     let canvas = document.createElement('canvas');   // 画面丢了重建时会换一张（见 glRebuild）
     canvas.className = 'b3d';
     let renderer;
-    try { renderer = new T3.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'default' }); } catch (e) { return null; }
+    // 有全屏合成的画质：抗锯齿在离屏缓冲里做（MSAA），画布自己不用再做一遍
+    const GLOPT = { antialias: !QS.post, alpha: false, powerPreference: 'default' };
+    try { renderer = new T3.WebGLRenderer(Object.assign({ canvas }, GLOPT)); } catch (e) { return null; }
     if (!renderer.getContext()) return null;
     renderer.shadowMap.enabled = opts.shadows !== false;
     renderer.shadowMap.type = T3.PCFShadowMap;
@@ -391,7 +495,7 @@ void main() {
     const WATCH = new Map();   // 画布 → 挂在它上面的两个监听（换画布、彻底释放时要摘掉：不然旧画布抓着整个战斗画面不放）
     function glWatch(c) {
       const lost = e => { e.preventDefault(); if (c === canvas && alive) { GL.lost = performance.now(); GL.n++; glLog('对战 3D 画面丢了'); } };   // 留着没在用时丢的不算（revive 时会查）
-      const back = () => { if (c !== canvas) return; GL.lost = 0; warmed = false; pinned = 0; sized = ''; renderer.shadowMap.needsUpdate = true; try { resize(); } catch (e) { /* 忽略 */ } };
+      const back = () => { if (c !== canvas) return; GL.lost = 0; warmed = false; pinned = 0; sized = ''; postReset(); renderer.shadowMap.needsUpdate = true; try { resize(); } catch (e) { /* 忽略 */ } };
       c.addEventListener('webglcontextlost', lost, false);
       c.addEventListener('webglcontextrestored', back, false);
       WATCH.set(c, [lost, back]);
@@ -423,7 +527,7 @@ void main() {
       const nc = document.createElement('canvas');
       nc.className = 'b3d';
       let nr = null;
-      try { nr = new T3.WebGLRenderer({ canvas: nc, antialias: true, alpha: false, powerPreference: 'default' }); } catch (e) { nr = null; }
+      try { nr = new T3.WebGLRenderer(Object.assign({ canvas: nc }, GLOPT)); } catch (e) { nr = null; }
       if (!nr || !nr.getContext()) { GL.lost = performance.now(); return false; }   // 还是建不出来：过 2.5 秒再试
       nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type;
       const old = renderer, oc = canvas;
@@ -431,21 +535,22 @@ void main() {
       glUnwatch(oc);
       try { old.dispose(); } catch (e) { /* 丢了的画面释放不干净也没关系 */ }
       if (oc.parentNode) oc.replaceWith(nc);
-      GL.lost = 0; warmed = false; pinned = 0; sized = '';
+      GL.lost = 0; warmed = false; pinned = 0; sized = ''; postReset();
       try { resize(); } catch (e) { /* 忽略 */ }
       glLog('对战 3D 画面已重建');
       return true;
     }
     const scene = new T3.Scene();
-    const FOV = 38;
-    const cam = new T3.PerspectiveCamera(FOV, 1, .1, 200);
-    // 默认机位（2026-10-08 按评审改）：从侧面正对着两只怪兽，自己在左、对手在右，一样大、一样远；低一点、平一点，远景画露得多
-    const CAM = { pos: V(0, 1.6, 6.9), look: V(0, .78, 0) };
-    const CAMK = Object.assign({ raise: .9, lift: 3.5 }, window.__CAMK || {});   // 竖屏机位系数（调试时用 window.__CAMK 覆盖）
+    const cam = new T3.PerspectiveCamera(38, 1, .1, 240);
+    // 默认机位：从侧面正对着两只怪兽，自己在左、对手在右。位置按怪兽的大小和「没被界面盖住的那一块」反算出来（homeFor），
+    // CAM 是现在的默认机位（frame / 换怪兽 / 转屏时从 HA 平滑走到 HB）；sx / sy：画面中心要挪多少像素（挪投影，不挪镜头，怪兽不会被拉歪）
+    const CAM = { pos: V(0, 1.6, 6.9), look: V(0, .6, 0), fov: 38, sx: 0, sy: 0, d: 6.9 };
+    const view = { w: 1, h: 1 };
+    const CAMK = Object.assign({}, window.__CAMK || {});   // 调试时用 window.__CAMK 覆盖机位系数（el 俯角、fov、pad、v）
     const hemi = new T3.HemisphereLight(0xeaf6ff, 0x9fcf7a, 1.5);
     const sun = new T3.DirectionalLight(0xfff1d8, 2.2);
-    sun.position.set(-3, 7, 4); sun.castShadow = renderer.shadowMap.enabled; sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 20 }); sun.shadow.bias = -.001;
+    sun.position.set(-3, 7, 4); sun.castShadow = renderer.shadowMap.enabled; sun.shadow.mapSize.set(QS.shadow, QS.shadow);
+    Object.assign(sun.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 24 }); sun.shadow.bias = -.001; sun.shadow.radius = 2.5;
     // 灯在所有层都亮：发光后期只画特效层时灯光数量不变，材质不用换着色器
     hemi.layers.enableAll(); sun.layers.enableAll();
     scene.add(hemi, sun);
@@ -460,43 +565,42 @@ void main() {
     };
     const rnd = (a, b) => a + Math.random() * (b - a);
     const sph = s => V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(s);
-    const C = h => new T3.Color(h);
+    const C = h => new T3.Color(h), C0 = C;
     const lum = c => c.r * .3 + c.g * .59 + c.b * .11;   // 线性颜色的亮度
     const DIM = .09;
     // 统计（给 tools/fx.html、tools/fx-shots.js 看）：同时最多多少粒子、闪屏次数、被限频跳过的闪屏、出招超时
-    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0 };   // drawn：一共画了多少帧
+    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0, calls: 0, tris: 0 };   // drawn：一共画了多少帧；calls / tris：画场景那一遍（含影子）的绘制次数、三角形
 
     // ---------- 场地 ----------
     const env = new T3.Group(); scene.add(env);
     env.userData.noFx = true;   // 发光后期换材质时不用进去找（见 swapOn）
     let drifters = [];          // 会飘的云（每帧挪一点）
-    const POS = { me: V(-1.75, 0, 0), foe: V(1.75, 0, 0) };
-    const ARENA_C = V((POS.me.x + POS.foe.x) / 2, 0, (POS.me.z + POS.foe.z) / 2);
-    // 竖屏（画面窄高）：两只怪兽一前一后错开站——我方近、偏左下，对手远、偏右上（都还是侧身对着对方），
-    // 把竖着的空间用上，镜头不用拉那么远；横屏还是左右一条线。resize 时按画面比例切换
+    const POS = { me: V(-1.5, 0, .22), foe: V(1.5, 0, -.22) };
+    const ARENA_C = V(0, 0, 0);
+    // 训练师站在自己怪兽的后面、外面一点：不挡怪兽，也不出画面
+    const TPOS = { me: V(-2.5, 0, -1.25), foe: V(2.5, 0, -1.55) };
+    // 竖屏（画面窄高）：两只怪兽一前一后错开站——我方近、偏左，对手远、偏右（都还是侧身对着对方），
+    // 把竖着的空间用上，镜头不用拉那么远；横屏接近一条线。resize 时按画面比例切换
     let tallLayout = false;
     // 朝向：总是侧身朝左右（我方朝右、对手朝左），再由 TURN 往镜头这边转一点露出 3/4 正脸。
-    // 竖屏错开站时也不按「面朝对手」算——那样我方会背对镜头（就成了别家游戏那种背影构图）
+    // 竖屏错开站时也不按「面朝对手」算——那样我方会背对镜头，脸就看不见了
     const yawOf = side => side === 'me' ? Math.PI / 2 : -Math.PI / 2;
     function setLayout(tall) {
       if (tall === tallLayout) return false;
       tallLayout = tall;
-      if (tall) { POS.me.set(-1.1, 0, .85); POS.foe.set(1.1, 0, -.95); } else { POS.me.set(-1.75, 0, 0); POS.foe.set(1.75, 0, 0); }
+      if (tall) { POS.me.set(-1.02, 0, .72); POS.foe.set(1.02, 0, -.72); TPOS.me.set(-1.5, 0, -1.2); TPOS.foe.set(1.62, 0, -2.7); }
+      else { POS.me.set(-1.5, 0, .22); POS.foe.set(1.5, 0, -.22); TPOS.me.set(-2.5, 0, -1.25); TPOS.foe.set(2.5, 0, -1.55); }
       ARENA_C.set((POS.me.x + POS.foe.x) / 2, 0, (POS.me.z + POS.foe.z) / 2);
-      ['me', 'foe'].forEach(sd => {
-        const m = M[sd];
-        if (m) m.yaw = yawOf(sd);
-        if (RIP[sd]) RIP[sd].position.copy(POS[sd]).setY(.025);
-      });
+      ['me', 'foe'].forEach(sd => { if (M[sd]) M[sd].yaw = yawOf(sd); if (TR[sd]) TR[sd].grp.position.copy(TPOS[sd]); });
       kick();
       return true;
     }
     // 远景画（theme.backdrop）：像舞台布景一样画在最底层（不参与深度），贴在一圈很远的圆柱内壁上。
-    // 竖直方向按默认机位摆：画里的地平线落在画面上方 43% 处、地标顶（画高 15% 处）刚好到画面顶；
+    // 竖直方向按角度摆（从场地中间、眼睛高 1.6 看）：画里的地平线在水平线往下 2.6°、地标顶（画高 15% 处）在往上 12.5°；
     // 横向一张画占 90°，左右镜像接成一整圈（镜头转到哪儿都有画）。画的下半截是平地，往下淡出，露出同色的 3D 地面
-    const BD = { R: 60, FH: .43, FT: .03, LM: .15, FLOOR: .64, SEG: 48 };   // 半径、地平线/地标顶在画面的位置、画里地标顶和空地起点的高度比例
+    const BD = { R: 60, AH: -.045, AT: .218, EYE: 1.6, LM: .15, FLOOR: .64, SEG: 48 };   // 半径、地平线/地标顶的角度、眼睛多高、画里地标顶和空地起点的高度比例
     const bdFail = {};   // 载不到的图记住，同一张不再反复请求
-    let envTok = 0, bdCur = null;
+    let envTok = 0, bdCur = null, kit = null;
     const assetUrl = u => /^(https?:|data:|blob:|\/|\.\.?\/)/.test(u) ? u : (window.ECHO_BASE || '') + u;
     // file:// 打开时浏览器不让把本地图片当贴图用（跨域），就用程序画的背景
     const canLoad = url => !!url && !bdFail[url] && !(location.protocol === 'file:' && !/^(data:|blob:)/.test(url));
@@ -540,14 +644,10 @@ void main() {
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x < 0 || y < 0 || x > 63 || y > 63) continue; const i = (y * 64 + x) * 4; r += px[i]; gg += px[i + 1]; b += px[i + 2]; }
       const n = w * h; return new T3.Color().setRGB(r / n / 255, gg / n / 255, b / n / 255, T3.SRGBColorSpace);
     }
-    // 按默认机位算圆柱的高低和大小（CAM 变了要重算）
+    // 圆柱的高低和大小
     function backdropGeo(hz, lm, fv) {
-      const dir = CAM.look.clone().sub(CAM.pos).normalize(), pitch = Math.asin(dir.y);
-      const hd = V(dir.x, 0, dir.z).normalize(), a0 = Math.atan2(hd.x, hd.z);
-      // 从默认机位水平往前，到圆柱的距离
-      const o = CAM.pos.clone().sub(ARENA_C).setY(0), bq = o.dot(hd), D = -bq + Math.sqrt(bq * bq - o.lengthSq() + BD.R * BD.R);
-      const tf = Math.tan(FOV / 2 * Math.PI / 180), ang = f => pitch + Math.atan((1 - 2 * f) * tf);
-      const yH = CAM.pos.y + D * Math.tan(ang(BD.FH)), yT = CAM.pos.y + D * Math.tan(ang(BD.FT));
+      const a0 = Math.PI, D = BD.R + 7;   // 画的正中在镜头正前方（-z）
+      const yH = BD.EYE + D * Math.tan(BD.AH), yT = BD.EYE + D * Math.tan(BD.AT);
       const H = (yT - yH) / (hz - lm), top = yT + lm * H;   // 画的顶边在世界里的高度；v 往下每 1 就低 H
       const A = Math.PI / 2;   // 一张画占 90°（横向会按这个稍微拉伸/压缩一点），4 张接成一圈
       const f0 = fv + .03, f1 = Math.min(.99, fv + .21), vs = [0, .06, f0, f0 + (f1 - f0) * .33, f0 + (f1 - f0) * .67, f1];
@@ -605,6 +705,7 @@ void main() {
       drifters = [];
     }
     function setEnv(theme) {
+      dropStage();
       clearEnv();
       const tok = envTok;
       const t = Object.assign({ sky1: '#7fc8f8', sky2: '#e8f7ff', ground: '#8fd16a', hill: '#6fbf5a', pad: '#c8e6a0', rim: '#7aa85a' }, theme || {});
@@ -678,37 +779,198 @@ void main() {
         } catch (e) { /* 不行就直接换上 */ }
         show();
       }, () => { if (tok === envTok && !scene.fog) { scene.fog = new T3.Fog(t.sky2, 14, 34); warmed = false; kick(); } });
-      // 没有台子：怪兽脚下是它属性颜色的一圈圈水波（setMon 里按怪兽加，见 ripples）
       env.userData.t = t;
+      setLight(null);
     }
+
+    // ---------- 场地（battle-stage.js 搭的 3D 场地）和灯光 ----------
+    // STAGE：BattleStage.build 给的对象（group / light / surface / step / mood / shock / scar……，合同 BATTLE.md §4）；没有这个模块、这个 key 搭不出来就是 null，用上面的老布景
+    let STAGE = null;
+    const DUST0 = ['#e8dcb0', '#cdbb8c'];
+    const dustCol = () => (STAGE && STAGE.surface && STAGE.surface.dust && STAGE.surface.dust.length ? STAGE.surface.dust : DUST0);
+    const stageDo = (k, ...a) => { if (!STAGE || typeof STAGE[k] !== 'function') return; try { STAGE[k](...a); } catch (e) { warn('场地 ' + k + ' 出错', e); } };
+    function dropStage() {
+      if (!STAGE) return;
+      const S = STAGE; STAGE = null;
+      if (S.group) S.group.removeFromParent();
+      try { if (S.dispose) S.dispose(); } catch (e) { warn('释放场地出错', e); }
+      if (kit) kit.stage = null;
+    }
+    // 换场地：搭得出来返回 true（老布景收掉），搭不出来返回 false（什么都不动）
+    function setStage(key) {
+      const B = window.BattleStage;
+      if (!key || !B || !B.build) return false;
+      let S = null;
+      try { S = B.build({ T3, q: Q, key, aniso: ANISO, url: assetUrl, seed: opts.seed || 0 }); } catch (e) { warn('搭场地出错 ' + key, e); }
+      if (!S || !S.group) return false;
+      dropStage(); clearEnv();
+      if (scene.background && scene.background.dispose) scene.background.dispose();
+      STAGE = S; S.group.userData.noFx = true; scene.add(S.group);
+      if (kit) kit.stage = S;
+      setLight(S.light || {});
+      if (S.ready && S.ready.then) S.ready.then(() => { if (alive && STAGE === S) { renderer.shadowMap.needsUpdate = true; kick(); } }, () => {});
+      kick();
+      return true;
+    }
+    // 灯光：LB 是这块场地原来的亮度、颜色；mood 变暗、染色时在它上面算（stepMood）
+    const LB = { hemi: 1.5, sun: 2.2, hs: C0(0xeaf6ff), hg: C0(0x9fcf7a), sc: C0(0xfff1d8), rim: C0(0xfff0cf), rk: .55, sh: C0('#ffffff'), li: C0('#ffffff'), bg: 1 };
+    function setLight(L) {
+      const l = L || {}, h = l.hemi || [0xeaf6ff, 0x9fcf7a, 1.5], s = l.sun || [0xfff1d8, 2.2, [-3, 7, 4]], r = l.rim || [0xfff0cf, .55], hadFog = !!scene.fog;
+      LB.hs.set(h[0]); LB.hg.set(h[1]); LB.hemi = h[2] == null ? 1.5 : h[2];
+      LB.sc.set(s[0]); LB.sun = s[1] == null ? 2.2 : s[1];
+      if (s[2]) sun.position.set(s[2][0], s[2][1], s[2][2]).normalize().multiplyScalar(10);
+      LB.rim.set(r[0]); LB.rk = r[1] == null ? .55 : r[1];
+      if (L) {
+        scene.fog = l.fog ? new T3.Fog(l.fog[0], l.fog[1], l.fog[2]) : null;
+        scene.background = new T3.Color(l.bg || '#9fd3f5');
+        if (warmed && hadFog !== !!scene.fog) warmed = false;   // 有没有雾是两套着色器：预热重做
+      }
+      // 怪兽和人：亮部跟一点太阳的颜色，暗部往天光偏（蓝紫），不会死黑
+      const mx = c => { const m = Math.max(c.r, c.g, c.b, .001); return c.multiplyScalar(1 / m); };
+      LB.li.copy(mx(LB.sc.clone())).lerp(C0('#ffffff'), .55).multiplyScalar(1.06);
+      LB.sh.copy(mx(LB.hs.clone())).lerp(C0('#ffffff'), .25).multiply(new T3.Color(.60, .63, .86));
+      MD.dirty = true; stepMood();
+    }
+    // ---------- 场地气氛：kit.mood(k, { col, sky, ms, hold }) ----------
+    // k 0–1：场地暗下来、往 col 染，特效才亮得出来；怪兽只暗一点点，两边加一圈属性色的光。hold 毫秒后自己回来，0 = 到这一招结束。
+    // 安全：变暗变亮不算闪屏，但一秒里不来回两次——刚暗下来不到 .5 秒就要亮回去的，晚一点再亮
+    const MD = { k: 0, a: 0, b: 0, t0: 0, ms: 1, col: C0('#22305a'), sky: C0('#101a3a'), col0: C0('#22305a'), sky0: C0('#101a3a'), col1: C0('#22305a'), sky1: C0('#101a3a'), upAt: -9999, end: 0, dirty: true, arg: { col: null, sky: null } };
+    function mood(k, o) {
+      if (!alive) return;
+      o = o || {};
+      k = Math.max(0, Math.min(1, +k || 0));
+      const now = vnow(), up = k > MD.b + .02;
+      MD.col0.copy(MD.col); MD.sky0.copy(MD.sky);
+      if (o.col) MD.col1.set(o.col);
+      if (o.sky || o.col) MD.sky1.set(o.sky || o.col);
+      if (MD.k < .02) { MD.col0.copy(MD.col1); MD.sky0.copy(MD.sky1); }
+      MD.a = MD.k; MD.b = k; MD.ms = Math.max(120, o.ms == null ? 220 : o.ms); MD.t0 = now;
+      if (up) MD.upAt = now;
+      else if (k < .05 && now - MD.upAt < 500) MD.t0 = MD.upAt + 500;
+      MD.end = k > 0 && o.hold > 0 ? now + o.hold : 0;
+      MD.dirty = true;
+    }
+    function stepMood() {
+      const now = vnow();
+      if (MD.end && now >= MD.end) { MD.end = 0; mood(0, { ms: 420 }); }
+      const e = Math.max(0, Math.min(1, (now - MD.t0) / MD.ms)), s = EZ.sine(e);
+      const k = MD.a + (MD.b - MD.a) * s;
+      if (!MD.dirty && k === MD.k) return;
+      MD.dirty = e < 1; MD.k = k;
+      MD.col.lerpColors(MD.col0, MD.col1, s); MD.sky.lerpColors(MD.sky0, MD.sky1, s);
+      const own = STAGE && STAGE.mood;   // 场地自己会变暗：灯只收一点；老布景靠灯和天空变暗
+      hemi.color.copy(LB.hs).lerp(MD.sky, k * .5); hemi.groundColor.copy(LB.hg).lerp(MD.col, k * .5);
+      hemi.intensity = LB.hemi * (1 - k * (own ? .45 : .72)); sun.color.copy(LB.sc).lerp(MD.col, k * .25); sun.intensity = LB.sun * (1 - k * (own ? .5 : .8));
+      LK.uLi.value.copy(LB.li).multiplyScalar(1 - .16 * k); LK.uSh.value.copy(LB.sh).multiplyScalar(1 - .34 * k);
+      LK.uRimC.value.copy(LB.rim); LK.uRimK.value = LB.rk * (1 - .3 * k);
+      MDV.copy(MD.col1); const m = Math.max(MDV.r, MDV.g, MDV.b, .02); LK.uGlC.value.copy(MDV).multiplyScalar(1 / m).multiplyScalar(.85 * k);
+      if (own) { MD.arg.col = MD.col; MD.arg.sky = MD.sky; stageDo('mood', k, MD.arg); }
+      else {
+        scene.backgroundIntensity = 1 - .72 * k;
+        if (bdCur) { bdCur.mat.color.setRGB(1, 1, 1).lerp(MD.sky, k * .8); }
+      }
+    }
+    const MDV = new T3.Color();
 
     // ---------- 怪兽 ----------
     const M = { me: null, foe: null };
     // 朝向：在「正对对手」的基础上再转多少。我方平时侧过身来、露出 3/4 正面（图生 3D 的模型背面最难看），
     // 出招时才转过去对着对手，打完再转回来
     const TURN = { me: -.62, foe: .62 }, TURN_ATK = .1;
-    // 脚下的水波：三圈属性色的细环，一圈圈往外扩、慢慢变淡（每帧在 ripplesStep 里动）
-    const RIP = { me: null, foe: null };
-    function ripples(side, sp) {
-      if (RIP[side]) { scene.remove(RIP[side]); RIP[side].traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); RIP[side] = null; }
-      const T = window.DEX && DEX.TYPES, col = (T && sp && sp.types && T[sp.types[0]] && T[sp.types[0]].color) || '#7aa85a';
-      const g = new T3.Group(); g.position.copy(POS[side]).setY(.025);
-      g.userData.noFx = true;
-      for (let i = 0; i < 3; i++) {
-        const ring = new T3.Mesh(new T3.TorusGeometry(1, .035, 6, 56).rotateX(Math.PI / 2), new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: .5, depthWrite: false }));
-        ring.userData.k = i / 3; ring.renderOrder = 1; g.add(ring);
-      }
-      RIP[side] = g; scene.add(g);
+    // 身高：按手册的大小（sz 0.8–1.3、第几阶、神兽）拉开一点差距，但最小的也看得清脸、最大的放得下；又长又扁的按身长收一点
+    function sizeOf(sp, R) {
+      const st = (sp.sz || 1) * (sp.stage === 1 ? .9 : sp.stage === 3 ? 1.1 : 1);   // 0.72–1.43
+      let h = 1.0 + .42 * Math.max(0, Math.min(1, (st - .72) / .71));
+      if (sp.legend) h = 1.5;
+      const wd = R.wide || 1;   // 侧面看有多长（相对身高）
+      if (h * wd > 1.75) h = Math.max(.92, 1.75 / wd);
+      return h;
     }
-    function ripplesStep(now) {
+    const BV = new T3.Vector3();
+    // 量一量这只有多宽（放在原地、没缩放时）：算镜头、脚下的影子、近身招停在哪都要用
+    function measure(R) {
+      const s0 = R.root.scale.x || 1, inv = new T3.Matrix4();
+      R.root.updateMatrixWorld(true); inv.copy(R.root.matrixWorld).invert();
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      R.root.traverse(o => {
+        if (!o.isMesh || !o.geometry || (o.material && o.material.side === T3.BackSide)) return;
+        const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox;
+        for (let i = 0; i < 8; i++) {
+          BV.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+          if (!isFinite(BV.x)) continue;
+          x0 = Math.min(x0, BV.x); x1 = Math.max(x1, BV.x); z0 = Math.min(z0, BV.z); z1 = Math.max(z1, BV.z);
+        }
+      });
+      const hu = (R.height / R.size) || 1, w = x1 > x0 ? Math.min(2.4, x1 - x0) : .9, d = z1 > z0 ? Math.min(2.6, z1 - z0) : .9;
+      R.wide = Math.max(.5, Math.max(d * .86, w * .62, (d * .78 + w * .45) * .95)) / hu;   // 侧过来一点看到的宽度
+      R.foot = Math.max(.42, (w + d) * .5) / hu;
+      return s0;
+    }
+    // ---------- 脚下：软的接触影 + 出招 / 轮到谁时才亮的属性色光圈（一只一块，一次画完） ----------
+    const FOOT_FS = `
+varying vec2 vUv; uniform vec3 uCol; uniform vec3 uCol2; uniform vec3 uSdw; uniform float uA; uniform float uR; uniform float uTime; uniform float uS;
+void main() {
+  vec2 p = (vUv - .5) * 2.; float r = length(p), an = atan(p.y, p.x);
+  float q = r / uS, b = exp(-q * q * 5.5) * .62 + exp(-q * q * 1.6) * .22 * smoothstep(1.4, .4, q);
+  b *= uA;
+  float ring = 0., soft = 0.;
+  if (uR > .003) {
+    float R = .80 + .02 * sin(uTime * 2.6), w = .018;
+    ring = smoothstep(w, w * .25, abs(r - R));
+    float seg = smoothstep(.35, .55, abs(fract(an * .95493 + uTime * .16) - .5) * 2.);   // 外面一圈断开的短弧，慢慢转
+    ring += smoothstep(.02, .006, abs(r - R - .085)) * seg * .8;
+    float tick = smoothstep(.80, .96, cos(an * 24. - uTime * .9)) * smoothstep(.03, .0, abs(r - R + .06));
+    ring += tick * .7;
+    soft = smoothstep(.25, R, r) * smoothstep(R + .01, R - .02, r) * .34 + smoothstep(R + .2, R, r) * step(R, r) * .30;
+    ring *= uR; soft *= uR;
+  }
+  vec3 c = mix(uCol, uCol2, clamp(ring, 0., 1.) * .55);
+  float a = clamp(ring + soft, 0., 1.);
+  gl_FragColor = vec4(c, 1.);
+  #include <colorspace_fragment>
+  float e = smoothstep(1., .93, r);
+  gl_FragColor = vec4((gl_FragColor.rgb * a + uSdw * b * (1. - a)) * e, clamp(b * (1. - a) + a * .55, 0., 1.) * e);
+}`;
+    const FOOT = {};   // me / foe（怪兽）、tme / tfoe（训练师）
+    let TURNS = null, ACT = null;   // 轮到谁（turn）、谁在出招（act）
+    function footOf(k) {
+      if (FOOT[k]) return FOOT[k];
+      const m = new T3.Mesh(geo('quad', () => new T3.PlaneGeometry(1, 1)), new T3.ShaderMaterial({
+        uniforms: { uCol: { value: C('#ffffff') }, uCol2: { value: C('#ffffff') }, uSdw: { value: new T3.Vector3(.07, .06, .17) }, uA: { value: 0 }, uR: { value: 0 }, uS: { value: .6 }, uTime: UT },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FOOT_FS,
+        transparent: true, depthWrite: false, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6,
+      }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = -.6; m.frustumCulled = false; m.visible = false; m.userData.noFx = m.userData.keepScene = true;
+      scene.add(m);
+      return (FOOT[k] = m);
+    }
+    function footCol(side, sp) {
+      const T = window.DEX && DEX.TYPES, t = sp && sp.types && sp.types[0], col = (T && T[t] && T[t].color) || '#7aa85a', u = footOf(side).material.uniforms;
+      u.uCol.value.set(col); const h = { h: 0, s: 0, l: 0 }; u.uCol.value.getHSL(h); u.uCol.value.setHSL(h.h, Math.min(1, h.s * 1.15), Math.max(.42, Math.min(.6, h.l)));
+      u.uCol2.value.copy(u.uCol.value).lerp(C('#ffffff'), .75);
+    }
+    function stepFeet(dt) {
       for (let i = 0; i < 2; i++) {
-        const side = SIDES[i], g = RIP[side]; if (!g) continue;
-        const m = M[side]; g.visible = !!(m && !m.gone && m.R.root.visible);
-        if (!g.visible) continue;
-        const rs = g.children;
-        for (let j = 0; j < rs.length; j++) { const r = rs[j], k = (now / 2400 + r.userData.k) % 1, s = .45 + k * .85; r.scale.set(s, 1, s); r.material.opacity = .55 * (1 - k) * (k < .12 ? k / .12 : 1); }
+        const side = SIDES[i], m = M[side], f = FOOT[side];
+        if (f) {
+          const on = !!(m && m.R.root.visible && !m.gone);
+          const u = f.material.uniforms, want = on && (ACT ? ACT === side : TURNS === side) ? 1 : 0;
+          u.uR.value += (want - u.uR.value) * Math.min(1, dt * (want ? 9 : 6)); if (u.uR.value < .004) u.uR.value = 0;
+          f.visible = on || u.uR.value > 0;
+          if (on) {
+            const rs = m.R.root.scale.x / m.R.baseScale, w = Math.max(.5, m.foot) * rs, up = Math.max(0, m.off.y), R = Math.max(.85, w * 1.2);
+            f.position.set(m.R.root.position.x, .022, m.R.root.position.z);
+            f.scale.setScalar(R * 2 / .8);
+            u.uS.value = Math.max(.12, w * .72 * (1 + up * .5) / (R / .8)); u.uA.value = Math.min(1, rs) / (1 + up * 2.2) * (m.fade == null ? 1 : m.fade);
+          } else u.uA.value = 0;
+        }
+        const t = TR[side], g = FOOT['t' + side];
+        if (g) { g.visible = !!(t && t.grp.visible); if (g.visible) { g.position.set(t.grp.position.x, .02, t.grp.position.z); g.scale.setScalar(1.15); g.material.uniforms.uS.value = .52; g.material.uniforms.uA.value = .9; } }
       }
     }
+    // 轮到谁：脚下的光圈给谁亮着（界面可以在等玩家选招时叫 turn('me')；null = 都不亮）。出招时自己亮在出招的一方脚下
+    function turn(side) { TURNS = side === 'me' || side === 'foe' ? side : null; kick(); }
     function setMon(side, sp, hidden) {
       if (!alive) return null;   // 战斗已经结束了（晚到的调用）
       if (M[side]) dropMon(M[side]);
@@ -717,16 +979,16 @@ void main() {
         if (!o.isMesh) return;
         o.castShadow = true;
         if (o.material && o.material.isMeshToonMaterial && !o.material.userData.own) o.material = o.material.clone();
+        lookPatch(o.material);
         const mt = o.material;
         // 会动的模型：three.js 第一次画蒙皮网格时，要把每个顶点按骨骼算一遍来求包围球（只用来给物件排先后），出场那一帧白花十几到几十毫秒；
         // 直接用模型自己（绑骨骼时的姿势）的包围球
         if (o.isSkinnedMesh && o.boundingSphere === null && o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); }
         if (mt && mt.userData.sprite) o.castShadow = false;
-        // 描边（只画背面的那一层）：和身子是同一个形状、同一副骨架——阴影贴图、发光后期的遮挡里它画出来和身子完全重合
-        // （那两遍不用描边自己的着色器，不会往外推），所以不投影子、也不当遮挡：每帧少画一半的怪兽网格，画面一样
+        // 描边（只画背面的那一层）：和身子是同一个形状、同一副骨架——影子图里它画出来和身子完全重合，所以不投影子：每帧少画一半的怪兽网格，画面一样
         else if (mt && mt.side === T3.BackSide) o.castShadow = false;
         else {
-          o.layers.enable(2); occ.push(o);   // 发光后期里当遮挡（怪兽身后的光被挡住）
+          occ.push(o);   // 身子（不算描边、纸片）：预编译影子、做残影时用
           // 贴在脸上的眼睛、嘴（带透明度裁剪的贴图）：影子落在头的影子里面，看不出来；让它投影子的话，three.js 要给每张贴图单独配一个
           // 深度材质，嘴第一次张开（第一次放招）的那一帧还得现编译一个着色器
           if (mt && mt.map && mt.alphaTest > 0) o.castShadow = false;
@@ -737,16 +999,26 @@ void main() {
       R.root.position.copy(P);
       const yaw = yawOf(side);
       R.root.rotation.y = yaw + TURN[side];
-      const k = 1.15 * (sp.legend ? 1.3 : 1) / Math.max(1, R.height * .9);
+      measure(R);
+      const hgt = sizeOf(sp, R), k = hgt / Math.max(.01, R.height);
       R.root.scale.multiplyScalar(k);
       R.baseScale = R.root.scale.x;
       scene.add(R.root);
+      // life：待机呼吸、重心、蹲下 / 拉长、往前倾都加在这一层（root 的缩放出场、收服要用；模型自己的骨骼动作在里面）。纸片自己会转着朝镜头，不加
+      let life = null;
+      if (!occ.length) life = null;
+      else { life = new T3.Group(); const kids = R.root.children.slice(); kids.forEach(q => life.add(q)); R.root.add(life); }
       // tintCol / tintV：kit.aura 给怪兽身上加的属性色（自发光），每帧和受击闪白一起算；spin：大招特殊动作的原地转身（弧度，叠加在朝向上）
-      // occ：发光后期里要换成黑色材质当遮挡的网格（见 swapOn）
-      M[side] = { R, sp, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ };
+      // occ：身子的网格；hw：侧面看的半宽；foot：脚下的影子多大；sq / lean / roll：特效动作给的压扁拉长、前倾、侧倾（每帧和待机的叠在一起，见 stepLife）
+      M[side] = {
+        R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ,
+        life, hgt, hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0, fade: null,
+        seed: Math.random() * 10, hopAt: 3 + Math.random() * 5, hopT: -1, look: 0, lookT: 0, lookAt: 2 + Math.random() * 3, bones: life ? lifeBones(R) : null, offTok: 0,
+      };
       M[side].mats = mats(side);
       R.root.visible = !hidden;
-      ripples(side, sp);
+      footCol(side, sp);
+      rehome(introDone ? 420 : 0);
       // 它的着色器现在就开始在后台编译；还藏着的（等 enter() 出场的）编译完再缩得很小预画几帧——enter() 等这些做完才让它出来。
       // 没有编译出新程序（上一只同类的、上一场战斗已经编译过）就不用等、不用预画；另一只刚开始编译同一批程序的，跟着它一起等
       const mm = M[side], n0 = (renderer.info.programs || []).length, comp = monCompile(mm), fresh = (renderer.info.programs || []).length > n0;
@@ -761,12 +1033,13 @@ void main() {
     // 把一只怪兽从场景里拿掉、释放。会动的模型每一只有自己的骨骼贴图（Mon3D.dispose 不管它），也在这里释放——
     // 渲染器现在一直留着，不释放的话每换一只怪兽就在显存里多留一张
     function dropMon(m) {
+      dropGhosts(m);
       scene.remove(m.R.root);
       m.R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton && o.skeleton.dispose) o.skeleton.dispose(); });
       Mon3D.dispose(m.R);
     }
     // ---------- 怪兽自己的着色器：出场之前让显卡在后台编译 ----------
-    // 一种怪兽模型第一次出现要好几个新程序：它自己的材质（会动的模型是蒙皮 + 贴图的卡通材质和描边）、投影子用的深度材质、高画质发光后期里当遮挡的黑色材质。
+    // 一种怪兽模型第一次出现要好几个新程序：它自己的材质（会动的模型是蒙皮 + 贴图的卡通材质和描边）、投影子用的深度材质、残影的材质。
     // 以前是它出场、第一次被画到的那一帧现编译——整个画面停 0.3–0.5 秒（手机速度），正好是怪兽蹦出来的那一下。
     // 现在 setMon 时（怪兽还藏着）就用 compileAsync 开始编译（显卡驱动在后台线程做），enter() 等它编译完（最多 MON_WAIT 毫秒）再让怪兽出来：
     // 这段时间镜头照常走，不卡。程序按参数共用：同一类模型的第二只（比如双方都是会动的模型）不用再编译，一帧都不用等
@@ -780,12 +1053,11 @@ void main() {
       const root = m.R.root, vis = root.visible, jobs = [], seen = {};
       try {
         root.visible = true;
-        jobs.push(compileA(root, cam, scene));   // 画到屏幕上的那一份
+        jobs.push(compileA(root, cam, scene));   // 画到屏幕上的那一份（离屏缓冲和屏幕用同一份着色器，见 makePost）
+        if (POST && m.occ[0] && m.occ[0].isSkinnedMesh && QS.ghosts) jobs.push(compileA(standIn(m.occ[0], ghostMat()), cam, scene));   // 残影
         if (!RT1) { RT1 = new T3.WebGLRenderTarget(1, 1); noTex = new T3.Texture(); }
-        renderer.setRenderTarget(BL ? BL.a : RT1);
+        renderer.setRenderTarget(RT1);
         try {
-          // 高画质：发光后期里当遮挡的黑色材质（画进离屏缓冲的那一份）
-          if (BL) m.occ.forEach(o => { const k = o.isSkinnedMesh ? 'os' : 'om'; if (!seen[k]) { seen[k] = 1; jobs.push(compileA(standIn(o, o.isSkinnedMesh ? BL.occS : BL.occ), cam, scene)); } });
           // 投影子的深度材质：画进阴影贴图（离屏缓冲、没有雾、正面的材质画背面）
           if (renderer.shadowMap.enabled) {
             const fog = scene.fog; scene.fog = null;
@@ -809,7 +1081,7 @@ void main() {
     }
     // 着色器编译好了还不算完：显卡驱动「第一次真的用它画」时还要再做一部分工作，一帧里接连第一次用好几个着色器，主线程就得停下来等
     // （会动的模型出场那一帧约 150 毫秒，手机速度）；隔一帧用一个就不用等。所以怪兽出场前把它缩成千分之一大小（看不见）真的画几帧：
-    // 按材质种类一帧亮出一组 → 再让它投影子（深度材质）→ 高画质再跑一帧发光后期（黑色遮挡材质）。做完恢复原样、接着藏好
+    // 按材质种类一帧亮出一组 → 再让它投影子（深度材质）。做完恢复原样、接着藏好
     async function monPredraw(m) {
       const root = m.R.root, meshes = [];
       root.traverse(o => { if (o.isMesh) meshes.push(o); });
@@ -828,7 +1100,6 @@ void main() {
         root.visible = true;
         for (let i = 0; i < groups.length && i < 8 && live(); i++) { groups[i].forEach(o => { o.visible = true; }); await drawn(2); }
         if (live()) { meshes.forEach((o, i) => { o.visible = vis[i]; o.castShadow = cast[i]; }); await drawn(2); }
-        if (live() && BL) { preBloom = 1; await drawn(1); }
       } finally {
         meshes.forEach((o, i) => { o.visible = vis[i]; o.castShadow = cast[i]; });
         if (m.gone) { root.visible = false; root.scale.setScalar(m.R.baseScale); }
@@ -837,7 +1108,176 @@ void main() {
     // 等画完 n 帧（画面没显示出来时按逻辑走了几步算，不会一直等下去）；destroy 时都当等到了
     const DR = [];
     const drawn = n => new Promise(res => { DR.push({ n, res }); });
-    let preBloom = 0;   // 接下来这一帧强制跑一遍发光后期（monPredraw 用）
+
+    // ---------- 待机的「活」：呼吸、换重心、互相看、小跳、抖耳朵 ----------
+    // 会动的模型自己有待机动作（骨骼），这里再叠一层：整个身子的呼吸和重心（life 那一层），和几根骨头的小动作（头、耳朵、尾巴）。
+    // 骨头：动作每帧把算出来的姿势写进骨头；没写的（这根骨头在这个动作里不动，或者值没变）就是上一帧我们改过的样子——要先认出来、从原来的姿势重新加，不然越加越歪
+    function lifeBones(R) {
+      if (!R.mixer) return null;
+      const L = [];
+      R.root.traverse(o => {
+        if (!o.isBone) return;
+        const n = o.name.toLowerCase(), kind = /^head/.test(n) ? 'h' : /^ear/.test(n) ? 'e' : /^tail/.test(n) ? 't' : '';
+        if (kind && L.length < 14) L.push({ b: o, kind, s: /[._]?r(\d|$|\.)/.test(n.replace(/^ear/, '')) ? -1 : 1, i: L.length, base: o.quaternion.clone(), last: new T3.Quaternion(9, 9, 9, 9) });
+      });
+      return L.length ? L : null;
+    }
+    const LQ = new T3.Quaternion(), LE = new T3.Euler(), sst = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    function stepLife(m, t, dt) {
+      const calm = !m.gone && (!m.R.mixer || m.R.cur === 'idle') && !m.talk && m.spin === 0, g = m.life, sg = m.side === 'me' ? 1 : -1, kRM = RM ? .35 : 1;
+      // 看对手，偶尔往镜头 / 旁边瞟一眼
+      m.lookAt -= dt; if (m.lookAt <= 0) { m.lookT = m.lookT ? 0 : (Math.random() < .5 ? -.2 : .16) * sg; m.lookAt = m.lookT ? .9 + Math.random() : 2.5 + Math.random() * 4; }
+      m.look += ((calm ? m.lookT : 0) - m.look) * Math.min(1, dt * 5);
+      if (g) {
+        const br = Math.sin(t * 2.1 + m.seed), sw = Math.sin(t * .83 + m.seed * 2), w = kRM * (calm ? 1 : .3);
+        let sy = 1 + br * .013 * w, sx = 1 - br * .008 * w, y = 0;
+        // 隔几秒小跳一下（兴奋、等不及的样子）
+        if (calm && !RM) { m.hopAt -= dt; if (m.hopAt <= 0 && m.hopT < 0) { m.hopT = 0; m.hopN = Math.random() < .4 ? 2 : 1; } }
+        if (m.hopT >= 0) {
+          m.hopT += dt / .42;
+          const k = m.hopT % 1;
+          if (m.hopT >= m.hopN || !calm) { m.hopT = -1; m.hopAt = 5 + Math.random() * 7; }
+          else {
+            const cr = k < .22 ? Math.sin(k / .22 * Math.PI) : k > .84 ? Math.sin((k - .84) / .16 * Math.PI) : 0, ai = k > .18 && k < .86 ? Math.sin((k - .18) / .68 * Math.PI) : 0;
+            y = ai * .11; sy *= 1 - cr * .085 + ai * .03; sx *= 1 + cr * .05 - ai * .015;
+          }
+        }
+        g.scale.set(sx * m.sqx, sy * m.sqy, sx * m.sqx);
+        g.position.set(0, y / (m.R.root.scale.y || 1), sw * .018 * w);
+        g.rotation.set(m.lean + sw * .012 * w, 0, m.roll + Math.sin(t * .61 + m.seed) * .016 * w);
+      }
+      const L = m.bones;
+      if (L && m.R.cur !== 'faint') {
+        const k = kRM * (calm ? 1 : .25);
+        for (let i = 0; i < L.length; i++) {
+          const q = L[i], b = q.b.quaternion;
+          if (!b.equals(q.last)) q.base.copy(b);
+          if (q.kind === 'h') LE.set(Math.sin(t * 1.05 + m.seed) * .035 * k, m.look * .9, Math.sin(t * .7 + m.seed * 3) * .045 * k);
+          else if (q.kind === 'e') { const p = (t * .37 + m.seed + q.i * .13) % 1, tw = p < .07 ? Math.sin(p / .07 * Math.PI * 3) * (1 - p / .07) : 0; LE.set(tw * .22 * k, 0, tw * .3 * q.s * k + Math.sin(t * 1.6 + q.i) * .03 * k); }
+          else LE.set(Math.sin(t * 1.3 + q.i * .6) * .03 * k, Math.sin(t * 2.2 + m.seed - q.i * .55) * .10 * k, 0);
+          b.copy(q.base).multiply(LQ.setFromEuler(LE)); q.last.copy(b);
+        }
+      }
+    }
+    // ---------- 残影：冲过去的时候，把这一刻的姿势定在原地淡掉（只有会动的模型、高 / 中画质） ----------
+    // 残影和本体共用几何体，骨骼矩阵抄一份定住（不再更新）；每只怪兽最多 QS.ghosts 个，循环用，怪兽换掉时一起释放
+    let GM = null;
+    function ghostMat() {
+      if (!GM) {
+        GM = new T3.ShaderMaterial({
+          uniforms: { uCol: { value: C('#ffffff') }, uOp: { value: 1 } }, transparent: true, depthWrite: false, blending: T3.AdditiveBlending,
+          vertexShader: `
+#include <common>
+#include <skinning_pars_vertex>
+varying vec3 vN; varying vec3 vP;
+void main() {
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  #include <project_vertex>
+  vN = normalize(normalMatrix * objectNormal); vP = -mvPosition.xyz;
+}`,
+          fragmentShader: `
+uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vP;
+void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColor = vec4(uCol * (.22 + 1.1 * f * f), uOp); 
+  #include <colorspace_fragment>
+}`,
+        });
+      }
+      return GM;
+    }
+    function ghost(m, col, life) {
+      const src = m.occ[0];
+      if (!QS.ghosts || RM || !src || !src.isSkinnedMesh || !m.R.root.visible) return;
+      const G = m.gh || (m.gh = []);
+      let g = G.find(x => !x.on);
+      if (!g) {
+        if (G.length >= QS.ghosts) { g = G.reduce((a, b) => (a.t > b.t ? a : b)); }
+        else {
+          const sk = new T3.Skeleton(src.skeleton.bones, src.skeleton.boneInverses), o = new T3.SkinnedMesh(src.geometry, ghostMat().clone());
+          o.material.uniforms.uCol.value = C('#ffffff'); o.material.uniforms.uOp.value = 0;
+          sk.update(); sk.update = () => {};   // 定住：画的时候不再跟着骨头走
+          o.bind(sk, src.bindMatrix); o.frustumCulled = false; o.matrixAutoUpdate = false; o.boundingSphere = src.boundingSphere; o.userData.noFx = o.userData.keepScene = true; o.renderOrder = -.2;
+          g = { o, sk, on: false, t: 0, life: 1 }; G.push(g);
+        }
+      }
+      src.updateWorldMatrix(true, false);
+      T3.Skeleton.prototype.update.call(src.skeleton);
+      g.sk.boneMatrices.set(src.skeleton.boneMatrices); if (g.sk.boneTexture) g.sk.boneTexture.needsUpdate = true;
+      g.o.matrix.copy(src.matrixWorld); g.o.matrixWorld.copy(src.matrixWorld); g.o.matrixWorldNeedsUpdate = true;
+      g.o.material.uniforms.uCol.value.set(col || '#ffffff'); g.on = true; g.t = 0; g.life = life || .26;
+      if (!g.o.parent) scene.add(g.o);
+      g.o.visible = true;
+    }
+    function stepGhosts(m, dt) {
+      const G = m.gh; if (!G) return;
+      for (let i = 0; i < G.length; i++) { const g = G[i]; if (!g.on) continue; g.t += dt; const k = g.t / g.life; if (k >= 1) { g.on = false; g.o.visible = false; g.o.removeFromParent(); } else g.o.material.uniforms.uOp.value = .5 * (1 - k) * (1 - k); }
+    }
+    function dropGhosts(m) { if (!m.gh) return; m.gh.forEach(g => { g.o.removeFromParent(); g.o.material.dispose(); g.sk.dispose(); }); m.gh = null; }
+
+    // ---------- 训练师：站在自己怪兽后面，出招时挥手指挥 ----------
+    // 人是 people3d.js 的（EchoPeople3D.create：真的模型，没下完 / file:// 打开时是代码搭的小人），姿势用它自己的状态；
+    // 指挥、扔球、垂头这几个动作它没有，等它摆好姿势再改几根骨头（poseArm）
+    const TR = { me: null, foe: null }, CUE = { command: 1050, cheer: 2200, sad: 2600, throw: 900 };
+    function dropTrainer(side) {
+      const t = TR[side]; if (!t) return;
+      TR[side] = null;
+      try { t.inst.dispose(); } catch (e) { warn('收训练师出错', e); }
+      t.grp.removeFromParent();
+      if (FOOT['t' + side]) FOOT['t' + side].visible = false;
+    }
+    function setTrainer(side, look) {
+      if (side !== 'me' && side !== 'foe') return false;
+      dropTrainer(side);
+      const P3 = window.EchoPeople3D;
+      if (!look || !alive || !P3 || !P3.create) { kick(); return false; }
+      let inst = null;
+      try { inst = !P3.has || P3.has(look) ? P3.create(look, { mat: personMat, detail: Q === 'low' ? 'low' : 'high', seed: side === 'me' ? .31 : .74 }) : null; } catch (e) { warn('训练师出错', e); inst = null; }
+      if (!inst) { kick(); return false; }
+      const grp = new T3.Group(); grp.position.copy(TPOS[side]); grp.userData.noFx = grp.userData.keepScene = true; grp.add(inst.root);
+      const t = TR[side] = { inst, grp, side, cue: '', at: 0, ms: 1, w: 0 };
+      const sh = () => { if (TR[side] !== t) return; grp.scale.setScalar(1.34 / Math.max(.6, inst.height || 1.3) * (1 + .06 * ((inst.height || 1.3) - 1.3))); [inst.body, inst.face].forEach(o => { if (o) { o.castShadow = true; o.receiveShadow = false; } }); kick(); };
+      inst.onready = sh; sh();
+      inst.set({ yaw: yawOf(side) + (side === 'me' ? -.5 : .5), state: '', moving: false, snap: true });
+      scene.add(grp); footOf('t' + side); kick();
+      return true;
+    }
+    function cue(side, what) {
+      const t = TR[side]; if (!t || !CUE[what]) return;
+      t.cue = what; t.at = vnow(); t.ms = CUE[what];
+      kick();
+    }
+    const AQ = new T3.Quaternion(), AQ2 = new T3.Quaternion(), AV = V(0, 0, 0), AV2 = V(0, 0, 0);
+    // 把一段骨头转到指着世界里的 dir 方向（w = 转过去几成）
+    function poseArm(b, child, dir, w) {
+      if (!b || !child || w <= .001) return;
+      b.parent.getWorldQuaternion(AQ).invert();
+      AV.copy(child.position).applyQuaternion(b.quaternion).normalize();
+      AV2.copy(dir).applyQuaternion(AQ).normalize();
+      AQ2.setFromUnitVectors(AV, AV2).multiply(b.quaternion);
+      b.quaternion.slerp(AQ2, w); b.updateWorldMatrix(false, false);
+    }
+    const TD = V(0, 0, 0);
+    function stepTrainer(side, dt) {
+      const t = TR[side]; if (!t) return;
+      const now = vnow(), k = t.cue ? (now - t.at) / t.ms : 2, sg = side === 'me' ? 1 : -1, b = t.inst.bones || {};
+      if (t.cue && k >= 1) t.cue = '';
+      const c = t.cue, env = c ? Math.min(1, k / .14) * Math.min(1, (1 - k) / .22) : 0;
+      t.inst.set({ state: c === 'cheer' ? (b.chest ? 'wave' : 'hop') : c && !b.chest && c !== 'sad' ? 'wave' : '' });
+      t.inst.tick(dt);
+      t.grp.position.y = c === 'cheer' && !RM ? Math.abs(Math.sin(k * Math.PI * 5)) * .07 * env : 0;
+      if (!c || !b.chest || !b.uarmR) return;
+      t.grp.updateWorldMatrix(true, true);
+      const e = EZ.out(Math.max(0, env));
+      // 用朝着镜头这边的那条胳膊（我方朝右站，近的是左手那边……看身子朝向：朝右 → 右手在镜头这边）
+      const u = sg > 0 ? b.uarmR : b.uarmL, f = sg > 0 ? b.farmR : b.farmL, h = sg > 0 ? b.handR : b.handL;
+      if (c === 'command') { const wu = k < .16 ? k / .16 : 1; TD.set(sg * (.35 + .65 * EZ.out(wu)), .55 - .35 * EZ.out(wu), .42); poseArm(u, f, TD, e); TD.set(sg, .12 + .1 * (1 - wu), .18); poseArm(f, h, TD, e); }
+      else if (c === 'throw') { const q = Math.min(1, k / .45), s = q < .5 ? 0 : EZ.out((q - .5) * 2); TD.set(sg * (-.55 + 1.5 * s), .85 - .75 * s, .3); poseArm(u, f, TD, e); TD.set(sg * (-.3 + 1.3 * s), 1 - .9 * s, .2); poseArm(f, h, TD, e); }
+      else if (c === 'cheer' && b.uarmL && b.uarmR) { const w = Math.sin(now * .016) * .18; TD.set(-.35 + w, 1, .1); poseArm(b.uarmL, b.farmL, TD, e); poseArm(b.farmL, b.handL, TD, e); TD.set(.35 + w, 1, .1); poseArm(b.uarmR, b.farmR, TD, e); poseArm(b.farmR, b.handR, TD, e); }
+      else if (c === 'sad' && b.head) { LQ.setFromEuler(LE.set(.5 * e, 0, 0)); b.head.quaternion.multiply(LQ); LQ.setFromEuler(LE.set(.2 * e, 0, 0)); b.chest.quaternion.multiply(LQ); }
+    }
 
     // ---------- 共用的几何体和材质：特效反复用同一份，不每次 new（FX_SPEC §3、§7） ----------
     // geo(key, make)：按名字缓存的几何体（userData.shared，特效到期不释放，destroy 时才释放）
@@ -1692,7 +2132,7 @@ void main() {
     function supportDefault(k, ctx) { const p = M[ctx.side].R.root.position, c = ctx.cols; ring(p.clone().setY(.08), c[0], .3, 1.4, .6, .06); rise(p.clone(), c, 40, .5, 1.6, .45, .8); }
 
     // ---------- kit：交给特效库的工具箱（FX_SPEC §3，名字定了别改） ----------
-    const kit = {
+    kit = {
       T3, scene, cam, q: Q, qs: QS, RM, CINE, TYPE_COL, EZ,   // RM / CINE 每场战斗开头更新（revive）
       V, rnd, sph, C, sleep, tween,
       center, feet, mon, anim: playAnim,
