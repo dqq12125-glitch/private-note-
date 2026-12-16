@@ -1,0 +1,15 @@
+// 道具模型总览：node tools/field/kitsheet.js [名字,名字] → tests/screenshots/field/kit.jpg（每样一格，写着名字和三角形数）
+const fs = require('fs'), path = require('path'), L = require('../look/lib');
+(async () => {
+  const only = process.argv[2], { s, base } = await L.serve(), b = await L.launch(), p = await (await b.newContext({ viewport: { width: 1600, height: 1200 } })).newPage();
+  p.on('pageerror', e => console.log('[err]', e.message.slice(0, 400))); p.on('console', m => m.type() === 'error' && console.log('[console]', m.text().slice(0, 300)));
+  await p.goto(base + '/tools/field.html?shot=1&q=low&dpr=1'); await p.addScriptTag({ url: base + '/tools/field/kit.js' });
+  const r = await p.evaluate(async only => {
+    const T = THREE, { K } = FieldKit(T), ids = Object.keys(K).filter(k => !only || only.split(',').includes(k)), S = only ? 400 : 200, N = Math.min(ids.length, only ? 4 : 10), cv = document.createElement('canvas'); cv.width = S * N; cv.height = S * Math.ceil(ids.length / N); const g = cv.getContext('2d'); g.fillStyle = '#a9c9b8'; g.fillRect(0, 0, cv.width, cv.height);
+    const R = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(S, S, false); const sc = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 100);
+    const ramp = new Uint8Array(64 * 4); for (let i = 0; i < 64; i++) { const x = i / 63 * 2 - 1, q = (a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, v = 255 * (q(-.06, .16) * .74 + q(.34, .8) * .26); ramp.set([v, v, v, 255], i * 4); } const rt = new T.DataTexture(ramp, 64, 1); rt.magFilter = rt.minFilter = T.LinearFilter; rt.needsUpdate = true;
+    const m = new T.MeshToonMaterial({ vertexColors: true, side: T.DoubleSide, gradientMap: rt }), sun = new T.DirectionalLight(0xfff0cf, 4.2), he = new T.HemisphereLight(0xa8cbea, 0x8c9a62, 1.7); sun.position.set(-2, 3, 3.2); sc.add(sun, he); const out = {};
+    ids.forEach((k, i) => { let geo; try { geo = K[k](); } catch (e) { out[k] = 'ERR ' + e.message; return; } geo.computeBoundingSphere(); const bs = geo.boundingSphere, q = new T.Mesh(geo, m); sc.add(q); const D = bs.radius / Math.sin(15 * Math.PI / 180) * 1.02; cam.position.set(bs.center.x + D * .50, bs.center.y + D * .36, bs.center.z + D * .78); cam.lookAt(bs.center); R.render(sc, cam); g.drawImage(R.domElement, (i % N) * S, Math.floor(i / N) * S); g.fillStyle = '#16323a'; g.font = '13px sans-serif'; out[k] = geo.attributes.position.count / 3; g.fillText(k + ' ' + out[k], (i % N) * S + 6, Math.floor(i / N) * S + 16); sc.remove(q); geo.dispose(); });
+    return { out, img: cv.toDataURL('image/jpeg', .9).split(',')[1] };
+  }, only); fs.writeFileSync(path.join(L.ROOT, 'tests/screenshots/field/kit.jpg'), Buffer.from(r.img, 'base64')); const bad = Object.entries(r.out).filter(e => typeof e[1] !== 'number'); console.log(Object.keys(r.out).length, 'kinds', Object.values(r.out).filter(x => x > 0).reduce((a, c) => a + c, 0), 'tris', bad); await b.close(); s.close();
+})().catch(e => { console.error(e); process.exit(1); });

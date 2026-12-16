@@ -61,6 +61,7 @@
     // 湖和河（水面就是 y = 0 的海平面）
     h = lerp(h, -5.5, 1 - sst(24, 58, Math.hypot((x - 22) * .82, z - 2) + (vn(x * .05, z * .05) - .5) * 14));
     h = lerp(h, -2.4, 1 - sst(5, 30, segD(x, z, RIVER) + (vn(x * .06 + 9, z * .06) - .5) * 7));
+    { const d = Math.hypot(x - 30, z + 2) + (vn(x * .16 + 3, z * .16) - .5) * 4; if (d < 20) h = Math.max(h, lerp(3.1, -6, sst(5, 22, d))); }   // 湖心的小岛
     // 岛的边：落进海里，有的地方是沙滩、有的地方是崖
     const r = Math.hypot(x * .95, z) / 292 + (fbm(x * .009 + 50, z * .009, 3) - .5) * .34;
     return lerp(h, -16, sst(.80, 1.02, r));
@@ -74,7 +75,8 @@
   const nAt = (x, z, o) => { const e = 1.2; return (o || V3()).set(hAt(x - e, z) - hAt(x + e, z), 2 * e, hAt(x, z - e) - hAt(x, z + e)).normalize(); };
   function bake() {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) HT[(j * N + i) * 4] = hRaw(i - W / 2, j - W / 2);
-    const n = V3();
+    const n = V3(), cells = (x, z, r, fn) => { for (let j = Math.max(0, Math.floor(z - r + W / 2)); j <= Math.min(N - 1, z + r + W / 2); j++) for (let i = Math.max(0, Math.floor(x - r + W / 2)); i <= Math.min(N - 1, x + r + W / 2); i++) { const d = Math.hypot(i - W / 2 - x, j - W / 2 - z); if (d < r) fn((j * N + i) * 4, d); } };
+    Object.values(IT.SITE).forEach(q => { const c = hAt(q[0], q[1]); cells(q[0], q[1], q[2] * 1.5, (k, d) => { HT[k] = lerp(HT[k], c, (1 - sst(q[2] * .75, q[2] * 1.5, d)) * .88); }); }); IT.plan();
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = i - W / 2, z = j - W / 2, k = (j * N + i) * 4, h = HT[k]; nAt(x, z, n);
       const p = 1 - sst(1.1, 2.3, segD(x, z, PATH) + (vn(x * .35, z * .35) - .5) * 1.1);
@@ -83,6 +85,7 @@
       HT[k + 2] = p * sst(.6, .8, n.y);
       HT[k + 3] = g * (1 - p) * sst(.60, .70, fbm(x * .034 + 21, z * .034 + 60, 3));
     }
+    IT.BARE.forEach(q => cells(q[0], q[1], q[2], (k, d) => { const t = 1 - sst(q[2] * .5, q[2], d); HT[k + 1] *= lerp(1, q[3], t); HT[k + 3] *= 1 - t; HT[k + 2] = Math.max(HT[k + 2], t * q[4]); }));
   }
 
   // ---------- 渲染器 ----------
@@ -185,7 +188,8 @@
   const mat = (vs, fs, o) => new T.ShaderMaterial(Object.assign({ uniforms: Object.assign({}, U, (o && o.uni) || {}), vertexShader: GL + vs, fragmentShader: GL + fs }, (() => { const q = Object.assign({}, o); delete q.uni; return q; })()));
 
   // 现成的卡通材质（人、怪兽、塔、房子用），补上同样的雾、云影和逆光的亮边
-  function toon(o, rim) {
+  // glow：自己亮一点（能捡的东西在背光里也看得见）
+  function toon(o, rim, glow) {
     const m = new T.MeshToonMaterial(Object.assign({ gradientMap: rampT }, o));
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
@@ -196,11 +200,12 @@
           vec3 ws = normalize((viewMatrix * vec4(uSun, 0.)).xyz);
           float back = smoothstep(-.2, .75, dot(normalize(normal), ws));
           outgoingLight *= mix(.72, 1., cloudSh(vWq.xz));
+          outgoingLight += diffuseColor.rgb * uSkyC * ${(glow || 0).toFixed(2)} * 2.2;
           outgoingLight += uSunC * smoothstep(.55, .86, rm) * back * ${(rim == null ? .34 : rim).toFixed(2)} * (diffuseColor.rgb * .6 + .25); }
         #include <opaque_fragment>
         gl_FragColor.rgb = airFog(gl_FragColor.rgb, vWq);`);
     };
-    m.customProgramCacheKey = () => 'field' + (rim == null ? .34 : rim);
+    m.customProgramCacheKey = () => 'field' + (rim == null ? .34 : rim) + '/' + (glow || 0);
     return m;
   }
 
@@ -328,7 +333,8 @@
   }
 
   // ---------- 树 ----------
-  const SOLID = [];   // 撞得到的东西：{ x, z, r }
+  const SOLID = [], BOXES = [];   // 撞得到的东西：圆的 { x, z, r, top 顶多高, stand 站得上去, dome 圆顶的底 }、方的 { x, z, c, s 转了多少, hw, hd, top, bot }
+  const taken = (x, z, e) => IT.RES.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + e) || Object.values(IT.SITE).some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * .9 + e);
   function trees() {
     // 树冠：一团团叶子片，每片永远朝着镜头，法线按树冠的球面来，所以明暗是圆的
     const crown = (n, pine) => {
@@ -369,7 +375,7 @@
     const trunk = T.mergeGeometries([limb([V3(0, -.5, 0), V3(.08, .5, 0), V3(-.05, 1.9, .05), V3(.06, 3.9, 0)], [.46, .25, .2, .1]), limb([V3(0, 1.8, .02), V3(.5, 2.7, .2), V3(1.2, 3.6, .35)], [.14, .1, .05], 5), limb([V3(-.02, 2, .04), V3(-.5, 2.9, -.1), V3(-1.1, 3.8, -.3)], [.14, .1, .05], 5)]);
     const trunkP = limb([V3(0, -.5, 0), V3(.03, 1, 0), V3(0, 3, 0), V3(0, 6.6, 0)], [.34, .2, .14, .03]);
     const L = { oak: [], pine: [] };
-    const free = (x, z) => { const h = hAt(x, z), n = nAt(x, z); return h > 2.6 && n.y > .84 && segD(x, z, PATH) > 4 && Math.hypot(x - TOWER[0], z - TOWER[1]) > 18; };
+    const free = (x, z) => { const h = hAt(x, z), n = nAt(x, z); return h > 2.6 && n.y > .84 && segD(x, z, PATH) > 4 && Math.hypot(x - TOWER[0], z - TOWER[1]) > 18 && !taken(x, z, 1); };
     const spawnView = (x, z) => { const dx = x - 4, dz = z - 172, d = Math.hypot(dx, dz); return d < 13 || (dz < 0 && Math.abs(dx) < 14 + -dz * .42 && d < 120); };
     const put = (kind, x, z, s) => { L[kind].push({ x, z, y: hAt(x, z), s, a: rnd() * 6.28 }); SOLID.push({ x, z, r: .42 * s }); };
     for (let i = 0; i < 9000 && L.oak.length + L.pine.length < 620; i++) {
@@ -377,13 +383,13 @@
       if (f < .53 && rnd() > .035) continue; if (!free(x, z) || spawnView(x, z)) continue; if (SOLID.some(t => Math.hypot(t.x - x, t.z - z) < 4.2)) continue;
       const h = hAt(x, z); if (h > 52) continue; put(h > 24 || z < -90 ? 'pine' : 'oak', x, z, (.85 + rnd() * .6) * (h > 24 || z < -90 ? 1.15 : 1));
     }
-    put('oak', -11.5, 160, 1.35); put('oak', 17.5, 157, 1.1);
+    put('oak', -14.2, 156, 1.35); put('oak', 24, 156, 1.1); put('oak', 34.2, -4.6, .8);
     const mk = (g, m, dep, cap) => { const q = new T.InstancedMesh(g, m, cap); q.frustumCulled = false; q.castShadow = !!dep; if (dep && dep !== true) q.customDepthMaterial = dep; q.count = 0; scene.add(q); return q; };
     const kinds = ['oak', 'pine'].map(k => {
       const pine = k === 'pine', uni = { uL: { value: pine ? pineT : leafT } }, m = mat(VS, fs(pine), { uni, side: T.DoubleSide }), dm = mat(VS, dfs, { uni, side: T.DoubleSide }), tr = pine ? trunkP : trunk, bm = pine ? barkP : bark;
       return { L: L[k], near: mk(crown(pine ? 190 : 250, pine), m, dm, 90), far: mk(crown(pine ? 64 : 76, pine), m, null, 700), tn: mk(tr, bm, true, 90), tf: mk(tr, bm, null, 700) };
     });
-    const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = V3(), v = V3(); let lx = 1e9, lz = 0, lf = V3();
+    const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), s = V3(), v = V3(); let lx = 1e9, lz = 0, lf = V3(); trees.L = L;
     return () => {
       const c = camera.position, f = U.uCF.value; if (Math.hypot(c.x - lx, c.z - lz) < 2.5 && lf.dot(f) > .985) return; lx = c.x; lz = c.z; lf.copy(f);
       kinds.forEach(K => {
@@ -407,11 +413,11 @@
     const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
     [0, 1, 2].forEach(k => {
       const L = [];
-      for (let i = 0; i < 1600 && L.length < 60; i++) { const x = (rnd() - .5) * 540, z = (rnd() - .5) * 540, h = hAt(x, z), n = nAt(x, z); if (h < -1 || h > 80 || n.y > .9 && rnd() > .12 || segD(x, z, PATH) < 4 || Math.hypot(x - 4, z - 172) < 9) continue; L.push([x, h, z, (.35 + Math.pow(rnd(), 2.4) * 2.5)]); }
-      if (k === 0) L.push([9.8, hAt(9.8, 163), 163, 1.15], [11.6, hAt(11.6, 164), 164, .6]);
+      for (let i = 0; i < 1600 && L.length < 60; i++) { const x = (rnd() - .5) * 540, z = (rnd() - .5) * 540, h = hAt(x, z), n = nAt(x, z); if (h < -1 || h > 80 || n.y > .9 && rnd() > .12 || segD(x, z, PATH) < 4 || Math.hypot(x - 4, z - 172) < 9 || taken(x, z, 1.5)) continue; L.push([x, h, z, (.35 + Math.pow(rnd(), 2.4) * 2.5)]); }
+      if (k === 0) L.push([20.8, hAt(20.8, 161), 161, 1.15], [21.6, hAt(21.6, 159.4), 159.4, .6]);
       if (k === 1) L.push([-8.5, hAt(-8.5, 167), 167, .7]);
       const r = new T.InstancedMesh(geo(k), m, L.length); r.castShadow = true; r.frustumCulled = false;
-      L.forEach((o, i) => { r.setMatrixAt(i, M.compose(V3(o[0], o[1] + o[3] * .16, o[2]), q.setFromEuler(e.set((rnd() - .5) * .4, rnd() * 6.28, (rnd() - .5) * .4)), V3(o[3] * (.9 + rnd() * .5), o[3], o[3] * (.9 + rnd() * .4)))); if (o[3] > .5) SOLID.push({ x: o[0], z: o[2], r: o[3] * .95, top: o[1] + o[3] * .9 }); });
+      L.forEach((o, i) => { r.setMatrixAt(i, M.compose(V3(o[0], o[1] + o[3] * .16, o[2]), q.setFromEuler(e.set((rnd() - .5) * .4, rnd() * 6.28, (rnd() - .5) * .4)), V3(o[3] * (.9 + rnd() * .5), o[3], o[3] * (.9 + rnd() * .4)))); if (o[3] > .5) SOLID.push({ x: o[0], z: o[2], r: o[3] * .95, top: o[1] + o[3] * .9, dome: o[1] - o[3] * .1, stand: 1 }); });
       scene.add(r);
     });
   }
@@ -505,6 +511,12 @@
 
   // ---------- 灯塔、房子、石头拱门 ----------
   const part = (g, m, x, y, z, p) => { const q = new T.Mesh(g, m); q.position.set(x || 0, y || 0, z || 0); q.castShadow = q.receiveShadow = true; (p || scene).add(q); return q; };
+  const fuse = (root, side) => {
+    const all = []; root.traverse(o => { if (!o.isMesh) all.push(o); }); const col = new T.Color();
+    all.forEach(o => { const L = o.children.filter(q => q.isMesh && q.material.isMeshToonMaterial && q.material.gradientMap === rampT && !q.material.map && !q.material.transparent); if (L.length < 2) return;
+      const m = T.mergeGeometries(L.map(q => { q.updateMatrix(); let g = q.geometry.index ? q.geometry.toNonIndexed() : q.geometry.clone(); Object.keys(g.attributes).forEach(k => { if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); }); g.applyMatrix4(q.matrix); const n = g.attributes.position.count, c = new Float32Array(n * 3); col.copy(q.material.color); for (let i = 0; i < n; i++) c.set([col.r, col.g, col.b], i * 3); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }));
+      L.forEach(q => o.remove(q)); part(m, toon({ vertexColors: true, side: side || T.FrontSide }, .34), 0, 0, 0, o); });
+  };
   function props() {
     const wh = toon({ color: 0xf2ead8 }), red = toon({ color: 0xc8502f }), st = toon({ color: 0x9a9080 }), wood = toon({ color: 0x7b5636 }), gl2 = new T.MeshBasicMaterial({ color: 0xffe9a8 }), blue = toon({ color: 0x2f7fa0 });
     const tw = new T.Group(), ty = hAt(TOWER[0], TOWER[1]); tw.position.set(TOWER[0], ty - .6, TOWER[1]); scene.add(tw);
@@ -513,7 +525,7 @@
     for (let i = 0; i < 6; i++) { const r = y => 3.5 - y * .072; const a = 2.5 + i * 3.4; part(lat([[r(a), a], [r(a + 3.4), a + 3.4]]), i % 2 ? red : wh, 0, 0, 0, tw); }
     part(lat([[2, 22.6], [3.3, 23.1], [3.3, 23.6], [1.6, 23.6]]), st, 0, 0, 0, tw); part(new T.CylinderGeometry(1.5, 1.5, 2.6, 12), gl2, 0, 24.9, 0, tw).castShadow = false;
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; part(new T.CylinderGeometry(.09, .09, 2.7, 5), st, Math.cos(a) * 1.8, 24.9, Math.sin(a) * 1.8, tw); }
-    part(lat([[2.5, 26.1], [1.5, 27.6], [.25, 28.7], [.18, 30], [0, 30.1]]), red, 0, 0, 0, tw); SOLID.push({ x: TOWER[0], z: TOWER[1], r: 5.2 });
+    part(lat([[2.5, 26.1], [1.5, 27.6], [.25, 28.7], [.18, 30], [0, 30.1]]), red, 0, 0, 0, tw); SOLID.push({ x: TOWER[0], z: TOWER[1], r: 5.2 }); fuse(tw);
     // 红瓦白墙的小房子（和现在游戏里第一座岛的一样）
     const tile = cv(128, 128, (g, w) => { g.fillStyle = '#c4512f'; g.fillRect(0, 0, w, w); for (let j = 0; j < 8; j++) for (let i = 0; i < 9; i++) { const x = i * 16 - (j % 2) * 8, y = j * 16, l = rnd(); g.fillStyle = 'rgb(' + (182 + l * 46 | 0) + ',' + (72 + l * 26 | 0) + ',' + (40 + l * 20 | 0) + ')'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 15, y); g.lineTo(x + 15, y + 9); g.quadraticCurveTo(x + 7.5, y + 18, x, y + 9); g.fill(); } }); tile.wrapS = tile.wrapT = T.RepeatWrapping;
     const roofM = toon({ map: tile, side: T.DoubleSide }, .2);
@@ -525,14 +537,16 @@
       [1, -1].forEach(s => { const rg = new T.BoxGeometry(w + 1, .16, sl), uv = rg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (w / 2.4), uv.getY(i) * 1.6); const q = part(rg, roofM, 0, .6 + H + R / 2 + .04, s * (d / 2 + ov) / 2, g); q.rotation.x = s * an; });
       part(new T.BoxGeometry(1.15, 2.1, .16), blue, -w * .12, 1.62, d / 2 + .02, g); part(new T.BoxGeometry(1.4, .16, .3), wood, -w * .12, 2.76, d / 2 + .04, g);
       [.27, -.38].forEach(k => { part(new T.BoxGeometry(1.15, 1.1, .12), gl2, w * k, 2.1, d / 2 + .02, g).castShadow = false; part(new T.BoxGeometry(1.4, .14, .3), wood, w * k, 1.5, d / 2 + .06, g); part(new T.BoxGeometry(.08, 1.1, .16), wood, w * k, 2.1, d / 2 + .03, g); part(new T.BoxGeometry(1.15, .08, .16), wood, w * k, 2.1, d / 2 + .03, g); });
-      part(new T.BoxGeometry(.8, 1.8, .8), st, w * .28, .6 + H + R + .1, -.5, g); SOLID.push({ x, z, r: Math.max(w, d) * .58 });
+      // 背面两扇、两头各一扇，绕着房子走一圈哪面都不秃
+      [[w * .24, -d / 2 - .02, 0], [-w * .24, -d / 2 - .02, 0], [w / 2 + .02, 0, 1], [-w / 2 - .02, 0, 1]].forEach(q => { const B = (x2, y2, z2) => new T.BoxGeometry(q[2] ? z2 : x2, y2, q[2] ? x2 : z2); part(B(1.0, 1.0, .12), gl2, q[0], 2.12, q[1], g).castShadow = false; part(B(1.25, .13, .30), wood, q[0], 1.56, q[1], g); part(B(1.18, .11, .20), wood, q[0], 2.66, q[1], g); part(B(.07, 1.0, .17), wood, q[0], 2.12, q[1], g); part(B(1.0, .07, .17), wood, q[0], 2.12, q[1], g); });
+      part(new T.BoxGeometry(.8, 1.8, .8), st, w * .28, .6 + H + R + .1, -.5, g); BOXES.push({ x, z, c: Math.cos(a), s: Math.sin(a), hw: w / 2 + .15, hd: d / 2 + .15, top: y + 99, bot: -99 }); fuse(g);
     };
     house(52, 92, .35, 7.4, 5); house(66, 84, -.25, 6.2, 4.6); house(70, 102, .9, 7, 5); house(38, 99, .1, 5.6, 4.4);
     // 草坡上的旧石拱：一根断了
     const rk = toon({ color: 0xa39a86 }, .25), arch = new T.Group(); arch.position.set(-42, hAt(-42, 100) - .4, 100); arch.rotation.y = .5; scene.add(arch);
     const bl = (w, h, d, x, y, z, r) => { const g = new T.BoxGeometry(w, h, d, 2, 2, 2), a = g.attributes.position; for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) + (vn(a.getX(i) * 9 + x * 3, a.getY(i) * 9) - .5) * .12, a.getY(i) + (vn(a.getZ(i) * 9, a.getX(i) * 9 + y) - .5) * .1, a.getZ(i) + (vn(a.getY(i) * 9 + z, a.getZ(i) * 9) - .5) * .12); g.computeVertexNormals(); const q = part(g, rk, x, y, z, arch); q.rotation.z = r || 0; return q; };
     for (let i = 0; i < 5; i++) { bl(1.3, 1.05, 1.25, -2.6, .6 + i * 1.03, 0, (rnd() - .5) * .05); if (i < 3) bl(1.3, 1.05, 1.25, 2.6, .6 + i * 1.03, 0, (rnd() - .5) * .05); }
-    for (let i = 0; i < 4; i++) { const a = Math.PI - i * .33; bl(1.15, 1, 1.2, Math.cos(a) * 2.6, 5.5 + Math.sin(a) * 2.2, 0, a - Math.PI / 2); } bl(1.3, 1, 1.2, 4.6, .3, 1.5, 1.2); bl(1.2, .9, 1.1, 1.1, .2, 2.6, .5); SOLID.push({ x: -42 - 2.6 * Math.cos(.5), z: 100 + 2.6 * Math.sin(.5), r: 1 }, { x: -42 + 2.6 * Math.cos(.5), z: 100 - 2.6 * Math.sin(.5), r: 1 });
+    for (let i = 0; i < 4; i++) { const a = Math.PI - i * .33; bl(1.15, 1, 1.2, Math.cos(a) * 2.6, 5.5 + Math.sin(a) * 2.2, 0, a - Math.PI / 2); } bl(1.3, 1, 1.2, 4.6, .3, 1.5, 1.2); bl(1.2, .9, 1.1, 1.1, .2, 2.6, .5); SOLID.push({ x: -42 - 2.6 * Math.cos(.5), z: 100 + 2.6 * Math.sin(.5), r: 1 }, { x: -42 + 2.6 * Math.cos(.5), z: 100 - 2.6 * Math.sin(.5), r: 1 }); fuse(arch);
     // 天上的鸟
     const bg = new T.BufferGeometry(); bg.setAttribute('position', new T.Float32BufferAttribute([0, 0, .5, 0, 0, -.4, 1.9, 0, -.5, 0, 0, .5, -1.9, 0, -.5, 0, 0, -.4], 3)); const ba = new Float32Array(14 * 4).map(() => rnd()); bg.setAttribute('aO', new T.InstancedBufferAttribute(ba, 4));
     const bm = mat(`attribute vec4 aO; varying vec3 vP; void main() { float t = uTime * (.07 + aO.w * .04) + aO.x * 6.28, R = 26. + aO.y * 34.; vec3 c = vec3(16. + cos(t) * R, 46. + aO.z * 20., 12. + sin(t) * R); float f = sin(uTime * 5. + aO.y * 30.) * smoothstep(-.2, .6, sin(uTime * .6 + aO.x * 9.)); vec3 p = position * .9; p.y += abs(p.x) * (f * .7 + .12); float a = -t; p.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * p.xz; vP = c + p; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, `varying vec3 vP; void main() { gl_FragColor = vec4(airFog(vec3(.85, .88, .9) * (uSkyC * .8 + uSunC * .4), vP), 1.); }`, { side: T.DoubleSide });
@@ -584,21 +598,74 @@
     const A = [arm(1), arm(-1)], L = [leg(1), leg(-1)];
     // 蒲公英伞：跳起来按住就撑开，慢慢飘
     const puff = G2(chest, 0, 1.02, .06); part(new T.CylinderGeometry(.012, .018, .9, 6), mt('st', 0x7ba24a), 0, -.1, 0, puff); { const n = 90, g = [], r1 = new T.CylinderGeometry(.0022, .0022, .5, 4).translate(0, .25, 0), tp = new T.ConeGeometry(.055, .035, 7, 1, true).rotateX(Math.PI).translate(0, .5, 0); for (let i = 0; i < n; i++) { const y = 1 - i / n * 1.55, a = i * 2.39996, r = Math.sqrt(Math.max(0, 1 - y * y)), q = new T.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(Math.cos(a) * r, y, Math.sin(a) * r)), m = new T.Matrix4().makeRotationFromQuaternion(q); g.push(r1.clone().applyMatrix4(m), tp.clone().applyMatrix4(m)); } part(T.mergeGeometries(g), toon({ color: 0xfffdf3, side: T.DoubleSide }, .5), 0, .36, 0, puff); part(ball(.05), bagD, 0, .36, 0, puff); } puff.visible = false;
-    scene.add(root);
-    const S = { ph: 0, run: 0, air: 0, gl: 0, lean: 0, land: 0 }, w1 = V3(), w2 = V3(), up = V3(0, 1, 0);
+    fuse(root, T.DoubleSide); scene.add(root);
+    const S = { ld: 0, sw: 0, rc: 0, ph: 0, run: 0, mv: 0, air: 0, gl: 0, lean: 0, land: 0, v: 0, acc: 0, vy: 0 }, w1 = V3(), w2 = V3();
+    // ---- 走和跑 ----
+    // 先定脚在哪、再反过来算腿怎么弯（两节骨头的反算）：脚着地那一段，脚尖跟着地面往后走，走多快退多快，所以不打滑；离地那一段走一条曲线：
+    // 跑是「蹬离 → 脚跟收到屁股后面 → 膝盖带着往前提 → 小腿放下去」，走是贴着地往前送。每秒几步按速度算（跑一秒三步出头，走一秒两步）。
+    const L1 = .375, HIPY = .805, FL = .115, FH = .05;   // 大腿 = 小腿、髋关节多高、脚踝到脚尖多长、脚踝离地多高
+    const herm = (K, x) => { let n = 0; while (n < K.length - 2 && x > K[n + 1][0]) n++; const a = K[n], b = K[n + 1], h = b[0] - a[0], t = (x - a[0]) / h, p = K[n - 1] || a, q = K[n + 2] || b, o = []; for (let c = 1; c <= 3; c++) { const m0 = a[c + 3] != null ? a[c + 3] : (b[c] - p[c]) / (b[0] - p[0] || 1), m1 = b[c + 3] != null ? b[c + 3] : (q[c] - a[c]) / (q[0] - a[0] || 1), t2 = t * t, t3 = t2 * t; o.push((2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * b[c] + (t3 - t2) * h * m1); } return o; };
+    // 一条腿在一个循环的第 q 处（0 = 刚着地）：[脚踝往前多远, 脚踝多高, 脚的俯仰（正 = 脚跟抬起来）]
+    function foot(q, v, run) {
+      const f = cad(v), duty = run ? clamp(.40 - .016 * v, .27, .36) : .62, D = v * duty / f, zc = D * (run ? .40 : .50) + (run ? .02 : .01);
+      const st = t => { const toe = zc + FL - D * t, pit = run ? (t < .12 ? lerp(-.16, 0, t / .12) : 1.02 * Math.pow(sst(.42, 1.04, t), 1.2)) : (t < .16 ? lerp(-.34, 0, t / .16) : .72 * Math.pow(sst(.55, 1.06, t), 1.3)), c = Math.cos(pit), n = Math.sin(pit); return pit < 0 ? [toe - FL, FH + .004, pit] : [toe - FL * c + FH * n * .4, FH * c + FL * n, pit]; };
+      if (q < duty) return st(q / duty);
+      const k = (q - duty) / (1 - duty), A = st(1), B = st(0), g = -v / f * (1 - duty), a = clamp(v / 5.4, .55, 1.15);
+      const K = run ? [[0, A[0], A[1], A[2], g * .9, .55, .6], [.26, -.43 * a, .37 + .10 * a, 1.35], [.52, -.02, .36 + .05 * a, .75], [.76, .36 * a, .28 + .02 * a, .10], [1, B[0], B[1], B[2], g * .55, -.55, -.1]]
+        : [[0, A[0], A[1], A[2], g * .7, .2, .4], [.34, -.12, .155, .62], [.66, .16, .085, .05], [1, B[0], B[1], B[2], g * .2, -.12, -.2]];
+      return herm(K, k);
+    }
+    const cad = v => (v > 2.5 ? 1.30 + .055 * v : lerp(.62, 1.12, clamp(v / 2.5, 0, 1)));   // 一秒几个循环（一个循环两步）
+    const D0 = [0, 0, 0];
+    const set = (l, hz, hy, hx, ank) => {   // 把脚踝放到 ank 去
+      const dz = ank[0] - hz, dy = ank[1] - hy, d = Math.min(Math.hypot(dz, dy), L1 * 2 - .003), k = Math.acos(clamp((d * d - 2 * L1 * L1) / (2 * L1 * L1), -1, 1)), ph = Math.atan2(dz, -dy), a = -(ph + k / 2);
+      l.u.rotation.x = a - hx; l.f.rotation.x = k; l.t.rotation.x = ank[2] - (a + k);
+    };
     return {
-      root, tick(dt, o) {   // o: { v 水平速度, ground, vy, glide, turn }
-        const t = U.uTime.value, k = 1 - Math.exp(-dt * 10), run = clamp(o.v / 6.2, 0, 1); S.run += (run - S.run) * k; S.air += ((o.ground ? 0 : 1) - S.air) * (1 - Math.exp(-dt * 12)); S.gl += ((o.glide ? 1 : 0) - S.gl) * k; S.lean += (clamp(o.turn * .10, -.28, .28) - S.lean) * k; S.land = Math.max(0, S.land - dt * 4); skirt.rotation.x = -.10 * clamp(o.v / 6.2, 0, 1) - S.air * .12; skirt.scale.set(1 + S.run * .05, 1 - S.run * .06, 1 + S.run * .34 + S.air * .1);
-        const r = S.run, g = 1 - S.air, stride = lerp(1.25, 2.55, r); S.ph += o.v / stride * dt; const p = S.ph * 6.2832, mv = clamp(o.v / 1.2, 0, 1) * g, br = Math.sin(t * 1.9);
-        hips.position.y = .84 - .035 * r * mv + Math.abs(Math.sin(p)) * .075 * r * mv + Math.abs(Math.sin(p)) * .018 * mv - S.land * .13 + br * .003;
-        hips.rotation.set((.05 + .17 * r) * mv, Math.sin(p) * .14 * mv, 0); root.rotation.z = -S.lean * mv; chest.rotation.set(.05 * r * mv + br * .012 - S.gl * .06, -Math.sin(p) * .30 * mv, 0); head.rotation.set(-.14 * r * mv + S.air * -.06, Math.sin(p) * .14 * mv + Math.sin(t * .37) * .22 * (1 - mv) * g, 0);
-        L.forEach((l, i) => { const q = p + i * Math.PI, sw = Math.sin(q), amp = lerp(.42, .92, r); l.u.rotation.x = -(sw * amp + .16 * r) * mv + S.air * (i ? .38 : -.55) * (1 - S.gl * .6) - S.land * .5; l.f.rotation.x = (Math.max(0, Math.cos(q + .5)) * lerp(.7, 1.75, r) + .12) * mv + S.air * (i ? .75 : .85) * (1 - S.gl * .5) + S.land * .95 + .03; l.t.rotation.x = (-Math.max(0, sw) * .28 + Math.max(0, -sw) * .5) * mv * r - S.land * .4 + S.air * .4; l.u.rotation.z = (i ? -1 : 1) * .03; });
-        A.forEach((a, i) => { const s = i ? -1 : 1, q = p + i * Math.PI, sw = Math.sin(q), amp = lerp(.36, .95, r); a.u.rotation.x = lerp((sw * amp + .16 * r) * mv - S.air * .5, -3.02, S.gl); a.u.rotation.z = lerp(s * (.13 + .10 * r * mv + S.air * .75 + br * .012), s * -.20, S.gl); a.f.rotation.x = lerp(-(.22 + 1.25 * r * mv) - S.air * .3, -.15, S.gl); });
+      root, S, foot, cad, tick(dt, o) {   // o: { v 水平速度, ground, vy, glide, turn }
+        const t = U.uTime.value, k = 1 - Math.exp(-dt * 9); S.acc += ((o.v - S.v) / Math.max(dt, .001) - S.acc) * (1 - Math.exp(-dt * 6)); S.v = o.v;
+        S.run += ((o.v > 2.5 ? 1 : 0) - S.run) * (1 - Math.exp(-dt * 12)); S.mv += (clamp(o.v / .9, 0, 1) - S.mv) * (1 - Math.exp(-dt * 14)); S.air += ((o.ground ? 0 : 1) - S.air) * (1 - Math.exp(-dt * 14)); S.gl += ((o.glide ? 1 : 0) - S.gl) * k; S.lean += (clamp(o.turn * .075, -.24, .24) - S.lean) * k; S.land = Math.max(0, S.land - dt * 3.6); S.vy += (o.vy - S.vy) * k; S.sw += ((o.swim ? 1 : 0) - S.sw) * k; if (o.reach) S.rc = 1; S.rc = Math.max(0, S.rc - dt * 2.4);
+        skirt.rotation.x = -.16 * S.run * S.mv - S.air * .12; skirt.scale.set(1 + S.run * .05, 1 - S.run * .05, 1 + S.run * .42 * S.mv + S.air * .12);
+        const R = S.run, g = 1 - S.air, m = S.mv * g, v = Math.max(o.v, .35); S.ph = (S.ph + lerp(cad(v) * (S.mv > .02 ? 1 : 0), .34 + .36 * S.mv, o.swim ? 1 : 0) * dt) % 1;
+        const p = S.ph, TAU = 6.2832, duty = lerp(.62, clamp(.40 - .016 * v, .27, .36), R), br = Math.sin(t * 1.8), bob = Math.cos(TAU * 2 * (p - duty / 2));
+        // 髋：跑的时候踩实那一下最低、腾空最高；走正好反过来
+        const sp = clamp(v / 5.4, .6, 1.2), crouch = Math.sin(Math.min(1, S.land) * 3.1416 * .5) * .20, hy = lerp(-.004 + br * .003, lerp(-.022 + .014 * bob, -.040 - .034 * sp * bob, R), m) - crouch * g;
+        const lean = lerp(.02, lerp(.035, .13 + .055 * sp, R), m) + clamp(S.acc * .006, -.10, .10) * m + crouch * .9, hx = lean * .42;
+        hips.position.set(Math.sin(TAU * (p - duty / 2) + Math.PI / 2) * lerp(.018, .010, R) * m, .84 + hy + S.air * .02, 0);
+        const tw = Math.cos(TAU * (p + .02));   // 左脚在最前面 = 1
+        hips.rotation.set(hx + S.air * lerp(lerp(-.02, .16, sst(-.7, .5, S.vy / 5)), .10 + Math.min(S.v, 6) * .022, S.gl), -tw * lerp(.07, .13, R) * m, Math.cos(TAU * (p - duty / 2)) * lerp(.035, .05, R) * m);
+        root.rotation.z = -S.lean * m; if (!o.ground && S.air < .12) S.ld = tw > 0 ? 0 : 1;   // 起跳时哪条腿在前，就提哪条
+        chest.rotation.set(lean * .58 - S.gl * .10 + br * .008, tw * lerp(.13, .30, R) * m, -hips.rotation.z * .9);
+        neck.rotation.set(-lean * .45, 0, 0); head.rotation.set(-lean * .42 - S.air * clamp(S.vy * .03, -.16, .12), -(hips.rotation.y + chest.rotation.y) * .85 + Math.sin(t * .37) * .20 * (1 - S.mv) * g, 0);
+        // 脚：站着 / 走跑 / 空中，三种位置混起来
+        const cy = Math.cos(root.rotation.y), sy = Math.sin(root.rotation.y), q0 = root.position;
+        L.forEach((l, i) => {
+          const s = i ? -1 : 1, q = (p + i * .5) % 1, W = foot(q, v, 0), N = R > .01 ? foot(q, Math.max(v, 2.6), 1) : W, a = [0, 1, 2].map(c => lerp(lerp([s * .018, FH, 0][c], W[c], S.mv), lerp([s * .018, FH, 0][c], N[c], S.mv), R));
+          if (g > .05) { const x = q0.x + cy * s * .07 + sy * (a[0] + .04), z = q0.z - sy * s * .07 + cy * (a[0] + .04); a[1] += clamp(hAt(x, z) - q0.y, -.16, .22) * g * lerp(1, .5, sst(.06, .3, a[1])); }   // 踩在坡上：脚跟着地面高低
+          if (S.air > .01) { const w = sst(-.7, .5, S.vy / 5), J = i !== S.ld ? [lerp(-.12, -.40, w), lerp(.13, .20, w), lerp(.45, 1.25, w)] : [lerp(.15, .27, w), lerp(.06, .40, w), lerp(-.08, .22, w)], H = [(i ? -.24 : -.07) + Math.sin(t * 1.6 + i * .9) * .06, i ? .20 : .08, i ? 1.0 : .6]; [0, 1, 2].forEach(c => { a[c] = lerp(a[c], lerp(J[c], H[c], S.gl), S.air); }); }
+          set(l, 0, hips.position.y - .035, hips.rotation.x, a); l.u.rotation.y = -hips.rotation.y * .85; l.u.rotation.z = -hips.rotation.z + s * lerp(.035, -.015, R * m) + s * S.air * .06 * (1 - S.gl);
+        });
+        // 手：和对面那条腿一起往前；跑的时候胳膊肘弯着，往前收到胸口、往后到腰
+        A.forEach((a, i) => {
+          const s = i ? -1 : 1, c = Math.cos(TAU * (p + (i ? 0 : .5) + .03)), fw = .5 + .5 * c;   // fw：1 = 甩到最前面
+          const ux = lerp(-c * .34 + .05, lerp(.92, -.52, fw) + lean * .3, R), fx = lerp(-(.16 + .20 * fw), -(1.32 + .46 * fw + .10 * Math.sin(TAU * (p + (i ? 0 : .5)))), R), uz = lerp(.10, lerp(.22, .05, fw), R);
+          const w = sst(-.7, .5, S.vy / 5), fr = i !== S.ld, ax = lerp(-.30, fr ? -1.45 : .70, w), az = lerp(1.18, .26, w);   // 往上跳：和提起来的膝盖相反的那只手往前；往下落：两只手张开稳住
+          a.u.rotation.set(lerp(lerp(lerp(.03, ux, S.mv), ax, S.air), -3.00, S.gl), lerp(0, -s * .30 * fw * R, m), lerp(lerp(s * (.11 + br * .010), s * uz, m), lerp(s * az, s * -.20, S.gl), S.air));
+          a.f.rotation.set(lerp(lerp(lerp(-.16, fx, S.mv), lerp(-.40, fr ? -1.20 : -.80, w), S.air), -.12, S.gl), 0, lerp(0, -s * .34 * fw * R, m));
+        });
+        // 伸手：捡东西、开箱子、摇树
+        if (S.rc > 0) { const w = Math.sin(S.rc * 3.1416); A[1].u.rotation.x = lerp(A[1].u.rotation.x, -1.42, w); A[1].u.rotation.z = lerp(A[1].u.rotation.z, 0, w); A[1].f.rotation.x = lerp(A[1].f.rotation.x, -.22, w); chest.rotation.x += w * .14; }
+        // 游泳：往前游身子放平、两只手轮流划；停下来立着踩水
+        if (S.sw > .01) {
+          const w = S.sw, f = S.mv, B = (a, b) => lerp(a, b, w), c = p * TAU; hips.position.y = B(hips.position.y, lerp(.86, .95, f) + Math.sin(t * 1.9) * .02); hips.rotation.x = B(hips.rotation.x, lerp(.10, 1.24, f)); hips.rotation.y = B(hips.rotation.y, 0); chest.rotation.set(B(chest.rotation.x, lerp(.04, -.06, f)), B(chest.rotation.y, Math.sin(c) * .34 * f), 0); neck.rotation.x = B(neck.rotation.x, -.52 * f); head.rotation.set(B(head.rotation.x, -.46 * f), B(head.rotation.y, 0), 0);
+          L.forEach((l, i) => { const a = c * 3 + i * 3.1416, b = c * 1.5 + i * 3.1416; l.u.rotation.set(B(l.u.rotation.x, lerp(-.52 + Math.sin(b) * .34, Math.sin(a) * .26, f)), 0, B(l.u.rotation.z, (i ? -1 : 1) * lerp(.16, .03, f))); l.f.rotation.x = B(l.f.rotation.x, lerp(.95 + Math.cos(b) * .45, .22 + .18 * Math.cos(a), f)); l.t.rotation.x = B(l.t.rotation.x, lerp(.35, .75, f)); });
+          A.forEach((a, i) => { const s = i ? -1 : 1, q = (p + i * .5) % 1, an = -3.1416 + q * TAU, up = Math.max(0, Math.sin(an)); a.u.rotation.set(B(a.u.rotation.x, lerp(-.75 + Math.sin(t * 2.4) * .12, an, f)), 0, B(a.u.rotation.z, s * lerp(.85 + Math.sin(t * 2.4 + 1) * .22, .10 + up * .55, f))); a.f.rotation.set(B(a.f.rotation.x, lerp(-.55, -.25 - up * 1.2 - Math.max(0, -Math.sin(an)) * .55, f)), 0, 0); });
+        }
         puff.visible = S.gl > .04; puff.scale.setScalar(clamp(S.gl * 1.15, .01, 1)); puff.rotation.set(Math.sin(t * 1.7) * .06, 0, Math.sin(t * 1.3) * .08);
         // 围巾飘带：一串小球，被风和跑动往后带
         root.updateMatrixWorld(true);
         tails.forEach(T2 => { const b = w1.set(T2.k ? .022 : -.026, .462, -.078).applyMatrix4(chest.matrixWorld), n = T2.n, vx = -Math.sin(root.rotation.y) * o.v, vz = -Math.cos(root.rotation.y) * o.v; if (T2.P[0].distanceTo(b) > 3) T2.P.forEach((q, i) => q.copy(b).add(w2.set(0, -i * T2.len, 0))); T2.P[0].copy(b);
-          for (let i = 1; i <= n; i++) { const q = T2.P[i], v = T2.V[i], fl = Math.sin(t * 9 - i * .9 + T2.k * 2) * (1.1 + o.v * .42), wx = U.uWind.value.x, wz = U.uWind.value.y, gx = 1.4 + 1.2 * Math.sin(t * .8); v.x += (vx * 1.9 + wx * gx * 1.8 + fl * Math.cos(root.rotation.y) - v.x * 3.2) * dt * 3; v.z += (vz * 1.9 + wz * gx * 1.8 - fl * Math.sin(root.rotation.y) - v.z * 3.2) * dt * 3; v.y += (-5.2 - o.vy * .5 + Math.sin(t * 7 - i) * .9 - v.y * 3.2) * dt * 3; q.addScaledVector(v, dt); w2.copy(q).sub(T2.P[i - 1]); const l = w2.length() || 1; w2.multiplyScalar(T2.len / l); q.copy(T2.P[i - 1]).add(w2); w2.set(q.x - root.position.x, 0, q.z - root.position.z); const bk = w2.x * Math.sin(root.rotation.y) + w2.z * Math.cos(root.rotation.y); if (bk > -.14) { q.x += Math.sin(root.rotation.y) * (-.14 - bk); q.z += Math.cos(root.rotation.y) * (-.14 - bk); } }
+          for (let i = 1; i <= n; i++) { const q = T2.P[i], v = T2.V[i], fl = Math.sin(t * 9 - i * .9 + T2.k * 2) * (1.1 + o.v * .42), wx = U.uWind.value.x, wz = U.uWind.value.y, gx = 1.4 + 1.2 * Math.sin(t * .8); v.x += (vx * 1.9 + wx * gx * 1.8 + fl * Math.cos(root.rotation.y) - v.x * 3.2) * dt * 3; v.z += (vz * 1.9 + wz * gx * 1.8 - fl * Math.sin(root.rotation.y) - v.z * 3.2) * dt * 3; v.y += (-6.4 - o.vy * .5 + Math.sin(t * 7 - i) * .9 - v.y * 3.2) * dt * 3; q.addScaledVector(v, dt); w2.copy(q).sub(T2.P[i - 1]); const l = w2.length() || 1; w2.multiplyScalar(T2.len / l); w2.y += Math.sin(t * 10.5 - i * 1.05 + T2.k * 1.7) * T2.len * (.16 + .30 * clamp(o.v / 6, 0, 1)) * Math.min(1, i / 3); w2.x += Math.cos(root.rotation.y) * Math.sin(t * 8 - i * .8 + T2.k) * T2.len * .22; w2.z -= Math.sin(root.rotation.y) * Math.sin(t * 8 - i * .8 + T2.k) * T2.len * .22; q.copy(T2.P[i - 1]).add(w2); w2.set(q.x - root.position.x, 0, q.z - root.position.z); const bk = w2.x * Math.sin(root.rotation.y) + w2.z * Math.cos(root.rotation.y); if (bk > -.14) { q.x += Math.sin(root.rotation.y) * (-.14 - bk); q.z += Math.cos(root.rotation.y) * (-.14 - bk); } }
           const a = T2.q.geometry.attributes.position, rx = Math.cos(root.rotation.y), rz = -Math.sin(root.rotation.y); for (let i = 0; i <= n; i++) { const q = T2.P[i], w = T2.w * (.55 + .45 * i / n), tw = Math.sin(t * 5 - i * .8 + T2.k) * .012 * i / n; a.setXYZ(i * 2, q.x - rx * w, q.y + tw, q.z - rz * w); a.setXYZ(i * 2 + 1, q.x + rx * w, q.y - tw, q.z + rz * w); } a.needsUpdate = true; T2.q.geometry.computeVertexNormals(); });
       }, land(v) { S.land = clamp(v * .09, 0, 1); },
     };
@@ -625,8 +692,9 @@
       if (m.follow) { const b = HERO.pos, bx = b.x + Math.sin(HERO.yaw) * 1.5 - Math.cos(HERO.yaw) * 1.7, bz = b.z + Math.cos(HERO.yaw) * 1.5 + Math.sin(HERO.yaw) * 1.7; dx = bx - p.x; dz = bz - p.z; const d = Math.hypot(dx, dz); if (d > 30) { p.x = bx; p.z = bz; } sp = d > (m.w > .3 ? .12 : .9) ? Math.min(d * 3.2, 9) : 0; }
       else { m.t -= dt; if (m.t < 0) { m.t = 3 + rnd() * 5; if (rnd() < .6) { const a = rnd() * 6.28, r = rnd() * 7; m.tx = m.hx + Math.cos(a) * r; m.tz = m.hz + Math.sin(a) * r; } } dx = m.tx - p.x; dz = m.tz - p.z; sp = Math.hypot(dx, dz) > .4 ? 1.1 : 0; }
       const d = Math.hypot(dx, dz) || 1; if (sp > .05) { p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; const a = Math.atan2(dx, dz); m.yaw += Math.atan2(Math.sin(a - m.yaw), Math.cos(a - m.yaw)) * (1 - Math.exp(-dt * 8)); }
-      p.y = lerp(p.y, Math.max(hAt(p.x, p.z), -.35), 1 - Math.exp(-dt * 14)); m.root.rotation.y = m.yaw; m.w += ((sp > .2 ? 1 : 0) - m.w) * (1 - Math.exp(-dt * 8));
+      p.y = lerp(p.y, Math.max(m.follow ? floor(p.x, p.z, p.y) : hAt(p.x, p.z), -.35), 1 - Math.exp(-dt * 14)); m.root.rotation.y = m.yaw; m.w += ((sp > .2 ? 1 : 0) - m.w) * (1 - Math.exp(-dt * 8));
       if (m.act.walk) { m.act.walk.setEffectiveWeight(m.w); m.act.walk.timeScale = clamp(sp / 1.9, .7, 2.6); if (m.act.idle) m.act.idle.setEffectiveWeight(1 - m.w); } m.mx.update(dt);
+      { const c = camera.position, k = m.s || 1; m.root.visible = Math.hypot(c.x - p.x, c.y - p.y - .8 * k, c.z - p.z) > 1.5 * k + .5; }   // 贴到镜头跟前的不画，免得挡住一整片
       if (m.follow) U.uMon.value.copy(p);
     });
   }
@@ -653,19 +721,35 @@
   const IN = { x: 0, y: 0, run: 1 }; const keys = {};
   function heroTick(dt) {
     let ix = IN.x, iy = IN.y; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (keys.KeyW || keys.ArrowUp) iy += 1; if (keys.KeyS || keys.ArrowDown) iy -= 1;
-    const l = Math.hypot(ix, iy), m = Math.min(l, 1), top = keys.ShiftLeft ? 2.1 : 6.6, p = HERO.pos, v = HERO.vel; let wx = 0, wz = 0;
+    const l = Math.hypot(ix, iy), m = l < .45 ? .27 : Math.min(l, 1), top = keys.ShiftLeft ? 1.5 : 5.3, p = HERO.pos, v = HERO.vel; let wx = 0, wz = 0;
     if (l > .08) { ix /= l; iy /= l; const s = Math.sin(CAM.yaw), c = Math.cos(CAM.yaw); wx = (c * ix - s * -iy * -1) * 1; wz = 0; const fx = -s, fz = -c, rx = c, rz = -s; wx = (rx * ix + fx * iy) * m * top; wz = (rz * ix + fz * iy) * m * top; }
-    const inW = p.y < -.35, ac = HERO.ground ? 10 : HERO.glide ? 2.6 : 3.2, k = 1 - Math.exp(-dt * ac), sl = inW ? .45 : 1; v.x += (wx * sl * (HERO.glide ? 1.12 : 1) - v.x) * k; v.z += (wz * sl * (HERO.glide ? 1.12 : 1) - v.z) * k;
-    const sp = Math.hypot(v.x, v.z); if (sp > .25) { const a = Math.atan2(v.x, v.z), d = Math.atan2(Math.sin(a - HERO.yaw), Math.cos(a - HERO.yaw)); const st = d * (1 - Math.exp(-dt * 11)); HERO.yaw += st; HERO.turn = lerp(HERO.turn, st / Math.max(dt, .001), 1 - Math.exp(-dt * 8)); } else HERO.turn *= .9;
-    // 太陡的坡上不去；树、石头、房子绕开
-    const nx = p.x + v.x * dt, nz = p.z + v.z * dt, h0 = hAt(p.x, p.z), h1 = hAt(nx, nz), run = Math.hypot(nx - p.x, nz - p.z) || 1e-5;
-    if ((h1 - h0) / run > 1.25 && p.y < h1 + .4) { const hx = hAt(nx, p.z), hz = hAt(p.x, nz); if ((hx - h0) / (Math.abs(nx - p.x) || 1e-5) < 1.25) p.x = nx; else v.x *= .2; if ((hz - h0) / (Math.abs(nz - p.z) || 1e-5) < 1.25) p.z = nz; else v.z *= .2; } else { p.x = nx; p.z = nz; }
-    SOLID.forEach(o => { const dx = p.x - o.x, dz = p.z - o.z, r = o.r + .28, d = Math.hypot(dx, dz); if (d < r && (o.top == null || p.y < o.top - .1)) { const ux = dx / (d || 1), uz = dz / (d || 1), sd = (v.x * uz - v.z * ux) >= 0 ? 1 : -1, k2 = Math.max(0, -(v.x * ux + v.z * uz)) * .75 * dt; p.x = o.x + ux * r + uz * sd * k2; p.z = o.z + uz * r - ux * sd * k2; } });
-    let g = hAt(p.x, p.z); if (g < -1.0) { const n = nAt(p.x, p.z); p.x -= n.x * -1 * 0; const back = Math.min(1, (-1.0 - g)); p.x -= v.x * dt * back; p.z -= v.z * dt * back; g = Math.max(hAt(p.x, p.z), -1.0); }
-    if (HERO.jump && HERO.ground) { v.y = 6.6; HERO.ground = false; } HERO.jump = false;
-    if (!HERO.ground) { HERO.glide = HERO.hold && v.y < 1.2 && p.y - g > .5; v.y = HERO.glide ? lerp(v.y, -1.35, 1 - Math.exp(-dt * 6)) : v.y - 17 * dt; p.y += v.y * dt; if (p.y <= g) { H3.land(-v.y); p.y = g; v.y = 0; HERO.ground = true; HERO.glide = false; } }
-    else { if (p.y - g > .55 && sp > 3) { HERO.ground = false; v.y = 0; } else { p.y = lerp(p.y, g, 1 - Math.exp(-dt * 22)); v.y = 0; } }
-    H3.root.position.copy(p); H3.root.rotation.y = HERO.yaw; H3.tick(dt, { v: Math.hypot(v.x, v.z), ground: HERO.ground, vy: v.y, glide: HERO.glide, turn: HERO.turn }); U.uP.value.copy(p);
+    const inW = p.y < -.35, ac = HERO.ground ? 10 : HERO.glide ? 2.6 : 3.2, k = 1 - Math.exp(-dt * (HERO.swim ? 3 : ac)), sl = HERO.swim ? .50 : inW ? .62 : 1; v.x += (wx * sl * (HERO.glide ? 1.25 : 1) - v.x) * k; v.z += (wz * sl * (HERO.glide ? 1.25 : 1) - v.z) * k;
+    const sp = Math.hypot(v.x, v.z); if (sp > .25) { const a = Math.atan2(v.x, v.z), d = Math.atan2(Math.sin(a - HERO.yaw), Math.cos(a - HERO.yaw)); const st = d * (1 - Math.exp(-dt * (HERO.swim ? 5 : 11))); HERO.yaw += st; HERO.turn = lerp(HERO.turn, st / Math.max(dt, .001), 1 - Math.exp(-dt * 8)); } else HERO.turn *= .9;
+    // 太陡的坡（约 45 度以上）上不去：往上的那一份速度去掉，沿着崖边滑过去；已经在陡坡上的往下滑。树、石头、房子绕开
+    let nx = p.x + v.x * dt, nz = p.z + v.z * dt; const h0 = hAt(p.x, p.z), run = Math.hypot(nx - p.x, nz - p.z) || 1e-5, N = nAt(p.x, p.z, nn), gl = Math.hypot(N.x, N.z) || 1e-5, sl2 = gl / N.y, ux = N.x / gl, uz = N.z / gl;
+    if ((hAt(nx, nz) - h0) / run > 1.02 && p.y < hAt(nx, nz) + .4) { const up = -(v.x * ux + v.z * uz); if (up > 0) { v.x += ux * up; v.z += uz * up; } nx = p.x + v.x * dt; nz = p.z + v.z * dt; const r2 = Math.hypot(nx - p.x, nz - p.z); if (r2 > 1e-5 && (hAt(nx, nz) - h0) / r2 > 1.3 && p.y < hAt(nx, nz) + .4) { nx = p.x; nz = p.z; } }
+    if (sl2 > 1.25 && p.y < h0 + .3 && h0 > -.6) { const q = (1.5 + Math.min(1.5, sl2 - 1.25) * 4) * dt; nx += ux * q; nz += uz * q; }
+    p.x = nx; p.z = nz;
+    SOLID.forEach(o => { const dx = p.x - o.x, dz = p.z - o.z, r = o.r + .28, d = Math.hypot(dx, dz); if (o.r > 0 && d < r && (o.top == null || p.y < o.top - (o.stand ? STEP : .1))) { const ux = dx / (d || 1), uz = dz / (d || 1), sd = (v.x * uz - v.z * ux) >= 0 ? 1 : -1, k2 = Math.max(0, -(v.x * ux + v.z * uz)) * .75 * dt; p.x = o.x + ux * r + uz * sd * k2; p.z = o.z + uz * r - ux * sd * k2; } });
+    BOXES.forEach(b => { const dx = p.x - b.x, dz = p.z - b.z; if (Math.abs(dx) + Math.abs(dz) > b.hw + b.hd + 1 || p.y >= b.top - STEP || p.y + 1.6 < b.bot) return; const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, ex = b.hw + .28 - Math.abs(lx), ez = b.hd + .28 - Math.abs(lz); if (ex <= 0 || ez <= 0) return; if (ex < ez) { const q = lx < 0 ? -ex : ex; p.x += b.c * q; p.z -= b.s * q; } else { const q = lz < 0 ? -ez : ez; p.x += b.s * q; p.z += b.c * q; } });
+    { const d = Math.hypot(p.x, p.z), R = W / 2 - 12; if (d > R) { p.x *= R / d; p.z *= R / d; } }
+    let g = floor(p.x, p.z, p.y); HERO.wood = floor.on; const deep = g < -1.05, was = HERO.ground; if (deep) g = -1.02 + Math.sin(U.uTime.value * 1.7) * .03; HERO.swim = deep && HERO.ground;
+    if (HERO.jump && HERO.ground) { v.y = HERO.swim ? 8.6 : 6.6; HERO.ground = HERO.swim = false; IT.sfx('jump'); } HERO.jump = false;
+    if (HERO.ground && HERO.lift && HERO.hold && !HERO.swim) { HERO.ground = false; v.y = Math.max(v.y, 3); }   // 站在风里按住「跳」：直接托起来
+    if (!HERO.ground) {
+      HERO.glide = (HERO.hold || !!HERO.lift) && (v.y < 1.2 || !!HERO.lift) && p.y - g > (HERO.lift ? .12 : .5); v.y = HERO.glide ? lerp(v.y, HERO.lift ? lerp(-1.35, 9.5, HERO.lift) : -1.35, 1 - Math.exp(-dt * (HERO.lift ? 2.6 : 6))) : v.y - 17 * dt; p.y += v.y * dt;
+      if (p.y <= g && v.y <= 0) { const hit = -v.y; p.y = g; v.y = 0; HERO.ground = true; HERO.glide = false; if (hAt(p.x, p.z) < -.12 && !HERO.wood) { IT.burst(p.x, .05, p.z, 34, 0, '#c4e6ee', 2.6, .085); IT.sfx('splash'); } else if (hit > 4) IT.sfx('land'); if (!deep) H3.land(hit); }
+    } else { if (p.y - g > .55 && (sp > 3 || p.y - g > 1.2)) { HERO.ground = false; v.y = 0; } else { p.y = lerp(p.y, g, 1 - Math.exp(-dt * (deep ? 7 : 22))); v.y = 0; } }
+    H3.root.position.copy(p); H3.root.rotation.y = HERO.yaw; const ph = H3.S.ph; H3.tick(dt, { v: Math.hypot(v.x, v.z), ground: HERO.ground, vy: v.y, glide: HERO.glide, turn: HERO.turn, swim: HERO.swim, reach: HERO.reach }); HERO.reach = 0; U.uP.value.copy(p);
+    if (was && HERO.ground && sp > .6 && Math.floor(ph * 2) !== Math.floor(H3.S.ph * 2)) { if (HERO.swim) { IT.sfx('swim'); IT.burst(p.x + Math.sin(HERO.yaw) * .7, .03, p.z + Math.cos(HERO.yaw) * .7, 7, 0, '#c4e6ee', 1, .06); } else { IT.sfx('step'); if (inW) IT.burst(p.x, .05, p.z, 8, 0, '#c4e6ee', 1.3, .06); else if (sp > 3 && !HERO.wood) IT.burst(p.x, p.y + .06, p.z, 2, 0, hAt(p.x, p.z) < 2 ? '#d8c08a' : '#b7b47c', .5, .16); } }
+  }
+  // 脚下有多高：地面，或者站得住的东西的顶（箱子、草垛、石头、栈桥、桥面）。比现在高出 STEP 以内的一步就上去，再高要跳
+  const STEP = .5, nn = V3();
+  function floor(x, z, y) {
+    let g = hAt(x, z); floor.on = 0;
+    SOLID.forEach(o => { if (!o.stand || !o.r || o.top <= g) return; const dx = x - o.x, dz = z - o.z, d = dx * dx + dz * dz, r = o.r + .10; if (d > r * r) return; const t = o.dome == null ? o.top : o.dome + (o.top - o.dome) * Math.sqrt(1 - d / (r * r)); if (t > g && t <= y + STEP) { g = t; floor.on = o.dome == null; } });
+    BOXES.forEach(b => { if (b.top <= g || b.top > y + STEP) return; const dx = x - b.x, dz = z - b.z; if (Math.abs(dx * b.c - dz * b.s) < b.hw + .1 && Math.abs(dx * b.s + dz * b.c) < b.hd + .1) { g = b.top; floor.on = 1; } });
+    return g;
   }
   const tmp = V3(), look = V3();
   function camTick(dt, snap) {
@@ -675,8 +759,11 @@
     CAM.at.lerp(tmp.copy(HERO.pos).add(V3(0, 1.28, 0)), k); const D = (port ? 5.6 : CAM.dist) * (HERO.glide ? 1.35 : 1); const cp = Math.cos(CAM.pitch), sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw);
     // 主角和镜头之间隔着树干、石头、墙：镜头往前收，不穿进去
     let dm = D; SOLID.forEach(o => { const dx = o.x - CAM.at.x, dz = o.z - CAM.at.z, al = dx * sy + dz * cy, R = o.r + .34; if (al < .2 || al > D * cp + R) return; const of = Math.abs(dx * cy - dz * sy); if (of < R && (o.top == null || o.top > CAM.at.y)) dm = Math.min(dm, Math.max(1.5, (al - Math.sqrt(R * R - of * of)) / cp)); });
+    BOXES.forEach(b => { if (b.top < CAM.at.y) return; const dx = CAM.at.x - b.x, dz = CAM.at.z - b.z; if (Math.abs(dx) + Math.abs(dz) > D + b.hw + b.hd) return; const o = [dx * b.c - dz * b.s, dx * b.s + dz * b.c], e = [sy * b.c - cy * b.s, sy * b.s + cy * b.c], h = [b.hw + .24, b.hd + .24]; let t0 = -1e9, t1 = 1e9; for (let i = 0; i < 2; i++) { const iv = 1 / (e[i] || 1e-6), a = (-h[i] - o[i]) * iv, c = (h[i] - o[i]) * iv; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } if (t1 > t0 && t0 > -.1 && t0 < dm * cp) dm = Math.max(.9, t0 / cp - .05); });
     CAM.d = snap || !CAM.d ? dm : lerp(CAM.d, dm, 1 - Math.exp(-dt * (dm < CAM.d ? 14 : 2.4))); look.copy(CAM.at).add(V3(cy * .0, .12, 0));
-    camera.position.set(CAM.at.x + sy * cp * CAM.d, CAM.at.y + Math.sin(CAM.pitch) * CAM.d + .18, CAM.at.z + cy * cp * CAM.d); const g = Math.max(hAt(camera.position.x, camera.position.z) + .42, .35); if (camera.position.y < g) camera.position.y = g;
+    camera.position.set(CAM.at.x + sy * cp * CAM.d, CAM.at.y + Math.sin(CAM.pitch) * CAM.d + .18, CAM.at.z + cy * cp * CAM.d);
+    { const c = camera.position; BOXES.forEach(b => { if (c.y > b.top + .2 || c.y < b.bot) return; const dx = c.x - b.x, dz = c.z - b.z; if (Math.abs(dx) + Math.abs(dz) > (b.hw + b.hd) * 1.5 + 1) return; const lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, ex = b.hw + .22 - Math.abs(lx), ez = b.hd + .22 - Math.abs(lz); if (ex <= 0 || ez <= 0) return; if (ex < ez) { const q = lx < 0 ? -ex : ex; c.x += b.c * q; c.z -= b.s * q; } else { const q = lz < 0 ? -ez : ez; c.x += b.s * q; c.z += b.c * q; } }); }   // 镜头跟得慢，绕墙角时可能落在墙里：推到最近的墙面外头
+    const g = Math.max(hAt(camera.position.x, camera.position.z) + .42, .35); if (camera.position.y < g) camera.position.y = g;
     look.y += port ? .55 : .38; camera.lookAt(look); camera.updateMatrixWorld(); U.uCF.value.set(look.x - camera.position.x, 0, look.z - camera.position.z).normalize(); U.uCR.value.set(-U.uCF.value.z, 0, U.uCF.value.x);
     // 太阳的影子跟着主角走，对齐到影子图的格子（不抖）
     const f = U.uCF.value, tx = 88 / G.shadow, c = tmp.copy(HERO.pos).addScaledVector(f, 22); c.x = Math.round(c.x / tx / 8) * tx * 8; c.z = Math.round(c.z / tx / 8) * tx * 8; c.y = Math.round(c.y); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(U.uSun.value, 130); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
@@ -704,25 +791,30 @@
 
   // ---------- 输入 ----------
   function input() {
-    addEventListener('keydown', e => { if (e.code === 'Space') { if (!e.repeat) { HERO.jump = true; HERO.hold = true; } e.preventDefault(); } keys[e.code] = 1; tipOff(); }); addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') HERO.hold = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; IN.x = IN.y = 0; HERO.hold = false; });
+    addEventListener('keydown', e => { if (e.code === 'Space') { if (!e.repeat) { HERO.jump = true; HERO.hold = true; } e.preventDefault(); } if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) IT.act(); if (!e.repeat && (e.code === 'KeyB' || e.code === 'Escape' && !$('#sheet').hidden)) IT.bagSheet(); keys[e.code] = 1; IT.audio(); tipOff(); }); addEventListener('keyup', e => { keys[e.code] = 0; if (e.code === 'Space') HERO.hold = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; IN.x = IN.y = 0; HERO.hold = false; });
     const joy = $('#joy'), nub = joy.firstElementChild, P = {}; let jid = null;
+    addEventListener('pointerdown', () => IT.audio(), true); addEventListener('touchend', () => IT.audio(), true);
+    $('#act').addEventListener('pointerdown', e => { e.preventDefault(); IT.act(); }); $('#bag').addEventListener('click', () => IT.bagSheet()); $('#close').addEventListener('click', () => IT.bagSheet()); $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') IT.bagSheet(); const b = e.target.closest('button[data-k]'); if (b && !b.classList.contains('no')) IT.voice(IT.en(b.dataset.k)); }); $('#snd').addEventListener('click', e => { const m = IT.toggle(); e.currentTarget.textContent = m ? '声音关' : '声音开'; e.currentTarget.setAttribute('aria-pressed', String(!m)); });
     canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); const mo = e.pointerType === 'mouse'; tipOff(); if (!mo && e.clientX < innerWidth * .5 && jid == null) { jid = e.pointerId; P[jid] = { x: e.clientX, y: e.clientY }; joy.style.display = 'block'; joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; nub.style.transform = ''; } else P[e.pointerId] = { x: e.clientX, y: e.clientY, cam: 1 }; });
     canvas.addEventListener('pointermove', e => { const q = P[e.pointerId]; if (!q) return; if (q.cam) { const k = 3.1 / Math.min(innerWidth, 900); CAM.yaw -= (e.clientX - q.x) * k; CAM.pitch = clamp(CAM.pitch + (e.clientY - q.y) * k * .8, -.32, 1.15); q.x = e.clientX; q.y = e.clientY; CAM.idle = 0; } else { let dx = e.clientX - q.x, dy = e.clientY - q.y; const l = Math.hypot(dx, dy), m = 46; if (l > m) { dx *= m / l; dy *= m / l; } nub.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; IN.x = dx / m; IN.y = -dy / m; } });
     const end = e => { if (e.pointerId === jid) { jid = null; IN.x = IN.y = 0; joy.style.display = 'none'; } delete P[e.pointerId]; }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('wheel', e => { CAM.dist = clamp(CAM.dist + e.deltaY * .004, 2.4, 11); e.preventDefault(); }, { passive: false });
     const jb = $('#jump'); jb.addEventListener('pointerdown', e => { HERO.jump = true; HERO.hold = true; jb.setPointerCapture && jb.setPointerCapture(e.pointerId); tipOff(); }); ['pointerup', 'pointercancel'].forEach(n => jb.addEventListener(n, () => { HERO.hold = false; }));
-    document.querySelectorAll('#tod button').forEach(b => b.addEventListener('click', () => setTod(b.dataset.tod))); addEventListener('resize', resize); $('#tip').textContent = touch ? '左边推着跑，右边拖着看，跳起来按住能飘' : 'WASD 跑，鼠标拖着看，空格跳（按住能飘），滚轮拉远近';
+    document.querySelectorAll('#tod button').forEach(b => b.addEventListener('click', () => setTod(b.dataset.tod))); addEventListener('resize', resize); $('#tip').textContent = touch ? '左边推着跑，右边拖着看，按住「跳」能飘' : 'WASD 跑，鼠标拖着看，空格跳（按住能飘），E 动手，B 背包';
   }
   let tipT = 0; const tipOff = () => { if (!tipT) tipT = setTimeout(() => { $('#tip').style.opacity = 0; }, 5000); };
 
+  // ---------- 道具（items.js） ----------
+  const IT = window.FieldItems({ T, C, V3, clamp, lerp, sst, vn, toon, mat, cv, U, scene, camera, renderer, rampT, hAt, nAt, segD, PATH, RIVER, TOWER, FALL, SOLID, BOXES, HERO, SHOT, ground: floor, late: [] });
+
   // ---------- 开始 ----------
   let upG, upT, H3;
-  function step(dt) { U.uTime.value += dt; todTick(todT < 1 ? dt : 0); heroTick(dt); monTick(dt); camTick(dt); upG(); upT(); draw(); }
+  function step(dt) { U.uTime.value += dt; todTick(todT < 1 ? dt : 0); heroTick(dt); monTick(dt); camTick(dt); IT.tick(dt); upG(); upT(); draw(); }
   async function start() {
     const t0 = performance.now(); bake(); const ht = new T.DataTexture(HT, N, N, 1023, 1015); ht.needsUpdate = true; U.uH.value = ht;   // 1023 RGBA、1015 32 位浮点（只用 texelFetch 取，不用能过滤）
-    sky(); upG = ground(); upT = trees(); rocks(); grass(); flowers(); water(); fall(); props(); H3 = hero(); HERO.pos.y = hAt(HERO.pos.x, HERO.pos.z); CAM.at.copy(HERO.pos).y += 1.28;
+    sky(); upG = ground(); upT = trees(); rocks(); grass(); flowers(); water(); fall(); props(); IT.scatter(trees.L.oak, trees.L.pine); IT.build(); IT.warm(); H3 = hero(); HERO.pos.y = hAt(HERO.pos.x, HERO.pos.z); CAM.at.copy(HERO.pos).y += 1.28;
     setTod(TOD[Q.get('tod')] ? Q.get('tod') : 'day', true); resize();
     const jobs = [monster('emberpup', { x: 5.6, z: 171, s: .62, follow: true }), monster('breezelet', { x: -6, z: 158, s: .8 }), monster('bulbling', { x: 11, z: 150, s: .85 }), monster('autumndeer', { x: -22, z: 138, s: 1.5 }), monster('cheerpuff', { x: 20, z: 168, s: .7 }), monster('autumndeer', { x: -30, z: 142, s: 1.25 })]; await Promise.all(jobs);
-    camTick(0, true); step(1 / 60); step(1 / 60); window.__field = { step, HERO, CAM, IN, keys, setTod, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: SOLID.length }), camera, U, hAt, ready: performance.now() - t0, q: QN, size: () => [RT0.width, RT0.height], MON, draw, resize };
+    camTick(0, true); step(1 / 60); step(1 / 60); window.__field = { draw, step, HERO, CAM, IN, keys, setTod, H3, period: () => 1 / H3.cad(Math.max(Math.hypot(HERO.vel.x, HERO.vel.z), .35)), info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, trees: SOLID.length }), camera, U, hAt, nAt, IT, floor, SOLID, BOXES, renderer, ready: performance.now() - t0, q: QN, size: () => [RT0.width, RT0.height], MON, draw, resize };
     $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 700); document.body.classList.toggle('shot', SHOT); input(); if (SHOT) return;
     let last = performance.now(), n = 0, acc = 0, slow = 0; const loop = now => { requestAnimationFrame(loop); if (document.hidden) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000); last = now; step(dt || .001); n++; acc += dt; if (acc > 1) { const f = n / acc; $('#fps').textContent = Math.round(f) + ' 帧/秒 · ' + ({ high: '精美', mid: '标准', low: '省电' })[QN] + ' · ' + RT0.width + '×' + RT0.height; slow = f < 42 ? slow + 1 : 0; if (slow > 2 && dprK > .6) { dprK *= .85; slow = 0; resize(); } n = acc = 0; } }; requestAnimationFrame(loop);
   }
