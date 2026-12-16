@@ -6,14 +6,14 @@
   if (window.EchoI18n) window.EchoI18n.add({
     zh: {
       'gd.n': '{n} 步',
-      'gd.here': '就在这附近，四处走走、找找看。',
+      'gd.here': '就在这附近，找找看',
       'gd.go.map': '▶ 点这里，跟着地上亮起来的脚印走',
       'gd.set.label': '指路', 'gd.set.on': '开', 'gd.set.off': '关',
       'gd.set.note': '左上角的目标前面有一个小箭头，指着现在该往哪边走；点一下目标，地上会亮起一串脚印。要自己动脑筋找的不会指出来。',
     },
     en: {
       'gd.n': { one: '{n} step', other: '{n} steps' },
-      'gd.here': 'It is somewhere around here. Take a look around!',
+      'gd.here': 'Somewhere around here, take a look',
       'gd.go.map': '▶ Tap here and follow the glowing footprints',
       'gd.set.label': 'Show the way', 'gd.set.on': 'On', 'gd.set.off': 'Off',
       'gd.set.note': 'A small arrow next to your goal at the top left points the way. Tap the goal to light up footprints on the ground. Puzzles you should solve yourself are never given away.',
@@ -126,7 +126,7 @@
       if (from === 'hud' && g && g.classList.contains('open')) { open(false); return false; }   // 已经点开了，再点一下：冒险菜单
       S.dirty = true; compute(w.pl.x, w.pl.y);
       if (!S.ok && !S.here) return false;
-      if (S.here && g) g.lastElementChild.textContent = '📍 ' + S.o.zh + ' · ' + tx('gd.here');
+      if (S.here && g) g.lastElementChild.textContent = '📍 ' + tx('gd.here') + ' · ' + S.o.zh;   // 「就在这附近」放前面：目标长的时候后面会被省略掉
       arrowHud();
       S.openT = now + (S.ok ? SHOW_MS : 5000);
       open(true);
