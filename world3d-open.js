@@ -128,8 +128,11 @@
   const HOLE = 'uniform vec4 uHole; uniform float uHoleY; uniform float uNear; uniform float uNearP;\n';
   // 镜头钻进地图外面的林子里时（只有转了镜头才会，见 draw）：离镜头不到 uNear 的树叶用网点淡掉，越近淡得越多——不然半个画面都是贴在镜头上的叶子。uNear = 0 就是不淡
   const NEAR_CUT = '  if (vDep < uNear && bayer4(gl_FragCoord.xy + 1.0) > smoothstep(uNear * 0.4, uNear, vDep)) discard;';
-  // 镜头离主角近了：夹在镜头和主角中间的人、贴着镜头的墙，离镜头不到 uNearP 的那一截用网点淡掉（不然一个后脑勺、一面墙占掉小半个画面）。主角自己永远比这远
-  const NEAR_P = (y) => '  if (vDep < uNearP' + (y ? ' && vWp.y > uFadeY' : '') + ' && bayer4(gl_FragCoord.xy + 1.0) > smoothstep(uNearP * 0.4, uNearP, vDep)) discard;';
+  // 贴着镜头的墙：离镜头不到 uNearP 的那一截用网点淡掉
+  const NEAR_P = '  if (vDep < uNearP && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 1.0) > smoothstep(uNearP * 0.4, uNearP, vDep)) discard;';
+  // 夹在镜头和主角中间的人（按脚下那一点算）、贴着镜头的人：整个人一起淡掉，不然一个后脑勺占掉小半个画面；站在旁边、没挡着主角的人照常是实的，不会花一半
+  const NEAR_PV = ['{ vec2 ca = cameraPosition.xz, sg = uPlayer.xz - ca, rp = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz - ca; float cD = max(length(sg), 0.01), cd = dot(rp, sg) / cD, cl = abs(rp.x * sg.y - rp.y * sg.x) / cD;',
+    '  vPf = max((1.0 - smoothstep(0.34, 0.5, cl)) * (1.0 - smoothstep(cD - 0.8, cD - 0.62, cd)) * step(-0.6, cd), 1.0 - smoothstep(1.6, 2.0, length(rp))); }'].join('\n');
   const HOLE_CUT = '  if (vDep < uHole.w && vWp.y > uHoleY) { float hd = length(gl_FragCoord.xy - uHole.xy) / uHole.z; if (hd < 1.0 && bayer4(gl_FragCoord.xy) > smoothstep(0.68, 1.0, hd)) discard; }';
 
   function createOpen(view, tier, A) {
@@ -403,34 +406,24 @@
         if (o.grass) v.push(GRASS_V);
         if (o.rock) v.push('vNy = normal.y;');
         // 镜头和主角中间那条道上的树（按树根算）：整棵用网点淡掉，不然镜头贴着主角走的时候半个画面是树叶；紧挨着镜头的也淡掉
+        if (o.sprite) v.push(NEAR_PV);
         if (o.cor) v.push('{ vec2 ca = cameraPosition.xz, sg = uPlayer.xz - ca, rp = ip.xz - ca; float cD = max(length(sg), 0.01), cd = dot(rp, sg) / cD, cl = abs(rp.x * sg.y - rp.y * sg.x) / cD;',
           '  vCor = max((1.0 - smoothstep(' + o.cor[0].toFixed(2) + ', ' + o.cor[1].toFixed(2) + ', cl)) * (1.0 - smoothstep(cD - ' + o.cor[4].toFixed(2) + ', cD - ' + o.cor[5].toFixed(2) + ', cd)) * smoothstep(-4.0, -3.0, cd), 1.0 - smoothstep(' + o.cor[2].toFixed(2) + ', ' + o.cor[3].toFixed(2) + ', length(rp))); if (vCor > 0.97) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }');   // 整棵都淡掉了：挪到画面外面，一个像素也不用算
         // o.tintW：每个实例的颜色只染「纯白」的顶点（铅笔的笔杆和笔芯、棒棒糖的糖、蜡笔花丛的花），别的顶点（木头、商标纸、叶子）只跟着轻轻深浅一点
         if (o.bill === 'pv') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  if (aPv.z > 0.5) objectNormal.xz = vec2(objectNormal.x * uBc.x + objectNormal.z * uBc.y, objectNormal.z * uBc.x - objectNormal.x * uBc.y);');
         if (o.tintW) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', ['#include <color_vertex>', '#if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )',
           '  { float wk = step(2.99, color.r + color.g + color.b); vColor.rgb = color * mix(vec3(0.93 + 0.14 * fract(instanceColor.r * 7.0 + instanceColor.b * 3.0)), instanceColor.rgb, wk); }', '#endif'].join('\n'));
-        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + GUST +
+        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + GUST +
           sh.vertexShader.replace('#include <begin_vertex>', v.join('\n'))
             .replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
               'mvPosition = modelMatrix * mvPosition; mvPosition.xyz += oW; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
-        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + sh.fragmentShader;
+        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : '') + (o.cor ? '\n  if (vCor > 0.03 && bayer4(gl_FragCoord.xy + 3.0) < vCor) discard;' : ''));
         if (o.grass) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT.replace('vWp.y > uHoleY', 'vWp.y > uHoleY + 1.0'));   // 岩壁顶上的草跟着岩壁一起开圆窗；主角身边的草不挖
-        if (o.sprite) f = f.replace('void main() {', 'void main() {\n' + NEAR_P(false));
-        if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n' + NEAR_P(true) + '\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
-        // 房子淡出去以后剩下的那块墙基顶面：里面画成木地板（一条条木板、墙根暗一圈），像把房子剖开看——原来是一整块灰白的板，占掉小半个屏幕很难看
-        if (o.floor) f = 'uniform vec4 uRect;\n' + f.replace('#include <color_fragment>', ['#include <color_fragment>',
-          '  if (uFade > 0.01 && vWp.y > uFadeY - 0.04 && vWp.y < uFadeY + 0.002) {',
-          '    vec2 fe = min(vWp.xz - uRect.xy, uRect.zw - vWp.xz); float rim = min(fe.x, fe.y);',
-          '    float inK = smoothstep(0.11, 0.13, rim) * smoothstep(0.0, 0.6, uFade);',
-          '    float row = vWp.z * 2.6; float pl = fract(row); float rid = floor(row);',
-          '    float seam = smoothstep(0.0, 0.05, pl) * (1.0 - smoothstep(0.95, 1.0, pl));',
-          '    float butt = smoothstep(0.0, 0.012, fract(vWp.x * 0.55 + fract(rid * 0.37)));',
-          '    vec3 wood = mix(vec3(0.62, 0.40, 0.21), vec3(0.53, 0.33, 0.17), fract(rid * 0.618));',
-          '    wood *= 0.78 + 0.22 * seam * butt;',
-          '    wood *= 1.0 - 0.28 * (1.0 - smoothstep(0.13, 0.34, rim));',
-          '    diffuseColor.rgb = mix(diffuseColor.rgb, wood, inK);',
-          '  }'].join('\n'));
+        if (o.sprite) f = f.replace('void main() {', 'void main() {\n  if (vPf > 0.02 && bayer4(gl_FragCoord.xy + 1.0) < vPf) discard;');
+        if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n' + NEAR_P + '\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
+        // 房子淡出去以后只留一圈矮矮的石头墙基，圈里是草地（墙基的顶面也挖掉，露出底下的地，草见 buildHouseGrass）——原来是一整块木地板，镜头低了以后占掉小半个屏幕
+        if (o.floor) f = 'uniform vec4 uRect;\n' + f.replace('void main() {', 'void main() {\n  if (uFade > 0.01 && vWp.y > uFadeY - 0.05) { vec2 fe = min(vWp.xz - uRect.xy, uRect.zw - vWp.xz); if (min(fe.x, fe.y) > 0.13 && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard; }');
         if (o.terrain) f = f.replace('#include <color_fragment>', TERRAIN_COLOR);
         if (o.grass) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vGc * (1.0 + vGust * 0.34) + vec3(0.05, 0.055, 0.008) * vGust;');
         // 石头：侧面画上一层层的岩层（层和层深浅不一样，层之间一道细缝，线跟着噪声弯一弯）；朝上的面不画
@@ -535,7 +528,7 @@
       keep.push(mt);
       return paint(mt, { key: 'terrain', terrain: true, flag: 0 });
     })();
-    const COR_T = [7.6, 8.0, 2.3, 2.9, .9, .5];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
+    const COR_T = [7.6, 8.0, 2.3, 2.7, .85, .6];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
     const solidMat = toon({ shadowSide: T3.DoubleSide }, { key: 'solid', occ: true, flag: 0, rim: .5 });        // 拼在一起的静物（栅栏、码头、楼梯……）：不描边
     const thingMat = toon({ shadowSide: T3.DoubleSide }, { key: 'thing', occ: true, rim: .5 });                  // 能对着按 A 的静物（告示牌、地标）：留一圈细细的描边
     const rockMat = toon({ gradientMap: softTex, shadowSide: T3.DoubleSide }, { key: 'rock', occ: true, flag: 0, rock: true, rim: .35 });   // 石坎、岩壁、石头
@@ -583,7 +576,7 @@
     }
     // 地图上的格子：地图外面按最靠边的那一格延伸（出口外面还是路，海边外面还是海）
     const tAt = (x, y) => { const r = m.grid[y < 0 ? 0 : y >= m.H ? m.H - 1 : y]; return r[x < 0 ? 0 : x >= m.W ? m.W - 1 : x] || '.'; };
-    const tIn = (x, y) => (x < 0 || y < 0 || x >= m.W || y >= m.H ? '' : m.grid[y][x]);
+    const tIn = (x, y) => { const r = m.grid[y = Math.round(y)]; return (r && r[Math.round(x)]) || ''; };   // 自由跑时有些位置带小数（跟着走的怪兽脚下的「A」）：按最近的那一格算，不能抛异常
 
     // ---------- 地形：从地图数据推出每个点多高 ----------
     // 规则（都只看地图上的字，逻辑一点不碰）：
@@ -828,7 +821,10 @@
     function paintMask() {
       const px = Q.mask, tw = m.W + MG * 2, th = m.H + MG * 2, L = LAND;
       const path = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return (c === '=' || EXITS.includes(c)) && !L.isWater(x, y) && !L.isPier(x, y); };
-      const sand = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return c === 'S' || c === 'U' || L.isWater(x, y); };   // 道具底下照四周的地面画
+      // 岩壁、石头、小屋、推得动的石头底下：四周多半是沙地就也画成沙地（原来一律是草：沙漠、火山里每块石头底下一块绿，开圆窗看岩壁里面也是绿的）
+      const ON = 'RXKrbOZ', sandy = (x, y) => { const c = tAt(x, y); return c === 'S' || c === 'U'; };
+      const under = (x, y) => { for (let r = 1; r < 5; r++) { let a = 0, n = 0; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r || ON.includes(tAt(x + i, y + j)) || L.isWater(x + i, y + j)) continue; n++; if (sandy(x + i, y + j)) a++; } if (n) return a >= n * .6; } return false; };
+      const sand = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return c === 'S' || c === 'U' || L.isWater(x, y) || ON.includes(c) && under(x, y); };   // 道具底下照四周的地面画
       const tall = (x, y) => tAt(x, y) === ',';
       const t = canvasTex(tw * px, th * px, g => {
         g.fillStyle = '#000'; g.fillRect(0, 0, tw * px, th * px);
@@ -1286,7 +1282,9 @@
     function buildStatics() {
       const L = LAND, S = L.S, bag = Bag(), rk = Bag(), th = Bag(), fr = BagU(), P = PAL, W = m.W, H = m.H, hiD = tier === 'high';
       const rock = P.rock || '#a39b8b', earth = mixC(rock, '#8f6b47', .42).getStyle(), rLo = mixC(A.shade(rock, .62), '#6b4a30', .4), rMid = C(earth), rHi = mixC(A.shade(rock, 1.04), '#b98f63', .3);
-      const lipC = mixC(A.shade(P.grass, .92), P.tall, .18), lipHi = mixC(P.grass, '#f1f3a4', .22), FR = LEAF.fringe, UP = [0, 1, 0];
+      const tp = Bag(), tpC = C('#000000');   // 台阶上沿伸出去的那一条地面：交给地面的材质画（顶点颜色 = 不在树林里、不湿、不在地图外面）
+      const lk = new T3.Color().fromArray(LUSH[m.theme] || [.64, .61, .40]), lushT = c => (P.snow ? c : c.multiply(lk).multiplyScalar(1.22));   // 草皮的颜色和地面一个调子（地面的草乘过 LUSH，这里不乘就是一条亮绿的塑料边）
+      const lipC = lushT(mixC(A.shade(P.grass, .92), P.tall, .18)), lipHi = lushT(mixC(P.grass, '#f1f3a4', .22)), FR = LEAF.fringe, UP = [0, 1, 0];
       // 垂在石头边上的一排草（贴图）：从 (xa,ya) 到 (xb,yb)，朝 (nx,nz) 这边伸出去一点再垂下来
       const fringe = (xa, ya, za, xb, yb, zb, ox, oz, ph) => {
         const u0 = lerp(FR[0], FR[2], ph), u1 = lerp(FR[0], FR[2], ph + .249), dn = .22;
@@ -1309,7 +1307,7 @@
           const at = (x, b0, t0, j, k) => [x, lerp(b0, t0, k), zS + j + lerp(.085, .012, Math.sqrt(k))];
           const ks = [0, .4, .8, 1], ns = [nB, nM, nM, nT], cs2 = [rLo, rMid, rHi, rHi];
           for (let q = 0; q < 3; q++) quadN(rk, at(xa, ba, ta + .015, ja, ks[q]), at(xb, bb, tb + .015, jb, ks[q]), at(xb, bb, tb + .015, jb, ks[q + 1]), at(xa, ba, ta + .015, ja, ks[q + 1]), ns[q], ns[q], ns[q + 1], ns[q + 1], cs2[q], cs2[q], cs2[q + 1], cs2[q + 1]);
-          quadN(rk, [xa, ta + .015, zN - .02], [xa, ta + .015, zS + ja + .014], [xb, tb + .015, zS + jb + .014], [xb, tb + .015, zN - .02], UP, UP, UP, UP, lipC, lipC, lipC, lipC);
+          quadN(tp, [xa, ta + .008, zN - .02], [xa, ta + .015, zS + ja + .014], [xb, tb + .015, zS + jb + .014], [xb, tb + .008, zN - .02], UP, UP, UP, UP, tpC, tpC, tpC, tpC);
           fringe(xa, ta + .015, zS + ja + .014, xb, tb + .015, zS + jb + .014, 0, .05, (i % 4) * .25);
         }
       }
@@ -1329,7 +1327,7 @@
       const cornerOut = (ix, iz) => { let ox = 0, oz = 0; [[0, 0], [-1, 0], [0, -1], [-1, -1]].forEach(([dx, dy]) => { if (isCliff(ix + dx, iz + dy)) { ox += -(dx + .5); oz += -(dy + .5); } }); const l = Math.hypot(ox, oz); return l < .01 ? [0, 0] : [ox / l, oz / l]; };
       // 岩壁的颜色跟着地貌（GROUND.rock：暗、中、亮）；顶上是草 / 雪 / 光石头 / 苔藓
       const gr3 = GND.rock || [A.shade(rock, .62), earth, A.shade(rock, 1.04)], kLo = C(gr3[0]), kMid = C(gr3[1]), kHi = C(gr3[2]), cap = GND.cap || 'grass';
-      const capC = cap === 'snow' ? C('#f2f7fb') : cap === 'rock' ? mixC(gr3[2], gr3[1], .3) : cap === 'moss' ? mixC(gr3[1], '#6f9a4c', .55) : mixC(A.shade(P.grass, .9), rock, .08), darkC = C('#17100c');
+      const capC = cap === 'snow' ? C('#f2f7fb') : cap === 'rock' ? mixC(gr3[2], gr3[1], .3) : cap === 'moss' ? mixC(gr3[1], '#6f9a4c', .55) : lushT(mixC(A.shade(P.grass, .9), rock, .08)), darkC = C('#17100c');
       const capLip = cap === 'snow' ? C('#ffffff') : capC, capFr = cap !== 'rock';
       const postG = (r, h, seg) => new T3.CylinderGeometry(r * .92, r, h, seg).translate(0, h / 2, 0);
       // 岩壁侧面的一层层：每层的上沿往外伸一点（顶面朝上、受光，是亮的一道），下沿往里收（背光，暗的一道），像一层层叠起来的岩层
@@ -1353,13 +1351,14 @@
           if (c !== 'X') cliffQ[y * W + x] = cr;
           // 顶面的颜色四个角各深浅一点，大片岩壁顶上不是一块平涂的板
           const cc = cr.map((p, i) => (c === 'X' ? rMid : capC).clone().multiplyScalar(.86 + .3 * fbm((x + (i === 1 || i === 2 ? 1 : 0)) * .37 + 2, (y + (i > 1 ? 1 : 0)) * .37 + 9)));
-          quadN(rk, [cr[0].x, cr[0].h, cr[0].z], [cr[3].x, cr[3].h, cr[3].z], [cr[2].x, cr[2].h, cr[2].z], [cr[1].x, cr[1].h, cr[1].z], UP, UP, UP, UP, cc[0], cc[3], cc[2], cc[1]);
+          const pmid = [null, null, null, null];   // 四条边中间鼓出来的那一点（按 cr 的下标：第 i 个是 i → i + 1 那条边）
           [[3, 2, 0, 1], [1, 0, 0, -1], [2, 1, 1, 0], [0, 3, -1, 0]].forEach(([a, b, dx, dz]) => {
             if (isCliff(x + dx, y + dz)) return;
             const pa = cr[a], pb = cr[b];
             // 这一面中间再加一列点，往外鼓一点（按世界坐标的噪声，鼓多少每面不一样），面就不是一块平板
             const mx = (pa.x + pb.x) / 2, mz = (pa.z + pb.z) / 2, bulge = (fbm(mx * 1.3 + 3, mz * 1.3 + 7) - .35) * .34;
             const pm = { x: mx + dx * bulge, z: mz + dz * bulge, b: L.ground(mx, mz) - .1, h: (pa.h + pb.h) / 2 + (rnd(x * 3 + dx, y * 3 + dz, 25) - .5) * .25, ox: dx, oz: dz };
+            pmid[Math.max(a, b) - Math.min(a, b) === 1 ? Math.min(a, b) : 3] = pm;
             const cols = [pa, pm, pb];
             const pt = (p, j) => {
               const k = KS[j], bl = lerp(.13, 0, Math.sqrt(k)), st = j > 0 && j < KS.length - 1 ? (j % 2 ? .05 : -.018) * (.7 + .6 * rnd(Math.round(p.x * 4), j, 26)) : 0;
@@ -1385,6 +1384,12 @@
             if (dz === 1 && c !== 'X' && capFr) { fringe(pa.x, pa.h, pa.z, pm.x, pm.h, pm.z, 0, .06, rnd(x, y, 24) * .7); fringe(pm.x, pm.h, pm.z, pb.x, pb.h, pb.z, 0, .06, rnd(y, x, 24) * .7); }
             if (dz === -1 && c !== 'X' && capFr) { fringe(pa.x, pa.h, pa.z, pm.x, pm.h, pm.z, 0, -.06, rnd(x, y, 27) * .7); fringe(pm.x, pm.h, pm.z, pb.x, pb.h, pb.z, 0, -.06, rnd(y, x, 27) * .7); }   // 朝北的那一面也垂着草（镜头转到北边才看得到）
           });
+          if (!pmid.some(Boolean)) quadN(rk, [cr[0].x, cr[0].h, cr[0].z], [cr[3].x, cr[3].h, cr[3].z], [cr[2].x, cr[2].h, cr[2].z], [cr[1].x, cr[1].h, cr[1].z], UP, UP, UP, UP, cc[0], cc[3], cc[2], cc[1]);
+          else {   // 顶面从正中间往一圈边铺成扇形：原来是四个角拉一块平板，边上中间那一点鼓出去、高一截，板和边之间露出一道三角形的洞
+            const ringP = [], ringC = []; for (let i = 0; i < 4; i++) { ringP.push(cr[i]); ringC.push(cc[i]); if (pmid[i]) { ringP.push(pmid[i]); ringC.push(cc[i].clone().lerp(cc[(i + 1) % 4], .5)); } }
+            const n = ringP.length, M0 = [0, 0, 0], cM = new T3.Color(0, 0, 0); cr.forEach((p, i) => { M0[0] += p.x / 4; M0[1] += p.h / 4; M0[2] += p.z / 4; cM.r += cc[i].r / 4; cM.g += cc[i].g / 4; cM.b += cc[i].b / 4; });
+            for (let i = 0; i < n; i++) { const p = ringP[i], q = ringP[(i + 1) % n]; for (const [v, k] of [[M0, cM], [[q.x, q.h, q.z], ringC[(i + 1) % n]], [[p.x, p.h, p.z], ringC[i]]]) { rk.p.push(v[0], v[1], v[2]); rk.n.push(0, 1, 0); rk.c.push(k.r, k.g, k.b); } }
+          }
           if (c === 'K') {   // 洞口：南面一个黑色的拱门（里面越往深处越黑），门框是一圈切好的石块，脚下两块大石头
             const y0 = L.ground(cx, cz + .6) - .05, zf = y + 1.15, n = 12, inC = C('#3a2c22'), sc = topSide(gr3[2], A.shade(gr3[2], .86));
             for (let k = 0; k < n; k++) { const a0 = Math.PI * k / n, a1 = Math.PI * (k + 1) / n; tri(rk, [cx, y0, zf], [cx + Math.cos(a0) * .38, y0 + .05 + Math.sin(a0) * .88, zf], [cx + Math.cos(a1) * .38, y0 + .05 + Math.sin(a1) * .88, zf], darkC, inC, inC); }
@@ -1476,6 +1481,7 @@
         }
       }
       [[bag, solidMat], [rk, rockMat], [th, thingMat]].forEach(([b, mt]) => { if (!b.p.length) return; const g = bake(b); own.push(g); still(add(new T3.Mesh(g, mt), true)); });
+      if (tp.p.length) { const g = bake(tp); own.push(g); still(add(new T3.Mesh(g, terrainMat), false)); }
       if (fr.p.length) { const g = bakeU(fr); own.push(g); still(add(new T3.Mesh(g, fringeMat), false)); }
     }
     const MARK_OF = { hello: 'anchor', crayon: 'crayon', farm: 'scarecrow', school: 'bell', lab: 'telescope', circus: 'balloon', clock: 'clock', party: 'gift', jungle: 'totem', city: 'light', sports: 'trophy', snow: 'snowman', ruins: 'stone' };
@@ -1650,6 +1656,11 @@
         blob(.42, 0, .27, 0, 1.2, .74, lf, { ring: 9, dab: 3, a0: -.25, a1: Math.PI + .25, cs: .82 });
         blob(.3, v ? -.36 : .36, .22, .1, 1.05, .78, lfHi, { ring: 5, dab: 2, a0: -.1, a1: Math.PI + .1, cs: .82, det: det - 1 });
         top = .75;
+      } else if (style === 'moundn') {
+        // 地图边上几格外的山林：和远处的一样是一团大树冠，但离镜头近，球更圆、朝着镜头的一面贴满树叶
+        bc = [0, -.5, 0];
+        blob(.95, 0, .6, 0, 1.3, .72, lf, { ring: 10, dab: 4, a0: .0, a1: Math.PI, cs: .72, det: Math.max(1, Q.det - 1) });
+        top = 1.5;
       } else if (lod === 2) {
         // 远处山上的林子：一团压扁的大树冠，顶上一排树叶
         bc = [0, -.5, 0];
@@ -1657,10 +1668,10 @@
         top = 1.5;
       } else {
         // 圆树（round / autumn / orchard）：三团叶子，果树挂果子
-        const up = lod ? 0 : .3, ln = v ? -.1 : .1, hiC = P.snow ? leafC('#dfeaf0', '#f4f9fb', '#ffffff') : lfHi;
-        stem(.15, .09, lod ? .8 : 1.1, null, ln);
+        const up = lod ? .2 : .5, ln = v ? -.1 : .1, hiC = P.snow ? leafC('#dfeaf0', '#f4f9fb', '#ffffff') : lfHi;
+        stem(.15, .09, lod ? 1 : 1.3, null, ln);
         bc = [ln, 1.2 + up, 0];
-        if (lod) { blob(.74, ln, 1.2, 0, 1.06, .92, lf, { ring: 9, dab: 2 }); blob(.48, ln + (v ? -.26 : .26), 1.66, 0, 1, .9, hiC, { ring: 5, dab: 1, a0: -.1, a1: Math.PI + .1, det: det - 1 }); }
+        if (lod) { blob(.74, ln, 1.2 + up, 0, 1.06, .92, lf, { ring: 9, dab: 2 }); blob(.48, ln + (v ? -.26 : .26), 1.66 + up, 0, 1, .9, hiC, { ring: 5, dab: 1, a0: -.1, a1: Math.PI + .1, det: det - 1 }); }
         else {
           blob(.68, ln, 1.14 + up, 0, 1.06, .92, lf, { ring: 10, dab: 4 });
           blob(.5, ln + (v ? .44 : -.44), 1.04 + up, .12, 1, .9, lf, { ring: 6, dab: 2, a0: v ? -1.1 : 1.0, a1: v ? 2.1 : Math.PI + 1.1 });
@@ -1722,7 +1733,10 @@
         if (dO < 0) { if (g2 > .4 && q < .4) push('_busha', px, pz, .9 + r2 * .6, r); continue; }
         if (dO <= ring) {
           // 近处：山上是一团团树冠连成的林子，夹着几棵看得出样子的树；平地上一小群一小群的，中间留空
-          if (o.hill > .5) { if (q < .36) push(pre + 'mound', px, pz, 1.2 + r * .9, r2); else if (q < .6) push(pre + (lolli || palm && r2 > .4 ? 'side1' : 'main1'), px, pz, .95 + r * .4, r2, palm && r2 <= .4); }
+          const ex = Math.round(clamp(px - .5, 0, W - 1)), ez = Math.round(clamp(pz - .5, 0, H - 1)), cw = dO < 1.6 && 'RKX'.includes(m.grid[ez][ex]);   // 紧贴着地图边上的岩壁：不种，不然树冠从石头里冒出来
+          if (cw) continue;
+          if (o.hill > .5 && dO < 3.4) { if (q < .3) push(pre + (lolli || palm && r2 > .4 ? 'side1' : 'main1'), px, pz, .9 + r * .45, r2, palm && r2 <= .4); else if (q < .46) push(pre + 'busha', px, pz, .9 + r2 * .6, r); }
+          else if (o.hill > .5) { if (q < .36) push(pre + (dO < 8.5 && tier !== 'low' ? 'moundn' : 'mound'), px, pz, 1.2 + r * .9, r2); else if (q < .6) push(pre + (lolli || palm && r2 > .4 ? 'side1' : 'main1'), px, pz, .95 + r * .4, r2, palm && r2 <= .4); }
           else if (g2 > .5) { if (q < .62) push(pre + (lolli || palm && r2 > .72 ? 'side1' : 'main1'), px, pz, .95 + r * .4, r2, palm && r2 <= .72); }
           else if (g2 > .36 && q < .14) push(pre + 'busha', px, pz, .9 + r2 * .6, r);
         } else if (o.hill > .5 ? q < .3 : g2 > .58 && q < .22) push(pre + (o.hill > .5 || lolli ? 'mound' : 'main2'), px, pz, o.hill > .5 ? 1.7 + r * 1.3 : 1.15 + r * .5, r2, palm && o.hill <= .5);
@@ -1739,6 +1753,7 @@
           case 'side1': return treeKit(style === 'jungle' ? 'palm' : 'round', P, 1, 0);
           case 'side2': return treeKit(style === 'jungle' ? 'palm' : 'round', P, 2, 0);
           case 'mound': return treeKit(palm || lolli ? 'round' : style, P, 2, 1);
+          case 'moundn': return /pine|cypress|pencil/.test(style) ? treeKit(style, P, 1, 1) : treeKit('moundn', P, 1, 1);
           case 'busha': return treeKit(style === 'pencil' ? 'cbush' : style === 'jungle' ? 'fern' : 'bush', P, 0, 0);
           default: return treeKit(style === 'pencil' ? 'cbush' : style === 'jungle' ? 'fern' : 'bush', P, 0, 1);
         }
@@ -1747,7 +1762,7 @@
       const used = new Set(), COARSE = { main0: 'main1', main0a: 'main1', main0b: 'main1b', side0a: 'side1', side0b: 'side1', main1: 'main2', main1b: 'main2', side1: 'side2' };   // 细的树换成省的时用哪一种
       INFO.tree = style;
       const sum = keys => keys.reduce((a, k) => a + (lists[k] ? lists[k].length * nTri(k) : 0), 0);
-      const IN = ['main0', 'main0a', 'main0b', 'side0a', 'side0b'], OUT = ['main1', 'main2', 'side1', 'mound'];
+      const IN = ['main0', 'main0a', 'main0b', 'side0a', 'side0b'], OUT = ['main1', 'main2', 'side1', 'mound', 'moundn'];
       // 三角形预算：地图里的树太多，就把最靠边的那一圈（#）换成省的那种；还多，外面的按比例抽掉一些
       // 还多：树林深处（四周八格都是树）的也换成省的——走在路上看得到的是林子边上那一排，深处的只露出树冠
       const demote = test => IN.forEach(k => { if (!lists[k]) return; const to = k.startsWith('side') ? 'side1' : 'main1', keepL = []; lists[k].forEach(p => { if (test(p)) (lists[to] || (lists[to] = [])).push(p); else keepL.push(p); }); lists[k] = keepL; });
@@ -1761,16 +1776,16 @@
         outK = k;
       }
       // 树不多（比如你好岛的棕榈）就不分条、不换省的（draw call 少）；多了（铅笔林、丛林、秋天的林子……）才分
-      const heavy = all() > TREE_TRIS * (tier === 'high' ? .9 : .5);
+      const heavy = all() > TREE_TRIS * (tier === 'high' ? .98 : .5);
       INFO.treeTris = all(); INFO.heavy = heavy;
       // 南边外面的（上面的预算都没算它们）：照外面那些树抽掉的比例抽，再并进来
       Object.keys(southL).forEach(k => { lists[k] = outK < 1 ? southL[k].filter(p => rnd(p.x | 0, p.z | 0, 19) < outK) : southL[k]; });
       Object.keys(lists).forEach(key => {
         const list = lists[key];
         if (!list.length) return;
-        const bkey = key[0] === '_' ? key.slice(1) : key, kt = kit(bkey), cols = kt.tint, far2 = bkey === 'mound' || bkey === 'main2';   // bkey：是哪一种树（南边外面的和别处用同一套零件）
+        const bkey = key[0] === '_' ? key.slice(1) : key, kt = kit(bkey), cols = kt.tint, far2 = bkey.startsWith('mound') || bkey === 'main2';   // bkey：是哪一种树（南边外面的和别处用同一套零件）
         // 每棵的颜色：染色的树（铅笔、棒棒糖、蜡笔花丛）挑一种颜色；秋天的树各有各的秋色（金黄、橙、红、还有点绿的）；别的只是深浅不一
-        list.forEach(p => { const k = .88 + p.r * .24; p.c = cols ? C(cols[Math.floor(p.r * cols.length) % cols.length]) : new T3.Color(k, k * (.97 + rnd(p.x | 0, p.z | 0, 4) * .06), k * .96); if (!cols && (style === 'autumn' || lolli && (bkey.startsWith('side') || bkey === 'mound'))) { const tb = lolli ? PASTEL : AUTUMN, a = tb[Math.floor(rnd(p.x | 0, p.z | 0, 8) * tb.length)]; p.c.r *= a[0]; p.c.g *= a[1]; p.c.b *= a[2]; } });
+        list.forEach(p => { const k = .88 + p.r * .24; p.c = cols ? C(cols[Math.floor(p.r * cols.length) % cols.length]) : new T3.Color(k, k * (.97 + rnd(p.x | 0, p.z | 0, 4) * .06), k * .96); if (!cols && (style === 'autumn' || lolli && (bkey.startsWith('side') || bkey.startsWith('mound')))) { const tb = lolli ? PASTEL : AUTUMN, a = tb[Math.floor(rnd(p.x | 0, p.z | 0, 8) * tb.length)]; p.c.r *= a[0]; p.c.g *= a[1]; p.c.b *= a[2]; } });
         // 树多的那几种按南北分成几条（每条自己一个网格）：镜头身后、画面外面的那几条整条不画（three 按每条的范围裁；镜头转到朝东、朝西看时裁掉的是两边的条）。
         // 地图里的树（细的那种）每条另外备一份省的：离主角南北方向远了就换成省的（treeBands，draw 里按远近换），近处才是细的。分得太碎 draw call 就多了，所以只按南北分
         // （试过东西向也分：朝东、朝西看时三角形少一成多，可横屏的 draw call 从 165 涨到 220，不划算）
@@ -1889,13 +1904,15 @@
             const px = x + ((k % g) + .5) / g + (rnd(x * 3 + k, y, 41) - .5) * .8 / g, pz = y + (Math.floor(k / g) + .5) / g + (rnd(x, y * 3 + k, 42) - .5) * .8 / g, r = rnd(x + k, y - k, 43);
             into(2, x, y, { x: px, y: L.ground(px, pz), z: pz, s: .9 + r * .35, sy: .85 + rnd(k, x + y, 44) * .45, ry: (r - .5) * 2.6, c: new T3.Color(rnd(x * 7 + k, y * 5 + 1, 45), rnd(k, x * 3 + y, 46), rnd(x + 2 * k, y + 9, 47)) });
           }
-        } else if ('.FBofT'.includes(c) && !(c === 'T' && m.theme === 'city') && !L.isWater(x, y) && !(m.paintAs && c === 'o' && m.paintAs[x + ',' + y] && m.paintAs[x + ',' + y] !== '.')) {
+        } else if (('.FBofT'.includes(c) || c === 'L' && L.step) && !(c === 'T' && m.theme === 'city') && !L.isWater(x, y) && !(m.paintAs && c === 'o' && m.paintAs[x + ',' + y] && m.paintAs[x + ',' + y] !== '.')) {
           const n = c === 'T' ? Math.ceil(nL / 2) : nL, g = Math.ceil(Math.sqrt(n)), patch = fbm(x * .19 + 5, y * .19 + 2);
           for (let k = 0; k < n; k++) {
             const px = x + ((k % g) + .5) / g + (rnd(x * 5 + k, y, 51) - .5) * 1.1 / g, pz = y + (Math.floor(k / g) + .5) / g + (rnd(x, y * 5 + k, 52) - .5) * 1.1 / g, r = rnd(x + k * 3, y + k, 53);
-            if (L.samp(L.F.dWalk, px, pz) > (bareT ? 2.2 : .5) || L.samp(L.sd, px, pz) < .2) continue;
+            if (c !== 'L' && L.samp(L.F.dWalk, px, pz) > (bareT ? 2.2 : .5) || L.samp(L.sd, px, pz) < .2) continue;
+            let gy = L.ground(px, pz);
+            if (c === 'L') { const zN = y + Math.floor(CUT * L.S) / L.S, zS = zN + 1 / L.S; if (pz > zS - .02 && pz < zS + .16) continue; if (pz > zN && pz <= zS) gy = L.ground(px, zN) + .01; }   // 台阶那一格：上沿伸出去的那一条长在上面那层，石坎底下长在下面那层
             const q = rnd(x * 3 + k, y * 3 - k, 56), extra = (patch > .56 && q < .15) || q < .012;   // 三叶草和小花一片一片地长，别处零星几簇
-            into(extra ? 1 : 0, x, y, { x: px, y: L.ground(px, pz) - .012, z: pz, s: .9 + r * .35, sy: .72 + rnd(k, x - y, 54) * .62, ry: (r - .5) * 1.2, c: new T3.Color(rnd(x * 7 + k, y * 5 + 2, 57), rnd(k + x, y * 3, 55), rnd(x + 2 * k, y + 5, 58)) });
+            into(extra ? 1 : 0, x, y, { x: px, y: gy - .012, z: pz, s: .9 + r * .35, sy: .72 + rnd(k, x - y, 54) * .62, ry: (r - .5) * 1.2, c: new T3.Color(rnd(x * 7 + k, y * 5 + 2, 57), rnd(k + x, y * 3, 55), rnd(x + 2 * k, y + 5, 58)) });
           }
           // 花：F 格是一小片花；草地上零星几朵，成片的地方多一点
           const nF = c === 'F' ? 7 : (fbm(x * .23 + 3, y * .23 + 8) > .62 && rnd(x, y, 61) < .55 ? 2 : rnd(x, y, 62) < .06 ? 1 : 0);
@@ -1978,14 +1995,14 @@
     // ---------- 房子：每座岛的风格不一样；休息站（青绿屋顶）、商店（琥珀色屋顶）哪座岛都一个样 ----------
     // 一栋房子 = 一个上了色的网格 + 一个贴画网格（门、窗、招牌、砖纹，都画在这张地图的一张大贴图里）。
     // 房子在镜头和主角中间（镜头朝北看时就是在主角南边）、屋顶够得着视线时，整栋用网点慢慢淡出去，最后只剩地上一圈墙基（看得出这里有栋房子），影子也收掉（BLD 里记着范围，fadeBuildings 每帧算）
-    // 圆房子（糖果房、帐篷、玻璃圆顶）没有方墙基：挡在镜头前面淡出去以后底下是草地，不是一块光秃秃的绿。平常不画（fadeBuildings 里亮出来）
+    // 房子淡出去以后，底下（方房子是那圈墙基里面）是草地，不是一块光秃秃的绿。平常不画（fadeBuildings 里亮出来）
     function buildHouseGrass() {
       let g = null;
       BLD.forEach((b, bi) => {
-        if (!b.bare || m.theme === 'city') return;
-        const list = [], n = Math.ceil((b.x1 - b.x0) * (b.zS - b.z0) * 20 * Q.lawn);
+        if (m.theme === 'city') return;
+        const R = b.rect || [b.x0, b.z0, b.x1, b.zS], in_ = b.rect ? .2 : 0, list = [], n = Math.ceil((R[2] - R[0]) * (R[3] - R[1]) * 20 * Q.lawn * (PAL.snow ? .35 : 1));
         for (let k = 0; k < n; k++) {
-          const px = lerp(b.x0, b.x1, hash2(k, bi * 7 + 3)), pz = lerp(b.z0, b.zS, hash2(k, bi * 7 + 4)), r = hash2(k, bi * 7 + 5);
+          const px = lerp(R[0] + in_, R[2] - in_, hash2(k, bi * 7 + 3)), pz = lerp(R[1] + in_, R[3] - in_, hash2(k, bi * 7 + 4)), r = hash2(k, bi * 7 + 5);
           list.push({ x: px, y: LAND.ground(px, pz) - .012, z: pz, s: .9 + r * .35, sy: .72 + hash2(k, bi + 91) * .62, ry: (r - .5) * 1.2, c: new T3.Color(hash2(k, bi + 92), r, hash2(k, bi + 93)) });
         }
         if (!list.length) return;
@@ -2060,7 +2077,7 @@
               for (let k = 0; k < nQ; k++) { const lg = k % 2 ? .24 : .15, sh3 = k % 2 ? .15 : .24; bx(lg, .135, sh3, qc[(k + (sx > 0 ? 1 : 0)) % 2], cx + sx * (ww / 2 + .012 - lg / 2), .16 + k * .15, cz + sz * (d / 2 + .012 - sh3 / 2)); }
             });
           }
-          if (!fnd) fnd = [cx - ww / 2 - .06, cz - d / 2 - .06, cx + ww / 2 + .06, cz + d / 2 + .06];   // 墙基的范围：淡出去以后里面画木地板
+          if (!fnd) fnd = [cx - ww / 2 - .06, cz - d / 2 - .06, cx + ww / 2 + .06, cz + d / 2 + .06];   // 墙基的范围：淡出去以后里面是草地
           if (tex) { dS(cx - ww / 2, y0 + .14, cx + ww / 2, y0 + h, front + .006, wallCell(tex, texCol, ww, h)); dN(cx - ww / 2, y0 + .14, cx + ww / 2, y0 + h, back - .006, wallCell(tex, texCol, ww, h)); const sc = wallCell(tex, texCol, d, h); dX(cx - ww / 2 - .006, -1, back, y0 + .14, front, y0 + h, sc); dX(cx + ww / 2 + .006, 1, back, y0 + .14, front, y0 + h, sc); }
         };
         // 人字屋顶：前坡是一排排深浅相间的瓦，屋檐一条厚边，屋脊一根亮色的脊
@@ -2205,13 +2222,13 @@
               // 檐口的波浪边：每一片布下面垂一个小半圆
               const vc = C(gym ? A.shade(roofC, .85) : '#ffca28');
               for (let k = 0; k < n * 2; k++) { const a0 = k / (n * 2) * 6.2832, a1 = (k + 1) / (n * 2) * 6.2832, am = (a0 + a1) / 2, r2 = round * 1.145; tri(bag, [cx + Math.cos(a1) * r2, y0 + wallH, cz + Math.sin(a1) * r2], [cx + Math.cos(a0) * r2, y0 + wallH, cz + Math.sin(a0) * r2], [cx + Math.cos(am) * r2, y0 + wallH - .14, cz + Math.sin(am) * r2], vc); }
-              // 几串三角彩旗：从尖顶垂到帐篷边外面的地上（一根弯下来的绳子，上面挂着一面面小三角旗）
+              // 几串三角彩旗：从尖顶挂到檐口（绳子比帐篷顶高出一截，旗子正好垂在顶上面；原来拉到外面的地上，中间一段是从屋顶和墙里穿过去的）
               const fc = ['#ffca28', '#e53935', '#1e88e5', '#43a047', '#ffffff'].map(h => C(h));
               [.9, 2.5, 4.1, 5.6].forEach((a, q) => {
-                const end = [cx + Math.cos(a) * (round + 1.1), y0 + .05, cz + Math.sin(a) * (round + 1.1)], N = 8;
+                const end = [cx + Math.cos(a) * round * 1.14, y0 + wallH + .13, cz + Math.sin(a) * round * 1.14], N = 7;
                 for (let k = 0; k < N; k++) {
-                  const t0 = k / N, t1 = (k + .55) / N, sag = t => Math.sin(t * Math.PI) * .45, at = t => [lerp(apex[0], end[0], t), lerp(apex[1], end[1], t) - sag(t) + .02, lerp(apex[2], end[2], t)];
-                  const p0 = at(t0), p1 = at(t1), mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - .17, (p0[2] + p1[2]) / 2];
+                  const t0 = k / N, t1 = (k + .55) / N, at = t => [lerp(apex[0], end[0], t), lerp(apex[1] + .13, end[1], t), lerp(apex[2], end[2], t)];
+                  const p0 = at(t0), p1 = at(t1), mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 - .12, (p0[2] + p1[2]) / 2];
                   tri(bag, p0, p1, mid, fc[(k + q) % fc.length]); tri(bag, p1, p0, mid, fc[(k + q) % fc.length]);
                 }
               });
@@ -2283,7 +2300,7 @@
             wallC = '#ffffff'; wall(wallH); flat(roofC, null, true, true);
             const sc = ['#ff7043', '#1e88e5', '#43a047', '#fdd835'][Math.floor(hsh * 4)], n = Math.max(4, Math.round(w * 2));
             for (let k = 0; k < n; k++) { const xa = x0 + .15 + (w - .3) * k / n, xb = x0 + .15 + (w - .3) * (k + 1) / n; quad(bag, [xa, y0 + wallH * .62, front + .5], [xb, y0 + wallH * .62, front + .5], [xb, y0 + wallH * .86, front + .02], [xa, y0 + wallH * .86, front + .02], C(k % 2 ? '#ffffff' : sc)); }
-            winKind = 'none';
+            shut = sc; winKind = 'shutter';   // 雨棚底下、后墙都开窗：不然镜头转到后面是一面面大白墙
             break;
           }
           case 'chalet': wall(wallH, 'log', '#8d6e63'); gable(1.15, '#6b4636', .62, null, 'snow'); chimney(); winKind = 'shutter'; shut = '#b23a32'; break;
@@ -2483,7 +2500,7 @@
         { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
         const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
-        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK + .006 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 分界线比墙基顶面高一点点：一样高的话，舍入差一丝地板就被当成墙淡掉，露出一道道草。圆房子没有方墙基：范围给个空的，不画地板
+        bm.userData.u = { uFade: fade, uFadeY: { value: fnd ? y0 + .15 * HK + .006 : y0 - 99 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 分界线比墙基顶面高一点点。圆房子没有方墙基：整栋都淡掉（门前那级台阶也是），不留几块白石头在草地上
         const sg = bake(bag); own.push(sg, bm);
         const sMesh = still(add(new T3.Mesh(sg, bm), true));
         if (dq.p.length) {
@@ -2494,7 +2511,7 @@
           own.push(dg, dm);
           still(add(new T3.Mesh(dg, dm), false));
         }
-        BLD.push({ x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh, bare: !fnd, gr: null });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
+        BLD.push({ x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh, rect: fnd, gr: null });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
       });
       function gearCell() {
         return atlasCell('gear', 64, 64, g => {
@@ -2562,13 +2579,12 @@
     function buildMovables() {
       const L = LAND, P = PAL, rock = P.rock || '#a39b8b';
       obstM = []; bouldM = []; gateM = []; pickS = [];
+      const cutT = [];   // 回声技能能砍的小树
       const mk = (bag, x, z, y) => { const g = bake(bag); own.push(g); const o = new T3.Mesh(g, propMat); o.position.set(x, y == null ? L.ground(x, z) : y, z); return add(o, true); };
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
         const c = m.grid[y][x];
         if (c === 'n') {
-          const b = Bag(), dt = Math.max(1, Q.det - 1); trunkTo(b, [[0, 0, 0], [.02, .22, 0], [0, .42, 0]], .09, .06, tier === 'high' ? 10 : 6, C('#5f3a1e'), C('#7a4a26'));
-          ball(b, .34, dt, 0, .62, 0, { sy: .9, lump: .12, col: leafC(A.shade(P.tree, .7), P.tree, P.treeHi), bc: [0, .5, 0], seed: x + y }); ball(b, .22, dt, .12, .9, .05, { lump: .12, col: leafC(P.tree, P.treeHi, A.shade(P.treeHi, 1.1)), bc: [0, .5, 0], seed: x * 3 + y });
-          obstM.push({ g: mk(b, x + .5, y + .5), key: x + ',' + y });
+          const sx = x + .5, sz = y + .5; cutT.push({ x: sx, y: L.ground(sx, sz), z: sz, s: .94 + rnd(x, y, 91) * .14, ry: (rnd(y, x, 92) - .5) * .6, c: C('#ffffff'), key: x + ',' + y });
         } else if (c === 'b') {
           const b = Bag(); ball(b, .4, Math.max(1, Q.det - 1), 0, .3, 0, { sx: 1.05, sy: .9, lump: .16, col: leafC(A.shade(rock, .7), A.shade(rock, .95), A.shade(rock, 1.1)), seed: x + y * 3 });
           box(b, .035, .4, .02, '#3d2d20', .03, .16, .37);
@@ -2577,6 +2593,18 @@
           const b = Bag(); [-.3, 0, .3].forEach(k => put(b, new T3.CylinderGeometry(.06, .06, 1.1, tier === 'high' ? 14 : 8).translate(0, .55, 0), '#8d6e63', k, 0, 0)); box(b, .9, .1, .12, '#5d4037', 0, 1.0, 0);
           const g = mk(b, x + .5, y + .5); gateM.push({ g, key: x + ',' + y, y0: g.position.y });
         }
+      }
+      if (cutT.length) {
+        // 小树：和大树同一套材质、一样有树叶，一次画完（原来一棵一个网格，光溜溜的两个球）；砍掉的那一棵把它那一份缩没
+        const b = Bag(), cd = BagU(), dt = Math.max(1, Q.det - 1), bc = [0, .5, 0], k2 = tier === 'high' ? 1.5 : 1, tip = mixC(P.treeHi, '#f4f0a4', .45);
+        trunkTo(b, [[0, -.04, 0], [.02, .22, 0], [0, .46, 0]], .09, .06, tier === 'high' ? 10 : 6, C('#5f3a1e'), C('#7a4a26'));
+        puff(b, cd, .34, 0, .64, 0, { sy: .9, lump: .12, det: dt, col: leafC(A.shade(P.tree, .7), P.tree, P.treeHi), bc, tip, seed: 5, ring: Math.round(8 * k2), dab: Math.round(9 * k2), a0: -.9, a1: Math.PI + .9 });
+        puff(b, cd, .22, .1, .95, .03, { lump: .12, det: dt, col: leafC(P.tree, P.treeHi, A.shade(P.treeHi, 1.1)), bc, tip, seed: 8, ring: Math.round(6 * k2), dab: Math.round(4 * k2) });
+        const ims = [inst(weld(bake(b)), treeMat, cutT, true), inst(weld(bakeU(cd)), leafMat, cutT, tier === 'high')], gone = new T3.Matrix4().makeScale(0, 0, 0);
+        cutT.forEach((p, i) => {
+          const home = ims.map(im => { const q = new T3.Matrix4(); im.getMatrixAt(i, q); return q; }); let on = true;
+          obstM.push({ key: p.key, g: { get visible() { return on; }, set visible(v) { if (v === on) return; on = v; ims.forEach((im, k) => { im.setMatrixAt(i, v ? home[k] : gone); im.instanceMatrix.needsUpdate = true; }); if (Q.shadow) renderer.shadowMap.needsUpdate = true; } } });
+        });
       }
       (m.boulders || []).forEach(q => {
         const b = Bag(); ball(b, .46, Math.max(1, Q.det), 0, .42, 0, { sy: .92, lump: .07, col: leafC('#6f6f6f', '#9e9e9e', '#c4c4c4'), seed: q.x + q.y * 7 });
@@ -3364,7 +3392,9 @@
     //   tilt：俯角比平常多多少；q：摇杆的「上」现在算哪边（见 quarter）；yaw：和人说话时另外绕开的那一点（见 draw）
     // 不转的时候（orb = 0、tilt = 0）下面每一处算出来都和「镜头固定朝北」的时候一样
     const HERO = 1.2;   // 主角多高（算镜头离多远用）
-    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, frac: .2, cur: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
+    // 跟着一个会突然跳的目标走：起步、停下都是慢慢的（临界阻尼的弹簧：k 是位置，v 是它现在的速度，T 秒左右到）。原来一步就是最大的速度，跑过岩壁边上镜头会「顿」一下
+    const ease = (k, v, to, T, dt) => { const w = 2 / T, e = Math.exp(-w * dt), x = CAM[k] - to, q = (CAM[v] + w * x) * dt; CAM[v] = (CAM[v] - w * q) * e; CAM[k] = to + (x + q) * e; };
+    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, dV: 0, hw: 0, frac: .2, cur: 0, curV: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
     const PMIN = .21, PMAX = .785, HYS = .21;   // 手指能把镜头压到多低、抬到多高（往下看的角度，约 12°–45°）；HYS：转过 45° 再多这么多（12°），摇杆的「上」才换一边
     const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), angd = (a, b) => wrapA(a - b);
     const ROT4 = ['up', 'left', 'down', 'right'];   // 逆时针一圈（从上往下看）
@@ -3401,7 +3431,7 @@
       if (s) { CAM.orbT = CAM.orb = wrapA(+s.to || 0); CAM.tilt = +s.tilt || 0; CAM.q = (s.q | 0) & 3; }
       return { to: CAM.orbT, tilt: CAM.tilt, q: CAM.q };
     }
-    const NEAR0 = 2.4, atTalk = function (q) { return q.x + q.y * 1000 === +this; };   // atTalk：说话的那一格站着人没有（some 的第二个参数是那一格）
+    const NEAR0 = 2.4, LIFT = .6, atTalk = function (q) { return q.x + q.y * 1000 === +this; };   // atTalk：说话的那一格站着人没有（some 的第二个参数是那一格）
     const camT = new T3.Vector3(-999, 0, 0), look = new T3.Vector2(), _v = new T3.Vector3();
     const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
     let VW = 1, VH = 1, bufW = 1, bufH = 1, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1];
@@ -3551,7 +3581,9 @@
         s.root.rotation.y = s.inst ? 0 : CAM.orb;   // 纸片（人、怪兽的图标）正对镜头；3D 小人不转，只转 TA 头上的牌子
         const mY = s.inst ? CAM.orb : 0;
         s.root.visible = true;
-        blobAt(sx, sy, sz, .76, .44);
+        // 夹在镜头和主角中间、贴着镜头的人淡掉了（着色器 NEAR_PV，同一套数）：脚下的圆影子也不画，不然地上留一个没人的影子
+        { const ax = sx - camera.position.x, az = sz - camera.position.z, bx2 = px - camera.position.x, bz2 = pz - camera.position.z, cD = Math.hypot(bx2, bz2) || 1, cd = (ax * bx2 + az * bz2) / cD;
+          if (!(Math.hypot(ax, az) < 1.8 || Math.abs(ax * bz2 - az * bx2) / cD < .42 && cd > -.6 && cd < cD - .7)) blobAt(sx, sy, sz, .76, .44); }
         // 离镜头远的牌子放大一点，不然看不清
         const bs = clamp(((cpx - sx) * so + (cpz - sz) * co) / 11, 1, 2.3);
         if (q.alert) { if (!s.alert) { s.alert = bubble(alertMat); s.root.add(s.alert); } s.alert.visible = true; s.alert.position.set(0, headTop(s) + .3 + .2 * bs, 0); s.alert.scale.setScalar(bs); s.alert.rotation.y = mY; }
@@ -3605,7 +3637,19 @@
         const chN = Math.cos(need) * CAM.D;
         for (let al = 1.5; al < chN + 1; al += .75) { const a = Math.atan2(L.ground(camT.x + so * al, camT.z + co * al) + .3 - fy0, al); if (a > need) need = a; }
       }
-      need = Math.max(base, Math.min(need, 1));   // 岩壁、山最多抬到这里（窄窄的山沟里从上面看进去，比贴在主角背后好）
+      // 岩壁、山最多抬到 LIFT：再高就成了从头顶往下看，天和路都没了。还挡着就往主角这边收（下面），收不够的靠「圆窗」。
+      // 只有身后是厚厚的一大片石头（山沟的死角：镜头往后退整个人都在石头里）才再抬高一些——从上面看得到沟里怎么走，比只剩一个圆窗好；一根石柱、一道薄墙不算
+      let cap = LIFT;
+      if (need > LIFT) {
+        const tl = Math.tan(LIFT); let nb = 0;
+        for (let al = .6; al < CAM.D * .7; al += .3) {
+          const gx1 = Math.floor(camT.x + so * al), gz1 = Math.floor(camT.z + co * al);
+          if (gx1 >= 0 && gz1 >= 0 && gx1 < m.W && gz1 < m.H && occH[gz1 * m.W + gx1] + .1 > fy0 + tl * al) nb++;
+        }
+        if (nb > 4) cap = .84;
+      }
+      const over = need - cap;   // 抬到头了还差多少才看得过去
+      need = Math.max(base, Math.min(need, cap));
       // 主角背对着镜头（镜头朝北看时就是面朝北）、面前一格站着人（要和 TA 说话）：镜头也抬高（纸片人俯角约 41°、3D 小人约 47°），不然主角的背影正好把对面的人挡住
       // 和 3D 小人说话（对话框开着）时再绕到主角右后方一点：TA 的脸在头的下半边，从正后方看总被主角的帽子挡住，绕开一点两个人的脸和背影就都看得到。
       // 只在对话框开着时绕（这时候不走路，摇杆的方向不受影响），说完转回正北
@@ -3613,7 +3657,7 @@
       if (!V.pmoving && -(dv[0] * so + dv[1] * co) > .64) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1]; for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === tx && V.npcs[i].y === ty) { const hs = sprites.get(V.npcs[i].n); need = Math.max(need, hs && hs.inst ? (talking ? .46 : .5) : .72); if (hs && hs.inst && talking) yawT = .56; break; } }
       CAM.yaw = snapCam ? 0 : CAM.yaw + (yawT - CAM.yaw) * (1 - Math.exp(-dt * (yawT ? 4.5 : 8)));
       if (Math.abs(CAM.yaw) < .002 && !yawT) CAM.yaw = 0;
-      CAM.cur = snapCam || !CAM.cur ? need : CAM.cur + (need - CAM.cur) * (1 - Math.exp(-dt * (need > CAM.cur ? 5 : 2.5)));
+      if (snapCam || !CAM.cur) { CAM.cur = need; CAM.curV = 0; } else ease('cur', 'curV', need, need > CAM.cur ? .3 : .6, dt);
       // 说话时（对话框开着）主角往画面上面挪，下面让给对话框
       CAM.talk = snapCam ? 0 : CAM.talk + ((talking && V.npcs.some(atTalk, talkX + talkY * 1000) ? 1 : 0) - CAM.talk) * (1 - Math.exp(-dt * 4)); if (CAM.talk < .002) CAM.talk = 0;
       const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk) * (1 - .6 * sstep(0, .55, CAM.cur - base));   // 被岩壁逼着抬高的时候看不到天了，主角往画面中间挪
@@ -3622,9 +3666,9 @@
         for (let al = 1.2; al < CAM.D; al += .3) {
           const wx = camT.x + s1 * cc * al, wz = camT.z + c1 * cc * al, gx0 = Math.floor(wx), gz0 = Math.floor(wz);
           let top = L.ground(wx, wz); if (gx0 >= 0 && gz0 >= 0 && gx0 < m.W && gz0 < m.H) top = Math.max(top, occH[gz0 * m.W + gx0]);
-          if (top + .12 > fy0 + ss * al) { dm = Math.max(CAM.D * .62, al - .35); break; }
+          if (top + .12 > fy0 + ss * al) { dm = Math.max(CAM.D * .58, al - .35); break; }
         }
-        CAM.d = snapCam || !CAM.d ? dm : CAM.d + (dm - CAM.d) * (1 - Math.exp(-dt * (dm < CAM.d ? 12 : 2.2))); }
+        if (snapCam || !CAM.d) { CAM.d = dm; CAM.dV = 0; } else ease('d', 'dV', dm, dm < CAM.d ? .2 : .75, dt); }
       const ch = Math.cos(CAM.cur) * CAM.d, cx = camT.x + Math.sin(ya) * ch, cz = camT.z + Math.cos(ya) * ch;
       let cy = fy0 + Math.sin(CAM.cur) * CAM.d;
       // 不钻进山里：镜头脚下、镜头前面一点的地面再高也留出空隙（慢慢抬上去，不跳）
@@ -3634,10 +3678,12 @@
       camera.position.set(cx, cy, cz);
       camera.rotation.set(-(Math.atan2(cy - fy0, ch) - phi), ya, 0);
       U.uPlayer.value.set(px, py, pz);
+      // 贴着岩壁站、镜头在岩壁那一边：抬到头、收到头都看不过去，整个画面是一面石头只剩一个小圆窗——窗开大，看得到周围的地
+      { const t = sstep(.12, .5, over) * sstep(1, .72, CAM.d / CAM.D) * 1.1; CAM.hw = snapCam ? t : CAM.hw + (t - CAM.hw) * (1 - Math.exp(-dt * 4)); if (CAM.hw < .002) CAM.hw = 0; }
       // 镜头转到了地图外面（西、北、东三面外面是成片的林子；朝北看的时候镜头只会到南边外面，那里跟前不种树）：镜头跟前的树叶淡掉。
       // 平常也淡掉贴着镜头的（NEAR0 格以内）：镜头离主角近了，走进树下时树叶会糊满画面
       U.uNear.value = Math.max(NEAR0, CAM.orb ? 5 * sstep(.5, 3, Math.hypot(Math.max(-cx, cx - m.W, 0), Math.max(-cz, 0))) * sstep(0, .3, Math.abs(CAM.orb)) : 0);
-      U.uNearP.value = clamp(CAM.d - 1.9, .6, 4.2);
+      U.uNearP.value = 1.3;
       fadeBuildings(dt, px, py, pz);
       lifeMat.uniforms.uCen.value.set(camT.x - so * 7, camT.y, camT.z - co * 7);
       // 主角在画面上的位置（给「圆窗」用）：圆心在主角腰上，半径比主角高一点
@@ -3645,7 +3691,7 @@
       _v.set(px, py + .66 + V.hop, pz).applyMatrix4(camera.matrixWorldInverse);
       const pd = -_v.z;
       _v.applyMatrix4(camera.projectionMatrix);
-      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, CAM.D / Math.max(1, CAM.d)), pd - .5); U.uHoleY.value = py + .38;
+      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, CAM.D / Math.max(1, CAM.d)) * (1 + CAM.hw), pd - .5); U.uHoleY.value = py + .38;
       // 草：一块一块地算，离主角越远画的簇越少（每块里的簇按「能留到多远」排好了序，只画前面那些；着色器里用同一个数把它们缩回地里）
       const gd = U.uGrassD.value, gcx = camT.x - so * 5, gcz = camT.z - co * 5;   // 围着主角前面（镜头看过去的方向）5 格的那一点
       U.uCamT.value.set(gcx, camT.y, gcz);
