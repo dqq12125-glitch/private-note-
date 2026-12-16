@@ -44,7 +44,7 @@ async function open(browser, base, o) {
   await p.goto(base + '/index.html' + (o.look ? '?look=' + o.look : ''));
   await p.waitForSelector('[data-act=wEnter]', { timeout: 60000 });
   await p.click('[data-act=wEnter]');
-  await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && d.R.info && d.R.info().render.frame > 2; } catch (e) { return false; } }, null, { timeout: 60000 });
+  await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && (d.R.kind === '2d' || d.R.info && d.R.info().render.frame > 2); } catch (e) { return false; } }, null, { timeout: 60000 });
   const W = ms => p.waitForTimeout(ms);
   const t = {
     ctx, p, W, errs,
