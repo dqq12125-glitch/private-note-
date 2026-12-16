@@ -3568,7 +3568,7 @@
     return {
       kind: '3d', look: 'new',
       // 换了渲染器：镜头转到哪了带过去（进屋、出门画面朝的方向不变）
-      load(map, api) { const was = cur; cur = pick(map); if (cur !== was && cur.camState && was.camState) cur.camState(was.camState()); show(); cur.load(map, api); },
+      load(map, api) { const was = cur; cur = pick(map); if (cur !== was && cur.camState && was.camState) cur.camState(was.camState()); if (cur !== was && was.rest) was.rest(); show(); cur.load(map, api); },
       resize() { cur.resize(); },
       draw(now, V) { cur.draw(now, V); },
       destroy() { try { open.destroy(); } finally { try { if (inn) inn.destroy(); } finally { if (old) old.destroy(); } } },
