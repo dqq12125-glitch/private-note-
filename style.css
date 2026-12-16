@@ -2090,6 +2090,14 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 
 /* ---------- 「📍 现在要做」能点（2026-11-20 老板）：菜单卡片下面一行写着点了去哪；回到地图时左上角那行亮几下；去到的课本单元那一关亮一圈 ---------- */
 #w-goal-full .goal-go { display: block; margin-top: 2px; color: var(--lagoon-d, #0d6b74); font-weight: 800; }
+/* 指路（guide-ui.js，2026-12-17）：目标前面的小箭头 + 几步；点一下整句展开几秒（脚印亮着的时候） */
+#w-goal.gd:not([hidden]) { display: flex !important; align-items: center; gap: 5px; height: 40px; overflow: visible !important; }   /* 高度定住：展开的时候上面那排按钮不跟着跳 */
+#w-goal .gd-a { flex: none; width: 20px; height: 20px; line-height: 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+#w-goal .gd-n { flex: none; font-style: normal; color: #fff; }
+#w-goal .gd-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#w-goal.gd.open { align-items: flex-start; }
+#w-goal.gd.open .gd-a { margin-top: -2px; }
+#w-goal.gd.open .gd-t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; background: rgba(14, 40, 62, .78); box-shadow: 0 0 0 3px rgba(14, 40, 62, .78); border-radius: 4px; flex: 0 1 auto; }
 #w-goal.flash { animation: goalFlash .5s ease-in-out 4; border-radius: 6px; }
 @keyframes goalFlash { 50% { background: rgba(255, 224, 138, .35); box-shadow: 0 0 0 4px rgba(255, 224, 138, .35); } }
 .node.goal { animation: nodeGoal 1s ease-in-out 5; }

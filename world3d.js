@@ -171,7 +171,7 @@
     const spinners = [], glows = [];
     const sprites = [];            // 人物纸片
     const atlasCache = {};         // 造型 → 动作图集
-    let player = null, follower = null, hintS = null, alertTex = null, hintTex = null, pickSprites = [];
+    let player = null, follower = null, hintS = null, gfx = null, alertTex = null, hintTex = null, pickSprites = [];
     const camT = new T3.Vector3(), camGoal = new T3.Vector3();
     const room = () => m && m.kind === 'inside' && m.W <= 13 && m.H <= 13;
     let VW = 1, VH = 1, dist = 22, pitch = 50 * Math.PI / 180, lastT = 0, snap = '', blur0 = 4.5, roomCam = null, darkLit = null;
@@ -261,6 +261,8 @@
       world.add(ripple);
       sparkS.forEach(sp => world.add(sp));
       world.add(hintS);
+      if (!gfx && window.EchoGuideUI) gfx = EchoGuideUI.fx3d(T3, { at: () => .02, tall: (x, y) => at(x, y) === ',', lean: -pitch * .8 });   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
+      if (gfx) world.add(gfx.group);
       camT.set(-999, 0, 0);
       snap = '';
       resize();
@@ -1230,6 +1232,7 @@
       // A 键提示
       hintS.visible = !!V.hint;
       if (V.hint) hintS.position.set(V.hint.x + .5, 1.6 + Math.sin(now / 220) * .06, V.hint.y + .5);
+      if (gfx) gfx.draw(V, now, V.px + .5, V.py + .5, 0, () => 1.4);
       fadeBuildings(V.showF ? [[V.px + .5, V.py + .5], [V.fx + .5, V.fy + .5]] : [[V.px + .5, V.py + .5]], dt);
       // 镜头跟着主角，靠近地图边上时停住
       camGoal.set(V.px + .5, 0, V.py + .5);

@@ -818,8 +818,9 @@
   // 各岛的剧情还没做完时：下一步做什么（做完了返回 null）
   const n3 = (C, ks) => ks.filter(k => C.flag(k)).length;
   // 字表里的一步（st.step.<岛>.<名字>）、「在某某岛走走看看」
-  const step = (z, k, p) => ot('st.step.' + z + '.' + k, p);
-  const lookAround = z => ot('st.step.look', { isle: ot('st.isle.' + z) });
+  let stepK = '';   // 刚拼的是哪一步（objective 拿它去 WHERE 里查地点）
+  const step = (z, k, p) => { stepK = z + '.' + k; return ot('st.step.' + z + '.' + k, p); };
+  const lookAround = z => { stepK = 'look'; return ot('st.step.look', { isle: ot('st.isle.' + z) }); };
   const STEPS = {
     0: C => !C.flag('mom') ? step(0, 'mom') : !C.flag('starter') ? step(0, 'prof') : null,
     1: C => C.flag('ch1') ? null : !C.flag('z1intro') ? lookAround(1) : step(1, 'hush', { n: n3(C, ['z1h0', 'z1h1']) }),
@@ -875,29 +876,57 @@
     12: C => C.flag('ch12') ? null : !C.flag('rival5') ? step(12, 'fog')
       : !C.flag('m12orion') ? step(12, 'orion') : step(12, 'temple'),
   };
+  // ---------- 这一步在哪（指路用，guide.js；2026-12-17）：{ map, npc?, x?, y? } ----------
+  // npc：地图上这个人的 id（好几个 = 哪个近去哪个；剧情里临时放的人也行，人还没出来时用后面的 x, y）。
+  // 要自己找、自己想的那几步（找家人、交贴纸、看脚印、读石板……）只写到哪张图，不指到人：VAGUE 里列着，改的时候别给它们加 npc
+  const GATE = (C, map, i) => !!(C.flags && C.flags()['gate:' + map + ':' + i]);
+  const WHERE = {
+    '0.mom': { map: 'i0H', npc: '1' }, '0.prof': { map: 't0' },
+    '1.hush': { map: 'f1', npc: ['wh0', 'wh1'] },
+    '2.well': { map: 't2', npc: 'tim' }, '2.fam': { map: 't2' }, '2.field': { map: 't2', npc: 'crow' },
+    '3.note': { map: 'i3A' }, '3.lib': { map: 'i3A', npc: 'amy' }, '3.lab': { map: 'i3A', npc: 'libr' },
+    '3.grunt': { map: 'i3A2', npc: 'g3', x: 13, y: 2 }, '3.c5': { map: 'i3A2', npc: 'sam' }, '3.go': { map: 'i3A2', npc: 'wh3', x: 3, y: 2 },
+    '4.books': { map: 'i4A', npc: 'octo' }, '4.hush': { map: 't4', npc: ['g4a', 'g4b'] },
+    '5.clubs': { map: 't5' }, '5.show': { map: 'i5A' },
+    '6.tower': { map: 'i6A' }, '6.ask': { map: 't6' }, '6.tock': { map: 'i6A', npc: 'keeper' },
+    '7.ask': { map: 't7' }, '7.party': { map: 'i7A' },
+    '8.park': { map: 't8' }, '8.jungle': { map: 'j8' }, '8.bush': { map: 'j8' },
+    '8.base': C => (C.flag('a8pw') ? { map: 'h8b', npc: 'whisper' } : { map: 'h8a' }),   // 口令要自己偷听
+    '9.rules': { map: 't9' }, '9.spy': { map: 't9', x: 18, y: 21 },   // 喷泉；三个人里哪个是他，自己认
+    '10.rival': { map: 't10', npc: 'rival', x: 18, y: 26 }, '10.market': { map: 't10', npc: ['h10a', 'h10b'] },
+    '11.skye': { map: 'i11W', npc: 'skye' }, '11.door': { map: 't11', npc: 'hush11' },
+    '11.tower': C => (GATE(C, 'd11a', 0) ? { map: 'd11b', npc: ['whisper', 'rumble'] } : { map: 'd11a' }),   // 1 楼的冰面自己滑
+    '12.fog': { map: 't12' }, '12.orion': { map: 't12', npc: 'orion' },
+    '12.temple': C => (GATE(C, 'd12a', 0) ? { map: 'd12b', npc: 'mute' } : { map: 'd12a' }),   // 石板、记忆之门自己答
+  };
+  const VAGUE = ['look', '0.prof', '2.fam', '3.note', '5.clubs', '5.show', '6.tower', '6.ask', '7.ask', '7.party', '8.park', '8.jungle', '8.bush', '9.rules', '12.fog', 'champ'];
+  // 去第 z 座岛（还没去过）：要先拿回声贝的，去找给它的那个人；别的就是那座岛的小镇
+  const GIVER = { 3: ['cut', 'i2A', ['doc', 'doc0']], 4: ['smash', 't3', ['miner', 'miner0']], 6: ['strength', 't5', '7'], 8: ['surf', 't7', '5'], 10: ['dive', 't9', 'orion2'], 12: ['falls', 'i11W', 'skye'] };
+  const goWhere = (C, z) => { const g = GIVER[z]; return g && !HM_OK(C, g[0]) ? { map: g[1], npc: g[2] } : { map: 't' + z }; };
   // 冠军赛的四位擂主和冠军：字表 st.master.<k>（名字）、st.master.<k>.role（擂主管什么）
-  // 返回 { zh, z }：zh 是老名字（首页、HUD、冒险菜单都读它），现在放的是界面语言的那句；text 是同一句
+  // 返回 { zh, z }：zh 是老名字（首页、HUD、冒险菜单都读它），现在放的是界面语言的那句；text 是同一句。
+  // 知道在哪的另带 { key, map, npc, x, y } 或 { role }（指路用，见 WHERE）：key 是哪一步，没有 map / role = 不知道去哪（指路什么都不画）
   function objective(C) {
     const E = C.E, S = E.S, b = (S.mon && S.mon.badges) || {}, vis = (S.world && S.world.visited) || {};
-    const out = (zh, z) => { const s = zh.split('{rival}').join(nameC(C.rivalInfo().name)); return { zh: s, text: s, z }; };
-    if (S.mon && S.mon.box && S.mon.box.length && C.MG.anyAlive && !C.MG.anyAlive()) return out(ot('st.obj.tired'), -1);
+    const out = (zh, z, key, at) => { const s = zh.split('{rival}').join(nameC(C.rivalInfo().name)); return Object.assign({ zh: s, text: s, z, key }, at); };
+    if (S.mon && S.mon.box && S.mon.box.length && C.MG.anyAlive && !C.MG.anyAlive()) return out(ot('st.obj.tired'), -1, 'tired', { role: 'nurse' });
     let z = 0; while (z < E.W.length && b[z]) z++;
     if (z >= E.W.length) {
-      if (C.flag('champion')) return out(ot('st.obj.champ'), 13);
+      if (C.flag('champion')) return out(ot('st.obj.champ'), 13, 'champ');
       const k = [1, 2, 3, 4, 5].find(i => !C.flag('lg' + i)) || 5;
-      if (k === 1 && !C.flag('kai_final')) return out(ot('st.obj.brave'), 13);
-      return out(k < 5 ? ot('st.obj.master', { k, name: ot('st.master.' + k), role: ot('st.master.' + k + '.role') }) : ot('st.obj.final', { name: ot('st.master.5') }), 13);
+      if (k === 1 && !C.flag('kai_final')) return out(ot('st.obj.brave'), 13, 'brave', { map: 'v3', npc: 'kai' });
+      return out(k < 5 ? ot('st.obj.master', { k, name: ot('st.master.' + k), role: ot('st.master.' + k + '.role') }) : ot('st.obj.final', { name: ot('st.master.5') }), 13, 'master.' + k, { map: 'i12' + k, npc: '1' });
     }
-    if (z > 0 && !vis[z]) return out(TRAVEL[z](C), z);
-    const st = STEPS[z] && STEPS[z](C);
-    if (st) return out(st, z);
+    if (z > 0 && !vis[z]) return out(TRAVEL[z](C), z, 'go.' + z, goWhere(C, z));
+    const st = STEPS[z] && STEPS[z](C), w = st && (stepK === 'look' ? { map: 't' + z } : WHERE[stepK]);
+    if (st) return out(st, z, stepK, typeof w === 'function' ? w(C) : w);
     const g = C.gymNeed ? C.gymNeed(z) : { ok: true };
     // 岛主的名字：中文界面是「鹦鹉船长 Captain Polly」，别的语言只写英文名（别的课：英文名换成这门课的写法；中文课和中文名一样就写一个）
     const lw = nameC(LEADER_EN[z]), zw = lw === E.W[z].boss.name ? lw : E.W[z].boss.name + ' ' + lw;
     const who = I18N ? I18N.label({ zh: zw, en: lw }) : zw;
     // go：点「📍 现在要做」能直接去的地方（2026-11-20）——'unit' 是闯关练习里那个课本单元（wi），离开大地图去学
-    if (!g.ok) return Object.assign(out(ot('st.obj.study', { who, unit: g.unitLabel, done: g.done, need: g.need }), z), g.wi >= 0 ? { go: 'unit', wi: g.wi } : {});
-    return out(ot('st.obj.gym', { who, how: GYM_HOW(z) }), z);
+    if (!g.ok) return Object.assign(out(ot('st.obj.study', { who, unit: g.unitLabel, done: g.done, need: g.need }), z, 'study'), g.wi >= 0 ? { go: 'unit', wi: g.wi } : {});
+    return out(ot('st.obj.gym', { who, how: GYM_HOW(z) }), z, 'gym.' + z, { map: 'i' + z + 'G', role: 'leader' });
   }
 
   // ---------- 传说的线索：四只神兽是学习的里程碑（七上全过、聊天完成 30 次、连续打卡 30 天、不看字说对 300 句）----------
@@ -996,7 +1025,7 @@
     isle(z, hooks) { ISLES[z] = hooks; },
     lib: { P, prof, mom, nar, HUSH, CH, rival1, rivalStand, approach, sayer, me, speak, ask, hushFight, rivalFight, rivalTeam, restoreCrystal, echodrakeWakes, legendMeet, leagueBattle, hallOfFame, chFlag },
     // 现在该去哪、做什么：{ zh, z }（z = 下一枚徽章的岛，13 = 冠军赛 / 打通以后，-1 = 先去休息站）
-    objective: C => objective(C),
+    objective: C => objective(C), WHERE, WHERE_VAGUE: VAGUE,
     // 传说的线索：四只学习里程碑神兽的进度 [{ id, icon, en, zh, task, have, need, done, caught, back }]
     legendClues: C => legendClues(C),
     enter(C, how) {

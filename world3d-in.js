@@ -1373,7 +1373,7 @@
       BAGS = []; buildMovables(); buildOver();
       LIM = KIND === 'room' ? [1, 1, m.W - 1, m.H - 1] : [0, 0, m.W, m.H];
       world.add(blobs); m.npcs.forEach(addPerson);
-      world.add(player.root, fol.root, bike, ripple, hintS); sparkS.forEach(sp => world.add(sp));
+      world.add(player.root, fol.root, bike, ripple, hintS); if (gfx) world.add(gfx.group); sparkS.forEach(sp => world.add(sp));
       hintS.visible = false; bike.visible = false; ripple.visible = false; INFO.lamps = lampList.length;
       camT.x = -999; snapKey = ''; jumpP.on = false; jumpF.on = false;
       resize();
@@ -1534,6 +1534,8 @@
     const hintMat = bubbleMat('A', '#e53935'), alertMat = bubbleMat('!', '#e53935'), questMat = bubbleMat('?', '#6d4300', '#ffc233');
     const bubble = mt => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 10; return o; };
     const hintS = bubble(hintMat);
+    const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => LAND.at(x, z) }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
+    if (gfx) keep.push(gfx);
     const pickGeo = sheetGeo(.46), pickTex = canvasTex(64, 64, g => A.drawPickup(g, 32, 34, 22));
     const pickMat = spriteMat('pick', pickTex);
     keep.push(pickGeo, pickTex);
@@ -1862,6 +1864,7 @@
         hintS.position.set(hx, L.at(hx, hz) + top + .42 + Math.sin(now / 220) * .06, hz);
         hintS.rotation.y = CAM.orb;
       }
+      if (gfx) gfx.draw(V, now, px, pz, CAM.orb, n => { const s = sprites.get(n); return s ? headTop(s) : 1.3; });
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true;
 
       // 镜头：稍微慢半拍跟上，往主角面朝的方向多看一点；屋子小就往屋子中间收，不把半个画面留给墙外面
@@ -1980,7 +1983,7 @@
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null,
         follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
-        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), hint: hintS.visible ? hintS.position.toArray() : null,
+        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null,
         cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov, orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, hole: U.uHole.value.toArray(),
         alerts: spriteList.filter(s => s.alert && s.alert.visible && s.root.visible).length, gates: gateM.map(g => ({ key: g.key, y: g.g.position.y, on: g.g.visible })), obst: obstM.map(o => ({ key: o.key, on: o.g.visible })), boulders: bouldM.map(b => b.position.toArray()),
         light: { hero: U.uLc.value[0].toArray(), range: U.uLp.value[0].w, hemi: hemi.intensity, fog: U.uFogP.value.toArray(), on: slots.filter((s, i) => i && s.L).length },
