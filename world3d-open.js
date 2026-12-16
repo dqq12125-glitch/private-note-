@@ -116,7 +116,7 @@
   // 雾（隔着空气的颜色）：近处不变，中间一段先灰一点，越远越浅越蓝（远山成了淡蓝色的剪影）；低处的空气更浓，山脚先淡掉、山顶露在外面；
   // 最远那一截化进地平线上的暖白色。uFogP = (开始距离, 浓度, 最远)；d 离镜头多远，y 这一点多高
   const FOG_PARS = 'uniform vec3 uFogA; uniform vec3 uHaze; uniform vec3 uFogP;\n' +
-    'vec3 airFog(vec3 c, float d, float y) { c = min(c, 0.7) + 0.3 * (1.0 - exp(-max(c - 0.7, 0.0) / 0.3)); float lowK = 1.0 - smoothstep(-1.0, 12.0, y); float f = 1.0 - exp(-max(0.0, d - uFogP.x) * uFogP.y * (1.0 + 0.5 * lowK)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l), f * 0.26); c = mix(c, uFogA, f * 0.9); return mix(c, uHaze, smoothstep(uFogP.z * 0.4, uFogP.z, d) * (0.3 + 0.62 * (1.0 - smoothstep(2.0, 45.0, y)))); }\n';
+    'vec3 airFog(vec3 c, float d, float y) { c = min(c, 0.58) + 0.34 * (1.0 - exp(-max(c - 0.58, 0.0) / 0.40)); float lowK = 1.0 - smoothstep(-1.0, 12.0, y); float f = 1.0 - exp(-max(0.0, d - uFogP.x) * uFogP.y * (1.0 + 0.5 * lowK)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l), f * 0.26); c = mix(c, uFogA, f * 0.9); return mix(c, uHaze, smoothstep(uFogP.z * 0.4, uFogP.z, d) * (0.3 + 0.62 * (1.0 - smoothstep(2.0, 45.0, y)))); }\n';
   // 云影：一大片一大片的明暗慢慢滑过去。地面、草、树、屋顶、水、人都查这一个函数，所以是「同一片云」。返回 0 = 太阳底下，1 = 云影正中
   const CLOUD = 'uniform sampler2D uNoise;\nfloat cloudSh(highp vec2 p) { highp vec2 q = p * 0.0105 + uTime * vec2(0.021, 0.009); float a = texture2D(uNoise, q).a; float b = texture2D(uNoise, q * 2.3 + vec2(0.37, 0.11)).r; return smoothstep(0.48, 0.6, a * 0.82 + b * 0.18); }\n';
   // 网点镂空（挡住主角的东西变「半透明」）：4×4 的网点表
@@ -438,6 +438,7 @@
           // 顶面：一块块深浅不一（草皮、雪、苔藓不是一整块平平的颜色）
           '    float tk = smoothstep(0.6, 0.9, vNy); diffuseColor.rgb *= 1.0 + tk * (0.16 * (texture2D(uNoise, vWp.xz * 0.19).r - 0.5) + 0.1 * (texture2D(uNoise, vWp.xz * 1.1 + 0.3).g - 0.5)); }'].join('\n'));
         if (o.leaf) f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
+        if (o.leaf && !o.bill) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n  { float l1 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.80, 0.60)), vWp.y * 1.15) * 0.15).b, l2 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.58, -0.81)), vWp.y * 1.05 + 1.7) * 0.17).b, l3 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.2, 0.98)), vWp.y + vWp.x * 0.5) * 0.46).b; diffuseColor.rgb *= 0.72 + 0.56 * smoothstep(0.30, 0.70, l1 * 0.36 + l2 * 0.36 + l3 * 0.28); }');
         // 光：云影挡掉一部分太阳光；背光和影子里偏蓝紫；树叶亮面偏暖、暗面偏冷；逆光的边上一圈暖色
         const L = ['{ float cs = cloudSh(vWp.xz) * ' + cs.toFixed(2) + ';',
           '  float lit0 = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb, uSunC), 0.0001), 0.0, 1.0); float lit = lit0 * (1.0 - cs);',
@@ -496,7 +497,7 @@
       '  gr = mix(gr, uForest * (0.96 + 0.1 * nd.r), vColor.r);',
       // 沙地：靠水的地方湿一点、深一点；一道道被水冲出来的波纹，脚边看得到沙粒
       '  vec3 sd = mix(uSand, uSandWet, vColor.g); float rp = sin(vWp.z * 7.5 + nz.a * 9.0 + nd.r * 2.2);',
-      '  sd *= 1.0 - 0.035 * smoothstep(0.35, 0.9, rp) * (1.0 - vColor.g) + dt.g * 0.2;',
+      '  sd *= 1.0 - 0.07 * smoothstep(0.35, 0.9, rp) * (1.0 - vColor.g) + dt.g * 0.26; { float sK = 1.0 - smoothstep(7.0, 22.0, vDep); sd *= 1.0 - 0.10 * smoothstep(0.48, 0.66, texture2D(uNoise, vWp.xz * 0.09 + 0.2).b); float sM = smoothstep(0.46, 0.62, texture2D(uNoise, vWp.xz * 0.17 + 0.5).g); sd = mix(sd, uSandWet * 0.9, smoothstep(0.83, 0.88, texture2D(uNoise, vWp.xz * 3.3).a) * 0.5 * sK * sM); sd = mix(sd, vec3(1.0, 0.95, 0.88), smoothstep(0.85, 0.89, texture2D(uNoise, vWp.zx * 2.6 + 0.6).a) * 0.7 * sK * sM); }',
       // 不是海滩的「沙地」（只管干的地方，水底照旧是沙）：沙丘上风吹出来的大波纹 / 人行道的方砖 / 火山灰和碎石 / 雪
       '  if (uSandK > 0.5) { float dry = 1.0 - smoothstep(0.3, 0.7, vColor.g); vec3 s2;',
       '    if (uSandK < 1.5) { float w2 = sin(vWp.z * 3.1 + vWp.x * 0.7 + nz.a * 6.0 + nd.r * 1.5); s2 = uSand * (0.95 + 0.09 * nz.r) * (1.0 - 0.06 * smoothstep(0.2, 0.95, w2) + 0.03 * smoothstep(-0.9, -0.3, w2)) * (1.0 + dt.g * 0.16); }',
@@ -506,6 +507,7 @@
       '    sd = mix(sd, s2, dry); }',
       // 小路：中间浅、边上一圈深一点（像用笔勾过），压实的地方深浅不匀，脚边看得到碎石子
       '  vec3 pc = mix(uPathRim, uPath, smoothstep(0.50, 0.80, pe)); pc *= 1.0 - 0.06 * smoothstep(0.5, 0.7, nz.b) + 0.04 * (nd.a - 0.5) + dt.r * 0.34;',
+      '  vec4 pb = texture2D(uNoise, vWp.xz * 3.1); float pbM = smoothstep(0.44, 0.60, texture2D(uNoise, vWp.xz * 0.21 + 0.1).g); float pbK = 1.0 - smoothstep(7.0, 22.0, vDep); pc *= 1.0 - 0.13 * smoothstep(0.50, 0.66, texture2D(uNoise, vWp.xz * 0.115 + 0.4).b); { float gA = smoothstep(0.80, 0.85, pb.a) * pbM, gB = smoothstep(0.82, 0.87, texture2D(uNoise, vWp.zx * 2.3 + 0.37).a) * (0.3 + 0.7 * pbM); pc = mix(pc, uPathRim * 0.80, gA * 0.7 * pbK); pc = mix(pc, uPath * 1.15, gB * 0.7 * pbK); }',
       // 别的小路：柏油马路（边上一道浅色的路牙）/ 石板路（一块块大小不一的石头，缝是深的）/ 方砖 / 糖果色（撒着彩色糖粒）/ 蜡笔涂过的（一道道斜着的彩色笔触）/ 踩实的雪
       '  if (uPathK > 0.5) {',
       '    if (uPathK < 1.5) { pc = uPath * (0.95 + 0.07 * (nd.a - 0.5)) * (1.0 + dt.r * 0.1); pc = mix(pc, uPathRim, smoothstep(0.43, 0.47, pe) * (1.0 - smoothstep(0.53, 0.57, pe)) * 0.9); }',
@@ -526,12 +528,12 @@
       keep.push(mt);
       return paint(mt, { key: 'terrain', terrain: true, flag: 0 });
     })();
-    const COR_T = [7.2, 8.4, 1.7, 3.0, 1.35, .35];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
+    const COR_T = [7.6, 8.0, 2.3, 2.9, .9, .5];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
     const solidMat = toon({ shadowSide: T3.DoubleSide }, { key: 'solid', occ: true, flag: 0, rim: .5 });        // 拼在一起的静物（栅栏、码头、楼梯……）：不描边
     const thingMat = toon({ shadowSide: T3.DoubleSide }, { key: 'thing', occ: true, rim: .5 });                  // 能对着按 A 的静物（告示牌、地标）：留一圈细细的描边
     const rockMat = toon({ gradientMap: softTex, shadowSide: T3.DoubleSide }, { key: 'rock', occ: true, flag: 0, rock: true, rim: .35 });   // 石坎、岩壁、石头
     const propMat = toon({}, { key: 'prop', rim: .5 });                       // 会动 / 会消失的小物件（障碍、机关门、小船）
-    const propsMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'props', occ: true, near: true, cor: [.5, 1.1, 1.0, 1.8, 1.2, .5], flag: 0, rim: .5 });   // 摆在外面的道具（props3d.js）
+    const propsMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'props', occ: true, near: true, cor: [1.3, 2.0, 2.0, 2.9, 1.1, .5], flag: 0, rim: .5 });   // 摆在外面的道具（props3d.js）
     const pebbleMat = toon({ gradientMap: softTex }, { key: 'pebble', flag: 0, lod: [tier === 'high' ? 20 : 13, tier === 'high' ? 30 : 20] });   // 路边的小石子：远了缩没
     const grassMat = (() => {
       const mt = new T3.MeshToonMaterial({ gradientMap: softTex, side: T3.DoubleSide }), tu = terrainMat.userData.u;
@@ -842,7 +844,7 @@
       return t;
     }
     const mixC = (a, b, t) => C(a).lerp(C(b), t);
-    const _lush = new T3.Color(.70, .60, .40);
+    const _lush = new T3.Color(), LUSH = { party: [.56, .72, .52], crayon: [.60, .67, .44], lab: [.60, .64, .48], farm: [.70, .58, .36], circus: [.68, .61, .38], ruins: [.64, .62, .46], clock: [.64, .62, .42] };   // 草的颜色往哪边压（线性空间里乘）
     function buildTerrain() {
       const L = LAND, S = L.S, P = PAL;
       // 网格：地图里面（外加两格）是细的，往外一圈比一圈粗
@@ -877,7 +879,7 @@
       const u = terrainMat.userData.u, tw = m.W + MG * 2, th = m.H + MG * 2;
       u.uMask.value = paintMask();
       u.uMapO.value.set(-MG, -MG, 1 / tw, 1 / th); u.uSeaY.value = L.SEA;
-      const lush = c => c.multiply(_lush);   // 草的颜色（线性空间里乘）：深一点、黄一点，亮度交给太阳
+      _lush.fromArray(LUSH[m.theme] || [.64, .61, .40]); const lush = c => c.multiply(_lush);   // 草的颜色（线性空间里乘）：深一点、黄一点，亮度交给太阳
       u.uG0.value.copy(lush(C(P.grass))); u.uG1.value.copy(lush(mixC(P.grass, '#f2dc7a', .34))); u.uG2.value.copy(lush(mixC(A.shade(P.grass, .84), '#2f9a6a', .18)));
       if (P.snow) { u.uG1.value.set('#f8fbfd'); u.uG2.value.set('#cddcea'); }   // 雪地：白里透一块块淡淡的蓝（背阴、被风吹出来的雪窝）
       u.uTall.value.copy(mixC(P.tall, P.grass, .3)); u.uForest.value.copy(mixC(A.shade(P.tree, .82), P.grass, .28));
@@ -916,17 +918,17 @@
         '  float sw = sin(dot(p, vec2(0.07, 0.23)) + t * 0.55 + n1 * 3.0); c *= 1.0 + 0.045 * sw * smoothstep(0.6, 2.5, d);',
         // 水面的小起伏：两层噪声错着走，斜率当法线用；越远越平
         '  vec4 wa = texture2D(uNoise, p * 0.11 + vec2(t * 0.016, t * 0.010)), wb = texture2D(uNoise, p * 0.26 - vec2(t * 0.022, -t * 0.017) + wa.rg * 0.05);',
-        '  float am = mix(1.0, 0.25, smoothstep(14.0, 90.0, vDep)); vec3 n = normalize(vec3((wa.r + wb.g - 1.0) * 0.42 * am, 1.0, (wa.g + wb.r - 1.0) * 0.42 * am));',
+        '  float am = mix(1.0, 0.25, smoothstep(14.0, 90.0, vDep)); vec3 n = normalize(vec3((wa.r + wb.g - 1.0) * 0.28 * am, 1.0, (wa.g + wb.r - 1.0) * 0.28 * am));',
         '  c *= 0.9 + 0.22 * wa.a; c += vec3(0.10, 0.17, 0.15) * smoothstep(0.62, 0.80, wa.r * 0.6 + wb.g * 0.4) * smoothstep(0.2, 1.0, d) * am;',
         '  float cs = cloudSh(p); c *= 1.0 - 0.30 * cs;',
         // 映着天：越远、越平着看，看到的越是天的颜色
         '  vec3 v = normalize(vW - cameraPosition), r = reflect(v, n); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);',
         '  vec3 sk = mix(uSky, uSkyM, smoothstep(0.02, 0.35, r.y)); c = mix(c, sk * (1.0 - 0.15 * cs), clamp(fr, 0.0, 1.0) * 0.74);',
         // 太阳在水面上碎碎的亮光
-        '  float sp = pow(max(dot(normalize(reflect(v, normalize(n + vec3(wb.b - 0.5, 0.0, wa.b - 0.5) * 0.5))), uSunV), 0.0), 150.0); c += uSunC * smoothstep(0.22, 0.6, sp) * 0.9 * (1.0 - 0.8 * cs) * smoothstep(0.2, 0.9, d);',
+        '  float lc = texture2D(uNoise, p * 0.62 + vec2(t * 0.018, -t * 0.014) + wa.rg * 0.12).b, gl = min(texture2D(uNoise, p * 1.05 + vec2(t * 0.06, t * 0.04)).g, texture2D(uNoise, p * 1.37 - vec2(t * 0.05, t * 0.07)).g), sp = pow(max(dot(r, uSunV), 0.0), 14.0); c += uSunC * smoothstep(0.70 - sp * 0.2, 0.77 - sp * 0.2, gl) * (0.35 + sp) * (1.0 - 0.8 * cs) * smoothstep(0.3, 1.2, d);',
         // 岸边的浪花：贴着岸一圈白边，外面一圈圈往岸上推的白沫（碎的）
-        '  float e1 = 1.0 - smoothstep(0.09, 0.19 + wa.g * 0.10, d + sin(t * 1.4 + p.x * 1.9 + p.y * 1.3) * 0.03);',
-        '  float w1 = fract(d * 0.95 + t * 0.15 + wa.g * 0.55); float e2 = smoothstep(0.78, 0.94, w1) * smoothstep(1.9, 0.2, d) * smoothstep(0.34, 0.56, wb.g) * step(0.0, d);',
+        '  float e0 = d + sin(t * 0.9 + p.x * 0.7 + p.y * 0.5 + wa.g * 5.0) * 0.07; float e1 = smoothstep(0.52, 0.86, 1.0 - e0 / 0.40 + (lc - 0.5) * 1.2) * smoothstep(-0.30, -0.02, d + lc * 0.1);',
+        '  float w1 = fract(d * 0.8 + t * 0.14 + wa.g * 0.7); float e2 = smoothstep(0.74, 0.92, w1) * (1.0 - smoothstep(0.94, 1.0, w1)) * smoothstep(2.1, 0.3, d) * smoothstep(0.42, 0.62, lc * 0.6 + wb.g * 0.4) * step(0.0, d);',
         '  float foam = clamp(max(e1, e2 * 0.8), 0.0, 1.0); c = mix(c, vec3(0.94, 0.98, 1.0) * (1.0 - 0.18 * cs), foam);',
         '  float a = mix(0.42, 0.95, smoothstep(0.0, 1.6, d)); a = max(a, foam); a = max(a, fr);',
         // 岩浆（钟山山顶的火山口）：一块块暗红的硬壳慢慢漂，壳和壳之间的缝里是发亮的橙黄，靠岸的地方一圈更亮（地图外面的海 vS = 7，还是海）
@@ -1983,12 +1985,12 @@
           else if (kind === 'plank' || kind === 'log') { const rh = kind === 'log' ? 13 : 11; for (let r = 0; r * rh < H; r++) { g.fillStyle = A.shade(col, r % 2 ? .9 : 1.05); g.fillRect(0, r * rh, W, rh - 1); g.fillStyle = A.shade(col, .7); g.fillRect(0, r * rh + rh - 1, W, 1); if (kind === 'log') { g.fillStyle = A.shade(col, .78); A.circ(g, 5, r * rh + rh / 2, 3.4); g.fill(); A.circ(g, W - 5, r * rh + rh / 2, 3.4); g.fill(); } } }
           else if (kind === 'stone') { for (let r = 0; r * 14 < H; r++) for (let x = (r % 2) * 11 - 11; x < W; x += 22) { g.fillStyle = A.shade(col, .9 + ((x + r * 7) % 3) * .06); A.rr(g, x + 1, r * 14 + 1, 20, 12, 3); g.fill(); } }
           else if (kind === 'stripe') { for (let k = 0; k * 14 < W; k++) { g.fillStyle = k % 2 ? '#ffffff' : col; g.fillRect(k * 14, 0, 14, H); } }
-          else if (kind === 'office') { g.fillStyle = A.shade(col, .92); g.fillRect(0, 0, W, H); for (let r = 0; r * u * .5 + 6 < H; r++) for (let c = 0; c * u * .5 + 6 < W; c++) { g.fillStyle = (r * 3 + c * 5) % 4 ? '#a9d3ec' : '#e3f4ff'; A.rr(g, c * u * .5 + 5, r * u * .5 + 5, u * .5 - 9, u * .5 - 9, 2); g.fill(); } }
+          else if (kind === 'office') { g.fillStyle = A.shade(col, .92); g.fillRect(0, 0, W, H); for (let r = 0; r * u * .5 + 6 < H; r++) for (let c = 0; c * u * .5 + 6 < W; c++) { g.fillStyle = (r * 3 + c * 5) % 4 ? '#6fb3da' : '#cfeafa'; A.rr(g, c * u * .5 + 5, r * u * .5 + 5, u * .5 - 9, u * .5 - 9, 2); g.fill(); } }
         });
         const wall = (h, tex, texCol, wi) => {
           const ww = w - .2 - (wi || 0);
           bx(ww, h, d, byY(A.shade(tex ? texCol : wallC, .9), tex ? texCol : wallC, 0, h * .5), cx, 0, cz);
-          if (tier === 'low' || style === 'city') bx(ww + .12, .16, d + .12, topSide('#e4ddd0', '#b9af9f'), cx, -.02, cz);
+          if (tier === 'low' || style === 'city' || style === 'crayon') bx(ww + .12, .16, d + .12, topSide('#e4ddd0', '#b9af9f'), cx, -.02, cz);
           else {
             // 墙基：一块块大小不一的石头砌一圈
             bx(ww + .05, .17, d + .05, '#a89d8c', cx, -.02, cz);
@@ -2076,6 +2078,8 @@
           { const i0 = bag.p.length / 3; slope(2 * zr - zb, true); flipZ(bag, i0, zr); }
           quad(bag, [cx - hw, yb - .11, zf], [cx + hw, yb - .11, zf], [cx + hw, yb, zf], [cx - hw, yb, zf], cF);
           quad(bag, [cx + hw, yb - .11, zb], [cx - hw, yb - .11, zb], [cx - hw, yb, zb], [cx + hw, yb, zb], cF);   // 后檐的厚边
+          // 屋檐底下（镜头低，从下往上看得到）：一面深色的木板
+          { const cD = mixC(A.shade(col, .5), '#5a3f2e', .6), cE = mixC(A.shade(col, .34), '#3a2a22', .6); quad(bag, [cx - hw, yb - .11, zf], [cx - hw, yb + h - .11, zr], [cx + hw, yb + h - .11, zr], [cx + hw, yb - .11, zf], cD, cE, cE, cD); quad(bag, [cx + hw, yb - .11, zb], [cx + hw, yb + h - .11, zr], [cx - hw, yb + h - .11, zr], [cx - hw, yb - .11, zb], cD, cE, cE, cD); }
           // 屋檐在墙上压的一道影子：前墙、后墙各一条
           { const xa = cx - (w - .2) / 2, xb = cx + (w - .2) / 2, c0 = mixC(A.shade(wallC, .7), '#8aa0d0', .3), c1 = C(A.shade(wallC, .97)); quad(bag, [xa, yb - .3, front + .004], [xb, yb - .3, front + .004], [xb, yb - .02, front + .004], [xa, yb - .02, front + .004], c1, c1, c0, c0); quad(bag, [xb, yb - .2, back - .004], [xa, yb - .2, back - .004], [xa, yb - .02, back - .004], [xb, yb - .02, back - .004], c1, c1, c0, c0); }
           box(bag, w + .28, kind === 'snow' ? .14 : .1, kind === 'snow' ? .3 : .16, kind === 'snow' ? C('#f7fafd') : cR, cx, yb + h - .05 + (kind === 'snow' ? .1 : 0), zr);
@@ -2206,8 +2210,10 @@
             const tone = ['#b0bec5', '#c5cae9', '#b2dfdb', '#d7ccc8', '#cfd8dc'][Math.floor(hsh * 5)];
             wall(wallH, 'office', tone); flat('#5d6d78');
             const sh2 = ['#e57373', '#4fc3f7', '#ffb74d', '#81c784'][Math.floor(hsh * 4)];
-            bx(w - .16, .5, .04, A.shade(sh2, .9), cx, .14, front + .012);
-            if (tier !== 'low') for (let k = 0; k < Math.max(3, Math.round(w * 2)); k++) { const n2 = Math.max(3, Math.round(w * 2)), xa = x0 + .12 + (w - .24) * k / n2, xb = x0 + .12 + (w - .24) * (k + 1) / n2; quad(bag, [xa, y0 + .66, front + .32], [xb, y0 + .66, front + .32], [xb, y0 + .84, front + .02], [xa, y0 + .84, front + .02], C(k % 2 ? '#ffffff' : sh2)); }
+            { const xa = x0 + .12, xb = x1 - .12, dx = b.door ? b.door.x + .5 : null, sc = A.shade(sh2, .86), seg = (u, v, y, hh) => { if (v - u > .05) bx(v - u, hh, .04, sc, (u + v) / 2, y, front + .012); };
+              if (dx == null) seg(xa, xb, .12, 1.04); else { seg(xa, dx - .4, .12, .96); seg(dx + .4, xb, .12, .96); seg(xa, xb, 1.08, .08); } bx(w - .1, .07, .1, A.shade(sh2, .7), cx, 1.13, front + .03); }
+            { const n1 = Math.max(2, Math.round((w - .3) / .8)), dx1 = b.door ? b.door.x + .5 : -99; for (let k = 0; k < n1; k++) { const px = x0 + .25 + (w - .5) * (k + .5) / n1, pw = (w - .5) / n1 - .12; if (Math.abs(px - dx1) < pw / 2 + .42) continue; bx(pw + .05, .68, .03, '#f4f6f8', px, .3, front + .035); bx(pw - .02, .61, .03, byY('#4f9cc4', '#a8dcf2', 0, .61), px, .335, front + .045); bx(pw * .5, .16, .02, ['#ffd76a', '#ff9eb5', '#9fe0b0', '#c9a4ff'][(k + Math.floor(hsh * 4)) % 4], px, .34, front + .06); } }
+            if (tier !== 'low') for (let k = 0; k < Math.max(3, Math.round(w * 2)); k++) { const n2 = Math.max(3, Math.round(w * 2)), xa = x0 + .12 + (w - .24) * k / n2, xb = x0 + .12 + (w - .24) * (k + 1) / n2; quad(bag, [xa, y0 + 1.12, front + .42], [xb, y0 + 1.12, front + .42], [xb, y0 + 1.3, front + .02], [xa, y0 + 1.3, front + .02], C(k % 2 ? '#ffffff' : sh2)); quad(bag, [xa, y0 + 1.06, front + .42], [xb, y0 + 1.06, front + .42], [xb, y0 + 1.12, front + .42], [xa, y0 + 1.12, front + .42], C(k % 2 ? '#e9edf2' : A.shade(sh2, .85))); }
             bx(w - .04, .18, .08, '#7f8f9a', cx, wallH + .14, back + .06);
             if (!gym) {
               const tx = x0 + .5 + hsh * (w - 1), tz = back + .45;
@@ -2244,7 +2250,7 @@
               bx(.36, .1, .36, '#cfc6b0', px, 0, front + .26); if (!broken) bx(.36, .1, .36, '#cfc6b0', px, ch - .1, front + .26);
               else gp(new T3.IcosahedronGeometry(.11, 0), '#cfc6b0', px + .22, .06, front + .5);
             }
-            if (tier !== 'low') for (let k = 0; k < 3; k++) { const vx = x0 + .4 + hash2(k, Math.round(cx * 7)) * (w - .8), ln = .5 + hash2(k, 3) * (wallH - .6); bx(.07, ln, .02, byY('#4f7a3a', '#6f9a4c', 0, ln), vx, wallH - ln, front + .015); for (let q = 0; q < 4; q++) ball(bag, .07, 1, vx + (q % 2 ? .05 : -.05), y0 + wallH - ln * (q + .5) / 4, front + .04, { sy: .7, col: leafC('#3f6a30', '#5f8f45', '#86b36a'), seed: k * 5 + q }); }
+            if (tier !== 'low') for (let k = 0; k < 3; k++) { const vx = x0 + .4 + hash2(k, Math.round(cx * 7)) * (w - .8); if (b.door && Math.abs(vx - b.door.x - .5) < .75 || gym && Math.abs(vx - cx) < 1.2) continue; const ln = .5 + hash2(k, 3) * (wallH - .6); bx(.07, ln, .02, byY('#4f7a3a', '#6f9a4c', 0, ln), vx, wallH - ln, front + .015); for (let q = 0; q < 4; q++) ball(bag, .07, 1, vx + (q % 2 ? .05 : -.05), y0 + wallH - ln * (q + .5) / 4, front + .04, { sy: .7, col: leafC('#3f6a30', '#5f8f45', '#86b36a'), seed: k * 5 + q }); }
             bx(w - .1, .12, .06, '#7f9a5e', cx, .02, front + .02);
             winKind = 'none';
             break;
@@ -2369,17 +2375,15 @@
         }
         if (tier !== 'low' && !round && !P.snow && style !== 'city' && style !== 'dome' && style !== 'crayon' && style !== 'hut') {
           // 爬藤：从一个墙角往上爬，越往上越稀，叶子里开着几朵小花
-          const s = hsh > .5 ? 1 : -1, xw = cx + s * (w - .2) / 2, fl = ['#ff9ec0', '#ffd76a', '#c9a4ff', '#ffffff'][Math.floor(hsh * 9) % 4], nV = 4, nI = tier === 'high' ? 15 : 7;
-          const cA = leafC('#24592a', '#3d8534', '#78b84c'), cB = leafC('#2b6630', '#4d9a3c', '#93cc5c'), cF = leafC(A.shade(fl, .85), fl, '#ffffff');
-          // 几根藤：根都在墙角，弯弯地往上、往两边爬；叶子一团压一团，越往上越小
-          for (let v = 0; v < nV; v++) {
-            const side = v % 2, top2 = wallH * (.98 - v * .17 - hsh * .08), lean = .12 + hash2(v, Math.round(cx * 7)) * .5;
-            for (let k = 0; k < nI; k++) {
-              const u = k / (nI - 1), r = hash2(k + v * 31, Math.round(cx * 11) + 5), r2 = hash2(k + 50, Math.round(cz * 11) + v), off = lean * u * (1 + .4 * Math.sin(u * 5 + v)) + (r - .5) * .2 * (1 - u * .4), yy = y0 + .03 + u * top2 + (r2 - .5) * .05;
-              const px = side ? xw + s * .02 : xw - s * Math.max(-.04, off), pz = side ? front - Math.max(-.04, off * 1.3) : front + .02, rr = (tier === 'high' ? .125 : .16) * (1.12 - u * .62) * (.8 + r2 * .45);
-              ball(bag, rr, 1, px, yy, pz, { col: (k + v) % 2 ? cA : cB, sy: .52, seed: k + v * 9 });
-              if ((k * 3 + v) % 7 === 2) ball(bag, .034, 0, px + (side ? s * rr * .9 : 0), yy + .02, pz + (side ? 0 : rr * .9), { col: cF, seed: k });
-            }
+          const s = hsh > .5 ? 1 : -1, xw = cx + s * (w - .2) / 2, fl = ['#ff9ec0', '#ffd76a', '#c9a4ff', '#ffffff'][Math.floor(hsh * 9) % 4], nL = tier === 'high' ? 260 : 110, big = tier === 'high' ? 1 : 1.4;
+          const pal2 = ['#2d6a2c', '#3f8a34', '#569f3f', '#79b84e'].map(C), dk = C('#1f4d22'), hR = k => hash2(k + Math.round(cx * 7), Math.round(cz * 13));
+          for (let k = 0; k < nL; k++) {
+            const u = Math.pow(hR(k), 1.15), side = k % 2, wd = (.95 - u * .72) * (.75 + .25 * Math.sin(u * 9 + hsh * 6)), off = Math.pow(hR(k + 300), 1.5) * wd, yy = y0 + .02 + u * wallH * (.8 + hsh * .18), out = .015 + hR(k + 600) * .07;
+            const o3 = side ? [xw + s * out, yy, front - off * 1.2] : [xw - s * off, yy, front + out], R3 = side ? [0, 0, 1] : [1, 0, 0], N3 = side ? [s, 0, 0] : [0, 0, 1];
+            const an = (hR(k + 900) - .5) * 2.2, ca = Math.cos(an), sa = Math.sin(an), z2 = (.055 + hR(k + 1200) * .05) * big, at = (a, b, c) => [o3[0] + (R3[0] * (a * ca - b * sa)) * z2 + N3[0] * c, o3[1] + (a * sa + b * ca) * z2 * .75, o3[2] + (R3[2] * (a * ca - b * sa)) * z2 + N3[2] * c];
+            const nn = [N3[0] * .7 + (side ? 0 : (hR(k + 70) - .5) * .9), .45 + (hR(k + 40) - .5) * .5, N3[2] * .7 + (side ? (hR(k + 70) - .5) * .9 : 0)], cT = pal2[Math.floor(hR(k + 1500) * 4)], p0 = at(0, -1.25, .03), p1 = at(.85, 0, 0), p2 = at(0, .8, -.005), p3 = at(-.85, 0, 0);
+            if (side && s < 0 || !side) quadN(bag, p0, p1, p2, p3, nn, nn, nn, nn, cT, cT, dk, cT); else quadN(bag, p3, p2, p1, p0, nn, nn, nn, nn, cT, dk, cT, cT);
+            if (k % 26 === 5) ball(bag, .04, 0, o3[0] + N3[0] * .03, yy, o3[2] + N3[2] * .03, { col: leafC(A.shade(fl, .85), fl, '#ffffff'), seed: k });
           }
         }
         // 招牌：REST STOP / SHOP / HALL，挂在门上面（字由 world.js 的 signLabel 定：别的课按这门课的写法）
@@ -2469,9 +2473,9 @@
         const b = BLD[i];
         let near = -1, sp;
         if (Math.abs((b.x0 + b.x1) / 2 - px) < 26 && Math.abs((b.z0 + b.zS) / 2 - pz) < 26) {
-          if ((sp = spanIn(b, px, pz, so, co, 0, 1.7)) && sp[0] > -.1 && sp[0] < camAl - 1) near = sp[0];
-          else if ((sp = spanIn(b, px, pz, so, co, camLat / 2, 1.2)) && sp[0] > -.1 && sp[0] < camAl - 1) near = sp[0];
-          else if ((sp = spanIn(b, px, pz, cdx / cl, cdz / cl, 0, .45)) && sp[1] > .3 && sp[0] < cl - 1) near = Math.max(0, sp[0]);
+          if ((sp = spanIn(b, px, pz, so, co, 0, 1.7)) && sp[0] > -.1 && sp[0] < camAl + .5) near = sp[0];
+          else if ((sp = spanIn(b, px, pz, so, co, camLat / 2, 1.2)) && sp[0] > -.1 && sp[0] < camAl + .5) near = sp[0];
+          else if ((sp = spanIn(b, px, pz, cdx / cl, cdz / cl, 0, .45)) && sp[1] > .3 && sp[0] < cl + .5) near = Math.max(0, sp[0]);
         }
         const want = near >= 0 && b.top > py + .3 + near * tan - 1.1 ? 1 : 0;
         if (b.cur !== want) {
@@ -2693,7 +2697,7 @@
     const skyMat = new T3.ShaderMaterial({
       uniforms: { uZen: { value: C('#2877dc') }, uMid: { value: C('#5fb3f1') }, uLow: { value: C('#b9e1f7') }, uHaze: U.uHaze, uNoise: U.uNoise, uTime: U.uTime, uSunD: { value: new T3.Vector3(-.5, .42, -.76).normalize() } },
       vertexShader: 'varying vec3 vDir; void main(){ vec3 dv = vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0); vDir = transpose(mat3(viewMatrix)) * dv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-      fragmentShader: 'uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHaze; uniform vec3 uSunD; uniform sampler2D uNoise; uniform highp float uTime; varying vec3 vDir;\nvoid main(){ vec3 d = normalize(vDir); float e = d.y; vec3 c = mix(uHaze, uLow, smoothstep(-0.015, 0.06, e)); c = mix(c, uMid, smoothstep(0.02, 0.20, e)); c = mix(c, uZen, smoothstep(0.10, 0.46, e));\n  // 高空几缕薄薄的卷云\n  if (e > 0.02) { vec2 q = d.xz / (e + 0.16) + uTime * 0.0012; float n1 = texture2D(uNoise, vec2(q.x * 0.016 + q.y * 0.010, q.y * 0.052)).a; float n2 = texture2D(uNoise, vec2(q.x * 0.022, q.y * 0.075) + n1 * 0.05).r; c = mix(c, vec3(0.96, 0.98, 1.0), smoothstep(0.46, 0.86, n1 * 0.55 + n2 * 0.45) * smoothstep(0.06, 0.30, e) * 0.5); }\n  float sg = max(dot(d, uSunD), 0.0); c += vec3(1.0, 0.84, 0.58) * (pow(sg, 4.0) * 0.16 + pow(sg, 40.0) * 0.34); gl_FragColor = vec4(c, ' + (Q.post ? '0.0' : '1.0') + ');\n#include <colorspace_fragment>\n}',
+      fragmentShader: 'uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHaze; uniform vec3 uSunD; uniform sampler2D uNoise; uniform highp float uTime; varying vec3 vDir;\nvoid main(){ vec3 d = normalize(vDir); float e = d.y; vec3 c = mix(uHaze, uLow, smoothstep(-0.015, 0.06, e)); c = mix(c, uMid, smoothstep(0.02, 0.20, e)); c = mix(c, uZen, smoothstep(0.10, 0.46, e));\n  // 高空几缕薄薄的卷云\n  if (e > 0.02) { vec2 q = d.xz / (e + 0.16) + uTime * 0.0012; float n1 = texture2D(uNoise, vec2(q.x * 0.016 + q.y * 0.010, q.y * 0.052)).a; float n2 = texture2D(uNoise, vec2(q.x * 0.022, q.y * 0.075) + n1 * 0.05).r; c = mix(c, vec3(0.96, 0.98, 1.0), smoothstep(0.46, 0.86, n1 * 0.55 + n2 * 0.45) * smoothstep(0.06, 0.30, e) * 0.5); }\n  float sg = max(dot(d, uSunD), 0.0); c += vec3(1.0, 0.84, 0.58) * (pow(sg, 5.0) * 0.10 + pow(sg, 40.0) * 0.30); gl_FragColor = vec4(c, ' + (Q.post ? '0.0' : '1.0') + ');\n#include <colorspace_fragment>\n}',
       depthTest: false, depthWrite: false,
     });
     const sky = new T3.Mesh(new T3.PlaneGeometry(2, 2), skyMat);
