@@ -2558,6 +2558,7 @@
 
     // ---------- 回声技能的障碍（小树、裂开的岩石、大石头）、机关门、地上的道具 ----------
     let obstM = [], bouldM = [], gateM = [], pickS = [];
+    const findM = new Map();   // 路上的小东西（finds.js）：编号 → { o 网格 }，看见了才做
     function buildMovables() {
       const L = LAND, P = PAL, rock = P.rock || '#a39b8b';
       obstM = []; bouldM = []; gateM = []; pickS = [];
@@ -2735,6 +2736,39 @@
     const sparkMat = new T3.MeshBasicMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }), sparkGeo = new T3.PlaneGeometry(.55, .55);
     const sparkS = [0, 1, 2, 3].map(() => { const sp = new T3.Mesh(sparkGeo, sparkMat.clone()); sp.visible = false; keep.push(sp.material); return sp; });
     keep.push(ripple.geometry, ripple.material, sparkTex, sparkMat, sparkGeo);
+    // 路上的小东西（finds.js）：模型是 props3d.js 的 item()，大家一种材质；每样上面一颗一闪一闪的小星，远了星大一点——隔着十几格也看得见那里有东西
+    const findMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'find', rim: .6, cloud: .3 });
+    const starTex = canvasTex(64, 64, g => {
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,244,200,.85)'); gr.addColorStop(.22, 'rgba(255,226,140,.32)'); gr.addColorStop(1, 'rgba(255,214,110,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+      g.fillStyle = '#fffbe6'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 3.4 : 27; g.lineTo(32 + Math.sin(a) * r, 32 - Math.cos(a) * r); } g.closePath(); g.fill();
+    });
+    const starMat = new T3.MeshBasicMaterial({ map: starTex, transparent: true, depthWrite: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 201, blendSrcAlpha: 200, blendDstAlpha: 201 }), starGeo = new T3.PlaneGeometry(1, 1), stars = new T3.InstancedMesh(starGeo, starMat, 8);
+    stars.frustumCulled = false; stars.matrixAutoUpdate = false; stars.renderOrder = 3; for (let i = 0; i < 8; i++) stars.setColorAt(i, new T3.Color(1, 1, 1));
+    keep.push(starTex, starMat, starGeo, stars);
+    const _fc = new T3.Color(), _fv = new T3.Vector3();
+    function drawFinds(V, now, px, py, pz) {
+      const list = V.finds || []; let n = 0;
+      findM.forEach(f => { f.o.visible = false; });
+      for (let i = 0; i < list.length; i++) {
+        const q = list[i], fx = q.x + .5, fz = q.y + .5; let f = findM.get(q.id);
+        if (!f) {
+          const g = window.EchoProps3D && EchoProps3D.item(q.name, tier === 'high' ? .7 : .5); if (!g) continue;
+          const o = new T3.Mesh(g, findMat); o.castShadow = !!Q.shadow; world.add(o); own.push(g); findM.set(q.id, f = { o, y: LAND.at(fx, fz), s: clamp(.46 / Math.max(g.boundingBox.max.y, g.boundingBox.max.x - g.boundingBox.min.x), 1, 1.7) });
+        }
+        const o = f.o; o.visible = true;
+        if (q.k != null) {   // 捡起来：先蹦一下变大，再转着飞到主角身上、越来越小
+          const k = q.k, e = k * k; o.position.set(fx + (px - fx) * e, f.y + .18 + Math.sin(k * Math.PI) * .7 + (py + .75 - f.y) * e, fz + (pz - fz) * e);
+          o.rotation.y = q.yaw + now / 900 + k * 9; o.scale.setScalar(f.s * (k < .25 ? 1 + k * 1.6 : 1.4 * (1 - (k - .25) / .75 * .85))); continue;
+        }
+        const bob = Math.sin(now / 520 + q.x * 1.7 + q.y); o.position.set(fx, f.y + .18 + bob * .04, fz); o.rotation.y = q.yaw + now / 1500; o.scale.setScalar(f.s);
+        blobAt(fx, f.y, fz, .5, .34);
+        if (n >= 8) continue;
+        const d = Math.hypot(camera.position.x - fx, camera.position.z - fz), far = clamp((d - 5) / 11, 0, 1), tw = Math.pow((Math.sin(now / 480 + q.x * 2.3 + q.y * 1.1) + 1) / 2, 2);
+        _fv.set(fx, f.y + .42 + far * .16, fz); _sc3.copy(camera.position).sub(_fv).normalize(); _fv.addScaledVector(_sc3, .34);
+        _m4.compose(_fv, camera.quaternion, _sc3.setScalar((.42 + far * .7) * (.75 + tw * .4))); stars.setMatrixAt(n, _m4); stars.setColorAt(n++, _fc.setScalar((.3 + far * .45) * (.35 + tw)));
+      }
+      stars.count = n; stars.instanceMatrix.needsUpdate = true; if (stars.instanceColor) stars.instanceColor.needsUpdate = true;
+    }
 
     // ---------- 跟着走的怪兽：用会动的模型（走路 / 待机，朝着走的方向，转身是慢慢转过去的）；模型没有或者还没下载好就用纸片图标 ----------
     const fol = { root: new T3.Group(), key: '', R: null, icon: person(null), yaw: 0, lx: 0, lz: 0, still: 0, mode: '', want: null };
@@ -3267,7 +3301,7 @@
       spriteList.forEach(s => dropMesh(s));
       spriteList.length = 0; sprites.clear();
       BLD.length = 0; spinners.length = 0; grassChunks.length = 0; treeBands.length = 0; southCh.length = 0;
-      obstM = []; bouldM = []; gateM = []; pickS = []; boatG = null; farIsles = null; atlas = null;
+      obstM = []; bouldM = []; gateM = []; pickS = []; findM.clear(); boatG = null; farIsles = null; atlas = null;
       world = new T3.Group(); world.matrixAutoUpdate = false;
       scene.add(world);
     }
@@ -3296,7 +3330,7 @@
       flies.forEach(f => { world.add(f.o); f.t0 = -1e9; f.o.visible = MOOD.life !== 'snow'; });   // 下雪的岛上没有蝴蝶
       m.npcs.forEach(addPerson);
       world.add(player.root, fol.root, bike, ripple, hintS);
-      sparkS.forEach(sp => world.add(sp));
+      sparkS.forEach(sp => world.add(sp)); world.add(stars);
       hintS.visible = false; bike.visible = false; ripple.visible = false;
       sun.position.copy(SUN_DIR).multiplyScalar(42); sun.target.position.set(0, 0, 0);
       camT.x = -999; snapKey = ''; jumpP.on = false; jumpF.on = false;
@@ -3530,6 +3564,7 @@
         ps.o.visible = on;
         if (on) { const gy = L.at(ps.p.x + .5, ps.p.y + .55); ps.o.position.y = gy + .03 + Math.sin(now / 320 + ps.p.x) * .04; ps.o.rotation.y = CAM.orb; blobAt(ps.p.x + .5, gy, ps.p.y + .55, .44, .26); }
       }
+      drawFinds(V, now, px, py, pz);
       // A 键提示
       hintS.visible = !!V.hint;
       if (V.hint) {
@@ -3753,7 +3788,7 @@
         // 人物用的是 3D 小人还是纸片（怪兽的图标不算）；每个人头顶多高、头上的牌子在多高（都是相对脚底）
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
-        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()),
+        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray()),
         hint: hintS.visible ? hintS.position.toArray() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,

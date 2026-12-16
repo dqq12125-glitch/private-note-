@@ -2329,6 +2329,20 @@
     if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
     return sayRaw(text, rate, g).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
   }
+  // 跟着安装包走的一小段配音（路上捡到的东西，finds.js：assets/finds/…）：和 say 走同一条路——打断上一句、音乐压低；
+  // 话筒正在听的时候不放（别让识别听到）；放不出来、设置「本机声音」：用手机自带的声音念 text
+  function sayFile(url, text) {
+    if (!text || RT.listening || RT.recording || RT.chkBusy) return Promise.resolve();
+    if (!OGG_OK || S.settings.tts === 'device') return sayUnit(text);
+    const m = MUS(), tok = {};
+    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
+    return new Promise(res => {
+      if (TTS.ok) speechSynthesis.cancel();
+      if (RT.audio) RT.audio.pause();
+      const id = RT.sayId = (RT.sayId || 0) + 1;
+      playUrl(text, 0, res, 'f', url, () => { if (RT.sayId !== id) res(); else sayUnit(text).then(res); });
+    }).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
+  }
   function sayRaw(text, rate, g) {
     return new Promise(res => {
       if (!text) return res();
@@ -7268,7 +7282,7 @@
       unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); RT.sayId = (RT.sayId || 0) + 1; },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
-      save, say, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
+      save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
       qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, parentOk, music, jingle, sceneMusic,

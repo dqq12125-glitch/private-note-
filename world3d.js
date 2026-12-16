@@ -206,7 +206,7 @@
       own = [];
       sprites.forEach(s => { if (s.mesh) { s.mesh.geometry.dispose(); s.mesh.material.dispose(); if (s.mesh.material.userData.tex) s.mesh.material.userData.tex.dispose(); } if (s.alert) { s.alert.geometry.dispose(); if (s.alert.material.map) s.alert.material.map.dispose(); s.alert.material.dispose(); } });   // 「!」气泡的贴图也要放掉（material.dispose 不管贴图，以前每进一次有训练师的地图漏一张）
       sprites.forEach(s => { if (s.quest) { s.quest.geometry.dispose(); if (s.quest.material.map) s.quest.material.map.dispose(); s.quest.material.dispose(); } });   // 委托的「?」牌子也一样
-      sprites.length = 0; pickSprites = []; BLD.length = 0;
+      sprites.length = 0; pickSprites = []; findS.clear(); BLD.length = 0;
       spinners.length = 0; glows.length = 0; gateM = [];
       for (const k in WALLTEX) delete WALLTEX[k];
       world = new T3.Group();
@@ -1119,6 +1119,23 @@
       return { p, root, o };
     }
 
+    // 路上的小东西（finds.js）：一样一张表情，看见了才做；捡起来的那一下跳着飞向主角
+    const findS = new Map();
+    function drawFinds(V, now) {
+      findS.forEach(s => { s.root.visible = false; });
+      (V.finds || []).forEach(q => {
+        let s = findS.get(q.id);
+        if (!s) {
+          const tex = canvasTex(64, 64, g => { g.font = '50px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(EchoFinds.emoji(q.name), 32, 35); });
+          const o = new T3.Mesh(new T3.PlaneGeometry(.56, .56).translate(0, .28, 0), new T3.MeshBasicMaterial({ map: tex, alphaTest: .4 })), root = new T3.Group(), sh = new T3.Mesh(blobGeo, blobMat);
+          o.rotation.x = -pitch * .8; own.push(tex, o.geometry, o.material); sh.scale.set(.46, 1, .28); sh.position.y = .015; root.add(o, sh); world.add(root); findS.set(q.id, s = { root, o, sh });
+        }
+        const k = q.k || 0, f = k * k; s.root.visible = true; s.sh.visible = q.k == null;
+        s.root.position.set(q.x + .5 + (V.px - q.x) * f, 0, q.y + .55 + (V.py - q.y) * f);
+        s.o.position.y = q.k == null ? .04 + Math.sin(now / 320 + q.x) * .04 : .04 + Math.sin(k * Math.PI) * .8 + f * .5; s.o.scale.setScalar(1 - f * .7);
+      });
+    }
+
     // ---------- 镜头 ----------
     function resize() {
       VW = Math.max(1, view.clientWidth); VH = Math.max(1, view.clientHeight);
@@ -1227,6 +1244,7 @@
         ps.root.visible = on;
         if (on) ps.o.position.y = Math.sin(now / 320 + ps.p.x) * .04;
       });
+      drawFinds(V, now);
       // A 键提示
       hintS.visible = !!V.hint;
       if (V.hint) hintS.position.set(V.hint.x + .5, 1.6 + Math.sin(now / 220) * .06, V.hint.y + .5);
