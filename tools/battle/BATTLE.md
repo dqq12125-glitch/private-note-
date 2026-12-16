@@ -28,7 +28,8 @@
 
 | 角色 | 工作副本 / 分支 | 管的文件 |
 | --- | --- | --- |
-| HOST | wt/say · wip/bt-host | 新文件 `world3d-battle.js`（`window.EchoArena`）、`world3d-open.js`、`world3d-in.js`、`world.js` 里开战 / 收场 / 主循环那几段、`tests/battle-live.test.js` |
+| HOST | wt/say · wip/bt-host | 新文件 `world3d-battle.js`（`window.EchoArena`：找地方、坐标变换、镜头、草和场地的着色器片段、后期片段，户外和屋里共用）、`world3d-open.js`、`world.js` 里开战 / 收场 / 主循环那几段、`style.css` 里 `body.battle-live` 管大地图那几条、`tests/battle-live.test.js` |
+| HOST-IN（等 HOST 做完） | wt/indoor · wip/bt-stage | `world3d-in.js`（屋里、挑战馆、洞穴、海底、冠军赛），用 `EchoArena` 里现成的 |
 | CORE | wt/free · wip/bt-core | `battle3d.js`、`tools/battle/fakehost.js` |
 | KIT | wt/guide · wip/bt-kit | `battle-fx-kit.js`、`assets/fx/`、`tools/battle/bake*`、`tools/fx.html`、`tools/fx-shots.js` |
 | HUD | wt/look · wip/bt-hud | `monsters.js` 里和画面有关的函数、`style.css` 对战那几段、`tests/battle-ui.test.js` |
@@ -91,6 +92,17 @@ H.end(ms = 700) → Promise            // 收摊：镜头飞回主角背后，�
 - 主循环照跑：战斗时走路、遇怪、剧情都停，60 / 30 帧按 `B.active()`；自动画质在战斗时不量。画面丢了重建以后，`MonsterGame.rehost(新的 H 或 null)`，这一场接着打。
 ### 3.3 CORE 在自己的 scene 里办好的
 灯照 `H.light`；怪兽的材质和大地图里跟着走的那只一条路子（软的两档明暗 + 轮廓光）；脚下一块跟着 `H.y` 起伏的「接影子的地」（只画影子，别的透明），焦痕 / 冰霜 / 裂缝 / 水渍也贴在它上面（`kit.stage.scar`）；`prefers-reduced-motion` 时镜头只平移不甩。
+
+### 3.4 谁叫谁（world.js ⇄ monsters.js ⇄ battle3d.js）
+```
+world.js battle():   H = R.battle({...})；有 H：不放转场、不停主循环，body 加 battle-live 类（#world 照样看得见、它的 HUD 和摇杆藏起来、#battle 透明地叠在上面），MG.battle(kind, z, { …, world: H })
+monsters.js:         Battle3D.create(host, { …, world: opts.world, kind })；create 里 H.attach(B)。B3.canvas 在世界里打的时候是 null，别去挂它
+收场:                 结算画面也浮在还在动的世界上；点「回去」→ B3.destroy()（世界里打的时候 = 摘下来，着色器和几何体留着给下一场）→ onEnd(res) → world.js await H.end() → 去掉 battle-live、HUD 回来、接着跑
+没开成:               MG.battle 返回 false → H.end(0)
+画面丢了重建:          world.js 重建渲染器以后 MonsterGame.rehost(R.battle({ same: true, … }) 或 null) → B3.rehost
+```
+下模型要时间（`prep()` 最多等 2.5 秒）：这段时间镜头已经在往侧面绕了，怪兽下好了再跳进来，不许干等、不许黑屏。
+输了（回休息站）、剧情里打完接着演、换地图：照原来的规矩，只是画面不断。
 
 ## 4. battle3d.js 对外的接口（老的全部保留，测试在用）
 `Battle3D.create(host, opts)` 的 `opts` 新增：`world`（H，没有就是老办法）、`kind`（'wild' / 'trainer' / 'leader'）。返回的对象新增：
