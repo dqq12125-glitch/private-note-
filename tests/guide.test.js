@@ -304,7 +304,7 @@ const angd = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
     check(g.open && /附近/.test(g.text) && g.n === '' && !(await t.menu()), '点一下：写着就在这附近，不剧透', g);
     await done(t);
     // 脚印亮着的时候进了门，里面要自己找：外面那张图的脚印不能留在屋里的地上；紧挨着目标时写「到了」，不写「0 步」
-    t = await open({ b: 5, v: 5, fl: { ch5: 1 }, map: 't5' });
+    t = await open({ b: 5, v: 5, fl: { ch5: 1, c5intro: 1, c5hush: 1, c5club_music: 1, c5club_dance: 1, c5club_art: 1 }, map: 't5' });
     await t.p.click('#w-goal'); await t.W(300); const s2 = await t.st();
     await t.go('i5G', 'mat'); await t.W(300); const s3 = await t.st();
     check(s2.trail > 5 && s3.here && s3.trail === 0, '脚印亮着进了挑战馆：屋里没有留下外面的脚印', { out: [s2.ok, s2.trail], in: [s3.here, s3.trail] });
