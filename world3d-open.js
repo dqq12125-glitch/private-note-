@@ -2746,14 +2746,17 @@
     stars.frustumCulled = false; stars.matrixAutoUpdate = false; stars.renderOrder = 3; for (let i = 0; i < 8; i++) stars.setColorAt(i, new T3.Color(1, 1, 1));
     keep.push(starTex, starMat, starGeo, stars);
     const _fc = new T3.Color(), _fv = new T3.Vector3();
+    // 藏着的一个小三角形：进地图时 renderer.compile 看见它，就把这种材质的着色器先编译好（不然走进去头一帧现编译，卡一下）
+    const findWarm = new T3.Mesh(new T3.BoxGeometry(.1, .1, .1), findMat); findWarm.geometry.setAttribute('color', new T3.BufferAttribute(new Float32Array(72).fill(1), 3)); findWarm.visible = false; findWarm.castShadow = !!Q.shadow; keep.push(findWarm.geometry);
     function drawFinds(V, now, px, py, pz) {
-      const list = V.finds || []; let n = 0;
+      const list = V.finds || []; let n = 0, made = 0;
       findM.forEach(f => { f.o.visible = false; });
       for (let i = 0; i < list.length; i++) {
-        const q = list[i], fx = q.x + .5, fz = q.y + .5; let f = findM.get(q.id);
+        const q = list[i], fx = q.x + .5, fz = q.y + .5; let f = findM.get(q.u || q.id);
         if (!f) {
-          const g = window.EchoProps3D && EchoProps3D.item(q.name, tier === 'high' ? .7 : .5); if (!g) continue;
-          const o = new T3.Mesh(g, findMat); o.castShadow = !!Q.shadow; world.add(o); own.push(g); findM.set(q.id, f = { o, y: LAND.at(fx, fz), s: clamp(.46 / Math.max(g.boundingBox.max.y, g.boundingBox.max.x - g.boundingBox.min.x), 1, 1.7) });
+          if (made) continue;   // 一帧只搭一样（搭一个几毫秒），刚进地图的头几帧里陆续出来
+          const g = window.EchoProps3D && EchoProps3D.item(q.name, tier === 'high' ? .7 : .5); if (!g) continue; made = 1;
+          const o = new T3.Mesh(g, findMat); o.castShadow = !!Q.shadow; world.add(o); own.push(g); findM.set(q.u || q.id, f = { o, n: q.name, y: LAND.at(fx, fz), s: clamp(.46 / Math.max(g.boundingBox.max.y, g.boundingBox.max.x - g.boundingBox.min.x), 1, 1.7) });
         }
         const o = f.o; o.visible = true;
         if (q.k != null) {   // 捡起来：先蹦一下变大，再转着飞到主角身上、越来越小
@@ -3330,7 +3333,7 @@
       flies.forEach(f => { world.add(f.o); f.t0 = -1e9; f.o.visible = MOOD.life !== 'snow'; });   // 下雪的岛上没有蝴蝶
       m.npcs.forEach(addPerson);
       world.add(player.root, fol.root, bike, ripple, hintS);
-      sparkS.forEach(sp => world.add(sp)); world.add(stars);
+      sparkS.forEach(sp => world.add(sp)); world.add(stars, findWarm);
       hintS.visible = false; bike.visible = false; ripple.visible = false;
       sun.position.copy(SUN_DIR).multiplyScalar(42); sun.target.position.set(0, 0, 0);
       camT.x = -999; snapKey = ''; jumpP.on = false; jumpF.on = false;
@@ -3788,7 +3791,7 @@
         // 人物用的是 3D 小人还是纸片（怪兽的图标不算）；每个人头顶多高、头上的牌子在多高（都是相对脚底）
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
-        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray()),
+        people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray().concat(f.n)),
         hint: hintS.visible ? hintS.position.toArray() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,
