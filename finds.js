@@ -94,43 +94,49 @@
   const SPOTS = new Map();
   function spots(m) {
     const old = SPOTS.get(m.id); if (old && old.grid === m.grid) return old.out;
-    const EM = root.EchoMaps, P3 = root.EchoProps3D, WALK = EM.WALK, W = m.W, H = m.H, K = (x, y) => x + ',' + y;
-    const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? '#' : m.grid[y][x]), no = new Set(), wet = new Set();
-    const ban = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) no.add(K(x + i, y + j)); }, cross = (x, y) => { no.add(K(x, y)); DIR4.forEach(d => no.add(K(x + d[0], y + d[1]))); };
-    const men = new Set(), rock = new Set((m.boulders || []).map(b => K(b.x, b.y)));
+    const EM = root.EchoMaps, P3 = root.EchoProps3D, WALK = EM.WALK, W = m.W, H = m.H, N = W * H, G = m.grid;
+    // 一格一个字节（I = y * W + x）：一张图一千多格，用「x,y」的字符串做集合要慢好几倍，进地图那一下手机上看得出来
+    const ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? '#' : G[y][x]), no = new Uint8Array(N), wet = new Uint8Array(N), men = new Uint8Array(N), rock = new Uint8Array(N);
+    const put = (a, x, y) => { if (x >= 0 && y >= 0 && x < W && y < H) a[y * W + x] = 1; }, putK = k => { const p = k.split(','); put(no, +p[0], +p[1]); };
+    const ban = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) put(no, x + i, y + j); }, cross = (a, x, y) => DIR4.forEach(d => put(a, x + d[0], y + d[1]));
+    (m.boulders || []).forEach(b => put(rock, b.x, b.y));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const c = ch(x, y);
-      if ('^v<>'.includes(c)) ban(x, y, 2); else if ('ZK%UeuI:_@B*o'.includes(c)) ban(x, y, 1); else if ('nbOLw|,'.includes(c)) cross(x, y); else if ('~D'.includes(c)) DIR4.forEach(d => wet.add(K(x + d[0], y + d[1])));
-      else if (DOOR.includes(c)) { no.add(K(x, y)); ban(x, y + 1, 1); }
+      const c = G[y][x];
+      if ('^v<>'.includes(c)) ban(x, y, 2); else if ('ZK%UeuI:_@B*o'.includes(c)) ban(x, y, 1); else if ('nbOLw|,'.includes(c)) { put(no, x, y); cross(no, x, y); } else if ('~D'.includes(c)) cross(wet, x, y);
+      else if (DOOR.includes(c)) { put(no, x, y); ban(x, y + 1, 1); }
     }
-    (m.npcs || []).forEach(n => { ban(n.x, n.y, 1); if (n.ox != null) ban(n.ox, n.oy, 1); if (!n.showIf && !n.hideIf && n.role !== 'guard') men.add(K(n.x, n.y)); });
+    (m.npcs || []).forEach(n => { ban(n.x, n.y, 1); if (n.ox != null) ban(n.ox, n.oy, 1); if (!n.showIf && !n.hideIf && n.role !== 'guard') put(men, n.x, n.y); });
     [].concat(m.hidden || [], m.boulders || [], m.gates || [], m.picks || [], m.signs || [], m.dives || [], m.surfaces || []).forEach(q => q && q.x != null && ban(q.x, q.y, 1));
     (m.warps || []).forEach(q => ban(q.x, q.y, 1)); if (m.start) ban(m.start.x, m.start.y, 1);
-    Object.keys(m.paintAs || {}).forEach(k => no.add(k));
+    Object.keys(m.paintAs || {}).forEach(putK);
     // 道具：占的格子、伸进路里的小东西（长椅、花盆……）都让开
     const props = [];
-    if (P3) { try { P3.plan(m).forEach(p => { (p.cells || []).forEach(k => no.add(k)); if (p.y == null) { const I = P3.KINDS[p.kind] || {}; props.push([p.x, p.z, Math.max(I.w || .5, I.d || .5) / 2 * (p.scale || 1) + .3]); } }); } catch (e) { /* 道具算不出来就不管它 */ } }
+    if (P3) { try { P3.plan(m).forEach(p => { (p.cells || []).forEach(putK); if (p.y == null) { const I = P3.KINDS[p.kind] || {}; props.push([p.x, p.z, Math.max(I.w || .5, I.d || .5) / 2 * (p.scale || 1) + .3]); } }); } catch (e) { /* 道具算不出来就不管它 */ } }
+    // op 站得住的；pd 离小路几格（不算墙，看着远就行；5 = 五格以外）：从左上扫一遍、从右下扫一遍
+    const op = new Uint8Array(N), pd = new Uint8Array(N).fill(5);
+    for (let i = 0; i < N; i++) { const c = G[i / W | 0][i % W]; op[i] = WALK.includes(c) && !men[i] ? 1 : 0; if (c === '=') pd[i] = 0; }
+    const scan = (x, y, s) => { const i = y * W + x; let v = pd[i]; [[-1, 0], [-1, -1], [0, -1], [1, -1]].forEach(([dx, dy]) => { const a = x + dx * s, b = y + dy * s; if (a >= 0 && b >= 0 && a < W && b < H) v = Math.min(v, pd[b * W + a] + 1); }); pd[i] = v; };
+    for (let i = 0; i < N; i++) scan(i % W, i / W | 0, 1); for (let i = N - 1; i >= 0; i--) scan(i % W, i / W | 0, -1);
+    const open = (x, y) => x >= 0 && y >= 0 && x < W && y < H && op[y * W + x] === 1, tall = (x, y) => !WALK.includes(ch(x, y)) && !'~D|,L'.includes(ch(x, y));
     // 走得到的：从通到外面的出口进来，什么回声技能都没有；sea = 会踏浪、障碍都能过
     const edge = (m.groups || []).filter(g => '^v<>'.includes(g.via)), gs = edge.length ? edge : m.groups || [];
     const flood = sea => {
-      const go = (x, y) => { const c = ch(x, y); if (men.has(K(x, y))) return false; if (rock.has(K(x, y))) return sea; return WALK.includes(c) || (c >= '1' && c <= '9') || c === '*' || (sea && 'nb~Dw'.includes(c)); };
-      const seen = new Set(), q = []; gs.forEach(g => { const a = EM.arrival(m, 'from:' + g.to + '@' + (g.k || 0)); if (go(a.x, a.y) && !seen.has(K(a.x, a.y))) { seen.add(K(a.x, a.y)); q.push([a.x, a.y]); } });
-      while (q.length) { const [x, y] = q.pop(); DIR4.forEach(([dx, dy]) => { let nx = x + dx, ny = y + dy; if (ch(nx, ny) === 'L') { if (dy !== 1) return; ny++; } if (go(nx, ny) && !seen.has(K(nx, ny))) { seen.add(K(nx, ny)); q.push([nx, ny]); } }); }
+      const go = (x, y) => { if (x < 0 || y < 0 || x >= W || y >= H) return false; const i = y * W + x, c = G[y][x]; if (men[i]) return false; if (rock[i]) return sea; return WALK.includes(c) || (c >= '1' && c <= '9') || c === '*' || (sea && 'nb~Dw'.includes(c)); };
+      const seen = new Uint8Array(N), q = [], add = (x, y) => { if (go(x, y) && !seen[y * W + x]) { seen[y * W + x] = 1; q.push(x, y); } };
+      gs.forEach(g => { const a = EM.arrival(m, 'from:' + g.to + '@' + (g.k || 0)); add(a.x, a.y); });
+      while (q.length) { const y = q.pop(), x = q.pop(); for (const [dx, dy] of DIR4) { if (ch(x + dx, y + dy) === 'L') { if (dy === 1) add(x, y + 2); } else add(x + dx, y + dy); } }
       return seen;
     };
-    const near = flood(false), all = flood(true), open = (x, y) => { const c = ch(x, y); return WALK.includes(c) && !men.has(K(x, y)); }, tall = (x, y) => !WALK.includes(ch(x, y)) && !'~D|,L'.includes(ch(x, y));
-    // 离小路几格（不算墙，看着远就行）
-    const pd = (x, y) => { for (let r = 0; r < 5; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ch(x + i, y + j) === '=') return r; return 5; };
-    const out = [];
+    const near = flood(false), all = flood(true), out = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const c = ch(x, y), k = K(x, y); if (!PLAIN.includes(c) || no.has(k) || !all.has(k)) continue;
+      const i0 = y * W + x, c = G[y][x]; if (!PLAIN.includes(c) || no[i0] || !all[i0]) continue;
       // 一格宽的窄道、死胡同口不放：它得在一块 2×2 的空地里，左右 / 上下不能两边都是墙
       if ((!open(x - 1, y) && !open(x + 1, y)) || (!open(x, y - 1) && !open(x, y + 1))) continue;
       if (![[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([i, j]) => open(x + i, y) && open(x, y + j) && open(x + i, y + j))) continue;
       if (props.some(p => Math.hypot(p[0] - x - .5, p[1] - y - .5) < p[2])) continue;
       let wall = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!open(x + i, y + j)) wall++;
       // 南边挨着树、房子：平常的镜头朝北看，东西被挡在它们后面——尽量不放
-      const back = tall(x, y + 1) ? 3 : tall(x, y + 2) ? .8 : 0, d = pd(x, y); out.push({ x, y, c, far: !near.has(k), wet: wet.has(k), b: [-.75, 0, .35, .5, .5, .45][d] + Math.min(wall, 10) * .035 - back });
+      const back = tall(x, y + 1) ? 3 : tall(x, y + 2) ? .8 : 0; out.push({ x, y, c, far: !near[i0], wet: !!wet[i0], b: [-.75, 0, .35, .5, .5, .45][pd[i0]] + Math.min(wall, 10) * .035 - back });
     }
     const dry = out.filter(q => !q.wet), fin = dry.length >= PER[m.kind] * 2 ? dry : out;
     SPOTS.set(m.id, { grid: m.grid, out: fin }); return fin;
@@ -170,7 +176,7 @@
       'fd.gift': '🎁 {n} different finds! You get {what}', 'fd.hear': 'Hear it: {w}', 'fd.none': 'Not found yet',
     },
   });
-  let E = null, MG = null, WH = null;   // game.js 的 api、MonsterGame、world.js 的钩子 { save() 走 savePos, hud() }
+  let E = null, MG = null, WH = null;   // game.js 的 api、MonsterGame、world.js 的钩子 { save() 走 savePos, hud(), idle() 没有对话和弹窗 }
   let cur = null, shown = [], fly = [], cardT = 0;   // cur 这张图今天的 { id, day, list, t 上次看日期, px, py 主角上一帧在哪 }；shown 给渲染器的；fly 正飞向主角的
   const FLY = 460, CARD = 2200;
   const on = () => { if (!E) return false; const v = E.S.settings.finds; return v === true || (v == null && !(E.autoOff ? E.autoOff() : navigator.webdriver)); };
@@ -178,18 +184,22 @@
   const rec = () => (E.S.world && E.S.world.finds) || null;
   // 这份存档的数：头一次按「名字 + 第一只怪兽」算，捡到第一样时写进存档，以后改名、放走怪兽都不变
   const salt = () => { const f = rec(); if (f && f.s != null) return f.s; const b = (E.S.mon && E.S.mon.box || [])[0]; return hash((E.S.player && E.S.player.name || '') + '|' + (b && b.uid || '')) % 99991; };
-  const gotOf = () => { const f = rec(); return f && f.d >= E.dayStr() && Array.isArray(f.got) ? f.got : []; };   // 手机日期往回调：当还是那一天，捡过的不再出来
+  // 存档记的那一天算不算今天：同一天；或者比今天晚一天（往西飞、过了零点又把钟往回拨）——还算那一天，捡过的不再出来。
+  // 晚得更多 = 日期以前调快过（误设成明年，又调回来）：照今天重新算，不然要等到那一天才又有东西捡
+  const sameDay = (d, today) => { if (!d || d === today) return d === today; const t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + 1); return d === E.dayStr(t); };
+  const gotOf = () => { const f = rec(); return f && sameDay(f.d, E.dayStr()) && Array.isArray(f.got) ? f.got : []; };
   const kinds = () => { const n = (rec() || {}).n || {}; return LIST.filter(k => n[k] > 0).length; };
   function store() {
     const d = E.dayStr(), w = E.S.world, f = w.finds && typeof w.finds === 'object' ? w.finds : (w.finds = { s: salt(), d: '', got: [], c: 0, n: {}, g: [] });
     if (!f.n || typeof f.n !== 'object') f.n = {}; if (!Array.isArray(f.g)) f.g = [];
-    if (!Array.isArray(f.got) || !(f.d >= d)) { f.got = []; f.c = 0; } f.d = d; return f;
+    if (!Array.isArray(f.got) || !sameDay(f.d, d)) { f.got = []; f.c = 0; f.d = d; } return f;
   }
   // 进了一张图（world.js loadMap）/ 过了零点：算今天放哪些
   function onMap(m) {
     fly = []; shown = []; cur = null;
     if (!on() || !okMap(m)) return;
-    try { const day = E.dayStr(), got = new Set(gotOf()); cur = { id: m.id, day, t: 0, px: null, py: 0, list: plan(m, day, salt()).filter(q => !got.has(m.id + ':' + q.i)).map(q => ({ id: m.id + ':' + q.i, name: q.name, x: q.x, y: q.y, yaw: q.yaw })) }; shown = cur.list; } catch (e) { if (root.EchoErr) root.EchoErr.log('finds', String(e && e.message || e), m.id); }
+    const day = E.dayStr(), got = new Set(gotOf()); cur = { id: m.id, day, t: 0, px: null, py: 0, list: [] };   // 万一算不出来：这张图今天没有，别每一帧再算
+    try { cur.list = plan(m, day, salt()).filter(q => !got.has(m.id + ':' + q.i)).map(q => ({ id: m.id + ':' + q.i, u: day + m.id + ':' + q.i, name: q.name, x: q.x, y: q.y, yaw: q.yaw })); shown = cur.list; } catch (e) { if (root.EchoErr) root.EchoErr.log('finds', String(e && e.message || e), m.id); }
   }
   // 每一帧（走完路以后）：at 主角中心 [x, y]；idle 现在没有对话、剧情、弹窗
   function tick(now, m, at, idle) {
@@ -215,10 +225,10 @@
     const n = kinds(), gift = []; if (first) Object.keys(GIFT).forEach(k => { if (n >= +k && !f.g.includes(+k)) { f.g.push(+k); GIFT[k].forEach(([it, c]) => MG.addItem(it, c)); gift.push(+k); } });
     WH.save(); E.SFX.coin(); if (E.renderTop) E.renderTop();
     card(q.name, first, pay, f.n[q.name]);
-    gift.forEach(k => { E.toast(tx('fd.gift', { n: k, what: giftText(k) }), 'gold'); WH.hud(); });
-    setTimeout(() => speak(q.name), 140);   // 等「叮」响一下再念
+    if (gift.length) { WH.hud(); setTimeout(() => gift.forEach(k => E.toast(tx('fd.gift', { n: k, what: giftText(k) }), 'gold')), CARD); }   // 礼物已经给了；提示等小卡片收起来再弹，不盖住刚学的词
+    setTimeout(() => { if (!WH.idle || WH.idle()) speak(q.name); }, 140);   // 等「叮」响一下再念；正好开始对话了就不抢话
   }
-  // 给渲染器的：[{ id, name, x, y, yaw, k? }]；k = 0–1 正在飞向主角（飞完就没了）
+  // 给渲染器的：[{ id, u, name, x, y, yaw, k? }]；u 带着日期，渲染器按它存网格（过了零点同一个编号换成别的东西了）；k = 0–1 正在飞向主角（飞完就没了）
   function view(now) {
     if (!fly.length) return shown;
     fly = fly.filter(p => now - p.t0 < FLY);
@@ -229,7 +239,7 @@
   // 要学的词：日语标假名、中文标拼音（设置「读音」关了就不标）
   function wordHTML(id) {
     const c = course(), w = word(id, c), r = E.lang && E.lang.script !== 'latin' && E.S.settings.ruby !== false;
-    return '<b class="fd-w' + (/[^ ]{10}/.test(w.t) ? ' long' : '') + '" lang="' + (c === 'zh' ? 'zh-CN' : c) + '">' + (r ? w.seg.map(([t, y]) => (y ? '<ruby>' + E.esc(t) + '<rt>' + E.esc(y) + '</rt></ruby>' : E.esc(t))).join('') : E.esc(w.t)) + '</b>';
+    return '<b class="fd-w' + (/[^ ]{10}|[ぁ-ヿ一-鿿]{6}/.test(w.t) ? ' long' : '') + '" lang="' + (c === 'zh' ? 'zh-CN' : c) + '">' + (r ? w.seg.map(([t, y]) => (y ? '<ruby>' + E.esc(t) + '<rt>' + E.esc(y) + '</rt></ruby>' : E.esc(t))).join('') : E.esc(w.t)) + '</b>';
   }
   const pic = id => { const i = LIST.indexOf(id); return '<i class="fd-pic" aria-hidden="true" style="background-position:' + (i % 8 / 7 * 100).toFixed(2) + '% ' + (Math.floor(i / 8) / 3 * 100).toFixed(2) + '%"></i>'; };
   function card(id, first, pay, n) {

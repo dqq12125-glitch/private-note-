@@ -2487,14 +2487,14 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 .fd-w { font-family: var(--f-display); font-weight: 800; overflow-wrap: anywhere; }
 .fd-w ruby { ruby-align: center; }
 .fd-w rt { font: 700 11px/1 var(--f-body); color: var(--ink-2); }
-#world:has(#w-dlg:not([hidden])) .w-find { display: none; }
+#world:has(#w-dlg:not([hidden])) .w-find, #world:has(#w-scene:not([hidden])) .w-find { display: none; }
 /* 冒险菜单里的入口：竖屏是单词表旁边的小字，横屏是格子里的按钮 */
 .w-menu-words .link { white-space: nowrap; }
 .w-menu-grid .fd-go { display: none; }
 .sheet p.fd-how { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
 .sheet p.fd-next { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--lagoon-d); }
 .fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 10px; }
-.fd-i { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-width: 0; min-height: 104px; padding: 8px 4px 6px; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); color: var(--ink); font: inherit; text-align: center; }
+.fd-i { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-width: 0; min-height: 104px; padding: 8px 2px 6px; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); color: var(--ink); font: inherit; text-align: center; }
 button.fd-i { cursor: pointer; }
 button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
 .fd-i .fd-w { font-size: 16px; line-height: 1.2; }
@@ -2511,6 +2511,6 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
   #sheet:has(> #w-goal-full) .w-menu-grid .fd-go { padding-inline: 2px; font-size: 14px; }
   #sheet:has(> #w-goal-full) > h2 { grid-row: 1; }
   #sheet:has(> #w-goal-full) > p.w-menu-words { grid-column: 1; justify-self: end; }   /* 原来和「徽章 · 金币」那一行叠在同一格里，两行字压在一起 */
-  .w-find { top: calc(env(safe-area-inset-top, 0px) + 56px); max-width: 44vw; }
+  .w-find { top: calc(env(safe-area-inset-top, 0px) + 64px); max-width: 44vw; }
   .w-find .fd-pic { width: 44px; height: 44px; }
 }
