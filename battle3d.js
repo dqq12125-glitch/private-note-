@@ -1,30 +1,38 @@
 // 回声岛 · 3D 战斗画面：两只 3D 怪兽侧面对站（自己在左、对手在右），训练师站在后面，招式有按属性做的特效
 // monsters.js 负责战斗规则，这里只负责画面：enter 出场、attack 放招（返回命中时刻）、hit 受击、faint 倒下、catchThrow 扔球
-// 第三版（2026-12-17，合同 tools/battle/BATTLE.md）：
-//   · 全屏画，界面浮在上面：frame({ top, right, bottom, left }) 告诉镜头哪几边被界面盖住，两只怪兽总在露出来的那一块正中（fit 按怪兽的大小反算镜头）；
-//   · 高 / 中画质先画进离屏缓冲，再一遍全屏合成（POST：发光、冲击波扭曲、径向模糊、色差、调色、暗角）；低画质、自检不过就直接画到屏幕；
-//   · 场地交给 battle-stage.js（opts.stage），没有就用这里老的布景（setEnv）；更多特效工具在 battle-fx-kit.js（BattleFX.tools，建 kit 时并进来）。
-// 特效 2.0 的规矩（tools/FX_SPEC.md 的安全、防泄漏、预热）照旧：这里管场景、怪兽、运镜、attack() 的流程（蓄力 → 大招过场 → 扑出去 → 出招 → 命中 → 余韵），
-// 再把一整套特效工具打包成 kit 交给特效库。各属性的招式特效登记在 window.BattleFX（battle-fx-elements / energy / physical.js），
+// 第三版（2026-12-17，合同 tools/battle/BATTLE.md）：在原地打。两种开法，同一套怪兽、镜头、特效：
+//   · 有世界（opts.world = H）：不建渲染器、不建画布、不开 rAF。战斗是另一个 scene，用自己的坐标（原点在两只怪兽正中的地面，+x 从自己指向对手，+z 朝镜头），
+//     挂上去的是 B = { step, render, cam, active }：世界每帧先叫 step（走一步、算好镜头），画完自己再叫 render（叠在同一个目标上），
+//     变暗、扭曲、径向模糊、色差、发光、特效的光都写进 H.fx，世界的后期照着画；
+//   · 没有世界：自己的渲染器 + 老布景（setEnv），自己的全屏合成（POST，认同一套 fx 字段）；低画质、自检不过就直接画到屏幕。
+// 镜头是个「导演」（SHOTS / homePose）：停着的时候绕着两只怪兽慢慢走，出招时特写 → 跟着冲 → 推近 → 绕半圈；frame({ top, right, bottom, left })
+// 说界面盖住哪几边，两只怪兽总在露出来的那一块正中。特效 2.0 的规矩（tools/FX_SPEC.md 的安全、防泄漏、预热）照旧。
+// 各属性的招式特效登记在 window.BattleFX（battle-fx-elements / energy / physical.js），更多特效工具在 battle-fx-kit.js（BattleFX.tools，建 kit 时并进来），
 // 音效在 battle-sfx.js（window.BattleSFX）。没登记的属性用这里保底的老特效
 (function () {
   'use strict';
   const T3 = window.THREE;
   if (!T3 || !window.Mon3D) return;
   const V = (x, y, z) => new T3.Vector3(x, y, z);
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const TYPE_COL = {
     normal: ['#ffffff', '#d7d2b8'], fire: ['#ff7a2f', '#ffd54f'], water: ['#3fa9f5', '#bdefff'], grass: ['#5fd35f', '#d4ff8a'], spark: ['#ffe14d', '#ffffff'],
     ice: ['#9be7ff', '#ffffff'], fight: ['#ff7043', '#fff3e0'], poison: ['#b25ce6', '#e8b8ff'], ground: ['#c9964a', '#f0d7a0'], flying: ['#cfe3ff', '#ffffff'],
     psychic: ['#ff5ea8', '#ffd0e8'], bug: ['#a6d11f', '#eaff9a'], rock: ['#b09a50', '#e8dcb0'], ghost: ['#7d5ce6', '#2a1a4a'], dragon: ['#6a4dff', '#ff5ea8'],
     dark: ['#4a3a55', '#b388ff'], steel: ['#b0c4d4', '#ffffff'],
   };
+  // 放招时整个世界暗下来、染成什么颜色：[染色, 天顶]（kit.mood）
+  const MOOD_COL = {
+    normal: ['#3a3f66', '#1b2142'], fire: ['#5a2420', '#230d1c'], water: ['#15407a', '#081c46'], grass: ['#1d5040', '#0a2430'], spark: ['#34316c', '#12123a'],
+    ice: ['#2b5a8c', '#102850'], fight: ['#5a2c34', '#260f20'], poison: ['#43206a', '#1a0b34'], ground: ['#553d2e', '#231726'], flying: ['#35588e', '#142a54'],
+    psychic: ['#5a2460', '#240d38'], bug: ['#3a5228', '#142218'], rock: ['#4c4238', '#1f1a28'], ghost: ['#261a5c', '#0c0830'], dragon: ['#2c2070', '#100a3c'],
+    dark: ['#1e1636', '#080518'], steel: ['#34465e', '#141e34'],
+  };
   // 画质（FX_SPEC §7）：粒子上限、粒子数量倍率、临时点光源个数、全屏合成（post：发光 / 扭曲 / 径向模糊 / 调色）和它的抗锯齿、
   // 残影（同时几个）、影子图大小、同时最多几块贴花、贴花和拖尾的长短（低画质减半）
   const QUAL = {
-    high: { maxp: 2400, pmul: 1, lights: 2, bloom: true, post: true, msaa: 4, ghosts: 4, shadow: 2048, decals: 8, trail: 1 },
-    mid: { maxp: 1100, pmul: .7, lights: 0, bloom: true, post: true, msaa: 2, ghosts: 2, shadow: 1024, decals: 6, trail: 1 },
-    low: { maxp: 400, pmul: .45, lights: 0, bloom: false, post: false, msaa: 0, ghosts: 0, shadow: 1024, decals: 3, trail: .5 },
+    high: { maxp: 2400, pmul: 1, lights: 2, bloom: true, post: true, msaa: 4, ghosts: 6, shadow: 2048, decals: 10, trail: 1 },
+    mid: { maxp: 1100, pmul: .7, lights: 0, bloom: true, post: true, msaa: 2, ghosts: 4, shadow: 1024, decals: 8, trail: 1 },
+    low: { maxp: 400, pmul: .45, lights: 0, bloom: false, post: false, msaa: 0, ghosts: 0, shadow: 1024, decals: 4, trail: .5 },
   };
   // 从开始蓄力到命中的时长上限（毫秒）：小招 / 中招 / 大招；辅助招式。出招超过上限 + 1.2 秒还没命中就当命中了（保险，别卡住战斗）
   const CAP = [1100, 1900, 3600], CAP_SUPPORT = 1300;
@@ -49,8 +57,23 @@ void fxOut(vec3 c, float a) {
 `;
   // 特效的混合方式统一用「预乘 alpha」：输出 (颜色 × a, a × uCover)。uCover = 0 是纯叠加发光（越叠越亮），1 是普通的不透明颜料，
   // 中间值既发光又能盖住一点背景——白天明亮的场地上颜色才不会被冲成一片白（暗颜色自动用 .9，看得见）
-  // 方片（火焰、冲击波、命中星、贴花、魔法阵、周身光、柔光点）共用的顶点着色器：uBill=1 面向镜头（可以转 uRot、往镜头挪 uPush、按 uAnchor 移锚点），0 就按物体自己的朝向（平铺地面）
-  const QUAD_VS = `
+  // 地面的高低：战斗坐标里 ±GR 那一块的高度，一张 GN×GN 的数表（没有世界时全是 0）。贴着地的特效在顶点着色器里照着它起伏
+  const GN = 49, GR = 6.4;
+  const GND = { uHgt: { value: null }, uHg: { value: V(0, GR, GN) } };   // uHg.x：1 = 有高低
+  const GROUND_GLSL = `
+uniform highp sampler2D uHgt; uniform vec3 uHg;
+float gndY(vec2 p) {
+  if (uHg.x < .5) return 0.;
+  vec2 q = clamp((p / uHg.y * .5 + .5) * (uHg.z - 1.), vec2(0.), vec2(uHg.z - 1.001)), f = fract(q); ivec2 i = ivec2(q);
+  return mix(mix(texelFetch(uHgt, i, 0).r, texelFetch(uHgt, i + ivec2(1, 0), 0).r, f.x), mix(texelFetch(uHgt, i + ivec2(0, 1), 0).r, texelFetch(uHgt, i + ivec2(1, 1), 0).r, f.x), f.y);
+}
+vec4 gndPos(vec3 p, float bias) {
+  vec4 w = modelMatrix * vec4(p, 1.); w.y += gndY(w.xz) - gndY(modelMatrix[3].xz);
+  vec4 m = viewMatrix * w, c = projectionMatrix * m; m.z += bias; vec4 b = projectionMatrix * m;   // 深度往镜头这边挪一点：压在矮草和起伏的地上面
+  c.z = b.z / b.w * c.w; return c;
+}`;
+  // 方片（火焰、冲击波、命中星、贴花、魔法阵、周身光、柔光点）共用的顶点着色器：uBill=1 面向镜头（可以转 uRot、往镜头挪 uPush、按 uAnchor 移锚点），0 就按物体自己的朝向平铺在地上（跟着地面起伏）
+  const QUAD_VS = GROUND_GLSL + `
 uniform float uBill; uniform float uRot; uniform vec2 uAnchor; uniform float uPush;
 varying vec2 vUv;
 void main() {
@@ -64,9 +87,7 @@ void main() {
     mv.xy += p * sc;
     mv.z += uPush;
     gl_Position = projectionMatrix * mv;
-  } else {
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-  }
+  } else gl_Position = gndPos(position, .07);
 }`;
   const QUAD_HEAD = `
 uniform vec3 uCol; uniform vec3 uCol2; uniform float uOp; uniform float uK; uniform float uSeed; uniform float uTime; uniform vec4 uP;
@@ -154,6 +175,30 @@ void main() {
     float drop = step(.9, h21(floor(p * 6.) + uSeed)) * (1. - smoothstep(.12, .2, length(fract(p * 6.) - .5))) * step(er, r) * (1. - smoothstep(.9, 1., r));
     c = mix(uCol * .55, mix(uCol, vec3(1.), .5), rim);
     al = disc * (.42 + .15 * n) + rim * .2 + drop * .5;
+  } else if (kd == 5) {
+    // 砸出来的坑：里面暗、一圈翻起来的土、往外的裂缝和碎土
+    float rr = r / er, bowl = 1. - smoothstep(.30, .58, rr + (n - .5) * .25);
+    float lip = smoothstep(.44, .58, rr + (n - .5) * .3) * (1. - smoothstep(.62, .80, rr + (n - .5) * .3));
+    float k = a / 6.2831853 * 9. + (n - .5) * 1.1, f = abs(fract(k) - .5), len = mix(.62, 1.05, h21(vec2(floor(k), uSeed)));
+    float line = (1. - smoothstep(.02, .075, f)) * smoothstep(.45, .6, rr) * (1. - smoothstep(len - .14, len, rr));
+    float crumb = step(.80, h21(floor(p * 15.) + uSeed)) * smoothstep(.55, .7, rr) * (1. - smoothstep(.8, 1.05, rr));
+    float lit = .5 + .5 * dot(normalize(p + 1e-4), vec2(-.6, .8));
+    c = mix(uCol * .22, uCol * (.75 + .6 * lit), lip); c = mix(c, uCol * (.6 + .5 * h21(floor(p * 15.))), crumb * .7);
+    c = mix(c, vec3(.05, .035, .03), line * .8);
+    al = max(max(bowl * .72, lip * .85), max(line * .8, crumb * .65));
+  } else if (kd == 6) {
+    // 湿地：暗一块，边上有水光，里面映着天
+    float e2 = er + .06 * sin(a * 3. + uSeed * 20.), d2 = 1. - smoothstep(e2 - .2, e2, r), rim = smoothstep(.09, 0., abs(r - e2 + .12));
+    float rip = .5 + .5 * sin(r * 26. - uTime * 3. + n * 6.), gl = smoothstep(.55, .9, vn(p * 5. + uTime * .25 + uSeed * 9.));
+    c = mix(uCol * .26, mix(uCol, vec3(1.), .55), clamp(rim * .6 + gl * .4 * rip, 0., 1.));
+    al = d2 * (.46 + .12 * n) + rim * .25 + gl * d2 * .2;
+  } else if (kd == 7) {
+    // 毒沼：黏稠的一滩，鼓着泡
+    float e2 = er + .09 * sin(a * 5. + uSeed * 30.), d2 = 1. - smoothstep(e2 - .08, e2, r);
+    vec2 q = p * 4.5 + uSeed * 7., ic = floor(q); float ph = fract(h21(ic) + uTime * .35), br = .42 * ph;
+    float bub = smoothstep(.05, 0., abs(length(fract(q) - .5) - br)) * (1. - ph) * step(.45, h21(ic + 3.));
+    c = mix(uCol * .35, uCol, clamp(n * .9 + smoothstep(.16, 0., e2 - r) * .5, 0., 1.)); c = mix(c, uCol2, bub);
+    al = d2 * (.72 + .15 * n) + bub * d2 * .3;
   } else {
     c = mix(uCol, vec3(1.), pow(max(0., 1. - r * 1.6), 3.));
     al = pow(max(0., 1. - r), 1.6) * (.75 + .5 * n) * .9;
@@ -297,9 +342,41 @@ void main() {
   float A = t.a * vA * mix(0.55, 1.0, vCv);
   gl_FragColor = vec4(mix(vC, vec3(1.0), core * wh) * A, A * vCv);
 }`;
-  // ---------- 全屏合成（高 / 中画质）：场景先画进一张 8 位的离屏缓冲，再从它提亮、模糊、合成到屏幕 ----------
-  // 离屏缓冲里存的就是屏幕上的颜色（sRGB 的数，见 makePost），这几个着色器都直接拿来算，不再来回换
+  // ---------- 全屏合成（没有世界、高 / 中画质）：场景先画进一张 8 位的离屏缓冲，再从它提亮、模糊、合成到屏幕 ----------
+  // 和大地图一个规矩：缓冲的颜色空间是 sRGB，着色器写线性颜色、显卡自己换算（混合也在线性颜色里算）——特效在两种开法里看起来一样
   const POST_VS = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+  // 屏幕级的特效（FXO 那一套字段 → 这几个 uniform，见 packFx）：扭曲（冲击波 / 热浪，最多 4 处）、径向模糊、色差、全屏淡色
+  const FXP_GLSL = `
+uniform vec4 fD[4]; uniform vec4 fDB[4]; uniform int fDN; uniform vec4 fRad; uniform float fChr; uniform vec2 fAsp; uniform float fT; uniform vec4 fVeil;
+float fxH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+// 扭曲以后该取哪儿的颜色；.z = 冲击波那一圈上的高光
+vec3 fxWarp(vec2 u) {
+  vec2 off = vec2(0.); float hl = 0.;
+  for (int i = 0; i < 4; i++) {
+    if (i >= fDN) break;
+    vec4 D = fD[i], B = fDB[i];
+    vec2 d = (u - D.xy) * fAsp; float r = length(d);
+    if (B.x > .5) {
+      float w = D.z * .16 + .012, x = (r - D.z) / w, g = exp(-x * x);
+      off -= d / max(r, 1e-4) * g * x * D.w * w * 1.5; hl += g * D.w * .5 * smoothstep(-.6, 1.2, x);
+    } else {
+      float q = smoothstep(D.z, D.z * .2, r);
+      off += vec2(sin(u.y * 70. + fT * 11. + B.y) + .6 * sin(u.y * 131. - fT * 17.), cos(u.x * 60. + fT * 8. + B.y)) * q * D.w * .0045;
+    }
+  }
+  return vec3(clamp(u + off / fAsp, .001, .999), hl);
+}
+// 取颜色：径向模糊（从 fRad.xy 往外拉）+ 色差
+vec3 fxTap(sampler2D t, vec2 u, vec2 seed) {
+  vec2 dr = u - fRad.xy; float fr = smoothstep(fRad.w, .9, length(dr * fAsp)) * fRad.z; vec3 c;
+  if (fr > .002) {
+    float j = fxH(seed + fT); c = vec3(0.);
+    for (int i = 0; i < 9; i++) c += texture2D(t, u - dr * fr * (float(i) + j) * .111).rgb;
+    c *= .11111;
+  } else c = texture2D(t, u).rgb;
+  if (fChr > .0002) { vec2 q = (u - .5) * fChr; c.r = mix(c.r, texture2D(t, u + q).r, .9); c.b = mix(c.b, texture2D(t, u - q).b, .9); }
+  return c;
+}`;
   // 提亮：缩到四分之一（一次取四块的平均）。亮而且鲜艳的（特效）整份留下，亮而发白的（云、天边）只留一点——白天的场地不会整个发雾
   const BRIGHT_FS = `
 uniform sampler2D tSrc; uniform vec2 uPx; uniform vec2 uThr;
@@ -307,7 +384,7 @@ varying vec2 vUv;
 void main() {
   vec3 s = (texture2D(tSrc, vUv + uPx * vec2(-1., -1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(1., -1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(-1., 1.)).rgb + texture2D(tSrc, vUv + uPx * vec2(1., 1.)).rgb) * .25;
   float m = max(s.r, max(s.g, s.b)), lo = min(s.r, min(s.g, s.b));
-  float k = smoothstep(uThr.x, uThr.y, m) * (.28 + .72 * smoothstep(.10, .42, m - lo));
+  float k = smoothstep(uThr.x, uThr.y, m) * (.22 + .78 * smoothstep(.12, .5, m - lo));
   gl_FragColor = vec4(s * k, 1.);
 }`;
   // 可分离的高斯模糊（5 次取样 = 9 格）
@@ -322,55 +399,51 @@ void main() {
   s += texture2D(tSrc, vUv - uDir * 3.2307692308).rgb * .0702702703;
   gl_FragColor = vec4(s, 1.);
 }`;
-  // 合成：扭曲（冲击波 / 热浪，最多 4 处）→ 径向模糊 / 色差 → 叠发光 → 调色（对比、饱和、暗部偏冷亮部偏暖）→ 染色 → 暗角 → 一点点抖动（8 位不出色带）
+  // 合成：扭曲、径向模糊、色差 → 叠发光 → 调色（对比、饱和、暗部偏冷亮部偏暖）→ 暗角 → 全屏淡色 → 一点点抖动（8 位不出色带）
   const COMP_FS = `
-uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB;
-uniform vec4 uDis[4]; uniform vec4 uDisB[4]; uniform int uDisN;
-uniform vec4 uRad; uniform float uChr; uniform vec2 uAsp; uniform vec3 uBl;
-uniform vec4 uGrade; uniform vec3 uCool; uniform vec3 uWarm; uniform vec4 uTint; uniform float uTime;
-varying vec2 vUv;
-float h1(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+uniform sampler2D tS; uniform sampler2D tA; uniform sampler2D tB; uniform vec2 uBl;
+varying vec2 vUv;` + FXP_GLSL + `
 void main() {
-  vec2 uv = vUv, off = vec2(0.);
-  for (int i = 0; i < 4; i++) {
-    if (i >= uDisN) break;
-    vec4 D = uDis[i], B = uDisB[i];
-    vec2 d = (vUv - D.xy) * uAsp; float r = length(d);
-    if (B.y > .5) {
-      float R = D.z * B.x, w = D.z * (.10 + .14 * B.x), x = (r - R) / w;
-      off -= d / max(r, 1e-4) * exp(-x * x * 1.8) * D.w;
-    } else {
-      float q = smoothstep(D.z, D.z * .25, r);
-      off += vec2(sin(vUv.y * 70. + uTime * 11. + B.z) + .6 * sin(vUv.y * 131. - uTime * 17.), cos(vUv.x * 60. + uTime * 8. + B.z)) * q * D.w * .35;
-    }
-  }
-  uv = clamp(uv + off / uAsp, .001, .999);
-  vec3 c;
-  vec2 dr = uv - uRad.xy; float fr = smoothstep(uRad.w, .85, length(dr * uAsp)) * uRad.z;
-  if (fr > .002) {
-    float j = h1(gl_FragCoord.xy + uTime); vec3 s = vec3(0.);
-    for (int i = 0; i < 9; i++) s += texture2D(tS, uv - dr * fr * (float(i) + j) * .111).rgb;
-    c = s * .1111;
-  } else c = texture2D(tS, uv).rgb;
-  if (uChr > .0002) {
-    vec2 q = (uv - .5) * uChr;
-    c.r = mix(c.r, texture2D(tS, uv + q).r, .9); c.b = mix(c.b, texture2D(tS, uv - q).b, .9);
-  }
-  vec3 bl = texture2D(tA, uv).rgb * uBl.x + texture2D(tB, uv).rgb * uBl.y;
-  c += bl * (1. - c * .62);
-  c = min(c * uGrade.w, 1.);
+  vec3 w = fxWarp(vUv), c = fxTap(tS, w.xy, gl_FragCoord.xy);
+  vec3 bl = texture2D(tA, w.xy).rgb * uBl.x + texture2D(tB, w.xy).rgb * uBl.y;
+  c += bl * (1. - min(c, 1.) * .55) + w.z * .10;
+  c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
+  c = mix(c, c * c * (3. - 2. * c), .22);
   float l = dot(c, vec3(.299, .587, .114));
-  c = mix(vec3(l), c, uGrade.x);
-  c = clamp(c, 0., 1.);
-  c = mix(c, c * c * (3. - 2. * c), uGrade.y);
-  c *= mix(uCool, uWarm, smoothstep(.12, .75, l));
-  vec2 p = vUv - .5; float v = smoothstep(.30, .98, length(p * vec2(min(1., uAsp.x) * .55 + .62, 1.05)) * 1.25);
-  c = mix(c, c * uTint.rgb, clamp(uTint.a * (.35 + v), 0., 1.));
-  c *= 1. - uGrade.z * v;
-  gl_FragColor = vec4(c + (h1(gl_FragCoord.xy) - .5) / 255., 1.);
+  c = mix(vec3(l), c, 1.1) * mix(vec3(.965, .985, 1.045), vec3(1.03, 1.005, .965), smoothstep(.12, .75, l));
+  vec2 p = vUv - .5; c *= 1. - dot(p, p) * .34;
+  c = mix(c, fVeil.rgb, fVeil.a);
+  gl_FragColor = vec4(pow(clamp(c + (fxH(gl_FragCoord.xy) - .5) / 255., 0., 1.), vec3(2.2)), 1.);
+  #include <colorspace_fragment>
 }`;
-  const BLOOM_BASE = [.34, .42];   // 平时的发光强度 [近的一层, 远的一层]；有特效时加到 FX_BLOOM 倍，kit.bloom 再临时加强
-  // 大招过场横幅里的速度线（横向能平铺的一张图，所有战斗共用，只画一次）：长短粗细不一的光痕，头亮尾淡。
+  const BLOOM_BASE = [.30, .40];   // 平时的发光强度 [近的一层, 远的一层]，kit.bloom 再临时加强
+  // 屏幕级特效的 uniform 和怎么填：世界的后期也可以直接拿去用（Battle3D.POST）
+  const fxUniforms = () => ({
+    fD: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) }, fDB: { value: [0, 1, 2, 3].map(() => new T3.Vector4()) }, fDN: { value: 0 },
+    fRad: { value: new T3.Vector4(.5, .5, 0, .06) }, fChr: { value: 0 }, fAsp: { value: new T3.Vector2(1, 1) }, fT: { value: 0 }, fVeil: { value: new T3.Vector4(1, 1, 1, 0) },
+  });
+  const PV = V(0, 0, 0), PC = new T3.Color();
+  // fx：那一套字段（位置是战斗坐标）；cam：战斗镜头（step 以后的）；U：fxUniforms()；w、h 画面大小；t 秒
+  function packFx(fx, cam, U, w, h, t) {
+    U.fAsp.value.set(w / h, 1); U.fT.value = t % 60;
+    let n = 0;
+    const D = fx.distort || [], foc = cam.projectionMatrix.elements[5] * .5;
+    for (let i = 0; i < D.length && n < 4; i++) {
+      const d = D[i]; if (!d || !(d.amt > .002)) continue;
+      PV.set(d.x, d.y, d.z).applyMatrix4(cam.matrixWorldInverse); const z = -PV.z; if (z < .2) continue;
+      PV.applyMatrix4(cam.projectionMatrix);
+      U.fD.value[n].set(PV.x * .5 + .5, PV.y * .5 + .5, d.r * foc / z, d.amt); U.fDB.value[n].set(d.ring === false ? 0 : 1, i * 2.1, 0, 0); n++;
+    }
+    U.fDN.value = n;
+    const r = fx.radial;
+    if (r && r.k > .002) {
+      PV.set(r.x, r.y, r.z).applyMatrix4(cam.matrixWorldInverse); const front = PV.z < -.1; PV.applyMatrix4(cam.projectionMatrix);
+      U.fRad.value.set(front ? Math.max(-.2, Math.min(1.2, PV.x * .5 + .5)) : .5, front ? Math.max(-.2, Math.min(1.2, PV.y * .5 + .5)) : .5, r.k * .22, .06);
+    } else U.fRad.value.z = 0;
+    U.fChr.value = (fx.chroma || 0) * .02;
+    const v = fx.veil;
+    if (v && v.k > .002) { PC.set(v.col); PC.convertLinearToSRGB(); U.fVeil.value.set(PC.r, PC.g, PC.b, Math.min(.55, v.k)); } else U.fVeil.value.w = 0;
+  }
   // speedTex(cb)：做好了调 cb(地址)（做不出来给 ''）。画完用 toBlob 在后台线程编码成 PNG——以前第一次放大招时同步 toDataURL，
   // 那一帧要多花十几毫秒（手机上更久）；现在开战预热时就做好（见 create 里的 warm）
   let SPEED_URL = null, SPEED_WAIT = null;
@@ -418,7 +491,12 @@ void main() {
     uGlC: { value: new T3.Color(0, 0, 0) },   // 招式的光：两边都有的一圈（mood 时染上属性色）
   };
   const LOOK_PARS = `
-uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; uniform float uRimK; uniform vec3 uGlC;`;
+uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; uniform float uRimK; uniform vec3 uGlC; uniform vec4 uDis; uniform vec3 uDisC;
+float dh3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float dn3(vec3 p) {
+  vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(dh3(i), dh3(i + vec3(1., 0., 0.)), f.x), mix(dh3(i + vec3(0., 1., 0.)), dh3(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(dh3(i + vec3(0., 0., 1.)), dh3(i + vec3(1., 0., 1.)), f.x), mix(dh3(i + vec3(0., 1., 1.)), dh3(i + vec3(1.)), f.x), f.y), f.z);
+}`;
   const LOOK_MAIN = `
   {
     vec3 bd = diffuseColor.rgb, bn = normal, bv = normalize(vViewPosition);
@@ -434,15 +512,23 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
     float brim = smoothstep(.42, .78, bf) * smoothstep(-.15, .45, dot(bn, uRimD));
     float bgl = pow(bf, 2.2);
     outgoingLight = bd * mix(uSh, uLi, blit) * bao + min(bpt, bd * 1.1 + .08) + (bd * .55 + .45) * uRimC * brim * uRimK + (bd * .5 + .5) * uGlC * bgl + totalEmissiveRadiance;
+    if (uDis.x > 0.) {   // 化开 / 凑起来：一片片噪声、脚先来头先走，边上一圈亮
+      vec3 wp = cameraPosition + vec3(dot(viewMatrix[0].xyz, -vViewPosition), dot(viewMatrix[1].xyz, -vViewPosition), dot(viewMatrix[2].xyz, -vViewPosition));
+      float dv = (1. - clamp((wp.y - uDis.y) / uDis.z, 0., 1.)) * .55 + (dn3(wp * 7.) * .65 + dn3(wp * 17.) * .35) * .45, dt = uDis.x * 1.06 - .03;
+      if (dv < dt) discard;
+      float de = 1. - smoothstep(0., .10, dv - dt);
+      outgoingLight = mix(outgoingLight, uDisC * (.8 + .5 * de), clamp(de * 1.2, 0., 1.));
+    }
   }
 #include <opaque_fragment>`;
   function lookPatch(mat) {
     if (!mat || !mat.isMeshToonMaterial || mat.userData.b3look) return mat;
     mat.userData.b3look = true;
+    mat.userData.uDis = { value: new T3.Vector4(0, 0, 1, 0) }; mat.userData.uDisC = { value: new T3.Color(1, 1, 1) };   // 化开多少、脚底多高、多高；边上的光
     const prev = mat.onBeforeCompile, k0 = mat.customProgramCacheKey();   // 稀有色、幻彩已经改过着色器：接着它的改
     mat.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
-      Object.assign(sh.uniforms, LK);
+      Object.assign(sh.uniforms, LK, { uDis: mat.userData.uDis, uDisC: mat.userData.uDisC });
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + LOOK_PARS).replace('#include <opaque_fragment>', LOOK_MAIN);
     };
     mat.customProgramCacheKey = () => k0 + '|b3look';
@@ -463,39 +549,54 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
   function create(host, opts) {
     opts = opts || {};
     const Q = QUAL[opts.quality] ? opts.quality : 'mid', QS = QUAL[Q];
+    let H = opts.world && opts.world.renderer ? opts.world : null;   // 大地图给的「住处」（合同 §3.1）；没有就自己有渲染器、自己有画布
     // 画面留着接着用（2026-11-15）：一场战斗 destroy() 以后，渲染器、画布、材质池、编译好的着色器、共用几何体都还留着（park），
     // 下一场画质一样就直接接手（revive）——不用新建 WebGL、不用重新编译着色器，开战不卡；也不会每打一场就漏一份：
     // 以前每场新建一个渲染器，three.js 挂在共用材质 / 模型上的 dispose 监听把旧渲染器、旧画布、连同整个旧战斗画面的 DOM 一直抓着不放
-    // （30 场：页面节点 476 → 3347、监听 84 → 208、JS 内存 9 → 26MB）。画质不一样（很少见）才把留着的那个彻底释放（kill）、另建一个
-    const KEY = Q + (opts.shadows !== false ? '+s' : '');
+    // （30 场：页面节点 476 → 3347、监听 84 → 208、JS 内存 9 → 26MB）。画质不一样（很少见）才把留着的那个彻底释放（kill）、另建一个。
+    // 有世界的时候留下来的是场景、池子和着色器（渲染器是世界的，不归这里放）
+    const KEY = Q + (opts.shadows !== false ? '+s' : '') + (H ? '+w' : '');
     if (PARKED) { const p = PARKED; PARKED = null; const a = p.key === KEY ? p.revive(host, opts) : null; if (a) return a; p.kill(); }
     // drawAt 上一次画的时刻、wasAct 上一帧是不是「有东西在动」（见 active）、hostH 战场现在多高（0 = 没显示出来）、beat 没显示时只走逻辑的慢定时器
-    // sized 上一次 resize 用的尺寸（没变就不重设画布：重设会把画面清空一帧）
-    let raf = 0, last = 0, alive = true, nextDraw = 0, fxNow = 0, monT = 0, warmed = false, drawAt = 0, wasAct = true, hostH = 0, beat = 0, sized = '';
-    // 这一场战斗里的等待（真实时间）：destroy 时全部当到点了——还在跑的放招流程马上走完，不会拖到下一场战斗里去
+    // sized 上一次 resize 用的尺寸（没变就不重设画布：重设会把画面清空一帧）；stepAt 上一次走逻辑的时刻
+    let raf = 0, last = 0, alive = true, nextDraw = 0, fxNow = 0, monT = 0, warmed = false, drawAt = 0, stepAt = 0, wasAct = true, hostH = 0, beat = 0, sized = '';
+    // 战斗里的钟：平常和真的时间一样走，hurry（界面上「加快」）时走三倍。镜头、指挥、过场、等待都照它；只有闪屏的限频看真的时间
+    const VC = { p: performance.now(), v: performance.now(), r: 1 };
+    const vnow = () => VC.v + (performance.now() - VC.p) * VC.r;
+    // 这一场战斗里的等待：destroy 时全部当到点了——还在跑的放招流程马上走完，不会拖到下一场战斗里去
     const naps = new Set();
-    const sleep = ms => new Promise(res => { if (!alive) { res(); return; } const n = { t: 0, res }; n.t = setTimeout(() => { naps.delete(n); res(); }, ms); naps.add(n); });
-    let canvas = document.createElement('canvas');   // 画面丢了重建时会换一张（见 glRebuild）
-    canvas.className = 'b3d';
-    let renderer;
+    const napSet = n => { n.t = setTimeout(() => { naps.delete(n); n.res(); }, Math.max(0, (n.end - vnow()) / VC.r)); };
+    const sleep = ms => new Promise(res => { if (!alive) { res(); return; } const n = { t: 0, res, end: vnow() + ms }; naps.add(n); napSet(n); });
+    function setRate(r) {
+      if (r === VC.r) return;
+      const p = performance.now(); VC.v += (p - VC.p) * VC.r; VC.p = p; VC.r = r;
+      naps.forEach(n => { clearTimeout(n.t); napSet(n); });
+    }
+    let canvas = null, renderer;
     // 有全屏合成的画质：抗锯齿在离屏缓冲里做（MSAA），画布自己不用再做一遍
     const GLOPT = { antialias: !QS.post, alpha: false, powerPreference: 'default' };
-    try { renderer = new T3.WebGLRenderer(Object.assign({ canvas }, GLOPT)); } catch (e) { return null; }
-    if (!renderer.getContext()) return null;
-    renderer.shadowMap.enabled = opts.shadows !== false;
-    renderer.shadowMap.type = T3.PCFShadowMap;
+    if (H) renderer = H.renderer;
+    else {
+      canvas = document.createElement('canvas');   // 画面丢了重建时会换一张（见 glRebuild）
+      canvas.className = 'b3d';
+      try { renderer = new T3.WebGLRenderer(Object.assign({ canvas }, GLOPT)); } catch (e) { return null; }
+      if (!renderer.getContext()) return null;
+      renderer.shadowMap.enabled = opts.shadows !== false;
+      renderer.shadowMap.type = T3.PCFShadowMap;
+      renderer.info.autoReset = false;
+    }
     // 贴图各向异性过滤的上限：现在就问显卡。等远景画载完再问，正赶上显卡在编译着色器，这一句要白等几十毫秒
     let ANISO = 1;
     try { ANISO = Math.min(4, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1); } catch (e) { /* 忽略 */ }
     // ---------- 画面丢了（webglcontextlost：切去微信再回来、系统收回显存）：不留黑屏（评估第 15 条）----------
-    // 丢了先不画；恢复了（three.js 自己重建 GPU 资源）就重画影子、重新预编译特效；2.5 秒还没恢复，换一张新画布、新的 WebGL 接着画——
-    // 场景、怪兽、特效都是 CPU 这边的对象，换一个渲染器照样能画，战斗不用重来
+    // 自己的画布：丢了先不画；恢复了（three.js 自己重建 GPU 资源）就重画影子、重新预编译特效；2.5 秒还没恢复，换一张新画布、新的 WebGL 接着画——
+    // 场景、怪兽、特效都是 CPU 这边的对象，换一个渲染器照样能画，战斗不用重来。画在世界里的时候由世界重建渲染器，建好了叫 rehost()
     const GL = { lost: 0, n: 0 };
     const glLog = m => { try { if (window.EchoErr) EchoErr.log('gl', m, 'battle3d'); } catch (e) { /* 忽略 */ } };
     const WATCH = new Map();   // 画布 → 挂在它上面的两个监听（换画布、彻底释放时要摘掉：不然旧画布抓着整个战斗画面不放）
     function glWatch(c) {
       const lost = e => { e.preventDefault(); if (c === canvas && alive) { GL.lost = performance.now(); GL.n++; glLog('对战 3D 画面丢了'); } };   // 留着没在用时丢的不算（revive 时会查）
-      const back = () => { if (c !== canvas) return; GL.lost = 0; warmed = false; pinned = 0; sized = ''; postReset(); renderer.shadowMap.needsUpdate = true; try { resize(); } catch (e) { /* 忽略 */ } };
+      const back = () => { if (c !== canvas) return; GL.lost = 0; glFresh(); renderer.shadowMap.needsUpdate = true; try { resize(); } catch (e) { /* 忽略 */ } };
       c.addEventListener('webglcontextlost', lost, false);
       c.addEventListener('webglcontextrestored', back, false);
       WATCH.set(c, [lost, back]);
@@ -505,22 +606,32 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
       c.removeEventListener('webglcontextlost', w[0], false); c.removeEventListener('webglcontextrestored', w[1], false);
       WATCH.delete(c);
     }
-    glWatch(canvas);
+    // 换了渲染器 / 显存清空以后：预热、钉住的程序、合成用的缓冲都重来
+    function glFresh() { warmed = false; pinned = 0; sized = ''; postReset(); if (RT1) { RT1.dispose(); RT1 = null; } }
+    if (canvas) glWatch(canvas);
+    // 现在画进哪：离屏缓冲（世界的、自己的）还是直接画到屏幕——着色器要不要自己换算颜色空间看它，预编译时要对得上
+    const toRT = () => (H ? (H.tier ? H.tier() !== 'low' : QS.post) : QS.post && POK);
+    let POK = true, RT1 = null;   // POK：全屏合成自检过不过
+    const rt1 = () => RT1 || (RT1 = new T3.WebGLRenderTarget(1, 1));
     // 后台编译着色器：显卡支持并行编译（KHR_parallel_shader_compile）才用 compileAsync，返回「编译好了」的 Promise；
-    // 不支持的就只把程序建出来（第一次用到时才真的编译），返回 null
-    const compileA = (obj, c, sc) => {
+    // 不支持的就只把程序建出来（第一次用到时才真的编译），返回 null。rt：true = 一定画进离屏缓冲（影子的深度材质）
+    const compileA = (obj, c, sc, rt) => {
       let par = false;
       try { par = !!renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile'); } catch (e) { /* 忽略 */ }
-      if (par) return renderer.compileAsync(obj, c, sc);
-      renderer.compile(obj, c, sc);
-      return null;
+      const r0 = renderer.getRenderTarget(), n0 = (renderer.info.programs || []).length;
+      renderer.setRenderTarget(rt || toRT() ? rt1() : null);
+      try {
+        if (par) return renderer.compileAsync(obj, c, sc);
+        renderer.compile(obj, c, sc);
+        return null;
+      } finally { renderer.setRenderTarget(r0); pinPrograms(n0); }
     };
     // 编译过的着色器程序都钉住（引用数 +1）：three.js 默认在最后一个用它的材质释放时把程序删掉，而怪兽、场地的材质每场战斗都换新的——
-    // 钉住以后下一场直接用，不用重新编译。每帧画完看一眼有没有新程序（见 step）
+    // 钉住以后下一场直接用，不用重新编译。画在世界里时只钉自己画的时候新冒出来的那几个（n0 = 画之前有几个），世界的程序不碰
     let pinned = 0;
-    function pinPrograms() {
+    function pinPrograms(n0) {
       const ps = renderer.info.programs || [];
-      for (let i = 0; i < ps.length; i++) if (!ps[i].b3pin) { ps[i].b3pin = true; ps[i].usedTimes++; }
+      for (let i = H ? (n0 || 0) : 0; i < ps.length; i++) if (!ps[i].b3pin) { ps[i].b3pin = true; ps[i].usedTimes++; }
       pinned = ps.length;
     }
     function glRebuild() {
@@ -529,31 +640,35 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
       let nr = null;
       try { nr = new T3.WebGLRenderer(Object.assign({ canvas: nc }, GLOPT)); } catch (e) { nr = null; }
       if (!nr || !nr.getContext()) { GL.lost = performance.now(); return false; }   // 还是建不出来：过 2.5 秒再试
-      nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type;
+      nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type; nr.info.autoReset = false;
       const old = renderer, oc = canvas;
       renderer = nr; canvas = nc; glWatch(nc);
       glUnwatch(oc);
       try { old.dispose(); } catch (e) { /* 丢了的画面释放不干净也没关系 */ }
       if (oc.parentNode) oc.replaceWith(nc);
-      GL.lost = 0; warmed = false; pinned = 0; sized = ''; postReset();
+      GL.lost = 0; glFresh();
       try { resize(); } catch (e) { /* 忽略 */ }
       glLog('对战 3D 画面已重建');
       return true;
     }
     const scene = new T3.Scene();
-    const cam = new T3.PerspectiveCamera(38, 1, .1, 240);
-    // 默认机位：从侧面正对着两只怪兽，自己在左、对手在右。位置按怪兽的大小和「没被界面盖住的那一块」反算出来（homeFor），
-    // CAM 是现在的默认机位（frame / 换怪兽 / 转屏时从 HA 平滑走到 HB）；sx / sy：画面中心要挪多少像素（挪投影，不挪镜头，怪兽不会被拉歪）
-    const CAM = { pos: V(0, 1.6, 6.9), look: V(0, .6, 0), fov: 38, sx: 0, sy: 0, d: 6.9 };
+    const cam = new T3.PerspectiveCamera(40, 1, .12, 240);
     const view = { w: 1, h: 1 };
-    const CAMK = Object.assign({}, window.__CAMK || {});   // 调试时用 window.__CAMK 覆盖机位系数（el 俯角、fov、pad、v）
+    const CAMK = Object.assign({}, window.__CAMK || {});   // 调试时用 window.__CAMK 覆盖机位系数（el 俯角、fov、pad、az）
     const hemi = new T3.HemisphereLight(0xeaf6ff, 0x9fcf7a, 1.5);
     const sun = new T3.DirectionalLight(0xfff1d8, 2.2);
-    sun.position.set(-3, 7, 4); sun.castShadow = renderer.shadowMap.enabled; sun.shadow.mapSize.set(QS.shadow, QS.shadow);
+    sun.position.set(-3, 7, 4); sun.castShadow = opts.shadows !== false && renderer.shadowMap.enabled; sun.shadow.mapSize.set(QS.shadow, QS.shadow);
     Object.assign(sun.shadow.camera, { left: -4.6, right: 4.6, top: 4.6, bottom: -4.6, near: 1, far: 24 }); sun.shadow.bias = -.001; sun.shadow.radius = 2.5;
-    // 灯在所有层都亮：发光后期只画特效层时灯光数量不变，材质不用换着色器
-    hemi.layers.enableAll(); sun.layers.enableAll();
     scene.add(hemi, sun);
+    // 特效不往 alpha 里写东西（世界的后期拿 alpha 当描边的开关）：不透明的（怪兽、人）总是先画完，半透明的第一个画的是这个看不见的小三角，
+    // 它把「写 alpha」锁上，这一遍画完再打开（renderScene）——一遍就画完，不用为了 alpha 把场景画两次
+    const LOCK = new T3.Mesh(new T3.BufferGeometry(), new T3.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, depthTest: false, colorWrite: false }));
+    LOCK.geometry.setAttribute('position', new T3.BufferAttribute(new Float32Array(9), 3));
+    LOCK.frustumCulled = false; LOCK.renderOrder = -1e6; LOCK.userData.b3keep = true;
+    LOCK.onBeforeRender = r => { try { r.getContext().colorMask(true, true, true, false); r.state.buffers.color.setLocked(true); } catch (e) { /* 忽略 */ } };
+    LOCK.onAfterRender = () => {};
+    scene.add(LOCK);
+    const unlockA = () => { try { renderer.state.buffers.color.setLocked(false); renderer.getContext().colorMask(true, true, true, true); } catch (e) { /* 忽略 */ } };
     // 减少动态效果（系统设置）时只用默认机位；减少动态效果或关了运镜：不运镜、不放慢、不闪屏（FX_SPEC §6）
     let RM = false, CINE = true;
     const readOpts = () => { RM = opts.reduced != null ? !!opts.reduced : !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); CINE = opts.cinematic !== false && !RM; };
@@ -561,38 +676,77 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
     const EZ = {
       io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2,
       out: k => 1 - Math.pow(1 - k, 3),
+      in: k => k * k * k,
       sine: k => .5 - Math.cos(k * Math.PI) / 2,
+      expo: k => k >= 1 ? 1 : 1 - Math.pow(2, -9 * k),
+      back: k => { const q = k - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q; },   // 冲过头一点再回来
     };
     const rnd = (a, b) => a + Math.random() * (b - a);
+    const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, sstep = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
     const sph = s => V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(s);
     const C = h => new T3.Color(h), C0 = C;
     const lum = c => c.r * .3 + c.g * .59 + c.b * .11;   // 线性颜色的亮度
     const DIM = .09;
     // 统计（给 tools/fx.html、tools/fx-shots.js 看）：同时最多多少粒子、闪屏次数、被限频跳过的闪屏、出招超时
-    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0, calls: 0, tris: 0 };   // drawn：一共画了多少帧；calls / tris：画场景那一遍（含影子）的绘制次数、三角形
+    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0, calls: 0, tris: 0 };   // drawn：一共画了多少帧；calls / tris：画战斗那一遍（含影子）的绘制次数、三角形
 
+    // ---------- 屏幕级的特效：一套字段，世界的后期和自己的合成读的是同一份（合同 §3.1 的 H.fx） ----------
+    const FX0 = { mood: { k: 0, col: C('#22305a'), sky: C('#101a3a') }, distort: [], radial: { x: 0, y: 0, z: 0, k: 0 }, chroma: 0, bloom: 1, veil: { col: C('#ffffff'), k: 0 }, lights: [] };
+    let FXO = FX0;
+    const useFx = () => {
+      FXO = H ? (H.fx = H.fx || {}) : FX0;
+      Object.keys(FX0).forEach(k => { if (FXO[k] == null) FXO[k] = k === 'distort' || k === 'lights' ? [] : typeof FX0[k] === 'object' ? Object.assign({}, FX0[k]) : FX0[k]; });
+    };
+    useFx();
+    // 扭曲（最多 6 处，交出去最强的 4 处）、径向模糊、色差、全屏淡色；都按特效时间走，定住（freeze）时不走
+    const SCR = { d: [], free: [], rad: null, chr: null, veil: null };
+    function distort(at, o) {
+      if (RM || !at) return;
+      o = o || {};
+      if (SCR.d.length >= 6) SCR.free.push(SCR.d.shift());
+      const e = SCR.free.pop() || { x: 0, y: 0, z: 0, r: 1, amt: 0, ring: true };
+      e.x = at.x; e.y = at.y; e.z = at.z; e.R = o.r || 1.2; e.A = o.amt == null ? 1 : o.amt; e.L = Math.max(.08, o.life || .5); e.ring = o.ring !== false; e.t = 0;
+      e.follow = o.follow || null; e.r = .01; e.amt = 0;
+      SCR.d.push(e);
+    }
+    const radial = (at, amt, ms) => { if (RM || !at) return; SCR.rad = { p: at.clone ? at.clone() : V(at.x, at.y, at.z), a: amt == null ? 1 : amt, L: (ms || 260) / 1000, t: 0 }; };
+    const chroma = (amt, ms) => { if (RM) return; const a = amt == null ? 1 : amt; if (!SCR.chr || SCR.chr.a * (1 - SCR.chr.t / SCR.chr.L) < a) SCR.chr = { a, L: (ms || 220) / 1000, t: 0 }; };
+    const veil = (col, k, ms) => { SCR.veil = { k: Math.min(.5, k), L: (ms || 300) / 1000, t: 0 }; if (FXO.veil.col && FXO.veil.col.isColor) FXO.veil.col.set(col); else FXO.veil.col = C(col); };
+    function stepScreen(dt) {
+      for (let i = SCR.d.length - 1; i >= 0; i--) {
+        const e = SCR.d[i]; e.t += dt; const k = e.t / e.L;
+        if (k >= 1) { SCR.d.splice(i, 1); SCR.free.push(e); continue; }
+        if (e.follow) { e.x = e.follow.x; e.y = e.follow.y; e.z = e.follow.z; }
+        if (e.ring) { e.r = e.R * (.12 + .88 * EZ.out(k)); e.amt = e.A * (1 - k) * (1 - k); } else { e.r = e.R; e.amt = e.A * Math.min(1, k * 5) * Math.min(1, (1 - k) * 3); }
+      }
+      const D = FXO.distort; D.length = 0; for (let i = Math.max(0, SCR.d.length - 4); i < SCR.d.length; i++) D.push(SCR.d[i]);
+      const r = SCR.rad, R = FXO.radial; if (r) { r.t += dt; const k = r.t / r.L; if (k >= 1) SCR.rad = null; R.x = r.p.x; R.y = r.p.y; R.z = r.p.z; R.k = k >= 1 ? 0 : r.a * Math.min(1, k * 6) * (1 - k) * (1 - k * .4); } else R.k = 0;
+      const c = SCR.chr; if (c) { c.t += dt; const k = c.t / c.L; FXO.chroma = k >= 1 ? 0 : c.a * (1 - k) * (1 - k); if (k >= 1) SCR.chr = null; } else FXO.chroma = 0;
+      const v = SCR.veil; if (v) { v.t += dt; const k = v.t / v.L; FXO.veil.k = k >= 1 ? 0 : v.k * Math.min(1, k * 5) * (1 - k); if (k >= 1) SCR.veil = null; } else FXO.veil.k = 0;
+    }
+    function clearScreen() { SCR.d.length = 0; SCR.rad = SCR.chr = SCR.veil = null; stepScreen(0); }
     // ---------- 场地 ----------
     const env = new T3.Group(); scene.add(env);
     env.userData.noFx = true;   // 发光后期换材质时不用进去找（见 swapOn）
     let drifters = [];          // 会飘的云（每帧挪一点）
-    const POS = { me: V(-1.5, 0, .22), foe: V(1.5, 0, -.22) };
-    const ARENA_C = V(0, 0, 0);
+    // 站位：自己在左、对手在右，都在一条斜线上（自己近一点、对手远一点，有前后）；竖屏错得开一些。只在画面大小变了的时候重排
+    const SIDES = ['me', 'foe'], ARENA_C = V(0, 0, 0);
+    const POS = { me: V(-1.5, 0, .26), foe: V(1.5, 0, -.26) };
     // 训练师站在自己怪兽的后面、外面一点：不挡怪兽，也不出画面
     const TPOS = { me: V(-2.5, 0, -1.25), foe: V(2.5, 0, -1.55) };
-    // 竖屏（画面窄高）：两只怪兽一前一后错开站——我方近、偏左，对手远、偏右（都还是侧身对着对方），
-    // 把竖着的空间用上，镜头不用拉那么远；横屏接近一条线。resize 时按画面比例切换
-    let tallLayout = false;
+    let layKey = '';
     // 朝向：总是侧身朝左右（我方朝右、对手朝左），再由 TURN 往镜头这边转一点露出 3/4 正脸。
     // 竖屏错开站时也不按「面朝对手」算——那样我方会背对镜头，脸就看不见了
     const yawOf = side => side === 'me' ? Math.PI / 2 : -Math.PI / 2;
-    function setLayout(tall) {
-      if (tall === tallLayout) return false;
-      tallLayout = tall;
-      if (tall) { POS.me.set(-1.02, 0, .72); POS.foe.set(1.02, 0, -.72); TPOS.me.set(-1.5, 0, -1.2); TPOS.foe.set(1.62, 0, -2.7); }
-      else { POS.me.set(-1.5, 0, .22); POS.foe.set(1.5, 0, -.22); TPOS.me.set(-2.5, 0, -1.25); TPOS.foe.set(2.5, 0, -1.55); }
-      ARENA_C.set((POS.me.x + POS.foe.x) / 2, 0, (POS.me.z + POS.foe.z) / 2);
-      ['me', 'foe'].forEach(sd => { if (M[sd]) M[sd].yaw = yawOf(sd); if (TR[sd]) TR[sd].grp.position.copy(TPOS[sd]); });
-      kick();
+    function setLayout() {
+      const asp = view.w / view.h, k = asp < .8 ? 't' : asp < 1.35 ? 'm' : 'w';
+      if (k === layKey) return false;
+      layKey = k;
+      const x = k === 't' ? 1.1 : k === 'm' ? 1.28 : 1.45, z = k === 't' ? .62 : k === 'm' ? .42 : .30;
+      POS.me.set(-x, 0, z); POS.foe.set(x, 0, -z);
+      TPOS.me.set(-x - (k === 't' ? .62 : .95), 0, z - 1.35); TPOS.foe.set(x + (k === 't' ? .55 : .95), 0, -z - 1.45);
+      SIDES.forEach(sd => { if (M[sd]) M[sd].yaw = yawOf(sd); if (TR[sd] && !TR[sd].run) TR[sd].grp.position.copy(TPOS[sd]); });
+      SW.dirty = true; kick();
       return true;
     }
     // 远景画（theme.backdrop）：像舞台布景一样画在最底层（不参与深度），贴在一圈很远的圆柱内壁上。
@@ -705,7 +859,6 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
       drifters = [];
     }
     function setEnv(theme) {
-      dropStage();
       clearEnv();
       const tok = envTok;
       const t = Object.assign({ sky1: '#7fc8f8', sky2: '#e8f7ff', ground: '#8fd16a', hill: '#6fbf5a', pad: '#c8e6a0', rim: '#7aa85a' }, theme || {});
@@ -783,58 +936,79 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
       setLight(null);
     }
 
-    // ---------- 场地（battle-stage.js 搭的 3D 场地）和灯光 ----------
-    // STAGE：BattleStage.build 给的对象（group / light / surface / step / mood / shock / scar……，合同 BATTLE.md §4）；没有这个模块、这个 key 搭不出来就是 null，用上面的老布景
-    let STAGE = null;
-    const DUST0 = ['#e8dcb0', '#cdbb8c'];
-    const dustCol = () => (STAGE && STAGE.surface && STAGE.surface.dust && STAGE.surface.dust.length ? STAGE.surface.dust : DUST0);
-    const stageDo = (k, ...a) => { if (!STAGE || typeof STAGE[k] !== 'function') return; try { STAGE[k](...a); } catch (e) { warn('场地 ' + k + ' 出错', e); } };
-    function dropStage() {
-      if (!STAGE) return;
-      const S = STAGE; STAGE = null;
-      if (S.group) S.group.removeFromParent();
-      try { if (S.dispose) S.dispose(); } catch (e) { warn('释放场地出错', e); }
-      if (kit) kit.stage = null;
+
+    // ---------- 脚下的地：世界的地（H.y）或者老布景的平地 ----------
+    const gy = (x, z) => { if (!H || !H.y) return 0; const y = H.y(x, z); return y === y && y > -4 && y < 4 ? y : 0; };
+    // 把地面高低抄进一张数表（特效的着色器贴地用，见 GROUND_GLSL），影子片的顶点也照着摆。开战时做一次；世界换了（rehost）再做
+    let GTEX = null;
+    function bakeGround() {
+      const on = !!(H && H.y);
+      if (!GTEX) { GTEX = new T3.DataTexture(new Float32Array(GN * GN), GN, GN, T3.RedFormat, T3.FloatType || 1015); GTEX.magFilter = GTEX.minFilter = T3.NearestFilter || 1003; GTEX.generateMipmaps = false; GTEX.needsUpdate = true; }
+      GND.uHgt.value = GTEX; GND.uHg.value.set(on ? 1 : 0, GR, GN);
+      if (!on) { if (PAD.m) PAD.m.visible = false; return; }
+      const d = GTEX.image.data;
+      for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) d[j * GN + i] = gy((i / (GN - 1) * 2 - 1) * GR, (j / (GN - 1) * 2 - 1) * GR);
+      GTEX.needsUpdate = true;
+      shadowPad();
     }
-    // 换场地：搭得出来返回 true（老布景收掉），搭不出来返回 false（什么都不动）
-    function setStage(key) {
-      const B = window.BattleStage;
-      if (!key || !B || !B.build) return false;
-      let S = null;
-      try { S = B.build({ T3, q: Q, key, aniso: ANISO, url: assetUrl, seed: opts.seed || 0 }); } catch (e) { warn('搭场地出错 ' + key, e); }
-      if (!S || !S.group) return false;
-      dropStage(); clearEnv();
-      if (scene.background && scene.background.dispose) scene.background.dispose();
-      STAGE = S; S.group.userData.noFx = true; scene.add(S.group);
-      if (kit) kit.stage = S;
-      setLight(S.light || {});
-      if (S.ready && S.ready.then) S.ready.then(() => { if (alive && STAGE === S) { renderer.shadowMap.needsUpdate = true; kick(); } }, () => {});
-      kick();
-      return true;
+    // 影子片：世界的地已经画好了，这里只补一张「只有影子」的地——战斗里的怪兽、人投在上面（乘上去：暗下来、往蓝紫偏，不糊掉草的颜色）
+    const PAD = { m: null };
+    function shadowPad() {
+      if (!sun.castShadow) return;
+      if (!PAD.m) {
+        const g = new T3.PlaneGeometry(GR * 1.7, GR * 1.7, 40, 40); g.rotateX(-Math.PI / 2);
+        const mt = new T3.MeshLambertMaterial({ transparent: true, depthWrite: false });
+        Object.assign(mt, { blending: 5, blendSrc: 200, blendDst: 202, blendSrcAlpha: 200, blendDstAlpha: 201, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -10 });
+        mt.onBeforeCompile = sh => {
+          sh.uniforms.uPadC = PAD.col;
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPad;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPad = position.xz;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPad; uniform vec4 uPadC;')
+            .replace('#include <opaque_fragment>', 'float pk = (1. - getShadowMask()) * uPadC.a * (1. - smoothstep(3.6, 5.2, length(vPad))); gl_FragColor = vec4(mix(vec3(1.), uPadC.rgb, pk), 1.);')
+            .replace('#include <colorspace_fragment>', '').replace('#include <dithering_fragment>', '');
+        };
+        mt.customProgramCacheKey = () => 'b3pad';
+        PAD.m = new T3.Mesh(g, mt); PAD.m.receiveShadow = true; PAD.m.renderOrder = -50; PAD.m.frustumCulled = false; scene.add(PAD.m);
+      }
+      const p = PAD.m.geometry.attributes.position, a = p.array;
+      for (let i = 0; i < p.count; i++) a[i * 3 + 1] = gy(a[i * 3], a[i * 3 + 2]) + .012;
+      p.needsUpdate = true; PAD.m.visible = true;
     }
-    // 灯光：LB 是这块场地原来的亮度、颜色；mood 变暗、染色时在它上面算（stepMood）
-    const LB = { hemi: 1.5, sun: 2.2, hs: C0(0xeaf6ff), hg: C0(0x9fcf7a), sc: C0(0xfff1d8), rim: C0(0xfff0cf), rk: .55, sh: C0('#ffffff'), li: C0('#ffffff'), bg: 1 };
+    PAD.col = { value: new T3.Vector4(.5, .54, .78, 1) };
+    // 给特效库的场地（kit.stage，合同 §4）：有世界时草会倒、水会起浪；没有世界时也有，只是没有草
+    const DUST0 = ['#e8dcb0', '#cdbb8c'], SCAR = { scorch: 'scorch', frost: 'frost', crack: 'crack', crater: 'crater', wet: 'wet', poison: 'poison', splash: 'splash', glow: 'glow' };
+    const dustCol = () => { const s = H && H.surface; return s && s.dust && s.dust.length ? s.dust : DUST0; };
+    const hDo = (k, ...a) => { if (!H || typeof H[k] !== 'function') return; try { H[k](...a); } catch (e) { warn('世界 ' + k + ' 出错', e); } };
+    const stageObj = {
+      get name() { return (H && H.surface && H.surface.name) || 'grass'; },
+      get dust() { return dustCol(); },
+      get chunk() { return (H && H.surface && H.surface.chunk) || '#8a6f4d'; },
+      y: (x, z) => gy(x, z),
+      shock(at, o) { o = o || {}; hDo('shock', at.x, at.z, { r: o.r || 3, amt: o.amt == null ? .8 : o.amt, ms: o.ms || 900, dir: o.dir || null }); },
+      wind(x, z, amt, ms) { hDo('wind', x, z, amt == null ? .6 : amt, ms || 900); },
+      scar(at, o) { o = o || {}; return kit && kit.decal(V(at.x, 0, at.z), { kind: SCAR[o.kind] || 'scorch', r: o.r || 1, col: o.col, life: o.life || 14 }); },
+    };
+    // ---------- 灯光 ----------
+    // LB 是这块场地原来的亮度、颜色；mood 变暗、染色时在它上面算（stepMood）
+    const LB = { hemi: 1.5, sun: 2.2, hs: C0(0xeaf6ff), hg: C0(0x9fcf7a), sc: C0(0xfff1d8), rim: C0(0xfff0cf), rk: .55, sh: C0('#ffffff'), li: C0('#ffffff') };
     function setLight(L) {
-      const l = L || {}, h = l.hemi || [0xeaf6ff, 0x9fcf7a, 1.5], s = l.sun || [0xfff1d8, 2.2, [-3, 7, 4]], r = l.rim || [0xfff0cf, .55], hadFog = !!scene.fog;
+      const l = L || {}, h = l.hemi || [0xeaf6ff, 0x9fcf7a, 1.5], s = l.sun || [0xfff1d8, 2.2, [-3, 7, 4]], r = l.rim || [0xfff0cf, .55], amb = l.amb == null ? 1 : clamp(l.amb, 0, 1);
       LB.hs.set(h[0]); LB.hg.set(h[1]); LB.hemi = h[2] == null ? 1.5 : h[2];
       LB.sc.set(s[0]); LB.sun = s[1] == null ? 2.2 : s[1];
-      if (s[2]) sun.position.set(s[2][0], s[2][1], s[2][2]).normalize().multiplyScalar(10);
+      if (s[2]) { AV0.set(s[2][0], s[2][1], s[2][2]).normalize(); if (AV0.y < .34) { AV0.y = .34; AV0.normalize(); } sun.position.copy(AV0).multiplyScalar(11); }   // 太阳太低影子会拖得太长
       LB.rim.set(r[0]); LB.rk = r[1] == null ? .55 : r[1];
-      if (L) {
-        scene.fog = l.fog ? new T3.Fog(l.fog[0], l.fog[1], l.fog[2]) : null;
-        scene.background = new T3.Color(l.bg || '#9fd3f5');
-        if (warmed && hadFog !== !!scene.fog) warmed = false;   // 有没有雾是两套着色器：预热重做
-      }
-      // 怪兽和人：亮部跟一点太阳的颜色，暗部往天光偏（蓝紫），不会死黑
-      const mx = c => { const m = Math.max(c.r, c.g, c.b, .001); return c.multiplyScalar(1 / m); };
-      LB.li.copy(mx(LB.sc.clone())).lerp(C0('#ffffff'), .55).multiplyScalar(1.06);
-      LB.sh.copy(mx(LB.hs.clone())).lerp(C0('#ffffff'), .25).multiply(new T3.Color(.60, .63, .86));
+      // 怪兽和人：亮部跟一点太阳的颜色，暗部往天光偏（蓝紫），不会死黑；洞里（amb 小）整体暗一点，脸还看得清
+      const mx = c => { const m = Math.max(c.r, c.g, c.b, .001); return c.multiplyScalar(1 / m); }, dk = .66 + .34 * amb;
+      LB.li.copy(mx(LB.sc.clone())).lerp(C0('#ffffff'), .5).multiplyScalar(1.07 * dk);
+      LB.sh.copy(mx(LB.hs.clone())).lerp(C0('#ffffff'), .3).multiply(AC0.setRGB(.60, .65, .90)).multiplyScalar(dk);
+      PAD.col.value.set(.44 + .1 * (1 - amb), .49 + .1 * (1 - amb), .74, 1);
       MD.dirty = true; stepMood();
     }
+    const AV0 = V(0, 0, 0), AC0 = C0('#ffffff');
     // ---------- 场地气氛：kit.mood(k, { col, sky, ms, hold }) ----------
     // k 0–1：场地暗下来、往 col 染，特效才亮得出来；怪兽只暗一点点，两边加一圈属性色的光。hold 毫秒后自己回来，0 = 到这一招结束。
+    // 世界里由世界的「变暗」那一步画（H.fx.mood）；老布景靠灯、天空、远景画变暗。
     // 安全：变暗变亮不算闪屏，但一秒里不来回两次——刚暗下来不到 .5 秒就要亮回去的，晚一点再亮
-    const MD = { k: 0, a: 0, b: 0, t0: 0, ms: 1, col: C0('#22305a'), sky: C0('#101a3a'), col0: C0('#22305a'), sky0: C0('#101a3a'), col1: C0('#22305a'), sky1: C0('#101a3a'), upAt: -9999, end: 0, dirty: true, arg: { col: null, sky: null } };
+    const MD = { k: 0, a: 0, b: 0, t0: 0, ms: 1, col: C0('#22305a'), sky: C0('#101a3a'), col0: C0('#22305a'), sky0: C0('#101a3a'), col1: C0('#22305a'), sky1: C0('#101a3a'), upAt: -9999, end: 0, dirty: true };
     function mood(k, o) {
       if (!alive) return;
       o = o || {};
@@ -858,19 +1032,20 @@ uniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; unif
       if (!MD.dirty && k === MD.k) return;
       MD.dirty = e < 1; MD.k = k;
       MD.col.lerpColors(MD.col0, MD.col1, s); MD.sky.lerpColors(MD.sky0, MD.sky1, s);
-      const own = STAGE && STAGE.mood;   // 场地自己会变暗：灯只收一点；老布景靠灯和天空变暗
+      const F = FXO.mood; F.k = k; F.col = MD.col; F.sky = MD.sky;
       hemi.color.copy(LB.hs).lerp(MD.sky, k * .5); hemi.groundColor.copy(LB.hg).lerp(MD.col, k * .5);
-      hemi.intensity = LB.hemi * (1 - k * (own ? .45 : .72)); sun.color.copy(LB.sc).lerp(MD.col, k * .25); sun.intensity = LB.sun * (1 - k * (own ? .5 : .8));
-      LK.uLi.value.copy(LB.li).multiplyScalar(1 - .16 * k); LK.uSh.value.copy(LB.sh).multiplyScalar(1 - .34 * k);
+      hemi.intensity = LB.hemi * (1 - k * .72); sun.color.copy(LB.sc).lerp(MD.col, k * .25); sun.intensity = LB.sun * (1 - k * .8);
+      LK.uLi.value.copy(LB.li).multiplyScalar(1 - .17 * k); LK.uSh.value.copy(LB.sh).multiplyScalar(1 - .34 * k);
       LK.uRimC.value.copy(LB.rim); LK.uRimK.value = LB.rk * (1 - .3 * k);
       MDV.copy(MD.col1); const m = Math.max(MDV.r, MDV.g, MDV.b, .02); LK.uGlC.value.copy(MDV).multiplyScalar(1 / m).multiplyScalar(.85 * k);
-      if (own) { MD.arg.col = MD.col; MD.arg.sky = MD.sky; stageDo('mood', k, MD.arg); }
-      else {
+      if (!H) {
         scene.backgroundIntensity = 1 - .72 * k;
         if (bdCur) { bdCur.mat.color.setRGB(1, 1, 1).lerp(MD.sky, k * .8); }
       }
     }
     const MDV = new T3.Color();
+
+
 
     // ---------- 怪兽 ----------
     const M = { me: null, foe: null };
@@ -954,19 +1129,19 @@ void main() {
       for (let i = 0; i < 2; i++) {
         const side = SIDES[i], m = M[side], f = FOOT[side];
         if (f) {
-          const on = !!(m && m.R.root.visible && !m.gone);
+          const on = !!(m && m.R.root.visible && !m.gone && m.dis < .9);
           const u = f.material.uniforms, want = on && (ACT ? ACT === side : TURNS === side) ? 1 : 0;
           u.uR.value += (want - u.uR.value) * Math.min(1, dt * (want ? 9 : 6)); if (u.uR.value < .004) u.uR.value = 0;
           f.visible = on || u.uR.value > 0;
           if (on) {
-            const rs = m.R.root.scale.x / m.R.baseScale, w = Math.max(.5, m.foot) * rs, up = Math.max(0, m.off.y), R = Math.max(.85, w * 1.2);
-            f.position.set(m.R.root.position.x, .022, m.R.root.position.z);
+            const rs = m.R.root.scale.x / m.R.baseScale, w = Math.max(.5, m.foot) * rs, up = Math.max(0, m.air), R = Math.max(.85, w * 1.2);
+            f.position.set(m.R.root.position.x, gy(m.R.root.position.x, m.R.root.position.z) + .022, m.R.root.position.z);
             f.scale.setScalar(R * 2 / .8);
-            u.uS.value = Math.max(.12, w * .72 * (1 + up * .5) / (R / .8)); u.uA.value = Math.min(1, rs) / (1 + up * 2.2) * (m.fade == null ? 1 : m.fade);
+            u.uS.value = Math.max(.12, w * .72 * (1 + up * .5) / (R / .8)); u.uA.value = Math.min(1, rs) / (1 + up * 2.2) * (1 - m.dis);
           } else u.uA.value = 0;
         }
         const t = TR[side], g = FOOT['t' + side];
-        if (g) { g.visible = !!(t && t.grp.visible); if (g.visible) { g.position.set(t.grp.position.x, .02, t.grp.position.z); g.scale.setScalar(1.15); g.material.uniforms.uS.value = .52; g.material.uniforms.uA.value = .9; } }
+        if (g) { g.visible = !!(t && t.grp.visible); if (g.visible) { g.position.set(t.grp.position.x, gy(t.grp.position.x, t.grp.position.z) + .02, t.grp.position.z); g.scale.setScalar(1.15); g.material.uniforms.uS.value = .52; g.material.uniforms.uA.value = .9; } }
       }
     }
     // 轮到谁：脚下的光圈给谁亮着（界面可以在等玩家选招时叫 turn('me')；null = 都不亮）。出招时自己亮在出招的一方脚下
@@ -974,7 +1149,7 @@ void main() {
     function setMon(side, sp, hidden) {
       if (!alive) return null;   // 战斗已经结束了（晚到的调用）
       if (M[side]) dropMon(M[side]);
-      const R = Mon3D.build(sp, { unique: true }), occ = [];
+      const R = Mon3D.build(sp, { unique: true }), occ = [], shell = [];
       R.root.traverse(o => {
         if (!o.isMesh) return;
         o.castShadow = true;
@@ -986,17 +1161,18 @@ void main() {
         if (o.isSkinnedMesh && o.boundingSphere === null && o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); o.boundingSphere = o.geometry.boundingSphere.clone(); }
         if (mt && mt.userData.sprite) o.castShadow = false;
         // 描边（只画背面的那一层）：和身子是同一个形状、同一副骨架——影子图里它画出来和身子完全重合，所以不投影子：每帧少画一半的怪兽网格，画面一样
-        else if (mt && mt.side === T3.BackSide) o.castShadow = false;
+        else if (mt && mt.side === T3.BackSide) { o.castShadow = false; shell.push(o); }
         else {
           occ.push(o);   // 身子（不算描边、纸片）：预编译影子、做残影时用
           // 贴在脸上的眼睛、嘴（带透明度裁剪的贴图）：影子落在头的影子里面，看不出来；让它投影子的话，three.js 要给每张贴图单独配一个
           // 深度材质，嘴第一次张开（第一次放招）的那一帧还得现编译一个着色器
           if (mt && mt.map && mt.alphaTest > 0) o.castShadow = false;
+          o.userData.b3cast = o.castShadow;
         }
       });
       R.root.userData.noFx = true;
       const P = POS[side];
-      R.root.position.copy(P);
+      R.root.position.set(P.x, gy(P.x, P.z), P.z);
       const yaw = yawOf(side);
       R.root.rotation.y = yaw + TURN[side];
       measure(R);
@@ -1011,14 +1187,15 @@ void main() {
       // tintCol / tintV：kit.aura 给怪兽身上加的属性色（自发光），每帧和受击闪白一起算；spin：大招特殊动作的原地转身（弧度，叠加在朝向上）
       // occ：身子的网格；hw：侧面看的半宽；foot：脚下的影子多大；sq / lean / roll：特效动作给的压扁拉长、前倾、侧倾（每帧和待机的叠在一起，见 stepLife）
       M[side] = {
-        R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ,
-        life, hgt, hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0, fade: null,
+        R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ, shell,
+        lu: V(0, 0, 0), kn: V(0, 0, 0), en: V(0, 0, 0), air: 0, leanK: 0, aim: 0, dis: 0, down: false, sqT: 0,   // 扑出去、被打退、出场的位移；离地多高；被打时往后仰；跟着镜头转；化开多少
+        life, hgt, hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
         seed: Math.random() * 10, hopAt: 3 + Math.random() * 5, hopT: -1, look: 0, lookT: 0, lookAt: 2 + Math.random() * 3, bones: life ? lifeBones(R) : null, offTok: 0,
       };
       M[side].mats = mats(side);
       R.root.visible = !hidden;
       footCol(side, sp);
-      rehome(introDone ? 420 : 0);
+      SW.dirty = true;
       // 它的着色器现在就开始在后台编译；还藏着的（等 enter() 出场的）编译完再缩得很小预画几帧——enter() 等这些做完才让它出来。
       // 没有编译出新程序（上一只同类的、上一场战斗已经编译过）就不用等、不用预画；另一只刚开始编译同一批程序的，跟着它一起等
       const mm = M[side], n0 = (renderer.info.programs || []).length, comp = monCompile(mm), fresh = (renderer.info.programs || []).length > n0;
@@ -1045,7 +1222,7 @@ void main() {
     // 这段时间镜头照常走，不卡。程序按参数共用：同一类模型的第二只（比如双方都是会动的模型）不用再编译，一帧都不用等
     const MON_WAIT = 700, DEPTHW = {};   // DEPTHW：和 three.js 画影子用的深度材质参数一样的几份，只用来预编译
     let PREP = null;                     // 正在给某只怪兽编译 + 预画的那个 Promise（同时换上来的另一只跟着等）
-    let RT1 = null, noTex = null;        // 预编译时用的 1×1 离屏缓冲、占位贴图（只为了让参数对得上，不会真的画）
+    let noTex = null;                    // 预编译时用的占位贴图（只为了让参数对得上，不会真的画）
     // 「替身」：照着网格 o 造一个只换了材质的影子对象交给 compileAsync（不动真的网格，也不带它的子物件）
     const standIn = (o, mat) => { const p = Object.create(o); p.material = mat; p.traverse = function (f) { f(this); }; p.traverseVisible = p.traverse; return p; };
     function monCompile(m) {
@@ -1053,11 +1230,10 @@ void main() {
       const root = m.R.root, vis = root.visible, jobs = [], seen = {};
       try {
         root.visible = true;
-        jobs.push(compileA(root, cam, scene));   // 画到屏幕上的那一份（离屏缓冲和屏幕用同一份着色器，见 makePost）
-        if (POST && m.occ[0] && m.occ[0].isSkinnedMesh && QS.ghosts) jobs.push(compileA(standIn(m.occ[0], ghostMat()), cam, scene));   // 残影
-        if (!RT1) { RT1 = new T3.WebGLRenderTarget(1, 1); noTex = new T3.Texture(); }
-        renderer.setRenderTarget(RT1);
-        try {
+        jobs.push(compileA(root, cam, scene));
+        if (m.occ[0] && m.occ[0].isSkinnedMesh && QS.ghosts) jobs.push(compileA(standIn(m.occ[0], ghostMat()), cam, scene));   // 残影
+        if (!noTex) noTex = new T3.Texture();
+        {
           // 投影子的深度材质：画进阴影贴图（离屏缓冲、没有雾、正面的材质画背面）
           if (renderer.shadowMap.enabled) {
             const fog = scene.fog; scene.fog = null;
@@ -1070,11 +1246,11 @@ void main() {
                 seen[k] = 1;
                 let d = DEPTHW[k];
                 if (!d) { d = DEPTHW[k] = new T3.MeshDepthMaterial(); d.map = mt.map ? noTex : null; if (mt.map) noTex.channel = mt.map.channel || 0; d.side = mt.side === T3.FrontSide ? T3.BackSide : mt.side === T3.BackSide ? T3.FrontSide : T3.DoubleSide; }
-                jobs.push(compileA(standIn(o, d), cam, scene));
+                jobs.push(compileA(standIn(o, d), cam, scene, true));
               });
             } finally { scene.fog = fog; }
           }
-        } finally { renderer.setRenderTarget(null); }
+        }
       } catch (e) { warn('预编译怪兽的着色器出错', e); }
       root.visible = vis;
       return Promise.all(jobs).then(() => {}, () => {});
@@ -1130,21 +1306,21 @@ void main() {
       m.look += ((calm ? m.lookT : 0) - m.look) * Math.min(1, dt * 5);
       if (g) {
         const br = Math.sin(t * 2.1 + m.seed), sw = Math.sin(t * .83 + m.seed * 2), w = kRM * (calm ? 1 : .3);
-        let sy = 1 + br * .013 * w, sx = 1 - br * .008 * w, y = 0;
+        let sy = 1 + br * .022 * w, sx = 1 - br * .013 * w, y = 0;
         // 隔几秒小跳一下（兴奋、等不及的样子）
         if (calm && !RM) { m.hopAt -= dt; if (m.hopAt <= 0 && m.hopT < 0) { m.hopT = 0; m.hopN = Math.random() < .4 ? 2 : 1; } }
         if (m.hopT >= 0) {
           m.hopT += dt / .42;
           const k = m.hopT % 1;
-          if (m.hopT >= m.hopN || !calm) { m.hopT = -1; m.hopAt = 5 + Math.random() * 7; }
+          if (m.hopT >= m.hopN || !calm) { m.hopT = -1; m.hopAt = 4 + Math.random() * 6; if (calm) puff(m.R.root.position, 5, .8, null, .7); }
           else {
             const cr = k < .22 ? Math.sin(k / .22 * Math.PI) : k > .84 ? Math.sin((k - .84) / .16 * Math.PI) : 0, ai = k > .18 && k < .86 ? Math.sin((k - .18) / .68 * Math.PI) : 0;
-            y = ai * .11; sy *= 1 - cr * .085 + ai * .03; sx *= 1 + cr * .05 - ai * .015;
+            y = ai * .16; sy *= 1 - cr * .085 + ai * .03; sx *= 1 + cr * .05 - ai * .015;
           }
         }
         g.scale.set(sx * m.sqx, sy * m.sqy, sx * m.sqx);
-        g.position.set(0, y / (m.R.root.scale.y || 1), sw * .018 * w);
-        g.rotation.set(m.lean + sw * .012 * w, 0, m.roll + Math.sin(t * .61 + m.seed) * .016 * w);
+        g.position.set(0, y / (m.R.root.scale.y || 1), sw * .032 * w);
+        g.rotation.set(m.lean + m.leanK + sw * .022 * w, 0, m.roll + Math.sin(t * .61 + m.seed) * .026 * w);
       }
       const L = m.bones;
       if (L && m.R.cur !== 'faint') {
@@ -1152,9 +1328,9 @@ void main() {
         for (let i = 0; i < L.length; i++) {
           const q = L[i], b = q.b.quaternion;
           if (!b.equals(q.last)) q.base.copy(b);
-          if (q.kind === 'h') LE.set(Math.sin(t * 1.05 + m.seed) * .035 * k, m.look * .9, Math.sin(t * .7 + m.seed * 3) * .045 * k);
+          if (q.kind === 'h') LE.set(Math.sin(t * 1.05 + m.seed) * .05 * k, m.look * 1.1, Math.sin(t * .7 + m.seed * 3) * .06 * k);
           else if (q.kind === 'e') { const p = (t * .37 + m.seed + q.i * .13) % 1, tw = p < .07 ? Math.sin(p / .07 * Math.PI * 3) * (1 - p / .07) : 0; LE.set(tw * .22 * k, 0, tw * .3 * q.s * k + Math.sin(t * 1.6 + q.i) * .03 * k); }
-          else LE.set(Math.sin(t * 1.3 + q.i * .6) * .03 * k, Math.sin(t * 2.2 + m.seed - q.i * .55) * .10 * k, 0);
+          else LE.set(Math.sin(t * 1.3 + q.i * .6) * .03 * k, Math.sin(t * 2.2 + m.seed - q.i * .55) * .15 * k, 0);
           b.copy(q.base).multiply(LQ.setFromEuler(LE)); q.last.copy(b);
         }
       }
@@ -1228,6 +1404,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       t.grp.removeFromParent();
       if (FOOT['t' + side]) FOOT['t' + side].visible = false;
     }
+    const restYaw = side => yawOf(side) + (side === 'me' ? -.5 : .5);
+    // 有世界的时候：人从大地图上站着的地方（H.at）跑到自己怪兽后面去
     function setTrainer(side, look) {
       if (side !== 'me' && side !== 'foe') return false;
       dropTrainer(side);
@@ -1236,11 +1414,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       let inst = null;
       try { inst = !P3.has || P3.has(look) ? P3.create(look, { mat: personMat, detail: Q === 'low' ? 'low' : 'high', seed: side === 'me' ? .31 : .74 }) : null; } catch (e) { warn('训练师出错', e); inst = null; }
       if (!inst) { kick(); return false; }
-      const grp = new T3.Group(); grp.position.copy(TPOS[side]); grp.userData.noFx = grp.userData.keepScene = true; grp.add(inst.root);
-      const t = TR[side] = { inst, grp, side, cue: '', at: 0, ms: 1, w: 0 };
+      const grp = new T3.Group(), at = H && H.at && H.at[side], run = !!(at && !RM && Math.hypot(at.x - TPOS[side].x, at.z - TPOS[side].z) > .25); grp.position.copy(run ? at : TPOS[side]); grp.position.y = gy(grp.position.x, grp.position.z); grp.userData.noFx = grp.userData.keepScene = true; grp.add(inst.root);
+      const t = TR[side] = { inst, grp, side, cue: '', at: 0, ms: 1, w: 0, run, yaw: run && at.yaw != null ? at.yaw : restYaw(side), wait: run ? .25 + (side === 'foe' ? .2 : 0) : 0 };
       const sh = () => { if (TR[side] !== t) return; grp.scale.setScalar(1.34 / Math.max(.6, inst.height || 1.3) * (1 + .06 * ((inst.height || 1.3) - 1.3))); [inst.body, inst.face].forEach(o => { if (o) { o.castShadow = true; o.receiveShadow = false; } }); kick(); };
       inst.onready = sh; sh();
-      inst.set({ yaw: yawOf(side) + (side === 'me' ? -.5 : .5), state: '', moving: false, snap: true });
+      inst.set({ yaw: t.yaw, state: '', moving: false, snap: true });
       scene.add(grp); footOf('t' + side); kick();
       return true;
     }
@@ -1265,9 +1443,23 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const now = vnow(), k = t.cue ? (now - t.at) / t.ms : 2, sg = side === 'me' ? 1 : -1, b = t.inst.bones || {};
       if (t.cue && k >= 1) t.cue = '';
       const c = t.cue, env = c ? Math.min(1, k / .14) * Math.min(1, (1 - k) / .22) : 0;
-      t.inst.set({ state: c === 'cheer' ? (b.chest ? 'wave' : 'hop') : c && !b.chest && c !== 'sad' ? 'wave' : '' });
+      if (t.run) {
+        const P = TPOS[side], g = t.grp.position, dx = P.x - g.x, dz = P.z - g.z, ds = Math.hypot(dx, dz), sc = t.grp.scale.x || 1;
+        t.wait -= dt;
+        if (t.wait > 0) { t.inst.set({ moving: false, state: '' }); t.inst.tick(dt); return; }
+        const sp = Math.min(4.2, 1.2 + ds * 3.2) * Math.min(1, .3 - t.wait * 3), st = Math.min(ds, sp * dt);
+        if (ds < .03) { t.run = false; puff(g, 4, .8, null, .6); }
+        else {
+          g.x += dx / ds * st; g.z += dz / ds * st; g.y = gy(g.x, g.z);
+          t.yaw = Math.atan2(dx, dz); t.inst.set({ yaw: t.yaw, moving: true, speed: sp / sc, state: '' }); t.inst.tick(dt);
+          t.dust = (t.dust || 0) - dt; if (t.dust <= 0 && sp > 2) { t.dust = .16; puff(g, 1, .5, null, .55); }
+          return;
+        }
+      }
+      { let dy = restYaw(side) - t.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; t.yaw += dy * Math.min(1, dt * 7); }
+      t.inst.set({ yaw: t.yaw, moving: false, speed: 0, state: c === 'cheer' ? (b.chest ? 'wave' : 'hop') : c && !b.chest && c !== 'sad' ? 'wave' : '' });
       t.inst.tick(dt);
-      t.grp.position.y = c === 'cheer' && !RM ? Math.abs(Math.sin(k * Math.PI * 5)) * .07 * env : 0;
+      t.grp.position.y = gy(t.grp.position.x, t.grp.position.z) + (c === 'cheer' && !RM ? Math.abs(Math.sin(k * Math.PI * 5)) * .07 * env : 0);
       if (!c || !b.chest || !b.uarmR) return;
       t.grp.updateWorldMatrix(true, true);
       const e = EZ.out(Math.max(0, env));
@@ -1293,33 +1485,6 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       return m;
     }
     function poolPut(m) { const p = MP[m.userData.pool]; if (p && !m.userData.free) { m.userData.free = true; p.free.push(m); } }
-    // 发光后期用的「替身材质」（只有高画质有发光后期）：three.js 的着色器程序按「画到屏幕（sRGB）还是画进离屏缓冲（线性）」分两份，
-    // 同一个材质一帧里先画到屏幕、再画进发光后期的缓冲，每换一次都要重新找一遍程序（拼一张一百多项的参数表 + 一长串缓存键）——
-    // 特效一多，这是每帧最大的一笔开销。所以特效材质各配一个替身，只在画发光后期那一遍时换上（swapOn / swapOff）：
-    // 着色器材质的替身和原件共用同一份 uniforms（不用同步）；内置材质（池子里的发光 / 卡通材质）每帧抄一下颜色、透明度。
-    // 别的材质（比如回声球上的珠子）没有替身，照旧让 three.js 自己换程序
-    const TW = new WeakMap(), TWINS = [];
-    function twinOf(m) {
-      let t = TW.get(m);
-      if (t === undefined) {
-        t = null;
-        if (m.isShaderMaterial) t = new T3.ShaderMaterial({ uniforms: m.uniforms, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader });
-        else if (m.userData.pool && m.isMeshBasicMaterial) t = new T3.MeshBasicMaterial();
-        else if (m.userData.pool && m.isMeshToonMaterial) t = new T3.MeshToonMaterial();
-        if (t) {
-          t.transparent = m.transparent; t.side = m.side; t.forceSinglePass = m.forceSinglePass; t.premultipliedAlpha = m.premultipliedAlpha;
-          t.polygonOffset = m.polygonOffset; t.polygonOffsetFactor = m.polygonOffsetFactor; t.polygonOffsetUnits = m.polygonOffsetUnits;
-          TWINS.push(t);
-        }
-        TW.set(m, t);
-      }
-      if (!t) return null;
-      if (!m.isShaderMaterial) { t.color.copy(m.color); if (t.emissive) t.emissive.copy(m.emissive); }
-      t.opacity = m.opacity; t.blending = m.blending; t.depthTest = m.depthTest; t.depthWrite = m.depthWrite; t.visible = m.visible;
-      return t;
-    }
-    // 原件被释放时把替身也释放掉（池子里的材质不会走到这里，它们的替身留到 destroy）
-    function dropTwin(m) { const t = TW.get(m); if (t) { t.dispose(); const i = TWINS.indexOf(t); if (i >= 0) TWINS.splice(i, 1); } TW.delete(m); }
     // 发光材质（add：叠加混合，越叠越亮；暗颜色叠加看不见，还用普通混合）
     function glowMat(col, op, add) {
       const m = poolGet('basic', () => new T3.MeshBasicMaterial({ transparent: true, depthWrite: false }));
@@ -1348,13 +1513,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const g = o.geometry;
         if (g && !g.userData.shared) { if (g.userData.rib) ribPut(g); else g.dispose(); }
         const ms = o.material;
-        if (ms) (Array.isArray(ms) ? ms : [ms]).forEach(m => { if (m.userData.pool) poolPut(m); else { m.dispose(); dropTwin(m); } });
+        if (ms) (Array.isArray(ms) ? ms : [ms]).forEach(m => { if (m.userData.pool) poolPut(m); else m.dispose(); });
         if (o.children.length) o.children.slice().forEach(walk);
       };
       walk(obj);
     }
-    // 特效都在第 1 层（发光后期只画这一层）
-    const fxLayer = obj => { obj.traverse(o => { o.layers.enable(1); }); return obj; };
+    // 特效物件的统一处理（以前要标层；现在不透明的先画、半透明的后画，alpha 由 LOCK 锁着，不用标了）
+    const fxLayer = obj => obj;
 
     // ---------- 粒子 ----------
     const MAXP = QS.maxp;   // 同时最多多少粒子（按画质：2000 / 900 / 400）
@@ -1392,7 +1557,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const P = { geo: g, parts: [], n: 0, pos: new Float32Array(MAXP * 3), col: new Float32Array(MAXP * 3), size: new Float32Array(MAXP), alpha: new Float32Array(MAXP), tex: new Float32Array(MAXP), rot: new Float32Array(MAXP), cover: new Float32Array(MAXP) };
       [['position', P.pos, 3], ['color', P.col, 3], ['size', P.size, 1], ['alpha', P.alpha, 1], ['tex', P.tex, 1], ['rot', P.rot, 1], ['cover', P.cover, 1]].forEach(([k, arr, n]) => g.setAttribute(k, new T3.BufferAttribute(arr, n)));
       P.mat = new T3.ShaderMaterial({ uniforms: pUni, vertexShader: P_VS, fragmentShader: P_FS, transparent: true, depthWrite: false, blending: T3.NormalBlending, premultipliedAlpha: true });
-      const pts = new T3.Points(g, P.mat); pts.frustumCulled = false; pts.layers.enable(1); scene.add(pts);
+      const pts = new T3.Points(g, P.mat); pts.frustumCulled = false; scene.add(pts);
       // 没有粒子的时候整个不画（省掉每帧给它找程序、绑缓冲的开销）；warm：预热时空画几帧，把着色器「第一次使用」的开销先付掉
       pts.visible = false; P.pts = pts; P.warm = 0;
       P.attrs = ['position', 'color', 'size', 'alpha', 'tex', 'rot', 'cover'].map(k => g.attributes[k]);
@@ -1528,7 +1693,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const v = fly ? fly(i) : sph(rnd(1.5, 3)).setY(rnd(1.5, 4));
         m.position.copy(at).add(sph(spread || .2));
         m.rotation.set(rnd(0, 6), rnd(0, 6), 0);
-        addFx(m, life, (o, k, dt) => { v.y -= 9 * dt; o.position.addScaledVector(v, dt); o.rotation.x += dt * 6; if (o.position.y < .05) { o.position.y = .05; v.set(v.x * .5, -v.y * .3, v.z * .5); } o.material.opacity = k > .7 ? (1 - k) / .3 : 1; });
+        addFx(m, life, (o, k, dt) => { v.y -= 9 * dt; o.position.addScaledVector(v, dt); o.rotation.x += dt * 6; const g0 = gy(o.position.x, o.position.z) + .05; if (o.position.y < g0) { o.position.y = g0; v.set(v.x * .5, -v.y * .3, v.z * .5); } o.material.opacity = k > .7 ? (1 - k) / .3 : 1; });
       }
     }
     const leafGeo = () => { const s = new T3.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(.06, .05, 0, .16); s.quadraticCurveTo(-.06, .05, 0, 0); return new T3.ShapeGeometry(s); };
@@ -1543,10 +1708,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function quadMat(kind) {
       const m = poolGet('q:' + kind, () => {
         const mt = new T3.ShaderMaterial(Object.assign({
-          uniforms: { uTime: UT, uBill: { value: 1 }, uRot: { value: 0 }, uAnchor: { value: new T3.Vector2() }, uPush: { value: 0 }, uCol: { value: new T3.Color() }, uCol2: { value: new T3.Color() }, uOp: { value: 1 }, uK: { value: 0 }, uSeed: { value: 0 }, uP: { value: new T3.Vector4() }, uCover: { value: .4 } },
+          uniforms: { uTime: UT, uBill: { value: 1 }, uRot: { value: 0 }, uAnchor: { value: new T3.Vector2() }, uPush: { value: 0 }, uCol: { value: new T3.Color() }, uCol2: { value: new T3.Color() }, uOp: { value: 1 }, uK: { value: 0 }, uSeed: { value: 0 }, uP: { value: new T3.Vector4() }, uCover: { value: .4 }, uHgt: GND.uHgt, uHg: GND.uHg },
           vertexShader: QUAD_VS, fragmentShader: QUAD_HEAD + NOISE + QUAD_FS[kind],
         }, FXMAT));
-        if (kind === 'decal') { mt.polygonOffset = true; mt.polygonOffsetFactor = -1; mt.polygonOffsetUnits = -4; }
         return mt;
       });
       const u = m.uniforms;
@@ -1556,7 +1720,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
     // 一块方片：bill 面向镜头，否则平放（躺在 xz 平面上）；cover 按 o.cover / 颜色深浅 / 默认值 def
     function quad(kind, bill, col, col2, o, def) {
-      const m = new T3.Mesh(geo('quad', () => new T3.PlaneGeometry(1, 1)), quadMat(kind));
+      const m = new T3.Mesh(bill || !H ? geo('quad', () => new T3.PlaneGeometry(1, 1)) : geo('quadg', () => new T3.PlaneGeometry(1, 1, 14, 14)), quadMat(kind));   // 平放的在世界里要跟着地起伏：分细一点
       m.frustumCulled = false;
       const u = m.material.uniforms;
       u.uBill.value = bill ? 1 : 0; u.uCol.value.set(col || '#ffffff'); u.uCol2.value.set(col2 || col || '#ffffff');
@@ -1765,23 +1929,21 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       });
       return m;
     }
-    // 地面贴花，慢慢淡出：{ kind: 'scorch' | 'frost' | 'crack' | 'splash' | 'glow', col, col2, r, life, opacity }
-    // 落在台子上就贴台面；同时最多 QS.decals 块（多了让最老的快点淡掉）；低画质寿命减半
-    const DECAL_K = { scorch: 0, frost: 1, crack: 2, splash: 3, glow: 4 };
-    const DECAL_COL = [['#ff7a2f', '#ffcf70'], ['#9be7ff', '#ffffff'], ['#6b5030', '#3a2a1a'], ['#3fa9f5', '#bdefff'], ['#ffffff', '#ffffff']];
+    // 地面贴花，慢慢淡出：{ kind: 'scorch' 焦痕 | 'frost' 冰霜 | 'crack' 地裂 | 'splash' 水渍 | 'glow' 光斑 | 'crater' 砸的坑 | 'wet' 湿地 | 'poison' 毒沼, col, col2, r, life, opacity }
+    // 贴着地面的起伏；同时最多 QS.decals 块（多了让最老的快点淡掉）；低画质寿命减半
+    const DECAL_K = { scorch: 0, frost: 1, crack: 2, splash: 3, glow: 4, crater: 5, wet: 6, poison: 7 };
+    const DECAL_COL = [['#ff7a2f', '#ffcf70'], ['#9be7ff', '#ffffff'], ['#6b5030', '#3a2a1a'], ['#3fa9f5', '#bdefff'], ['#ffffff', '#ffffff'], ['#8a6f4d', '#ffffff'], ['#5b8fb0', '#ffffff'], ['#8f4fc0', '#e6c8ff']];
     const decals = [];
     function decal(at, o) {
       o = o || {};
       const kind = DECAL_K[o.kind] == null ? 0 : DECAL_K[o.kind], r = o.r || .9, life = (o.life || 3) * QS.trail;
       while (decals.length >= QS.decals) { const old = decals.shift(); old.t = Math.max(old.t, old.life * .9); }
-      const m = quad('decal', false, o.col || DECAL_COL[kind][0], o.col2 || DECAL_COL[kind][1], o, 0), u = m.material.uniforms;
+      const m = quad('decal', false, o.col || (kind === 5 || kind === 2 ? stageObj.chunk : DECAL_COL[kind][0]), o.col2 || DECAL_COL[kind][1], o, 0), u = m.material.uniforms;
       u.uP.value.x = kind;
       if (kind !== 4 && o.cover == null) u.uCover.value = 1;   // 焦痕、冰霜、地裂、水渍是普通颜色；光斑是叠加发光
       m.renderOrder = -.5;
-      const onPad = ['me', 'foe'].some(s => Math.hypot(at.x - POS[s].x, at.z - POS[s].z) < 1.22);
-      m.position.set(at.x, onPad ? .085 : .012, at.z); m.rotation.z = rnd(0, 6.28); m.scale.set(r * 2, r * 2, 1);
+      m.position.set(at.x, gy(at.x, at.z) + .014, at.z); m.rotation.z = rnd(0, 6.28); m.scale.set(r * 2, r * 2, 1);
       const f = addFxE(m, life, (q, k) => { u.uK.value = k; u.uOp.value = (o.opacity || 1) * Math.min(1, k * 25) * (k < .5 ? 1 : 1 - (k - .5) / .5); }, () => { const i = decals.indexOf(f); if (i >= 0) decals.splice(i, 1); });
-      m.layers.disable(1);   // 贴花不进发光后期：它们要留好几秒，进了的话放完招后期还一直开着（FX_SPEC §7）
       decals.push(f);
       return m;
     }
@@ -1811,7 +1973,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const q = quad('circle', false, o.col || '#ffffff', o.col2, o, .3), u = q.material.uniforms;
       u.uP.value.z = o.runes ? 1 : 0;
       q.renderOrder = -.4;
-      const place = obj => { obj.position.set(mm.R.root.position.x, .1, mm.R.root.position.z); };
+      const place = obj => { obj.position.set(mm.R.root.position.x, gy(mm.R.root.position.x, mm.R.root.position.z) + .03, mm.R.root.position.z); };
       place(q); q.scale.set(r * 1.4, r * 1.4, 1);
       addFx(q, life, (obj, k, dt) => {
         place(obj);
@@ -1837,29 +1999,41 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       });
       return q;
     }
-    // 临时点光源（只有高画质有，最多 2 盏，一直在场景里亮度为 0，用的时候点亮——灯的数量不变，材质不用重新编译）
-    const LIGHTS = [];
-    for (let i = 0; i < QS.lights; i++) { const L = new T3.PointLight(0xffffff, 0, 5, 2); L.layers.enableAll(); L.userData.fx = { t: 0, life: 0, i0: 0 }; scene.add(L); LIGHTS.push(L); }
-    // { col, intensity, dist, life }；没有灯（中低画质）返回 null
+    // 特效的光：最多同时 6 处，最亮的 3 处写进 fx.lights（世界的地和草照着亮）；高画质另有 2 盏真的点光源照怪兽
+    // （一直在场景里亮度为 0，用的时候点亮——灯的数量不变，材质不用重新编译）
+    const LIGHTS = [], LTS = [], LTF = [];
+    for (let i = 0; i < QS.lights; i++) { const L = new T3.PointLight(0xffffff, 0, 5, 2); L.userData.fx = null; scene.add(L); LIGHTS.push(L); }
+    // { col, intensity, dist, life } 或者新写法 { col, r, k, life }；返回点光源（可以跟着挪），没有灯（中低画质）返回 null
     function light(at, o) {
-      if (!LIGHTS.length || !alive) return null;
+      if (!alive || !at) return null;
       o = o || {};
-      let L = LIGHTS[0];
-      for (const x of LIGHTS) { const f = x.userData.fx, g = L.userData.fx; if (!f.life) { L = x; break; } if (f.life - f.t < g.life - g.t) L = x; }
-      L.position.copy(at); L.color.set(o.col || '#ffffff'); L.distance = o.dist || 5;
-      Object.assign(L.userData.fx, { t: 0, life: o.life || .4, i0: o.intensity == null ? 8 : o.intensity });
+      if (LTS.length >= 6) lightOff(0);
+      const e = LTF.pop() || { x: 0, y: 0, z: 0, r: 1, col: C('#ffffff'), k: 0 };
+      e.x = at.x; e.y = at.y; e.z = at.z; e.col.set(o.col || '#ffffff'); e.r = o.r || (o.dist || 5) * .62; e.t = 0; e.life = o.life || .4; e.L = null; e.k = 0;
+      e.i0 = o.intensity == null ? (o.k == null ? 8 : o.k * 10) : o.intensity; e.K = o.k == null ? Math.min(1.2, e.i0 / 10) : o.k;
+      LTS.push(e);
+      if (!LIGHTS.length) return null;
+      let L = LIGHTS.find(x => !x.userData.fx);
+      if (!L) { L = LIGHTS.reduce((a, b) => (a.userData.fx.life - a.userData.fx.t < b.userData.fx.life - b.userData.fx.t ? a : b)); L.userData.fx.L = null; }
+      L.position.set(e.x, e.y, e.z); L.color.copy(e.col); L.distance = o.dist || e.r * 1.7; L.userData.fx = e; e.L = L;
       return L;
     }
+    function lightOff(i) { const e = LTS[i]; LTS.splice(i, 1); if (e.L) { e.L.intensity = 0; e.L.userData.fx = null; e.L = null; } e.k = 0; LTF.push(e); }
+    const byK = (a, b) => b.k - a.k;
     function stepLights(dt) {
-      for (const L of LIGHTS) {
-        const f = L.userData.fx; if (!f.life) continue;
-        f.t += dt; const k = f.t / f.life;
-        if (k >= 1) { f.life = 0; L.intensity = 0; } else L.intensity = f.i0 * (k < .12 ? k / .12 : Math.pow(1 - (k - .12) / .88, 2));
+      for (let i = LTS.length - 1; i >= 0; i--) {
+        const e = LTS[i]; e.t += dt; const k = e.t / e.life;
+        if (k >= 1) { lightOff(i); continue; }
+        const v = k < .12 ? k / .12 : Math.pow(1 - (k - .12) / .88, 2);
+        e.k = e.K * v; if (e.L) { e.L.intensity = e.i0 * v; e.x = e.L.position.x; e.y = e.L.position.y; e.z = e.L.position.z; }
       }
+      const A = FXO.lights; A.length = 0;
+      if (LTS.length > 1) LTS.sort(byK);
+      for (let i = 0; i < LTS.length && i < 3; i++) A.push(LTS[i]);
     }
 
-    // ---------- 闪屏、震动、放慢、发光后期、音效 ----------
-    // 全屏闪（FX_SPEC §6）：每秒最多 3 次、两次至少隔 250ms，超了就跳过（高画质改成发光后期亮一下）；不透明度 ≤ .55；
+    // ---------- 闪屏、震动、放慢、定住、发光、音效 ----------
+    // 全屏闪（FX_SPEC §6）：每秒最多 3 次、两次至少隔 250ms，超了就跳过（改成发光亮一下）；不透明度 ≤ .55；
     // 饱和的红色改成很淡的颜色；减少动态效果 / 关了运镜时不闪。flash(col, { strength, ms }) 或老写法 flash(col, ms)；返回有没有闪
     const FL = { el: null, times: [], on: false, t0: 0, ms: 300, peak: 0 };
     const fc = new T3.Color(), fhsl = { h: 0, s: 0, l: 0 };
@@ -1885,26 +2059,35 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const k = (performance.now() - FL.t0) / FL.ms;
       if (k >= 1) { FL.on = false; FL.el.style.opacity = '0'; } else FL.el.style.opacity = (FL.peak * (1 - k) * (1 - k)).toFixed(3);
     }
-    // 震动：最大 .45；一招里 ≥ .2 的大震最多两次（再多就降成 .15）；减少动态效果时不震
-    let shakeAmt = 0, moveShakes = 0;
+    // 震动：攒「劲」（0–1），抖多大看劲的平方——小的几乎没有，大的很实在；位置、朝向、一点点歪头都跟着平滑的噪声走，不是乱跳。
+    // a 最大 .45；一招里 ≥ .2 的大震最多三次（再多就降成 .15）；减少动态效果时不震
+    let trauma = 0, moveShakes = 0;
     function shake(a, force) {
       if (RM) return;
       a = Math.min(.45, Math.max(0, a || 0));
-      if (a >= .2 && !force) { if (moveShakes >= 2) a = .15; else moveShakes++; }
-      shakeAmt = Math.max(shakeAmt, a);
+      if (a >= .2 && !force) { if (moveShakes >= 3) a = .15; else moveShakes++; }
+      trauma = Math.min(1, Math.max(trauma, a * 2) + a * .35);
     }
     // 特效时间放慢（大招命中瞬间）：粒子、特效物件、kit.tween、着色器时间、怪兽动作都按这个倍数走；最后 30% 慢慢恢复
-    let SM = null;
-    function slowmo(f, ms) { if (!CINE) return; SM = { f: Math.max(.1, Math.min(1, f == null ? .35 : f)), t0: performance.now(), ms: ms || 260 }; }
+    let SM = null, FZ = 0;
+    function slowmo(f, ms) { if (!CINE) return; SM = { f: Math.max(.1, Math.min(1, f == null ? .35 : f)), t0: vnow(), ms: ms || 260 }; }
+    // 定住：打中的那一下，特效时间停 ms 毫秒（震动、镜头照常），劲才显得出来
+    function freeze(ms) { if (CINE) FZ = Math.max(FZ, vnow() + Math.min(160, ms == null ? 70 : ms)); }
     function timeScale() {
-      if (!SM) return 1;
-      const k = (performance.now() - SM.t0) / SM.ms;
-      if (k >= 1) { SM = null; return 1; }
-      return k < .7 ? SM.f : SM.f + (1 - SM.f) * (k - .7) / .3;
+      if (FZ) { if (vnow() < FZ) return 0; FZ = 0; }
+      if (!SM) return VC.r;
+      const k = (vnow() - SM.t0) / SM.ms;
+      if (k >= 1) { SM = null; return VC.r; }
+      return VC.r * (k < .7 ? SM.f : SM.f + (1 - SM.f) * (k - .7) / .3);
     }
-    // 发光后期临时加强（只有高画质有）
+    // 发光临时加强（1.6 = 强一倍）：写进 fx.bloom，后期照着加
     let BB = null;
-    function bloom(s, ms) { if (!BL) return; BB = { s: s == null ? 1.6 : s, t0: performance.now(), ms: ms || 400 }; }
+    function bloom(s, ms) { if (!QS.bloom) return; s = s == null ? 1.6 : s; if (BB && BB.s > s && (vnow() - BB.t0) / BB.ms < .5) return; BB = { s, t0: vnow(), ms: ms || 400 }; }
+    function stepBloom() {
+      let v = 1;
+      if (BB) { const k = (vnow() - BB.t0) / BB.ms; if (k >= 1) BB = null; else v = 1 + (BB.s - .5) * Math.min(1, k * 8) * Math.pow(1 - k, 1.2); }
+      FXO.bloom = Math.min(3, v);
+    }
     // 音效：phase = 'charge' | 'launch' | 'impact' | 'cutin' | 'crit'；音效关着（opts.sfx() === false）就什么都不做
     // 合成一个音效要现搭几十个 WebAudio 节点（手机速度十几到二十几毫秒）。出招、命中都是在画一帧的当中调到这里的，
     // 所以不当场搭，排到这一帧之后马上做（setTimeout 0）：声音晚出来几毫秒（听不出来），这一帧的画面不被它拖长
@@ -1917,162 +2100,253 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       } catch (e) { /* 音效出错不影响画面 */ }
     }
 
-    // ---------- 发光后期（bloom-lite，只有高画质、只在有特效时开） ----------
-    // 半分辨率另画一遍「只有特效」的画面（怪兽画成黑色当遮挡），提亮 + 两级模糊，再叠加回屏幕；不碰正常画面，背景和天空不会跟着发光
-    const BL = QS.bloom ? makeBloom() : null;
-    function makeBloom() {
-      let type = T3.UnsignedByteType;
-      try { const ex = renderer.extensions; if (ex.has('EXT_color_buffer_float') || ex.has('EXT_color_buffer_half_float')) type = T3.HalfFloatType; } catch (e) { /* 不支持就用 8 位 */ }
-      const mk = depth => new T3.WebGLRenderTarget(2, 2, { type, depthBuffer: depth, stencilBuffer: false, minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, generateMipmaps: false });
-      const B = { a: mk(true), b: mk(false), c: mk(false), d: mk(false), w: 2, h: 2, cam: new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene: new T3.Scene() };
-      B.blur = new T3.ShaderMaterial({ uniforms: { tSrc: { value: null }, uDir: { value: new T3.Vector2() }, uThr: { value: 0 } }, vertexShader: POST_VS, fragmentShader: BLUR_FS, depthTest: false, depthWrite: false });
-      B.comp = new T3.ShaderMaterial({ uniforms: { tA: { value: B.a.texture }, tB: { value: B.d.texture }, uS: { value: 1 } }, vertexShader: POST_VS, fragmentShader: COMP_FS, transparent: true, blending: T3.AdditiveBlending, depthTest: false, depthWrite: false });
-      B.occ = new T3.MeshBasicMaterial({ color: 0x000000 });
-      B.occS = new T3.MeshBasicMaterial({ color: 0x000000 });   // 会动的（蒙皮）模型另用一个：同一个材质在蒙皮 / 不蒙皮的网格之间来回换，每换一次都要重新找程序
-      B.quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), B.blur); B.quad.frustumCulled = false; B.scene.add(B.quad);
-      return B;
+    // ---------- 自己的后期（没有世界、高 / 中画质） ----------
+    // 场景画进一张 8 位、sRGB 的抗锯齿缓冲 → 四分之一大小提亮、两级模糊 → 合成到屏幕。缓冲在第一次画、换尺寸时建
+    const PT = { rt: null, a: null, b: null, c: null, d: null, w: 0, h: 0, sc: null, cam: null, q: null, bright: null, blur: null, comp: null };
+    const small = (w, h) => new T3.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: false });
+    function postReset() { ['rt', 'a', 'b', 'c', 'd'].forEach(k => { if (PT[k]) { PT[k].dispose(); PT[k] = null; } }); PT.w = PT.h = 0; }
+    function postDrop() { postReset(); ['bright', 'blur', 'comp'].forEach(k => { if (PT[k]) { PT[k].dispose(); PT[k] = null; } }); if (PT.q) PT.q.geometry.dispose(); PT.q = PT.sc = null; }
+    function postMats() {
+      if (PT.sc) return;
+      const mk = (fs, u) => new T3.ShaderMaterial({ uniforms: u, vertexShader: POST_VS, fragmentShader: fs, depthTest: false, depthWrite: false });
+      PT.bright = mk(BRIGHT_FS, { tSrc: { value: null }, uPx: { value: new T3.Vector2() }, uThr: { value: new T3.Vector2(.62, 1) } });
+      PT.blur = mk(BLUR_FS, { tSrc: { value: null }, uDir: { value: new T3.Vector2() } });
+      PT.comp = mk(COMP_FS, Object.assign({ tS: { value: null }, tA: { value: null }, tB: { value: null }, uBl: { value: new T3.Vector2() } }, fxUniforms()));
+      PT.sc = new T3.Scene(); PT.cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      PT.q = new T3.Mesh(new T3.PlaneGeometry(2, 2), PT.comp); PT.q.frustumCulled = false; PT.sc.add(PT.q);
     }
-    const tmpV2 = new T3.Vector2(), tmpC = new T3.Color();
-    function bloomSize() {
-      if (!BL) return;
-      renderer.getDrawingBufferSize(tmpV2);
-      let w = Math.max(2, Math.round(tmpV2.x / 2)), h = Math.max(2, Math.round(tmpV2.y / 2));
-      if (w > 960) { h = Math.round(h * 960 / w); w = 960; }
-      BL.w = w; BL.h = h; BL.a.setSize(w, h); BL.b.setSize(w, h);
-      BL.c.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); BL.d.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1));
+    function postSize() {
+      const v = renderer.getDrawingBufferSize(SZ), w = Math.max(2, v.x), h = Math.max(2, v.y);
+      if (PT.rt && PT.w === w && PT.h === h) return;
+      postReset(); postMats();
+      PT.w = w; PT.h = h;
+      PT.rt = new T3.WebGLRenderTarget(w, h, { samples: QS.msaa, colorSpace: T3.SRGBColorSpace, depthBuffer: true, generateMipmaps: false });
+      const w4 = Math.max(2, w >> 2), h4 = Math.max(2, h >> 2), w8 = Math.max(2, w >> 3), h8 = Math.max(2, h >> 3);
+      PT.a = small(w4, h4); PT.b = small(w4, h4); PT.c = small(w8, h8); PT.d = small(w8, h8);
+      renderer.setRenderTarget(PT.rt);
+      const gl = renderer.getContext();
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { renderer.setRenderTarget(null); postReset(); POK = false; warmed = false; warn('离屏缓冲建不出来，改成直接画'); }
     }
-    // 画「只有特效」那一遍时临时换掉的材质：[网格, 原来的材质, 网格, 原来的材质, …]
-    const SWAP = [];
-    // 换上：怪兽 → 黑色材质（当遮挡）；特效 → 替身材质（见 twinOf）。画完 swapOff 换回来
-    function swapOn() {
-      for (let i = 0; i < 2; i++) {
-        const m = M[SIDES[i]];
-        if (!m || !m.R.root.visible) continue;
-        for (let j = 0; j < m.occ.length; j++) { const o = m.occ[j]; SWAP.push(o, o.material); o.material = o.isSkinnedMesh ? BL.occS : BL.occ; }
+    const SZ = new T3.Vector2();
+    const pass = (mat, rt) => { PT.q.material = mat; renderer.setRenderTarget(rt); renderer.render(PT.sc, PT.cam); };
+    function postDraw() {
+      const B = PT.bright.uniforms, L = PT.blur.uniforms, K = PT.comp.uniforms;
+      B.tSrc.value = PT.rt.texture; B.uPx.value.set(1 / PT.w, 1 / PT.h); pass(PT.bright, PT.a);
+      L.tSrc.value = PT.a.texture; L.uDir.value.set(1 / PT.a.width, 0); pass(PT.blur, PT.b);
+      L.tSrc.value = PT.b.texture; L.uDir.value.set(0, 1 / PT.a.height); pass(PT.blur, PT.a);
+      L.tSrc.value = PT.a.texture; L.uDir.value.set(1.6 / PT.c.width, 0); pass(PT.blur, PT.c);
+      L.tSrc.value = PT.c.texture; L.uDir.value.set(0, 1.6 / PT.c.height); pass(PT.blur, PT.d);
+      K.tS.value = PT.rt.texture; K.tA.value = PT.a.texture; K.tB.value = PT.d.texture; K.uBl.value.set(BLOOM_BASE[0] * FXO.bloom, BLOOM_BASE[1] * FXO.bloom);
+      packFx(FXO, cam, K, PT.w, PT.h, UT.value);
+      pass(PT.comp, null);
+    }
+    // 画战斗这一遍：影子 → 怪兽和人 → 特效（alpha 锁着，见 LOCK）。目标已经设好；世界里不清画面
+    function renderScene() {
+      const n0 = (renderer.info.programs || []).length, ac = renderer.autoClear, c0 = renderer.info.render.calls, t0 = renderer.info.render.triangles;
+      if (sun.castShadow) renderer.shadowMap.needsUpdate = true;
+      renderer.autoClear = !H;
+      try { renderer.render(scene, cam); } finally { unlockA(); renderer.autoClear = ac; if ((renderer.info.programs || []).length !== n0) pinPrograms(n0); }
+      stats.calls = renderer.info.render.calls - c0; stats.tris = renderer.info.render.triangles - t0;
+    }
+    function drawOwn() {
+      renderer.info.reset();
+      if (toRT()) {
+        try { postSize(); } catch (e) { POK = false; warn('离屏缓冲出错，改成直接画', e); }
+        if (POK) { renderer.setRenderTarget(PT.rt); renderScene(); postDraw(); return; }
       }
-      const kids = scene.children;
-      for (let i = 0; i < kids.length; i++) if (!kids[i].userData.noFx) swapWalk(kids[i]);
-    }
-    function swapWalk(o) {
-      if (!o.visible) return;
-      const m = o.material;
-      if (m && (o.layers.mask & 2) && !Array.isArray(m)) { const t = twinOf(m); if (t) { SWAP.push(o, m); o.material = t; } }
-      const c = o.children;
-      for (let i = 0; i < c.length; i++) swapWalk(c[i]);
-    }
-    function swapOff() { for (let i = 0; i < SWAP.length; i += 2) SWAP[i].material = SWAP[i + 1]; SWAP.length = 0; }
-    const blurPass = (src, dx, dy, dst, thr) => { const B = BL, u = B.blur.uniforms; B.quad.material = B.blur; u.tSrc.value = src.texture; u.uDir.value.set(dx, dy); u.uThr.value = thr; renderer.setRenderTarget(dst); renderer.render(B.scene, B.cam); };
-    function bloomPass(str) {
-      const r = renderer, B = BL;
-      const auto = r.autoClear, sAuto = r.shadowMap.autoUpdate, bg = scene.background, mask = cam.layers.mask, sc = pUni.uScale.value, mwa = scene.matrixWorldAutoUpdate;
-      r.getClearColor(tmpC); const ca = r.getClearAlpha();
-      r.autoClear = false; r.shadowMap.autoUpdate = false; scene.background = null;
-      scene.matrixWorldAutoUpdate = false;   // 各物件的位置画正常画面时刚算过，不用把整个场景再算一遍
-      try {
-        r.setClearColor(0x000000, 1);
-        r.setRenderTarget(B.a); r.clear(true, true, false);
-        // 一遍画完第 2 层（怪兽，换成黑色材质当遮挡：不透明的先画、写深度）和第 1 层（特效，换成替身材质）。
-        // 以前分两遍画（先用 overrideMaterial 画怪兽，再画特效），每多画一遍就多遍历一次场景、多更新一次骨骼
-        cam.layers.mask = 6;
-        r.getDrawingBufferSize(tmpV2); pUni.uScale.value = sc * B.h / Math.max(1, tmpV2.y);
-        swapOn();
-        try { r.render(scene, cam); } finally { swapOff(); cam.layers.mask = mask; pUni.uScale.value = sc; scene.background = bg; scene.matrixWorldAutoUpdate = mwa; }
-        blurPass(B.a, 1.2 / B.w, 0, B.b, .3); blurPass(B.b, 0, 1.2 / B.h, B.a, 0);              // 半分辨率：提亮 + 模糊
-        blurPass(B.a, 2.4 / B.w, 0, B.c, 0); blurPass(B.c, 0, 2.4 / B.c.height, B.d, 0);        // 四分之一：更宽的光晕
-        r.setRenderTarget(null);
-        B.quad.material = B.comp; B.comp.uniforms.uS.value = str; r.render(B.scene, B.cam);
-      } finally {
-        // 出了错也要把渲染器的状态还原（不然后面的正常画面不清屏、画到离屏缓冲里去）
-        r.setRenderTarget(null); cam.layers.mask = mask; pUni.uScale.value = sc; scene.background = bg; scene.matrixWorldAutoUpdate = mwa;
-        r.setClearColor(tmpC, ca); r.autoClear = auto; r.shadowMap.autoUpdate = sAuto;
-      }
-    }
-    function bloomStr() {
-      let s = BLOOM_BASE;
-      if (BB) {
-        const k = (performance.now() - BB.t0) / BB.ms;
-        if (k >= 1) BB = null; else if (BB.s > s) s += (BB.s - s) * (k < .2 ? 1 : 1 - (k - .2) / .8);
-      }
-      return s;
+      renderer.setRenderTarget(null); renderScene();
     }
 
-    // ---------- 运镜（开场横扫、放招过肩、命中推近、倒下慢推） ----------
-    // 镜头的目标用函数给出，怪兽动了镜头也跟着；拍完一定回到默认机位（CAM），screenPos 按默认机位算
-    const cur = { pos: CAM.pos.clone(), look: CAM.look.clone(), fov: FOV };   // 当前机位（不含呼吸和震动）
-    let shot = null, punch = null, camTimer = 0, introDone = false, camF = 1;
-    const HOME = () => CAM;
-    // to：() => { pos, look }；orbit：绕场地中心转过去（开场横扫用），不走直线
-    function camTo(to, ms, ez, orbit) {
-      clearTimeout(camTimer);
-      if (!CINE) return;
-      shot = { a: { pos: cur.pos.clone(), look: cur.look.clone(), fov: cur.fov }, to, t0: performance.now(), ms: Math.max(1, ms), ez: ez || EZ.io, orbit };
+
+    // ---------- 运镜：镜头是个导演 ----------
+    // 停着：homePose——从侧面看过去，自己在左、对手在右，距离按两只怪兽的大小和「没被界面盖住的那一块」反算，绕着场地中间慢慢来回走；
+    // 出招、命中、倒下：shot(名字)，拍完回 home。怪兽动了镜头跟着动（镜头的目标是每帧重新算的函数）。
+    const mkPose = () => ({ pos: V(0, 1.6, 6.9), look: V(0, .6, 0), fov: 40 });
+    const CAM = mkPose(), cur = mkPose(), tgt = mkPose(), RAD = Math.PI / 180;
+    const copyPose = (a, b) => { a.pos.copy(b.pos); a.look.copy(b.look); a.fov = b.fov; return a; };
+    let shot = null, punch = null, camTimer = null, introDone = false, showing = false;
+    // 界面盖住的四边（上右下左，像素）：cur 现在的，从 a 平滑走到 b；rest = 选招时的（show(false) 回到它）
+    const INS = { cur: [0, 0, 0, 0], a: [0, 0, 0, 0], b: [0, 0, 0, 0], rest: [0, 0, 0, 0], t0: 0, ms: 0 };
+    function insTo(v, ms) { for (let i = 0; i < 4; i++) { INS.a[i] = INS.cur[i]; INS.b[i] = v[i]; } INS.t0 = vnow(); INS.ms = Math.max(1, ms); kick(); }
+    function frameIns(o, ms) {
+      o = o || {};
+      INS.rest = [o.top || 0, o.right || 0, o.bottom || 0, o.left || 0];
+      if (!showing) insTo(INS.rest, ms == null ? 260 : ms);
+      SW.dirty = true;
+    }
+    function show(on) { on = !!on; if (on === showing) return; showing = on; insTo(on ? [0, 0, 0, 0] : INS.rest, on ? 320 : 420); }
+    function stepIns(now) { const k = clamp((now - INS.t0) / (INS.ms || 1), 0, 1), e = EZ.sine(k); for (let i = 0; i < 4; i++) INS.cur[i] = mix(INS.a[i], INS.b[i], e); return k < 1; }
+    const freeW = () => Math.max(90, view.w - INS.cur[1] - INS.cur[3]), freeH = () => Math.max(90, view.h - INS.cur[0] - INS.cur[2]);
+    const focal = fov => view.h / 2 / Math.tan(fov * RAD / 2);
+    // 平时来回走的范围：以 c 为中心左右各 amp（弧度）。世界里先问哪些角度看得清（H.clear）、走得到（H.rect）
+    const SW = { c: 0, amp: 24 * RAD, t: 0, dirty: true, cs: 0, as: 24 * RAD, dz: 1 };
+    const elBase = () => { let e = CAMK.el != null ? CAMK.el : view.h > view.w ? 12.5 : 10.5; if (H) { const d = x => (Math.abs(x) < 1.6 ? x / RAD : x); if (H.lowCam != null) e = Math.max(e, d(H.lowCam)); if (H.highCam != null) e = Math.min(e, d(H.highCam)); } return e * RAD; };
+    const seen = (x, y, z) => { if (!H) return 1; if (H.rect && (x < H.rect.x0 || x > H.rect.x1 || z < H.rect.z0 || z > H.rect.z1)) return 0; if (!H.clear) return 1; const v = H.clear(x, y, z); return v == null ? 1 : v; };
+    function scanSway() {
+      SW.dirty = false;
+      if (CAMK.az != null) { SW.c = CAMK.az * RAD; SW.amp = 0; return; }
+      if (!H) { SW.c = 0; SW.amp = 24 * RAD; return; }
+      const N = 17, st = 6 * RAD, ok = [], P = tgt;
+      for (let i = 0; i < N; i++) { homePose((i - 8) * st, elBase(), P); ok.push(seen(P.pos.x, P.pos.y, P.pos.z) > .62); }
+      let best = null;
+      for (let i = 0; i < N; i++) {
+        if (!ok[i]) continue;
+        let j = i; while (j + 1 < N && ok[j + 1]) j++;
+        const lo = Math.max(i, 8 - 5), hi = Math.min(j, 8 + 5), a = hi >= lo ? lo : i, b = hi >= lo ? hi : j, mid = (a + b) / 2 - 8, wd = (b - a) / 2, sc = wd * 1.4 - Math.abs(mid);
+        if (!best || sc > best.sc) best = { sc, c: mid * st, amp: Math.min(24 * RAD, Math.max(3 * RAD, wd * st - 2 * RAD)) };
+        i = j;
+      }
+      if (best) { SW.c = best.c; SW.amp = best.amp; } else { SW.c = 0; SW.amp = 5 * RAD; }
+    }
+    // 默认机位：从方位 az（0 = 正侧面）、俯角 el 看，两只怪兽正好占满露出来的那一块。fov 也跟着露出来多宽定：窄的地方用广角，镜头不用退太远
+    const HP = { d: 6.4, l: V(0, .6, 0), dir: V(0, 0, 1), r: V(1, 0, 0), u: V(0, 1, 0), p: V(0, 0, 0) };
+    const PADX = () => CAMK.pad || .90;
+    function homePose(az, el, out) {
+      const fw = freeW(), fh = freeH(), fov = CAMK.fov || clamp(2 * Math.atan(view.h / 2 / (fw / 2 / Math.tan(15 * RAD))) / RAD, 34, 57), f = focal(fov);
+      const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+      HP.dir.set(sa * ce, se, ca * ce); HP.r.set(ca, 0, -sa); HP.u.set(-sa * se, ce, -ca * se);
+      let d = HP.d; const L = HP.l;
+      for (let n = 0; n < 5; n++) {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let s = 0; s < 2; s++) {
+          const m = M[SIDES[s]], P = POS[SIDES[s]], hw = m ? m.hw : .56, h = m ? m.hgt : 1.15;
+          for (let c = 0; c < 4; c++) {
+            HP.p.copy(P).addScaledVector(HP.r, c & 1 ? hw : -hw); HP.p.y = gy(P.x, P.z) + (c & 2 ? h : 0); HP.p.sub(L);
+            const z = Math.max(.6, d - HP.p.dot(HP.dir)), x = HP.p.dot(HP.r) / z * f, y = HP.p.dot(HP.u) / z * f;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+          }
+        }
+        const k = Math.max((x1 - x0) / (fw * PADX()), (y1 - y0) / (fh * .60)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + fh * (CAMK.v == null ? .075 : CAMK.v);   // 怪兽在那一块里偏下一点：头上留出天
+        d = clamp(d * mix(1, k, .92), 2.2, 16); L.addScaledVector(HP.r, cx / f * d * .9).addScaledVector(HP.u, cy / f * d * .9);
+      }
+      HP.d = d;
+      out.look.copy(L); out.pos.copy(L).addScaledVector(HP.dir, d * SW.dz); out.fov = fov;
+      return out;
+    }
+    // 两个机位之间：看的点走直线，镜头绕着它转过去（方位、俯角、远近各走各的），不会从怪兽身上穿过去
+    const BA = V(0, 0, 0), BB0 = V(0, 0, 0);
+    function blendPose(a, b, k, out) {
+      BA.copy(a.pos).sub(a.look); BB0.copy(b.pos).sub(b.look);
+      const ra = BA.length() || 1, rb = BB0.length() || 1, ha = Math.atan2(BA.x, BA.z), hb = Math.atan2(BB0.x, BB0.z), ea = Math.asin(clamp(BA.y / ra, -1, 1)), eb = Math.asin(clamp(BB0.y / rb, -1, 1));
+      let dh = hb - ha; if (dh > Math.PI) dh -= Math.PI * 2; if (dh < -Math.PI) dh += Math.PI * 2;
+      const h = ha + dh * k, e = ea + (eb - ea) * k, r = Math.exp(Math.log(ra) + (Math.log(rb) - Math.log(ra)) * k), fov = a.fov + (b.fov - a.fov) * k;
+      out.look.lerpVectors(a.look, b.look, k); out.pos.set(Math.sin(h) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(h) * Math.cos(e) * r).add(out.look); out.fov = fov;
+      return out;
+    }
+    const HOME = (t, out) => copyPose(out, CAM);
+    // to(t 秒, out)：写进 out，或者（老写法）返回 { pos, look, fov }
+    function camTo(to, ms, ez, o) {
+      camTimer = null;
+      if (!CINE && to !== HOME) return;
+      shot = { a: copyPose(mkPose(), cur), to, t0: vnow(), ms: Math.max(1, ms || 1), ez: typeof ez === 'function' ? ez : EZ.io, name: (o && o.name) || '', lift: 0, chk: false };
+      kick();
     }
     function camHome(ms, delay) {
-      clearTimeout(camTimer);
-      if (!CINE || !shot) return;
-      const go = () => { if (shot && shot.to !== HOME) camTo(HOME, ms || 650, EZ.io); };
-      if (delay) camTimer = setTimeout(go, delay); else go();
+      if (!shot || shot.to === HOME) { if (!delay) camTimer = null; return; }
+      if (delay) camTimer = { at: vnow() + delay, ms: ms || 650 }; else camTo(HOME, ms || 650, EZ.io);
     }
-    function camPunch(at, amt, ms) { if (CINE) punch = { at, amt, t0: performance.now(), ms: ms || 480 }; }
+    function camPunch(at, amt, ms) { if (CINE) punch = { at, amt, t0: vnow(), ms: ms || 480 }; }
     const lerpV = (a, b, k) => a.clone().lerp(b, k);
     const monH = side => { const m = M[side]; return m ? m.R.height * m.R.root.scale.x / m.R.size : 1; };
-    // 放招前：镜头移到出招方的斜前方（还是从观众这一侧看，不转到怪兽背后），看着对手
-    function shotShoulder(side) {
-      return () => {
-        const other = side === 'me' ? 'foe' : 'me', a = center(side), b = center(other);
-        const d = b.clone().sub(a).setY(0).normalize(), h = monH(side), front = V(0, 0, 1);
-        const pos = a.clone().addScaledVector(d, -(.9 + h * .4) * camF).addScaledVector(front, (3.4 + h * .6) * camF).setY(Math.max(1.25, h * 1.15));
-        return { pos, look: lerpV(a, b, .62).setY(b.y * .8 + .2) };
-      };
+    const other = side => (side === 'me' ? 'foe' : 'me');
+    // 以 side 这只怪兽为主角的机位。a0：从哪个方位看它（0 = 正对着它的脸那边、往观众这一侧偏为正，角度）；fill：它占露出来那一块高度的几成；el 俯角；up 看它身高几成的地方；lead 往它前面让出多少
+    const SA = V(0, 0, 0), SB = V(0, 0, 0);
+    function around(side, a0, el, fill, up, lead, fov, out) {
+      centerTo(side, SA); const m = M[side], h = Math.max(.7, m ? m.hgt : 1.1), P = POS[side], Q0 = POS[other(side)], fa = Math.atan2(Q0.x - P.x, Q0.z - P.z), sg = side === 'me' ? -1 : 1;
+      const an = fa + sg * a0 * RAD, f = focal(fov), d = clamp(Math.max(h / (fill * freeH() / f), (m ? m.hw * 2 : 1.1) / (Math.min(1, fill * 1.25) * freeW() / f)), 1.15, 9);
+      const g = gy(SA.x, SA.z); SA.y = Math.max(SA.y - h * .5, g * .5) + h * up;
+      SA.x += Math.sin(fa) * lead; SA.z += Math.cos(fa) * lead;
+      out.look.copy(SA); out.pos.set(SA.x + Math.sin(an) * Math.cos(el * RAD) * d, SA.y + Math.sin(el * RAD) * d, SA.z + Math.cos(an) * Math.cos(el * RAD) * d); out.fov = fov;
+      return out;
     }
-    // 招式飞出去：从默认机位稍微推向挨打的一方
-    function shotToward(side, k, lk) { return () => { const c = center(side); return { pos: lerpV(CAM.pos, c, k), look: lerpV(CAM.look, c, lk) }; }; }
-    // 大招蓄力的「主角特写」：在出招怪兽前方斜一点、低机位往上看（过场横幅就盖在这个画面上）
-    function shotHero(side) {
-      return () => {
-        const other = side === 'me' ? 'foe' : 'me', a = center(side), b = center(other);
-        const d = b.clone().sub(a).setY(0).normalize(), r = V(-d.z, 0, d.x), h = monH(side);
-        const dist = (1.2 + h * 1.05) * camF;   // 竖屏再拉远一点
-        const pos = a.clone().addScaledVector(d, dist * .8).addScaledVector(r, dist * (side === 'me' ? .55 : -.55)).setY(Math.max(.42, h * .4));
-        return { pos, look: a.clone().setY(h * .6), fov: 40 };
-      };
+    const tall = () => freeH() > freeW() * 1.1;
+    const SHOTS = {
+      home: () => HOME,
+      // 主角特写：低机位、正脸斜一点，慢慢推近
+      hero: s => (t, o) => around(s, 46 - t * 7, 1 + t * 2, (tall() ? .40 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
+      // 跟着冲：在出招的一方侧后面，看着对手，它一冲镜头就跟上
+      rush: s => (t, o) => { around(s, 118 - Math.min(26, t * 34), 12, tall() ? .26 : .40, .62, .5, 52, o); centerTo(other(s), SB); o.look.lerp(SB, .35); return o; },
+      // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
+      impact: s => (t, o) => around(s, 52 + t * 9, 5, tall() ? .34 : .52, .5, .22, 44, o),
+      // 退开看全场：两只都在，天也在
+      wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, 1.34); o.pos.y += 1 + t * .12; o.look.y += .42; o.fov = Math.min(62, CAM.fov + 5); return o; },
+      // 从上往下看
+      top: s => (t, o) => { copyPose(o, CAM); const d = o.pos.distanceTo(o.look) * 1.12, a = SW.c + .25 + t * .12; if (s) { centerTo(s, SB); o.look.lerp(SB.setY(gy(SB.x, SB.z) + .3), .4); } o.pos.set(o.look.x + Math.sin(a) * d * .58, o.look.y + d * .82, o.look.z + Math.cos(a) * d * .58); return o; },
+      // 绕着它转：收尾、倒下
+      orbit: (s, q) => { const a0 = q.from == null ? 64 : q.from, w = q.turn == null ? -120 : q.turn, T = (q.T || 1800) / 1000; return (t, o) => around(s, a0 + w * EZ.sine(clamp(t / T, 0, 1)), 9 + 5 * Math.sin(Math.min(1, t / T) * Math.PI), tall() ? .30 : .46, .55, 0, 42, o); },
+    };
+    // kit.shot(name, { side, ms 过去要多久, ease, hold 停多久以后自己回 home })
+    function kshot(name, o) {
+      o = o || {};
+      const mk = SHOTS[name]; if (!mk) return;
+      if (name === 'home') { camHome(o.ms || 600, o.delay || 0); return; }
+      const side = o.side === 'me' || o.side === 'foe' ? o.side : 'me';
+      if (!M[side] && name !== 'wide' && name !== 'top') return;
+      camTo(mk(side, o), o.ms == null ? 420 : o.ms, typeof o.ease === 'function' ? o.ease : EZ[o.ease] || EZ.io, { name });
+      if (o.hold) camTimer = { at: vnow() + (o.ms || 420) + o.hold, ms: o.back || 650 };
     }
-    // 开场：从侧面低处的远景绕到默认机位
+    // 老名字（特效库还在用）：都接到上面这几个机位
+    const asOld = mk => { const p = mkPose(), t0 = vnow(); return () => { mk((vnow() - t0) / 1000, p); return p; }; };
+    const shotShoulder = side => asOld(SHOTS.rush(side));
+    const shotHero = side => asOld(SHOTS.hero(side));
+    // 从默认机位推向一方：k 推近几成，lk 视线转过去几成
+    const shotToward = (side, k, lk) => { const p = mkPose(); return () => { const c = centerTo(side, SB); p.pos.lerpVectors(CAM.pos, c, k); p.look.lerpVectors(CAM.look, c, lk); p.fov = CAM.fov; return p; }; };
+    // 开场：从大地图那一刻的镜头（主角身后）绕到侧面；没有世界就从自己这边的低处绕过来
     function intro(ms) {
       introDone = true;
+      if (H && H.cam0 && H.cam0.pos) { const c = H.cam0; cur.pos.set(c.pos.x, c.pos.y, c.pos.z); cur.look.set(c.look.x, c.look.y, c.look.z); cur.fov = c.fov || 56; camTo(HOME, ms || (RM ? 900 : 1900), EZ.io); return; }
       if (!CINE) return;
-      const rel = CAM.pos.clone().sub(ARENA_C), an = Math.atan2(rel.x, rel.z) + .65, rad = Math.hypot(rel.x, rel.z) * 1.15;
-      // 起点不要太低：远景画是按默认机位摆的，镜头太低会看到画的上边
-      cur.pos.set(ARENA_C.x + Math.sin(an) * rad, 1.2, ARENA_C.z + Math.cos(an) * rad);
-      cur.look.copy(lerpV(ARENA_C, POS.foe, .55)).setY(.45);
-      camTo(HOME, ms || 1600, EZ.io, true);
+      const a = -62 * RAD, d = CAM.pos.distanceTo(CAM.look) * 1.2;
+      cur.look.copy(POS.foe).lerp(POS.me, .35).setY(.55); cur.pos.set(cur.look.x + Math.sin(a) * d, 1.1, cur.look.z + Math.cos(a) * d); cur.fov = CAM.fov + 4;
+      camTo(HOME, ms || 1700, EZ.io);
     }
-    const CS = { pos: V(0, 0, 0), look: V(0, 0, 0), fov: FOV }, CSD = V(0, 0, 0);   // camStep 的结果和临时量（每帧复用，不新建）
-    function camStep(now) {
+    const CS = mkPose(), CSD = V(0, 0, 0);   // camStep 的结果和临时量（每帧复用，不新建）
+    const nz = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 2.9 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;   // 平滑的噪声 -1..1
+    function camStep(now, dt) {
+      if (SW.dirty) scanSway();
+      const e1 = 1 - Math.exp(-dt * 2.2); SW.cs += (SW.c - SW.cs) * e1; SW.as += (SW.amp - SW.as) * e1;
+      const calm = RM ? 0 : 1; if (!shot) SW.t += dt; else SW.t += dt * .25;
+      const ph = SW.t * Math.PI * 2 / 21, az = SW.cs + calm * SW.as * (Math.sin(ph) * .92 + Math.sin(ph * 2 + .6) * .08);
+      SW.dz = 1 + calm * .035 * Math.sin(SW.t * .37 + 1); homePose(az, elBase() + calm * 1.6 * RAD * Math.sin(SW.t * .29), CAM); SW.az = az;
+      if (camTimer && now >= camTimer.at) { const c = camTimer; camTimer = null; camHome(c.ms); }
       if (shot) {
-        const k = Math.min(1, (now - shot.t0) / shot.ms), e = shot.ez(k), b = shot.to();
-        if (shot.orbit) {
-          // 绕场地中心：角度、半径、高度分别插值
-          const ra = shot.a.pos.clone().sub(ARENA_C), rb = b.pos.clone().sub(ARENA_C);
-          let a0 = Math.atan2(ra.x, ra.z), a1 = Math.atan2(rb.x, rb.z); if (a1 - a0 > Math.PI) a1 -= Math.PI * 2; if (a0 - a1 > Math.PI) a1 += Math.PI * 2;
-          const an = a0 + (a1 - a0) * e, rad = Math.hypot(ra.x, ra.z) + (Math.hypot(rb.x, rb.z) - Math.hypot(ra.x, ra.z)) * e;
-          cur.pos.set(ARENA_C.x + Math.sin(an) * rad, shot.a.pos.y + (b.pos.y - shot.a.pos.y) * EZ.sine(k), ARENA_C.z + Math.cos(an) * rad);
-        } else cur.pos.lerpVectors(shot.a.pos, b.pos, e);
-        cur.look.lerpVectors(shot.a.look, b.look, e);
-        cur.fov = shot.a.fov + ((b.fov || FOV) - shot.a.fov) * e;   // 可以顺便变焦
+        const t = (now - shot.t0) / 1000, k = Math.min(1, t * 1000 / shot.ms), r = shot.to(t, tgt); if (r && r !== tgt) { copyPose(tgt, { pos: r.pos, look: r.look, fov: r.fov || CAM.fov }); }
+        if (shot.to !== HOME && H) {   // 特写的位置挡住了（树、房子）或者出了屋子：抬高一点、拉近一点
+          if (!shot.chk) { shot.chk = true; shot.lift = 0; BA.copy(tgt.pos); for (let i = 0; i < 4; i++) { if (seen(BA.x, BA.y, BA.z) > .5) break; shot.lift += .28; BA.copy(tgt.pos).lerp(tgt.look, shot.lift * .35); BA.y += shot.lift * 1.6; } }
+          if (shot.lift) { tgt.pos.lerp(tgt.look, shot.lift * .35); tgt.pos.y += shot.lift * 1.6; }
+          if (H.rect) { tgt.pos.x = clamp(tgt.pos.x, H.rect.x0, H.rect.x1); tgt.pos.z = clamp(tgt.pos.z, H.rect.z0, H.rect.z1); }
+        }
+        blendPose(shot.a, tgt, shot.ez(k), cur);
         if (k >= 1 && shot.to === HOME) shot = null;
-      } else { cur.pos.copy(CAM.pos); cur.look.copy(CAM.look); cur.fov = FOV; }
+      } else copyPose(cur, CAM);
       const pos = CS.pos.copy(cur.pos), look = CS.look.copy(cur.look);
+      CS.fov = cur.fov;
       if (punch) {
-        const k = Math.min(1, (now - punch.t0) / punch.ms), env = k < .16 ? EZ.out(k / .16) : 1 - EZ.sine((k - .16) / .84);
-        const at = punch.at(), d = CSD.copy(at).sub(pos), len = d.length();
-        pos.addScaledVector(d.normalize(), Math.min(punch.amt, len * .3) * env);
-        look.lerp(at, .2 * env);
+        const k = Math.min(1, (now - punch.t0) / punch.ms), env = k < .14 ? EZ.out(k / .14) : 1 - EZ.sine((k - .14) / .86);
+        const at = typeof punch.at === 'function' ? punch.at() : punch.at; CSD.copy(at).sub(pos); const len = CSD.length();
+        pos.addScaledVector(CSD.normalize(), Math.min(punch.amt, len * .3) * env); look.lerp(at, .2 * env); CS.fov -= 3.5 * env;
         if (k >= 1) punch = null;
       }
-      CS.fov = cur.fov;
+      const fl = gy(pos.x, pos.z) + .24; if (pos.y < fl) pos.y = fl;
       return CS;
     }
+    // 把算好的机位写进镜头：手持的一点点晃、震动（带一点歪头）、投影偏移（画面中心挪到露出来的那一块正中）
+    const CU = V(0, 1, 0);
+    function camWrite(now, dt) {
+      const P = camStep(now, dt), t = now / 1000;
+      cam.position.copy(P.pos); cam.up.copy(CU); cam.lookAt(P.look);
+      if (!RM) {
+        const hh = shot && shot.to !== HOME ? .0052 : .0026;
+        cam.rotateX(nz(t * .55, 1) * hh); cam.rotateY(nz(t * .5, 5) * hh * 1.2);
+        trauma = Math.max(0, trauma - dt * 1.9);
+        if (trauma > .01) { const q = trauma * trauma, n = now * .031; cam.rotateX(nz(n, 11) * q * .040); cam.rotateY(nz(n, 23) * q * .036); cam.rotateZ(nz(n * .8, 37) * q * .042); cam.translateX(nz(n, 51) * q * .11); cam.translateY(nz(n, 67) * q * .10); }
+      }
+      const c = INS.cur, ox = (c[1] - c[3]) / 2, oy = (c[2] - c[0]) / 2;
+      cam.fov = P.fov; cam.aspect = view.w / view.h;
+      if (Math.abs(ox) > .25 || Math.abs(oy) > .25) cam.setViewOffset(view.w, view.h, ox, oy, view.w, view.h); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); else cam.updateProjectionMatrix();
+      cam.updateMatrixWorld();
+    }
+
 
     // ---------- 动画（按特效时间走，slowmo 时一起放慢） ----------
     const anim = [];
@@ -2092,8 +2366,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // ---------- 招式特效 ----------
     const center = side => { const m = M[side]; return m.R.root.position.clone().add(V(0, m.R.height * m.R.root.scale.x / m.R.size * .5, 0)); };
     const centerTo = (side, out) => { const m = M[side]; out.copy(m.R.root.position); out.y += monH(side) * .5; return out; };
-    const feet = side => { const m = M[side]; return V(m.R.root.position.x, .09, m.R.root.position.z); };
-    const mon = side => { const m = M[side]; return m ? { root: m.R.root, height: monH(side), R: m.R, off: m.off, sp: m.sp, side } : null; };
+    const feet = side => { const m = M[side]; const p = m.R.root.position; return V(p.x, gy(p.x, p.z) + .05, p.z); };
     const playAnim = (side, name, speed) => { const m = M[side]; return m && Mon3D.play ? (Mon3D.play(m.R, name, speed) || 0) : 0; };
     // 弹道：从 a 飞到 b（按特效时间），沿途 trail(p, k)；到了就移走——addFx 管着的交给它到期释放，userData.keep 的只移走不释放，其他的释放
     // o = { arc（弧高 = 距离 × arc，默认 .15）, ease(k), spin: [x, y, z]（每秒转多少弧度） }
@@ -2130,115 +2403,227 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     };
     // 辅助招式的保底：原地发光一圈
     function supportDefault(k, ctx) { const p = M[ctx.side].R.root.position, c = ctx.cols; ring(p.clone().setY(.08), c[0], .3, 1.4, .6, .06); rise(p.clone(), c, 40, .5, 1.6, .45, .8); }
+    // 过 ms 毫秒（战斗里的钟：加快时跟着快）再做一件事；战斗结束了就不做
+    const later = (ms, fn) => { sleep(ms).then(() => { if (alive) fn(); }); };
+    // ---------- 怪兽真的动起来：扑过去、被打飞（kit.mon(side).lunge / knock） ----------
+    // 位置 = 站的地方 + off（特效库直接改的）+ lu（扑）+ kn（被打退）+ en（出场），各管各的，不会打架
+    const flatDir = side => { const A = POS[side], B = POS[other(side)]; return V(B.x - A.x, 0, B.z - A.z).normalize(); };
+    const gapOf = side => { const A = POS[side], B = POS[other(side)], a = M[side], b = M[other(side)]; return Math.max(.4, Math.hypot(B.x - A.x, B.z - A.z) - (a ? a.hw : .5) * .8 - (b ? b.hw : .5) * .6); };
+    // 脚下扬起来的土：dir 往哪边喷（没有就往四周）
+    function puff(at, n, sp, dir, sz) {
+      const D = dustCol(), g = gy(at.x, at.z);
+      emit(n, i => {
+        const an = i / n * 6.28 + rnd(-.3, .3), q = rnd(.5, 1) * sp, v = dir ? V(dir.x * q + rnd(-.4, .4), rnd(.25, .8), dir.z * q + rnd(-.4, .4)) : V(Math.cos(an) * q, rnd(.15, .55), Math.sin(an) * q);
+        return { pos: V(at.x + (dir ? rnd(-.18, .18) : Math.cos(an) * .22), g + rnd(.03, .12), at.z + (dir ? rnd(-.18, .18) : Math.sin(an) * .22)), vel: v, col: Math.random() < .5 ? D[0] : D[1] || D[0], size: rnd(.34, .6) * (sz || 1), life: rnd(.4, .7), drag: 3.2, tex: 'smoke', cover: .75, grow: 1.9 };
+      });
+    }
+    // 蹦出来的小土块
+    const bits = (at, n, up) => chunks(() => geo('ico0', () => new T3.IcosahedronGeometry(.055, 0)), stageObj.chunk, Math.round(n * QS.pmul), V(at.x, gy(at.x, at.z) + .08, at.z), .3, rnd(.6, .9), () => V(rnd(-1.6, 1.6), rnd(1.4, up || 3), rnd(-1.6, 1.6)));
+    // 扑过去：{ to 冲到离对手多近（1 = 碰到）, ms, arc 跳多高, ease, stay 停多久再回来, back 回来要多久, col 残影颜色, ghosts }；冲到的那一刻 resolve，之后自己跳回原地
+    function lunge(side, o) {
+      const m = M[side]; if (!m || !alive) return Promise.resolve();
+      o = o || {};
+      const d = flatDir(side), far = gapOf(side) * clamp(o.to == null ? .85 : o.to, -1, 1.15), ms = o.ms || 170 + far * 45, tok = m.luT = (m.luT || 0) + 1, a0 = m.lu.clone(), b = d.clone().multiplyScalar(far), ez = typeof o.ease === 'function' ? o.ease : (k => k * k * (2.2 - 1.2 * k)), arc = o.arc || 0;
+      const live = () => alive && M[side] === m && m.luT === tok;
+      let gh = 0, dt = 0, lk = 0;
+      puff(m.R.root.position, 8, 2.2, d.clone().negate(), .9);
+      return tween(ms, k => {
+        if (!live()) return;
+        const e = ez(k); m.lu.lerpVectors(a0, b, e); m.lu.y = Math.sin(k * Math.PI) * arc; m.lean = RM ? 0 : .30 * Math.sin(Math.min(1, k * 1.5) * Math.PI / 2) * (far > 0 ? 1 : -.6); m.sqx = 1 - .06 * Math.sin(k * Math.PI); m.sqy = 1 + .03 * Math.sin(k * Math.PI);
+        const el = (k - lk) * ms; lk = k; gh -= el; dt -= el;
+        if (far > .5 && gh <= 0 && o.ghosts !== false) { gh = 34; ghost(m, o.col || '#bfe4ff', .24); }
+        if (dt <= 0 && m.lu.y < .1 && far > .4) { dt = 42; puff(m.R.root.position, 2, 1.5, d.clone().negate(), .8); }
+      }).then(() => {
+        if (!live()) return;
+        const c = m.lu.clone(), t1 = o.back || 360;
+        sleep(o.stay == null ? 90 : o.stay).then(() => tween(t1, k => { if (!live()) return; m.lu.copy(c).multiplyScalar(1 - EZ.io(k)); m.lu.y = c.y * (1 - k) + Math.sin(k * Math.PI) * Math.min(.34, Math.abs(far) * .18); m.lean = -.14 * Math.sin(k * Math.PI) * (RM ? 0 : 1); m.sqx = m.sqy = 1; })).then(() => { if (live()) { m.lu.set(0, 0, 0); m.lean = 0; squash(m, .10, 220); if (far > .5) puff(m.R.root.position, 6, 1.1); } });
+      });
+    }
+    // 被打飞：{ dist 退多远, up 飞多高, spin 往后翻几圈（0–1）, ms, stay 停多久再回来（0 = 不回来）}；落地（停下）那一刻 resolve，之后自己走回原地
+    function knock(side, o) {
+      const m = M[side]; if (!m || !alive) return Promise.resolve();
+      o = o || {};
+      const d = flatDir(side).negate(), far = (o.dist == null ? .45 : o.dist) / (.75 + .35 * m.hgt), up = RM ? 0 : o.up || 0, ms = o.ms || 300 + far * 240 + up * 260, tok = m.knT = (m.knT || 0) + 1, a0 = m.kn.clone(), b = d.clone().multiplyScalar(far), sp = RM ? 0 : o.spin || 0;
+      const live = () => alive && M[side] === m && m.knT === tok;
+      let dt = 0, lk = 0;
+      return tween(ms, k => {
+        if (!live()) return;
+        const e = EZ.out(k); m.kn.lerpVectors(a0, b, e); m.kn.y = Math.max(0, a0.y * (1 - k)) + 4 * k * (1 - k) * up;
+        m.leanK = -(sp ? 6.283 * sp * EZ.io(k) : (.36 + Math.min(.25, far * .3)) * Math.sin(Math.pow(k, .5) * Math.PI)) * (RM ? .3 : 1);
+        const el = (k - lk) * ms; lk = k; dt -= el;
+        if (dt <= 0 && m.kn.y < .06 && k < .85) { dt = 36; puff(m.R.root.position, 2, 1.9 * (1 - k) + .3, d.clone().negate(), .85); }   // 脚在地上拖：土往前喷
+      }).then(() => {
+        if (!live()) return;
+        m.leanK = 0;
+        if (up > .12) { const p = m.R.root.position; puff(p, 12, 1.7, null, 1.1); bits(p, 5, 2.4); squash(m, .2, 300); shake(.12); stageObj.shock(p, { r: 1.8, amt: .5 }); if (!sp) ring0(p, 1.2); } else squash(m, .08, 220);
+        if (o.stay === 0 || m.down) return;
+        const c = m.kn.clone();
+        sleep(o.stay || 260).then(() => tween(460, k => { if (!live() || m.down) return; m.kn.copy(c).multiplyScalar(1 - EZ.io(k)); m.kn.y = Math.abs(Math.sin(k * Math.PI * 2)) * .06; })).then(() => { if (live() && !m.down) m.kn.set(0, 0, 0); });
+      });
+    }
+    const ring0 = (p, r) => shockwave(V(p.x, gy(p.x, p.z) + .05, p.z), { col: dustCol()[0], col2: '#ffffff', r1: r, life: .42, thick: .12, opacity: .7, cover: .6 });
+    // 落地 / 使劲时压扁再弹回来（a 压多少）
+    function squash(m, a, ms) { if (RM) a *= .4; const tok = m.sqT = Math.max(0, m.sqT || 0) + 1; return tween(ms || 240, k => { if (m.sqT !== tok) return; const e = Math.exp(-k * 4) * Math.cos(k * 11) * (1 - k); m.sqy = 1 - a * e; m.sqx = 1 + a * .62 * e; }); }
+    const mon = side => { const m = M[side]; return m ? { root: m.R.root, height: monH(side), R: m.R, off: m.off, sp: m.sp, side, hw: m.hw, lunge: o => lunge(side, o), knock: o => knock(side, o), ghost: (col, life) => ghost(m, col, life), squash: (a, ms) => squash(m, a, ms) } : null; };
 
-    // ---------- kit：交给特效库的工具箱（FX_SPEC §3，名字定了别改） ----------
-    kit = {
+    // ---------- kit：交给特效库的工具箱（FX_SPEC §3、BATTLE.md §4，名字定了别改） ----------
+    const kit0 = {
       T3, scene, cam, q: Q, qs: QS, RM, CINE, TYPE_COL, EZ,   // RM / CINE 每场战斗开头更新（revive）
-      V, rnd, sph, C, sleep, tween,
+      V, rnd, sph, C, sleep, tween, later,
       center, feet, mon, anim: playAnim,
       emit, burst, rise, addFx,
       ring, orb, bolt, beam, chunks, fly, geo, glowMat, toonMat, leafGeo,
       energyBeam, lightning, flame, shockwave, impactStar, decal, trail, aura, groundCircle, light, glow,
-      flash, shake: a => shake(a), camTo, camPunch, shotShoulder, shotToward, shotHero, camHome, slowmo, bloom, sfx,
+      flash, shake: a => shake(a), camTo: (fn, ms, ez) => camTo(fn, ms, ez), camPunch, shotShoulder, shotToward, shotHero, camHome, slowmo, bloom, sfx,
+      distort, radial, chroma, veil, freeze, mood, shot: kshot, cue: (s, w) => cue(s, w), puff, bits,
+      stage: stageObj, ground: GROUND_GLSL, uGround: GND, time: () => UT.value,
       get particles() { return pCount; },
     };
+    // 更多工具在 battle-fx-kit.js（BattleFX.tools(core) 返回一堆函数，并进来；同名的用它的）
+    kit = kit0;
+    try { const more = window.BattleFX && typeof BattleFX.tools === 'function' ? BattleFX.tools(kit0) : null; if (more) Object.defineProperties(kit0, Object.getOwnPropertyDescriptors(more)); } catch (e) { warn('BattleFX.tools 出错', e); }
 
     // ---------- 对外：出场 / 放招 / 受击 / 倒下 / 扔球 ----------
+    // 身体化开 / 凑起来：1 = 全不见，0 = 完整（着色器里照着一片片噪声、从上往下）
+    function dissolve(m, v, col) {
+      m.dis = v;
+      for (let i = 0; i < m.mats.length; i++) { const q = m.mats[i], u = q.userData.uDis; if (u) { u.value.set(v, m.R.root.position.y, Math.max(.3, m.hgt), 0); if (col) q.userData.uDisC.value.set(col); } else { q.opacity = 1 - v; q.transparent = v > 0 || !!q.userData.sprite; } }
+      for (let i = 0; i < m.shell.length; i++) m.shell[i].visible = v < .12;
+      for (let i = 0; i < m.occ.length; i++) if (m.occ[i].userData.b3cast) m.occ[i].castShadow = v < .55;
+    }
     async function enter(side, fromBall) {
       const m = M[side]; if (!m || !alive) return;
       if (!introDone) intro();
-      else if (!shot) { camTo(shotToward(side, .16, .45), 450, EZ.out); camHome(750, 700); }
       // 它的着色器还在后台编译、预画（见 monCompile / monPredraw）：等做完再出来（编译最多等 MON_WAIT 毫秒，预画几帧）；镜头照常走，画面不卡
       if (m.ready) { const r = m.ready; m.ready = null; await r; if (!alive || M[side] !== m) return; }
-      m.gone = false; m.R.root.visible = true;
-      if (Mon3D.play) Mon3D.play(m.R, 'idle');
-      const s = m.R.baseScale;
+      const d = flatDir(side), p0 = POS[side], g = gy(p0.x, p0.z), P = V(p0.x, g, p0.z), live = () => alive && M[side] === m, h = m.hgt;
+      m.down = false; m.off.set(0, 0, 0); m.lu.set(0, 0, 0); m.kn.set(0, 0, 0); m.lean = m.leanK = 0; m.R.root.scale.setScalar(m.R.baseScale);
+      const appear = () => { m.gone = false; m.R.root.visible = true; if (Mon3D.play) Mon3D.play(m.R, 'idle'); };
+      if (RM) { m.en.set(0, 0, 0); dissolve(m, 1); appear(); await tween(380, k => { if (live()) dissolve(m, 1 - k, '#ffffff'); }); if (live()) dissolve(m, 0); return; }
       if (fromBall) {
-        // 从球里出来：一道往上冲的光柱 + 脚下一圈冲击波 + 迸出来的星光
-        const p = center(side), f = feet(side), h = s * m.R.height / m.R.size;
-        energyBeam(f.clone(), f.clone().setY(h * 2.4 + .6), { col: '#b388ff', col2: '#ffffff', width: .45 + h * .3, life: .5, grow: .3, taper: .12 });
-        shockwave(f.clone().setY(.12), { col: '#ffffff', col2: '#b388ff', r1: 1.6, life: .45 });
-        burst(p, ['#ffffff', '#b388ff'], 30, 3, .5, .5);
-        emit(14, () => ({ pos: p.clone(), vel: sph(rnd(1.5, 3)), col: Math.random() < .5 ? '#ffffff' : '#d9c8ff', size: rnd(.14, .24), life: rnd(.35, .5), drag: 2.5, tex: 'star', spin: rnd(-4, 4) }));
+        // 训练师把回声球扔过来 → 在半空打开、一道光柱 → 怪兽从光里凑起来、掉到地上
+        const T = TR[side], sg = side === 'me' ? -1 : 1, hand = T ? V(T.grp.position.x - sg * .2, T.grp.position.y + 1.15, T.grp.position.z + .1) : V(p0.x + sg * 1.7, 1.2, p0.z - .7), top = V(p0.x, g + h * .75 + .35, p0.z);
+        if (T) { cue(side, 'throw'); await sleep(230); }
+        if (!live()) return;
+        const b = orb('#cbb4ff', .085); let n = 0;
+        const tr = trail(() => (b.parent ? b.position : null), { col: '#e6dcff', col2: '#9f7bff', width: .12, life: .22 });
+        await fly(hand, top, 330, b, q => { if (n++ % 2 === 0) emit(1, () => ({ pos: q.clone(), vel: sph(.4), col: '#efe6ff', size: .16, life: .3, tex: 'star', spin: 3 })); }, { arc: .34 });
+        if (tr && tr.stop) tr.stop();
+        if (!live()) return;
+        m.en.set(0, h * .42, 0); m.R.root.position.copy(P).add(m.en); appear(); dissolve(m, 1, '#d8c4ff');
+        energyBeam(P.clone(), V(P.x, P.y + h * 2.1 + .7, P.z), { col: '#b388ff', col2: '#ffffff', width: .34 + h * .3, life: .5, grow: .3, taper: .12 });
+        glow(top, { col: '#e9ddff', size: h * 1.7, life: .4, grow: 1.4 }); light(top, { col: '#c9b0ff', intensity: 7, dist: 5, life: .55 }); bloom(1.7, 380); distort(top, { r: 1.5, amt: .6, life: .42 });
+        burst(top, ['#ffffff', '#b388ff'], 22, 3, .42, .45);
+        emit(14, () => ({ pos: top.clone(), vel: sph(rnd(1.5, 3)), col: Math.random() < .5 ? '#ffffff' : '#d9c8ff', size: rnd(.14, .24), life: rnd(.35, .5), drag: 2.5, tex: 'star', spin: rnd(-4, 4) }));
+        m.sqx = .86; m.sqy = 1.12;
+        await tween(260, k => { if (live()) dissolve(m, 1 - EZ.sine(k)); });
+        if (!live()) return; dissolve(m, 0);
+        await tween(150, k => { if (live()) m.en.y = h * .42 * (1 - k * k); });
       } else {
-        emit(24, () => ({ pos: m.R.root.position.clone().add(V(rnd(-.6, .6), .05, rnd(-.6, .6))), vel: V(rnd(-.5, .5), rnd(.3, .8), rnd(-.5, .5)), col: C('#e8dcb0'), size: .6, life: .6, t: 0 }));
-        shockwave(feet(side).setY(.12), { col: '#fff8e1', r1: 1.3, life: .4, thick: .08, opacity: .6 });
+        // 从旁边一跃而出：高高跳起来、重重落地，草往外倒一圈
+        const a = V(-d.x * 2.1 + d.z * .4, 0, -d.z * 2.1 - 1.5), up = .95 + h * .3;
+        m.en.copy(a); m.R.root.position.copy(P).add(a); m.sqx = .92; m.sqy = 1.08; appear();
+        let n = 0;
+        await tween(540, k => { if (!live()) return; const e = k * (1.16 - .16 * k); m.en.copy(a).multiplyScalar(1 - e); m.en.y = Math.sin(Math.min(1, e) * Math.PI) * up; m.lean = .34 * (k - .35); if (k > .1 && k < .85 && n++ % 4 === 0) ghost(m, '#fff3d0', .2); });
       }
-      await tween(420, k => { const e = 1 - Math.pow(1 - k, 3); m.R.root.scale.setScalar(s * (e + Math.sin(k * Math.PI) * .15)); });
+      if (!live()) return;
+      // 落地：压扁弹回、扬土、草倒一圈、镜头一震；大的更重
+      const w = clamp((h - .85) / .55, 0, 1); m.en.set(0, 0, 0); m.lean = 0; m.R.root.position.copy(P);
+      squash(m, .22 + .06 * w, 420); puff(P, 12 + Math.round(6 * w), 1.7 + w * .6, null, 1 + w * .25); bits(P, 4 + 4 * w, 2.4); ring0(P, 1.25 + w * .5);
+      stageObj.shock(P, { r: 2.4 + w, amt: .6 + .3 * w }); shake(.12 + .09 * w); if (w > .4) stageObj.scar(P, { kind: 'crack', r: .75 * h, life: 5 });
+      later(190, () => { if (live()) { m.talk = 1; later(460, () => { if (live()) m.talk = 0; }); } });   // 站稳了叫一声
+      await sleep(240);
     }
     // 等一个 Promise，最多等 ms 毫秒（超时、出错都当它完成了，战斗不会卡住）
     // （战斗结束时还在等的也当完成了：和 sleep 一样登记在 naps 里，park 时一起放行）
     const guard = (p, ms, what) => new Promise(res => {
       if (!alive) { res(); return; }
       let done = false;
-      const n = { t: 0, res: () => { if (!done) { done = true; naps.delete(n); res(); } } }, fin = n.res;
-      n.t = setTimeout(() => { if (!done) { stats.over++; warn(what + ' 超过 ' + ms + 'ms，当它完成了'); } fin(); }, ms);
-      naps.add(n);
-      Promise.resolve(p).then(() => { clearTimeout(n.t); fin(); }, e => { clearTimeout(n.t); warn(what + ' 出错', e); fin(); });
+      const fin = () => { if (!done) { done = true; clearTimeout(n.t); naps.delete(n); res(); } };
+      const n = { t: 0, end: vnow() + ms, res: () => { if (!done && alive) { stats.over++; warn(what + ' 超过 ' + ms + 'ms，当它完成了'); } fin(); } };
+      naps.add(n); napSet(n);
+      Promise.resolve(p).then(fin, e => { warn(what + ' 出错', e); fin(); });
     });
     const callSafe = (fn, what) => { try { return fn(); } catch (e) { warn(what + ' 出错', e); return null; } };
     const bg = (fn, what) => { const r = callSafe(fn, what); if (r && r.catch) r.catch(e => warn(what + ' 出错', e)); };
     // ---------- 编排（FX_SPEC §4）：蓄力 → 大招过场 / 中招横幅 → 扑出去（大招换成特殊动作）→ 出招 → 命中 → 余韵 ----------
     // 时长（毫秒）：蓄力 CH_MS；大招蓄力到 CUT_AT 时横幅冲进来（蓄力剩下的部分在横幅底下接着放），横幅开始退场时就接特殊动作。
     // 会动的模型（小招 / 中招）：attack 动作在蓄力里提前开始（后仰那一段算蓄力，按 ATK_SP 加速），蓄力结束后 LEAD 毫秒扑到最前面（动作第 0.5 秒），这时出招
-    const CH_MS = [250, 450, 700], CUT_AT = 400, LEAD = [110, 130], ATK_SP = [1.5, 1.25];
-    const LUNGE_MS = [[150, 190], [200, 260]];   // 程序模型 / 纸片往前一扑：[特殊系, 物理系]
+    const CH_MS = [270, 470, 700], CUT_AT = 400, LEAD = [110, 130], ATK_SP = [1.5, 1.25];
     // 大招特殊动作：leap 跳起转身砸地、dash 后缩再冲刺带残影、float（其他属性）浮起转身发光；登记时可以用 ult: 'leap' | 'dash' | 'float' 指定
     const ULT_STYLE = { fight: 'leap', ground: 'leap', rock: 'leap', steel: 'leap', normal: 'dash', flying: 'dash', bug: 'dash', dark: 'dash' };
     const isPhysical = (ctx, def) => def && def.physical != null ? !!def.physical : (ctx.type === 'fight' || ctx.type === 'normal');
-    // 通用环节可以按属性关掉：登记时 generic: false（全关）或 { charge, star, wave, sparks, light, flash, slowmo, after: false }
+    // 通用环节可以按属性关掉：登记时 generic: false（全关）或 { charge, star, wave, sparks, light, flash, slowmo, mood, shock, distort, after: false }
     // 很浅的属性色（一般、飞行、冰、电）：周身光减半、不给怪兽上色（白光一叠，怪兽就看不清了）
     const paleK = col => (lum(C(col)) > .6 ? .45 : 1);
     // 浅色属性的周身光换成饱和一点的点缀色（浅色本身当第二色）、cover 加大：很浅的颜色几乎是纯叠加，
     // 叠在绿色的草地场地上会透出一片淡绿，看着像草系招式
     const AURA_ACC = { normal: ['#ffc21a', '#fff1b0'], steel: ['#6f87a0', '#c9d6e0'], ice: ['#2f8cf0', '#bff0ff'], flying: ['#5aa6ee', '#dcefff'], spark: ['#ffc800', '#fff59d'] };
     const noGen = (def, k) => !!def && (def.generic === false || !!(def.generic && def.generic[k] === false));
+    let BUSY = 0, moveId = 0;   // 正在放的招（编号；0 = 没有）
+    // 加快：这一招放完以前走三倍，放完自己回到平常
+    function hurry(on) { on = on !== false; if (on && !BUSY) return false; setRate(on ? 3 : 1); kick(); return on; }
+    function moveDone(id) { if (BUSY !== id) return; BUSY = 0; ACT = null; setRate(1); if (MD.b > 0) mood(0, { ms: 380 }); }
     // 放招：attack(side, type, tier, support, info)，info = { name, zh, sp }（招式英文名、中文名、出招的物种，可以不给：不给就不显示名字，立绘用场上这只）。
     // 流程：蓄力 phaseCharge → 大招过场 phaseCutin → 扑出去 phaseLunge（大招 ultMove）→ 出招 phaseRelease（命中瞬间 resolve）
     // → 命中 phaseImpact、余韵 phaseAfter（都在后台，不挡流程）。每一段：内置的通用环节 → BattleFX.common（有登记的话）→ 这个属性登记的
     async function attack(side, type, tier, support, info) {
-      const other = side === 'me' ? 'foe' : 'me', m = M[side], o = M[other];
+      const oth = other(side), m = M[side], o = M[oth];
       if (!m || !o || !alive) return;
       tier = Math.max(0, Math.min(2, tier | 0));
-      m.spin = 0;   // 上一招的特殊动作被打断时留下的转身
+      const id = BUSY = ++moveId;
+      ACT = side; m.spin = 0;   // 上一招的特殊动作被打断时留下的转身
       const R = BFX(), cols = TYPE_COL[type] || TYPE_COL.normal;
-      const a = center(side), b = support ? center(side) : center(other), dir = center(other).sub(a).setY(0).normalize();
+      const a = center(side), b = support ? center(side) : center(oth), dir = flatDir(side);
       // ctx：a 出招点（大招特殊动作做完会挪到怪兽当时的位置）、b 命中点（辅助招式两个都是自己的中心）、dir 朝对手的水平方向
-      const ctx = { a: support ? a : a.clone().addScaledVector(dir, .3), b, dir, side, other, tier, cols, info: info || null, type, support: !!support };
+      const ctx = { a: support ? a : a.clone().addScaledVector(dir, .3), b, dir, side, other: oth, tier, cols, info: info || null, type, support: !!support };
       moveShakes = 0;
-      const mv = stats.move = { type, tier, support: !!support, t0: performance.now(), impact: 0 };
-      if (support) { await supportMove(ctx, R); mv.impact = performance.now() - mv.t0; return; }
+      const t0 = vnow(), mv = stats.move = { type, tier, side, support: !!support, t0: performance.now(), impact: 0 };
+      if (support) { await supportMove(ctx, R); mv.impact = vnow() - t0; later(500, () => moveDone(id)); return; }
       const def = R.types[type] && R.types[type].release ? R.types[type] : null;
       // 两边平时都侧过一点身子朝着观众，出招时转过去正对对手
-      const st = { turn0: TURN[side], turned: true, tok: (m.turnTok = (m.turnTok || 0) + 1), rigAtk: false, lifted: false };
+      const st = { turned: true, tok: (m.turnTok = (m.turnTok || 0) + 1), rigAtk: false, lifted: false };
       if (tier === 2) prepCut(ctx);          // 过场立绘先开始加载
       else if (tier === 1) banner(ctx);      // 中招：右上角的招式名小横幅（不挡流程）
+      cue(side, 'command');
       const charged = phaseCharge(ctx, def, st, R);
       if (tier === 2) { await sleep(CUT_AT); await Promise.all([charged, phaseCutin(ctx, def, R)]); }
       else { await charged; await phaseCutin(ctx, def, R); }
       await phaseLunge(ctx, def, st);
       await phaseRelease(ctx, def);
-      mv.impact = performance.now() - mv.t0;
+      mv.impact = vnow() - t0;
       if (!alive) return;   // 放到一半战斗结束了
       phaseImpact(ctx, def, R);
       phaseAfter(ctx, def, R);
-      camHome(650, tier === 2 ? 420 : 260);   // 命中后稍停一下再回默认机位（hit 会再推一下）
-      if (st.lifted) { const y0 = m.off.y; tween(380, k => { if (M[side] === m && m.turnTok === st.tok) m.off.y = y0 * (1 - EZ.io(k)); }); }   // 浮起来的落回台子上
-      if (st.turned) setTimeout(() => { if (M[side] === m && m.turnTok === st.tok) tween(520, k => { if (m.turnTok === st.tok) m.turn = TURN_ATK + (st.turn0 - TURN_ATK) * EZ.io(k); }); }, 350);
+      camHome([620, 700, 900][tier], [430, 620, 980][tier]);   // 命中后停一下再回默认机位（hit 会再推一下）
+      const mine = () => M[side] === m && m.turnTok === st.tok;
+      if (st.lifted) { const y0 = m.off.y; tween(420, k => { if (mine()) m.off.y = y0 * (1 - EZ.io(k)); }).then(() => { if (mine()) { squash(m, .14, 260); puff(m.R.root.position, 8, 1.2); } }); }   // 浮起来的落回地上
+      later(380, () => { if (mine()) tween(520, k => { if (mine()) m.turn = TURN_ATK + (TURN[side] - TURN_ATK) * EZ.io(k); }); });
+      later([620, 820, 1200][tier], () => { if (BUSY === id && !noGen(def, 'mood')) mood(0, { ms: 420 }); });
+      later([900, 1100, 1500][tier], () => moveDone(id));
     }
-    // 1. 蓄力：我方先转过去对着对手；小招中招过肩机位、大招正面低机位特写；通用蓄力 chargeFx + BattleFX.common.charge + 这个属性的 charge。
+    // 1. 蓄力：转过去对着对手、蹲下（往后一沉）、场地暗一点、光往身上吸；通用蓄力 chargeFx + BattleFX.common.charge + 这个属性的 charge。
     //    至少蓄 CH_MS[tier]，钩子返回的 Promise 也等（最多 1 秒）
     async function phaseCharge(ctx, def, st, R) {
-      const m = M[ctx.side], t = ctx.tier;
+      const m = M[ctx.side], t = ctx.tier, from = m.turn, live = () => M[ctx.side] === m && m.turnTok === st.tok;
       m.talk = 1;
-      if (st.turned) tween(260, k => { if (m.turnTok === st.tok) m.turn = st.turn0 + (TURN_ATK - st.turn0) * EZ.out(k); });
+      tween(240, k => { if (live()) m.turn = from + (TURN_ATK - from) * EZ.out(k); });
       sfx(ctx.type, 'charge', t);
-      if (CINE) camTo(t === 2 ? shotHero(ctx.side) : shotShoulder(ctx.side), t === 2 ? 380 : 300, EZ.out);
+      if (t) kshot('hero', { side: ctx.side, ms: t === 2 ? 360 : 300, ease: EZ.out }); else kshot('rush', { side: ctx.side, ms: 420, ease: EZ.io });
+      if (!noGen(def, 'mood')) { const c = MOOD_COL[ctx.type] || MOOD_COL.normal; mood([.22, .48, .78][t], { col: c[0], sky: c[1], ms: [200, 260, 420][t] }); }
+      // 蹲：身子压低、往后仰一点，蓄到最后绷住发抖；放出去那一下弹起来（spring）
+      const dep = [.10, .14, .17][t] * (RM ? .4 : 1);
+      m.sqT = -1;
+      tween(CH_MS[t] * .86, k => { if (!live() || m.sqT !== -1) return; const e = EZ.out(Math.min(1, k * 1.5)), j = !RM && k > .55 ? Math.sin(k * CH_MS[t] * .09) * .012 * (t + 1) : 0; m.sqy = 1 - dep * e + j; m.sqx = 1 + dep * .6 * e - j; m.lean = -.15 * e * (RM ? .3 : 1); });
+      if (t && !noGen(def, 'shock')) {
+        const f = feet(ctx.side); stageObj.shock(f, { r: 1.6 + t * .8, amt: .35 + t * .2 });
+        if (t === 2) { puff(f, 10, 1.4); later(260, () => { if (live()) { stageObj.shock(f, { r: 3, amt: .5 }); distort(center(ctx.side), { r: .95, amt: .5, life: 1.5, ring: false }); } }); }
+      }
       if (!noGen(def, 'charge')) callSafe(() => chargeFx(ctx), 'charge');
       // 会动的模型：attack 动作提前开始，扑到最前面的那一刻正好出招
       if (t < 2 && m.R.mixer && m.R.acts && m.R.acts.attack) {
         st.rigAtk = true;
-        setTimeout(() => { if (alive && M[ctx.side] === m && m.turnTok === st.tok) playAnim(ctx.side, 'attack', ATK_SP[t]); }, Math.max(0, CH_MS[t] + LEAD[t] - 500 / ATK_SP[t]));
+        later(Math.max(0, CH_MS[t] + LEAD[t] - 500 / ATK_SP[t]), () => { if (live()) playAnim(ctx.side, 'attack', ATK_SP[t]); });
       }
       const parts = [sleep(CH_MS[t])];
       if (R.common && R.common.charge) parts.push(callSafe(() => R.common.charge(kit, ctx), 'common.charge'));
@@ -2252,23 +2637,27 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (R.common && R.common.cutin) parts.push(guard(callSafe(() => R.common.cutin(kit, ctx), 'cutin'), 1300, 'cutin'));
       if (parts.length) await Promise.all(parts);
     }
-    // 3. 扑出去：大招做特殊动作；会动的模型等 attack 动作扑到最前面；程序模型 / 纸片往前一扑（物理系扑得远；登记时可以用 physical 指定）
+    // 绷着的身子弹开（蹲 → 拉长 → 平常）
+    const spring = m => { m.sqT = -2; const l0 = m.lean; tween(260, k => { if (m.sqT !== -2) return; const e = Math.exp(-k * 3.4) * Math.cos(k * 9) * (1 - k); m.sqy = 1 + .13 * e; m.sqx = 1 - .08 * e; if (m.lean < 0) m.lean = l0 * (1 - k); }); };
+    // 3. 扑出去：大招做特殊动作；登记时写了 lunge 的（true 或 lunge 的参数）、没登记的物理系真的冲过去，冲到了再出招；别的往前一窜
     async function phaseLunge(ctx, def, st) {
-      const m = M[ctx.side], t = ctx.tier, phys = isPhysical(ctx, def);
+      const m = M[ctx.side], t = ctx.tier, phys = isPhysical(ctx, def), L = def ? def.lunge : phys;
+      spring(m);
       if (t === 2) await ultMove(ctx, def, st);
-      else if (st.rigAtk) await sleep(LEAD[t] - 30);
-      else await tween(LUNGE_MS[t][phys ? 1 : 0], k => { if (m.turnTok === st.tok) m.off.copy(ctx.dir).multiplyScalar(Math.sin(k * Math.PI) * (phys ? .9 : .35)); });
+      else if (L) { kshot('rush', { side: ctx.side, ms: 150, ease: EZ.out }); await lunge(ctx.side, Object.assign({ to: .88, ms: 190, col: ctx.cols[1], stay: 160 }, typeof L === 'object' ? L : null)); ctx.a.copy(center(ctx.side)); }
+      else { lunge(ctx.side, { to: phys ? .12 : .16, ms: 130, stay: 120, back: 320, ghosts: false }); await sleep(st.rigAtk ? LEAD[t] - 30 : 110); }
       m.talk = 0;
     }
-    // 4. 出招：镜头推向挨打的一方（对方出招时直接切过去：从对方身后飞过来会贴着我方台子掠过去）；
-    //    types[type].release(kit, ctx)（没登记用老特效）在命中瞬间 resolve。出错就退回保底特效
+    // 4. 出招：镜头跟着招式甩过去；types[type].release(kit, ctx)（没登记用老特效）在命中瞬间 resolve。出错就退回保底特效
     async function phaseRelease(ctx, def) {
-      camTo(shotToward(ctx.other, ctx.other === 'me' ? .12 : .2, .5), ctx.side === 'foe' ? 1 : 520, EZ.io);
-      sfx(ctx.type, 'launch', ctx.tier);
+      const t = ctx.tier;
+      if (t === 2) kshot('wide', { ms: 300, ease: EZ.expo }); else kshot('impact', { side: ctx.other, ms: t ? 620 : 460, ease: EZ.io });
+      if (t) chroma(.25 + t * .2, 200);
+      sfx(ctx.type, 'launch', t);
       let p;
       try { p = def ? def.release(kit, ctx) : (FX[ctx.type] || FX.default)(kit, ctx); } catch (e) { warn(ctx.type + ' release 出错', e); p = FX.default(kit, ctx); }
       p = Promise.resolve(p).catch(e => { warn(ctx.type + ' release 出错', e); return FX.default(kit, ctx); });
-      await guard(p, CAP[ctx.tier] + 1200, ctx.type + ' release');
+      await guard(p, CAP[t] + 1200, ctx.type + ' release');
     }
     // 5. 命中（不挡流程）：通用命中 impactFx + BattleFX.common.impact + 这个属性的 impact
     function phaseImpact(ctx, def, R) {
@@ -2307,10 +2696,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
           return { pos: p, vel: v, col: Math.random() < .55 ? cols[0] : cols[1], size: rnd(.14, .26) * (1 + t * .15), life: lf, grow: .3, fade: .5, tex: t === 2 && i % 3 === 0 ? 'star' : 'glow', spin: 4 };
         });
       };
-      for (let w = 0; w < waves; w++) { if (w) setTimeout(() => wave(w), CH_MS[t] / waves * w); else wave(0); }
+      for (let w = 0; w < waves; w++) { if (w) later(CH_MS[t] / waves * w, () => wave(w)); else wave(0); }
       if (t === 2) {
         const f = feet(side);
-        for (let i = 0; i < 4; i++) setTimeout(() => { if (alive && M[side] === m) rise(feet(side), cols, 14, 1.05, 2.6, .22, .7); }, i * 180);
+        for (let i = 0; i < 4; i++) later(i * 180, () => { if (M[side] === m) rise(feet(side), cols, 14, 1.05, 2.6, .22, .7); });
         rise(f, ['#ffffff', cols[1]], 10, .5, 1.6, .18, .9);
         // 点光源放在怪兽身后上方当轮廓光（背对主角特写的镜头）：放在身体里会从正面把它照成一片浅黄 / 奶白，主角特写反而看不清
         const cp = CINE ? shotHero(side)().pos : cam.position, away = center(side).sub(cp).setY(0);
@@ -2321,67 +2710,79 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // 大招特殊动作（FX_SPEC §4.1）：物理系跳起转身砸地 / 后缩再冲刺带残影，特殊系浮起转身发光；会动的模型同时播 attack 动作
     // （扑到最前面 = 出招那一刻），程序模型和纸片靠位移、转身、压扁拉长。做完把 ctx.a（出招点）挪到怪兽现在的位置
     async function ultMove(ctx, def, st) {
-      const side = ctx.side, m = M[side], cols = ctx.cols, h = monH(side), bs = m.R.baseScale, dir = ctx.dir, tok = st.tok, sg = side === 'me' ? 1 : -1;
+      const side = ctx.side, m = M[side], cols = ctx.cols, h = monH(side), dir = ctx.dir, tok = st.tok, sg = side === 'me' ? 1 : -1;
       const live = () => alive && M[side] === m && m.turnTok === tok;
       const style = (def && def.ult) || ULT_STYLE[ctx.type] || 'float';
-      const sq = (x, y) => { if (live()) m.R.root.scale.set(bs * x, bs * y, bs * x); };   // 压扁 / 拉长
-      const atk = ms => { if (m.R.mixer && live()) playAnim(side, 'attack', Math.min(2.2, Math.max(.8, 500 / ms))); };   // attack 动作扑到最前面落在 ms 毫秒后
-      // 镜头：我方切到过肩（看得到对手），对方直接切到我方这边的近景（看它正面扑过来）
-      if (CINE) { if (side === 'me') camTo(shotShoulder('me'), 260, EZ.out); else camTo(shotToward('me', .12, .5), 1); }
+      const sq = (x, y) => { if (live()) { m.sqT = -3; m.sqx = x; m.sqy = y; } };   // 压扁 / 拉长
+      const atk = ms => { if (m.R.mixer && live()) playAnim(side, 'attack', Math.min(2.2, Math.max(.7, 500 / ms))); };   // attack 动作扑到最前面落在 ms 毫秒后
       if (RM) {   // 减少动态效果：不跳不转，原地亮一下
         atk(300);
         glow(center(side), { col: cols[1], size: h * 1.4, life: .45, follow: () => (live() ? center(side) : null) });
         await sleep(300);
       } else if (style === 'leap') {
-        atk(360);
-        await tween(80, k => sq(1 + .14 * EZ.out(k), 1 - .2 * EZ.out(k)));   // 蹲下
-        let air = true;
-        const H = .35 + h * .35, tr = trail(() => (live() && air ? center(side) : null), { col: cols[1], col2: cols[0], width: h * .45, life: .16, max: 1 });
-        await tween(180, k => { if (!live()) return; const e = EZ.out(k); m.off.copy(dir).multiplyScalar(.3 * e); m.off.y = H * e; m.spin = Math.PI * 2 * EZ.io(k) * sg; sq(1 - .1 * (1 - k), 1 + .16 * (1 - k)); });   // 跳起来转一圈
-        await tween(100, k => { if (!live()) return; m.off.y = H * (1 - k * k); sq(1 - .06 * k, 1 + .1 * k); });   // 砸下来
-        air = false; tr.stop(); m.spin = 0;
+        kshot('rush', { side, ms: 220, ease: EZ.out });
+        atk(470);
+        await tween(100, k => sq(1 + .16 * EZ.out(k), 1 - .24 * EZ.out(k)));   // 蹲下
+        let air = true, n = 0;
+        const f0 = feet(side); puff(f0, 12, 2.1); bits(f0, 5, 2.6); stageObj.shock(f0, { r: 2, amt: .6 });
+        const top = .75 + h * .5, tr = trail(() => (live() && air ? center(side) : null), { col: cols[1], col2: cols[0], width: h * .5, life: .2, max: 1 });
+        await tween(230, k => { if (!live()) return; const e = EZ.out(k); m.off.copy(dir).multiplyScalar(.45 * e); m.off.y = top * e; m.spin = Math.PI * 2 * EZ.io(k) * sg; sq(1 - .12 * (1 - k), 1 + .2 * (1 - k)); if (n++ % 2 === 0) ghost(m, cols[1], .2); });   // 跳起来转一圈
+        kshot('wide', { ms: 160, ease: EZ.out });
+        await sleep(50);   // 在最高点停一拍
+        await tween(105, k => { if (!live()) return; m.off.y = top * (1 - k * k * k); sq(1 - .1 * k, 1 + .18 * k); m.lean = .3 * k; });   // 砸下来
+        air = false; tr.stop(); m.spin = 0; m.lean = 0;
         if (live()) {
-          const f = feet(side);
-          shockwave(f.clone().setY(.12), { col: cols[0], col2: cols[1], r1: 1.9, life: .45, thick: .18 });
-          emit(18, i => { const an = i / 18 * 6.28; return { pos: f.clone().add(V(Math.cos(an) * .3, .06, Math.sin(an) * .3)), vel: V(Math.cos(an) * 2.4, rnd(.2, .6), Math.sin(an) * 2.4), col: '#e8dcb0', size: rnd(.4, .6), life: rnd(.4, .6), drag: 3, tex: 'smoke', cover: .7, grow: 1.6 }; });
-          shake(.16);
+          m.off.y = 0; const f = feet(side);
+          shockwave(f, { col: cols[0], col2: cols[1], r1: 2.1, life: .45, thick: .18 }); ring0(f, 2.4); distort(f, { r: 2, amt: .8, life: .45 }); radial(f, .5, 240);
+          puff(f, 18, 2.6, null, 1.2); bits(f, 9, 3.6); stageObj.shock(f, { r: 4, amt: 1 }); stageObj.scar(f, { kind: 'crater', r: .95 * h, life: 9 });
+          shake(.26); freeze(45); light(f, { col: cols[0], intensity: 8, dist: 5, life: .35 });
         }
-        await tween(70, k => sq(1 + .16 * (1 - k), 1 - .2 * (1 - k)));   // 落地压扁再弹回
+        await tween(90, k => sq(1 + .2 * (1 - k), 1 - .26 * (1 - k)));   // 落地压扁再弹回
         const o0 = m.off.clone();
-        tween(220, k => { if (live()) m.off.set(o0.x * (1 - EZ.io(k)), m.off.y, o0.z * (1 - EZ.io(k))); });
+        tween(260, k => { if (live()) m.off.set(o0.x * (1 - EZ.io(k)), m.off.y, o0.z * (1 - EZ.io(k))); });
       } else if (style === 'dash') {
-        atk(230);
-        await tween(90, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.28 * EZ.out(k)); sq(1 + .08 * k, 1 - .08 * k); });   // 往后一缩
-        const tr = trail(() => (live() ? center(side) : null), { col: cols[1], col2: cols[0], width: h * .7, life: .2, max: .7 });
-        await tween(140, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.28 + 1.68 * EZ.out(k)); sq(.92, 1.06); });   // 冲出去
-        if (live()) { const c = center(side); emit(16, () => ({ pos: c.clone().add(sph(h * .4)), vel: dir.clone().multiplyScalar(-rnd(3, 5)).add(sph(.4)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22), life: rnd(.2, .3), drag: 2, tex: 'star', spin: rnd(-3, 3) })); }
-        await tween(130, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(1.4 * (1 - EZ.io(k))); sq(1, 1); });   // 收回来
+        kshot('rush', { side, ms: 200, ease: EZ.out });
+        atk(300);
+        await tween(150, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.42 * EZ.out(k)); sq(1 + .12 * k, 1 - .14 * k); m.lean = -.22 * EZ.out(k); });   // 往后一缩
+        const tr = trail(() => (live() ? center(side) : null), { col: cols[1], col2: cols[0], width: h * .75, life: .24, max: .75 }), f0 = feet(side), D = gapOf(side) * .62;
+        radial(center(ctx.other), .8, 320); chroma(.6, 260); stageObj.wind(dir.x, dir.z, 1, 500); stageObj.shock(f0, { r: 2.6, amt: .8, dir: { x: dir.x, z: dir.z } });
+        puff(f0, 14, 3, dir.clone().negate(), 1.2); m.lean = .4;
+        await tween(150, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.42 + (.42 + D) * EZ.out(k)); sq(.9, 1.06); ghost(m, cols[1], .26); });   // 冲出去
+        if (live()) { const c = center(side); emit(20, () => ({ pos: c.clone().add(sph(h * .4)), vel: dir.clone().multiplyScalar(-rnd(3, 6)).add(sph(.4)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22), life: rnd(.2, .32), drag: 2, tex: 'star', spin: rnd(-3, 3) })); }
+        await tween(150, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(D * (1 - EZ.io(k))); m.lean = .4 * (1 - k); sq(1, 1); });   // 收回来
         tr.stop();
       } else {
-        atk(380);
-        shockwave(feet(side).setY(.12), { col: cols[0], col2: cols[1], r1: 1.7, life: .5 });
-        glow(center(side), { col: cols[1], size: h * 1.5, life: .7, opacity: .45, follow: () => (live() ? center(side) : null) });
-        const L = .3 + h * .12;
-        await tween(380, k => { if (!live()) return; m.off.y = L * EZ.out(Math.min(1, k / .6)); m.spin = Math.PI * 2 * EZ.io(k) * sg; });
+        atk(470);
+        const f = feet(side), L = .42 + h * .16;
+        shockwave(f, { col: cols[0], col2: cols[1], r1: 1.9, life: .5 }); stageObj.shock(f, { r: 2.8, amt: .7 }); puff(f, 10, 1.6); bits(f, 5, 2.4);
+        glow(center(side), { col: cols[1], size: h * 1.6, life: .8, opacity: .45, follow: () => (live() ? center(side) : null) });
+        kshot('hero', { side, ms: 240, ease: EZ.out });
+        distort(center(side), { r: h * .9, amt: .7, life: .7, ring: false });
+        await tween(430, k => { if (!live()) return; m.off.y = L * EZ.back(Math.min(1, k / .7)); m.spin = Math.PI * 2 * EZ.io(k) * sg; sq(1 - .05 * Math.sin(k * Math.PI), 1 + .08 * Math.sin(k * Math.PI)); });
         m.spin = 0;
-        if (live()) { st.lifted = true; const c = center(side); emit(20, () => ({ pos: c.clone(), vel: sph(rnd(1.5, 3)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22), life: rnd(.3, .45), drag: 2.5, tex: 'star', spin: rnd(-4, 4) })); }
+        if (live()) { st.lifted = true; const c = center(side); distort(c, { r: 1.5, amt: .6, life: .36 }); bloom(1.8, 360); emit(24, () => ({ pos: c.clone(), vel: sph(rnd(1.8, 3.6)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .24), life: rnd(.3, .45), drag: 2.5, tex: 'star', spin: rnd(-4, 4) })); }
       }
-      if (live()) { m.spin = 0; m.R.root.scale.setScalar(bs); }
+      if (live()) { m.spin = 0; m.lean = 0; sq(1, 1); }
       ctx.a.copy(center(side)).addScaledVector(dir, .3);
     }
-    // 通用命中：动画式命中星、冲击波（中招、大招脚下一圈，大招再加一圈面向镜头的）、往外迸的星光、临时点光源、属性色闪烁（中招淡、大招强；限频）；
-    // 大招再放慢一下 + 发光后期加强 + 震一下。每一项都能用登记时的 generic 关掉
+    // 通用命中：定住一拍、动画式命中星、冲击波（中招、大招脚下一圈，大招再加一圈面向镜头的）、往外迸的星光、光、属性色闪一下（中招淡、大招强；限频）、
+    // 空气里的一圈扭曲、草往外倒；大招再放慢 + 径向模糊 + 色差 + 发光加强 + 大震。每一项都能用登记时的 generic 关掉
     function impactFx(ctx, def) {
-      const { b, tier: t, cols, other } = ctx, no = k => noGen(def, k);
-      if (!no('star')) impactStar(b, { col: t === 2 ? '#ffffff' : '#fffdf0', col2: cols[0], size: [.75, 1.05, 1.6][t], life: [.2, .26, .34][t], spikes: [8, 10, 12][t] });
+      const { b, tier: t, cols, other: oth } = ctx, no = k => noGen(def, k), f = feet(oth);
+      freeze([45, 70, 100][t]);
+      if (!no('star')) impactStar(b, { col: t === 2 ? '#ffffff' : '#fffdf0', col2: cols[0], size: [.85, 1.2, 1.8][t], life: [.2, .26, .34][t], spikes: [8, 10, 12][t] });
       if (!no('wave')) {
-        if (t) shockwave(feet(other).setY(.12), { col: cols[0], col2: cols[1], r1: t === 2 ? 2.4 : 1.5, life: t === 2 ? .55 : .42, thick: .16 });
-        if (t === 2) shockwave(b, { col: '#ffffff', col2: cols[0], flat: false, r1: 1.7, life: .4 });
+        if (t) shockwave(f, { col: cols[0], col2: cols[1], r1: t === 2 ? 2.8 : 1.7, life: t === 2 ? .6 : .44, thick: .16 });
+        if (t === 2) shockwave(b, { col: '#ffffff', col2: cols[0], flat: false, r1: 1.9, life: .4 });
       }
-      if (!no('sparks')) emit([10, 20, 36][t], () => ({ pos: b.clone(), vel: sph(rnd(2.5, 5) * (1 + t * .3)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22) * (1 + t * .2), life: rnd(.2, .35), drag: 3, tex: 'star', spin: rnd(-4, 4), grow: .2 }));
-      if (!no('light')) light(b, { col: cols[0], intensity: [4, 7, 12][t], dist: 4 + t, life: [.25, .35, .5][t] });
+      if (!no('sparks')) emit([12, 24, 40][t], () => ({ pos: b.clone(), vel: sph(rnd(2.5, 5) * (1 + t * .3)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22) * (1 + t * .2), life: rnd(.2, .35), drag: 3, tex: 'star', spin: rnd(-4, 4), grow: .2 }));
+      if (!no('light')) light(b, { col: cols[0], intensity: [5, 8, 13][t], dist: 4 + t, life: [.28, .38, .6][t] });
+      if (!no('distort')) distort(b, { r: [1, 1.6, 2.8][t], amt: [.45, .75, 1][t], life: [.3, .4, .6][t] });
+      if (!no('shock')) { stageObj.shock(f, { r: [1.8, 3, 5][t], amt: [.45, .75, 1][t] }); puff(f, [5, 9, 14][t], 1.4 + t * .6); if (t) bits(f, 3 + t * 4, 2.4 + t); }
       if (!no('flash') && t) flash(cols[0], { strength: t === 2 ? .4 : .2, ms: t === 2 ? 320 : 200 });
-      if (t === 2 && !no('slowmo')) { slowmo(.35, 260); bloom(2, 520); shake(.22); }
+      if (t) { radial(b, t === 2 ? 1 : .45, t === 2 ? 420 : 240); chroma(t === 2 ? 1 : .45, t === 2 ? 380 : 220); bloom(t === 2 ? 2.2 : 1.4, t === 2 ? 560 : 320); }
+      if (t === 2) { kshot('impact', { side: oth, ms: 130, ease: EZ.expo }); if (!no('slowmo')) slowmo(.32, 340); }
+      shake([.10, .2, .36][t]);
     }
     // 通用余韵：中招、大招在挨打的一方周围留一些慢慢往上飘的星光；大招脚下再留一块淡淡的属性色光斑
     function afterFx(ctx) {
@@ -2391,9 +2792,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (t === 2) decal(feet(other), { kind: 'glow', col: cols[0], r: 1.15, life: 1.6, opacity: .7 });
     }
 
-    // ---------- 大招过场 / 中招横幅（DOM，盖在战场上；FX_SPEC §4、§4.1） ----------
+
     // 大招：斜切的属性色横幅从出招一方冲进来（速度线、网点、出招怪兽的立绘、招式英文名大字 + 中文小字），进 .22 s、停 .6 s、出 .2 s；
-    // 中招：右上角一条小横幅（约 .9 s，不挡战场）。都按 performance.now() 每帧驱动（不用 CSS 动画：假时钟截图对得上，切到后台回来也不乱）；
+    // 中招：右上角一条小横幅（约 .9 s，不挡战场）。都按战斗里的钟（vnow）每帧驱动（不用 CSS 动画：假时钟截图对得上，切到后台回来也不乱）；
     // 减少动态效果 / 关了运镜时只淡入淡出。样式在 style.css 的「3D 战斗：大招过场」一节
     const CUT_IN = 220, CUT_HOLD = 600, CUT_OUT = 200, BAN_IN = 160, BAN_HOLD = 580, BAN_OUT = 160;
     const CUT = { el: null, run: null, sp: '', ban: null, banRun: null, zs: [], tile: 0, ro: null };
@@ -2449,13 +2850,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (!CUT.tile) cutTile(CUT.lines.clientHeight);   // 还没量过横幅多高（没有 ResizeObserver 的老浏览器）：现在量
       CUT.sl.style.transform = 'translateX(0px)';
       el.style.visibility = '';
-      CUT.run = { t0: performance.now(), s: ctx.side === 'me' ? 1 : -1, fade: !CINE };
+      CUT.run = { t0: vnow(), s: ctx.side === 'me' ? 1 : -1, fade: !CINE };
       stepCut();
     }
     function stepCut() {
       const r = CUT.run;
       if (!r) return;
-      const t = performance.now() - r.t0, s = r.s;
+      const t = vnow() - r.t0, s = r.s;
       if (t >= CUT_IN + CUT_HOLD + CUT_OUT) { CUT.el.style.visibility = 'hidden'; CUT.run = null; return; }
       // bx 横幅沿自己的方向滑（% 横幅宽）、mx 立绘再错开一点（视差）、nx / ns / nop 招式名的位置、大小、透明度、dim 压暗、op 整体透明度（只淡入淡出时用）
       let bx = 0, mx = 0, nx = 0, ns = 1, nop = 1, dim = 1, op = 1;
@@ -2498,13 +2899,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       setText(el.querySelector('b'), info.name);
       const zh = el.querySelector('small'); setText(zh, info.zh || ''); zh.style.display = info.zh ? '' : 'none';
       el.style.visibility = '';
-      CUT.banRun = { t0: performance.now(), fade: !CINE };
+      CUT.banRun = { t0: vnow(), fade: !CINE };
       stepBan();
     }
     function stepBan() {
       const r = CUT.banRun, el = CUT.ban;
       if (!r) return;
-      const t = performance.now() - r.t0;
+      const t = vnow() - r.t0;
       if (t >= BAN_IN + BAN_HOLD + BAN_OUT) { el.style.visibility = 'hidden'; CUT.banRun = null; return; }
       let x = 0, op = 1;
       if (t < BAN_IN) { const k = t / BAN_IN; x = r.fade ? 0 : 115 * (1 - EZ.out(k)); op = r.fade ? k : Math.min(1, k * 2); }
@@ -2525,58 +2926,72 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         setTimeout(() => { z.remove(); const j = CUT.zs.indexOf(z); if (j >= 0) CUT.zs.splice(j, 1); }, 1700 + i * 220);
       }
     }
-    // 辅助招式：原地跳一下、镜头推近；特效用 BattleFX.support[type](kit, ctx)（没登记用保底的光圈）
     async function supportMove(ctx, R) {
-      const m = M[ctx.side];
+      const m = M[ctx.side], c = MOOD_COL[ctx.type] || MOOD_COL.normal, live = () => M[ctx.side] === m;
       m.talk = 1;
-      camTo(shotToward(ctx.side, .14, .4), 350, EZ.out);
+      cue(ctx.side, 'command');
+      kshot('hero', { side: ctx.side, ms: 420, ease: EZ.out });
+      mood(.26, { col: c[0], sky: c[1], ms: 260, hold: 900 });
       sfx(ctx.type, 'charge', 0);
       const fn = R.support[ctx.type] || supportDefault;
-      const hop = tween(500, k => { m.off.y = Math.sin(k * Math.PI) * .15; });
+      m.sqT = -1;
+      const hop = tween(160, k => { if (!live()) return; m.sqy = 1 - .12 * EZ.out(k); m.sqx = 1 + .07 * EZ.out(k); })
+        .then(() => tween(440, k => { if (!live()) return; const s = Math.sin(k * Math.PI); m.off.y = s * .26; m.sqy = 1 + .08 * s; m.sqx = 1 - .05 * s; }))
+        .then(() => { if (!live()) return; const f = feet(ctx.side); m.off.y = 0; squash(m, .16, 280); puff(f, 7, 1.1); stageObj.shock(f, { r: 1.6, amt: .4 }); });
       await Promise.all([hop, guard(callSafe(() => fn(kit, ctx), ctx.type + ' support'), CAP_SUPPORT + 600, ctx.type + ' support')]);
       m.talk = 0;
-      camHome(600, 150);
+      camHome(700, 260);
     }
+    // 受击：hit(side, { crit, ko, tier })。ko = 这一下打倒了（界面知道的话告诉我：放慢、绕着它转半圈）；tier 不给就看刚放的那一招
     function hit(side, opt) {
       const m = M[side]; if (!m) return;
       opt = opt || {};
+      const mv = stats.move, t = opt.tier != null ? clamp(opt.tier | 0, 0, 2) : mv && !mv.support && mv.side !== side && performance.now() - mv.t0 < 9000 ? mv.tier : 0, crit = !!opt.crit, ko = !!opt.ko, stop = ko ? 130 : crit ? 110 : [50, 70, 90][t];
       m.flash = 1.6;
-      // 打击停顿：命中那一下先定住（暴击更久），再放慢一点播受击动作——像新作那样让「挨打」看得清楚
-      const stop = opt.crit ? 170 : 90;
-      if (m.R.mixer) { m.R.mixer.timeScale = 0; setTimeout(() => { if (m.R.mixer) m.R.mixer.timeScale = 1; if (Mon3D.play) Mon3D.play(m.R, 'hit', .65); }, stop); }
+      freeze(stop);
+      // 打击停顿：命中那一下先定住（暴击更久），再放慢一点播受击动作——「挨打」看得清楚
+      if (m.R.mixer) { m.R.mixer.timeScale = 0; later(stop, () => { if (m.R.mixer) m.R.mixer.timeScale = 1; if (M[side] === m && !m.down && Mon3D.play) Mon3D.play(m.R, 'hit', .75); }); }
       else if (Mon3D.play) Mon3D.play(m.R, 'hit');
-      const back = center(side).sub(center(side === 'me' ? 'foe' : 'me')).setY(0).normalize();
-      tween(opt.crit ? 900 : 720, k => { const e = k < .25 ? Math.sin(k / .25 * Math.PI / 2) : 1 - (k - .25) / .75; m.off.copy(back).multiplyScalar(e * (opt.crit ? .38 : .22)); m.off.x += Math.sin(k * 46) * .035 * (1 - k); });
-      if (opt.crit) {
+      const w = [.34, .55, .85][t] * (crit || ko ? 1.3 : 1) * (RM ? .4 : 1);
+      knock(side, { dist: w, up: t === 2 || ko ? .34 + (ko ? .2 : 0) : crit ? .2 : 0, stay: ko ? 0 : 280 });
+      const p = center(side);
+      if (crit) {
         // 暴击：金色的大命中星 + 一圈面向镜头的冲击波
-        const p = center(side);
-        impactStar(p, { col: '#fff6c8', col2: '#ffc53d', size: 1.35, life: .32, spikes: 12 });
-        shockwave(p, { col: '#ffe082', col2: '#ffffff', flat: false, r1: 1.4, life: .36, thick: .1 });
+        impactStar(p, { col: '#fff6c8', col2: '#ffc53d', size: 1.5, life: .32, spikes: 12 });
+        shockwave(p, { col: '#ffe082', col2: '#ffffff', flat: false, r1: 1.6, life: .36, thick: .1 });
+        emit(16, () => ({ pos: p.clone(), vel: sph(rnd(2.5, 5)), col: Math.random() < .5 ? '#fff6c8' : '#ffc53d', size: rnd(.14, .26), life: rnd(.3, .5), drag: 2.6, tex: 'star', spin: rnd(-5, 5) }));
         // 暴击很常见（答得好就暴击）：全屏闪淡一点（.25），震动也算进这一招的大震次数里（不再 force）
-        shake(.3); flash('#fff8e1', { strength: .25, ms: 260 }); sfx(stats.move ? stats.move.type : 'normal', 'crit', stats.move ? stats.move.tier : 0);
+        shake(.3); distort(p, { r: 1.8, amt: .8, life: .4 }); chroma(.7, 260); flash('#fff8e1', { strength: .25, ms: 260 }); sfx(mv ? mv.type : 'normal', 'crit', mv ? mv.tier : 0);
       }
-      camPunch(() => center(side), opt.crit ? .9 : .45, opt.crit ? 1000 : 800);   // 命中：镜头往挨打的一方推近，多停一会儿
-      if (shot && shot.to !== HOME) camHome(750, opt.crit ? 900 : 700);
+      if (ko && CINE) { slowmo(.2, 900); radial(p, .7, 420); kshot('orbit', { side, ms: 260, ease: EZ.out, from: 70, turn: -130, T: 2400 }); camHome(900, 2300); return; }
+      camPunch(() => center(side), [.35, .5, .7][t] + (crit ? .3 : 0), crit ? 900 : 700);   // 命中：镜头往挨打的一方推近
+      if (shot && shot.to !== HOME) camHome([650, 720, 900][t], [430, 600, 900][t] + (crit ? 200 : 0));
     }
     // 小尘土圈（落地、倒下）
-    const dust = (at, n, sp) => emit(n, i => { const an = i / n * 6.28 + rnd(-.2, .2); return { pos: at.clone().add(V(Math.cos(an) * .25, .06, Math.sin(an) * .25)), vel: V(Math.cos(an) * sp, rnd(.15, .5), Math.sin(an) * sp), col: '#e8dcb0', size: rnd(.4, .6), life: rnd(.45, .65), drag: 3, tex: 'smoke', cover: .7, grow: 1.6 }; });
+    const dust = (at, n, sp) => puff(at, n, sp);
     async function faint(side) {
-      const m = M[side]; if (!m) return;
-      const ms = mats(side);
-      const fall = Mon3D.play ? Mon3D.play(m.R, 'faint') : 0;
-      // 倒下时镜头慢慢推过去（怪兽在往下沉，按开始的位置推）；对方离得远，主要靠变焦，别从我方怪兽背后穿过去
-      const at = center(side), foe = side === 'foe';
-      camTo(() => ({ pos: lerpV(CAM.pos, at, foe ? .1 : .26).add(V(foe ? .35 * camF : 0, foe ? .45 : 0, 0)), look: lerpV(CAM.look, at, .8), fov: foe ? 27 : 33 }), fall ? fall * 1000 + 650 : 900, EZ.sine);
-      // 倒地扬起一圈尘土（会动的模型在侧倒到底的时候）
-      setTimeout(() => { if (alive && M[side] === m) dust(feet(side), 14, 1.6); }, fall ? fall * 1000 * .62 : 120);
-      if (fall) await sleep(fall * 1000 + 250);   // 会动的模型先侧倒，再淡出
-      // 淡出时身上化成往上飘的光点
-      if (M[side] === m) { const h = monH(side); rise(m.R.root.position.clone().setY(.15), ['#ffffff', '#d8dcff'], 28, .45, 1.1, .26, .9); emit(10, () => ({ pos: center(side).add(sph(h * .3)), vel: V(rnd(-.2, .2), rnd(.5, 1), rnd(-.2, .2)), col: '#ffffff', size: rnd(.12, .2), life: rnd(.7, 1), tex: 'star', spin: rnd(-2, 2), fade: .3 })); }
-      ms.forEach(q => { q.transparent = true; });
-      await tween(fall ? 400 : 700, k => { if (!fall) m.off.y = -k * .6; ms.forEach(q => { q.opacity = 1 - k; }); });
-      m.R.root.visible = false; m.gone = true;
-      ms.forEach(q => { q.opacity = 1; q.transparent = !!q.userData.sprite; }); m.off.set(0, 0, 0);
-      camHome(750, 200);
+      const m = M[side]; if (!m || m.down) return;
+      const live = () => alive && M[side] === m;
+      m.down = true; m.knT = (m.knT || 0) + 1; m.leanK = 0; m.hopT = -1;
+      const fall = Mon3D.play ? Mon3D.play(m.R, 'faint', .85) : 0, T = fall ? fall / .85 * 1000 : 620;
+      cue(side, 'sad'); cue(other(side), 'cheer');
+      // 绕着它慢慢转半圈；倒下那一下放慢，落地有分量
+      if (!(shot && shot.name === 'orbit')) kshot('orbit', { side, ms: 520, ease: EZ.io, from: 58, turn: -84, T: 2600 });
+      camTimer = null;
+      slowmo(.55, 620);
+      if (!fall) tween(T, k => { if (live()) { const e = k * k; m.leanK = -1.25 * e * (RM ? .3 : 1); m.sqy = 1 - .1 * e; } });   // 没有倒下动作的（程序拼的、纸片）：往后倒
+      later(T * (fall ? .62 : .9), () => { if (!live()) return; const p = m.R.root.position; puff(p, 16, 1.9, null, 1.15); bits(p, 5, 2.2); ring0(p, 1.6); shake(.2, true); stageObj.shock(p, { r: 2.6, amt: .7 }); });
+      await sleep(T + 260);
+      // 从上往下化成光点，往天上飘
+      if (live()) {
+        const h = m.hgt, p = m.R.root.position.clone(), cs = TYPE_COL[(m.sp.types && m.sp.types[0]) || 'normal'] || TYPE_COL.normal;
+        light(p.clone().setY(p.y + h * .5), { col: cs[0], intensity: 4, dist: 4, life: .9 });
+        rise(p.clone().setY(p.y + .15), ['#ffffff', cs[1]], 30, .5, 1.2, .24, 1);
+        for (let i = 0; i < 4; i++) later(i * 120, () => emit(9, () => ({ pos: p.clone().add(V(rnd(-.45, .45) * h, rnd(.1, .8) * h, rnd(-.45, .45) * h)), vel: V(rnd(-.25, .25), rnd(.6, 1.3), rnd(-.25, .25)), col: Math.random() < .5 ? '#ffffff' : cs[1], size: rnd(.12, .22), life: rnd(.7, 1.2), drag: .4, tex: 'star', spin: rnd(-3, 3), fade: .3 })));
+      }
+      await tween(620, k => { if (live()) dissolve(m, EZ.sine(k), '#ffffff'); });
+      if (M[side] === m) { m.R.root.visible = false; m.gone = true; dissolve(m, 0); m.off.set(0, 0, 0); m.kn.set(0, 0, 0); m.lu.set(0, 0, 0); m.leanK = 0; m.sqx = m.sqy = 1; m.down = false; }
+      camHome(900, 260);
     }
     // 异常状态：烧伤小火苗、中毒泡泡 + 毒渍、麻痹电弧、睡眠烟团 + 飘起来的 Z、冰冻冰块 + 冰霜、混乱头上绕圈的星星
     const ST_COL = { brn: ['#ff5a1f', '#ffd54f'], psn: ['#9b4dca', '#e1bee7'], par: ['#ffe14d', '#ffffff'], slp: ['#7986cb', '#e8eaf6'], frz: ['#9be7ff', '#ffffff'], conf: ['#ff5ea8', '#fff59d'] };
@@ -2623,7 +3038,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const at = m.R.root.position.clone(), h = monH(side), col = up ? '#7dffb0' : '#6ab7ff', col2 = up ? '#eafff2' : '#e3f2ff';
       emit(34, () => { const a = rnd(0, 6.28), r = rnd(.2, .65); return { pos: at.clone().add(V(Math.cos(a) * r, up ? rnd(0, .4) : rnd(1, 1.5) * h, Math.sin(a) * r)), vel: V(0, (up ? 1 : -1) * rnd(1.4, 2.4), 0), col: Math.random() < .7 ? col : col2, size: rnd(.16, .3), life: rnd(.6, .9), tex: Math.random() < .5 ? 'star' : 'glow', grow: .4 }; });
       groundCircle(side, { col, col2, r: .95, life: .9, spin: up ? 1.4 : -1.4 });
-      [0, 1, 2].forEach(i => setTimeout(() => { if (alive && M[side] === m) ring(m.R.root.position.clone().setY(up ? .15 + i * h * .38 : h * 1.05 - i * h * .38), col, .35, .85, .45, .045); }, i * 110));
+      [0, 1, 2].forEach(i => later(i * 110, () => { if (M[side] === m) ring(m.R.root.position.clone().setY(up ? .15 + i * h * .38 : h * 1.05 - i * h * .38), col, .35, .85, .45, .045); }));
       aura(side, { col, col2, life: .6, strength: .5 });
     }
     // 回复：带符文的绿色光圈 + 往上冒的光点 + 从头上洒下来的星光 + 身上泛绿光
@@ -2677,7 +3092,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const lip = put(SHG.lip(), toon(c.lip), .03, .125, .15); lip.scale.set(1, 1.22, 1); lip.rotation.set(-.15, .22, -.22);
       const inner = put(SHG.inner(), toon(c.inner), .03, .125, .146); inner.scale.set(.95, 1.18, .3); inner.rotation.set(-.15, .22, -.22);
       const pearl = put(SHG.pearl(), new T3.MeshBasicMaterial({ color: c.pearl }), .034, .118, .17);
-      pearl.castShadow = false; pearl.layers.enable(1);   // 发光后期里亮一点
+      pearl.castShadow = false;
       g.userData.body = body; g.userData.col = c;
       return g;
     }
@@ -2687,7 +3102,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     const ballMid = () => ball.position.clone().add(V(0, SHELL_MID, 0));
     // 回声：从壳里一圈圈往外扩的声波（面向镜头的圆环）；n 圈，每圈隔 gap 毫秒
     function echoRings(at, col, n, r1, gap) {
-      for (let i = 0; i < n; i++) setTimeout(() => { if (alive) shockwave(at.clone(), { col, col2: '#ffffff', flat: false, r0: .12, r1: r1 * (1 + i * .25), life: .42, thick: .045, push: .2, opacity: .85 }); }, i * gap);
+      for (let i = 0; i < n; i++) later(i * gap, () => shockwave(at.clone(), { col, col2: '#ffffff', flat: false, r0: .12, r1: r1 * (1 + i * .25), life: .42, thick: .045, push: .2, opacity: .85 }));
     }
     // 开口朝镜头（只转水平方向）
     const faceCam = o => { o.rotation.set(0, Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z), 0); };
@@ -2696,6 +3111,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       dropBall();
       ball = shellMesh(sup); ball.userData.keep = true;
       const a = center('me'), b = center('foe'), bl = ball, body = ball.userData.body, tc = ball.userData.col.glow;
+      cue('me', 'throw'); kshot('impact', { side: 'foe', ms: 620, ease: EZ.io });
       const tr = trail(() => (bl.parent ? bl.position.clone().add(V(0, SHELL_MID, 0)) : null), { col: '#ffffff', col2: tc, width: .14, life: .22, max: 1.5 });   // 回声球飞过去的拖尾
       // 飞的时候壳绕着自己翻滚（里层转，外层只管位置）
       await fly(a.clone().setY(a.y - SHELL_MID), b.clone().setY(b.y - SHELL_MID + .2), 520, ball, (p, k) => { body.rotation.set(-k * 7, k * 11, 0); });
@@ -2712,15 +3128,17 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       await tween(320, k => { m.R.root.scale.setScalar(s * (1 - k)); });
       m.R.root.visible = false;
       // 落到地上，再轻轻弹一下
-      const y0 = ball ? ball.position.y : 0;
-      await tween(240, k => { if (ball) ball.position.y = y0 * (1 - k * k); });
-      await tween(200, k => { if (ball) { ball.position.y = Math.sin(k * Math.PI) * .07; ball.rotation.z = Math.sin(k * Math.PI) * .12; } });
-      if (ball) { ball.position.y = .005; ball.rotation.z = 0; }
+      const y0 = ball ? ball.position.y : 0, g0 = gy(b.x, b.z) + .005;
+      await tween(240, k => { if (ball) ball.position.y = g0 + (y0 - g0) * (1 - k * k); });
+      puff(b, 6, .9, null, .7); stageObj.shock(b, { r: 1.4, amt: .35 });
+      await tween(200, k => { if (ball) { ball.position.y = g0 + Math.sin(k * Math.PI) * .07; ball.rotation.z = Math.sin(k * Math.PI) * .12; } });
+      if (ball) { ball.position.y = g0; ball.rotation.z = 0; }
     }
     // 传出一声回声：海螺不摇晃，而是轻轻鼓起来一下、亮一下，从开口冒出一圈声波（monsters.js 一共传两声）
     async function wobble() {
       if (ball) echoRings(ballMid(), ball.userData.col.glow, 1, .6, 0);
       const s0 = ball ? ball.scale.x : 1;
+      if (ball) { const q = ballMid(); camPunch(() => q, .45, 620); }
       await tween(560, k => { if (ball) ball.scale.setScalar(s0 * (1 + Math.sin(k * Math.PI) * .18)); });
       if (ball) ball.scale.setScalar(s0);
     }
@@ -2733,54 +3151,63 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       echoRings(p, ball.userData.col.glow, 3, .9, 110);   // 收好了：三圈回声
       emit(14, () => ({ pos: p.clone(), vel: sph(rnd(1, 2)).setY(rnd(1, 2.2)), col: Math.random() < .5 ? '#ffe082' : '#ffffff', size: rnd(.14, .24), life: rnd(.6, .9), grav: -2, tex: 'star', spin: rnd(-4, 4) }));
       // 壳高兴地跳一下
-      await tween(300, k => { if (ball === bl) ball.position.y = .005 + Math.sin(k * Math.PI) * .12; });
+      await tween(300, k => { if (ball === bl) ball.position.y = gy(bl.position.x, bl.position.z) + .005 + Math.sin(k * Math.PI) * .12; });
+      camHome(900, 500);
     }
     async function breakOut() {
       const m = M.foe; flash('#ffffff', 250);
       if (ball) { const p = ballMid(), tc = ball.userData.col.glow; burst(p, ['#ffffff', tc], 34, 3, .45, .5); shockwave(ball.position.clone().setY(.1), { col: '#ffffff', col2: tc, r1: 1.5, life: .4 }); impactStar(p, { col: '#ffffff', col2: tc, size: .8, life: .25 }); echoRings(p, tc, 2, .8, 90); }
       dropBall();
       m.R.root.visible = true;
-      await tween(300, k => { m.R.root.scale.setScalar(m.R.baseScale * k); });
+      shake(.16); stageObj.shock(feet('foe'), { r: 2, amt: .6 }); squash(m, .16, 420);
+      await tween(300, k => { m.R.root.scale.setScalar(m.R.baseScale * EZ.back(k)); });
+      camHome(700, 200);
     }
     function removeBall() { dropBall(); }
 
     // ---------- 每帧 ----------
-    const camJit = V(0, 0, 0), SIDES = ['me', 'foe'], F60 = 1000 / 60, F30 = 1000 / 30;
+    const F60 = 1000 / 60, F30 = 1000 / 30;
     const AST = { talk: false };   // 传给 Mon3D.animate 的状态（每帧复用同一个）
     // 现在有没有「要按每秒 60 帧画」的东西在动：特效、粒子、补间动画（出场 / 扑击 / 受击 / 倒下 / 扔球）、运镜、震动、闪屏、大招过场、中招横幅、
-    // 放慢、发光后期加强、点光源、受击泛白 / 属性色、怪兽在张嘴或者做待机以外的动作（出招 / 受击 / 倒下）、开场预热还没做完。
-    // 都没有 = 只剩怪兽的待机动作、脚下的水波、镜头很慢的呼吸（全按时间算，不按帧数）——等孩子读题、开口的那段时间。
+    // 放慢、定住、屏幕级的特效、场地变暗变亮、点光源、受击泛白 / 属性色、训练师在做动作、怪兽在张嘴或者做待机以外的动作（出招 / 受击 / 倒下）、开场预热还没做完。
+    // 都没有 = 只剩怪兽的待机动作、镜头很慢地绕（全按时间算，不按帧数）——等孩子读题、开口的那段时间。
     // 只剩地面贴花在慢慢淡出也不算（几秒才淡完）
     function active() {
-      if (fx.length > decals.length || pCount || anim.length || shot || punch || shakeAmt > 0 || FL.on || CUT.run || CUT.banRun || SM || BB || WARM.on || DR.length) return true;
-      for (let i = 0; i < LIGHTS.length; i++) if (LIGHTS[i].userData.fx.life) return true;
+      if (fx.length > decals.length || pCount || anim.length || shot || punch || trauma > .01 || FL.on || CUT.run || CUT.banRun || SM || FZ || BB || WARM.on || DR.length || LTS.length || MD.dirty || insMove) return true;
+      if (SCR.d.length || SCR.rad || SCR.chr || SCR.veil) return true;
       for (let i = 0; i < 2; i++) {
-        const m = M[SIDES[i]];
-        if (m && (m.flash > 0 || m.tintV > 0 || m.tinted || m.talk || (!m.gone && m.R.mixer && m.R.cur && m.R.cur !== 'idle'))) return true;
+        const m = M[SIDES[i]], t = TR[SIDES[i]];
+        if (t && (t.cue || t.run)) return true;
+        if (m && (m.flash > 0 || m.tintV > 0 || m.tinted || m.talk || m.hopT >= 0 || (!m.gone && m.R.mixer && m.R.cur && m.R.cur !== 'idle'))) return true;
       }
       return false;
     }
+    let insMove = false;
     // 战斗画面有没有显示出来：画布在页面上、战场有高度（整个战斗画面被藏起来时高度是 0）
     const shown = () => canvas.isConnected && hostH > 0;
-    function wake() { if (alive && !raf && !document.hidden) raf = requestAnimationFrame(frame); }
+    // 世界里打的时候一帧一帧由世界来叫（B.step / B.render），自己不占 requestAnimationFrame
+    function wake() { if (alive && !H && !raf && !document.hidden) raf = requestAnimationFrame(frame); }
     // 马上重画一次（换了怪兽、换了场地、尺寸变了），不等「没东西在动时每秒 30 帧」的下一拍
     function kick() { nextDraw = 0; wake(); }
     function beatStop() { if (beat) { clearInterval(beat); beat = 0; } }
     // 画面没显示出来的时候：不画，也不占着 requestAnimationFrame；但补间动画、特效的寿命还得往前走（monsters.js 在等 attack() 返回，
-    // 不能卡住），用这个每秒 10 次的定时器只走逻辑。一显示出来就回到正常的循环
+    // 不能卡住），用这个每秒 10 次的定时器只走逻辑。一显示出来就回到正常的循环。
+    // 世界里打的时候它一直开着：世界有一阵没来叫（画面丢了在重建、被别的画面挡住），就替它把逻辑往前走
     function heartbeat() {
       if (!alive) { beatStop(); return; }
       if (document.hidden) return;
+      const now = performance.now();
+      if (H) { if (now - stepAt > 220) step(now, false); return; }
       if (!hostRO) hostH = host.clientHeight || 0;
       if (shown()) { beatStop(); kick(); return; }
-      if (!GL.lost) step(performance.now(), false);
+      if (!GL.lost) step(now, false);
     }
     // 页面切到后台（切去微信、锁屏）：循环整个停下，回来再接着跑（回来的第一帧不补这段时间）
     const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else { last = 0; kick(); } };
     document.addEventListener('visibilitychange', onVis);
     function frame(now) {
       raf = 0;
-      if (!alive || document.hidden) return;
+      if (!alive || H || document.hidden) return;
       raf = requestAnimationFrame(frame);
       // 画面丢了：等它恢复；2.5 秒还没恢复就换一个新的渲染器（glRebuild）
       if (GL.lost) { if (now - GL.lost > 2500) glRebuild(); if (GL.lost) return; }
@@ -2788,7 +3215,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (!shown()) { cancelAnimationFrame(raf); raf = 0; if (!beat) beat = setInterval(heartbeat, 100); return; }
       if (beat) beatStop();
       // 每秒最多画 60 次（120Hz 的屏幕不用画两倍，省电不烫手）；没有东西在动（见 active）时每秒 30 次——一场战斗大部分时间都在等孩子读题、开口，
-      // 这时候只有待机动作和水波，30 帧看不出区别，手机少干一半的活。一有东西开始动，下一帧就回到 60。动画都按时间算，不受影响
+      // 这时候只有待机动作和很慢的镜头，30 帧看不出区别，手机少干一半的活。一有东西开始动，下一帧就回到 60。动画都按时间算，不受影响
       const act = active();
       if (act && !wasAct) nextDraw = Math.min(nextDraw, drawAt + F60);
       wasAct = act;
@@ -2797,13 +3224,15 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       nextDraw = Math.max(nextDraw + gap, now + gap - 6);
       drawAt = now;
       step(now, true);
+      drawOwn();
+      afterDraw();
     }
-    // 走一步：draw = false 时只走逻辑（补间、粒子、特效寿命），不动镜头、不画
+    // 走一步：draw = false 时只走逻辑（补间、粒子、特效寿命），不动镜头
     function step(now, draw) {
-      const rdt = last ? Math.min(250, now - last) : 16; last = now;
-      const ts = timeScale();
-      fxNow += rdt * ts;   // 特效时间（毫秒）：slowmo 时走得慢
-      const dtR = Math.min(.05, rdt / 1000), dt = dtR * ts;   // 真实 dt（镜头、震动）和特效 dt
+      const rdt = last ? Math.max(0, Math.min(250, now - last)) : 16; last = now; stepAt = performance.now();
+      const ts = timeScale(), vt = vnow();
+      fxNow += rdt * ts;   // 特效时间（毫秒）：slowmo 时走得慢，freeze 时停
+      const dtR = Math.min(.05, rdt / 1000), dtC = dtR * VC.r, dt = dtR * ts;   // 真实 dt、镜头 dt（加快时跟着快）和特效 dt
       monT += dt; UT.value += dt;
       const t = now / 1000;
       stepAnim();
@@ -2811,8 +3240,15 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const side = SIDES[i], m = M[side]; if (!m) continue;
         AST.talk = m.talk ? Math.floor(t * 8) % 2 === 0 : false;
         Mon3D.animate(m.R, monT + (i ? 1.3 : 0), AST);
-        m.R.root.position.copy(POS[side]).add(m.off);
-        m.R.root.rotation.y = m.yaw + m.turn + m.spin;
+        const p = m.R.root.position, P = POS[side];
+        p.x = P.x + m.off.x + m.lu.x + m.kn.x + m.en.x; p.z = P.z + m.off.z + m.lu.z + m.kn.z + m.en.z;
+        m.air = m.off.y + m.lu.y + m.kn.y + m.en.y; p.y = gy(p.x, p.z) + m.air;
+        // 镜头绕着走的时候，两只都跟着往镜头这边多转一点，脸一直看得见；正对着对手出招时不转
+        const calm = clamp(Math.abs(m.turn) / Math.abs(TURN[side]), 0, 1);
+        m.aim += ((SW.az || 0) * .5 * calm - m.aim) * Math.min(1, dtR * 3);
+        m.R.root.rotation.y = m.yaw + m.turn + m.aim + m.spin;
+        stepLife(m, monT, dt);
+        stepGhosts(m, dt);
         // 受击泛白 + kit.aura 的属性色。泛白是一次平滑淡出（不一亮一暗地闪：以前约 11Hz 的频闪对光敏的孩子不安全，FX_SPEC §6），
         // 最亮也到不了纯白（.55，减少动态效果时 .3）；hit() 给 1.6（约 .6 秒淡完），异常状态给 .6（淡一点、短一点）
         if (m.flash > 0 || m.tintV > 0 || m.tinted) {
@@ -2822,115 +3258,149 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
           for (let j = 0; j < ms.length; j++) { const q = ms[j]; if (q.emissive) q.emissive.setRGB(e + tc.r * tv, e + tc.g * tv, e + tc.b * tv); else q.color.setRGB(1 + e * 1.5 + tc.r * tv * 2, 1 + e * 1.5 + tc.g * tv * 2, 1 + e * 1.5 + tc.b * tv * 2); }
         }
       }
+      stepTrainer('me', dtC); stepTrainer('foe', dtC);
+      stepFeet(dtC);
       for (let i = 0; i < drifters.length; i++) { const o = drifters[i]; o.position.x += o.userData.drift * dtR; if (o.position.x > 14) o.position.x = -14; }
       stepParticles(dt);
       stepFx(dt);
       stepLights(dt);
+      stepScreen(dt);
+      stepMood();
+      stepBloom();
       stepFlash();
       stepCut(); stepBan();   // 大招过场、中招横幅（DOM）
-      shakeAmt = Math.max(0, shakeAmt - dtR * 1.2);
+      insMove = stepIns(vt);
       if (!draw) { drawnTick(); return; }
-      ripplesStep(now);
-      // 镜头：轻轻呼吸 + 震动
-      const cs = camStep(now);
-      const drift = RM ? 0 : 1;   // 平时很慢地晃（减少动态效果时不晃）
-      cam.position.copy(cs.pos);
-      cam.position.x += Math.sin(t * .23) * .12 * drift; cam.position.y += Math.sin(t * .31) * .05 * drift; cam.position.z += Math.sin(t * .17) * .06 * drift;
-      if (shakeAmt) { camJit.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(shakeAmt * .25); cam.position.add(camJit); }
-      cam.lookAt(cs.look);
-      if (Math.abs(cam.fov - cs.fov) > .01) { cam.fov = cs.fov; cam.updateProjectionMatrix(); }
-      renderer.render(scene, cam);
+      camWrite(vt, dtC);
+      pUni.uScale.value = focal(cam.fov) * view.dpr * .9;   // 粒子大小按实际像素算（高像素比的手机上不会变小，广角镜头里也对得上）
+    }
+    // 画完一帧以后：数数、预热
+    function afterDraw() {
       stats.drawn++;
-      if ((renderer.info.programs || []).length !== pinned) pinPrograms();
       if (!warmed) { warmed = true; warmStart(); }   // 第一帧画完（阴影贴图有了）开始预热
-      if (BL && (pCount || BB || glowLive() || preBloom > 0 || (WARM.cur && WARM.cur.stage === 1))) { try { bloomPass(bloomStr()); } catch (e) { warn('发光后期出错', e); } }
-      if (preBloom > 0) preBloom--;
       if (WARM.q) warmTick();
       drawnTick();
     }
     function drawnTick() {
       for (let i = DR.length - 1; i >= 0; i--) if (--DR[i].n <= 0) DR.splice(i, 1)[0].res();
     }
-    // 还有没有要发光的特效（在第 1 层、看得见、画得出东西的）：贴花、实心的碎块、只当计时器的空物件不算——
-    // 只剩它们的时候不开发光后期（半分辨率重画 + 4 次模糊，高画质 DPR 3 的手机上很费电）
-    function glowLive() {
-      for (let i = 0; i < fx.length; i++) {
-        const o = fx[i].obj;
-        if (o.visible && (o.layers.mask & 2) && (o.isMesh || o.isPoints || o.isLine || o.children.length)) return true;
-      }
-      return false;
-    }
+    // 交给世界的那一份（合同 §3.2）：世界每帧先叫 step，拿 cam 去画自己，再叫 render 把战斗画上去
+    const B = {
+      step(now) {
+        if (!alive) return;
+        const z = H && H.size && H.size(); if (z && (z.w !== view.w || z.h !== view.h || (z.dpr || 1) !== view.dpr)) resize();
+        step(now == null ? performance.now() : now, true);
+      },
+      render(r) { if (!alive || !H) return; if (r && r !== renderer) renderer = r; renderScene(); afterDraw(); },
+      cam, scene, active: () => alive && active(),
+    };
     function resize() {
-      const w = host.clientWidth || 1, h = host.clientHeight || 1, pr = Math.min(window.devicePixelRatio || 1, opts.dpr || 1.5), key = w + 'x' + h + '@' + pr;
-      hostH = host.clientHeight || 0;
-      // 尺寸没变就不重设画布（重设会把画面清空；战场下面的面板变高变矮时 ResizeObserver 会连着叫好几次）
-      if (key !== sized) {
-        sized = key;
-        renderer.setPixelRatio(pr);
-        renderer.setSize(w, h, false);
-        canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      if (H) { const z = (H.size && H.size()) || { w: window.innerWidth, h: window.innerHeight, dpr: 1 }; view.w = Math.max(1, z.w); view.h = Math.max(1, z.h); view.dpr = z.dpr || renderer.getPixelRatio() || 1; hostH = view.h; }
+      else {
+        const w = host.clientWidth || 1, h = host.clientHeight || 1, pr = Math.min(window.devicePixelRatio || 1, opts.dpr || 1.5), key = w + 'x' + h + '@' + pr;
+        hostH = host.clientHeight || 0;
+        // 尺寸没变就不重设画布（重设会把画面清空；战场下面的面板变高变矮时 ResizeObserver 会连着叫好几次）
+        if (key !== sized) {
+          sized = key;
+          renderer.setPixelRatio(pr);
+          renderer.setSize(w, h, false);
+          canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+        }
+        view.w = w; view.h = h; view.dpr = pr;
       }
-      cam.aspect = w / h;
-      const relaid = setLayout(w / h < 1);
-      // 画面窄就把镜头拉远：左右两只怪兽（横排 x = ±1.75、竖屏错开 x = ±1.0，再留出身子和一点边）都要在画面里
-      const f = Math.max(1, (tallLayout ? 1.95 : 2.55) / (Math.tan(FOV / 2 * Math.PI / 180) * (w / h)) / 6.9);
-      // 竖屏（f>1）：镜头少抬高、注视点往上提——地平线往下走，多露远景、少拍镜头前的空沙地（RAISE / LIFT 两个系数）
-      CAM.pos.set(0, 1.6 + (f - 1) * CAMK.raise, 6.9 * f);
-      CAM.look.set(0, .78 + (f - 1) * CAMK.lift, 0);
-      if (f !== camF || relaid) { camF = f; placeBackdrop(); }
-      cam.updateProjectionMatrix();
-      pUni.uScale.value = h * renderer.getPixelRatio() * 1.3;   // 粒子大小按实际像素算（高像素比的手机上不会变小）
-      bloomSize();
+      cam.aspect = view.w / view.h;
+      setLayout();
+      SW.dirty = true;
+      if (!H) placeBackdrop();
       kick();
     }
-    // 怪兽在画面上的位置（给伤害数字、提示用），相对 host 左上角
+    // 怪兽现在在画面的哪里（给伤害数字、提示用），相对 host 左上角。按镜头现在看到的算（数字就冒在怪兽身上）；太靠边的往里收一点
+    const SP = V(0, 0, 0);
     function screenPos(side) {
       const m = M[side]; if (!m) return [0, 0];
-      // 按默认机位算：运镜时镜头会动，但伤害数字、提示要和平时站位对齐（镜头一会儿就回来）
-      homeCam.aspect = cam.aspect; homeCam.fov = FOV; homeCam.updateProjectionMatrix();
-      homeCam.position.copy(CAM.pos); homeCam.lookAt(CAM.look); homeCam.updateMatrixWorld();
-      const p = center(side).project(homeCam);
-      return [(p.x + 1) / 2 * host.clientWidth, (1 - p.y) / 2 * host.clientHeight];
+      const w = host.clientWidth || view.w, h = host.clientHeight || view.h;
+      cam.updateMatrixWorld(); SP.copy(m.R.root.position); SP.y += monH(side) * .62; SP.project(cam);
+      let x = (SP.x + 1) / 2 * view.w, y = (1 - SP.y) / 2 * view.h;
+      if (SP.z > 1 || !(x === x)) { x = view.w * (side === 'me' ? .3 : .7); y = view.h * .4; }
+      if (H) { try { const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(); x += a.left - b.left; y += a.top - b.top; } catch (e) { /* 忽略 */ } }
+      return [clamp(x, w * .07, w * .93), clamp(y, h * .10, h * .90)];
     }
-    const homeCam = new T3.PerspectiveCamera(38, 1, .1, 80);
     // 战场的大小自己盯着（变了就 resize；整个战斗画面被藏起来 / 再显示出来也是从这里知道的，见 shown）
-    const hostRO = window.ResizeObserver ? new ResizeObserver(() => { if (alive) { try { resize(); } catch (e) { /* 忽略 */ } } }) : null;
+    const hostRO = window.ResizeObserver ? new ResizeObserver(() => { if (alive && !H) { try { resize(); } catch (e) { /* 忽略 */ } } }) : null;
     function mount(el) {
-      host = el; el.prepend(canvas);
-      if (hostRO) { hostRO.disconnect(); hostRO.observe(el); }
+      host = el;
+      if (!H) {
+        el.prepend(canvas);
+        if (hostRO) { hostRO.disconnect(); hostRO.observe(el); }
+      }
       [CUT.el, CUT.ban, FL.el].forEach(d => { if (d && d.parentNode !== el) el.appendChild(d); });   // 已经建好的过场、横幅、闪屏（上一场战斗留下的也算）跟着搬过去
       resize();
     }
-    // destroy()：这一场战斗结束。怪兽、特效、场地、挂在战场里的 DOM 都清掉，循环停下；渲染器和它名下的东西（画布、材质池、着色器、
-    // 共用几何体、发光后期的缓冲）留着、缩到最小，下一场 create() 接着用（见 create 开头的说明）
+    // 接上世界：灯光、地面高低照它的；镜头交给我们
+    function attachH() {
+      useFx(); clearScreen();
+      scene.background = null; scene.fog = null;
+      setLight(H.light); bakeGround();
+      sun.castShadow = opts.shadows !== false && !!(renderer.shadowMap && renderer.shadowMap.enabled);
+      SW.dirty = true;
+      try { H.attach(B); } catch (e) { warn('接不上世界', e); }
+      stepAt = performance.now(); if (!beat) beat = setInterval(heartbeat, 100);
+    }
+    const detachH = () => { if (!H) return; clearScreen(); FXO.mood.k = 0; FXO.bloom = 1; FXO.lights.length = 0; try { if (H.detach) H.detach(B); else if (H.attach) H.attach(null); } catch (e) { /* 世界可能已经没了 */ } };
+    // 世界的渲染器重建了（画面丢过）：换到新的上，怪兽、镜头接着。null = 世界没了：自己建一张画布接着打
+    function rehost(h) {
+      if (!alive) return false;
+      if (h && h.renderer) {
+        if (H) clearScreen();
+        H = h; renderer = h.renderer; beatStop(); glFresh(); attachH(); resize();
+        return true;
+      }
+      if (!H) return true;
+      const c = document.createElement('canvas'); c.className = 'b3d';
+      let r = null;
+      try { r = new T3.WebGLRenderer(Object.assign({ canvas: c }, GLOPT)); } catch (e) { r = null; }
+      if (!r || !r.getContext()) return false;
+      r.shadowMap.enabled = opts.shadows !== false; r.shadowMap.type = T3.PCFShadowMap; r.info.autoReset = false;
+      H = null; canvas = c; renderer = r; glWatch(c); beatStop(); glFresh(); useFx(); bakeGround();
+      SELF.key = Q + (opts.shadows !== false ? '+s' : '');
+      setEnv(opts.theme); mount(host); last = 0; wake();
+      return true;
+    }
+    const dropBodies = () => SIDES.forEach(s => { dropTrainer(s); if (M[s]) { dropMon(M[s]); M[s] = null; } if (FOOT[s]) FOOT[s].visible = false; });
+    // destroy()：这一场战斗结束。怪兽、人、特效、场地、挂在战场里的 DOM 都清掉，循环停下；渲染器和它名下的东西（画布、材质池、着色器、
+    // 共用几何体、后期的缓冲）留着、缩到最小，下一场 create() 接着用（见 create 开头的说明）。世界里打的：从世界上摘下来
     function park() {
       if (!alive) return;
-      alive = false; cancelAnimationFrame(raf); raf = 0; beatStop(); clearTimeout(camTimer);
+      detachH();
+      alive = false; cancelAnimationFrame(raf); raf = 0; beatStop(); camTimer = null;
       document.removeEventListener('visibilitychange', onVis);
       if (hostRO) hostRO.disconnect();
       WARM.tok++; warmClear(); WARM.on = false;
       if (WARM.q) { WARM.q = null; warmed = false; }   // 预热没做完：下一场从头再排一遍（已经编译好的很快就过）
       DR.splice(0).forEach(d => d.res());
       Array.from(naps).forEach(n => { clearTimeout(n.t); n.res(); }); naps.clear();
-      SIDES.forEach(s => { if (M[s]) dropMon(M[s]); if (RIP[s]) { scene.remove(RIP[s]); RIP[s].traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) q.material.dispose(); }); RIP[s] = null; } });
+      dropBodies();
       // 特效物件：结束回调照样调（特效库在里面把自己的材质标成「没在用」、放行等着它的 Promise）
       fx.splice(0).forEach(f => { f.done = true; f.obj.removeFromParent(); if (f.end) { try { f.end(); } catch (e) { /* 忽略 */ } } releaseObj(f.obj); });
       decals.length = 0;
+      while (LTS.length) lightOff(0);
       anim.splice(0).forEach(a => a.res());   // 还在等的动画都当完成了（别让放招一直卡着）
       dropBall();
       PP.parts.length = 0; pCount = 0; PP.n = 0; PP.geo.setDrawRange(0, 0); PP.pts.visible = false; PP.warm = 0;
-      // 场景里只留常驻的（灯、场地的空壳、粒子）：还在飞的弹道（fly 里的物件不归 addFx 管）之类全部拿掉、释放，不留到下一场
-      scene.children.slice().forEach(o => { if (o !== env && o !== PP.pts && !o.isLight) { scene.remove(o); releaseObj(o); } });
+      // 场景里只留常驻的（灯、场地的空壳、粒子、脚下的影子、影子片）：还在飞的弹道（fly 里的物件不归 addFx 管）之类全部拿掉、释放，不留到下一场
+      const feetM = Object.keys(FOOT).map(k => FOOT[k]);
+      scene.children.slice().forEach(o => { if (o !== env && o !== PP.pts && o !== PAD.m && o !== LOCK && !o.isLight && o !== sun.target && !feetM.includes(o)) { scene.remove(o); releaseObj(o); } });
       clearEnv();
       if (scene.background && scene.background.dispose) scene.background.dispose();
       scene.background = null;
-      canvas.remove(); if (FL.el) FL.el.remove();
+      if (canvas) canvas.remove();
+      if (FL.el) { FL.el.style.opacity = '0'; FL.el.remove(); }
       if (CUT.el) CUT.el.remove(); if (CUT.ban) CUT.ban.remove(); CUT.zs.splice(0).forEach(z => z.remove()); CUT.run = CUT.banRun = null; FL.on = false;
-      host = PARK_HOST;
-      // 占显存的大块缩到最小：画布、发光后期的缓冲、阴影贴图（下一场 resize 时按新战场的大小重建）
+      host = PARK_HOST; opts = Object.assign({}, opts, { world: null });
+      // 占显存的大块缩到最小：画布、后期的缓冲、阴影贴图（下一场 resize 时按新战场的大小重建）。世界的渲染器、后期不归我们管
       try {
-        renderer.setSize(1, 1, false); sized = '';
-        if (BL) [BL.a, BL.b, BL.c, BL.d].forEach(rt => rt.setSize(2, 2));
+        if (!H) { renderer.setSize(1, 1, false); postReset(); }
+        sized = '';
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       } catch (e) { /* 忽略 */ }
       if (PARKED && PARKED !== SELF) PARKED.kill();   // 同时只留一个
@@ -2939,25 +3409,33 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // 接手上一场留下来的画面：这一场的状态全部从头来。画面丢了（留着的时候系统收回了显存）就不要了，返回 null 让 create 新建
     function revive(h, o) {
       try {
+        o = o || {};
+        const nh = o.world && o.world.renderer ? o.world : null;
+        if (alive || !!nh !== !!H) return null;
+        if (nh) { if (nh.renderer !== renderer) { renderer = nh.renderer; glFresh(); } H = nh; }
         const gl = renderer.getContext();
-        if (alive || !gl || gl.isContextLost()) return null;
-        opts = o || {}; readOpts(); kit.RM = RM; kit.CINE = CINE;
+        if (!gl || gl.isContextLost()) return null;
+        opts = o; readOpts(); kit.RM = RM; kit.CINE = CINE;
         alive = true; raf = 0; last = 0; nextDraw = 0; drawAt = 0; wasAct = true; monT = 0; UT.value = 0; GL.lost = 0;
-        M.me = M.foe = null; PREP = null; decals.length = 0;
-        LIGHTS.forEach(L => { L.intensity = 0; L.userData.fx.life = 0; });
-        FL.on = false; FL.times.length = 0; shakeAmt = 0; moveShakes = 0; SM = null; BB = null; preBloom = 0;
-        shot = null; punch = null; introDone = false; cur.pos.copy(CAM.pos); cur.look.copy(CAM.look); cur.fov = FOV;
+        M.me = M.foe = null; PREP = null; decals.length = 0; ACT = null; TURNS = null; BUSY = 0; setRate(1);
+        FL.on = false; FL.times.length = 0; trauma = 0; moveShakes = 0; SM = null; BB = null; FZ = 0;
+        shot = null; punch = null; camTimer = null; introDone = false; showing = false; INS.cur.fill(0); INS.a.fill(0); INS.b.fill(0); INS.rest.fill(0); INS.ms = 0;
+        MD.k = MD.a = MD.b = 0; MD.end = 0; MD.upAt = -9999; MD.dirty = true; SW.t = 0; SW.dirty = true;
+        useFx(); clearScreen();
         CUT.run = CUT.banRun = null; CUT.sp = '';
         Object.assign(stats, { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0 });
         WARM.on = !warmed;
         document.addEventListener('visibilitychange', onVis);
-        setEnv(opts.theme);
+        if (H) attachH(); else setEnv(opts.theme);
         mount(h);
+        camReset();
         wake();
         return api;
       } catch (e) { warn('接着用上一场的 3D 画面出错，重新建', e); return null; }
     }
-    // 彻底释放（画质换了、留着的画面丢了）：显存全部还掉，挂在画布上的监听摘掉
+    // 开战那一刻镜头放在默认机位（没放开场运镜就直接是它）
+    function camReset() { homePose(0, elBase(), CAM); copyPose(cur, CAM); HP.d = CAM.pos.distanceTo(CAM.look); }
+    // 彻底释放（画质换了、留着的画面丢了）：显存全部还掉，挂在画布上的监听摘掉。世界的渲染器不动，只还自己的几何体、材质、贴图
     function kill() {
       if (alive) park();
       if (PARKED === SELF) PARKED = null;
@@ -2965,15 +3443,21 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       atlas.dispose();
       Object.keys(GEO).forEach(k => GEO[k].dispose());
       Object.keys(MP).forEach(k => MP[k].all.forEach(m => m.dispose()));
-      TWINS.splice(0).forEach(t => t.dispose());
+      Object.keys(FOOT).forEach(k => FOOT[k].material.dispose());
       Object.keys(DEPTHW).forEach(k => { DEPTHW[k].dispose(); delete DEPTHW[k]; });
-      if (RT1) { RT1.dispose(); noTex.dispose(); }
+      if (GM) GM.dispose();
+      if (PAD.m) { PAD.m.geometry.dispose(); PAD.m.material.dispose(); }
+      if (GTEX) { if (GND.uHgt.value === GTEX) GND.uHgt.value = null; GTEX.dispose(); }
+      LOCK.geometry.dispose(); LOCK.material.dispose();
+      if (RT1) RT1.dispose(); if (noTex) noTex.dispose();
+      postDrop();
       ribAll.forEach(g => g.dispose());
-      if (BL) { [BL.a, BL.b, BL.c, BL.d].forEach(rt => rt.dispose()); BL.quad.geometry.dispose(); BL.blur.dispose(); BL.comp.dispose(); BL.occ.dispose(); BL.occS.dispose(); }
       if (CUT.ro) { CUT.ro.disconnect(); CUT.ro = null; }
-      glUnwatch(canvas);
-      renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* 忽略 */ }
-      canvas.remove();
+      if (!H) {
+        glUnwatch(canvas);
+        renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* 忽略 */ }
+        canvas.remove();
+      }
     }
     // ---------- 预热（FX_SPEC §7.1）：开场那几秒里，把放招要用的东西摊到很多帧里准备好，第一次放招就不卡 ----------
     // 以前只在第一帧画完后一口气编译几种着色器（那一帧卡一下），而且漏了不少。漏掉的都是第一次用到时现做，那一帧要 60–170 毫秒（手机速度）：
@@ -3003,20 +3487,18 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       q.push(() => { const g = ribGet(), st = { v: 0, ix: 0 }; ribLine(g, st, [0, 0, 0, 0, .5, 0], 2, .5, .5, 0, 0); ribDone(g, st); return mesh(g, ribMat('#ffffff', '#ffffff', 8)); });
       q.push(() => mesh(sphG(), glowMat('#ffffff')));
       [null, { transparent: true }, { side: T3.DoubleSide }, { transparent: true, side: T3.DoubleSide }].forEach(o => q.push(() => mesh(sphG(), toonMat('#ffffff', o))));
-      if (BL) q.push(bloomWarm);
+      if (!H && toRT()) q.push(postWarm);
       q.push(cutWarm, sfxWarm, shellGeo);
       (BFX().warm || []).forEach(fn => q.push(() => fn(kit)));
       WARM.q = q; WARM.on = true;
     }
-    // 每帧画完以后调：正在画的那一个往下走一步（进发光后期 / 收走）→ 没有在画的就从编译好的里拿一个放进场景（下一帧画）→ 起新的步骤
+    // 每帧画完以后调：刚画过的那一个收走 → 没有在画的就从编译好的里拿一个放进场景（下一帧画）→ 起新的步骤
     function warmTick() {
-      const c = WARM.cur;
-      if (c && c.stage === 0 && c.glow) { c.stage = 1; if (c.o === PP.pts) { PP.pts.layers.enable(1); PP.warm = 2; } else fxLayer(c.o); }
-      else if (c) { warmDrop(c.o); WARM.cur = null; }
-      if (!WARM.cur && WARM.ready.length) {
-        const o = WARM.ready.shift(), glow = !!BL && !o.userData.noGlow;
-        if (o === PP.pts) { if (glow && !pCount) PP.pts.layers.disable(1); PP.warm = 2; } else scene.add(o);   // 正好有粒子在飞就不动它的层（不然这一帧粒子不发光）
-        WARM.cur = { o, stage: 0, glow };
+      if (WARM.cur) { warmDrop(WARM.cur.o); WARM.cur = null; }
+      if (WARM.ready.length) {
+        const o = WARM.ready.shift();
+        if (o === PP.pts) PP.warm = 2; else scene.add(o);
+        WARM.cur = { o };
       }
       const t0 = performance.now();
       while (WARM.q.length && WARM.wait < 4 && performance.now() - t0 < WARM_MS) {
@@ -3026,35 +3508,26 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       }
       if (!WARM.q.length && !WARM.wait && !WARM.ready.length && !WARM.cur) { WARM.q = null; WARM.on = false; }
     }
-    function warmDrop(o) { if (o === PP.pts) { PP.pts.layers.enable(1); PP.warm = 0; return; } o.removeFromParent(); releaseObj(o); }
-    // 编译一个物件的着色器；编译好了进 WARM.ready。userData.noGlow：这个物件不进发光后期（特效库里的水、龙卷风），那一份程序不用编
+    function warmDrop(o) { if (o === PP.pts) return; o.removeFromParent(); releaseObj(o); }
+    // 编译一个物件的着色器；编译好了进 WARM.ready
     function warmCompile(o) {
       if (!o || !o.isObject3D) return;
-      const tok = WARM.tok, own = o !== PP.pts, jobs = [], glow = !!BL && !o.userData.noGlow;
+      const tok = WARM.tok, own = o !== PP.pts;
       if (own) { o.scale.setScalar(.001); o.position.y = -3; }   // 缩得很小、放到地面下面：画的时候看不见
       o.traverse(q => { q.frustumCulled = false; });
       WARM.wait++;
       const fin = () => { WARM.wait--; if (alive && tok === WARM.tok) WARM.ready.push(o); else if (own) releaseObj(o); };
-      const comp = x => compileA(x, cam, scene);
-      try {
-        jobs.push(comp(o));
-        if (glow) {
-          // 发光后期那一份：对着离屏缓冲、换成替身材质再编译（用 standIn，不动物件本身）
-          renderer.setRenderTarget(BL.a);
-          try { o.traverse(q => { const t = q.material && !Array.isArray(q.material) ? twinOf(q.material) : null; if (t) jobs.push(comp(standIn(q, t))); }); } finally { renderer.setRenderTarget(null); }
-        }
-      } catch (e) { warn('预编译特效着色器出错', e); }
-      Promise.all(jobs).then(fin, fin);
+      let p = null;
+      try { p = compileA(o, cam, scene); } catch (e) { warn('预编译特效着色器出错', e); }
+      Promise.resolve(p).then(fin, fin);
     }
-    // 大招过场、中招横幅的 DOM 先建好放进战场、排好版（藏着）：第一次排版和载入字体都在这时候做；速度线贴图在后台编码
-    // 发光后期自己的两个着色器（模糊：画进离屏缓冲；叠加：画到屏幕）在后台编译。当遮挡用的黑色材质跟着怪兽编译（monCompile）
-    function bloomWarm() {
-      const B = BL, comp = () => { const p = compileA(B.scene, B.cam); if (p && p.catch) p.catch(() => {}); };
+    // 自己的后期（提亮、模糊、合成）：在后台编译。提亮、模糊画进离屏缓冲，合成画到屏幕
+    function postWarm() {
       try {
-        B.quad.material = B.blur; renderer.setRenderTarget(B.b);
-        try { comp(); } finally { renderer.setRenderTarget(null); }
-        B.quad.material = B.comp; comp();
-      } catch (e) { warn('预编译发光后期的着色器出错', e); }
+        postMats();
+        const r0 = renderer.getRenderTarget(), go = (m, rt) => { PT.q.material = m; renderer.setRenderTarget(rt); const p = renderer.compileAsync && renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(PT.sc, PT.cam) : null; if (p && p.catch) p.catch(() => {}); };
+        try { go(PT.bright, rt1()); go(PT.blur, rt1()); go(PT.comp, null); } finally { renderer.setRenderTarget(r0); pinPrograms(); }
+      } catch (e) { warn('预编译后期的着色器出错', e); }
     }
     function cutWarm() {
       if (!host || !host.isConnected) return;
@@ -3078,26 +3551,35 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function sfxWarm() {
       try { if (opts.sfx && opts.sfx() === false) return; const S = window.BattleSFX; if (S && S.warm) S.warm(); } catch (e) { /* 音效出错不影响画面 */ }
     }
-    setEnv(opts.theme);
+    if (H) attachH(); else setEnv(opts.theme);
     mount(host);
+    camReset();
     wake();
     const api = {
-      intro, setEnv, setMon, enter, attack, hit, faint, heal, status, buff, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, mount, resize, destroy: park,
+      intro, setEnv: t => { opts.theme = t; if (!H) setEnv(t); }, setMon, enter, attack, hit, faint, heal, status, buff, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, mount, resize, destroy: park,
+      // 合同 §3.4：在世界里打、换世界、界面盖住多少、训练师、加快、放招时让出整屏、轮到谁
+      get live() { return !!H; }, rehost, frame: frameIns, setTrainer, cue, hurry, show, act: s => { ACT = s === 'me' || s === 'foe' ? s : null; kick(); }, turn, active,
       kit, quality: Q,
       // 调试 / 工具用：粒子数和峰值、特效物件数、闪屏次数、显存对象数、着色器程序数
-      // warm：开场预热还没做完；pace：现在每秒画几帧（没东西在动时 30，否则 60）；drawn：一共画了多少帧
-      fxStats: () => ({ parts: pCount, peak: stats.peak, fx: fx.length, anim: anim.length, flashes: stats.flashes, flashSkipped: stats.flashSkipped, over: stats.over, lights: LIGHTS.filter(L => L.userData.fx.life).length, move: stats.move, mem: Object.assign({}, renderer.info.memory), programs: renderer.info.programs ? renderer.info.programs.length : 0, warm: WARM.on, pace: wasAct ? 60 : 30, drawn: stats.drawn }),
+      // warm：开场预热还没做完；pace：现在每秒画几帧（没东西在动时 30，否则 60）；drawn：一共画了多少帧；calls / tris：战斗这一遍的绘制次数、三角形
+      fxStats: () => ({ parts: pCount, peak: stats.peak, fx: fx.length, anim: anim.length, flashes: stats.flashes, flashSkipped: stats.flashSkipped, over: stats.over, lights: LTS.length, move: stats.move, mem: Object.assign({}, renderer.info.memory), programs: renderer.info.programs ? renderer.info.programs.length : 0, warm: WARM.on, pace: wasAct ? 60 : 30, drawn: stats.drawn, calls: stats.calls, tris: stats.tris, live: !!H }),
       // 着色器程序清单（查「哪一招现编译了哪个程序」用）：[名字, 用的次数, 缓存键的长度和校验]
       glPrograms: () => (renderer.info.programs || []).map(p => { let h = 0; const k = String(p.cacheKey || ''); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return [p.name, p.usedTimes, k.length + ':' + (h >>> 0).toString(36), k]; }),
       fxReset: () => { stats.peak = pCount; stats.flashes = stats.flashSkipped = stats.over = 0; },
       fxIdle: () => !fx.length && !pCount && !FL.on && !anim.length && !CUT.run && !CUT.banRun,
       get canvas() { return canvas; }, get camBusy() { return !!(shot || punch); },
       glInfo: () => ({ lost: !!GL.lost, n: GL.n }),   // 画面丢过几次、现在是不是丢着（测试 / 诊断用）
+      // 看构图用（tools/battle/live.html）：每只怪兽现在在屏幕上占的框（像素）、露出来的那一块、镜头
+      probe: () => {
+        const box = s => { const m = M[s]; if (!m) return null; const f = focal(cam.fov), p = V(0, 0, 0); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; BV.set(1, 0, 0).applyQuaternion(cam.quaternion); for (let i = 0; i < 4; i++) { p.copy(m.R.root.position).addScaledVector(BV, i & 1 ? m.hw : -m.hw); p.y += i & 2 ? m.hgt : 0; p.project(cam); const x = (p.x + 1) / 2 * view.w, y = (1 - p.y) / 2 * view.h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1, y1].map(v => Math.round(v)); };
+        return { me: box('me'), foe: box('foe'), free: [INS.cur[3], INS.cur[0], view.w - INS.cur[1], view.h - INS.cur[2]].map(v => Math.round(v)), w: view.w, h: view.h, fov: cam.fov, pos: cam.position.toArray().map(v => +v.toFixed(2)), shot: shot ? shot.name || 'old' : '', sway: [SW.c, SW.amp, SW.az || 0].map(v => +(v / RAD).toFixed(1)), mood: MD.k, calls: stats.calls, tris: stats.tris };
+      },
     };
     const SELF = { key: KEY, revive, kill, api };
     return api;
   }
 
   // release()：把留着没在用的那个 3D 画面彻底释放（平时不用调；换成 2D 流畅模式、测试里要看显存有没有还干净时用）
-  window.Battle3D = { create, TYPE_COL, QUAL, CAP, release() { if (PARKED) { const p = PARKED; PARKED = null; p.kill(); } }, get parked() { return !!PARKED; } };
+  // POST：屏幕级特效（扭曲、径向模糊、色差、淡色）的 GLSL 和往 uniform 里填的函数，世界的后期可以直接拿去用（合同 §3.1 的 H.fx）
+  window.Battle3D = { create, TYPE_COL, QUAL, CAP, POST: { GLSL: FXP_GLSL, uniforms: fxUniforms, pack: packFx }, release() { if (PARKED) { const p = PARKED; PARKED = null; p.kill(); } }, get parked() { return !!PARKED; } };
 })();
