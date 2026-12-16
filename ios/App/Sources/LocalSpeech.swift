@@ -83,8 +83,10 @@ enum SpeechAlts {
         var word = ""
         var sum = 0.0
         var n = 0
+        // 词前后的标点不算：「home」和「home.」是同一个词，不然句末的词会算进「不一样的那几个」，把把握冲高
         func flush() {
-            if n > 0 { out.append(SpeechBit(t: word.lowercased(), c: sum / Double(n))) }
+            let t = word.lowercased().trimmingCharacters(in: .punctuationCharacters)
+            if n > 0 && !t.isEmpty { out.append(SpeechBit(t: t, c: sum / Double(n))) }
             word = ""
             sum = 0
             n = 0
@@ -126,7 +128,7 @@ enum SpeechAlts {
     static func rank(_ list: [(String, [SpeechBit])]) -> [SpeechAlt] {
         var out: [SpeechAlt] = []
         guard let top = list.first else { return out }
-        for (i, x) in list.prefix(max).enumerated() {
+        for (i, x) in list.enumerated() where out.count < max {
             if x.0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || out.contains(where: { $0.text == x.0 }) { continue }
             out.append(SpeechAlt(text: x.0, conf: i == 0 ? 1 : ratio(top.1, x.1)))
         }

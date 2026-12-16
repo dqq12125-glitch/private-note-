@@ -194,9 +194,12 @@ final class SpeechLogicTests: XCTestCase {
     func testAlternatives() {
         XCTAssertEqual(SpeechAlts.bits([("I went ", 0.9), ("home", 0.5)]).map { $0.t }, ["i", "went", "home"])
         XCTAssertEqual(SpeechAlts.bits([("今日は", 0.8)]).map { $0.t }, ["今", "日", "は"])
+        XCTAssertEqual(SpeechAlts.bits([("¿Qué tal? ", 0.9), ("Don't. ", 0.9), ("好。", 0.9)]).map { $0.t }, ["qué", "tal", "don't", "好"], "词前后的标点不算")
         let top = SpeechAlts.bits([("I ", 0.9), ("want ", 0.8), ("home", 0.9)])
         let alt = SpeechAlts.bits([("I ", 0.9), ("went ", 0.4), ("home", 0.9)])
         XCTAssertEqual(SpeechAlts.ratio(top, alt), 0.5, accuracy: 0.001, "want 0.8 → went 0.4：一半")
+        let dot = SpeechAlts.bits([("I ", 0.9), ("went ", 0.4), ("home.", 0.9)])
+        XCTAssertEqual(SpeechAlts.ratio(top, dot), 0.5, accuracy: 0.001, "只多一个句号：home 不算进不一样的词")
         XCTAssertEqual(SpeechAlts.ratio(top, top), 0)
         let flat = SpeechAlts.bits([("I went home", 0.8)])
         XCTAssertEqual(SpeechAlts.ratio(SpeechAlts.bits([("I want home", 0.8)]), flat), 0, "整句共用一个数：不知道")
@@ -204,6 +207,9 @@ final class SpeechLogicTests: XCTestCase {
         let r = SpeechAlts.rank([("I want home", top), ("I went home", alt), (" ", []), ("I want home", top)])
         XCTAssertEqual(r.map { $0.text }, ["I want home", "I went home"], "空的、重复的不要")
         XCTAssertEqual(r[0].conf, 1)
+        // 第一种在 alternatives 里又出现一次：去掉以后照样给满 5 种
+        let six = [0, 0, 1, 2, 3, 4].map { (String($0), [SpeechBit(t: String($0), c: 0.5)]) }
+        XCTAssertEqual(SpeechAlts.rank(six).map { $0.text }, ["0", "1", "2", "3", "4"])
         // 分两段定下来：每次只换一段
         let j = SpeechAlts.join([[SpeechAlt(text: "I like", conf: 1), SpeechAlt(text: "I lie", conf: 0.6)], [], [SpeechAlt(text: " noodles", conf: 1), SpeechAlt(text: " new dolls", conf: 0.9)]])
         XCTAssertEqual(j.map { $0.text }, ["I like noodles", "I like new dolls", "I lie noodles"])

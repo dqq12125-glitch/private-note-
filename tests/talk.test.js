@@ -528,6 +528,39 @@ async function uiTests() {
   await speak('我喜欢秋天 because it is cool');
   await speak('It is sunny and warm today.');
   check((await L()).voiceLines === 2, '太短、带中文、同一句再说一遍：都不算句数', (await L()).voiceLines);
+  // 画面卡住的时候，「松手」会排到已经录好的声音前面：不能当成「麦克风没有声音」把这一句扔掉
+  const said0 = () => E(() => ({ you: document.querySelectorAll('#tk-log .tk-b.you:not(.wait)').length, wait: document.querySelectorAll('#tk-log .tk-b.you.wait').length, st: (document.querySelector('#tk-status') || {}).textContent || '', commits: window.__fk.sent.filter(x => x === 'input_audio_buffer.commit').length }));
+  const q0 = await said0();
+  await said(['It is sunny and warm today.']);
+  let q1 = null, mute = 0;
+  for (let k = 0; k < 4; k++) {   // 电脑太忙时假麦克风自己也会断粮（不到 0.3 秒，提示「按住久一点」）：那样再来一次
+    await E(() => {
+      const m = document.querySelector('#tk-mic'), end = performance.now() + 700;
+      m.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); while (performance.now() < end); m.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    });
+    await p.waitForFunction(n => document.querySelectorAll('#tk-log .tk-b.you:not(.wait)').length > n || !/在想|松开/.test((document.querySelector('#tk-status') || {}).textContent || ''), q0.you, { timeout: 4000 }).catch(() => {});
+    q1 = await said0(); if (/没有声音/.test(q1.st)) mute++;
+    if (q1.you > q0.you) break;
+    await W(400);
+  }
+  check(q1.you === q0.you + 1 && q1.commits === q0.commits + 1 && !mute, '画面卡住 0.7 秒：录到的这一句照样交出去，不说「没有声音」', { q0, q1, mute });
+  await W(400);
+  // 声音断断续续、一共不到 0.3 秒：那边不收这么短的，也不会有回话 → 提示按久一点，气泡不能一直挂着
+  await E(() => EchoTalk._micMute(1000));
+  await p.locator('#tk-mic').dispatchEvent('pointerdown'); await W(650); await p.locator('#tk-mic').dispatchEvent('pointerup');
+  await p.waitForFunction(() => /久一点/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  const qs = await said0();
+  check(/久一点/.test(qs.st) && qs.you === q1.you && qs.wait === 0 && qs.commits === q1.commits, '声音太短：提示按久一点，气泡不挂着', { q1, qs });
+  // 麦克风真的没有声音：说清楚、不留一个空气泡、不把空的一段交给 AI，重开以后下一句照常
+  await E(() => EchoTalk._micMute());
+  await p.locator('#tk-mic').dispatchEvent('pointerdown'); await W(650); await p.locator('#tk-mic').dispatchEvent('pointerup');
+  await p.waitForFunction(() => /没有声音/.test((document.querySelector('#tk-status') || {}).textContent || ''), null, { timeout: 3000 }).catch(() => {});
+  const q2 = await said0();
+  check(/没有声音/.test(q2.st) && q2.you === q1.you && q2.wait === 0 && q2.commits === q1.commits, '麦克风没有声音：说清楚，不留空气泡，也不交空的一段', { q1, q2 });
+  await W(700);
+  await speak('It is sunny and warm today.');
+  const q3 = await said0();
+  check(q3.you === q1.you + 1 && (await L()).voiceLines === 2, '麦克风重开好了：下一句照常', { q1, q3 });
   // 帮帮我、再听一遍
   await p.click('#tk-help'); await W(250);
   check((await E(() => window.__fk.items)).includes('[Game] The student pressed the Help button.') && (await L()).chatHelp === 1, '帮帮我：给岛民发游戏提示（记进日志）');

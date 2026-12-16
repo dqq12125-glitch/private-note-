@@ -2641,8 +2641,11 @@
       try { r.start(); } catch (e) { err = 'start-failed'; end(); }
     });
   }
+  // 学的人自己点话筒停：手机可能还压着最后一个词，等它认完再打分（不到 1 秒）。别的都是程序叫停的（换题、关对话框、回首页、要念句子了）：
+  // 当场结束——还挂在那儿的话，下一页点话筒会被当成「停」，音乐也迟迟不回来
   function stopListening() {
-    if (window.EchoTalk && EchoTalk.stopListen) EchoTalk.stopListen();
+    const ev = window.event, tap = !!(ev && ev.type === 'click' && ev.target && ev.target.closest && ev.target.closest('.mic'));
+    if (window.EchoTalk && EchoTalk.stopListen) EchoTalk.stopListen(!tap);
     if (RT.rec) { try { RT.rec.stop(); } catch (e) { /* 忽略 */ } }
     if (RT.mr && RT.recording) { try { RT.mr.stop(); } catch (e) { /* 忽略 */ } }
   }
@@ -2981,7 +2984,7 @@
       .replace(/([$£€¥])\s?(\d+)(?:\.(\d\d))?/g, (m, c, n, p) => n + ' ' + (c === '¥' ? 'yuan' : many(n, { $: 'dollar', '£': 'pound', '€': 'euro' }[c])) + (+p ? ' ' + +p : ''))
       .replace(/(\d)\s?%/g, '$1 percent').replace(/&/g, ' and ').replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ').replace(/(\d)\s*=\s*(?=\d)/g, '$1 equals ')
       .replace(/(\d+)(?::00)?\s?([ap])m\b/g, '$1 $2m')
-      .replace(/(\d+)\s?°\s?[cf]?\b/g, '$1 degrees')
+      .replace(/(\d+)\s?°(?:\s?[cf]\b)?/g, '$1 degrees ')
       .replace(/\b(\d+(?:\.\d+)?)\s?(km|cm|mm|kg|ml|mph|ft|m|g|l)\b/g, (m, n, u) => n + ' ' + (u === 'ft' ? (+n === 1 ? 'foot' : 'feet') : u === 'mph' ? many(n, 'mile') + ' an hour' : many(n, UNIT[u])))
       .replace(/(\d+)\.(\d+)/g, (m, a, b) => a + ' point ' + digs(b));
   }
