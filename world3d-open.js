@@ -2333,6 +2333,21 @@
             gp(new T3.CylinderGeometry(round, round * 1.05, sH, sgS, 1, true).translate(0, sH / 2, 0), (out, nx, ny, nz, px, py) => { out.set('#eef2f4').lerp(C('#c4ced4'), 1 - py / sH); if (Math.floor((Math.atan2(nz, nx) / 6.2832 + 1) * sgS) % 4 === 0) out.multiplyScalar(.9); }, cx, 0, cz);
             gp(new T3.TorusGeometry(round, .12, 6, sgS).rotateX(Math.PI / 2), roofC, cx, sH, cz);
             gp(new T3.CylinderGeometry(round * 1.08, round * 1.08, .1, sgS, 1, true).translate(0, .05, 0), '#1e88e5', cx, sH - .45, cz);
+            // 墙上不是一整片白：墙脚一圈红的、上面一道黄的，一根根白柱子，柱子中间是拱形的玻璃窗（正门和招牌那一段空着）
+            const gA = .46 / round;   // 正门那一段空着
+            gp(new T3.CylinderGeometry(round * 1.045, round * 1.065, .46, sgS, 1, true, gA, 6.2832 - gA * 2).translate(0, .23, 0), byY('#b83a2c', '#e2573f', 0, .46), cx, 0, cz);
+            gp(new T3.CylinderGeometry(round * 1.05, round * 1.05, .06, sgS, 1, true, gA, 6.2832 - gA * 2).translate(0, .03, 0), '#fdd835', cx, .46, cz);
+            { const nR = Math.max(10, Math.round(round * 7.2)), rw = round * 1.02;
+              for (let k = 0; k < nR; k++) for (let h = 0; h < 2; h++) {
+                const a = Math.PI / 2 + (k + (h ? .5 : 0)) / nR * Math.PI * 2, off = Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) * round, at = (g, y) => g.translate(0, y, rw).rotateY(Math.PI / 2 - a);
+                if (off < .55) continue;
+                if (!h) gp(at(new T3.BoxGeometry(.13, sH - .98, .1), (sH - .98) / 2 + .5), byY('#dfe6ea', '#ffffff', .5, sH), cx, 0, cz);
+                else if (tier !== 'low' && off > .9) {
+                  const ww2 = Math.min(.24, Math.PI * round / nR * .52);
+                  gp(at(new T3.BoxGeometry(ww2 * 2 + .08, .5, .05), .92), '#f7fafb', cx, 0, cz); gp(at(new T3.CylinderGeometry(ww2 + .04, ww2 + .04, .05, 14).rotateX(Math.PI / 2), 1.17), '#f7fafb', cx, 0, cz);
+                  gp(at(new T3.BoxGeometry(ww2 * 2, .46, .07), .93), byY('#3f8fc4', '#9ad6f2', .7, 1.3), cx, 0, cz); gp(at(new T3.CylinderGeometry(ww2, ww2, .07, 14).rotateX(Math.PI / 2), 1.16), byY('#6cb4dc', '#b4e4f8', 1.1, 1.42), cx, 0, cz);
+                }
+              } }
             if (tier !== 'low') for (let k = 0; k < 10; k++) { const a = Math.PI * (.08 + .84 * k / 9), px = cx + Math.cos(a) * round, pz = cz + Math.sin(a) * round; bx(.03, .5, .03, '#90a4ae', px, sH, pz); bx(.2, .12, .02, ['#e53935', '#fdd835', '#1e88e5', '#43a047'][k % 4], px + .1, sH + .36, pz); }
             [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b2]) => { const px = cx + a * (round + .3), pz = cz + b2 * (round * .55); bx(.08, sH + 1.6, .08, '#9aa6ae', px, 0, pz); bx(.5, .26, .12, '#fff8d8', px, sH + 1.55, pz + .04); });
             round *= 1.04; top = sH + 1.9; wallH = sH;
