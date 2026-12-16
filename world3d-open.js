@@ -484,11 +484,11 @@
       '  vec4 nz = texture2D(uNoise, vWp.xz * 0.041); vec4 nd = texture2D(uNoise, vWp.xz * 0.33);',
       // 细节：脚边清楚，远了淡掉
       '  float dK = 1.0 - smoothstep(10.0, 38.0, vDep); vec3 dt = (texture2D(uDetail, vWp.xz * 0.37).rgb - 0.5) * dK;',
-      '  vec3 mk = texture2D(uMask, muv + (nd.rg - 0.5) * uMapO.zw * 0.34).rgb;',
+      '  float eK = (uPathK > 0.5 && uPathK < 1.5) || (uPathK > 2.5 && uPathK < 3.5) ? 0.12 : 1.0; vec3 mk = texture2D(uMask, muv + (nd.rg - 0.5) * uMapO.zw * 0.34 * eK).rgb;',
       '  float outK = 1.0 - smoothstep(0.35, 0.95, vColor.b);',
-      '  float pe = mk.r + (nd.b - 0.5) * 0.2 + dt.r * 0.12;',
+      '  float pe = mk.r + ((nd.b - 0.5) * 0.2 + dt.r * 0.12) * eK;',
       '  float pth = smoothstep(0.40, 0.55, pe) * outK;',
-      '  float snd = smoothstep(0.41, 0.53, mk.g + (nd.b - 0.5) * 0.16 + dt.g * 0.08);',
+      '  float snd = smoothstep(0.41, 0.53, mk.g + ((nd.b - 0.5) * 0.16 + dt.g * 0.08) * eK);',
       // 地图外面：贴着海面的那一圈是沙滩
       '  snd = max(snd, (1.0 - smoothstep(uSeaY + 0.16, uSeaY + 0.62, vWp.y + (nd.b - 0.5) * 0.3)) * smoothstep(0.03, 0.2, vColor.b));',
       '  float tal = smoothstep(0.34, 0.56, mk.b + (nd.g - 0.5) * 0.2 + dt.b * 0.1);',
@@ -1998,7 +1998,7 @@
         // 贴画：朝南的一块（z 固定）/ 朝东西的一块（x 固定，s = ±1 是朝哪边）
         const dS = (ax, ay, bx, by, z, c) => { dq.p.push(ax, ay, z, bx, ay, z, bx, by, z, ax, ay, z, bx, by, z, ax, by, z); dq.u.push(c[0], c[1], c[2], c[1], c[2], c[3], c[0], c[1], c[2], c[3], c[0], c[3]); for (let k = 0; k < 6; k++) dq.n.push(0, 0, 1); };
         const dN = (ax, ay, bx, by, z, c) => { dq.p.push(bx, ay, z, ax, ay, z, ax, by, z, bx, ay, z, ax, by, z, bx, by, z); dq.u.push(c[0], c[1], c[2], c[1], c[2], c[3], c[0], c[1], c[2], c[3], c[0], c[3]); for (let k = 0; k < 6; k++) dq.n.push(0, 0, -1); };   // 朝北的一块（房子的后墙）
-        const dX = (x, s, az, ay, bz, by, c) => { const za = s > 0 ? az : bz, zb = s > 0 ? bz : az; dq.p.push(x, ay, za, x, ay, zb, x, by, zb, x, ay, za, x, by, zb, x, by, za); dq.u.push(c[0], c[1], c[2], c[1], c[2], c[3], c[0], c[1], c[2], c[3], c[0], c[3]); for (let k = 0; k < 6; k++) dq.n.push(s, 0, 0); };
+        const dX = (x, s, az, ay, bz, by, c) => { const za = s > 0 ? bz : az, zb = s > 0 ? az : bz; dq.p.push(x, ay, za, x, ay, zb, x, by, zb, x, ay, za, x, by, zb, x, by, za); dq.u.push(c[0], c[1], c[2], c[1], c[2], c[3], c[0], c[1], c[2], c[3], c[0], c[3]); for (let k = 0; k < 6; k++) dq.n.push(s, 0, 0); };
         const bx = (bw, bh, bd, col, x, y, z) => box(bag, bw, bh, bd, col, x, y0 + y, z);
         const gp = (g, col, x, y, z) => put(bag, g, col, x, y0 + y, z);
         // 墙：下深上浅的一块颜色，脚下一圈石头墙基；tex 有的话四面贴上砖 / 木板 / 石块的纹
@@ -2220,6 +2220,7 @@
             bx(w - .24, wallH - .1, d, byY('#8c5e30', '#a8773f', 0, wallH - .1), cx, .45, cz);
             dS(cx - (w - .24) / 2, y0 + .45, cx + (w - .24) / 2, y0 + .35 + wallH, front + .006, wallCell('plank', '#a06f3c', w - .24, wallH - .1));
             dN(cx - (w - .24) / 2, y0 + .45, cx + (w - .24) / 2, y0 + .35 + wallH, back - .006, wallCell('plank', '#a06f3c', w - .24, wallH - .1));
+            [-1, 1].forEach(s => dX(cx + s * ((w - .24) / 2 + .006), s, back, y0 + .45, front, y0 + .35 + wallH, wallCell('plank', '#a06f3c', d, wallH - .1)));
             gable(.9, '#5f9a42', .62, wallH + .35, 'leaf');
             bx(w + .1, .07, .62, topSide('#a87445', '#7a5232'), cx, .4, front + .26);
             if (tier !== 'low') { for (let k = 0; k <= Math.round(w * 2); k++) { const px = x0 + .02 + k / Math.round(w * 2) * (w - .04); if (b.door && Math.abs(px - b.door.x - .5) < .3) continue; bx(.04, .3, .04, '#7a5232', px, .47, front + .55); } bx(w + .06, .025, .025, '#d8c08a', cx, .72, front + .55); }
