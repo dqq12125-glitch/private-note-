@@ -729,7 +729,7 @@
       desk3() { rbox(S, 1.5, .08, .6, '#59607a', 0, .6, 0, .02); box(S, .1, .6, .5, '#444a60', -.66, 0, 0); box(S, .1, .6, .5, '#444a60', .66, 0, 0); [-.48, 0, .48].forEach((x, i) => { rbox(S, .44, .34, .05, '#23262f', x, .76, -.12 + Math.abs(x) * .16, .02); dec(DG, i === 1 ? 7 : 6, .38, .28, x, .79, -.09 + Math.abs(x) * .16); box(S, .05, .08, .04, '#23262f', x, .68, -.14); }); rbox(S, .6, .03, .16, '#8a93ad', 0, .68, .14, .01); },
       stalag(h, r, c) { put(S, new T3.ConeGeometry(r, h, 7).translate(0, h / 2 - .02, 0), byY(A.shade(c, .72), A.shade(c, 1.25), 0, h), 0, 0, 0); put(S, new T3.ConeGeometry(r * .6, h * .5, 6).translate(0, h * .25 - .02, 0), byY(A.shade(c, .7), A.shade(c, 1.15), 0, h * .5), r * 1.1, 0, r * .3); },
       crystal(h, c) { const g = (hh, r) => new T3.CylinderGeometry(0, r, hh * .3, 6).translate(0, hh * .85, 0), b = (hh, r) => new T3.CylinderGeometry(r, r * .8, hh * .7, 6).translate(0, hh * .35, 0); [[0, 0, 0, 1, 0], [.13, 0, .05, .62, -.5], [-.12, 0, .03, .7, .45], [.02, 0, .12, .5, .1]].forEach((q, i) => { const hh = h * q[3], r = .09 * (i ? .8 : 1) * (.7 + h * .4); [g(hh, r), b(hh, r)].forEach((x, j) => put(G, x.rotateZ(q[4]).rotateX(i === 3 ? .5 : 0), A.shade(c, j ? .78 + i * .05 : 1.2), q[0], q[1], q[2])); }); },
-      mushroom(h, c) { [[0, 0, 1], [.14, .06, .62], [-.11, .09, .5]].forEach((q, i) => { const s = h * q[2]; cyl(S, .05 * q[2] + .015, .04 * q[2] + .01, s, '#efe2c8', q[0], 0, q[1], 8); ball(G, .15 * q[2] * (1 + h), 1, q[0], s, q[1], { sx: 1, sy: .62, sz: 1, col: cc => cc.set(A.shade(c, i ? 1.1 : 1)) }); }); },
+      mushroom(h, c) { [[0, 0, 1], [.14, .06, .62], [-.11, .09, .5]].forEach((q, i) => { const s = h * q[2]; cyl(S, .05 * q[2] + .015, .04 * q[2] + .01, s, '#efe2c8', q[0], 0, q[1], 8); ball(G, .15 * q[2] * (1 + h), 1, q[0], s, q[1], { sx: 1, sy: .62, sz: 1, col: (cc, nx, ny) => cc.copy(ny < .1 ? C(A.shade(c, .5)) : C(A.shade(c, .72)).lerp(C(A.shade(c, i ? 1.15 : 1.05)), sstep(.1, .8, ny))) }); }); },   // 伞盖：底下暗、顶上亮，不然是一团平的颜色
     };
     function place2(x, y, z, ry, fn) { const i0 = BAGS.map(b => b.p.length), c = Math.cos(ry), sn = Math.sin(ry); fn(); BAGS.forEach((b, j) => { for (let i = i0[j]; i < b.p.length; i += 3) { const px = b.p[i], pz = b.p[i + 2], nx = b.n[i], nz = b.n[i + 2]; b.p[i] = x + px * c + pz * sn; b.p[i + 1] += y; b.p[i + 2] = z - px * sn + pz * c; b.n[i] = nx * c + nz * sn; b.n[i + 2] = -nx * sn + nz * c; } }); }
     // 一片弯下来的长叶子（往 +z 伸）
@@ -1186,7 +1186,18 @@
       INFO.torch = nT;
       if (lava) { let last = []; for (let y = 1; y < m.H; y++) for (let x = 1; x < m.W; x++) if (tIn(x, y) === '~' && last.every(t => Math.hypot(t[0] - x, t[1] - y) > 3.4)) { last.push([x, y]); lamp(x + .5, .5, y + .5, 4.6, '#ff7a30', .9, .4); } }
       // 小水洼
-      if (list.length) { const g = mkBag(), n = seg(14); list.forEach(([x, y]) => { const a0 = .24 + rnd(x, y, 1) * .18, b0 = a0 * (.6 + rnd(x, y, 2) * .3); for (let i = 0; i < n; i++) { const p = k => { const t = k / n * 6.2832, q = 1 + .16 * Math.sin(t * 3 + x); return [x + .5 + Math.cos(t) * a0 * q, .012, y + .5 + Math.sin(t) * b0 * q]; }; tri(g, [x + .5, .012, y + .5], p(i + 1), p(i), WHITE); } }); const geo = bakeL(g); own.push(geo); still(add(new T3.Mesh(geo, waterMat), false, true)); }
+      if (list.length) {
+        // 边上颜色深、中间映着一点光；底下垫一块软软的湿印子（借圆影子那张图）。不然是一片硬边的蓝漆
+        const g = mkBag(), n = 26, dp = [], du = [], lip = C('#5d5148'), mid = C('#b9ad9c'), eye = C('#f2f0e6');
+        list.forEach(([x, y]) => {
+          const a0 = .26 + rnd(x, y, 1) * .16, b0 = a0 * (.62 + rnd(x, y, 2) * .25), tw = rnd(x, y, 3) * 3, cx = x + .5, cz = y + .5;
+          const p = (k, f) => { const t = k / n * 6.2832, q = f * (1 + .13 * Math.sin(t * 2 + x) + .1 * Math.sin(t * 3 + y * 2)), u = Math.cos(t) * a0 * q, v = Math.sin(t) * b0 * q; return [cx + u * Math.cos(tw) - v * Math.sin(tw), .012, cz + u * Math.sin(tw) + v * Math.cos(tw)]; };
+          for (let i = 0; i < n; i++) { tri(g, [cx, .012, cz], p(i + 1, .7), p(i, .7), eye, mid, mid); quad(g, p(i, 1), p(i, .7), p(i + 1, .7), p(i + 1, 1), lip, mid, mid, lip); }
+          const r = a0 * 2.1; [[-1, -1], [-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1]].forEach(([i, j]) => { dp.push(cx + i * r, .008, cz + j * r); du.push((i + 1) / 2, (j + 1) / 2); });
+        });
+        const geo = bakeL(g), wet = new T3.BufferGeometry(); wet.setAttribute('position', new T3.Float32BufferAttribute(dp, 3)); wet.setAttribute('uv', new T3.Float32BufferAttribute(du, 2)); own.push(geo, wet);
+        still(add(new T3.Mesh(wet, blobMat), false, false)); still(add(new T3.Mesh(geo, waterMat), false, true)); INFO.puddle = list.length;
+      }
       if (sea) seaLife(); else if (!DARK) motes(lava ? '#ffb25a' : ice ? '#ffffff' : '#ffe9c0', lava ? 1 : .35);
     }
     const boulder = (b, s, c) => { ball(b, .42, tier === 'high' ? 2 : 1, 0, .28, 0, { sx: 1, sy: .84, sz: .96, lump: .24, seed: s, col: leafC(A.shade(c, .6), A.shade(c, .94), A.shade(c, 1.22)) }); ball(b, .15, 1, .3, .08, .22, { lump: .2, seed: s + 4, col: leafC(A.shade(c, .6), A.shade(c, .9), A.shade(c, 1.15)) }); };
@@ -1931,6 +1942,9 @@
         const ox = gx - px, oz = gz - pz, r = clamp(ox * co - oz * so, -CAM.hw * side, CAM.hw * side), f = clamp(-(ox * so + oz * co), -1.5, 1.5);
         gx = px + co * r - so * f; gz = pz - so * r - co * f;
       }
+      // 对话框开着：主角往画面上面让（横屏的对话框占了下面三分之一，不然两个人只露半截）
+      const dlgEl = document.getElementById('w-dlg');
+      if (dlgEl && !dlgEl.hidden) { const f = -((gx - px) * so + (gz - pz) * co), up = Math.min(f, VW > VH ? -1.25 : -.35) - f; gx -= so * up; gz -= co * up; }
       if (snapCam) { camT.set(gx, py, gz); look.set(0, 0); }
       else { const kc = 1 - Math.exp(-dt * 6.5); camT.x += (gx - camT.x) * kc; camT.z += (gz - camT.z) * kc; camT.y += (py - camT.y) * (1 - Math.exp(-dt * 4)); }
       const fy0 = camT.y + .55;
