@@ -2297,7 +2297,7 @@
             wallC = '#ffffff'; wall(wallH); flat(roofC, null, true, true);
             const sc = ['#ff7043', '#1e88e5', '#43a047', '#fdd835'][Math.floor(hsh * 4)], n = Math.max(4, Math.round(w * 2));
             for (let k = 0; k < n; k++) { const xa = x0 + .15 + (w - .3) * k / n, xb = x0 + .15 + (w - .3) * (k + 1) / n; quad(bag, [xa, y0 + wallH * .62, front + .5], [xb, y0 + wallH * .62, front + .5], [xb, y0 + wallH * .86, front + .02], [xa, y0 + wallH * .86, front + .02], C(k % 2 ? '#ffffff' : sc)); }
-            winKind = 'none';
+            shut = sc; winKind = 'shutter';   // 雨棚底下、后墙都开窗：不然镜头转到后面是一面面大白墙
             break;
           }
           case 'chalet': wall(wallH, 'log', '#8d6e63'); gable(1.15, '#6b4636', .62, null, 'snow'); chimney(); winKind = 'shutter'; shut = '#b23a32'; break;
@@ -3566,7 +3566,9 @@
         s.root.rotation.y = s.inst ? 0 : CAM.orb;   // 纸片（人、怪兽的图标）正对镜头；3D 小人不转，只转 TA 头上的牌子
         const mY = s.inst ? CAM.orb : 0;
         s.root.visible = true;
-        blobAt(sx, sy, sz, .76, .44);
+        // 夹在镜头和主角中间、贴着镜头的人淡掉了（着色器 NEAR_PV，同一套数）：脚下的圆影子也不画，不然地上留一个没人的影子
+        { const ax = sx - camera.position.x, az = sz - camera.position.z, bx2 = px - camera.position.x, bz2 = pz - camera.position.z, cD = Math.hypot(bx2, bz2) || 1, cd = (ax * bx2 + az * bz2) / cD;
+          if (!(Math.hypot(ax, az) < 1.8 || Math.abs(ax * bz2 - az * bx2) / cD < .42 && cd > -.6 && cd < cD - .7)) blobAt(sx, sy, sz, .76, .44); }
         // 离镜头远的牌子放大一点，不然看不清
         const bs = clamp(((cpx - sx) * so + (cpz - sz) * co) / 11, 1, 2.3);
         if (q.alert) { if (!s.alert) { s.alert = bubble(alertMat); s.root.add(s.alert); } s.alert.visible = true; s.alert.position.set(0, headTop(s) + .3 + .2 * bs, 0); s.alert.scale.setScalar(bs); s.alert.rotation.y = mY; }
