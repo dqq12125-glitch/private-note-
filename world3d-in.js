@@ -69,7 +69,7 @@
     canvas.className = 'w-canvas';
     let renderer;
     try {
-      renderer = new T3.WebGLRenderer({ canvas, antialias: !Q.post && tier !== 'low', alpha: false, stencil: false, powerPreference: 'default' });
+      renderer = new T3.WebGLRenderer({ canvas, antialias: !Q.post && tier !== 'low', alpha: false, premultipliedAlpha: false, stencil: false, powerPreference: 'default' });
     } catch (e) { return null; }
     if (!renderer.getContext()) return null;
     view.prepend(canvas);
@@ -188,6 +188,8 @@
           'transformed.x += sin(uTime * 0.9 + sph + position.y * 1.6) * ' + o.sway.toFixed(3) + ' * position.y * position.y; transformed.z += cos(uTime * 0.7 + sph * 1.4 + position.y * 1.2) * ' + (o.sway * .7).toFixed(3) + ' * position.y * position.y;');
         let vs = sh.vertexShader;
         if (o.low && !basic) vs = vs.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float k0 = lowK(position, ' + rk + '); if (position.y > lowL(k0, ' + rk + ', position)) objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), k0)); }');
+        // 矮下去的石头、墙头不接影子：压平了的小东西还在原来的高度投影子，会留下一块没来由的黑影
+        if (o.low && !basic) vs = vs.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n  vDirectionalShadowCoord[ 0 ].z -= lk;\n#endif');
         sh.vertexShader = 'uniform highp float uTime; varying highp float vDep; varying highp vec3 vWp;\n' + (o.low ? LOWV : '') + (o.rock ? 'varying float vNy;\n' : '') +
           vs.replace('#include <begin_vertex>', v.join('\n')).replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
             'mvPosition = modelMatrix * mvPosition; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
@@ -675,9 +677,9 @@
       // 柜台：一排，正面朝南；l / r 是不是头尾
       counter(l, r, c) {
         const x0 = l ? -.47 : -.5, x1 = r ? .47 : .5, w = x1 - x0, x = (x0 + x1) / 2;
-        rbox(S, w, .74, .62, '#f6efe0', x, .06, -.06, .02); box(S, w, .07, .56, A.shade(c, .6), x, 0, -.06); box(S, w, .12, .02, c, x, .6, .26); box(S, w, .035, .025, A.shade(c, 1.25), x, .56, .265);
-        if (w > .5) { rbox(S, w - .2, .34, .02, '#fffaf0', x, .16, .255, .012); }
-        rbox(S, w + (l ? .04 : 0) + (r ? .04 : 0), .07, .76, WOOD, x + (r && !l ? .02 : l && !r ? -.02 : 0), .8, -.06, .025);
+        rbox(S, w, .58, .62, '#f6efe0', x, .06, -.06, .02); box(S, w, .07, .56, A.shade(c, .6), x, 0, -.06); box(S, w, .11, .02, c, x, .47, .26); box(S, w, .035, .025, A.shade(c, 1.25), x, .43, .265);
+        if (w > .5) { rbox(S, w - .2, .24, .02, '#fffaf0', x, .14, .255, .012); }
+        rbox(S, w + (l ? .04 : 0) + (r ? .04 : 0), .07, .76, WOOD, x + (r && !l ? .02 : l && !r ? -.02 : 0), .64, -.06, .025);
       },
       computer() {
         rbox(S, .96, .07, .6, WOOD, 0, .66, -.16); box(S, .06, .66, .52, WOOD2, -.43, 0, -.16); rbox(S, .3, .6, .5, '#f1e8d6', .3, .04, -.16); for (let i = 0; i < 3; i++) box(S, .24, .02, .02, '#b9a88a', .3, .16 + i * .17, .1);
@@ -879,7 +881,8 @@
       wallMat.map = wallTex(SP.wall, SP.wc, SP.tc, SP.accent); floorMat.map = floorTex(SP.floor, SP.fc, SP.f2, SP.accent);
       decMat.map = decGMat.map = atlasTex(SP.accent, SP.em, mix(rugCol(), '#7a2f2a', .25));
       // 屋子外面一片：比屋里暗、带一点屋子的颜色
-      const bgc = mix(mix(SP.wc, SP.accent, .4), '#10111c', .86); scene.background = C(bgc); U.uFogC.value.set(bgc); U.uFogP.value.set(60, 70, 0);
+      const bgc = mix(mix(SP.wc, SP.accent, .4), '#10111c', .86); renderer.setClearColor(C(bgc), 0);   // 底色的 alpha 是 0：墙顶化进黑里的地方不描边（premultipliedAlpha 要关着，不然底色会被乘成全黑）
+      U.uFogC.value.set(bgc); U.uFogP.value.set(60, 70, 0);
       const fl = [[1, 1, W - 1, H - 1]];
       for (let x = 0; x < W; x++) { if (EXIT.includes(tIn(x, 0))) fl.push([x - .1, .6, x + 1.1, 1]); if (EXIT.includes(tIn(x, H - 1))) fl.push([x - .1, H - 1, x + 1.1, H - .6]); }
       for (let y = 0; y < H; y++) { if (EXIT.includes(tIn(0, y))) fl.push([.6, y - .1, 1, y + 1.1]); if (EXIT.includes(tIn(W - 1, y))) fl.push([W - 1, y - .1, W - .6, y + 1.1]); }
@@ -926,7 +929,7 @@
       runs('k', (x, y, n) => place(x + n / 2, 0, y + .5, n > 1 ? (wl(x, y - 1) || !wl(x, y + 1) ? 0 : Math.PI) : faceOf(x, y), [x + n / 2, y + .5, 0, 0], () => (SP.shop ? K.goods(n, seed + x + y) : K.shelf(n, seed + x * 3 + y))));
       runs('Q', (x, y, n) => {
         for (let i = 0; i < n; i++) place(x + i + .5, 0, y + .5, 0, null, () => K.counter(i === 0, i === n - 1, SP.rest ? '#35b3a2' : SP.accent));
-        const top = (i, dx, fn) => place(x + i + .5 + dx, .87, y + .46, 0, null, fn);
+        const top = (i, dx, fn) => place(x + i + .5 + dx, .71, y + .46, 0, null, fn);
         if (SP.rest) {
           top(0, .1, K.tray); if (n > 2) top(Math.floor(n / 2), .34, K.bell);
           top(n - 1, 0, () => { cyl(S, .05, .04, .14, '#8fc7d8', -.1, 0, 0, 10); for (let i = 0; i < 5; i++) sph(S, .05, ['#ff9bb5', '#fff1a8', '#ffffff'][i % 3], -.1 + Math.cos(i * 1.3) * .06, .19 + (i % 2) * .05, Math.sin(i * 1.3) * .06); rbox(S, .22, .03, .16, '#fffdf4', .2, 0, .04, .005); });
@@ -1130,7 +1133,7 @@
       const P = m.pal || {}, sea = KIND === 'sea', lava = /^#e0662f$/i.test(P.water || '') || m.def && m.def.cave === 'lava', ice = [].concat(...m.grid).includes('I') || (m.def && m.def.cave === 'ice');
       const fl = sea ? '#e6d3a4' : P.floor || '#8a7560', f2 = sea ? '#cdb888' : P.floor2 || A.shade(fl, .9), wl = sea ? '#4d7a94' : P.wall || A.shade(fl, .7), tp = sea ? '#6fa79c' : P.wallTop || A.shade(fl, .82), gem = sea ? '#8ff0e0' : lava ? '#ff9a3c' : ice ? '#9fe4ff' : GEMS[(m.z || 0) % 13];
       const bg = sea ? '#12688a' : lava ? '#2a1410' : ice ? '#2f4c66' : DARK ? '#0b0a12' : mix(wl, '#12111c', .72);
-      scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 7 : 10, sea ? 20 : 19, sea ? .94 : 1);
+      renderer.setClearColor(C(bg), 0); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 7 : 10, sea ? 20 : 19, sea ? .94 : 1);
       earthMat.map = earthTex(sea ? 'sand' : 'rock', mix(fl, '#ffffff', .12), f2); decMat.map = decGMat.map = atlasTex(SP.accent, 'shell', SP.accent);
       buildAO((x, y) => rockAt(x, y) || 'rbno'.includes(tIn(x, y) || ' '));
       rockMass({ h: sea ? 1.05 : 1.25, rise: sea ? .26 : .36, side: mix(wl, tp, .35), top: mix(tp, '#ffffff', sea ? .06 : .1), deep: mix(tp, bg, .86) });
@@ -1202,7 +1205,7 @@
       const P = m.pal || {}, me = KIND === 'base', fl = P.floor || (me ? '#9aa1ad' : '#c9bfa8'), wl = P.wall || '#4b5160', tp = P.wallTop || '#626a7a', bg = me ? '#14161f' : '#2b2620', h = me ? 1.62 : 1.75;
       WOOD = me ? '#6b7388' : '#a98c5c'; WOOD2 = A.shade(WOOD, .74);
       wallMat.map = wallTex(me ? 'metal' : 'block', mix(wl, tp, me ? .75 : .8), '#3a3a44', SP.accent); floorMat.map = floorTex(me ? 'metal' : 'stone', mix(fl, me ? '#7a8296' : '#ffffff', me ? .35 : .05), mix(P.floor2 || A.shade(fl, .9), me ? '#6a7288' : fl, .3), SP.accent); decMat.map = decGMat.map = atlasTex(SP.accent, me ? 'hush' : 'sun', SP.accent);
-      scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
+      renderer.setClearColor(C(bg), 0); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
       const sol = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H || 'XWR'.includes(tIn(x, y)), out = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H;
       const isW = c => c === '~'; if ([].concat(...m.grid).some(isW)) { earthMat.map = floorMat.map; groundMass({ side: wl, water: P.water }); } else planeOf([[0, 0, m.W, m.H]], 0, floorMat);
       blockWalls(sol, out, h, { thin: false, lip: true, cap: me ? mix(tp, '#8a93ad', .25) : mix(tp, '#fff3d8', .18), deep: bg });
@@ -1870,8 +1873,9 @@
       let gx = px + look.x, gz = pz + look.y;
       if (LIM) {
         const ex = Math.abs(co) * CAM.hw + Math.abs(so) * CAM.hd, ez = Math.abs(so) * CAM.hw + Math.abs(co) * CAM.hd;   // 画面里看得到多宽、多深（大概）
+        const side = VW > VH ? .34 : .5;   // 主角最多偏离画面中间多少：横屏左下角是摇杆、右下角是按钮，少偏一点
         const fit = (g, p, a, b, e, mx) => { const c = (a + b) / 2, lo = a + e * .78, hi = b - e * .78, w = lo > hi ? c : clamp(g, lo, hi); return clamp(w, p - mx, p + mx); };
-        gx = fit(gx, px, LIM[0], LIM[2], ex, Math.abs(co) * CAM.hw * .5 + Math.abs(so) * 1.5); gz = fit(gz, pz, LIM[1], LIM[3], ez, Math.abs(so) * CAM.hw * .5 + Math.abs(co) * 1.5);
+        gx = fit(gx, px, LIM[0], LIM[2], ex, Math.abs(co) * CAM.hw * side + Math.abs(so) * 1.5); gz = fit(gz, pz, LIM[1], LIM[3], ez, Math.abs(so) * CAM.hw * side + Math.abs(co) * 1.5);
       }
       if (snapCam) { camT.set(gx, py, gz); look.set(0, 0); }
       else { const kc = 1 - Math.exp(-dt * 6.5); camT.x += (gx - camT.x) * kc; camT.z += (gz - camT.z) * kc; camT.y += (py - camT.y) * (1 - Math.exp(-dt * 4)); }
