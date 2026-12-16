@@ -6472,7 +6472,7 @@
       '<div class="set"><label>' + tr('g.set.ctl') + '</label><div class="seg">' +
         ['joy', 'pad'].map(m => '<button class="' + ((st.ctl || 'joy') === m ? 'on' : '') + '" data-act="setCtl" data-m="' + m + '">' + tr('g.set.ctl.' + m) + '</button>').join('') +
         '</div><small>' + tr(st.ctl === 'pad' ? 'g.set.ctl.pad.d' : 'g.set.ctl.joy.d') + '</small></div>' +
-      (window.EchoWorld && EchoWorld.freeHTML ? EchoWorld.freeHTML() : '') +   // 移动方式：自由跑 / 一格一格走
+      (window.EchoWorld && EchoWorld.freeHTML ? EchoWorld.freeHTML() : '') + (window.EchoWorld && EchoWorld.guideHTML ? EchoWorld.guideHTML() : '') +   // 移动方式：自由跑 / 一格一格走
       (window.EchoNative && EchoNative.setOrientation ? '<div class="set"><label>' + tr('g.set.or') + '</label><div class="seg">' +
         ['portrait', 'landscape', 'auto'].map(m => '<button class="' + ((st.orient || 'portrait') === m ? 'on' : '') + '" data-act="setOrient" data-m="' + m + '">' + tr('g.set.or.' + m) + '</button>').join('') +
         '</div><small>' + tr('g.set.or.d') + '</small></div>' : '') +

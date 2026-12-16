@@ -626,20 +626,33 @@
   // 单元号（英语课「Unit 3」；别的课按界面语言，game.js 的 unitNo）
   const unitNo = n => (E && E.unitNo ? E.unitNo(n) : 'Unit ' + n);
   const goalUnit = o => { const u = o && o.go === 'unit' && (E.WX || [])[o.wi]; return u ? (u.bshort ? u.bshort + ' ' : '') + unitNo(u.n) : ''; };
-  const goalGoLabel = o => (goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx('w.goal.go.map'));
+  const goalGoLabel = o => (goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx(GD && GD.can() ? 'gd.go.map' : 'w.goal.go.map'));
   function goalGo(from) {
     const o = objective();
     if (o && goalUnit(o) && E.goUnit) { E.closeModal(); E.goUnit(o.wi); return; }
-    if (from === 'hud') { menuSheet(); return; }
+    if (from === 'hud') { if (!GD || !GD.go('hud')) menuSheet(); return; }   // 指路开着：先亮出脚印、整句展开，再点一下才是冒险菜单
     E.closeModal();
+    if (GD) GD.go('menu');
     const g = $('w-goal'); if (g && !g.hidden) { g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash'); }
   }
   function goalLine() {
     const g = $('w-goal'); if (!g) return;
     const o = objective();
     g.hidden = !o;
-    g.textContent = o ? '📍 ' + o.zh : '';
+    if (!(GD && GD.line(g, o))) g.textContent = o ? '📍 ' + o.zh : '';
     placeNote();
+  }
+  // 指路（guide.js 算路、guide-ui.js 画；2026-12-17）：「📍 现在要做」前面的箭头和步数、点一下地上亮起来的脚印、目标上面的牌子。这里只告诉它地图和进度是什么样
+  let GD = null, GM = null;
+  function guideMake() {
+    if (!window.EchoGuideUI || !window.EchoGuide) return null;
+    const far = Object.create(SC, { map: { get: () => GM } });   // 看别的地图上的人在不在：剧情钩子问「现在是哪张图」时回答那张图
+    return EchoGuideUI.make({
+      E, EM, pl: PL, map: () => M, x: () => (FR.on ? FR.cx : PL.x), y: () => (FR.on ? FR.cy : PL.y), badges: () => (DEBUG ? 13 : nBadges()), skill: k => skillOpen(k),
+      flags: () => WS().flags, flag: k => !!WS().flags['s:' + k], gate: (m, i) => !!WS().flags['gate:' + m.id + ':' + i], quiet: () => !!(dlg || overlay || busy),
+      visible: (m, n) => { if (m === M) return npcVisible(n); GM = m; return !(n.role === 'guard' && (n.badge != null ? DEBUG || nBadges() >= n.badge : hasBadge(m.z))) && flagOK(n) && !(window.EchoStory && EchoStory.hidden(far, n)); },
+      objective: () => objective(), relabel: () => goalLine(), note: () => placeNote(),
+    });
   }
   // 提示条（剧情、挑战馆的说明）放在左上角地名和「📍 现在要做」那一块的下面（2026-11-22 细节检查：样式里固定往下 60 像素，
   // 英语界面这一块高一点，提示条压住了「现在要做」那一行 9 像素）。只在左右也重叠时才往下挪（横屏提示条在正中间，不用挪）
@@ -649,7 +662,7 @@
     n.style.top = '';
     const nr = n.getBoundingClientRect(), vr = v.getBoundingClientRect();
     let low = 0;
-    for (const el of document.querySelectorAll('#world .w-hud .w-zone, #world #w-goal:not([hidden])')) {
+    for (const el of document.querySelectorAll('#world .w-hud .w-zone, #world #w-goal:not([hidden]), #w-goal .gd-t')) {
       const r = el.getBoundingClientRect();
       if (r.width && r.right > nr.left && r.left < nr.right) low = Math.max(low, r.bottom);
     }
@@ -2475,6 +2488,7 @@
     const dt = lastNow ? now - lastNow : 16; lastNow = now;
     fitCheck();
     const V = view(now);
+    if (GD) GD.tick(now, V, camYaw());
     // 画这一帧。抛了异常不往外冒（见 drawFail）；画成了就把「连着几帧画不出来」清掉、记一帧好的
     // （头一帧好的要再问一次渲染器：画到一半发现画面其实丢了的那种不算——「从建好就没画成过」的只等 1.5 秒，见 glNow）
     try { R.draw(now, V); GL.strikes = 0; if (GL.good || !R.glState || R.glState() === 'ok') GL.good++; } catch (e) { drawFail(e); }
@@ -3030,6 +3044,7 @@
         if (!on) return;
         [[.25, .98], [.5, 1.02], [.75, .98]].forEach(([ax, ay]) => clump(ctx, sx + T * ax, sy + T * ay, T * .3));
       });
+      if (V.guide) EchoGuideUI.draw2d(V, ctx, T, camX, camY);
       if (V.hint) bubble(V.hint.x * T - camX + T / 2, V.hint.y * T - camY - T * .2 + Math.sin(now / 220) * 3, 'A', '#e53935', true);
       if (m.kind === 'under') { ctx.fillStyle = 'rgba(20,90,120,.28)'; ctx.fillRect(0, 0, VW, VH); }
       if (m.dark) {
@@ -3353,6 +3368,12 @@
       held = null; E.save(); E.SFX.tap();
       const seg = t.closest('.seg'); if (seg) seg.querySelectorAll('[data-act=wRunSet]').forEach(b => b.classList.toggle('on', b === t));
     },
+    // 「指路」的设置按钮（EchoWorld.guideHTML()）：开 = 不写（默认就是开）；自动化测试里要写成 true 才开
+    wGuideSet: t => {
+      if (t.dataset.m !== '1') E.S.settings.guide = false; else if (E.autoOff ? E.autoOff() : navigator.webdriver) E.S.settings.guide = true; else delete E.S.settings.guide;
+      E.save(); E.SFX.tap(); if (M && $('w-goal')) goalLine();
+      const seg = t.closest('.seg'); if (seg) seg.querySelectorAll('[data-act=wGuideSet]').forEach(b => b.classList.toggle('on', b === t));
+    },
     wHelp: () => helpSheet(),
     wSkills: () => skillsSheet(),
     wQuests: () => questSheet(),
@@ -3439,7 +3460,7 @@
   const ART = { drawPerson, portrait, atlas: PPL.atlas, paintGround, shade, hsh, rr, circ, ell, OUT, LOOKS, monImg, drawPickup, buildColor: BUILD_COLORS };
   window.EchoWorld = {
     music: () => (M ? mapMusic() : ''),   // 当前地图的背景音乐（game.js 回到大地图时问）
-    init(api, mg) { E = api; MG = mg; EM = window.EchoMaps; EM.setTownCount(E.W.length); MG.setFieldHooks && MG.setFieldHooks(fieldHooks);
+    init(api, mg) { E = api; MG = mg; EM = window.EchoMaps; EM.setTownCount(E.W.length); MG.setFieldHooks && MG.setFieldHooks(fieldHooks); GD = guideMake();
       // 今日目击（sighting.js）：它的按钮并进来；给它几个钩子（开一场野外对战、现在在哪张地图、大地图在不在跑、悄悄喷雾还有没有效）
       if (window.EchoSight) Object.assign(actions, EchoSight.init(api, mg, { battle: o => battle('wild', o), map: () => M, running: () => running, spray: () => WS().repel > 0 }));
       if (window.EchoFinds) Object.assign(actions, EchoFinds.init(api, mg, { save: () => savePos(), hud: () => hud(), idle: () => !freeze() }));   // 路上捡到的东西（finds.js）
@@ -3464,6 +3485,7 @@
     hearHTML: () => hearHTML(),
     freeHTML: () => freeHTML(),
     freeMode: () => freeMode(),
+    guideHTML: () => (GD ? EchoGuideUI.setHTML(GD.on()) : ''),
     // 支线委托（quests.js）的进度：[{ id, z, seen 去过那座岛, state: 'open' 能接 / 'locked' 还不能接 / 'done' 做完了, stars, lock 不能接的原因 }]
     quests: () => (E ? questRows().map(r => ({ id: r.q.id, z: r.q.z, seen: r.seen, state: r.state, stars: r.stars, lock: r.lock })) : []),
     // 设置里改了画质
@@ -3483,7 +3505,7 @@
       tile: (x, y) => tile(x, y), walkable: (x, y) => walkable(x, y), plainWall: (x, y) => plainWall(x, y), warpAt: (x, y) => warpAt(x, y) || null, nudge: () => nudge,
       // 自由跑（tests/free.test.js）：状态、按着什么、假摇杆（x 右、y 下、m 推几成）、圆和格子那一套（纯计算，能单独拿来走）
       free: { on: FR.on, FR, IN, RUN, stick: (x, y, m) => { const l = Math.hypot(x, y) || 1; IN.jx = x / l; IN.jy = y / l; IN.jm = m == null ? (x || y ? 1 : 0) : m; }, sim: integrate, go: goCell, pad: padAt, special, facing: () => facing(), view: () => view(performance.now()) },
-      loadMap: (id, how) => loadMap(id, how),
+      loadMap: (id, how) => loadMap(id, how), guide: () => (GD ? GD.state() : null),   // 指路（tests/guide.test.js）
       audit: () => { const was = window.__echoAudit; window.__echoAudit = true; try { auditPeople(); } finally { window.__echoAudit = was; } return (window.__auditFails || []).slice(); } }),
     _art: ART,
     signLabel: L => signLabel(L),   // 房子的招牌（world3d.js、world3d-open.js 也用）

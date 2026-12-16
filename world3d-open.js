@@ -2743,6 +2743,8 @@
     const hintMat = bubbleMat('A', '#e53935'), alertMat = bubbleMat('!', '#e53935'), questMat = bubbleMat('?', '#6d4300', '#ffc233');
     const bubble = mt => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 10; return o; };
     const hintS = bubble(hintMat);
+    const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => { const cx = Math.floor(x), cy = Math.floor(z); return LAND.isWater(cx, cy) && !LAND.isPier(cx, cy) ? LAND.waterLevel(cx, cy) : LAND.at(x, z); }, tall: (x, y) => '.,F^L~Dw'.includes(tIn(x, y) || '#') }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
+    if (gfx) keep.push(gfx);
     const pickGeo = sheetGeo(.46), pickTex = canvasTex(64, 64, g => A.drawPickup(g, 32, 34, 22));
     const pickMat = spriteMat('pick', pickTex);
     keep.push(pickGeo, pickTex);
@@ -3361,6 +3363,7 @@
       flies.forEach(f => { world.add(f.o); f.t0 = -1e9; f.o.visible = MOOD.life !== 'snow'; });   // 下雪的岛上没有蝴蝶
       m.npcs.forEach(addPerson);
       world.add(player.root, fol.root, bike, ripple, hintS);
+      if (gfx) world.add(gfx.group);
       sparkS.forEach(sp => world.add(sp)); world.add(stars, findWarm);
       hintS.visible = false; bike.visible = false; ripple.visible = false;
       sun.position.copy(SUN_DIR).multiplyScalar(42); sun.target.position.set(0, 0, 0);
@@ -3609,6 +3612,7 @@
         hintS.position.set(hx, L.at(hx, hz + (door ? .6 : 0)) + (door ? 1.32 : top + .42) + Math.sin(now / 220) * .06, hz + (door ? .5 : 0));
         hintS.rotation.y = CAM.orb;
       }
+      if (gfx) gfx.draw(V, now, px, pz, CAM.orb, n => { const s = sprites.get(n); return s ? headTop(s) : 1.3; });
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true;
       // 镜头：稍微慢半拍跟上，往主角面朝的方向多看一点
       const dv = DIRV[V.pdir] || DIRV.down, kl = 1 - Math.exp(-dt * 2.4), dvx = V.pyaw != null ? Math.sin(V.pyaw) : dv[0], dvz = V.pyaw != null ? Math.cos(V.pyaw) : dv[1];
@@ -3838,7 +3842,7 @@
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
         people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray().concat(f.n)),
-        hint: hintS.visible ? hintS.position.toArray() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
+        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,
         facing: { player: player.root.rotation.y, people: spriteList.filter(s => s.root.visible && !s.inst).map(s => s.root.rotation.y), marks: spriteList.filter(s => s.root.visible).map(s => (s.quest && s.quest.visible ? s.quest : s.alert && s.alert.visible ? s.alert : null)).filter(Boolean).map(o => o.rotation.y + o.parent.rotation.y), hint: hintS.rotation.y, picks: pickS.filter(p => p.o.visible).map(p => p.o.rotation.y) }, hole: U.uHole.value.toArray(), alerts: spriteList.filter(s => s.alert && s.alert.visible && s.root.visible).length, buildings: BLD.length, faded: BLD.filter(b => b.cur > .4).length,
