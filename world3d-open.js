@@ -2708,7 +2708,8 @@
     keep.push(pickGeo, pickTex);
     const player = person(null);
     // 自行车、踏浪时脚下的水圈、回声探测器让藏着的道具一闪一闪的亮点
-    const bike = (() => {
+    const bikeM = window.EchoPeople3D && EchoPeople3D.modelOK && EchoPeople3D.modelOK() ? EchoPeople3D.bike(c => paint(new T3.MeshToonMaterial({ gradientMap: rampTex, color: c }), { key: 'bike', sprite: true, prim: .3 })) : null;   // 和新人物一套尺寸的自行车；人物是代码搭的时候还是下面那辆小的
+    const bike = bikeM ? bikeM.root : (() => {
       const g = new T3.Group(), wm = new T3.MeshLambertMaterial({ color: '#37474f' }), fm = new T3.MeshLambertMaterial({ color: '#e53935' }), tg = new T3.TorusGeometry(.17, .03, 6, 16), fg = new T3.BoxGeometry(.05, .05, .5), hg = new T3.BoxGeometry(.32, .04, .04);
       [-1, 1].forEach(k => { const w = new T3.Mesh(tg, wm); w.position.set(0, .18, k * .24); w.rotation.y = Math.PI / 2; g.add(w); });
       const f = new T3.Mesh(fg, fm); f.position.set(0, .3, 0); g.add(f);
@@ -2716,6 +2717,7 @@
       keep.push(wm, fm, tg, fg, hg);
       return g;
     })();
+    if (bikeM) keep.push(bikeM);
     const ripple = new T3.Mesh(new T3.TorusGeometry(.5, .04, 6, 28), new T3.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .75 }));
     ripple.rotation.x = Math.PI / 2;
     const sparkTex = canvasTex(32, 32, g => { const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,220,1)'); gr.addColorStop(.4, 'rgba(255,240,150,.8)'); gr.addColorStop(1, 'rgba(255,240,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); });
@@ -3419,7 +3421,7 @@
         const hN = clamp(V.hop / .55, 0, 1), rising = V.hop >= (player.hop0 || 0), tc = tIn(Math.round(V.px), Math.round(V.py));
         player.hop0 = V.hop;
         animate3(player, dt, px, pz, V.pdir, V.pmoving && tc !== 'I' && tc !== 'w', V.surf ? 'surf' : V.bike ? 'bike' : V.hop > .002 ? 'hop' : '', V.hop > .002 ? (rising ? Math.asin(hN) / Math.PI : 1 - Math.asin(hN) / Math.PI) : null, V.pyaw, V.pspeed);
-        player.inst.root.position.y = V.hop + (V.surf ? (fol.R ? clamp(fol.tall * .5, .26, .6) : .34) + Math.sin(t * 2.2) * .03 : V.bike ? .16 : 0);
+        player.inst.root.position.y = V.hop + (V.surf ? (fol.R ? clamp(fol.tall * .5, .26, .6) : .34) + Math.sin(t * 2.2) * .03 : V.bike && !bikeM ? .16 : 0);
       } else {
         setFrame(player, scrDir(V.pdir), V.pmoving ? 1 + (Math.floor(now / 85) % 2) : 0);
         player.mesh.position.y = V.hop + (V.surf ? .36 + Math.sin(t * 2.2) * .03 : V.bike ? .16 : 0);
@@ -3427,6 +3429,7 @@
       if (!V.surf) blobAt(px, py, pz, .78 - V.hop * .35, .46 - V.hop * .2);
       bike.visible = !!V.bike;
       if (V.bike) { bike.position.set(px, py, pz); bike.rotation.y = V.pyaw != null ? V.pyaw : V.pdir === 'left' || V.pdir === 'right' ? Math.PI / 2 : 0; }
+      if (V.bike && bikeM && player.inst) { const P = player.inst; bike.position.y = py + V.hop; bike.scale.setScalar(P.height / 1.24 * P3S); bike.rotation.y = P.pivot ? P.pivot.rotation.y : bike.rotation.y; bikeM.tick(dt, V.pmoving ? player.spd / (P.height / 1.24) : 0, P.crank); }   // 车头跟着人转，脚蹬和脚一起转
       ripple.visible = !!V.surf;
       if (V.surf) { ripple.position.set(px, wl + .03, pz); ripple.scale.setScalar(1 + Math.sin(now / 250) * .08); }
       for (let i = 0; i < spinners.length; i++) spinners[i].rotation.z = now / 900;
