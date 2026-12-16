@@ -224,8 +224,28 @@
     return out;
   }
   // 识别结果里有钟点（3:30）：几种说法都试一遍
+  // 识别爱写成符号的（2026-12-17）：5 € / $10 / 2 kg / 3 km / 8 a. m.。几种念法都试，哪个和题目对得上算哪个；
+  // por qué / porque 念起来只差一点重音，识别挑哪个写法看上下文：两个写法都试
+  function symbols(s) {
+    const out = [s], add = f => out.slice().forEach(x => [].concat(f(x)).forEach(y => { if (y !== x && !out.includes(y) && out.length < 12) out.push(y); }));
+    const n1 = (n, one, many) => (+n === 1 ? 'un ' + one : n + ' ' + many);
+    if (/\d/.test(s)) {
+      add(x => x.replace(/€\s*(\d+)|(\d+)\s*€/g, (m, a, b) => n1(a || b, 'euro', 'euros')));
+      add(x => ['peso pesos', 'dólar dólares'].map(w => x.replace(/\$\s*(\d+)/g, (m, n) => n1(n, ...w.split(' ')))));
+      add(x => ['kilo kilos', 'kilogramo kilogramos'].map(w => x.replace(/(\d+)\s*kg\b/gi, (m, n) => n1(n, ...w.split(' ')))));
+      add(x => x.replace(/(\d+)\s*km\b/gi, (m, n) => n1(n, 'kilómetro', 'kilómetros')).replace(/(\d+)\s*cm\b/gi, (m, n) => n1(n, 'centímetro', 'centímetros')));
+      add(x => x.replace(/(\d)\s*a\.?\s?m\b\.?/gi, '$1 de la mañana'));
+      add(x => ['tarde', 'noche'].map(w => x.replace(/(\d)\s*p\.?\s?m\b\.?/gi, '$1 de la ' + w)));
+    }
+    add(x => x.replace(/\bporque(?![\p{L}])/giu, 'por qué'));
+    add(x => x.replace(/\bpor qu[eé](?![\p{L}])/giu, 'porque'));
+    return out;
+  }
   function variants(heard) {
-    let vs = [String(heard || '')];
+    return symbols(String(heard || '')).flatMap(clocks).slice(0, 24);
+  }
+  function clocks(heard) {
+    let vs = [heard];
     const re = /(\d{1,2})\s*:\s*(\d{2})/;
     for (let k = 0; k < 3; k++) {
       if (!re.test(vs[0])) break;

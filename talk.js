@@ -102,7 +102,7 @@
       'tk.sos': '求助的话', 'tk.help': '💡 帮帮我', 'tk.replay': '🔁 再听一遍', 'tk.slow': '🐢 慢一点', 'tk.mic': '🎤 按住说英语', 'tk.mic.on': '🔴 正在听……松开发送',
       'tk.typeopen': '⌨️ 麦克风用不了？点这里打字', 'tk.type.ph': '打字聊天（英文）', 'tk.send': '发送', 'tk.typenote': '打字的话不算「开口说」的句数，也不给金币',
       'tk.st.nomic': '用不了麦克风（没给权限或不支持），可以先打字聊。', 'tk.micfix': '🎤 去设置里打开麦克风', 'tk.st.badurl': '服务地址不对：{url}', 'tk.zh.tap': '点一下看中文',
-      'tk.st.short': '按住久一点再说哦。', 'tk.st.think': '岛民在想……', 'tk.st.notyet': '还没连上，等一下再发。',
+      'tk.st.short': '按住久一点再说哦。', 'tk.st.nosound': '🎤 刚才麦克风没有声音，已经重新打开了：按住再说一次。', 'tk.st.think': '岛民在想……', 'tk.st.notyet': '还没连上，等一下再发。',
       'tk.toast.done': '🎉 今天的聊天任务完成了！（已开口说 {n} 句英语）', 'tk.toast.all': '🎯 小步骤全做到了！和 TA 说再见，再点「结束」', 'tk.toast.most': '🎯 小目标差不多完成了！再做一步更好，也可以点「结束」',
       'tk.zh.busy': '翻译中……', 'tk.zh.fail': '（这次没翻译出来，再点一下试试）', 'tk.st.help': '💡 岛民在想一句你可以照着说的话……', 'tk.st.eval': '聊得不错！正在给这段对话写评语……',
       'tk.toast.goal': '🎯 和 {name} 的聊天目标完成了！', 'tk.coins': '+{n} 金币', 'tk.why.def': '孩子说到了难过或不安全的事',
@@ -117,7 +117,7 @@
       'tk.r.late.h': '聊完啦！这段聊天算数 👍', 'tk.r.late.p': '这次评语没来得及写完（可能是网络慢），不过你开口说的句子已经记下来了。',
       'tk.r.concern': '💛 如果你遇到了难过或者不安全的事，记得马上告诉爸爸妈妈或者老师。',
       // 口语题的识别
-      'tk.asr.say': '🎤 请说……', 'tk.asr.hear': '🎤 在听……', 'tk.asr.busy': '🎧 识别中……',
+      'tk.asr.wait': '🎤 准备话筒……', 'tk.asr.say': '🎤 请说……', 'tk.asr.hear': '🎤 在听……', 'tk.asr.busy': '🎧 识别中……',
       // 口语题用的是哪个识别（iPhone 的本机识别 / 云端识别）：设置页、开口前的小检查、周报诊断一行、家长须知。不写是哪家的
       'tk.sr.env': '✅ 口语自动打分：本机识别（用 iPhone 自带的语音识别在手机上听写，不用联网、不用登录；手机用不了时改用云端识别）',
       'tk.sr.chk.dev': '麦克风没问题！口语题用本机识别：在这台手机上听写，不用联网。', 'tk.sr.chk.cloud': '（口语识别：云端，要联网）',
@@ -174,7 +174,7 @@
       'tk.typeopen': '⌨️ Mic not working? Tap here to type', 'tk.type.ph': 'Type in English', 'tk.send': 'Send', 'tk.typenote': 'Typed lines don\'t count as spoken lines and don\'t earn coins',
       'tk.st.nomic': 'Can\'t use the microphone (no permission, or not supported). You can type for now.', 'tk.micfix': '🎤 Turn on the mic in Settings', 'tk.st.badurl': 'Wrong service address: {url}',
       'tk.zh.tap': 'Tap to translate',
-      'tk.st.short': 'Hold it a little longer while you speak.', 'tk.st.think': 'The islander is thinking…', 'tk.st.notyet': 'Not connected yet. Wait a moment, then send.',
+      'tk.st.short': 'Hold it a little longer while you speak.', 'tk.st.nosound': '🎤 The microphone gave no sound just now. It has been reopened: hold the button and say it again.', 'tk.st.think': 'The islander is thinking…', 'tk.st.notyet': 'Not connected yet. Wait a moment, then send.',
       'tk.toast.done': { one: '🎉 Today\'s chat task is done! (You said {n} English line)', other: '🎉 Today\'s chat task is done! (You said {n} English lines)' },
       'tk.toast.all': '🎯 You did every step! Say goodbye, then tap "End"', 'tk.toast.most': '🎯 Goal almost done! One more step is even better, or tap "End"',
       'tk.zh.busy': 'Translating…', 'tk.zh.fail': '(Could not translate this time. Tap again to try.)', 'tk.st.help': '💡 The islander is thinking of a line you can copy…',
@@ -194,7 +194,7 @@
       'tk.r.q.not': '📋 Request not done yet: do all the small steps, then try again',
       'tk.r.late.h': 'Chat over! This chat counts 👍', 'tk.r.late.p': 'There was no time to finish the comments (maybe the network is slow), but the lines you said have been saved.',
       'tk.r.concern': '💛 If something sad or unsafe is happening to you, tell a parent or a teacher right away.',
-      'tk.asr.say': '🎤 Speak now…', 'tk.asr.hear': '🎤 Listening…', 'tk.asr.busy': '🎧 Recognising…',
+      'tk.asr.wait': '🎤 Getting the mic ready…', 'tk.asr.say': '🎤 Speak now…', 'tk.asr.hear': '🎤 Listening…', 'tk.asr.busy': '🎧 Recognising…',
       'tk.sr.env': '✅ Automatic speaking score: on-device recognition (the iPhone\'s own speech recognition writes down what you say on this phone; no internet or sign-in needed. If it can\'t be used, cloud recognition is used instead)',
       'tk.sr.chk.dev': 'The microphone works! Speaking questions use on-device recognition: it all happens on this phone, no internet needed.', 'tk.sr.chk.cloud': ' (Speech recognition: cloud, needs internet)',
       'tk.sr.rp': ' · Speech recognition: on device {a}, cloud {b}; on device the score comes about {s}s after you stop',
@@ -516,9 +516,56 @@
       '</section>';
   }
 
+  // ---------- 录到的声音换成 16kHz ----------
+  // 2026-12-17：iPhone 的声音通道是 48kHz。以前换成 16kHz 是「每 3 个样本拿 1 个」，8kHz 以上的声音（s、sh、th、f 这些擦音，
+  // 正是最容易听错的）会折回来叠在说话的频段上，识别听到的是带沙沙声的。现在先滤掉 7.6kHz 以上的（加窗 sinc，48kHz 时 81 个系数）再按比例取样。
+  // 声音是一段一段来的：st 里留着上一段末尾的样本（tail）和取到哪儿了（pos），接缝处不断。本来就是 16kHz 的原样过。
+  // 口语题（本机 / 云端 / 整段识别）和岛民聊天都用这一个
+  const LPF = {};
+  function lpf(rate) {
+    if (LPF[rate]) return LPF[rate];
+    const n = Math.ceil(3.3 * rate / 2000) | 1, m = (n - 1) / 2, fc = 7600 / rate, h = new Float32Array(n);
+    let s = 0;
+    for (let i = 0; i < n; i++) {
+      const x = i - m;
+      h[i] = (x ? Math.sin(2 * Math.PI * fc * x) / (Math.PI * x) : 2 * fc) * (0.54 - 0.46 * Math.cos(2 * Math.PI * i / (n - 1)));
+      s += h[i];
+    }
+    for (let i = 0; i < n; i++) h[i] /= s;
+    return (LPF[rate] = h);
+  }
+  function to16(f, rate, st) {
+    if (rate === 16000) return f;
+    const h = rate > 16000 ? lpf(rate) : [1], n = h.length, k = rate / 16000;
+    const x = new Float32Array(n + f.length);   // x[n + i] 是这一段的第 i 个样本，前面是上一段的末尾
+    if (st.tail) x.set(st.tail);
+    x.set(f, n);
+    const at = i => { let v = 0; for (let j = 0, e = n + i; j < n; j++) v += h[j] * x[e - j]; return v; };
+    const out = new Float32Array(Math.max(0, Math.ceil((f.length - st.pos) / k) + 1));
+    let c = 0, p = st.pos;
+    for (; ; p += k) {
+      const i = Math.floor(p), fr = p - i, two = fr > 1e-6;
+      if (i + (two ? 1 : 0) >= f.length) break;   // 差的那个样本在下一段里
+      out[c++] = two ? at(i) * (1 - fr) + at(i + 1) * fr : at(i);
+    }
+    st.pos = p - f.length; st.tail = x.slice(x.length - n);
+    return out.subarray(0, c);
+  }
+  // 浮点 → 16kHz 16 位 PCM
+  function pcm16(f, rate, st) {
+    const x = to16(f, rate, st), out = new Int16Array(x.length);
+    for (let i = 0; i < x.length; i++) { const v = Math.max(-1, Math.min(1, x[i])); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+    return out;
+  }
+  function u8b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  const pcmB64 = (f, rate, st) => { const x = pcm16(f, rate, st); return u8b64(new Uint8Array(x.buffer, x.byteOffset, x.byteLength)); };
+  const glue = (list, len) => { const f = new Float32Array(len); let p = 0; list.forEach(c => { f.set(c, p); p += c.length; }); return f; };
+
   // ---------- 麦克风：16kHz 单声道 16 位 PCM ----------
   const WORKLET = 'class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("tk-cap",P);';
-  const MIC = { ctx: null, stream: null, node: null, on: false, buf: [], len: 0, rate: 16000 };
+  const workletUrl = () => workletUrl.u || (workletUrl.u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
+  // got：这次按住收到了多少样本（一个都没有 = 麦克风死了，见 up）；st：换 16kHz 用的状态
+  const MIC = { ctx: null, stream: null, node: null, on: false, buf: [], len: 0, rate: 16000, got: 0, st: { pos: 0 } };
   async function micOpen() {
     if (MIC.ctx) return true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
@@ -527,11 +574,11 @@
       let ctx;
       try { ctx = new AudioContext({ sampleRate: 16000 }); } catch (e) { ctx = new AudioContext(); }
       MIC.ctx = ctx; MIC.rate = ctx.sampleRate;
-      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
+      await ctx.audioWorklet.addModule(workletUrl());
       const src = ctx.createMediaStreamSource(MIC.stream);
       const node = new AudioWorkletNode(ctx, 'tk-cap');
       // MIC.rec：这一次按住说的话另存一份（最多 30 秒），最后的听写结果一直不来时拿它整段再认一遍（settleHeard）
-      node.port.onmessage = e => { if (MIC.on) { MIC.buf.push(e.data); MIC.len += e.data.length; if (MIC.rec && MIC.recLen < MIC.rate * 30) { MIC.rec.push(e.data); MIC.recLen += e.data.length; } if (MIC.len >= MIC.rate / 10) flushMic(); } };
+      node.port.onmessage = e => { if (MIC.on) { MIC.got += e.data.length; MIC.buf.push(e.data); MIC.len += e.data.length; if (MIC.rec && MIC.recLen < MIC.rate * 30) { MIC.rec.push(e.data); MIC.recLen += e.data.length; } if (MIC.len >= MIC.rate / 10) flushMic(); } };
       src.connect(node);   // 不接到扬声器，免得回声
       MIC.node = node;
       return true;
@@ -544,15 +591,9 @@
   }
   function flushMic() {
     if (!MIC.len) return;
-    const all = new Float32Array(MIC.len); let o = 0;
-    MIC.buf.forEach(b => { all.set(b, o); o += b.length; });
+    const all = glue(MIC.buf, MIC.len);
     MIC.buf = []; MIC.len = 0;
-    // 采样率不是 16k 的浏览器：按比例抽样
-    const k = MIC.rate / 16000, n = Math.floor(all.length / k), pcm = new Int16Array(n);
-    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, all[Math.floor(i * k)])); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
-    const bytes = new Uint8Array(pcm.buffer); let s = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    wsSend({ type: 'audio', data: btoa(s) });
+    wsSend({ type: 'audio', data: pcmB64(all, MIC.rate, MIC.st) });
   }
 
   // ---------- 播放岛民的声音：24kHz PCM 分块排队播；上一句的声音留在内存里，「再听一遍」用 ----------
@@ -771,7 +812,7 @@
     // 麦克风：先要权限；要不到就只能打字（打字框直接打开）
     let micOk = false;
     try { micOk = await micOpen(); } catch (e) { micOk = false; c.micErr = (e && e.name) || 'mic'; LASTERR = { why: 'mic', name: c.micErr, where: 'chat', at: Date.now() }; }
-    if (c !== C) return;
+    if (c !== C) { if (!C) micClose(); return; }   // 等麦克风的时候聊天已经关了：别让它一直开着
     if (micOk) $('#tk-typeopen').hidden = false;
     else {
       typeOpen(false); status(tx('tk.st.nomic'));
@@ -909,27 +950,37 @@
     const mic = $('#tk-mic');
     const down = e => {
       if (mic.disabled || c.holding || c.ending) return;
+      if (c.tail) c.tail();   // 上一句松手后的那 0.2 秒还没到：先交掉
       e.preventDefault(); c.holding = true;
       if (npcSpeaking()) { stopPlayback(); stopReplay(); }                 // 打断岛民
       if (c.responding) { wsSend({ type: 'cancel' }); c.responding = false; }
-      if (MIC.ctx && MIC.ctx.state === 'suspended') MIC.ctx.resume();
+      // iPhone 来电、Siri 以后是 'interrupted'，不只是 'suspended'
+      if (MIC.ctx && MIC.ctx.state !== 'running' && MIC.ctx.state !== 'closed') { const p = MIC.ctx.resume(); if (p && p.catch) p.catch(() => {}); }
       if (OUT.ctx && OUT.ctx.state === 'suspended') OUT.ctx.resume();
-      MIC.buf = []; MIC.len = 0; MIC.rec = []; MIC.recLen = 0; MIC.on = true; c.pressAt = Date.now();
+      MIC.buf = []; MIC.len = 0; MIC.rec = []; MIC.recLen = 0; MIC.got = 0; MIC.st = { pos: 0 }; MIC.on = true; c.pressAt = Date.now();
       mic.classList.add('on'); mic.textContent = tx('tk.mic.on');
       // 一按下就出现自己的气泡，说的话边说边冒出来
       c.live = bubble('you wait', '🎤 …'); c.pend.push(c.live);
     };
     const up = () => {
       if (!c.holding) return;
-      c.holding = false; MIC.on = false; flushMic();
+      c.holding = false;
       mic.classList.remove('on'); mic.textContent = tx('tk.mic');
       const b = c.live; c.live = null;
-      const rec = MIC.rec ? { chunks: MIC.rec, len: MIC.recLen, rate: MIC.rate } : null; MIC.rec = null;
-      if (Date.now() - c.pressAt < 400) { wsSend({ type: 'commit' }); if (b) { b.remove(); dropPend(c, b); } status(tx('tk.st.short')); return; }
-      if (b) b._pcm = rec;   // 这一句的声音跟着气泡走，最后的结果到了就扔掉
-      wsSend({ type: 'commit' });
+      const stop = () => { MIC.on = false; flushMic(); const rec = MIC.rec ? { chunks: MIC.rec, len: MIC.recLen, rate: MIC.rate } : null; MIC.rec = null; return rec; };
+      if (Date.now() - c.pressAt < 400) { stop(); wsSend({ type: 'commit' }); if (b) { b.remove(); dropPend(c, b); } status(tx('tk.st.short')); return; }
+      // 按住了却一点声音都没收到（iPhone 放过别的声音、来过电话以后会这样）：说清楚、重开麦克风，不把空的一段交出去
+      if (MIC.ctx && !MIC.got) {
+        stop(); wsSend({ type: 'commit' }); if (b) { b.remove(); dropPend(c, b); }
+        status(tx('tk.st.nosound'));
+        micClose(); micOpen().then(() => { if (!C) micClose(); }, () => {});
+        return;
+      }
       if (b && !b._has) b.textContent = '……';
       status(tx('tk.st.think'));
+      // 手指常常比最后一个音先离开，声音从麦克风到这里也要一小会儿：松手后再收 0.2 秒才交
+      const tm = setTimeout(() => c.tail && c.tail(), 200);
+      c.tail = () => { clearTimeout(tm); c.tail = null; const rec = stop(); if (b) b._pcm = rec; wsSend({ type: 'commit' }); };   // 这一句的声音跟着气泡走，最后的结果到了就扔掉
     };
     mic.addEventListener('pointerdown', down);
     mic.addEventListener('contextmenu', e => e.preventDefault());   // 安卓长按会弹菜单 / 选字，按住说话时不要
@@ -1178,6 +1229,7 @@
     if (c.done || c.ending) { close(); return true; }     // 评价已经出来了 / 老师还在看（评价到了在后台存好）
     if (!c.turns.some(t => t.who === 'you')) { close(); return true; }   // 一句都没说：没什么可存的
     c.ending = true; c.endWhy = why || 'btn';
+    if (c.tail) c.tail();
     stopPlayback(); stopReplay(); MIC.on = false; c.holding = false;
     ['#tk-mic', '#tk-help', '#tk-re', '#tk-slow'].forEach(s => { const b = $(s); if (b) b.disabled = true; });
     if (c.ws && c.ws.readyState === 1) {
@@ -1446,18 +1498,15 @@
   // ---------- 跟读打分：APK 的 WebView 没有浏览器语音识别 → 录一句话，交给阿里云识别成文字（game.js 再按原来的办法打分） ----------
   // 说完停顿 1 秒多自动结束；5 秒都没出声就算没说；最长 8 秒
   const SR = { stop: null };
-  function wav16(chunks, len, rate) {
-    const all = new Float32Array(len); let o = 0;
-    chunks.forEach(c => { all.set(c, o); o += c.length; });
-    const k = rate / 16000, n = Math.floor(len / k), b = new DataView(new ArrayBuffer(44 + n * 2));
+  function wavBytes(chunks, len, rate) {
+    const x = pcm16(glue(chunks, len), rate, { pos: 0 }), n = x.length, b = new DataView(new ArrayBuffer(44 + n * 2));
     const str = (p, t) => { for (let i = 0; i < t.length; i++) b.setUint8(p + i, t.charCodeAt(i)); };
     str(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
     b.setUint32(24, 16000, true); b.setUint32(28, 32000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, n * 2, true);
-    for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, all[Math.floor(i * k)])); b.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
-    const bytes = new Uint8Array(b.buffer); let s = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return btoa(s);
+    for (let i = 0; i < n; i++) b.setInt16(44 + i * 2, x[i], true);
+    return new Uint8Array(b.buffer);
   }
+  const wav16 = (chunks, len, rate) => u8b64(wavBytes(chunks, len, rate));
   // 网页版：中转服务（server/relay.js 的 /asr、/tip、/zh、/steps）替 APK 的原生桥去连阿里云
   const relayHttp = () => { const u = relayUrl(); return u && u !== 'direct:' ? u.replace(/^ws/, 'http') : ''; };
   const cloudSR = () => direct() || !!relayHttp();
@@ -1619,11 +1668,43 @@
   // why 是出错的细分原因（offline / auth / quota / busy / code / network；麦克风的是浏览器报的错误名，比如 NotAllowedError）
   const ASR_RT = 'qwen3-asr-flash-realtime';
   // last：最近一次收到麦克风声音的时刻（AudioWorklet 一直在送，不管有没有人在听）；at：这次打开的时刻；stale：预热着的麦克风不出声、重开过几次（这次打开 App）
-  const LM = { stream: null, ctx: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0 };
+  // ring：没人在听的时候最近 1 秒的声音（只在内存里，随到随扔）；ok：这次打开 App 开成功过；fails：连着几次开不起来
+  const LM = { stream: null, ctx: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0, ring: [], ok: false };
   // 正在听的时候麦克风这一小块有多响（均方根，说话一般 0.03–0.1）：界面上的话筒跟着它动——一开口就有反应，不用等识别出字（2026-11-24 老板：「说话那里还是有点卡」）
   const rmsOf = d => { let x = 0; for (let i = 0; i < d.length; i++) x += d[i] * d[i]; return d.length ? Math.sqrt(x / d.length) : 0; };
   const micLevel = () => (LM.sink && performance.now() - LM.last < 250 ? LM.lv : 0);
-  const RTA = { fails: 0 };   // 实时识别连续失败几次就先不用了（这次打开游戏）
+  // 实时识别连着失败 3 次就先歇 1 分钟（直接整段识别），过了再试；一联上网马上再试。以前是这次打开游戏都不用了：地铁里断几秒网，后面一整天都慢
+  const RTA = { fails: 0, at: 0 };
+  window.addEventListener('online', () => { RTA.fails = 0; });
+  // 等 p，最多 ms 毫秒；没等到、出错都是 null（iPhone 上 resume()、getUserMedia() 有时一直不回）
+  const soon = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
+  // 有没有人在说话（网页自己量）：
+  // · 「响」的线跟着房间走：平时 0.02（均方根）；安静的房间里小声说话的人也算，最低放到 0.009；
+  // · 桌子碰一下、点话筒的那一声不算开口：响够 0.1 秒（响的加、不响的减一半）才算（on 是开口的时刻，last 是最近一次响的时刻）；
+  // · 吵的地方（底噪在原生的线 0.015 上下、又不到说话那么响）原生会一直说「在出声」：这里看声音比底噪高出多少，停了认得出来（noisy / still）
+  function voiceMeter() {
+    let run = 0, sum = 0, sec = 0, floor = null, lo = 0;
+    const win = [], m = {
+      on: null, last: 0, all: 0,
+      thr: () => (floor == null ? 0.02 : Math.max(0.009, Math.min(0.02, floor * 3))),
+      noisy: () => floor != null && floor >= 0.012 && floor < 0.06,
+      still: () => lo,   // 比底噪高不出多少，已经多少秒了
+      add(rms, s, t) {
+        const loud = rms >= m.thr();
+        run = Math.max(0, run + (loud ? s : -s / 2));
+        if (loud) { m.all += s; m.last = t; }
+        if (m.on == null && run >= 0.1) m.on = t - run * 1000;
+        sum += rms * rms * s; sec += s;
+        if (sec >= 0.1) {
+          const v = Math.sqrt(sum / sec); sum = 0;
+          if (v > 3e-4) { win.push(v); if (win.length > 25) win.shift(); floor = Math.min.apply(null, win); }   // 刚开麦克风的那一小段全是 0，不算底噪
+          lo = floor == null || v < floor * 1.8 ? lo + sec : 0; sec = 0;
+        }
+        return m.noisy() ? lo === 0 : loud;
+      },
+    };
+    return m;
+  }
   // 麦克风这会儿还给不给声音（2026-11-22 老板的截图：对战里点话筒等了 5 秒「没听清」，角标 fed0 v:-——
   // 预热着的麦克风在 iPhone 上放过别的声音以后，流还「开着」，可一点声音都不送了）。最近 0.3 秒有声音进来就算；
   // 刚 resume 的要一会儿才来：最多再等 ms 毫秒
@@ -1650,29 +1731,54 @@
       // 刚叫醒（resume）的要一会儿才来，等久一点。2026-11-24 复查：以前一律再等 0.3 秒才重开，重开好的时候点话筒已经过去近半秒，
       // 一点就说的人头半秒的声音丢了（tests/speech.test.js 1b：识别结果先到了，声音一段都还没送过去）
       const was = LM.ctx.state === 'running';
-      if (!was) { try { await LM.ctx.resume(); } catch (e) {} }
+      if (!was) await soon(LM.ctx.resume(), 400);
       if (await lmFlowing(was ? 60 : 300)) return LM;
       LM.stale++;   // 不出声了：关掉重开
     }
     lmShut();
-    let stream, ctx;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { return { err: 'not-allowed', why: (e && e.name) || 'mic' }; }
+    let stream = null, ctx;
+    const drop = s => { try { s.getTracks().forEach(t => t.stop()); } catch (er) { /* 已经停了 */ } };
+    try {
+      // 已经给过权限的（不会再弹框）4 秒还开不起来就别等了：以前会一直停在「正在听」。晚到的那一份开好了马上关掉
+      const ask = navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (micGranted()) {
+        let late = false;
+        const tm = new Promise(r => setTimeout(() => { late = true; r(null); }, 4000));
+        ask.then(s => { if (late && s !== stream) drop(s); }, () => {});
+        stream = await Promise.race([ask, tm]);
+        if (!stream) return { err: 'audio-capture', why: 'timeout' };
+      } else stream = await ask;
+    } catch (e) {
+      // 没给权限是一回事；麦克风正被电话 / 别的 App 占着、没有麦克风是另一回事（game.js 的提示不一样）
+      const n = (e && e.name) || 'mic';
+      return { err: /NotAllowed|Security|Permission/.test(n) ? 'not-allowed' : 'audio-capture', why: n };
+    }
+    let node;
     try {
       try { ctx = new AudioContext({ sampleRate: 16000 }); } catch (e) { ctx = new AudioContext(); }
-      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
-    } catch (e) { try { stream.getTracks().forEach(t => t.stop()); } catch (er) {} try { ctx && ctx.close(); } catch (er) {} return { err: 'audio-capture', why: (e && e.name) || 'audio' }; }
-    const node = new AudioWorkletNode(ctx, 'tk-cap');
-    ctx.createMediaStreamSource(stream).connect(node);
-    node.port.onmessage = e => { LM.last = performance.now(); if (LM.sink) { LM.lv = rmsOf(e.data); LM.sink(e.data); } };
-    Object.assign(LM, { stream, ctx, node, rate: ctx.sampleRate, sink: null, at: performance.now() });
+      if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }   // 等完 getUserMedia，「刚点过」已经过期，有时开出来是停着的
+      if (await soon(ctx.audioWorklet.addModule(workletUrl()).then(() => 1), 3000) !== 1) throw new Error('worklet');
+      node = new AudioWorkletNode(ctx, 'tk-cap');
+      ctx.createMediaStreamSource(stream).connect(node);
+    } catch (e) { drop(stream); try { ctx && ctx.close(); } catch (er) {} return { err: 'audio-capture', why: (e && e.name) || 'audio' }; }
+    node.port.onmessage = e => {
+      const t = LM.last = performance.now();
+      if (LM.sink) { LM.lv = rmsOf(e.data); LM.sink(e.data); return; }
+      LM.ring.push({ t, d: e.data }); while (LM.ring.length && t - LM.ring[0].t > 1000) LM.ring.shift();
+    };
+    Object.assign(LM, { stream, ctx, node, rate: ctx.sampleRate, sink: null, at: performance.now(), ring: [], ok: true });
     return LM;
   }
+  // 麦克风的权限已经给过了（这次打开 App 开成功过，或者原生说给过了）：再开不会弹框
+  const micGranted = () => { if (LM.ok) return true; try { const N = window.EchoNative; return !!N && typeof N.micPermission === 'function' && N.micPermission() === 'granted'; } catch (e) { return false; } };
+  // 接上收声音的那一头。预热着的麦克风一直在送声音：点话筒以后（since）、接上以前已经来了的先补进去——开头不丢；
+  // 点以前的不要（那里面可能是题目的朗读）
+  function lmTap(sink, since) { const r = LM.ring; LM.ring = []; LM.sink = sink; r.forEach(x => { if (x.t >= since) sink(x.d); }); }
   // 正在听的时候麦克风不出声：多久没有新的声音了（从这次打开、或者最后一次收到声音算起）
   const lmQuiet = () => (LM.node ? performance.now() - Math.max(LM.last, LM.at) : 0);
   function lmRelease() { LM.sink = null; clearTimeout(LM.t); LM.t = setTimeout(lmShut, 15000); }
   function lmShut() {
-    clearTimeout(LM.t); LM.sink = null;
+    clearTimeout(LM.t); LM.sink = null; LM.ring = [];
     try { if (LM.node) LM.node.port.onmessage = null; } catch (e) {}
     try { if (LM.stream) LM.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     try { if (LM.ctx) LM.ctx.close(); } catch (e) {}
@@ -1685,15 +1791,6 @@
     if (document.hidden && C && !C.ending && !C.done && (C.ready || C.turns.some(t => t.who === 'you'))) end('hidden');
     if (!document.hidden) nspRefresh();   // iPhone：从「设置」里回来，本机识别的权限可能变了
   });
-  // 浮点 → 16kHz 16 位 PCM（不是 16k 的设备按比例取样，跨块记住小数位置）
-  function pcm16(f, rate, st) {
-    const k = rate / 16000, n = Math.max(0, Math.ceil((f.length - st.pos) / k)), out = new Int16Array(n);
-    let p = st.pos, i = 0;
-    for (; i < n && p < f.length; i++, p += k) { const v = Math.max(-1, Math.min(1, f[Math.floor(p)])); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
-    st.pos = p - f.length;
-    return i === n ? out : out.subarray(0, i);
-  }
-  function u8b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
   // 实时识别的连接：APK 走原生桥（带密钥），网页版走中转服务的 /asr-rt
   // lang：别的语言的课（es / ja / zh）放进网址 ?lang=（服务器只认这个，API.md §8）；英语不给，网址和以前一样。APK 直连时语言在 session.update 里
   function asrSock(on, lang) {
@@ -1747,16 +1844,24 @@
   // · 不让学的人卡住：本机这一次没认出字，除了 ① 学的人自己点了停、② 真的没说话（网页没量到人声、原生也没说出声），
   //   一律同一次里接着走云端识别（录好的声音一起交过去，不用再说一遍）；云端用不了就按「没听清」回（有提示、算一次尝试）。
   //   原因记在 D.fell。「没有 / 不允许」（unavailable / denied / restricted）这次打开 App 记住，不再每题先试本机（回到前台再问一次原生，打开了就又用本机）；
-  //   别的原因（原生出错、没认出字、开不起来、超时）连着两次也记住（off = 'fails'），这次打开 App 不再试本机。
+  //   别的原因（原生出错、没认出字、开不起来、超时）连着两次也记住（off = 'fails'），2 分钟里不再试本机。
   // · 每次识别的计时（点了到开始听、第一个字、结束、最后一个字到结束）和本机那几样（送了几段声音、有没有人声）留在内存里：
   //   EchoTalk.lastSpeech() / speechLog()，不上传；测试版的版本角标显示最近一次的（echo-native.js 的 addBeta）。
   // · 想对比时可以临时关掉本机识别：localStorage['echo-sr'] = 'cloud'（只给调试用，界面上没有开关）。
-  const NSP = { st: null, off: '', fails: 0, noPre: false };
+  // · 说完以后（2026-12-17）：还没对上答案就先告诉原生「没有声音了」（speechFeed 送一段空的，speechStart 的回话里有 fin 才认），
+  //   等它把听到的认完（final）再打分，最多 0.7 秒——以前一判断说完就把识别扔掉，最后零点几秒常常没认出来，「明明说了最后一个词却算没说」。
+  // · 几种听法：事件里的 alts 是识别自己排出来的前几种（原生的 alternatives / transcriptions），跟着结果一起交给 game.js 挑（altCut）。
+  // off：这次打开 App 不再用本机的原因；offAt：'fails' 是什么时候记的（2 分钟以后再给它一次机会）；noAlts：不要「几种听法」
+  const NSP = { st: null, off: '', offAt: 0, fails: 0, noPre: false, noAlts: false };
   const SRLOG = [];
   const nspHas = () => { try { const N = window.EchoNative; return !!(window.ECHO_IOS && N && typeof N.speechStart === 'function' && typeof N.speechState === 'function' && typeof N.speechStop === 'function'); } catch (e) { return false; } };
   const nspUsable = st => !!st && st.onDevice !== false && st.auth !== 'denied' && st.auth !== 'restricted';
   // 现在口语题会不会先用本机识别（还没问到原生的状态时先当能用：开不起来同一次里就改走云端）
-  const localSR = () => nspHas() && !NSP.off && (!NSP.st || nspUsable(NSP.st)) && LS('echo-sr') !== 'cloud';
+  // 「连着两次没认出来」只歇 2 分钟（歇过以后再一次没认出来就又歇）：以前这次打开 App 都不用了，没登录的人后面就一道口语题都做不了
+  const localSR = () => {
+    if (NSP.off === 'fails' && Date.now() - NSP.offAt > 120000) { NSP.off = ''; NSP.fails = 1; }
+    return nspHas() && !NSP.off && (!NSP.st || nspUsable(NSP.st)) && LS('echo-sr') !== 'cloud';
+  };
   function nspRefresh() {
     if (!nspHas()) return Promise.resolve(null);
     return nativeCall('speechState', [], 4000).then(r => {
@@ -1774,7 +1879,8 @@
   // 听到的够数 → 0（照原来的 0.4 / 0.6 秒）；只差一点（八成以上）→ 1300；差得多 → 2000：不出声要满这么多毫秒才算说完。
   // 说对了照样当场结束（o.match）；真的只想说这么多的，等这一会儿、或者自己点一下话筒
   function lackWait(o, text, count) {
-    const exp = o && o.units > 0 ? o.units : 0;
+    // o.lack(文字)：几个答案长短不一样时（Boss 战的三句回答），照现在最像的那一句算有几个词；没有就用 o.units
+    const exp = o ? (o.lack && o.lack(text)) || (o.units > 0 ? o.units : 0) : 0;
     if (!exp || !text) return 0;
     const got = count(text);
     // o.patient（game.js：零基础、入门和初级两档）：再放宽一半——只差一点 2 秒，差得多 3 秒。
@@ -1787,43 +1893,72 @@
       const N = window.EchoNative, id = ++nid, now = () => performance.now();
       const short = !!o.short, need = o.long ? 1500 : short ? 400 : 600;
       let done = false, nok = false, mic = null, started = 0, text = '', chg = 0, voice = false, voiceOff = 0, tick = 0, tm = 0, raw = '';
-      let pend = [], pendN = 0, q = [], preN = 0, loudN = 0, heardTold = false;
-      const segs = [], pre = [], st = { pos: 0 };
+      let pend = [], pendN = 0, q = [], preN = 0, loudN = 0, heardTold = false, told = false, sa = false;
+      let cands = [], ending = '', endT = 0, sent = false;   // cands：识别自己给的几种听法；ending：正在收尾（wrapUp），是因为什么结束的
+      const segs = [], pre = [], st = { pos: 0 }, vm = voiceMeter();
       D.eng = 'device'; D.fed = 0;
+      const say = s => { if (o.onState) o.onState(s); };
       // 别的语言的课：第一个词、有几个词交给 LANG（o.head / o.count；日语、中文没有空格）
       const first = o.head || (s => (s.split(' ')[0] || '').toLowerCase()), nUnits = o.count || (s => s.split(' ').length);
+      const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
       const stopNative = () => { try { N.speechStop(++nid); } catch (e) { /* 不在 App 里 */ } };
       // 收尾。原生还没回 speechStart 的（比如麦克风被拒得比原生开好还快）：等它回了 ok 再叫停一次，别让那一次一直开着
       const cleanup = () => {
-        window.removeEventListener('echo-speech', onEv); clearInterval(tick); clearTimeout(tm); if (SR.stop === userStop) SR.stop = null;
+        window.removeEventListener('echo-speech', onEv); clearInterval(tick); clearTimeout(tm); clearTimeout(tmWait); if (SR.stop === userStop) SR.stop = null;
         if (NWS[id]) NWS[id] = type => { delete NWS[id]; if (type === 'ok') stopNative(); };
       };
       // 有没有人声：网页量到的（响过 0.2 秒以上）或者原生说出过声
       const heardVoice = () => (mic && loudN >= mic.rate * 0.2) || D.voice != null;
       const vo = () => ((mic && loudN >= mic.rate * 0.2 ? 'w' : '') + (D.voice != null ? 'n' : '')) || '-';
+      // 设置里的「话筒测试」（o.keep）：这一次录到的声音还给它放一遍，只在内存里
+      const kept = r => { if (o.keep && preN) r.wav = wavBytes(pre, preN, mic ? mic.rate : LM.rate); return r; };
       // 结束、不改走云端：麦克风照云端那样预热着（15 秒内再点不用重开）
       const end = r => {
         if (done) return; done = true;
-        stopNative(); cleanup(); D.vo = vo();
+        stopNative(); cleanup(); D.vo = vo(); D.nalt = cands.length;
         if (mic) lmRelease();
-        resolve(r);
+        resolve(kept(r));
       };
-      // 本机没认出字：改走云端（null）。麦克风接着录，录到的存进 D.pre（cloudListen 接手时一起交过去）；「没有 / 不允许」、连着两次没认出来记住
+      // 本机没认出字：改走云端（null）。麦克风接着录，录到的存进 D.pre（cloudListen 接手时一起交过去）；「没有 / 不允许」、连着两次没认出来记住。
+      // preparing：这门语言的模型手机正在下（第一次用）——这一句走云端，什么都不记，装好了下一句就用本机
       const fall = (code, soft) => {
         if (done) return; done = true;
         stopNative(); cleanup();
         D.fell = code || 'error'; D.vo = vo(); D.pre = pre;
         if (code === 'unavailable' || code === 'denied' || code === 'restricted') NSP.off = code;
-        else if (soft) { /* 不算进「连着两次没认出来」（见 check 里的 stuck） */ }
-        else if (code !== 'end-background' && ++NSP.fails >= 2) NSP.off = 'fails';
+        else if (soft || code === 'preparing') { /* 不算进「连着两次没认出来」（见 check 里的 stuck） */ }
+        else if (code === 'notext' && loudN < (mic ? mic.rate : 16000) * 0.6) { /* 只有一点点声音：多半是人没说清楚，不怪手机 */ }
+        else if (code !== 'end-background' && ++NSP.fails >= 2) { NSP.off = 'fails'; NSP.offAt = Date.now(); }
         resolve(null);
+      };
+      // 把攒着的不满 0.1 秒的声音也送过去
+      const flush = () => {
+        if (!pendN) return;
+        const b = pcmB64(glue(pend, pendN), mic.rate, st); pend = []; pendN = 0;
+        if (nok) feed(b); else if (q.length < 150) q.push(b);
+      };
+      // 告诉原生「没有声音了」（一段空的 speechFeed）：它把已经听到的认完，最后发 final（哪怕是空的）
+      const sendEnd = () => { if (done || sent || !nok || !D.canFin) return; flush(); sent = true; try { N.speechFeed(id, ''); } catch (e) { /* 老的壳子 */ } };
+      // 说完了（或者自己点了停）、还没对上答案：手机多半还压着最后零点几秒没认完，这时候交卷会丢掉最后一个词。
+      // 先告诉它没有声音了，等它认完再打分：最多等 0.7 秒（一个字都还没出来时 1.3 秒）；等的时候对上了当场结束、再点一下话筒也当场结束。
+      // 老的壳子没有这一步（speechStart 的回话里没有 fin）：照旧当场结束
+      const wrapUp = how => {
+        if (!/^(user|done|max|silence)$/.test(how) || !mic || (nok && !D.canFin) || !(text.trim() || heardVoice() || vm.on != null)) return false;
+        ending = how; endT = now(); clearInterval(tick); clearTimeout(tm);
+        if (!text) say(tx('tk.asr.busy'));
+        // 自己点停的：手指常常比最后一个音先到，再收 0.12 秒
+        if (how === 'user') setTimeout(sendEnd, 120); else sendEnd();
+        tm = setTimeout(() => finish(ending, true), text ? 700 : nok ? 1300 : 2500);
+        return true;
       };
       // 怎么结束的：有字就打分；学的人点了停 → aborted；按计时结束（silence / max / done）又真的没说话 → 没听清；别的一律改走云端
       const QUIET = { silence: 1, max: 1, done: 1 };
-      const finish = how => {
+      const finish = (how, sure) => {
         if (done) return;
+        if (ending) { if (how !== 'match') how = ending; D.fin = now() - endT; }
+        else if (!sure && wrapUp(how)) return;
         const t = text.trim();
-        if (t) { NSP.fails = 0; end({ text: t, err: null, how, ms: Math.round(now() - D.t0) }); return; }
+        if (t) { NSP.fails = 0; end({ text: t, err: null, how, ms: Math.round(now() - D.t0), alts: cands }); return; }
         if (how === 'user') { end({ text: '', err: 'aborted', how }); return; }
         if (!heardVoice() && (QUIET[how] || (how === 'error' && /\b1110\b/.test(D.nerr || '')))) { end({ text: '', err: 'no-speech', how }); return; }
         fall(QUIET[how] ? 'notext' : how);
@@ -1833,56 +1968,64 @@
       // 麦克风的每一小块（AudioWorklet，浮点）：先存一份（改走云端时用），量一下响不响，攒够 0.1 秒换成 16kHz 16 位 PCM 送给原生（原生还没开好就先排着）
       const sink = d => {
         if (preN < mic.rate * PRE_SEC) { pre.push(d); preN += d.length; }
-        if (done) return;   // 已经改走云端：只存着，等 cloudListen 接手
-        let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
-        if (Math.sqrt(sum / d.length) > 0.02) {
-          loudN += d.length;
-          if (D.wv == null && started) D.wv = now() - D.t0;   // wv：网页量到开始出声的时刻（角标的 say）
-          // 出声满 0.15 秒、字还没出来：那一行从「请说」换成「在听」（字出来以前也看得出手机听到了）
-          if (!heardTold && started && !text && loudN >= mic.rate * 0.15) { heardTold = true; if (o.onState) o.onState(tx('tk.asr.hear')); }
+        if (done || sent) return;   // 已经改走云端：只存着，等 cloudListen 接手
+        const rms = rmsOf(d), t = now();
+        if (rms > 0.02) loudN += d.length;
+        vm.add(rms, d.length / mic.rate, t);
+        if (vm.on != null) {
+          if (D.wv == null) D.wv = vm.on - D.t0;   // wv：网页量到开始出声的时刻（角标的 say）
+          D.we = vm.last - D.t0;                   // we：最后一次出声（话筒测试的「说完到出结果」）
+          // 开口了、字还没出来：那一行从「请说」换成「在听」（字出来以前也看得出手机听到了）
+          if (!heardTold && told && !text && !ending) { heardTold = true; say(tx('tk.asr.hear')); }
         }
         pend.push(d); pendN += d.length;
-        if (pendN >= mic.rate * 0.1) {
-          const f = new Float32Array(pendN); let p = 0; pend.forEach(c => { f.set(c, p); p += c.length; });
-          pend = []; pendN = 0;
-          const b = u8b64((x => new Uint8Array(x.buffer, x.byteOffset, x.byteLength))(pcm16(f, mic.rate, st)));
-          if (nok) feed(b); else if (q.length < 150) q.push(b);
-        }
+        if (pendN >= mic.rate * 0.1) flush();
       };
+      // 麦克风开好了就写「请说」：这时候起的声音都存着，原生晚一点开好也不丢
+      const tell = () => { if (!told && !done && !ending) { told = true; say(tx('tk.asr.say')); } };
       // 原生开好了、麦克风也开好了：开始计时
       const ready = () => {
         if (done || !nok || !mic || started) return;
         started = now(); D.listen = started - D.t0;
-        if (o.onState) o.onState(tx('tk.asr.say'));
-        tick = setInterval(check, 50);
+        if (!ending) tick = setInterval(check, 50);
       };
       // 开麦克风（和云端识别同一个 lmOpen）。被拒 → not-allowed（game.js 弹「去打开」）
       const openMic = () => {
-        D.micP = lmOpen();
+        D.micP = lmOpen().catch(e => ({ err: 'audio-capture', why: (e && e.name) || 'audio' }));
         D.micP.then(m => {
           if (m.err) { if (!done) end({ text: '', err: m.err, why: m.why, how: 'mic' }); return; }
           if (done && !D.pre) { if (!LM.sink) lmRelease(); return; }   // 麦克风开好以前就结束了（被下一题接走了就别碰）
           mic = m; if (D.mic == null) D.mic = now() - D.t0;
-          m.sink = sink;   // 已经改走云端的：sink 只往 D.pre 里存
+          tell();
+          lmTap(sink, D.t0);   // 已经改走云端的：sink 只往 D.pre 里存
           ready();
         });
       };
+      // 识别自己给的几种听法（原生的 alts：[{text, conf}]，按可能性从大到小，第一个就是 text；conf 0–1，没有是 0）：前面断开的几段拼上。
+      // 只有一种听法时原生不带。挑哪一种、信几成由 game.js 定（altCut）——它们都是识别自己听出来的，识别照样不知道答案
+      const candsOf = d => (Array.isArray(d.alts) ? d.alts.slice(0, 5) : []).map(a => ({ text: clean(segs.concat([clean(a && a.text)]).join(' ')), conf: a && a.conf > 0 ? +a.conf : 0 })).filter(a => a.text);
+      // 新的字大半是前面那段里的（只是改了几个字、去掉了开头）：不是另起一段
+      const redo = (p, was) => { const T = s => (/\s/.test(was) ? s.toLowerCase().split(' ') : Array.from(s)), w = T(was), x = T(p); return x.filter(t => w.includes(t)).length >= x.length / 2; };
       const onEv = e => {
         const d = e && e.detail;
         if (!d || d.sid !== id || done) return;
         if (d.fed != null) D.nfed = d.fed;
         if (d.kind === 'partial' || d.kind === 'final') {
-          const p = String(d.text || '').replace(/\s+/g, ' ').trim();
-          // 手机上的识别在人停顿一下以后，有时从头另起一段（新的字不接着前面的）：前面那段先留着、拼在一起。
-          // 只在「停住 0.35 秒以上、第一个词变了、字变少了」时才算另起一段（平常的改字不是这样）
-          if (p && raw && p !== raw && now() - chg >= 350 && first(p) !== first(raw) && nUnits(p) < nUnits(raw)) segs.push(raw);
+          const p = clean(d.text);
+          // 老引擎（SFSpeechRecognizer）在人停顿一下以后，有时从头另起一段（新的字不接着前面的）：前面那段先留着、拼在一起。
+          // 只在「停住 0.35 秒以上、第一个词变了、字变少了、里面没几个前面那段的词」时才算另起一段（平常的改字不是这样）。
+          // 新引擎（SpeechAnalyzer）每次给的都是整句，不会这样：它把「I lie kick」改成「like it」时，以前会拼成「I lie kick like it」
+          if (!sa && p && raw && p !== raw && now() - chg >= 350 && first(p) !== first(raw) && nUnits(p) < nUnits(raw) && !redo(p, raw)) segs.push(raw);
           if (p) raw = p;
-          const t = segs.concat(raw ? [raw] : []).join(' ').trim();
-          if (t && t !== text) {
-            text = t; chg = now();
-            D.chg = chg; if (D.first == null) D.first = chg - D.t0;
-            if (o.onState) o.onState(t);
-            if (o.match && o.match(t)) { finish('match'); return; }
+          const t = segs.concat(raw ? [raw] : []).join(' ').trim(), cs = p ? candsOf(d) : [];
+          if (t && (t !== text || cs.length > 1)) {
+            if (t !== text) {
+              text = t; chg = now();
+              D.chg = chg; if (D.first == null) D.first = chg - D.t0;
+              say(t);
+              cands = cs;
+            } else cands = cs;
+            if (o.match && o.match(t, cands)) { finish('match'); return; }
           }
           if (d.kind === 'final') finish('final');
         } else if (d.kind === 'voice') {
@@ -1895,60 +2038,72 @@
         } else if (d.kind === 'end') finish('end-' + (d.reason || 'end'));   // 原生自己停了（切后台、最终结果是空的……）
       };
       // 麦克风开着却不出声（lmOpen 查过了，可也有听到一半才断的）：关掉重开一次，接着用同一个 sink；这次识别里只重开一次
-      const reMic = () => { D.remic = (D.remic || 0) + 1; if (mic) mic.sink = null; mic = null; lmShut(); openMic(); };
+      const reMic = () => { D.remic = (D.remic || 0) + 1; LM.sink = null; mic = null; lmShut(); openMic(); };
       // 每 50 毫秒看一眼：说完了没有、太久没有
       const check = () => {
-        if (done) return;
+        if (done || ending) return;
         const t = now(), since = t - started;
-        // 1 秒一点声音都没进来：重开麦克风；重开了 1.5 秒还是没有 → 按「没听清」回（不卡 5 秒、也不改走云端——云端也是这个麦克风）
+        // 1 秒一点声音都没进来：重开麦克风；重开了 1.5 秒还是没有 → 按「没声音」回（不卡 5 秒、也不改走云端——云端也是这个麦克风）
         if (mic && !text) {
           const q = lmQuiet();
           if (q > 1000 && !D.remic) { reMic(); return; }
           if (q > 1500 && D.remic) { end({ text: '', err: 'no-speech', how: 'nodata' }); return; }
         }
-        if (since > (o.maxMs || 8000)) { finish('max'); return; }
+        // 到最长时间了：字还在往外冒（人还在说）就再给最多 4 秒
+        const max = o.maxMs || 8000;
+        if (since > max + 4000 || (since > max && !(text && t - chg < 1200))) { finish('max'); return; }
+        // 吵的地方原生会一直说「在出声」：网页量到声音已经落回底噪 0.3 秒，就当不出声了
+        const on = voice && !(vm.noisy() && vm.still() >= 0.3), off = voice && !on ? t - vm.still() * 1000 : voiceOff;
         if (!text) {
-          // 新引擎（边说边出字的那个）：人已经出声 3.5 秒、说了不止半秒，还一个字没有——它多半没在出结果。别干等到最长时间：
-          // 这一句马上改走云端（录好的声音一起交过去）。用的是「提前备好」的分析器就先把它关了（这次打开 App 不再用），不算进「连着两次没认出来」
-          if (/Analyzer/.test(D.neng || '') && D.wv != null && t - D.t0 - D.wv > 3500 && mic && loudN >= mic.rate * 0.6) {
+          // 新引擎（边说边出字的那个）：人已经开口 3.5 秒、说了不止半秒，还一个字没有——它多半没在出结果。别干等到最长时间：
+          // 这一句马上改走云端（录好的声音一起交过去）。用的是「提前备好」的分析器就先把它关了（这次打开 App 不再用），不算进「连着两次没认出来」；
+          // 不是备好的：下一次不要「几种听法」（万一是它拖住的）
+          if (sa && vm.on != null && t - Math.max(vm.on, started) > 3500 && mic && loudN >= mic.rate * 0.6) {
             D.stuck = 1;
-            if (D.npre && !NSP.noPre) { NSP.noPre = true; fall('notext', true); } else fall('notext');
+            if (D.npre && !NSP.noPre) { NSP.noPre = true; fall('notext', true); } else { NSP.noAlts = true; fall('notext'); }
             return;
           }
-          if (since > (o.long ? 7000 : 5000) && !voice) finish('silence');
+          // 说了一阵、停了，字还没出来（老引擎要等「没有声音了」才给整句）：别等满 5 秒，收尾让它出字
+          if (D.canFin && vm.on != null && vm.all >= 0.25 && !on && t - Math.max(vm.last, off) > (o.long ? 2500 : short ? 1000 : 1700) * (o.patient ? 1.3 : 1)) { finish('silence'); return; }
+          if (since > (o.long ? 7000 : 5000) && !on && !(D.canFin && vm.on != null && t - vm.last < 1200)) finish('silence');
           return;
         }
         const still = t - chg;
-        const lack = lackWait(o, text, nUnits), old = still >= need && (!voice || still >= need + 1200);
+        const lack = lackWait(o, text, nUnits), old = still >= need && (!on || still >= need + 1200);
         if (!lack) { if (old) finish('done'); return; }
         if (old) D.lack = lack;   // 照原来的规矩这时候已经交卷了（角标的 w：这一次多等过）
         // 听到的比这句话少：字停住、并且不出声，两样都满 wait 毫秒才算说完。
         // 只看字停没停不行：手机出字比声音晚（新引擎晚 1 秒多），人接着说了、字还没出来，这时再停一下就被当成说完了
-        const wait = Math.max(need, lack), sil = voice ? 0 : voiceOff ? t - voiceOff : still;
-        if (still >= wait && (voice ? still >= wait + 1200 : sil >= wait)) finish('done');
+        const wait = Math.max(need, lack), sil = on ? 0 : off ? t - off : still;
+        if (still >= wait && (on ? still >= wait + 1200 : sil >= wait)) finish('done');
       };
       window.addEventListener('echo-speech', onEv);
       SR.stop = userStop;
       // 第一次要弹「语音识别」的权限框：等久一点，而且等原生问完再开麦克风（两个系统框不一起弹）；平时麦克风和原生一起开，5 秒原生还没开好就改走云端
       const ns = NSP.st, asks = !ns || ns.auth !== 'authorized';
+      // 麦克风还没开好（冷的时候要零点几秒）：先写「准备中」，开好了再写「请说」，免得照着「正在听」开口的人头一个字没录进去
+      const tmWait = setTimeout(() => { if (!done && !told && !asks) say(tx('tk.asr.wait')); }, 200);
       tm = setTimeout(() => { if (!nok) fall('timeout'); }, asks ? 60000 : 5000);
       NWS[id] = (type, data) => {
-        delete NWS[id]; clearTimeout(tm);
+        delete NWS[id]; if (!ending) clearTimeout(tm);
         let j = {}; try { j = JSON.parse(data || '{}') || {}; } catch (e) { j = {}; }
         if (done) { if (type === 'ok') stopNative(); return; }
-        if (type !== 'ok') { fall(String(j.error || 'error')); return; }
+        if (type !== 'ok') { if (ending === 'user') { finish('user', true); return; } fall(String(j.error || 'error')); return; }
         nok = true; D.nok = now() - D.t0; D.nms = j.ms; D.neng = j.engine || '';   // 原生用的哪个引擎（iOS 26 的 SpeechAnalyzer / 老的 SFSpeechRecognizer）
+        sa = /Analyzer/.test(D.neng);
         D.npre = !!j.pre;   // 这一次用的是不是提前备好的分析器（角标的 sa+）
+        D.canFin = !!j.fin;   // 认不认「没有声音了」（空的一段 speechFeed）
         NSP.st = Object.assign(NSP.st || { onDevice: true }, { auth: 'authorized' });   // 开起来了：语音识别的权限有了（下次不用等弹框那么久）
         q.forEach(feed); q = [];   // 开好以前录到的补发
+        if (ending) { if (D.canFin) sendEnd(); else finish(ending, true); return; }   // 开好以前就说完了
         if (!D.micP) openMic();
         ready();
       };
       if (!asks) openMic();
       // engine：调试时 localStorage['echo-sr-engine'] = 'sf' 只用老引擎（和新的 SpeechAnalyzer 对比快慢）；平时不带
       const eng = LS('echo-sr-engine') === 'sf' ? { engine: 'sf' } : null;
-      // prearm：提前备好的分析器出过「有声音不出字」以后，这次打开 App 不再用它（老的壳子不认这一项）
-      try { N.speechStart(id, JSON.stringify(Object.assign({ short, long: !!o.long, locale: o.lang ? o.lang.apple : 'en-US', rate: 16000 }, eng, NSP.noPre ? { prearm: false } : null))); } catch (e) { fall('error'); }
+      // prearm：提前备好的分析器出过「有声音不出字」以后，这次打开 App 不再用它（老的壳子不认这一项）；alts：要不要「几种听法」（平时不写 = 要）
+      try { N.speechStart(id, JSON.stringify(Object.assign({ short, long: !!o.long, locale: o.lang ? o.lang.apple : 'en-US', rate: 16000 }, eng, NSP.noPre ? { prearm: false } : null, NSP.noAlts ? { alts: false } : null))); } catch (e) { fall('error'); }
     });
   }
   // 本机识别没认出字、云端又接不上：录好的声音不要了，麦克风照常预热着
@@ -1965,6 +2120,9 @@
       listen: ms(D.listen), first: ms(D.first), voice: ms(D.voice), wv: ms(D.wv), end: ms(now - D.t0), lag: D.chg ? ms(now - D.chg) : null, ready: ms(D.ready), nms: D.nms == null ? null : D.nms,
       remic: D.remic || 0, stale: LM.stale };
     if (D.lack) rec.lack = D.lack;   // 听到的比这句话少、多等了（lackWait 的毫秒数；角标的 w）
+    if (D.we != null) rec.we = ms(D.we);
+    if (D.fin != null) rec.fin = ms(D.fin);   // 说完以后等手机把最后一点认完，等了多少毫秒（角标的 f）
+    if (D.nalt > 1) rec.nalt = D.nalt;        // 识别给了几种听法（角标的 a；pick 是打分用了第几种，game.js 打完分写进来）
     if (D.nerr) rec.nerr = D.nerr;
     // 本机识别那几样（试过本机才有）：开麦克风 / 原生开好用了几毫秒、送过去几段声音、原生说收到几段、有没有人声（w 网页 / n 原生 / - 没有）、这次打开 App 还用不用本机
     if (D.fed != null) Object.assign(rec, { mic: ms(D.mic), nok: ms(D.nok), fed: D.fed, nfed: D.nfed == null ? null : D.nfed, vo: D.vo || '', off: NSP.off || '', neng: D.neng || '', pre: D.npre ? 1 : 0, stuck: D.stuck || 0, noPre: NSP.noPre ? 1 : 0 });
@@ -1985,8 +2143,9 @@
     o = Object.assign({}, o);
     // 长句子慢慢念 8 秒不够：按这句话有几个词放宽（一个词约 1 秒，最多 15 秒）；调用的地方自己给了 maxMs 的不动
     // o.patient（零基础、入门和初级）：念得慢、中间还要想词——3 个词以上就放宽，一个词约 1.5 秒，最多 18 秒
-    if (!o.maxMs && o.patient && o.units > 2) o.maxMs = Math.min(18000, 4000 + o.units * 1500);
-    else if (!o.maxMs && o.units > 5) o.maxMs = Math.min(15000, 3000 + o.units * 1000);
+    const un = Math.max(o.units || 0, o.unitsMax || 0);   // 几个答案长短不一样：最长录多久按最长的那个
+    if (!o.maxMs && o.patient && un > 2) o.maxMs = Math.min(18000, 4000 + un * 1500);
+    else if (!o.maxMs && un > 5) o.maxMs = Math.min(15000, 3000 + un * 1000);
     const D = { at: Date.now(), t0: performance.now(), short: !!o.short, eng: '', fell: '' };
     let r = null;
     if (localSR() && !C) r = await nativeListen(o, D);
@@ -1996,7 +2155,9 @@
       //   本机还能用（只是这一次没认出来）→ 按「没听清」回：有提示、算一次尝试，再说一次
       // o.noCloud：别的语言的课在云端模式里、服务器不认这门语言（GET /v1/me 没有 speechLangs 或者里面没有它，game.js 看），也按「云端用不了」算
       const why = o.noCloud ? 'lang' : !cloudSR() ? 'nokey' : cloudOn() && !(ACC() && ACC().signed()) ? 'signin' : '';
-      if (why) { dropPre(D); r = NSP.off ? { text: '', err: 'nokey', why } : { text: '', err: 'no-speech', why: 'device', how: D.fell }; }
+      //   preparing（这门语言的模型手机正在下）→ 告诉他等一会儿，这一题可以先跳过
+      if (why) { const pre = D.pre; dropPre(D); r = D.fell === 'preparing' ? { text: '', err: 'nokey', why: 'preparing' } : NSP.off ? { text: '', err: 'nokey', why } : { text: '', err: 'no-speech', why: 'device', how: D.fell };
+        if (o.keep && pre && pre.length) r.wav = wavBytes(pre, pre.reduce((a, x) => a + x.length, 0), LM.rate); }
     }
     if (!r && o.noCloud) { dropPre(D); r = { text: '', err: 'nokey', why: 'lang' }; }
     if (!r) { D.eng = 'cloud'; r = await cloudListen(o, D); }
@@ -2009,17 +2170,26 @@
     if (cloudOn() && !(ACC() && ACC().signed())) { dropPre(D); return { text: '', err: 'network', why: noteAi('asr', '{"error":"auth"}') }; }   // 云端模式没登录：不开麦克风
     if (C) { dropPre(D); return { text: '', err: 'busy' }; }   // 正在和岛民聊天，麦克风被占着
     // iPhone 的本机识别没认出字、接着走这里：用它开着的那个麦克风，它录好的声音（D.pre）先补进来
-    const mic = D.micP ? await D.micP : await lmOpen();
+    // 麦克风还没开好就点了停：记着，开好了也不听（以前这时候点停没反应）
+    let quit = false;
+    const early = SR.stop = () => { quit = true; };
+    const tmWait = D.micP ? 0 : setTimeout(() => { if (o.onState && !quit) o.onState(tx('tk.asr.wait')); }, 200);   // 冷的麦克风要零点几秒才开好：先写「准备中」
+    const mic = D.micP ? await D.micP : await lmOpen().catch(e => ({ err: 'audio-capture', why: (e && e.name) || 'audio' }));
+    clearTimeout(tmWait);
+    if (SR.stop === early) SR.stop = null;
     if (mic.err) return { text: '', err: mic.err, why: mic.why };
+    if (quit) { D.pre = null; lmRelease(); return { text: '', err: 'aborted', how: 'user' }; }
     D.listen = performance.now() - D.t0;
-    const rate = mic.rate, chunks = [], st = { pos: 0 }, t0 = performance.now();
-    let len = 0, voiced = 0, quiet = 0, done = false, over = false, ready = false, queue = [], pend = [], pendN = 0, texts = [], cur = '', grace = 0, inSpeech = false;
-    let dead = RTA.fails >= 3;
-    return new Promise(resolve => {
+    const rate = mic.rate, chunks = [], st = { pos: 0 }, t0 = performance.now(), vm = voiceMeter();
+    let len = 0, quiet = 0, done = false, over = false, ready = false, queue = [], pend = [], pendN = 0, texts = [], cur = '', grace = 0, inSpeech = false;
+    let dead = RTA.fails >= 3 && Date.now() - RTA.at < 60000;
+    const said = () => vm.on != null;   // 开过口（响够 0.1 秒；桌子碰一下、点话筒的那一声不算——以前 3 小块、二十几毫秒就算，1.8 秒后就「说完了」）
+    return new Promise(res => {
+      const resolve = r => { if (o.keep && len) r.wav = wavBytes(chunks, len, rate); res(r); };
       const full = () => (texts.join(' ') + ' ' + cur).replace(/\s+/g, ' ').trim();
       const cnt = o.count || (s => s.split(' ').filter(Boolean).length);
       let wd = 0;   // 麦克风不出声的看门狗（下面 mic.sink 之后才开）
-      const fail = d => { if (dead) return; dead = true; RTA.fails++; if (d) noteAi('asr-rt', d); };
+      const fail = d => { if (dead) return; dead = true; RTA.fails++; RTA.at = Date.now(); if (d) noteAi('asr-rt', d); };
       const heard = () => {
         const t = full(); if (!t) return;
         if (t !== D.lastT) { D.lastT = t; D.chg = performance.now(); if (D.first == null) D.first = D.chg - D.t0; }
@@ -2052,7 +2222,7 @@
         // 本机先判断说完了，但实时识别还没把这一段认完（刚连上 / 网慢，服务器还压着没处理的声音）：
         // 最多再等 2.5 秒它的「认完了」——只拿到半句就交卷会被当成说错
         const settled = () => texts.length && !inSpeech;
-        if (why !== 'match' && why !== 'done' && why !== 'user' && sock && ready && !dead && voiced >= 3 && !settled()) {
+        if (why !== 'match' && why !== 'done' && why !== 'user' && sock && ready && !dead && said() && !settled()) {
           const t1 = performance.now();
           await new Promise(r => { const iv = setInterval(() => { if (settled() || dead || performance.now() - t1 > 2500) { clearInterval(iv); r(); } }, 40); });
         }
@@ -2062,33 +2232,35 @@
         const t = full();
         if (t && !partial) return resolve({ text: t, err: null, ms: Math.round(performance.now() - t0), how: why });
         // how 也带上（只给角标 / speechLog 看：云端这条路没出字时分得清是没人说话 silence、到时间了 max、还是麦克风不出声 nodata）
-        if (voiced < 3 || len < rate * 0.3) return resolve(t ? { text: t, err: null, how: why } : { text: '', err: why === 'user' ? 'aborted' : 'no-speech', how: why });
+        if (!said() || len < rate * 0.3) return resolve(t ? { text: t, err: null, how: why } : { text: '', err: why === 'user' ? 'aborted' : 'no-speech', how: why });
         // 实时识别没认完（或者没连上）：录好的整段重新识别；整段也失败就用手上的半句
         if (o.onState) o.onState(tx('tk.asr.busy'));
         const w = await wholeAsr(chunks, len, rate, o.lang && o.lang.cloud);
         resolve(w.text || !t ? Object.assign(w, { how: 'whole' }) : { text: t, err: null, how: 'partial' });
       };
       SR.stop = () => finish('user');
-      mic.sink = d => {
+      const sink = d => {
         if (done) return;
         chunks.push(d); len += d.length;
         // 攒够 0.1 秒送一次
         if (!dead) {
           pend.push(d); pendN += d.length;
           if (pendN >= rate * 0.1) {
-            const f = new Float32Array(pendN); let p = 0; pend.forEach(c => { f.set(c, p); p += c.length; });
-            const s = JSON.stringify({ type: 'input_audio_buffer.append', audio: u8b64((x => new Uint8Array(x.buffer, x.byteOffset, x.byteLength))(pcm16(f, rate, st))) });
+            const s = JSON.stringify({ type: 'input_audio_buffer.append', audio: pcmB64(glue(pend, pendN), rate, st) });
             pend = []; pendN = 0;
             if (ready) sock.send(s); else if (queue.length < 120) queue.push(s);
           }
         }
-        let sum = 0; for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
-        const loud = Math.sqrt(sum / d.length) > 0.02, now = performance.now();
+        const now = performance.now(), loud = vm.add(rmsOf(d), d.length / rate, now);
+        if (vm.on != null) { if (D.wv == null) D.wv = vm.on - D.t0; D.we = vm.last - D.t0; }
         // 本机的停顿判断只是保底：实时识别正常时它会先结束；不正常时停 1.1 秒就整段识别
-        if (loud) { voiced++; quiet = 0; if (D.wv == null) D.wv = now - D.t0; } else if (voiced >= 3) { if (!quiet) quiet = now; else if (now - quiet > (o.long ? 2600 : dead ? 1100 : lackWait(o, full(), cnt) ? Math.max(2600, lackWait(o, full(), cnt) + 600) : 1800)) finish('silence'); }
+        if (loud) quiet = 0;
+        else if (said()) { if (!quiet) quiet = now; else if (now - quiet > (o.long ? 2600 : dead ? 1100 : lackWait(o, full(), cnt) ? Math.max(2600, lackWait(o, full(), cnt) + 600) : 1800)) finish('silence'); }
         if (now - t0 > (o.maxMs || 8000)) finish('max');
-        else if (voiced < 3 && now - t0 > 5000) finish('silence');
+        else if (!said() && now - t0 > 5000) finish('silence');
       };
+      // 接上麦克风：点话筒以后已经来了的声音先补进去（预热着的麦克风，开头不丢）；接在本机识别后面时，声音在 D.pre 里，下面补
+      if (D.pre && D.pre.length) LM.sink = sink; else lmTap(sink, D.t0);
       // 麦克风不出声（2026-11-22）：上面的计时都在收到声音时才跑，一点声音都没有就会一直等。每 0.2 秒看一眼：
       // 1 秒没有新的声音 → 重开一次麦克风（接着用同一个 sink）；重开了 1.5 秒还是没有 → 按没听清结束；兜底：超过最长时间 1.5 秒照样结束
       let remic = false;
@@ -2098,15 +2270,15 @@
         const q = lmQuiet();
         if (q > 1000 && !remic) {
           remic = true; D.remic = (D.remic || 0) + 1;
-          const h = LM.sink; lmShut();
+          lmShut();
           // 开好时这一题已经结束了：麦克风要是没被下一题接走（sink 还空着）就照常预热着、15 秒后关；被接走了就别碰
-          lmOpen().then(m => { if (m.err) { if (!done) finish('nodata'); return; } if (done) { if (!LM.sink) lmRelease(); return; } m.sink = h; });
-        } else if (q > 1500 && remic && !voiced) finish('nodata');
+          lmOpen().catch(() => ({ err: 'audio-capture' })).then(m => { if (m.err) { if (!done) finish('nodata'); return; } if (done) { if (!LM.sink) lmRelease(); return; } lmTap(sink, 0); });
+        } else if (q > 1500 && remic && !said()) finish('nodata');
       }, 200);
       // 本机识别录好的声音（没认出字才到这里）：先按原来的顺序补进来，再接着录。里面已经有人声就显示「识别中」，不叫人再说一遍
       const pre = D.pre; D.pre = null;
-      if (pre) pre.forEach(d => mic.sink(d));
-      if (o.onState && !done) o.onState(tx(pre && voiced >= 3 ? 'tk.asr.busy' : 'tk.asr.say'));
+      if (pre) pre.forEach(sink);
+      if (o.onState && !done) o.onState(tx(pre && said() ? 'tk.asr.busy' : 'tk.asr.say'));
     });
   }
 
@@ -2243,6 +2415,10 @@
     localSR, level: micLevel, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
     // 测试用：装成 iPhone 上「麦克风开着、一点声音都不送」（截掉 AudioWorklet 送来的声音；重开麦克风是新的一份，不受影响）
     _micMute: () => { if (LM.node) LM.node.port.onmessage = null; },
+    // 测试用：换采样率（滤波 + 取样）和「有没有人说话」这两个纯函数
+    _to16: to16, _voiceMeter: voiceMeter,
+    // game.js 打完分告诉这里用了第几种听法（0 = 第一种）、得了几分：角标上看得到「几种听法」有没有帮上忙
+    srPick: (k, score) => { const r = SRLOG[SRLOG.length - 1]; if (r && r.nalt && (r.pickS == null || score > r.pickS)) { r.pick = k; r.pickS = score; } },
     speechState: () => (NSP.st ? Object.assign({ off: NSP.off }, NSP.st) : { off: NSP.off, has: nspHas() }), speechRefresh: nspRefresh, srText,
     // 别的语言的课：换上这门课的聊天角色（game.js 的 courseUse，课程的 TALK）
     useNpcs: o => { if (o && o.list && o.byId) NPCS = o; },

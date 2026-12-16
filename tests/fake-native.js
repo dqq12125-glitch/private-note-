@@ -233,13 +233,14 @@ function installFakeEchoNative(opts) {
     //   state：speechState 回的 {auth, mic, onDevice, available, locale, engine}。默认和云上的模拟器一样：没有本机识别（onDevice:false）
     //   start：'ok' / 'fail:<代号>'（unavailable / denied / restricted / busy / background …）；默认 'fail:unavailable'
     //   startMs：回 ok 之前等几毫秒（模拟建识别任务要的时间）
-    //   script：开始以后按时间发的事件 [[毫秒, 'partial' | 'final' | 'voice' | 'error' | 'end', 文字 / on / 代号]]
+    //   script：开始以后按时间发的事件 [[毫秒, 'partial' | 'final' | 'voice' | 'error' | 'end', 文字 / on / 代号, alts 几种听法（partial / final，可以不写）]]
+    //   fin：true = 认「没有声音了」（空的一段 speechFeed）：过 finMs 发 final（finText / finAlts；没给 finText 就用最后一次的字）。默认不认（老的壳子），空的一段记在 marks 里
     //   记录：log（每次调用：方法名、选项、时间）、sessions（开过几次）、active（正在听的编号）、
     //         feeds（每段声音：{sid, at 收到的时间, bytes 解出来几个字节, okAt 那一次回 ok 的时间（还没回是 0）, s0 第一个样本}）、
     //         early（回 ok 以前、或者编号不对 / 已经停了还送来的段数：原生一律不管）、okAt（编号 → 回 ok 的时间）
     S.speech = Object.assign({
       state: { auth: 'notDetermined', mic: S.mic === 'granted' ? 'granted' : S.mic === 'blocked' ? 'blocked' : 'denied', onDevice: false, available: false, locale: 'en-US', engine: 'SFSpeechRecognizer' },
-      start: 'fail:unavailable', startMs: 30, script: [], log: [], sessions: 0, active: 0, feeds: [], early: 0, okAt: {},
+      start: 'fail:unavailable', startMs: 30, script: [], log: [], sessions: 0, active: 0, feeds: [], early: 0, okAt: {}, fin: false, finMs: 200, finText: null, finAlts: null, marks: [], last: '',
     }, opts.speech || {});
     let spT = [];
     const spFed = {};
@@ -255,13 +256,13 @@ function installFakeEchoNative(opts) {
         if (/^fail:/.test(st)) return fail(id, st.slice(5), 'fake ' + st.slice(5));
         if (S.speech.active) spEnd(S.speech.active, 'replaced');
         setTimeout(() => {
-          S.speech.active = id; S.speech.sessions++; S.speech.okAt[id] = Date.now();
-          ok(id, { listening: true, sid: id, ms: S.speech.startMs, locale: op.locale || 'en-US', short: !!op.short, rate: op.rate || 16000, engine: S.speech.engine || 'SFSpeechRecognizer', pre: !!S.speech.pre });   // engine / pre：装成 iOS 26 的新引擎、用的是提前备好的分析器
+          S.speech.active = id; S.speech.sessions++; S.speech.okAt[id] = Date.now(); S.speech.last = '';
+          ok(id, { listening: true, sid: id, ms: S.speech.startMs, locale: op.locale || 'en-US', short: !!op.short, rate: op.rate || 16000, engine: S.speech.engine || 'SFSpeechRecognizer', pre: !!S.speech.pre, fin: !!S.speech.fin });   // engine / pre：装成 iOS 26 的新引擎、用的是提前备好的分析器
           const t0 = Date.now();
-          (S.speech.script || []).forEach(([ms, kind, v]) => spT.push(setTimeout(() => {
+          (S.speech.script || []).forEach(([ms, kind, v, alts]) => spT.push(setTimeout(() => {
             if (S.speech.active !== id) return;
             const d = { sid: id, kind, t: Date.now() - t0 };
-            if (kind === 'partial' || kind === 'final') d.text = v; else if (kind === 'voice') d.on = !!v; else if (kind === 'error') { d.code = v; d.message = 'fake'; } else if (kind === 'end') d.reason = v || 'final';
+            if (kind === 'partial' || kind === 'final') { d.text = v; S.speech.last = v; if (alts) d.alts = alts; } else if (kind === 'voice') d.on = !!v; else if (kind === 'error') { d.code = v; d.message = 'fake'; } else if (kind === 'end') d.reason = v || 'final';
             spEmit(d);
             if (kind === 'final' || kind === 'error') spEnd(id, kind);
             else if (kind === 'end') { spT.forEach(clearTimeout); spT = []; S.speech.active = 0; }
@@ -273,6 +274,17 @@ function installFakeEchoNative(opts) {
         let bytes = 0, s0 = null;
         try { const s = atob(String(b64 || '')); bytes = s.length; if (bytes >= 2) { const v = s.charCodeAt(0) | (s.charCodeAt(1) << 8); s0 = v >= 0x8000 ? v - 0x10000 : v; } } catch (e) { bytes = -1; }
         if (!sid || S.speech.active !== sid) { S.speech.early++; return; }
+        if (b64 === '') {
+          if (S.speech.marks.some(m => m.sid === sid)) return;
+          S.speech.marks.push({ sid, at: Date.now() });
+          if (S.speech.fin) spT.push(setTimeout(() => {
+            if (S.speech.active !== sid) return;
+            const d = { sid, kind: 'final', t: 0, text: S.speech.finText == null ? S.speech.last : S.speech.finText };
+            if (S.speech.finAlts) d.alts = S.speech.finAlts;
+            spEmit(d); spEnd(sid, 'final');
+          }, S.speech.finMs));
+          return;
+        }
         spFed[sid] = (spFed[sid] || 0) + 1;
         S.speech.feeds.push({ sid, at: Date.now(), bytes, okAt: S.speech.okAt[sid] || 0, s0 });
       },

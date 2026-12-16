@@ -649,7 +649,7 @@
     if (btn) { btn.classList.add('on'); btn.innerHTML = G.STOP; }
     if (hint) hint.textContent = t('place.s.on');
     let res;
-    try { res = await T.listen(G, tx => { if (U && U.tok === tok && heard && !/^🎤|^🎧/.test(tx)) heard.textContent = tx; }, read ? [it.text] : [], read ? null : { maxMs: 14000, long: true }); }
+    try { res = await T.listen(G, tx => { if (U && U.tok === tok && heard && !/^🎤|^🎧/.test(tx)) heard.textContent = tx; }, read ? [it.text] : [], read ? { patient: true } : { maxMs: 14000, long: true }); }
     catch (e) { res = { alts: [], fail: 'net' }; }
     if (!U || U.tok !== tok || U.item !== it) return;
     U.listening = false;
@@ -659,7 +659,7 @@
     if (!alts.length) {
       const f = res.fail || (res.err === 'not-allowed' || res.err === 'audio-capture' ? 'mic' : '');
       if (f === 'mic') { speakOff('mic'); return; }
-      if (f === 'net' || f === 'key' || f === 'nokey') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
+      if (f === 'net' || f === 'key' || f === 'nokey' || f === 'mute') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : f === 'mute' ? 'mic' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
       if (f === 'stop') { if (hint) hint.textContent = t('place.s.mic'); return; }
       U.unheard++;
       if (U.unheard >= 2) { mark(0, { unheard: 1 }); return; }

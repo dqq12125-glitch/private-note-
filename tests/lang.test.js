@@ -57,6 +57,12 @@ console.log('— 西班牙语');
 const es = (t, h, c) => S(ES, t, h, c);
 let r;
 r = es('¿Cómo te llamas?', 'cómo te llamas'); check(r.s === 100 && r.full && r.last, 'es 全对：¿Cómo te llamas? = cómo te llamas', r);
+// 2026-12-17：识别写成符号的（5 € / $10 / 2 kg / 8 a. m.）、por qué / porque 两种写法：念对了就不扣分
+for (const [t, h] of [['Cuesta cinco euros.', 'cuesta 5 €'], ['Son diez pesos.', 'son $10'], ['Son diez dólares.', 'son $10'], ['Un kilo de manzanas.', '1 kg de manzanas'], ['Está a dos kilómetros.', 'está a 2 km'],
+  ['Son las ocho de la mañana.', 'son las 8 a. m.'], ['Son las ocho de la noche.', 'son las 8:00 p. m.'], ['¿Por qué estudias español?', 'porque estudias español'], ['Porque me gusta.', 'por qué me gusta']]) { r = es(t, h); check(perfect(r), 'es 换了写法照样算对：' + t + ' ← ' + h, r); }
+for (const [m, t, h] of [[JA, 'これはごひゃくえんです。', 'これは¥500です'], [ZH, '这个十块钱。', '这个¥10'], [ZH, '今天二十度。', '今天20℃'], [ZH, '我要两公斤苹果。', '我要2kg苹果']]) { r = S(m, t, h); check(perfect(r), m.code + ' 换了写法照样算对：' + t + ' ← ' + h, r); }
+r = S(ZH, '这个五块钱。', '这个¥6'); check(fail(r), 'zh 数字说错了照样不对：¥6', r);
+r = es('Cuesta cinco euros.', 'cuesta 6 €'); check(!r.full && r.s < 85, 'es 数字说错了照样不对：6 €', r);
 r = es('¿Cómo te llamas?', 'Como te llamas'); check(r.s === 100, 'es 识别服务没写重音、没写 ¿?：照样满分', r);
 r = es('Me llamo Sofía.', 'me llamo sofía'); check(r.s === 100, 'es 大小写、句号不影响', r);
 r = es('Mi mamá cocina muy bien.', 'mi mama cocina muy bien'); check(r.s === 100, 'es 整句都没写重音：mamá = mama', r);

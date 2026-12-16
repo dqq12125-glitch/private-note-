@@ -15,21 +15,26 @@ import Speech
 // 给网页四个异步方法（Bridge.callAsync → 这里 → window.__echoNative(id, 'ok' / 'fail', JSON 文字)）和一个事件：
 //   speechState(id)          现在能不能用：{auth, mic, onDevice, available, locale, engine, listening}。不弹任何框
 //   speechStart(id, opts)    开始一次识别。opts 是 JSON 文字：{short 单词 / 短语, long 说几句话, ask 要不要弹权限框（默认要）, locale（默认 en-US）,
-//                            rate 送来的声音的采样率（默认 16000）, prearm 用不用提前备好的分析器（默认用）}。
-//                            第一次会弹「语音识别」的系统框；识别任务建好了就回 ok {listening, sid, ms, locale, engine, pre 这一次是不是提前备好的}；
-//                            不行回 fail {error, message}：unavailable 这台手机这门语言没有本机识别 / denied、restricted 没给语音识别的权限 /
-//                            busy 正在弹权限框 / not-asked 还没问过权限（ask:false 时）/ cancelled 弹框时网页叫停了 / background App 在后台
+//                            rate 送来的声音的采样率（默认 16000）, prearm 用不用提前备好的分析器（默认用）, alts 要不要几种听法（默认要）}。
+//                            第一次会弹「语音识别」的系统框；识别任务建好了就回 ok {listening, sid, ms, locale, engine, pre 这一次是不是提前备好的, fin: true 认「没有声音了」}；
+//                            不行回 fail {error, message}：unavailable 这台手机这门语言没有本机识别 / preparing 这门语言的模型正在下（过一会儿就有）/
+//                            denied、restricted 没给语音识别的权限 / busy 正在弹权限框 / not-asked 还没问过权限（ask:false 时）/
+//                            cancelled 弹框时网页叫停了 / background App 在后台
 //   speechFeed(sid, base64)  一段声音：16 位有符号、小端、单声道的 PCM（采样率是 speechStart 给的 rate），base64。一秒约 10 段。
-//                            **不回话**（和 wsSend 一样）：编号不对、已经停了、解不开的一律不管
+//                            **不回话**（和 wsSend 一样）：编号不对、已经停了、解不开的一律不管。
+//                            空的一段（""）= 没有声音了（2026-12-17）：把已经听到的认完，发 final（没听到字就是空的），再发 end
 //   speechStop(id)           停（网页判断说完了、对上答案了、学的人点了停）：ok {stopped: true / false}
 //   事件 echo-speech         {sid: speechStart 的编号, kind, t: 开始以后几毫秒, …}：
-//                            partial / final {text}（到目前为止听到的整句）、voice {on}（送来的声音开始 / 停止出声，只在变的时候发）、
+//                            partial / final {text, alts}（到目前为止听到的整句；alts 是识别自己排出来的几种听法 [{text, conf}]，
+//                            第一个就是 text，只有一种时不带；conf 见 SpeechAlt）、voice {on}（送来的声音开始 / 停止出声，只在变的时候发）、
 //                            error {code, message}、end {reason: stop / final / error / background / page / replaced, fed: 收到几段声音}
 // 规矩（老板 11-20 定的）：
 //   · 只在手机上识别（requiresOnDeviceRecognition = true），**不退回苹果的服务器识别**：这台手机不支持就回 unavailable，网页改走云端。
 //   · 打分要诚实：识别不知道这道题的答案——不设 contextualStrings、不用自定义语言模型。识别只管听写，打分还是网页的 scoreSpeech()。
 //     （以前试过让模型看着答案打分，读错的也给过。）
-//   · 什么时候算说完由网页定（文字停住不变的计时 + 这里的出声 / 不出声），这里不等苹果的「最终结果」（它要等很久）。
+//   · 几种听法（alts）也是识别自己听写出来的，挑哪一种、信几成由网页定（game.js 的 altCap），读错的不能靠它过关。
+//   · 什么时候算说完由网页定（文字停住不变的计时 + 这里的出声 / 不出声）。网页判断说完了就送一段空的，等这里把最后零点几秒认完
+//     （最多等 0.7 秒，网页计时）；对上答案的当场 speechStop，不等。
 //   · 切到后台、网页重建：当场停，发 end。
 // 识别引擎（SpeechEngine）单独一层，权限顺序、收声音、事件、计时都不归它管。现在用的是 HybridSpeechEngine（2026-11-22）：
 // iOS 26 上这门语言的新模型（SpeechAnalyzer + SpeechTranscriber）装好了就用新的（老的要等人说完才一下子出整句），
@@ -52,12 +57,103 @@ struct SpeechOpts: Sendable {
     var rate = SpeechConst.rate
     var engine = ""                                       // 调试用：'sf' = 只用 SFSpeechRecognizer（对比新老引擎）
     var prearm = true                                     // 用不用「提前备好」的分析器（网页发现它有声音不出字以后给 false）
+    var alts = true                                       // 要不要几种听法（现建的分析器也有声音不出字，网页就给 false 再试）
+}
+
+// 一种听法。conf：和第一种不一样的那几个词，比第一种有几成把握（第一种是 1）；不知道是 0。
+// 只比不一样的那几个词：整句取平均的话，长句子里错一个词几乎看不出来
+struct SpeechAlt: Sendable, Equatable {
+    var text: String
+    var conf: Double
+}
+
+// 一个词（中文、日文是一个字）和识别对它的把握（0 = 不知道）
+struct SpeechBit: Sendable, Equatable {
+    var t: String
+    var c: Double
+}
+
+// 几种听法的纯逻辑（单元测试直接调）
+enum SpeechAlts {
+    static let max = 5
+
+    // 识别给的一段段文字 + 把握 → 一个个词。有空格的按空格断，汉字、假名一个字一个
+    static func bits(_ parts: [(String, Double)]) -> [SpeechBit] {
+        var out: [SpeechBit] = []
+        var word = ""
+        var sum = 0.0
+        var n = 0
+        func flush() {
+            if n > 0 { out.append(SpeechBit(t: word.lowercased(), c: sum / Double(n))) }
+            word = ""
+            sum = 0
+            n = 0
+        }
+        for (text, c) in parts {
+            for ch in text {
+                if ch.isWhitespace { flush(); continue }
+                let v = ch.unicodeScalars.first?.value ?? 0
+                let one = (v >= 0x3040 && v <= 0x30FF) || (v >= 0x3400 && v <= 0x9FFF)
+                if one { flush() }
+                word.append(ch)
+                sum += c
+                n += 1
+                if one { flush() }
+            }
+        }
+        flush()
+        return out
+    }
+
+    static func mean(_ b: [SpeechBit]) -> Double {
+        return b.isEmpty ? 0 : b.reduce(0) { $0 + $1.c } / Double(b.count)
+    }
+
+    // 不一样的那几个词，other 比 best 有几成把握。两边写着一样的数（整句共用一个数）、有一边不知道 → 0
+    static func ratio(_ best: [SpeechBit], _ other: [SpeechBit]) -> Double {
+        var a = best
+        var b = other
+        while let x = a.first, let y = b.first, x.t == y.t { a.removeFirst(); b.removeFirst() }
+        while let x = a.last, let y = b.last, x.t == y.t { a.removeLast(); b.removeLast() }
+        if a.isEmpty && b.isEmpty { return 0 }
+        let ca = mean(a.isEmpty ? best : a)              // 多听出、少听出一个词：和整句的平均比
+        let cb = mean(b.isEmpty ? other : b)
+        if ca <= 0 || cb <= 0 || abs(ca - cb) < 0.0005 { return 0 }
+        return (cb / ca * 1000).rounded() / 1000
+    }
+
+    // 一段话的几种听法（第一种是最可能的）：空的、重复的不要
+    static func rank(_ list: [(String, [SpeechBit])]) -> [SpeechAlt] {
+        var out: [SpeechAlt] = []
+        guard let top = list.first else { return out }
+        for (i, x) in list.prefix(max).enumerated() {
+            if x.0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || out.contains(where: { $0.text == x.0 }) { continue }
+            out.append(SpeechAlt(text: x.0, conf: i == 0 ? 1 : ratio(top.1, x.1)))
+        }
+        return out
+    }
+
+    // 一句话分几段定下来：每次只换一段，别的段用第一种，拼成整句。segs 每一段的第一个都是最可能的
+    static func join(_ segs: [[SpeechAlt]]) -> [SpeechAlt] {
+        let s = segs.filter { !$0.isEmpty }
+        if s.isEmpty { return [] }
+        func whole(_ k: Int, _ t: String) -> String {
+            return s.enumerated().map { $0.offset == k ? t : $0.element[0].text }.joined()
+        }
+        var out = [SpeechAlt(text: whole(-1, ""), conf: 1)]
+        for r in 1..<max {
+            for k in stride(from: s.count - 1, through: 0, by: -1) where s[k].count > r && out.count < max {
+                out.append(SpeechAlt(text: whole(k, s[k][r].text), conf: s[k][r].conf))
+            }
+        }
+        return out
+    }
 }
 
 // 收声音的那一头（交给识别请求）
 typealias SpeechSink = @Sendable (AVAudioPCMBuffer) -> Void
-// 识别到的字（到目前为止的整句、是不是最终结果）、出错（代号、说明）：都在主线程上回
-typealias SpeechText = @MainActor @Sendable (_ text: String, _ isFinal: Bool) -> Void
+// 识别到的字（到目前为止的整句、是不是最终结果、几种听法）、出错（代号、说明）：都在主线程上回
+typealias SpeechText = @MainActor @Sendable (_ text: String, _ isFinal: Bool, _ alts: [SpeechAlt]) -> Void
 typealias SpeechError = @MainActor @Sendable (_ code: String, _ message: String) -> Void
 
 // 开始的结果：拿到 sink 就是开起来了；没拿到看 error / message
@@ -78,7 +174,7 @@ protocol SpeechEngine: AnyObject {
     // 这门语言：onDevice 这台手机能不能本机识别、available 现在能不能用。不弹框
     func check(locale: String) -> (onDevice: Bool, available: Bool)
     func begin(locale: String, short: Bool, onText: @escaping SpeechText, onError: @escaping SpeechError) -> SpeechBegin
-    // 不再有声音了
+    // 不再有声音了：把已经听到的认完，最后一次 onText 的 isFinal 是 true。调几次都行
     func end()
     // 扔掉，不要结果了
     func cancel()
@@ -88,6 +184,10 @@ protocol SpeechEngine: AnyObject {
     func prearm(_ on: Bool)
     // 刚才那一次 begin 用的是不是提前备好的（回给网页，角标上的 sa+）
     var prearmed: Bool { get }
+    // 要不要几种听法。下一次 begin 之前调
+    func wantAlts(_ on: Bool)
+    // 这门语言的模型是不是正在装（现在用不了、过一会儿就有）
+    func preparing(locale: String) -> Bool
 }
 
 extension SpeechEngine {
@@ -95,6 +195,8 @@ extension SpeechEngine {
     func prefer(_ engine: String) {}
     func prearm(_ on: Bool) {}
     var prearmed: Bool { return false }
+    func wantAlts(_ on: Bool) {}
+    func preparing(locale: String) -> Bool { return false }
 }
 
 // ---------- 现在的引擎：SFSpeechRecognizer，只在手机上识别 ----------
@@ -161,15 +263,25 @@ final class AppleSpeechEngine: SpeechEngine {
     nonisolated static func results(_ onText: @escaping SpeechText, _ onError: @escaping SpeechError) -> @Sendable (SFSpeechRecognitionResult?, Error?) -> Void {
         return { result, error in
             let text = result.map { $0.bestTranscription.formattedString }
+            let alts = result.map { AppleSpeechEngine.alts($0) } ?? []
             let isFinal = result?.isFinal ?? false
             let ns = error.map { $0 as NSError }
             let code = ns.map { $0.domain + " " + String($0.code) }
             let msg = ns.map { $0.localizedDescription } ?? ""
             LocalSpeech.onMain {
-                if let t = text { onText(t, isFinal) }
+                if let t = text { onText(t, isFinal, alts) }
                 if let c = code { onError(c, msg) }
             }
         }
+    }
+
+    // 几种听法：transcriptions 按把握从大到小排好了；每个词的把握在 segments 里（边说边出的时候是 0 = 不知道）
+    nonisolated static func alts(_ r: SFSpeechRecognitionResult) -> [SpeechAlt] {
+        let list = r.transcriptions.prefix(SpeechAlts.max).map { t -> (String, [SpeechBit]) in
+            let parts = t.segments.map { ($0.substring + " ", Double($0.confidence)) }
+            return (t.formattedString, SpeechAlts.bits(parts))
+        }
+        return SpeechAlts.rank(Array(list))
     }
 
     // 声音交给识别
@@ -179,6 +291,7 @@ final class AppleSpeechEngine: SpeechEngine {
 
     func end() {
         request?.endAudio()
+        request = nil                                    // 只说一次（请求本身 task 和 sink 还拿着）；收尾时再调一次什么都不做
     }
 
     func cancel() {
@@ -239,6 +352,31 @@ func analyzerOptions() -> SpeechAnalyzer.Options {
     return SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .processLifetime)
 }
 
+// 听写的模块。alts：在 .progressiveTranscription（volatileResults + fastResults）上加「几种听法」和每个词的把握（2026-12-17）
+@available(iOS 26.0, *)
+func makeTranscriber(_ loc: Locale, alts: Bool) -> SpeechTranscriber {
+    if !alts { return SpeechTranscriber(locale: loc, preset: .progressiveTranscription) }
+    return SpeechTranscriber(locale: loc, transcriptionOptions: [],
+                             reportingOptions: [.volatileResults, .fastResults, .alternativeTranscriptions],
+                             attributeOptions: [.transcriptionConfidence])
+}
+
+// 新引擎的一条结果 → 几种听法（第一种就是 r.text）
+@available(iOS 26.0, *)
+func analyzerAlts(_ r: SpeechTranscriber.Result) -> [SpeechAlt] {
+    let one: (AttributedString) -> (String, [SpeechBit]) = { a in
+        var parts: [(String, Double)] = []
+        for run in a.runs {
+            let c = run[AttributeScopes.SpeechAttributes.ConfidenceAttribute.self].map { Double($0) } ?? 0
+            parts.append((String(a[run.range].characters), c))
+        }
+        return (String(a.characters), SpeechAlts.bits(parts))
+    }
+    var list = [one(r.text)]
+    for a in r.alternatives.prefix(SpeechAlts.max) { list.append(one(a)) }
+    return SpeechAlts.rank(list)
+}
+
 @available(iOS 26.0, *)
 @MainActor
 final class AnalyzerSpeechEngine {
@@ -246,7 +384,11 @@ final class AnalyzerSpeechEngine {
     private var mapped: [String: Locale] = [:]      // 我们的写法（en-US）→ SpeechTranscriber 认的 Locale
     private var ready: Set<String> = []             // 模型装好了的
     private var asked: Set<String> = []             // 问过 / 正在问 / 正在装的
-    private var tries: [String: Int] = [:]          // 这次打开 App 装过几次（装失败了最多再试一次，不每题都去装）
+    private var tried: [String: Date] = [:]         // 上一次去装是什么时候（没装成的隔 1 分钟以上再试，不每题都去装）
+    private(set) var installing: Set<String> = []   // 正在问 / 正在装的（这时候来开的回 preparing：过一会儿就有）
+    private var altsOn = true                       // 要不要几种听法：系统不认、带着它出过错 → 这次打开 App 不要了
+    private var altsWant = true                     // 网页这一次要不要
+    private var spareAlts = true                    // 备好的那个带没带几种听法
     private var broken: Set<String> = []            // 这次打开 App 新引擎出过错的语言：退回老引擎（复查 2026-11-22）
     private var run: AnalyzerRun?
     // —— 提前备好下一次（2026-11-24，老板：「说话那里还是有点卡，给它做到很丝滑」）——
@@ -276,6 +418,9 @@ final class AnalyzerSpeechEngine {
         if !on { dropSpare() }
     }
 
+    func wantAlts(_ on: Bool) { altsWant = on }
+    private var alts: Bool { return altsOn && altsWant }
+
     private func dropSpare() {
         spare?.cancel()
         spare = nil
@@ -286,20 +431,24 @@ final class AnalyzerSpeechEngine {
     func arm(_ id: String) {
         guard prearmOn, spareFails < 3, !id.isEmpty, canBegin(id), let loc = mapped[id] else { return }
         if UIApplication.shared.applicationState == .background { return }
-        if let s = spare, spareLocale == id, s.alive { return }
+        if let s = spare, spareLocale == id, spareAlts == alts, s.alive { return }
         dropSpare()
-        let r = AnalyzerRun(locale: loc)
+        let r = AnalyzerRun(locale: loc, alts: alts)
         spare = r
         spareLocale = id
+        spareAlts = alts
         r.start()
     }
 
-    // 这门语言系统认不认、模型装没装；认但没装就在后台装；装好了预热一次。同一门语言只做一次（装失败了最多再试一次）
+    // 这门语言系统认不认、模型装没装；认但没装就在后台装；装好了预热一次。同一门语言只做一次（没装成的隔 1 分钟以上再试）
     func prepare(_ id: String) {
-        if asked.contains(id) || (tries[id] ?? 0) >= 2 { return }
+        if asked.contains(id) { return }
+        if let t = tried[id], Date().timeIntervalSince(t) < 60 { return }
         asked.insert(id)
-        tries[id] = (tries[id] ?? 0) + 1
+        tried[id] = Date()
+        installing.insert(id)
         Task { @MainActor in
+            defer { self.installing.remove(id) }
             guard let loc = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: id)) else { return }
             self.mapped[id] = loc
             let t = SpeechTranscriber(locale: loc, preset: .progressiveTranscription)
@@ -316,7 +465,13 @@ final class AnalyzerSpeechEngine {
             }
             if st == .installed {
                 self.ready.insert(id)
-                await AnalyzerSpeechEngine.warm(loc)
+                self.installing.remove(id)
+                // 带「几种听法」的开不开得起来，先在这里试好（预热用的就是它）：开不起来就照原来的预设，别等到答题时才出错
+                if self.altsOn {
+                    let ok = await AnalyzerSpeechEngine.warm(loc, alts: true)
+                    if !ok { self.altsOn = false }
+                }
+                if !self.altsOn { _ = await AnalyzerSpeechEngine.warm(loc, alts: false) }
                 // 第一题也用备好的。英语是开机就问的：它装好得晚，也别把学的人正在用的那门语言（别的语言的课）挤掉
                 if self.lastLocale.isEmpty || self.lastLocale == id || id != SpeechConst.locale {
                     self.lastLocale = id
@@ -328,13 +483,19 @@ final class AnalyzerSpeechEngine {
         }
     }
 
-    // 把模型读进内存（留到 App 退出）：第一题也快
-    nonisolated static func warm(_ loc: Locale) async {
-        let t = SpeechTranscriber(locale: loc, preset: .progressiveTranscription)
+    // 把模型读进内存（留到 App 退出）：第一题也快。返回开不开得起来
+    nonisolated static func warm(_ loc: Locale, alts: Bool) async -> Bool {
+        let t = makeTranscriber(loc, alts: alts)
+        if alts {
+            let st = await AssetInventory.status(forModules: [t])
+            if st != .installed { return false }
+        }
+        guard let fmt = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else { return false }
         let a = SpeechAnalyzer(modules: [t], options: analyzerOptions())
-        let fmt = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t])
-        try? await a.prepareToAnalyze(in: fmt)
+        var ok = true
+        do { try await a.prepareToAnalyze(in: fmt) } catch { ok = false }
         await a.cancelAndFinishNow()
+        return ok
     }
 
     func canBegin(_ id: String) -> Bool {
@@ -350,14 +511,16 @@ final class AnalyzerSpeechEngine {
         }
         // 新引擎出错（格式拿不到、开不起来、模型被系统清掉……）：这次打开 App 这门语言改用老引擎，
         // 不然网页那边连着两次出错就把本机识别整个关了（NSP.off = 'fails'），没登录的人口语题就只剩「没听清」
+        // （带着「几种听法」出的错，先把它关掉再试新引擎；还出错才算坏了）
+        let withAlts = alts
         let onError2: SpeechError = { [weak self] code, message in
-            self?.broken.insert(id)
+            if withAlts { self?.altsOn = false } else { self?.broken.insert(id) }
             onError(code, message)
         }
         lastLocale = id
         // 有备好的就用它（备的时候已经坏了的不用，记一次）；没有就现建一个
         var r: AnalyzerRun?
-        if prearmOn, let s = spare, spareLocale == id {
+        if prearmOn, let s = spare, spareLocale == id, spareAlts == withAlts {
             spare = nil
             spareLocale = ""
             if s.adopt(onText: onText, onError: onError2) {
@@ -372,7 +535,7 @@ final class AnalyzerSpeechEngine {
         if let s = r {
             use = s
         } else {
-            use = AnalyzerRun(locale: loc, onText: onText, onError: onError2)
+            use = AnalyzerRun(locale: loc, alts: withAlts, onText: onText, onError: onError2)
             use.start()
         }
         run = use
@@ -396,6 +559,7 @@ final class AnalyzerSpeechEngine {
 final class AnalyzerRun: @unchecked Sendable {
     private let lock = NSLock()
     private let locale: Locale
+    private let alts: Bool                           // 要不要几种听法
     private var onText: SpeechText?                  // 提前备好的那种：被拿去用（adopt）以前是空的
     private var onError: SpeechError?
     private let spare: Bool                          // 提前备好的：先预热，再开始等声音
@@ -406,11 +570,16 @@ final class AnalyzerRun: @unchecked Sendable {
     private var analyzer: SpeechAnalyzer?
     private var done = false
     private var dead = false                         // 还没人用就出错了
+    private var started = false                      // 已经开始分析了
+    private var ending = false                       // 网页说没有声音了（end）
     private var finalText = ""
     private var volatileText = ""
+    private var finalAlts: [[SpeechAlt]] = []        // 每一段定下来的几种听法
+    private var volatileAlts: [SpeechAlt] = []
 
-    init(locale: Locale, onText: SpeechText? = nil, onError: SpeechError? = nil) {
+    init(locale: Locale, alts: Bool, onText: SpeechText? = nil, onError: SpeechError? = nil) {
         self.locale = locale
+        self.alts = alts
         self.onText = onText
         self.onError = onError
         spare = onText == nil
@@ -443,7 +612,7 @@ final class AnalyzerRun: @unchecked Sendable {
     private func push(_ buf: AVAudioPCMBuffer) {
         lock.lock()
         defer { lock.unlock() }
-        if done { return }
+        if done || ending { return }
         guard let c = conv else {
             if pending.count < 300 { pending.append(buf) }
             return
@@ -453,7 +622,7 @@ final class AnalyzerRun: @unchecked Sendable {
 
     func start() {
         Task { [self] in
-            let t = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+            let t = makeTranscriber(locale, alts: alts)
             let a = SpeechAnalyzer(modules: [t], options: analyzerOptions())
             guard let fmt = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else {
                 failed("SpeechAnalyzer format", "no compatible audio format")
@@ -466,6 +635,7 @@ final class AnalyzerRun: @unchecked Sendable {
                 conv = c
                 for b in pending { if let out = c.convert(b) { cont.yield(AnalyzerInput(buffer: out)) } }
                 pending = []
+                if ending { cont.finish() }          // 格式还没定下来网页就说完了：存着的都补上了，到这里为止
                 return false
             }
             if stop {
@@ -480,17 +650,30 @@ final class AnalyzerRun: @unchecked Sendable {
                 do {
                     for try await r in t.results {
                         let piece = String(r.text.characters)
-                        let (all, stop, cb): (String, Bool, SpeechText?) = lock.withLock {
-                            if r.isFinal { finalText += piece; volatileText = "" } else { volatileText = piece }
-                            return (finalText + volatileText, done, onText)
+                        let ways = alts ? analyzerAlts(r) : []
+                        let isFinal = r.isFinal
+                        let (all, list, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
+                            let one = ways.isEmpty ? [SpeechAlt(text: piece, conf: 1)] : ways
+                            if isFinal {
+                                finalText += piece
+                                volatileText = ""
+                                volatileAlts = []
+                                if !piece.isEmpty { finalAlts.append(one) }
+                            } else {
+                                volatileText = piece
+                                volatileAlts = piece.isEmpty ? [] : one
+                            }
+                            return (finalText + volatileText, SpeechAlts.join(finalAlts + [volatileAlts]), done, onText)
                         }
                         if stop { return }
-                        if let cb = cb { LocalSpeech.onMain { cb(all, false) } }
+                        if let cb = cb { LocalSpeech.onMain { cb(all, false, list) } }
                     }
-                    // 声音送完、全部定下来了：最后一次整句（网页多半已经自己叫停了）
-                    let (all, stop, cb): (String, Bool, SpeechText?) = lock.withLock { (finalText, done, onText) }
+                    // 声音送完、全部定下来了：最后一次整句（网页在等它，见 end；对上答案的早就叫停了）
+                    let (all, list, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
+                        (finalText + volatileText, SpeechAlts.join(finalAlts + [volatileAlts]), done, onText)
+                    }
                     if !stop, let cb = cb {
-                        LocalSpeech.onMain { cb(all, true) }
+                        LocalSpeech.onMain { cb(all, true, list) }
                     }
                 } catch {
                     failed(error)
@@ -498,6 +681,9 @@ final class AnalyzerRun: @unchecked Sendable {
             }
             do {
                 try await a.start(inputSequence: input)
+                // 开始以前网页就说完了（end 那时候还没有能收尾的东西）：现在收尾
+                let fin: Bool = lock.withLock { started = true; return ending && !done }
+                if fin { try await a.finalizeAndFinishThroughEndOfInput() }
             } catch {
                 failed(error)
             }
@@ -519,12 +705,16 @@ final class AnalyzerRun: @unchecked Sendable {
         if let cb = cb { LocalSpeech.onMain { cb(code, message) } }
     }
 
-    // 不再有声音了：把已经送进去的认完
+    // 不再有声音了：把已经送进去的认完（结果读完以后发最后一次整句，isFinal = true）。
+    // 格式还没定下来、还没开始分析的：记着，start 里补上
     func end() {
         lock.lock()
-        let a = analyzer
+        if ending || done { lock.unlock(); return }
+        ending = true
+        let a = started ? analyzer : nil
+        let close = conv != nil
         lock.unlock()
-        cont.finish()
+        if close { cont.finish() }
         if let a = a { Task { try? await a.finalizeAndFinishThroughEndOfInput() } }
     }
 
@@ -549,11 +739,14 @@ final class HybridSpeechEngine: SpeechEngine {
     private var usingNew = false
     private var want = ""
     private(set) var name = "SFSpeechRecognizer"
+    private static let lastKey = "speechLocale"      // 上一次用的是哪门语言（只记 en-US 这种代号）
 
     init() {
         if #available(iOS 26.0, *) {
             let a = AnalyzerSpeechEngine()
             newer = a
+            // 上一次学的是别的语言：先备它（第一题就快），再备英语
+            if let last = UserDefaults.standard.string(forKey: HybridSpeechEngine.lastKey), last != SpeechConst.locale, SpeechConst.locales.contains(last) { a.prepare(last) }
             a.prepare(SpeechConst.locale)            // 英语开机就问、没装就装、装好了预热
         }
     }
@@ -580,6 +773,19 @@ final class HybridSpeechEngine: SpeechEngine {
         }
     }
 
+    func wantAlts(_ on: Bool) {
+        if #available(iOS 26.0, *) {
+            if let a = newer as? AnalyzerSpeechEngine { a.wantAlts(on) }
+        }
+    }
+
+    func preparing(locale: String) -> Bool {
+        if #available(iOS 26.0, *) {
+            if let a = newer as? AnalyzerSpeechEngine { return a.installing.contains(locale) }
+        }
+        return false
+    }
+
     var prearmed: Bool {
         if #available(iOS 26.0, *) {
             if usingNew, let a = newer as? AnalyzerSpeechEngine { return a.usedSpare }
@@ -589,6 +795,7 @@ final class HybridSpeechEngine: SpeechEngine {
 
     func begin(locale: String, short: Bool, onText: @escaping SpeechText, onError: @escaping SpeechError) -> SpeechBegin {
         cancel()
+        if UserDefaults.standard.string(forKey: HybridSpeechEngine.lastKey) != locale { UserDefaults.standard.set(locale, forKey: HybridSpeechEngine.lastKey) }
         if want != "sf" {
             if #available(iOS 26.0, *) {
                 if let a = newer as? AnalyzerSpeechEngine, a.canBegin(locale) {
@@ -681,6 +888,7 @@ final class LocalSpeech {
         let rate: Double
         let sink: SpeechSink
         var meter: VoiceMeter?
+        var ended = false                                // 网页说没有声音了：等识别把听到的认完
         var fed = 0                                      // 收到几段声音（end 事件里带着，老板的截图上看得到）
         init(sid: Int, t0: Date, rate: Double, sink: @escaping SpeechSink) { self.sid = sid; self.t0 = t0; self.rate = rate; self.sink = sink }
     }
@@ -727,6 +935,7 @@ final class LocalSpeech {
         if let v = j["rate"] as? NSNumber, v.doubleValue >= 8000, v.doubleValue <= 48000 { o.rate = v.doubleValue }
         if let v = j["engine"] as? String, v == "sf" { o.engine = v }
         if let v = j["prearm"] as? Bool { o.prearm = v }
+        if let v = j["alts"] as? Bool { o.alts = v }
         return o
     }
 
@@ -770,6 +979,11 @@ final class LocalSpeech {
         if cur != nil { stop(reason: "replaced") }
         // 这台手机这门语言没有本机识别：权限框都不用弹，网页直接改走云端
         guard engine.check(locale: o.locale).onDevice else {
+            // 正在下这门语言的模型（第一次学它）：这一句网页走云端或者先跳过，什么都不记，装好了下一句就用本机
+            if engine.preparing(locale: o.locale) {
+                reply(false, LocalSpeech.fail("preparing", "the speech model for " + o.locale + " is being installed"))
+                return
+            }
             reply(false, LocalSpeech.fail("unavailable", "no on-device speech recognition for " + o.locale + " on this device"))
             return
         }
@@ -812,8 +1026,9 @@ final class LocalSpeech {
         }
         engine.prefer(o.engine)
         engine.prearm(o.prearm)
+        engine.wantAlts(o.alts)
         let r = engine.begin(locale: o.locale, short: o.short,
-                             onText: { [weak self] text, isFinal in self?.heard(sid, text, isFinal) },
+                             onText: { [weak self] text, isFinal, alts in self?.heard(sid, text, isFinal, alts) },
                              onError: { [weak self] code, message in self?.failed(sid, code, message) })
         guard let sink = r.sink else {
             reply(false, LocalSpeech.fail(r.error.isEmpty ? "unavailable" : r.error, r.message))
@@ -824,21 +1039,32 @@ final class LocalSpeech {
         run.meter = VoiceMeter { on in LocalSpeech.onMain { me.v?.voice(sid, on) } }
         cur = run
         // 识别任务建好了就回 ok：网页把这之前录好、存着的声音一起补过来
-        // pre：这一次用的是不是提前备好的分析器（角标上的 sa+）
-        reply(true, ["listening": true, "sid": sid, "ms": LocalSpeech.ms(t0), "locale": o.locale, "short": o.short, "rate": o.rate, "engine": engine.name, "pre": engine.prearmed])
+        // pre：这一次用的是不是提前备好的分析器（角标上的 sa+）；fin：这个壳子认「没有声音了」（空的一段 speechFeed）
+        reply(true, ["listening": true, "sid": sid, "ms": LocalSpeech.ms(t0), "locale": o.locale, "short": o.short, "rate": o.rate, "engine": engine.name, "pre": engine.prearmed, "fin": true])
+    }
+
+    // 空的一段 = 没有声音了：识别把听到的认完，从 heard（isFinal）那里收尾。这一次还算「正在听」，所以 final 发得出去
+    private func noMore(sid: Int) {
+        guard let run = cur, run.sid == sid, !run.ended else { return }
+        run.ended = true
+        engine.end()
     }
 
     // 网页送来一段声音。不认识的编号、已经停了的、解不开的：不管（不回话）
     func feed(sid: Int, b64: String) {
+        if b64.isEmpty { noMore(sid: sid); return }
+        if let run = cur, run.ended { return }           // 说过没有声音了，后面的不要
         guard let run = cur, run.sid == sid, let buf = LocalSpeech.pcmBuffer(b64, rate: run.rate) else { return }
         run.fed += 1
         run.sink(buf)
         run.meter?.feed(buf)
     }
 
-    private func heard(_ sid: Int, _ text: String, _ isFinal: Bool) {
+    private func heard(_ sid: Int, _ text: String, _ isFinal: Bool, _ alts: [SpeechAlt]) {
         guard let run = cur, run.sid == sid else { return }
-        emit(["sid": sid, "kind": isFinal ? "final" : "partial", "text": text, "t": LocalSpeech.ms(run.t0)])
+        var o: [String: Any] = ["sid": sid, "kind": isFinal ? "final" : "partial", "text": text, "t": LocalSpeech.ms(run.t0)]
+        if alts.count > 1 { o["alts"] = alts.map { ["text": $0.text, "conf": $0.conf] as [String: Any] } }
+        emit(o)
         if isFinal { stop(sid: sid, reason: "final") }
     }
 

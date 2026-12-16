@@ -84,6 +84,21 @@ const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.ge
   check(sc.li.s >= 85 && sc.lin.s >= 85 && sc.zhang.s >= 85 && sc.wang.s >= 85, '短的拼音人名写成英文的样子（Lee、Lynn、Jang、Wong Fong）：算对', [sc.li.s, sc.lin.s, sc.zhang.s, sc.wang.s]);
   check(sc.noName.s < 85 && !sc.noName.full, '名字整个没说：不给 Perfect', sc.noName);
   check(sc.china.s < 85, '大写的普通词不放宽：China ≠ Chinese', sc.china);
+  // 2026-12-17（老板：「修好识别录音」）：手机把说对的话写成另一个样子——符号、数字、同音词、分写连写——不该扣分；真的说错的照样不过
+  const sp = await p.evaluate(() => {
+    const f = (t, h) => window.EchoGame.speech.scoreSpeech(t, h).s === undefined ? window.EchoGame.speech.scoreSpeech(t, h).score : 0;
+    const same = [['It is five dollars.', "it's $5"], ['Ten percent of the students walk.', '10% of the students walk'], ['It is five kilometers from here.', 'it is 5 km from here'], ['I weigh thirty kilograms.', 'I weigh 30 kg'],
+      ['The class starts at eight a.m.', 'the class starts at 8:00 AM'], ['It is three point five meters long.', 'it is 3.5 m long'], ['There are one thousand two hundred books.', 'there are 1,200 books'],
+      ['I was born in nineteen ninety-five.', 'I was born in 1995'], ['We moved here in two thousand and eight.', 'we moved here in 2008'], ['My number is five five five one two three four.', 'my number is 5551234'],
+      ['My birthday is on May second.', 'my birthday is on May 2'], ['There are one hundred and five rooms.', 'there are 105 rooms'], ['Two plus three equals five.', '2 + 3 = 5'], ['Tom and Amy are here.', 'Tom & Amy are here'],
+      ["You're welcome to my home.", 'your welcome to my home'], ['This is your new bike.', "this is you're new bike"], ["They're playing in the park.", 'there playing in the park'], ['Whose pencil is this?', "who's pencil is this"],
+      ['I exercise every day after school.', 'I exercise everyday after school'], ['We clean the classroom together.', 'we clean the class room together'], ["I'm going to buy a new pair of shoes.", "I'm gonna buy a new pear of shoes"],
+      ['The bear can break the window.', 'the bare can brake the window'], ['It is cold and the sky is high.', 'it is cold and the sky is hi'], ['Mr. Li and Mrs. Green are here.', 'mister li and misses green are here'], ['Dr. Wang is my teacher.', 'doctor Wang is my teacher']];
+    const diff = [['three', 'tree'], ['sheep', 'ship'], ['I see a ship.', 'I see a sheep'], ['He saw a bird.', 'he sore a bed'], ['It is cold today.', 'it is coal today'], ['I have thirteen books.', 'I have 30 books'], ['It is fifty dollars.', 'it is $15'], ['I was born in nineteen ninety-five.', 'I was born in 1985'], ['The class starts at eight.', 'the class starts at 9:00']];
+    return { same: same.map(([t, h]) => [t, h, f(t, h)]), diff: diff.map(([t, h]) => [t, h, f(t, h)]) };
+  });
+  for (const [t, h, s] of sp.same) check(s >= (/misses|3\.5/.test(h) ? 60 : 100), '说对了、手机换了个写法：「' + t + '」←「' + h + '」' + s + ' 分');
+  for (const [t, h, s] of sp.diff) check(s < 60, '真的说错了照样不过：「' + t + '」←「' + h + '」' + s + ' 分');
 
   // ---------- 2. 秒出分：少说最后一个词不能提前结束 ----------
   await p.evaluate(() => {

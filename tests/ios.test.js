@@ -194,9 +194,16 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     // 第二版：声音归网页。第一版自己用 AVAudioEngine 录音、动 App 的声音会话，在老板的 iPhone 上和网页那一层的声音互相打断
     check(!/AVAudioEngine|installTap|AppAudio|AVAudioSession|AVCaptureDevice|setActive|setCategory|interruptionNotification|mediaServicesWereReset/.test(code),
       'LocalSpeech.swift 不录音、不碰声音会话（没有 AVAudioEngine / AppAudio / AVAudioSession / 麦克风权限 / 打断的监听）：声音由网页 speechFeed 送来');
-    check(/func feed\(sid: Int, b64: String\)\s*\{\s*\n\s*guard let run = cur, run\.sid == sid, let buf = LocalSpeech\.pcmBuffer\(b64, rate: run\.rate\) else \{ return \}/.test(code) &&
+    check(/func feed\(sid: Int, b64: String\)\s*\{\s*\n\s*if b64\.isEmpty \{ noMore\(sid: sid\); return \}\s*\n\s*if let run = cur, run\.ended \{ return \}\s*\n\s*guard let run = cur, run\.sid == sid, let buf = LocalSpeech\.pcmBuffer\(b64, rate: run\.rate\) else \{ return \}/.test(code) &&
       /static func pcmBuffer\(_ b64: String, rate: Double\) -> AVAudioPCMBuffer\?/.test(code) && /\.pcmFormatFloat32/.test(code),
       'speechFeed：编号不对 / 已经停了 / 解不开的不管；16 位 PCM 换成 32 位浮点单声道交给识别');
+    // 2026-12-17：说完等认完（空的一段 = 没有声音了）、几种听法
+    check(/private func noMore\(sid: Int\) \{\s*\n\s*guard let run = cur, run\.sid == sid, !run\.ended else \{ return \}\s*\n\s*run\.ended = true\s*\n\s*engine\.end\(\)/.test(code) && /"pre": engine\.prearmed, "fin": true\]/.test(code),
+      '空的一段 speechFeed = 没有声音了：识别把听到的认完（engine.end，不 cancel），speechStart 的回话里有 fin: true');
+    check(/reportingOptions: \[\.volatileResults, \.fastResults, \.alternativeTranscriptions\]/.test(code) && /attributeOptions: \[\.transcriptionConfidence\]/.test(code) && /r\.transcriptions\.prefix\(SpeechAlts\.max\)/.test(code) && /o\["alts"\] = alts\.map/.test(code),
+      '几种听法：两个引擎都是自己排出来的前 5 种（alternativeTranscriptions / transcriptions），事件里带 alts');
+    check(/LocalSpeech\.fail\("preparing"/.test(code) && /if !alts \{ return SpeechTranscriber\(locale: loc, preset: \.progressiveTranscription\) \}/.test(code) && /if withAlts \{ self\?\.altsOn = false \} else \{ self\?\.broken\.insert\(id\) \}/.test(code),
+      '模型正在下回 preparing；「几种听法」出过错就照原来的预设再试，不直接退回老引擎');
     check(/protocol SpeechEngine/.test(code) && /final class AppleSpeechEngine: SpeechEngine/.test(code), '识别引擎单独一层（以后换 SpeechAnalyzer 只再写一个 SpeechEngine）');
     check((fs.readFileSync(path.join(SRC, 'GameViewController.swift'), 'utf8').match(/bridge\.speech\.stop\(reason: "page"\)/g) || []).length === 2, '网页进程挂了重建时把本机识别停掉');
   }
