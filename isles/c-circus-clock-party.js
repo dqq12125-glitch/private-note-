@@ -25,7 +25,7 @@
     zh: {
       'ic.note.club': '🏷️ 社团贴纸 <b>{n}/3</b>　{list}', 'ic.toast.club': '🏷️ 得到了{club}的贴纸！',
       'ic.note.notes': '🎵 按顺序踩：{seq}　<small>对着左边的喇叭按 A 再听一遍</small>',
-      'ic.note.ask': '⏰ 问起床时间 <b>{n}/3</b>　{list}', 'ic.note.clock': '🕰️ 拨钟 <b>{n}/3</b>　<small>听广播报时，对着亮着的钟按 A</small>',
+      'ic.note.ask': '⏰ 问起床时间 <b>{n}/3</b>　{list}', 'ic.note.clock': '🕰️ 拨钟 <b>{n}/3</b>　<small>听广播报时，在这间屋子的大钟前面按 A</small>',
       'ic.note.cal': '🗓️ 生日日历 <b>{n}/3</b>　{list}', 'ic.note.gifts': '🎁 找生日礼物盒 <b>{n}/3</b>　<small>踩上写着那天的盒子；对着墙边的喇叭按 A 再听一遍</small>',
       'ic.who.radio': '广播',
       'ic.mon.1': '1月', 'ic.mon.3': '3月', 'ic.mon.5': '5月', 'ic.mon.6': '6月', 'ic.mon.10': '10月',
@@ -36,7 +36,7 @@
     en: {
       'ic.note.club': '🏷️ Club stickers <b>{n}/3</b> {list}', 'ic.toast.club': '🏷️ You got the {club} sticker!',
       'ic.note.notes': '🎵 Step in this order: {seq} <small>Press A at the speaker on the left to hear it again</small>',
-      'ic.note.ask': '⏰ Ask when they get up <b>{n}/3</b> {list}', 'ic.note.clock': '🕰️ Set the clocks <b>{n}/3</b> <small>Listen to the time on the speaker, then press A at the lit clock</small>',
+      'ic.note.ask': '⏰ Ask when they get up <b>{n}/3</b> {list}', 'ic.note.clock': '🕰️ Set the clocks <b>{n}/3</b> <small>Press A at the big clock in this room and listen to the time</small>',
       'ic.note.cal': '🗓️ Birthday calendar <b>{n}/3</b> {list}', 'ic.note.gifts': '🎁 Find the birthday boxes <b>{n}/3</b> <small>Step on the box with that date. Press A at the speaker on the wall to hear it again</small>',
       'ic.who.radio': 'Speaker',
       'ic.mon.1': 'Jan', 'ic.mon.3': 'Mar', 'ic.mon.5': 'May', 'ic.mon.6': 'Jun', 'ic.mon.10': 'Oct',

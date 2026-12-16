@@ -2827,8 +2827,10 @@
     // ---------- 跟着走的怪兽：用会动的模型（走路 / 待机，朝着走的方向，转身是慢慢转过去的）；模型没有或者还没下载好就用纸片图标 ----------
     const fol = { root: new T3.Group(), key: '', R: null, icon: person(null), yaw: 0, lx: 0, lz: 0, still: 0, mode: '', want: null };
     fol.root.add(fol.icon.root);
+    // Mon3D.dispose 不放骨骼贴图，要自己放（不然换一次跟着走的怪兽漏一小张）
+    function monDrop(R) { try { R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); window.Mon3D.dispose(R); } catch (e) { /* 忽略 */ } }
     function folDrop() {
-      if (fol.R) { fol.root.remove(fol.R.root); try { window.Mon3D.dispose(fol.R); } catch (e) { /* 忽略 */ } fol.R = null; }
+      if (fol.R) { fol.root.remove(fol.R.root); monDrop(fol.R); fol.R = null; }
     }
     function folSet(sp) {
       const M3 = window.Mon3D, key = sp ? sp.id : '';
@@ -2846,7 +2848,7 @@
           R.root.scale.multiplyScalar(tall / R.height);
           R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
           fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';
-        } else if (R) { try { M3.dispose(R); } catch (e) { /* 忽略 */ } }
+        } else if (R) monDrop(R);
       }
       fol.icon.root.visible = !fol.R;
       if (!fol.R) iconSheet(fol.icon, sp, 1.0);
