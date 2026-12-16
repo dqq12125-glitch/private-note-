@@ -1776,7 +1776,7 @@
         outK = k;
       }
       // 树不多（比如你好岛的棕榈）就不分条、不换省的（draw call 少）；多了（铅笔林、丛林、秋天的林子……）才分
-      const heavy = all() > TREE_TRIS * (tier === 'high' ? .9 : .5);
+      const heavy = all() > TREE_TRIS * (tier === 'high' ? .98 : .5);
       INFO.treeTris = all(); INFO.heavy = heavy;
       // 南边外面的（上面的预算都没算它们）：照外面那些树抽掉的比例抽，再并进来
       Object.keys(southL).forEach(k => { lists[k] = outK < 1 ? southL[k].filter(p => rnd(p.x | 0, p.z | 0, 19) < outK) : southL[k]; });
