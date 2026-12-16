@@ -167,11 +167,11 @@
     //   有方向的是外墙：这面墙背后就是镜头（朝屋里的方向和「主角 → 镜头」相反）→ 矮到只剩墙根；方向长度是 2 的是挂在墙上的东西，跟着矮、再低一点点（缩进墙里看不见）
     //   没方向的是中间的墙、石头：这一格比主角离镜头近 → 矮下去；x < -900 的不动
     const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; attribute vec4 aLow;\n' +
-      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(0.1, 0.8, dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
+      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(mix(0.1, 0.02, rk), mix(0.8, 0.4, rk), dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
       'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : nn > 0.01 ? 0.24 : mix(0.3, 0.3 + 0.12 * fract(p.y * 3.7) , rk), k); }\n';
     const LAMPS = 'uniform vec4 uLp[' + NL + ']; uniform vec3 uLc[' + NL + '];\n' +
       'vec3 lampAt(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < ' + NL + '; i++) { vec3 d = uLp[i].xyz - p; float l = length(d); float a = clamp(1.0 - l / max(uLp[i].w, 0.01), 0.0, 1.0); s += uLc[i] * a * a * (0.3 + 0.7 * smoothstep(-0.15, 0.55, dot(n, d / max(l, 0.001)))); } return s; }\n';
-    const CAUS = 'uniform float uCaus;\nfloat causAt(vec2 p) { vec2 q = p * 0.16; float a = texture2D(uNoise, q + vec2(uTime * 0.018, uTime * 0.011)).r, b = texture2D(uNoise, q * 1.3 - vec2(uTime * 0.014, -uTime * 0.017) + 0.37).g; return pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 7.0); }\n';
+    const CAUS = 'uniform float uCaus;\nfloat causAt(vec2 p) { vec2 q = p * 0.2; float a = texture2D(uNoise, q + vec2(uTime * 0.018, uTime * 0.011)).r, b = texture2D(uNoise, q * 1.3 - vec2(uTime * 0.014, -uTime * 0.017) + 0.37).g; return pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 7.0); }\n';
     function paint(mat, o) {
       mat.userData.o = o;
       const flag = !Q.post || o.flag == null ? 1 : o.flag, basic = !!o.basic, rk = o.rock ? '1.0' : '0.0';
@@ -205,7 +205,7 @@
           '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, vWp.xz * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y));');
         if (o.wall) cf.push('  diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.55, vWp.y);');
         if (o.ice) cf.push('  { float w1 = texture2D(uNoise, vWp.xz * 0.21).r, w2 = texture2D(uNoise, vWp.xz * 0.9 + 0.4).g; float cr = smoothstep(0.02, 0.0, abs(texture2D(uNoise, vWp.xz * 0.07 + 0.7).g - 0.5)) ; diffuseColor.rgb = mix(diffuseColor.rgb * 0.9, vec3(0.82, 0.94, 1.0), smoothstep(0.25, 0.8, w1 * 0.8 + w2 * 0.2) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.99, 1.0), cr * 0.34);',
-          '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.22, dot(vWp.xz, vd) * 0.03)).r; diffuseColor.rgb += 0.2 * smoothstep(0.5, 0.9, gl); }');
+          '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.22, dot(vWp.xz, vd) * 0.03)).r; diffuseColor.rgb += 0.13 * smoothstep(0.5, 0.95, gl); }');
         if (o.water) cf.push(   // 水：两层噪声对着滑出来的亮纹；岩浆是亮的、慢的
           '  { vec2 q = vWp.xz * 0.22; float a = texture2D(uNoise, q + vec2(uTime * 0.02, uTime * 0.013)).r, b = texture2D(uNoise, q * 1.4 - vec2(uTime * 0.016, uTime * 0.021)).g; float ln = pow(clamp(1.0 - abs(a - b) * 4.0, 0.0, 1.0), 5.0);',
           '    if (uHot > 0.5) { float cr = smoothstep(0.42, 0.66, a * 0.65 + b * 0.35); diffuseColor.rgb = mix(vec3(1.0, 0.36, 0.06), vec3(0.28, 0.07, 0.05), cr * 0.9) + vec3(1.0, 0.75, 0.2) * ln * 0.7; }',
@@ -767,7 +767,7 @@
       if (m.kind === 'cave') return { kind: /^h8/.test(id) ? 'base' : /^d12/.test(id) ? 'temple' : 'cave', accent: /^h8/.test(id) ? '#d9b04a' : '#c9a13b', tc: '#8a6a4a' };
       if (/^i12(L|[1-5])$/.test(id)) {   // 冠军赛：大理石地、金边、柱子，每间一个颜色
         const q = { L: ['#2f4f86', '#e0b54c'], 1: ['#8a3f66', '#f0a6c0'], 2: ['#2c6a78', '#8fe0dc'], 3: ['#9a5230', '#ffc27a'], 4: ['#54479a', '#c5b4ff'], 5: ['#3a2f6c', '#ffd66b'] }[id.slice(3)];
-        return { kind: 'room', wall: 'block', floor: 'marble', accent: q[0], gold: q[1], wc: mix(q[0], '#f4ecdc', .62), fc: '#f1ebdf', f2: mix(q[0], '#e8dfcf', .68), tc: '#b88d3c', em: id === 'i125' ? 'star' : 'cup', grand: true, hall: true, prop: 'league' };
+        return { kind: 'room', wall: 'block', floor: 'marble', accent: q[0], gold: q[1], wc: mix(q[0], '#f4ecdc', .62), fc: '#dcd3c2', f2: mix(q[0], '#cfc4b0', .7), tc: '#b88d3c', em: id === 'i125' ? 'star' : 'cup', grand: true, hall: true, prop: 'league' };
       }
       if (m.room === 'G') return Object.assign({ kind: 'room', hall: true, prop: ROOM[z].prop }, HALL[z] || HALL[0]);
       if (m.room === 'C') return { kind: 'room', rest: true, wall: 'plain', floor: 'tile', accent: P.trim || '#35b3a2', wc: P.wall || '#f4fbf9', fc: P.floor || '#e6f5f2', f2: P.floor2 || '#d3ece7', tc: mix(P.trim || '#1fa496', '#f3fbf9', .25), em: 'shell', prop: 'rest' };
@@ -847,7 +847,7 @@
     }
     // 中间的墙、基地和神殿的墙：一格一块，两边都空的做薄一点
     function blockWalls(solid, skip, h, o) {
-      const cap = o.cap, fat = .06, ins = (a, b) => (!a && !b ? (o.thin ? .25 : .06) : fat);
+      const cap = o.cap, dpc = C(o.deep || A.shade(o.cap, .5)), CP = C(cap), all4 = (X, Y) => solid(X - 1, Y - 1) && solid(X, Y - 1) && solid(X - 1, Y) && solid(X, Y), all16 = (X, Y) => { for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) if (!solid(X + i, Y + j)) return false; return true; }, mdc = CP.clone().lerp(dpc, .5), cc = (X, Y) => (all4(X, Y) ? (all16(X, Y) ? dpc : mdc) : CP), fat = .06, ins = (a, b) => (!a && !b ? (o.thin ? .25 : .06) : fat);
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
         if (!solid(x, y) || skip(x, y)) continue;
         const sN = solid(x, y - 1), sS = solid(x, y + 1), sW = solid(x - 1, y), sE = solid(x + 1, y), iz = ins(sN, sS), ix = ins(sW, sE);
@@ -858,7 +858,8 @@
         [[1, sS, y + 1], [-1, sN, y]].forEach(([dy, on, Z]) => { if (!on || skip(x, y + dy)) return; const nW = solid(x - 1, y + dy), nE = solid(x + 1, y + dy), k = ins(nW, nE); [[x0, x + (nW ? 0 : k)], [x + 1 - (nE ? 0 : k), x1]].forEach(s => { if (s[1] - s[0] < .02) return; if (dy > 0) wface(s[0], Z, s[1], Z, 0, 1, h, low, s[0]); else wface(s[1], Z, s[0], Z, 0, -1, h, low, -s[1]); }); });
         const e = .045, X0 = x0 - (sW ? 0 : e), X1 = x1 + (sE ? 0 : e), Z0 = z0 - (sN ? 0 : e), Z1 = z1 + (sS ? 0 : e), c = C(cap), cl = C(A.shade(cap, 1.16)), cd = C(A.shade(cap, .7)), y0 = h - .02, y1 = h + .07;
         place(0, 0, 0, 0, low, () => {
-          quad(S, [X0, y1, Z1], [X1, y1, Z1], [X1, y1, Z0], [X0, y1, Z0], c, c, c, c);
+          { const nw = cc(x, y), ne = cc(x + 1, y), sw = cc(x, y + 1), se = cc(x + 1, y + 1), mx = (X0 + X1) / 2, mz = (Z0 + Z1) / 2, md = nw.clone().add(ne).add(sw).add(se).multiplyScalar(.25), M4 = [mx, y1, mz]; tri(S, [X0, y1, Z1], [X1, y1, Z1], M4, sw, se, md); tri(S, [X1, y1, Z1], [X1, y1, Z0], M4, se, ne, md); tri(S, [X1, y1, Z0], [X0, y1, Z0], M4, ne, nw, md); tri(S, [X0, y1, Z0], [X0, y1, Z1], M4, nw, sw, md); }
+          if (o.lip) { const w = .13, q = (a, b2, c2, d2) => quad(S, [a, y1 + .012, d2], [c2, y1 + .012, d2], [c2, y1 + .012, b2], [a, y1 + .012, b2], cl, cl, cl, cl); if (!sS) q(X0, Z1 - w, X1, Z1); if (!sN) q(X0, Z0, X1, Z0 + w); if (!sE) q(X1 - w, Z0, X1, Z1); if (!sW) q(X0, Z0, X0 + w, Z1); }
           if (!sS) { quad(S, [X0, y0, Z1], [X1, y0, Z1], [X1, y1, Z1], [X0, y1, Z1], cd, cd, cl, cl); quad(S, [x0, 0, z1 + .03], [x1, 0, z1 + .03], [x1, .12, z1 + .02], [x0, .12, z1 + .02], cd, cd, c, c); }
           if (!sN) quad(S, [X1, y0, Z0], [X0, y0, Z0], [X0, y1, Z0], [X1, y1, Z0], cd, cd, cl, cl);
           if (!sE) quad(S, [X1, y0, Z1], [X1, y0, Z0], [X1, y1, Z0], [X1, y1, Z1], cd, cd, cl, cl); if (!sW) quad(S, [X0, y0, Z0], [X0, y0, Z1], [X0, y1, Z1], [X0, y1, Z0], cd, cd, cl, cl);
@@ -869,7 +870,7 @@
 
     // ---------- 屋子 ----------
     const runs = (ch, fn) => { for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) if (tIn(x, y) === ch && tIn(x - 1, y) !== ch) { let n = 1; while (tIn(x + n, y) === ch) n++; fn(x, y, n); } };
-    const rugCol = () => { const P = m.pal || {}; return SP.hall || !P.rug || P.rug === '#ffca28' ? SP.accent : P.rug; };
+    const rugCol = () => { const P = m.pal || {}; const c = SP.hall || !P.rug || P.rug === '#ffca28' ? SP.accent : P.rug, q = C(c), l = q.r * .3 + q.g * .6 + q.b * .1; return l > .36 ? mix(c, '#9a6a48', Math.min(.42, (l - .36) * .9 + .12)) : c; };
     function buildRoom() {
       const W = m.W, H = m.H, z = m.z || 0;
       WOOD = z === 4 && SP.floor === 'tile' ? '#c9a271' : mix(SP.tc, '#b07a45', SP.rest || SP.shop ? .85 : .55); WOOD2 = A.shade(WOOD, .76);
@@ -883,7 +884,7 @@
       planeOf(fl, 0, floorMat);
       const border = (x, y) => x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1, sol = (x, y) => (border(x, y) ? !EXIT.includes(tIn(x, y)) : 'WX'.includes(tIn(x, y)));
       const walls = outerWalls();
-      blockWalls(sol, border, PH, { thin: true, cap: mix(SP.tc, '#fff0d6', .16) });
+      blockWalls(sol, border, PH, { thin: true, cap: mix(SP.tc, '#fff0d6', .16), deep: z === 8 ? '#4a3c22' : mix(SP.tc, bgc, .72) });
       if (z === 8 && SP.hall) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(d => sol(x + d[0], y + d[1]))) { const s = x * 7 + y * 3; place(x + .5, PH + .05, y + .5, 0, CL(x, y), () => { [[0, 0, .5], [.6, .35, .34], [-.62, .2, .38], [.25, -.55, .32], [-.4, -.6, .3], [.75, -.4, .24], [-.15, .65, .3]].forEach((q, i) => ball(S, q[2], 1, q[0], q[2] * .5, q[1], { sy: .72, lump: .2, seed: s + i, col: leafC('#2f6b3a', LEAF[(i + s) % 4], '#9ad46c') })); for (let i = 0; i < 4; i++) sph(S, .07, ['#ff7f9a', '#ffc24a', '#ff9ad0', '#fff0a8'][i], Math.cos(i * 1.7 + s) * .55, .42, Math.sin(i * 1.7 + s) * .5); }); }
       buildAO((x, y) => (sol(x, y) ? 1 : 'kQPYpdtZrbnB'.includes(tIn(x, y) || '?')));
       rugs(); roomThings(walls); iceFloor();
@@ -899,12 +900,19 @@
         [[!n, x0, z0, x1, z0 + b], [!s, x0, z1 - b, x1, z1], [!w, x0, z0, x0 + b, z1], [!e, x1 - b, z0, x1, z1]].forEach(q => { if (q[0]) Q(q[1], q[2], q[3], q[4], y0 + .003, dk); });
         [[!n, x0 + (w ? 0 : b), z0 + b, x1 - (e ? 0 : b), z0 + b + g], [!s, x0 + (w ? 0 : b), z1 - b - g, x1 - (e ? 0 : b), z1 - b], [!w, x0 + b, z0 + (n ? 0 : b), x0 + b + g, z1 - (s ? 0 : b)], [!e, x1 - b - g, z0 + (n ? 0 : b), x1 - b, z1 - (s ? 0 : b)]].forEach(q => { if (q[0]) Q(q[1], q[2], q[3], q[4], y0 + .004, edge); });
         [[n && w && !is(x - 1, y - 1), x0, z0], [n && e && !is(x + 1, y - 1), x1 - b, z0], [s && w && !is(x - 1, y + 1), x0, z1 - b], [s && e && !is(x + 1, y + 1), x1 - b, z1 - b]].forEach(q => { if (q[0]) Q(q[1], q[2], q[1] + b, q[2] + b, y0 + .003, dk); });
+        [[n && w && !is(x - 1, y - 1), x0 + b, z0 + b, -1, -1], [n && e && !is(x + 1, y - 1), x1 - b, z0 + b, 1, -1], [s && w && !is(x - 1, y + 1), x0 + b, z1 - b, -1, 1], [s && e && !is(x + 1, y + 1), x1 - b, z1 - b, 1, 1]].forEach(q => { if (!q[0]) return; const sx = -q[3], sz2 = -q[4], X2 = q[1], Z2 = q[2], far = (v, s2) => v - s2 * b, bx = (a2, b2, c2, d2) => Q(Math.min(a2, c2), Math.min(b2, d2), Math.max(a2, c2), Math.max(b2, d2), y0 + .004, edge); bx(X2 + sx * g, Z2, far(X2, sx), Z2 + sz2 * g); bx(X2, Z2 + sz2 * g, X2 + sx * g, far(Z2, sz2)); });
         if (!w || !e) for (let k = 0; k < 9; k++) { const zz = y + .1 + k * .1; if (!w) Q(x0 - .06, zz, x0, zz + .035, y0 - .004, edge); if (!e) Q(x1, zz, x1 + .06, zz + .035, y0 - .004, edge); }
         if (seen[x + ',' + y]) continue;
         const st = [[x, y]]; let a = x, B = x, c = y, d = y; seen[x + ',' + y] = 1;
         while (st.length) { const q = st.pop(); a = Math.min(a, q[0]); B = Math.max(B, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(v => { const X = q[0] + v[0], Y = q[1] + v[1], k = X + ',' + Y; if (is(X, Y) && !seen[k]) { seen[k] = 1; st.push([X, Y]); } }); }
-        const cx = (a + B + 1) / 2, cy = (c + d + 1) / 2, sz = Math.min(1.7, Math.min(B - a + 1, d - c + 1) * .72);
-        if (B - a >= 2 && is(Math.floor(cx), Math.floor(cy))) { const b0 = D.p.length / 3; decF(D, 15, sz, sz, cx, y0 + .006, cy); if (b0 === 0) pad(D, NOLOW); }
+        let best = 0, R0 = [a, c, B, d]; for (let X = a; X <= B; X++) for (let Y = c; Y <= d; Y++) for (let X1 = X + 2; X1 <= B; X1++) for (let Y1 = Y; Y1 <= d; Y1++) { const ar = (X1 - X + 1) * (Y1 - Y + 1); if (ar <= best) continue; let ok = true; for (let i2 = X; ok && i2 <= X1; i2++) for (let j2 = Y; j2 <= Y1; j2++) if (!is(i2, j2)) { ok = false; break; } if (ok) { best = ar; R0 = [X, Y, X1, Y1]; } }
+        const cx = (R0[0] + R0[2] + 1) / 2, cy = (R0[1] + R0[3] + 1) / 2, sz = Math.min(1.9, Math.min(R0[2] - R0[0] + 1, R0[3] - R0[1] + 1) * .72);   // 连着的这片地毯里最大的一块长方形的正中间
+        if (best && sz >= 1.2 && is(Math.floor(cx), Math.floor(cy))) {
+          const u = CELL(15), uc = [(u[0] + u[2]) / 2, (u[1] + u[3]) / 2], ur = (u[2] - u[0]) / 2 * .94, N = seg(28), Rr = sz / 2, at = (a, r, yy) => [cx + Math.cos(a) * r, yy, cy + Math.sin(a) * r], W1 = C('#ffffff');
+          while (D.u.length < D.p.length / 3 * 2) D.u.push(0, 0);
+          for (let k = 0; k < N; k++) { const a0 = k / N * 6.28319, a1 = (k + 1) / N * 6.28319; [[0, 0], [a1, 1], [a0, 1]].forEach(([a, r]) => { pushV(D, cx + Math.cos(a) * Rr * r, y0 + .006, cy + Math.sin(a) * Rr * r, [0, 1, 0], W1); D.u.push(uc[0] + Math.cos(a) * ur * r, uc[1] - Math.sin(a) * ur * r); }); quad(S, at(a1, Rr - .01, y0 + .0065), at(a0, Rr - .01, y0 + .0065), at(a0, Rr + .05, y0 + .0065), at(a1, Rr + .05, y0 + .0065), edge, edge, edge, edge); }
+          pad(D, NOLOW);
+        }
       }
     }
     const seedOf = () => (m.id || '').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7) & 1023;
@@ -977,6 +985,8 @@
           const o = Math.abs(i - c);
           if (tall(w)) return;
           if (hall) {
+            const dr = d === 0 ? Math.min(...[0, 1, 2, 3].map(k2 => (EXIT.includes(tIn(w.i - k2, 0)) || EXIT.includes(tIn(w.i + k2, 0)) ? k2 : 9))) : 9;
+            if (dr === 1) { wl(w); return; } if (dr === 2) { on(w, .74, () => H.banner(1.5)); return; }
             if (d === 0 && o < .6) { if (i <= c) on(w, 1.02, () => { rbox(S, 1.5, 1.34, .05, A.shade(SP.tc, .9), 0, -.02, .02, .03); dec(D, 0, 1.36, 1.2, 0, .05, .05); }, o < .1 ? 0 : .5); return; }
             if (d === 0 && o < 1.6) { wl(w); return; }
             const st = (d % 2 ? i : Math.round(o)) % 4;
@@ -1116,9 +1126,9 @@
     const GEMS = ['#58c8e8', '#ff9ac0', '#7fd87a', '#8fd0ff', '#6fe0d0', '#ffb86a', '#f7c04a', '#ff9ad0', '#8fe07a', '#ffc24a', '#7ac8ff', '#9ad8ff', '#c79bff'];
     function buildCave() {
       const P = m.pal || {}, sea = KIND === 'sea', lava = /^#e0662f$/i.test(P.water || '') || m.def && m.def.cave === 'lava', ice = [].concat(...m.grid).includes('I') || (m.def && m.def.cave === 'ice');
-      const fl = P.floor || '#8a7560', f2 = P.floor2 || A.shade(fl, .9), wl = P.wall || A.shade(fl, .7), tp = P.wallTop || A.shade(fl, .82), gem = sea ? '#8ff0e0' : lava ? '#ff9a3c' : ice ? '#9fe4ff' : GEMS[(m.z || 0) % 13];
-      const bg = sea ? '#0e4a63' : lava ? '#2a1410' : ice ? '#2f4c66' : DARK ? '#0b0a12' : mix(wl, '#12111c', .72);
-      scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 8 : 10, sea ? 19 : 19, sea ? .94 : 1);
+      const fl = sea ? '#e6d3a4' : P.floor || '#8a7560', f2 = sea ? '#cdb888' : P.floor2 || A.shade(fl, .9), wl = sea ? '#4d7a94' : P.wall || A.shade(fl, .7), tp = sea ? '#6fa79c' : P.wallTop || A.shade(fl, .82), gem = sea ? '#8ff0e0' : lava ? '#ff9a3c' : ice ? '#9fe4ff' : GEMS[(m.z || 0) % 13];
+      const bg = sea ? '#12688a' : lava ? '#2a1410' : ice ? '#2f4c66' : DARK ? '#0b0a12' : mix(wl, '#12111c', .72);
+      scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 7 : 10, sea ? 20 : 19, sea ? .94 : 1);
       earthMat.map = earthTex(sea ? 'sand' : 'rock', mix(fl, '#ffffff', .12), f2); decMat.map = decGMat.map = atlasTex(SP.accent, 'shell', SP.accent);
       buildAO((x, y) => rockAt(x, y) || 'rbno'.includes(tIn(x, y) || ' '));
       rockMass({ h: sea ? 1.05 : 1.25, rise: sea ? .26 : .36, side: mix(wl, tp, .35), top: mix(tp, '#ffffff', sea ? .06 : .1), deep: mix(tp, bg, .86) });
@@ -1173,14 +1183,14 @@
     function seaLife() {
       const cells = []; for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) if (tIn(x, y) === ',') cells.push([x, y]);
       const fr = mkBag(), b0 = S; S = fr; [[0, 0, .95, 0], [.1, .04, .72, 2.1], [-.08, .07, .6, 4]].forEach(q => { const c0 = C('#1f6b4c'), c1 = C('#6fcf7a'), N = 5; for (let i = 0; i < N; i++) { const w = t => .085 * Math.sin(Math.PI * Math.min(1, t * .85 + .15)) + .012, p = (t, s) => { const a = q[3] + t * 1.1; return [q[0] + Math.cos(a) * w(t) * s + Math.sin(t * 5 + q[3]) * .05, t * q[2], q[1] + Math.sin(a) * w(t) * s]; }; const t0 = i / N, t1 = (i + 1) / N, k0 = c0.clone().lerp(c1, t0), k1 = c0.clone().lerp(c1, t1); quad(fr, p(t0, -1), p(t0, 1), p(t1, 1), p(t1, -1), k0, k0, k1, k1); } }); S = b0;
-      const nK = tier === 'high' ? 4 : tier === 'mid' ? 3 : 2, kl = []; cells.forEach(([x, y]) => { for (let i = 0; i < nK; i++) kl.push({ x: x + .2 + (i % 2) * .5 + rnd(x, y, i) * .2, z: y + .2 + (i >> 1) * .45 + rnd(x, y, i + 5) * .2, ry: rnd(x, y, i + 9) * 6.3, s: .55 + rnd(x, y, i + 13) * .4 }); });
+      const nK = tier === 'high' ? 4 : tier === 'mid' ? 3 : 2, kl = []; cells.forEach(([x, y]) => { for (let i = 0; i < nK; i++) kl.push({ x: x + .2 + (i % 2) * .5 + rnd(x, y, i) * .2, z: y + .2 + (i >> 1) * .45 + rnd(x, y, i + 5) * .2, ry: rnd(x, y, i + 9) * 6.3, s: .7 + rnd(x, y, i + 13) * .55 }); });
       inst(bakeL(fr), weedMat, kl, false); INFO.kelp = cells.length;
       const bub = mkBag(); ball(bub, .05, 1, 0, 0, 0, { col: c => c.set('#dffaff') });
       swarm(bakeL(bub), glowMat, Math.round(34 * Q.life) + 4, (o, s, t, cx, cz) => { const y = (t * (.25 + s[2] * .3) + s[3] * 5) % 3.4; o.position.set(cx + (s[0] - .5) * 15 + Math.sin(t + s[0] * 9) * .12, y, cz + (s[1] - .5) * 15); o.scale.setScalar(.4 + s[2] * .9); });
       const f = mkBag(); ball(f, .13, 1, 0, 0, 0, { sx: .42, sy: .72, sz: 1.2, col: (c, nx, ny) => c.set(ny > .3 ? '#ff8f4a' : ny < -.4 ? '#fff0d8' : '#ffb35c') }); [[[0, 0, -.13], [0, .1, -.27], [0, -.1, -.27]], [[0, 0, -.13], [0, -.1, -.27], [0, .1, -.27]], [[0, .07, .05], [0, .17, -.05], [0, .07, -.08]], [[0, .07, .05], [0, .07, -.08], [0, .17, -.05]]].forEach(q => tri(f, q[0], q[1], q[2], C('#ff7a3a')));
       swarm(bakeL(f), propMat, Math.round(16 * Q.life) + 2, (o, s, t, cx, cz) => { const a = t * (.25 + s[2] * .2) * (s[3] > .5 ? 1 : -1) + s[0] * 6.3, R = 3 + s[1] * 5, g = s[3] > .5 ? 1 : -1; o.position.set(cx + Math.cos(a) * R, 1 + s[2] * 1.2 + Math.sin(t * .7 + s[0] * 8) * .15, cz + Math.sin(a) * R * .8); o.rotation.y = -a + (g > 0 ? 0 : Math.PI) + Math.sin(t * 7 + s[1] * 9) * .14; o.scale.setScalar(.7 + s[0] * .7); });
       // 从水面斜着照下来的光
-      const c = C('#9ff0ff').multiplyScalar(.075), z = C('#000000'); for (let y = 2; y < m.H - 2; y += 5) for (let x = 2; x < m.W - 2; x += 6) { const X = x + rnd(x, y, 1) * 4, Z = y + rnd(x, y, 2) * 3, w = .5 + rnd(x, y, 3) * .7; if (rockAt(Math.floor(X), Math.floor(Z))) continue; ray([[X - w, .02, Z], [X + w, .02, Z], [X + w + 1.4, 4.6, Z - .8], [X - w + 1.4, 4.6, Z - .8]], z, c); }
+      const c = C('#9ff0ff').multiplyScalar(.17), z = C('#000000'); for (let y = 2; y < m.H - 2; y += 5) for (let x = 2; x < m.W - 2; x += 6) { const X = x + rnd(x, y, 1) * 4, Z = y + rnd(x, y, 2) * 3, w = .5 + rnd(x, y, 3) * .7; if (rockAt(Math.floor(X), Math.floor(Z))) continue; [-1, 1].forEach(sd => { const p0 = [X, .02, Z], p1 = [X + sd * w, .02, Z], p2 = [X + sd * w * 1.2 + 1.4, 4.6, Z - .8], p3 = [X + 1.4, 4.6, Z - .8]; if (sd > 0) quad(RY, p0, p1, p2, p3, z, z, z, c); else quad(RY, p1, p0, p3, p2, z, z, c, z); }); }
     }
     function motes(c, k) { const b = mkBag(); put(b, new T3.OctahedronGeometry(.016), c, 0, 0, 0); swarm(bakeL(b), glowMat, Math.round(46 * Q.life * k) + 3, (o, s, t, cx, cz) => { o.position.set(cx + (s[0] - .5) * 13 + Math.sin(t * .3 + s[2] * 9) * .5, (s[3] * 3 + t * (.05 + .1 * s[2] * k)) % 2.8 + .1, cz + (s[1] - .5) * 13 + Math.cos(t * .23 + s[3] * 9) * .5); o.scale.setScalar(.5 + s[2]); }); }
     function stepLives(t, cx, cz) { for (const L of lives) { for (let i = 0; i < L.n; i++) { _o.rotation.set(0, 0, 0); L.step(_o, L.s[i], t, cx, cz); _o.updateMatrix(); L.im.setMatrixAt(i, _o.matrix); } L.im.instanceMatrix.needsUpdate = true; } }
@@ -1193,7 +1203,7 @@
       scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
       const sol = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H || 'XWR'.includes(tIn(x, y)), out = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H;
       const isW = c => c === '~'; if ([].concat(...m.grid).some(isW)) { earthMat.map = floorMat.map; groundMass({ side: wl, water: P.water }); } else planeOf([[0, 0, m.W, m.H]], 0, floorMat);
-      blockWalls(sol, out, h, { thin: false, cap: me ? mix(tp, '#8a93ad', .25) : mix(tp, '#fff3d8', .18) });
+      blockWalls(sol, out, h, { thin: false, lip: true, cap: me ? mix(tp, '#8a93ad', .25) : mix(tp, '#fff3d8', .18), deep: bg });
       buildAO((x, y) => sol(x, y) || 'frbn'.includes(tIn(x, y) || ' ')); iceFloor();
       const seed = seedOf(), done = []; let n = 0;
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
@@ -1334,7 +1344,7 @@
       lava: ['#e8c0b8', '#c8683a', .4, '#ffd0a8', .22, .7, 0, ['#ffc890', 5, .4]],
       ice: ['#dcecff', '#b8d0e6', .62, '#f2f8ff', .34, .76, 0, ['#e6f4ff', 5, .2]],
       dark: ['#7d86c8', '#3a3648', .13, '#8d9ae0', .03, .42, 0, ['#ffd9a0', 10, 1.15]],
-      sea: ['#a6ecf0', '#6ab0b0', .58, '#e0fff4', .26, .74, .5, ['#d8fff6', 5, .22]],
+      sea: ['#a8ecff', '#6fb6c4', .66, '#e8fff8', .34, .78, .42, ['#d8fff6', 5, .2]],
       base: ['#b8c0ea', '#6a6078', .44, '#e8e4ff', .2, .7, 0, ['#ffe0b8', 4.6, .4]],
       temple: ['#fff0d4', '#b89a6c', .52, '#ffeac0', .34, .74, 0, ['#ffe2b0', 4.6, .3]],
     };
