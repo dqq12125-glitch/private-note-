@@ -1477,9 +1477,11 @@
       const s = { n, root: new T3.Group(), key: '', frame: -1, dir: '', mesh: null, inst: null, lookRef: null, lx: null, lz: 0, spd: 0, rx: n ? n.x : 0, ry: n ? n.y : 0, alert: null, quest: null, tex: null, im: null };
       return s;
     }
+    // 怪兽模型收掉：每一只有自己的骨骼贴图，Mon3D.dispose 不管它（battle3d.js 也是自己放的），不放就换一次图漏一张
+    function monDrop(R) { R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); try { window.Mon3D.dispose(R); } catch (e) { /* 忽略 */ } }
     function dropMesh(s) {
       if (s.inst) { try { s.inst.dispose(); } catch (e) { /* 忽略 */ } s.inst = null; }
-      if (s.R) { s.root.remove(s.R.root); try { window.Mon3D.dispose(s.R); } catch (e) { /* 忽略 */ } s.R = null; }
+      if (s.R) { s.root.remove(s.R.root); monDrop(s.R); s.R = null; }
       s.lookRef = null;
       if (!s.mesh) return;
       s.root.remove(s.mesh); s.mesh.geometry.dispose();
@@ -1600,7 +1602,7 @@
     const fol = { root: new T3.Group(), key: '', R: null, icon: person(null), yaw: 0, lx: 0, lz: 0, still: 0, mode: '', want: null };
     fol.root.add(fol.icon.root);
     function folDrop() {
-      if (fol.R) { fol.root.remove(fol.R.root); try { window.Mon3D.dispose(fol.R); } catch (e) { /* 忽略 */ } fol.R = null; }
+      if (fol.R) { fol.root.remove(fol.R.root); monDrop(fol.R); fol.R = null; }
     }
     // 怪兽的材质是 monster3d.js 的，不认屋里的灯：最暗也有这么亮（uMonF，黑洞穴里跟着主角身边的灯走）。稀有色 / 幻彩改过的着色器照旧，加在后面
     const uMonF = { value: .6 };
@@ -1615,7 +1617,7 @@
       if (!(M3 && M3.hasModel && M3.hasModel(sp) && M3.isLoaded(sp))) return null;
       let R = null;
       try { R = M3.build(sp); } catch (e) { R = null; }
-      if (!R || !R.rig) { if (R) { try { M3.dispose(R); } catch (e) { /* 忽略 */ } } return null; }
+      if (!R || !R.rig) { if (R) monDrop(R); return null; }
       const tall = clamp(R.height * k, lo, hi);
       R.root.scale.multiplyScalar(tall / R.height);
       R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; if (o.material && o.material.isMeshToonMaterial && o.material.userData.own) monLit(o.material); } });
