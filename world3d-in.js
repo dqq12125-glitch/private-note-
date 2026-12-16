@@ -231,6 +231,7 @@
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.5) * smoothstep(-0.1, 0.6, (vec4(normal, 0.0) * viewMatrix).y); outgoingLight += (diffuseColor.rgb * 0.5 + vec3(0.4, 0.36, 0.28)) * rk * ' + o.prim.toFixed(2) + ' * uFloorL; }'] : [], ['#include <opaque_fragment>']).join('\n'));
         f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; ' + (o.wall ? 'fk = max(fk, smoothstep(' + (WH + .1).toFixed(2) + ', ' + (WT - .25).toFixed(2) + ', vWp.y)); ' : '') + (o.add ? 'gl_FragColor.rgb *= 1.0 - fk;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk);') + ' }')
           .replace('#include <fog_fragment>', '');
+        if (o.add && !Q.post) f = f.replace('#include <colorspace_fragment>', '');   // 省电档直接往画布上加光：画布里已经是 sRGB，照样转一遍再加会亮三四倍
         if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + ';');
         sh.fragmentShader = f;
       };
@@ -888,7 +889,7 @@
       wallMat.map = wallTex(SP.wall, SP.wc, SP.tc, SP.accent); floorMat.map = floorTex(SP.floor, SP.fc, SP.f2, SP.accent);
       decMat.map = decGMat.map = atlasTex(SP.accent, SP.em, mix(rugCol(), '#7a2f2a', .25));
       // 屋子外面一片：比屋里暗、带一点屋子的颜色
-      const bgc = mix(mix(SP.wc, SP.accent, .4), '#10111c', .86); renderer.setClearColor(C(bgc), 0);   // 底色的 alpha 是 0：墙顶化进黑里的地方不描边（premultipliedAlpha 要关着，不然底色会被乘成全黑）
+      const bgc = mix(mix(SP.wc, SP.accent, .4), '#10111c', .86); renderer.setClearColor(C(bgc), Q.post ? 0 : 1);   // 底色的 alpha 是 0：墙顶化进黑里的地方不描边（premultipliedAlpha 要关着，不然底色会被乘成全黑）。省电档没有后期、直接画到画布上：alpha 要是 1，不然露出来的是网页的底色
       U.uFogC.value.set(bgc); U.uFogP.value.set(60, 70, 0);
       const fl = [[1, 1, W - 1, H - 1]];
       for (let x = 0; x < W; x++) { if (EXIT.includes(tIn(x, 0))) fl.push([x - .1, .6, x + 1.1, 1]); if (EXIT.includes(tIn(x, H - 1))) fl.push([x - .1, H - 1, x + 1.1, H - .6]); }
@@ -1151,7 +1152,7 @@
       const P = m.pal || {}, sea = KIND === 'sea', lava = /^#e0662f$/i.test(P.water || '') || m.def && m.def.cave === 'lava', ice = [].concat(...m.grid).includes('I') || (m.def && m.def.cave === 'ice');
       const fl = sea ? '#e6d3a4' : P.floor || '#8a7560', f2 = sea ? '#cdb888' : P.floor2 || A.shade(fl, .9), wl = sea ? '#4d7a94' : P.wall || A.shade(fl, .7), tp = sea ? '#6fa79c' : P.wallTop || A.shade(fl, .82), gem = sea ? '#8ff0e0' : lava ? '#ff9a3c' : ice ? '#9fe4ff' : GEMS[(m.z || 0) % 13];
       const bg = sea ? '#12688a' : lava ? '#2a1410' : ice ? '#2f4c66' : DARK ? '#0b0a12' : mix(wl, '#12111c', .72);
-      renderer.setClearColor(C(bg), 0); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 7 : 10, sea ? 20 : 19, sea ? .94 : 1);
+      renderer.setClearColor(C(bg), Q.post ? 0 : 1); U.uFogC.value.set(bg); U.uFogP.value.set(sea ? 7 : 10, sea ? 20 : 19, sea ? .94 : 1);
       earthMat.map = earthTex(sea ? 'sand' : 'rock', mix(fl, '#ffffff', .12), f2); decMat.map = decGMat.map = atlasTex(SP.accent, 'shell', SP.accent);
       passOf(); buildAO((x, y) => rockAt(x, y) || 'rbno'.includes(tIn(x, y) || ' '));
       rockMass({ h: sea ? 1.05 : 1.25, rise: sea ? .26 : .36, side: mix(wl, tp, .35), top: mix(tp, '#ffffff', sea ? .06 : .1), deep: mix(tp, bg, .86) });
@@ -1239,7 +1240,7 @@
       const P = m.pal || {}, me = KIND === 'base', fl = P.floor || (me ? '#9aa1ad' : '#c9bfa8'), wl = P.wall || '#4b5160', tp = P.wallTop || '#626a7a', bg = me ? '#14161f' : '#2b2620', h = me ? 1.62 : 1.75;
       WOOD = me ? '#6b7388' : '#a98c5c'; WOOD2 = A.shade(WOOD, .74);
       wallMat.map = wallTex(me ? 'metal' : 'block', mix(wl, tp, me ? .75 : .8), '#3a3a44', SP.accent); floorMat.map = floorTex(me ? 'metal' : 'stone', mix(fl, me ? '#7a8296' : '#ffffff', me ? .35 : .05), mix(P.floor2 || A.shade(fl, .9), me ? '#6a7288' : fl, .3), SP.accent); decMat.map = decGMat.map = atlasTex(SP.accent, me ? 'hush' : 'sun', SP.accent);
-      renderer.setClearColor(C(bg), 0); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
+      renderer.setClearColor(C(bg), Q.post ? 0 : 1); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
       const sol = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H || 'XWR'.includes(tIn(x, y)), out = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H;
       const isW = c => c === '~'; if ([].concat(...m.grid).some(isW)) { earthMat.map = floorMat.map; groundMass({ side: wl, water: P.water }); } else planeOf([[0, 0, m.W, m.H]], 0, floorMat);
       blockWalls(sol, out, h, { thin: false, lip: true, cap: me ? mix(tp, '#8a93ad', .25) : mix(tp, '#fff3d8', .18), deep: mix(tp, bg, .62) });

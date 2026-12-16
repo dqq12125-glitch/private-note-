@@ -77,6 +77,10 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
     check(!over.length, '省电档都在预算里（最多 ' + top[0] + ' 个三角形，' + top[1] + '；建得最慢 ' + slow[0] + ' 毫秒，' + slow[1] + '）' + (over.length ? '：' + over.join(' | ') : ''));
     check(!paper.length, '没有纸片人' + (paper.length ? '：' + paper.slice(0, 4).join(' | ') : ''));
     check(['room', 'cave', 'dark', 'sea', 'base', 'temple', 'ice', 'lava'].every(k => kinds[k]), '屋子、洞穴、黑洞穴、冰洞、火山、海底、基地、神殿各有各的光 ' + JSON.stringify(kinds));
+    // 省电档没有后期、直接画到画布上：底色要是不透明的，不然屋子外面露出来的是网页的深蓝底
+    { await t.to('i0H'); const a = await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(q => q.style.display !== 'none'), gl = c.getContext('webgl2'); return gl.getParameter(gl.COLOR_CLEAR_VALUE)[3]; }); check(a === 1, '省电档：屋子外面是屋里自己的底色，不透出网页（alpha ' + a + '）'); }
+    // 人在屋里时换「画面风格」：当场换成经典，再换回来
+    { const set = async on => { await t.E(on => { EchoWorldOpen.on = on; EchoWorld._debug().R.tier = ''; EchoWorld.setGfx(); }, on); await t.W(1500); await t.frames(3); return t.st(); }, a = await set(false), c = await set(true); check(a.using === 'old' && a.calls > 3 && a.canv === 1 && c.using === 'in' && c.map === 'i0H' && c.calls > 3, '在屋里换画面风格：经典 → 新画风，当场换、不黑屏 ' + JSON.stringify([a.using, c.using, c.canv])); }
     await t.ctx.close();
   }
 
