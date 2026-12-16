@@ -98,7 +98,7 @@
       { id: 'hush11', role: 'story', x: 30, y: 7, look: 'grunt', name: 'Hush Crew', g: 'm', face: 'down', hideIf: 'w11door' },
       { id: 'kid11', role: 'story', x: 20, y: 18, look: 'kid', name: 'Tim', g: 'm', face: 'left' },
       { id: 'granny11', role: 'story', x: 8, y: 9, look: 'granny', name: 'Granny Snow', g: 'f', face: 'down' },
-      { id: 'skier11', role: 'talk', x: 15, y: 22, look: 'skier', name: 'Skier Lily', g: 'f', face: 'left',
+      { id: 'skier11', role: 'talk', x: 15, y: 22, look: 'skierF', name: 'Skier Lily', g: 'f', face: 'left',
         say: [['I love the ice lake! When you slide, you only stop at a rock or at the shore.', '我最爱冰湖了！在冰上滑的时候，只有撞到石头或者到了岸边才会停。'], ['There is something shiny on the far side. Can you get it?', '湖的另一边有个亮晶晶的东西，你拿得到吗？']], speak: 'Stop at the rock!' },
       { id: 'man11', role: 'talk', x: 31, y: 32, look: 'fisher', name: 'Mr. Frost', g: 'm', face: 'left',
         say: [["I'm reading the newspaper. It says: 'It's raining in Beijing.'", '我在看报纸。上面说：“北京正在下雨。”'], ["And here? It's snowing, of course!", '那这里呢？当然是在下雪啦！']], speak: "It's raining in Beijing." },
@@ -225,7 +225,7 @@
         lines: [["Good evening! Here is the weather. It's windy in the gym!", '晚上好！现在播报天气：挑战馆里正在刮风！']], win: ['That was a storm of English!', '这真是一场英语风暴！'], after: [['Listen to the radio. The order is important!', '好好听收音机，顺序很重要！']] },
       { id: 'gt2', role: 'trainer', x: 11, y: 12, look: 'swimmer', name: 'Swimmer Joe', g: 'm', face: 'left', sight: 3, types: ['water', 'ice'], n: 2, lv: 2,
         lines: [["It's raining! I love rainy days!", '下雨啦！我最喜欢下雨天！']], win: ['I am all wet now!', '我全身都湿透了！'], after: [['Rainy comes after sunny. Remember?', '晴天后面是雨天，记得吗？']] },
-      { id: 'gt3', role: 'trainer', x: 1, y: 9, look: 'skier', name: 'Skier Nora', g: 'f', face: 'right', sight: 4, types: ['ice', 'flying'], n: 3, lv: 2,
+      { id: 'gt3', role: 'trainer', x: 1, y: 9, look: 'skierF', name: 'Skier Nora', g: 'f', face: 'right', sight: 4, types: ['ice', 'flying'], n: 3, lv: 2,
         lines: [["Slide, slide! It's cold, but I'm warm!", '滑呀滑！天很冷，但我很暖和！']], win: ['You slid past me!', '你从我身边滑过去了！'], after: [['On the ice, you only stop at a rock or a wall.', '在冰上，只有撞到石头或墙才会停下。']] },
     ],
   });
@@ -320,13 +320,13 @@
         lines: [["Brr! It's cold, but I love swimming!", '呼……好冷，但是我最爱游泳了！']], win: ['I need a hot drink...', '我得喝杯热饮……'], after: [['Surf to the waterfall. Then climb up!', '踏浪到瀑布下面，然后爬上去！']] },
       2: { role: 'trainer', name: 'Hiker Ben', look: 'hiker', g: 'm', face: 'down', sight: 4, types: ['rock', 'ground'], n: 2, lv: 1,
         lines: [['I climbed the waterfall yesterday!', '我昨天爬上了瀑布！']], win: ['You are a strong climber, too!', '你也是个厉害的攀登者！'], after: [['Memory Island is north. It is always foggy there.', '回忆岛在北边，那里总是有雾。']] },
-      3: { role: 'trainer', name: 'Ranger Sue', look: 'ranger', g: 'f', face: 'left', sight: 3, types: ['grass', 'ghost'], n: 2, lv: 2,
+      3: { role: 'trainer', name: 'Ranger Sue', look: 'rangerF', g: 'f', face: 'left', sight: 3, types: ['grass', 'ghost'], n: 2, lv: 2,
         lines: [['These stones are very old. Did you read them?', '这些石头很古老。你读过上面的字吗？']], win: ['You read well, and you battle well!', '你读得好，打得也好！'], after: [['"Went", "saw", "spoke"... The stones talk about the past.', '“went、saw、spoke”……石头上说的都是过去的事。']] },
       4: { role: 'trainer', name: 'Skier Max', look: 'skier', g: 'm', face: 'left', sight: 4, types: ['ice', 'normal'], n: 2, lv: 1,
         lines: [["It's snowy and windy. Great weather for skiing!", '又下雪又刮风，最适合滑雪了！']], win: ['I fell in the snow!', '我摔进雪堆里了！'], after: [["What's the weather like? Cold, cold, cold!", '天气怎么样？冷、冷、冷！']] },
       5: { role: 'trainer', name: 'Fisher Tom', look: 'fisher', g: 'm', face: 'left', sight: 3, types: ['water'], n: 2, lv: 1,
         lines: [["It's cloudy today. The fish like cloudy days!", '今天多云，鱼儿喜欢多云的天气！']], win: ['My fish got away!', '我的鱼跑掉了！'], after: [['Take an umbrella. It may rain soon.', '带把伞吧，可能快下雨了。']] },
-      6: { role: 'trainer', name: 'Skier Amy', look: 'skier', g: 'f', face: 'right', sight: 4, under: ',', types: ['ice', 'flying'], n: 2, lv: 1,
+      6: { role: 'trainer', name: 'Skier Amy', look: 'skierF', g: 'f', face: 'right', sight: 4, under: ',', types: ['ice', 'flying'], n: 2, lv: 1,
         lines: [["How's the weather in your town? Here, it's snowing!", '你们那边天气怎么样？这里在下雪！']], win: ['Snow in my boots!', '雪都灌进靴子里了！'], after: [["I'm going home to watch TV. It's too cold!", '我要回家看电视了，太冷了！']] },
     },
   });
@@ -692,7 +692,7 @@
     items: ['revive', 'fullheal', 'superpotion'],
     hiddenItems: ['revive', 'sunstone'],
     npc: {
-      1: { role: 'trainer', name: 'Ace Trainer Iris', look: 'athlete', g: 'f', face: 'right', sight: 4, types: ['grass', 'flying', 'normal'], n: 3, lv: 4,
+      1: { role: 'trainer', name: 'Ace Trainer Iris', look: 'athleteF', g: 'f', face: 'right', sight: 4, types: ['grass', 'flying', 'normal'], n: 3, lv: 4,
         lines: [['My family came to see me! My mom, my dad and my sister!', '我的家人都来看我了！妈妈、爸爸还有妹妹！']], win: ['My family is still proud of me.', '我的家人还是为我骄傲。'], after: [['The exit is north. The light is so bright!', '出口在北边，外面的光好亮！']] },
       2: { role: 'trainer', name: 'Ace Trainer Sam', look: 'student', g: 'm', face: 'up', sight: 3, types: ['dark', 'bug', 'poison'], n: 3, lv: 4,
         lines: [["Where is the library? Just kidding! Let's battle!", '图书馆在哪里？开玩笑的！来对战吧！']], win: ['You know your way!', '你很会认路嘛！'], after: [['Some paths go nowhere. Try another way.', '有些路是死路，换条路试试。']] },
@@ -772,7 +772,7 @@
     links: { e: 'vL', n: 'i121' },
     npc: {
       1: { role: 'nurse' }, 2: { role: 'clerk' },
-      3: { role: 'talk', name: 'Guide Emma', look: 'teacher', g: 'f', face: 'left',
+      3: { role: 'talk', name: 'Guide Emma', look: 'msli', g: 'f', face: 'left',
         say: [['Welcome to the English Cup!', '欢迎来到英语冠军赛！'], ['Four Masters and the Champion are waiting. Each of them has a special rule.', '四位擂主和冠军在等你，每个人都有自己的特别规则。'], ['After you win a room, the next door opens. Your progress is saved.', '赢下一个房间，下一扇门就会打开，进度会保存。'], ['Heal your team here, and buy what you need. Good luck!', '在这里恢复队伍、买好需要的东西。祝你好运！']], speak: 'I am ready for the English Cup!' },
     },
   });

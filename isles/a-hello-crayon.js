@@ -142,7 +142,7 @@
       1: { role: 'trainer', name: 'Youngster Tim', look: 'kid', face: 'right', sight: 4, under: ',', types: ['normal', 'bug'], n: 1, lines: [['Hello! I am Tim. Let us battle!', '你好！我叫 Tim，我们来对战吧！']], win: ['Goodbye! See you later!', '再见！回头见！'] },
       2: { role: 'trainer', name: 'Fisher Leo', look: 'fisher', face: 'left', sight: 4, types: ['water'], n: 2, lines: [['Good afternoon! My fish want to battle!', '下午好！我的鱼想对战！']], win: ['Oh no! Thank you for the battle.', '哎呀！谢谢你陪我对战。'] },
       3: { role: 'trainer', name: 'Lass Amy', look: 'kidF', g: 'f', face: 'left', sight: 4, types: ['normal', 'flying'], n: 1, lines: [['Hi! Nice to meet you! Now, battle!', '嗨！很高兴认识你！现在，对战吧！']], win: ['Nice to meet you, strong trainer!', '很高兴认识你，厉害的训练师！'] },
-      4: { role: 'trainer', name: 'Bug Kid Ben', look: 'kid', face: 'right', sight: 3, under: ',', types: ['bug'], n: 2, lines: [['Good morning! Look at my bugs!', '早上好！看看我的虫子怪兽！']], win: ['Good night, my bugs...', '晚安，我的虫子们……'] },
+      4: { role: 'trainer', name: 'Bug Kid Ben', look: 'kid2', face: 'right', sight: 3, under: ',', types: ['bug'], n: 2, lines: [['Good morning! Look at my bugs!', '早上好！看看我的虫子怪兽！']], win: ['Good night, my bugs...', '晚安，我的虫子们……'] },
       5: { role: 'trainer', name: 'Picnic Kate', look: 'studentF', g: 'f', face: 'left', sight: 4, under: ',', types: ['grass', 'normal'], n: 1, lines: [['Hello! What is your name? Mine is Kate!', '你好！你叫什么名字？我叫 Kate！']], win: ['Goodbye, and good luck!', '再见，祝你好运！'] },
     },
   });
@@ -185,10 +185,10 @@
     hiddenItems: ['revive'],
     npc: {
       1: { role: 'trainer', name: 'Camper Dan', look: 'hiker', face: 'left', sight: 5, types: ['rock', 'ground'], n: 1, lines: [['Good morning! I love the sea. Do you?', '早上好！我喜欢大海，你呢？']], win: ['What a nice morning!', '多美好的早晨！'] },
-      2: { role: 'trainer', name: 'Hiker Joe', look: 'hiker', face: 'down', sight: 3, types: ['rock'], n: 2, lines: [['Hello there! Rocks are my friends!', '你好呀！石头是我的朋友！']], win: ['Thank you. You are very strong!', '谢谢。你很强！'] },
+      2: { role: 'trainer', name: 'Hiker Joe', look: 'tourB', face: 'down', sight: 3, types: ['rock'], n: 2, lines: [['Hello there! Rocks are my friends!', '你好呀！石头是我的朋友！']], win: ['Thank you. You are very strong!', '谢谢。你很强！'] },
       3: { role: 'trainer', name: 'Beach Girl Mia', look: 'swimmerF', g: 'f', face: 'right', sight: 4, types: ['water', 'normal'], n: 1, lines: [['Hi! Nice to meet you on the beach!', '嗨！很高兴在沙滩上认识你！']], win: ['See you tomorrow!', '明天见！'] },
       4: { role: 'trainer', name: 'Fisher Ray', look: 'fisher', face: 'left', sight: 5, types: ['water'], n: 2, lines: [['Good afternoon! The fish are biting today!', '下午好！今天鱼很爱咬钩！']], win: ['Good evening... time to go home.', '晚上好……该回家了。'] },
-      5: { role: 'trainer', name: 'Swimmer Kate', look: 'swimmerF', g: 'f', face: 'right', sight: 4, under: '~', types: ['water'], n: 2, lv: 3, lines: [['Hello! Can you swim? I can!', '你好！你会游泳吗？我会！']], win: ['You swim very well!', '你游得真好！'] },
+      5: { role: 'trainer', name: 'Swimmer Kate', look: 'swimmerF2', g: 'f', face: 'right', sight: 4, under: '~', types: ['water'], n: 2, lv: 3, lines: [['Hello! Can you swim? I can!', '你好！你会游泳吗？我会！']], win: ['You swim very well!', '你游得真好！'] },
     },
   });
 
@@ -247,7 +247,7 @@
     links: { e: 't0' },
     npc: {
       1: { role: 'talk', name: 'Aide Nick', look: 'scientist', say: [['Hello! I help Professor Echo.', '你好！我是回声博士的助手。'], ['Monsters like clear words. Say their names loudly!', '怪兽喜欢清楚的话。大声叫它们的名字吧！'], ['Fire beats grass. Water beats fire. Grass beats water.', '火克草，水克火，草克水。']], speak: 'Water beats fire.' },
-      2: { role: 'talk', name: 'Aide Lily', look: 'scientist', g: 'f', say: [['Good afternoon! The computer is over there.', '下午好！电脑在那边。'], ['You can keep your monsters in the box.', '你可以把怪兽存进箱子里。']] },
+      2: { role: 'talk', name: 'Aide Lily', look: 'scientistF', g: 'f', say: [['Good afternoon! The computer is over there.', '下午好！电脑在那边。'], ['You can keep your monsters in the box.', '你可以把怪兽存进箱子里。']] },
     },
   });
   // 对手的家
@@ -367,13 +367,13 @@
     hiddenItems: ['leafstone'],
     npc: {
       3: { role: 'quiz' },
-      4: { role: 'talk', name: 'Ms Pen', look: 'teacher', g: 'f', say: [['Is this your pencil?', '这是你的铅笔吗？'], ['No, it is not. My pencil is yellow.', '不是。我的铅笔是黄色的。']], speak: 'My pencil is yellow.' },
+      4: { role: 'talk', name: 'Ms Pen', look: 'msli', g: 'f', say: [['Is this your pencil?', '这是你的铅笔吗？'], ['No, it is not. My pencil is yellow.', '不是。我的铅笔是黄色的。']], speak: 'My pencil is yellow.' },
       5: { role: 'talk', name: 'Rulers Rick', look: 'student', say: [['I have a ruler, two pens and an eraser.', '我有一把尺子、两支钢笔和一块橡皮。'], ['I keep them in my pencil box.', '我把它们放在铅笔盒里。']], speak: 'I keep them in my pencil box.' },
       6: { role: 'talk', name: 'Lucy', look: 'kidF', g: 'f', say: [['What colour is your bag?', '你的书包是什么颜色的？'], ['My bag is pink. I love pink!', '我的书包是粉色的。我最喜欢粉色！']], speak: 'My bag is pink.' },
     },
     people: [
       // 画家：剧情做完以后在镇上
-      { id: 'painter', role: 'story', name: 'Painter Iris', look: 'chef', g: 'f', x: 6, y: 9, face: 'down', showIf: 'z1intro' },
+      { id: 'painter', role: 'story', name: 'Painter Iris', look: 'painterF', g: 'f', x: 6, y: 9, face: 'down', showIf: 'z1intro' },
     ],
   });
   // 蜡笔海滩：可选的海滩，沙堡、游泳的训练师、沙洲上的道具
@@ -472,7 +472,7 @@
     npc: {
       1: { role: 'trainer', name: 'Bug Kid Tony', look: 'kid', face: 'down', sight: 3, under: ',', types: ['bug'], n: 2, lines: [['My bug is black and yellow. Cool, right?', '我的虫子是黑黄相间的。酷吧？']], win: ['Black and yellow... and beaten!', '黑黄相间的……被打败了！'] },
       2: { role: 'guard', badge: 2, name: 'Ranger Mo', look: 'ranger', say: [['Stop, please! The road north goes to Route 2.', '请停一下！往北是 2 号路。'], ['Only trainers with two badges can go. Beat the Crayon Hall first!', '只有两枚徽章的训练师才能过去。先去打赢彩色文具岛的挑战馆吧！']] },
-      3: { role: 'trainer', name: 'Painter Sue', look: 'chef', g: 'f', face: 'left', sight: 2, types: ['normal', 'grass'], n: 2, lines: [['I lost my brushes! Are they blue?', '我的画笔丢了！是蓝色的吗？']], win: ['Oh, my brushes are in my bag!', '哦，画笔在我包里！'] },
+      3: { role: 'trainer', name: 'Painter Sue', look: 'painterF', g: 'f', face: 'left', sight: 2, types: ['normal', 'grass'], n: 2, lines: [['I lost my brushes! Are they blue?', '我的画笔丢了！是蓝色的吗？']], win: ['Oh, my brushes are in my bag!', '哦，画笔在我包里！'] },
       4: { role: 'trainer', name: 'Camper Rob', look: 'hiker', face: 'up', sight: 3, under: ',', types: ['grass', 'bug'], n: 2, lines: [['Is this your eraser? I found it here!', '这是你的橡皮吗？我在这儿捡到的！']], win: ['I will give it to the lost and found.', '我把它交给失物招领处。'] },
     },
   });
@@ -520,7 +520,7 @@
       2: { role: 'trainer', name: 'Fisher Gus', look: 'fisher', face: 'left', sight: 4, types: ['water'], n: 2, lines: [['What is this? It is a fish! What colour? Silver!', '这是什么？是一条鱼！什么颜色？银色！']], win: ['My fish swam away...', '我的鱼游走了……'] },
       3: { role: 'trainer', name: 'Bug Kid Ivy', look: 'kidF', g: 'f', face: 'left', sight: 5, under: ',', types: ['bug', 'grass'], n: 2, lines: [['Look! My bug has red and black spots!', '看！我的虫子有红黑色的斑点！']], win: ['My bug is tired now.', '我的虫子累了。'] },
       4: { role: 'trainer', name: 'Student Max', look: 'student', face: 'left', sight: 3, types: ['normal', 'fight'], n: 2, lines: [['Is that your pencil box? It is so tidy!', '那是你的铅笔盒吗？好整齐！']], win: ['I will clean my desk tonight.', '今晚我要把书桌收拾干净。'] },
-      5: { role: 'trainer', name: 'Camper Nora', look: 'kidF', g: 'f', face: 'left', sight: 5, under: ',', types: ['grass', 'flying'], n: 2, lv: 1, lines: [['The next island is Family Island. My grandma lives there!', '下一座岛是温馨家庭岛，我奶奶住在那里！']], win: ['Say hello to my grandma!', '替我向奶奶问好！'] },
+      5: { role: 'trainer', name: 'Camper Nora', look: 'kidF2', g: 'f', face: 'left', sight: 5, under: ',', types: ['grass', 'flying'], n: 2, lv: 1, lines: [['The next island is Family Island. My grandma lives there!', '下一座岛是温馨家庭岛，我奶奶住在那里！']], win: ['Say hello to my grandma!', '替我向奶奶问好！'] },
     },
   });
 
@@ -622,14 +622,14 @@
   // 剧情
   // ======================================================================
   const S = (who, look, g) => L.sayer(who, look, g);
-  const kai = S('Kai', 'kai', 'm'), orion = S('Orion', 'orion', 'm'), painter = S('Painter Iris', 'chef', 'f');
+  const kai = S('Kai', 'kai', 'm'), orion = S('Orion', 'orion', 'm'), painter = S('Painter Iris', 'painterF', 'f');
 
   // 第 1 岛：到岛上发现颜色全没了
   async function crayonIntro(C) {
     const E = C.E, pl = C.pl;
     C.filter('grayscale(1)');
     await C.wait(400);
-    const v = C.spawn({ look: P.LOOKS.chef, name: 'Painter Iris', g: 'f', x: pl.x + 1, y: pl.y - 2, face: 'down', id: 'painterRun' });
+    const v = C.spawn({ look: P.LOOKS.painterF, name: 'Painter Iris', g: 'f', x: pl.x + 1, y: pl.y - 2, face: 'down', id: 'painterRun' });
     await C.alert(v);
     await C.walk(v, 'down', 1, 200);
     C.faceEach(v);

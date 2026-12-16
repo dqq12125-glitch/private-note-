@@ -11,6 +11,8 @@ const TALL = {
   boy: 1.24, girl: 1.22, boy_b: 1.24, girl_b: 1.22, leo: 1.25, mia: 1.21, kai: 1.22, student: 1.26, studentF: 1.23, tr0: 1.16, tr1: 1.14, tr2: 1.27, tr3: 1.24, tr5: 1.23,
   kid: 1.03, kidF: 1.01, lily: 1.0, granny: 1.2, grandpa: 1.3, mom: 1.34, prof: 1.36, nurse: 1.34, msli: 1.34, chefmei: 1.36, weather: 1.34, swimmerF: 1.34, gruntF: 1.32,
   whisper: 1.4, champion: 1.4, master2: 1.36, master3: 1.4, guard: 1.44, strong: 1.46, gale: 1.4, chef: 1.46, octo: 1.36,
+  sisP: 1.03, sisB: 1.18, kid2: 1.03, kidF2: 1.01, student2: 1.26, studentF2: 1.23, grannyB: 1.2, grannyT: 1.2, aunt: 1.34, momR: 1.34, momB: 1.34, momC: 1.34, dadG: 1.44,
+  scientistF: 1.34, scientistF2: 1.34, painterF: 1.34, policeF: 1.34, rangerF: 1.34, rangerF2: 1.34, skierF: 1.34, skierF2: 1.34, minerF: 1.34, athleteF: 1.34, farmerF: 1.34, swimmerF2: 1.34,
 };
 const BIG = { boy: 1, girl: 1, boy_b: 1, girl_b: 1, leo: 1, mia: 1, prof: 1, mom: 1 };   // 镜头常在跟前的几个：贴图大一档
 const mt = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; } };
