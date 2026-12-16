@@ -339,14 +339,20 @@
   }
 
   // ---------- 人物造型 ----------
+  // 主角挑的那个形象，路人和训练师里也有：轮到同一个就换名单里的下一个，别在地图上碰见自己
+  const meId = () => { const P = window.EchoPeople, l = playerLook(); return P && P.modelOf ? P.modelOf(l) : l.id; };
+  const notMe = (list, i, at) => { const me = meId(), n = list.length; for (let k = 0; k < n; k++) { const e = list[(i + k) % n]; if (e[at].id !== me) return e; } return list[i % n]; };
   function trainerInfo(n) {
     const k = (M.z * 5 + n.seed) % TRAINER_NAMES.length;
     if (n.look) { const l = typeof n.look === 'string' ? LOOKS[n.look] : n.look; return { name: n.name || TRAINER_NAMES[k], g: n.g || 'm', look: l || HIKER_LOOK }; }
     if (M.kind === 'cave') return { name: 'Hiker ' + TRAINER_NAMES[k], g: 'm', look: HIKER_LOOK };
-    if (M.kind === 'inside') return { name: TRAINER_NAMES[k], g: n.seed % 2 ? 'f' : 'm', look: Object.assign({}, TRAINER_LOOKS[n.seed % TRAINER_LOOKS.length][1], { shirt: E.W[M.z].color }) };
-    const e = TRAINER_LOOKS[(M.z + n.seed) % TRAINER_LOOKS.length];
+    if (M.kind === 'inside') { const e = notMe(TRAINER_LOOKS, n.seed, 1); return { name: TRAINER_NAMES[k], g: e[0], look: Object.assign({}, e[1], { shirt: E.W[M.z].color }) }; }
+    const e = notMe(TRAINER_LOOKS, M.z + n.seed, 1);
     return { name: TRAINER_NAMES[k], g: e[0], look: e[1] };
   }
+  // 地图上没写造型的岛主长什么样（2026-12-17：原来全是同一个人）。挑的时候避开那座挑战馆里的训练师；2 / 3 / 4 岛在 isles 里写着
+  const LEADER_LOOK = ['leader', 'strong', '', '', '', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
+  const leaderLook = z => { const id = LEADER_LOOK[z]; return LOOKS[id] || (VILLAGER_LOOKS.find(v => v[2].id === id) || [])[2] || (TRAINER_LOOKS.find(v => v[1].id === id) || [])[1] || LOOKS.leader; };
   function npcLook(n) {
     if (n.look && n.role !== 'trainer') return { name: n.name || 'Friend', g: n.g || 'm', look: typeof n.look === 'string' ? LOOKS[n.look] || LOOKS.hiker : n.look };
     const o = window.EchoStory && EchoStory.look(SC, n);
@@ -358,8 +364,8 @@
     if (n.role === 'nurse') return { name: 'Amy', g: 'f', look: LOOKS.nurse };   // 休息站的站长（角色名 nurse 是老的叫法，只在代码里）
     if (n.role === 'clerk') return { name: 'Clerk Tom', g: 'm', look: LOOKS.clerk };
     if (n.role === 'hiker') return { name: 'Hiker Bob', g: 'm', look: HIKER_LOOK };
-    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, LOOKS.leader, { shirt: E.W[M.z].color }), emo: b.emoji }; }
-    const v = VILLAGER_LOOKS[(M.z * 3 + n.seed) % VILLAGER_LOOKS.length];
+    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, leaderLook(M.z), { shirt: E.W[M.z].color }), emo: b.emoji }; }
+    const v = notMe(VILLAGER_LOOKS, M.z * 3 + n.seed, 2);
     return { name: v[0], g: v[1], look: v[2] };
   }
 
@@ -436,6 +442,7 @@
     if ((M.kind === 'town' || M.kind === 'route') && !PL.surf) ws.lastOut = { map: M.id, x: PL.x, y: PL.y, dir: PL.dir };
     // 今日目击（sighting.js）：进过的野外地图记下来（跟着下面这次存档一起存）；这张图是今天的目击地点就提示一句
     if (sightOn()) EchoSight.onMap(M);
+    if (window.EchoFinds) EchoFinds.onMap(M);   // 路上捡到的东西（finds.js）：今天这张图放哪些
     savePos(true);
     hud();
     E.music(mapMusic());
@@ -2423,6 +2430,7 @@
   function tick(now) {
     if (PL.moving && now - PL.t0 >= PL.dur) { PL.moving = false; PL.jump = false; PL.fx = PL.x; PL.fy = PL.y; FL.fx = FL.x; FL.fy = FL.y; PL.endT = now; onStep(); }
     freeTick(now);
+    if (window.EchoFinds) EchoFinds.tick(now, M, heroAt(now), !freeze());   // 路上的小东西：碰到就捡起来（finds.js）
     if (!held) pushDir = null;   // 松手了：下一次按算新的一次
     // 摇杆轻轻推（nudge）：一步一停，每走完一格歇 NUDGE_MS 再走下一格，好对准门口、对准人；推到底照旧连着走
     if (!FR.on && !PL.moving && held && !dlg && !busy && !(nudge && now - (PL.endT || 0) < NUDGE_MS)) tryMove(camDir(held));
@@ -2548,6 +2556,7 @@
       // quest：这个人身上有现在能接的委托（头上画一个「?」）
       npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)) })),
       picks: M.picks.filter(p => !WS().flags[pickKey(p)]),
+      finds: window.EchoFinds ? EchoFinds.view(now) : [],   // 路上的小东西 [{ id, name, x, y, yaw, k 正在飞向主角 0–1 }]
       hint,
       obst: [...(M._bould || []).map((b, i) => ({ k: 'O', id: 'O' + i, x: b.x, y: b.y }))],
       cleared: M._cleared, surf: !!PL.surf, bike: !!PL.bike && !PL.surf, flash: M.dark ? !!M._flash : true, dark: !!M.dark,
@@ -2961,6 +2970,13 @@
         ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(ctx, cx, p.y * T - camY + T * .86, T * .16, T * .05); ctx.fill();
         drawPickup(ctx, cx, cy, T * .16);
       } }));
+      // 路上的小东西（finds.js）：表情画在地上；捡起来的那一下跳着飞向主角
+      V.finds.forEach(q => ents.push({ y: q.k == null ? q.y : V.py + .02, f: () => {
+        const k = q.k || 0, gx = (q.x + (V.px - q.x) * k * k) * T - camX + T / 2, gy = (q.y + (V.py - q.y) * k * k) * T - camY;
+        if (q.k == null) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ell(ctx, gx, gy + T * .86, T * .2, T * .06); ctx.fill(); }
+        ctx.font = Math.round(T * (.46 - k * .2)) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000';
+        ctx.fillText(EchoFinds.emoji(q.name), gx, gy + T * (.6 - Math.sin(k * Math.PI) * .9) + (q.k == null ? Math.sin(now / 320 + q.x) * T * .04 : 0));
+      } }));
       V.npcs.forEach(q => ents.push({ y: q.y, f: () => {
         const sx = q.x * T - camX, sy = q.y * T - camY;
         if (q.mon) monster2d(q.mon, sx, sy - Math.abs(Math.sin(now / 110)) * T * .1);
@@ -3274,9 +3290,9 @@
       (sightOn() ? EchoSight.menuRow() : '') +   // 今日目击（sighting.js）：「现在要做」下面的一行，点开是告示板
       '<p>' + hx('w.menu.badges', { a: Object.keys(m.badges).length, b: E.W.length }) + ' · 💰 ' + E.S.coins + (WS().repel > 0 ? hx('w.menu.spray', { n: WS().repel }) : '') + '</p>' +
       '<div class="w-menu-grid"><button class="btn ghost" data-act="mTeam">' + hx('w.menu.team') + '</button><button class="btn ghost" data-act="mBag">' + hx('w.menu.bag') + '</button><button class="btn ghost" data-act="mDex">' + hx('w.menu.dex') + '</button><button class="btn ghost" data-act="wSkills">' + hx('w.menu.skills') + '</button><button class="btn ghost" data-act="wQuests">' + hx('w.menu.quests') + (qn ? ' <b style="color:#b36b00">' + qn + '</b>' : '') + '</button>' +
-      '<button class="btn ghost" data-act="wHelp">' + hx('w.menu.help') + '</button><button class="btn ghost" data-act="settings">' + hx('w.menu.settings') + '</button><button class="btn ghost" data-act="wExit">' + hx('w.menu.home') + '</button></div>' +
+      '<button class="btn ghost" data-act="wHelp">' + hx('w.menu.help') + '</button>' + (window.EchoFinds ? EchoFinds.menuBtn('btn ghost') : '') + '<button class="btn ghost" data-act="settings">' + hx('w.menu.settings') + '</button><button class="btn ghost" data-act="wExit">' + hx('w.menu.home') + '</button></div>' +
       // 现在这座岛的单词表（game.js 的 wordList，tools/course/WORDS.md §1）：放在按钮格子下面一行，不挤格子；关上回到这个菜单
-      (E.W[langIsle()] ? '<p class="w-menu-words"><button class="link" data-act="wordList" data-w="' + langIsle() + '" data-from="menu">' + hx('w.menu.words') + '</button></p>' : '') +
+      (E.W[langIsle()] ? '<p class="w-menu-words"><button class="link" data-act="wordList" data-w="' + langIsle() + '" data-from="menu">' + hx('w.menu.words') + '</button>' + (window.EchoFinds ? EchoFinds.menuBtn('link') : '') + '</p>' : '') +   // 旁边：捡到的东西（finds.js）
       '<button class="btn wide" data-act="close">' + hx('w.menu.go') + '</button>');
   }
   function helpSheet() {
@@ -3418,6 +3434,7 @@
     init(api, mg) { E = api; MG = mg; EM = window.EchoMaps; EM.setTownCount(E.W.length); MG.setFieldHooks && MG.setFieldHooks(fieldHooks); GD = guideMake();
       // 今日目击（sighting.js）：它的按钮并进来；给它几个钩子（开一场野外对战、现在在哪张地图、大地图在不在跑、悄悄喷雾还有没有效）
       if (window.EchoSight) Object.assign(actions, EchoSight.init(api, mg, { battle: o => battle('wild', o), map: () => M, running: () => running, spray: () => WS().repel > 0 }));
+      if (window.EchoFinds) Object.assign(actions, EchoFinds.init(api, mg, { save: () => savePos(), hud: () => hud() }));   // 路上捡到的东西（finds.js）
       return actions; },
     // mile：学习里程碑（传说的线索）累计的数，见 story.js 的 mile()
     fresh: () => ({ started: false, map: 't0', z: 0, x: -1, y: -1, dir: 'up', arrive: null, visited: {}, flags: {}, daily: {}, center: null, introDone: false, repel: 0, mile: { upto: '', talk: 0, recall: 0, streak: 0 },

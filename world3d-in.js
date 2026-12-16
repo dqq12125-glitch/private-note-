@@ -1338,6 +1338,8 @@
       obstM = []; bouldM = []; gateM = []; pickS = []; lives.length = 0; lampList.length = 0; slots.forEach(s => { s.L = null; s.k = 0; });
       world = new T3.Group(); world.matrixAutoUpdate = false; scene.add(world);
     }
+    // 出门了、这张画布藏起来：屋里的 3D 小人收掉（显存让给户外），再进屋画第一帧时重新搭
+    function rest() { spriteList.concat(player).forEach(s => { dropMesh(s); s.key = ''; }); }
     function addPerson(n) { const s = person(n); sprites.set(n, s); spriteList.push(s); world.add(s.root); return s; }
     // 灯光：屋里亮堂、暖；洞穴靠火把；黑洞穴只有主角身边一圈；海底青绿；基地冷、暗；神殿暖
     const MOODS = {   // 天光, 地面反光, 天光多强, 主灯颜色, 主灯多强, 人物最暗几成, 水光, 主角身边的灯 [颜色, 多远, 多亮]
@@ -1973,7 +1975,7 @@
     }
 
     return {
-      kind: '3d', look: 'new', canvas, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb,
+      kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb,
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
       // 测试和 tools/look 用：这张图建成了什么样、人和牌子在哪、灯、镜头、门沉没沉下去
