@@ -63,77 +63,73 @@ void main() {
 const LGT = 'normalize(vec3(-.45, .8, .5))';
 
 const FX = {
-  // 爆炸：一堆往外冲的火球先白后黄后红，缝里一直最热；外皮先冷成烟，最后一团一团分开、缩没
+  // 爆炸：一堆往外冲的火球先白后黄后红；外皮先冷成烟，火只剩在缝里一条条的，最后一团一团往上散开、缩没
   boom: HEAD + `
-const int N = 26; vec4 B[N];
+const int N = 28; vec4 B[N];
 void setup() {
   for (int i = 0; i < N; i++) { float f = float(i); vec3 r = h31(f * 3.1 + 2.);
     float a = f * 2.39996, y = mix(-.9, 1., (f + .5) / float(N)); float q = sqrt(max(0., 1. - y * y));
     vec3 d = normalize(vec3(cos(a) * q, y, sin(a) * q) + (r - .5) * .6);
     float e = eo(T * (1.6 + .8 * r.x)); float R = mix(.2, .7, r.y * r.y * .6 + .4 * r.y) * e;
-    vec3 c = d * R * vec3(1.06, .9, 1.); c.y += .16 * T * T + .1 * r.z * T - .05;
-    float s = mix(.3, .15, r.y) * mix(.85, 1.15, r.z) * (.5 + .72 * eo(T * 3.4));
-    s *= 1. - ss(.36 + .4 * r.x, 1.03, T);           // 各自在不同时候缩没
+    vec3 c = d * R * vec3(1.06, .9, 1.) * (1. + .16 * T); c.y += .2 * T * T + .1 * r.z * T - .05;
+    float s = mix(.3, .16, r.y) * mix(.85, 1.15, r.z) * (.5 + .72 * eo(T * 3.4));
+    s *= 1. - ss(.5 + .34 * r.x, 1.03, T);           // 各自在不同时候缩没
     B[i] = vec4(c, s); } }
-float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .01) d = smin(d, length(p - B[i].xyz) - B[i].w, .07); return d; }
-float crev(vec3 p) { return puff2(p * 3.3 * (1.2 - .4 * T) - normalize(p + .001) * T * .9 + vec3(0., -T * .7, 3.)); }
-float map(vec3 p) { float d = base(p); if (d > .24) return d - .12; return d - (crev(p) - .5) * .2; }
+float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .01) d = smin(d, length(p - B[i].xyz) - B[i].w, .05); return d; }
+float crev(vec3 p) { return puff2(p * 3.1 * (1.2 - .4 * T) - normalize(p + .001) * T * .9 + vec3(0., -T * .7, 3.)); }
+float map(vec3 p) { float d = base(p); if (d > .24) return d - .12; return d - (crev(p) - .5) * mix(.2, .12, T); }
 float tone(vec3 p, vec3 n, float dep) {
   float c = crev(p), l = dot(n, ${LGT}) * .5 + .5, r = length(p - vec3(0., .1 * T, 0.));
-  float heat = 1.52 - T * 1.5 + (.66 - c) * (.35 + 1.5 * T) - r * (.3 + .6 * T) + dot(n, normalize(vec3(-.25, -.55, .6))) * .3 * ss(.08, .3, T) - .1;
-  heat = mix(1.2, heat, ss(.02, .12, T));
-  float smoke = .03 + .3 * pow(l, 1.4) * ss(.35, .8, c);
+  float heat = 1.52 - T * 1.75 + (.66 - c) * (.35 + 2.1 * T) - r * (.3 + .1 * T) + dot(n, normalize(vec3(-.25, -.55, .6))) * .3 * ss(.08, .3, T) - .1;
+  heat = mix(1.2, heat, ss(.02, .12, T)); heat = min(heat, 1.3 - .75 * ss(.4, .7, T));
+  float smoke = .03 + .3 * pow(l, 1.3) * ss(.2, .6, c);
   return mix(smoke, .36 + .64 * clamp(heat, 0., 1.), ss(-.02, .05, heat));
 }` ,
-  // 浓烟：从一小团滚着往上长大，翻卷，最后散成几小团
+  // 浓烟：一颗颗圆鼓鼓的球叠成的云团（和贴图里的 puff 一个画法），从一小团滚着往上长大，翻卷，最后一颗颗散开
   smoke: HEAD + `
-const int N = 18; vec4 B[N];
+const int N = 36; vec4 B[N];
 void setup() { for (int i = 0; i < N; i++) { float f = float(i); vec3 r = h31(f * 5.7 + 11.);
-    float a = f * 2.39996, k = (f + .5) / float(N), e = eo(T * 1.2);
-    vec3 c = vec3(cos(a) * .5 * sqrt(k), -.5 + (1.05 * r.y + .06) * e, sin(a) * .42 * sqrt(k)) * vec3(.3 + .78 * e, 1., .3 + .7 * e);
-    c.x += .09 * sin(T * 3.4 + f * 1.7);
-    float s = mix(.15, .29, r.z) * (.5 + .72 * eo(T * 2.2)); s *= 1. - ss(.42 + .4 * r.x, 1.04, T) ;
-    B[i] = vec4(c, s); } }
-float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .01) d = smin(d, length(p - B[i].xyz) - B[i].w, .06); return d; }
-float crev(vec3 p) { return puff2(p * 2.9 + vec3(0., -T * 1.5, 8.)); }
-float map(vec3 p) { float d = base(p); if (d > .24) return d - .12; return d - (crev(p) - .5) * .2; }
-float tone(vec3 p, vec3 n, float dep) { float l = dot(n, ${LGT}) * .5 + .5, c = crev(p); return .08 + .86 * pow(l, 1.5) * (.45 + .6 * ss(.3, .85, c)) + .1 * p.y; }`,
-  // 扬尘：贴着地往四面推开的一圈土（底边在格子高 25% 处），前面几团大、后面几团小
+    float a = f * 2.39996 + T * (r.x - .5) * 2.2, k = (f + .5) / float(N), e = eo(T * 1.15), y = mix(-.4, .5, r.y);
+    float wide = mix(.34, .62, sin(clamp((y + .4) / .9, 0., 1.) * 2.4 + .3));
+    vec3 c = vec3(cos(a) * wide * sqrt(k), y * (.35 + .75 * e) - .2 * (1. - e) + .16 * T, sin(a) * wide * .8 * sqrt(k)) * vec3(.28 + .74 * e, 1., .28 + .74 * e);
+    float s = mix(.13, .29, r.z * r.z) * (.42 + .74 * eo(T * 2.)); s *= 1. - ss(.45 + .42 * r.x, 1.04, T);
+    B[i] = vec4(c * (1. + .2 * ss(.5, 1., T)), s); } }
+float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .01) d = smin(d, length(p - B[i].xyz) - B[i].w, .016); return d; }
+float map(vec3 p) { float d = base(p); if (d > .2) return d - .04; return d - (vn3(p * 3.4 + vec3(0., -T * 2., 8.)) - .5) * .02; }
+float tone(vec3 p, vec3 n, float dep) { float l = dot(n, ${LGT}) * .5 + .5; float u = length(p.xy - vec2(-.1, .2)); return .02 + .84 * pow(l, 1.5) + .16 * p.y - .1 * u; }`,
+  // 扬尘：贴着地往四面推开的一圈圆鼓鼓的土（底边在格子高 25% 处），前面几团大、后面几团小
   dust: HEAD + `
-const int N = 26; vec4 B[N]; const float Y0 = -.5;
+const int N = 38; vec4 B[N]; const float Y0 = -.5;
 void setup() { for (int i = 0; i < N; i++) { float f = float(i); vec3 r = h31(f * 4.3 + 23.);
-    float a = (f + (r.x - .5) * .9) / float(N) * 6.2831, e = eo(T * 1.3), R = (.1 + .66 * e) * mix(.62, 1.06, r.y);
-    float s = mix(.075, .19, r.z * r.z) * (.5 + .85 * eo(T * 2.8)); s *= 1. - ss(.22 + .5 * r.x, 1.04, T);
-    B[i] = vec4(cos(a) * R, Y0 + s * .6 + (.34 * r.y + .06) * T, sin(a) * R * .85, s); } }
-float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .008) d = smin(d, length(p - B[i].xyz) - B[i].w, .05); return d; }
-float crev(vec3 p) { vec3 q = p; q.xz -= normalize(p.xz + .001) * T * .5; return puff2(q * 3.9 + vec3(5., -T * .9, 2.)); }
-float map(vec3 p) { float d = base(p); if (d < .22) d = d - (crev(p) - .5) * .16; else d -= .1; return max(d, Y0 - .03 - p.y); }
-float tone(vec3 p, vec3 n, float dep) { float l = dot(n, ${LGT}) * .5 + .5, c = crev(p); return .1 + .86 * pow(l, 1.4) * (.5 + .55 * ss(.3, .85, c)); }`,
-  // 水花：一圈水冠弹起来、往外翻，中间再顶出一根水柱，甩出水珠，全部按抛物线落回去（底边在格子高 14% 处）
+    float a = (f + (r.x - .5) * .9) / float(N) * 6.2831, e = eo(T * 1.3), R = (.08 + .68 * e) * mix(.55, 1.04, r.y);
+    float s = mix(.075, .21, r.z * r.z) * (.5 + .8 * eo(T * 2.8)); s *= 1. - ss(.25 + .5 * r.x, 1.04, T);
+    B[i] = vec4(cos(a) * R, Y0 + s * .5 + (.42 * r.y * r.y + .05) * eo(T * .9) * (1. - .3 * abs(cos(a))), sin(a) * R * .85, s); } }
+float base(vec3 p) { float d = 9.; for (int i = 0; i < N; i++) if (B[i].w > .008) d = smin(d, length(p - B[i].xyz) - B[i].w, .014); return d; }
+float map(vec3 p) { float d = base(p); if (d < .2) d -= (vn3(p * 4. + vec3(5., -T * 2., 2.)) - .5) * .02; else d -= .04; return max(d, Y0 - .03 - p.y); }
+float tone(vec3 p, vec3 n, float dep) { float l = dot(n, ${LGT}) * .5 + .5; return .08 + .84 * pow(l, 1.3); }`,
+  // 水花：一圈薄薄的水冠弹起来、往外翻，边上一根根水指头甩出水珠，中间再顶出一根水柱，全部按抛物线落回去（底边在格子高 14% 处）
   splash: HEAD + `
-const float Y0 = -.72; const int J = 13; vec3 A0[J], A1[J], A2[J]; float AR[J]; const int D = 34; vec4 DR[D]; float gB, gR, gC, gCH;
-void setup() { float t = T * 1.12;
-  for (int i = 0; i < J; i++) { float f = float(i); vec3 r = h31(f * 6.1 + 4.); float a = (f + (r.x - .5) * .55) / float(J) * 6.2831; vec3 d = vec3(cos(a), 0., sin(a));
-    float vy = mix(2.6, 3.95, r.y), vr = mix(.5, .86, r.z), g = 5.9;
-    float t0 = t, t1 = max(0., t - .09), t2 = max(0., t - .2);
-    A0[i] = d * (.2 + vr * t0) + vec3(0., Y0 + vy * t0 - g * .5 * t0 * t0, 0.);
-    A1[i] = d * (.2 + vr * .86 * t1) + vec3(0., Y0 + vy * .84 * t1 - g * .5 * t1 * t1, 0.);
-    A2[i] = d * (.2 + vr * .7 * t2) + vec3(0., Y0 - .06 + vy * .5 * t2 - g * .5 * t2 * t2, 0.);
-    AR[i] = mix(.062, .1, r.x) * ss(0., .05, T) * (1. - ss(.45, .95, T)); }
+const float Y0 = -.72; const int D = 44; vec4 DR[D]; float gR, gB, gC, gCH, gH, gW;
+float fing(float a) { float s = a / 6.2831853 * 11. + .3 * sin(a * 3.), i = floor(s), f = fract(s); float r = h11(mod(i, 11.) + 3.); float k = 1. - abs(f - .5) * 2.; return mix(.5, 1., r) * pow(k, 1.4) + .12 * sin(a * 2. + 1.); }
+void setup() { float t = T * 1.1;
   for (int i = 0; i < D; i++) { float f = float(i); vec3 r = h31(f * 7.7 + 31.); float a = f * 2.39996; vec3 d = vec3(cos(a), 0., sin(a));
-    float vy = mix(2.4, 4.3, r.y), vr = mix(.3, 1.2, r.z); float y = vy * t - 2.95 * t * t;
-    DR[i] = vec4(d * (.12 + vr * t) + vec3(0., Y0 + y, 0.), y < 0. ? 0. : mix(.024, .068, r.x * r.x) * ss(0., .06, T) * (1. - ss(.7, 1., T))); }
-  gR = .16 + .62 * eo(T * 1.3); gB = .085 * ss(0., .06, T) * (1. - ss(.3, .96, T));
-  float u = clamp((T - .2) / .62, 0., 1.); gCH = sin(u * PI) * .95; gC = .085 * sin(u * PI); }
-float map(vec3 p) { float d = 9.;
-  for (int i = 0; i < J; i++) if (AR[i] > .004) { d = smin(d, cap(p, A0[i], A1[i], AR[i] * .8, AR[i]), .07); d = smin(d, cap(p, A1[i], A2[i], AR[i], AR[i] * 1.25), .12); }
-  if (gC > .004) { d = smin(d, cap(p, vec3(0., Y0, 0.), vec3(.02, Y0 + gCH, 0.), gC * 1.6, gC * .75), .16); d = smin(d, length(p - vec3(.02, Y0 + gCH + .06, 0.)) - gC * 1.35, .05); }
-  if (gB > .004) { vec2 q = vec2(length(p.xz) - gR, p.y - Y0); d = smin(d, length(q * vec2(.8, 1.3)) - gB, .1); if (T < .5) d = smin(d, (length(vec3(p.x, (p.y - Y0) * 6., p.z)) - gR * (1. - 1.7 * ss(.2, .5, T))) * .3, .08); }
-  for (int i = 0; i < D; i++) if (DR[i].w > .004) d = smin(d, length(p - DR[i].xyz) - DR[i].w, .035);
-  d -= (vn3(p * 7. + vec3(0., -T * 5., 0.)) - .5) * .035;
+    float vy = mix(2.2, 4.2, r.y), vr = mix(.35, 1.15, r.z); float y = vy * t - 2.95 * t * t; float far = min(.2 + vr * t, .84);
+    DR[i] = vec4(d * far + vec3(0., Y0 + min(y, 1.5), 0.), y < 0. ? 0. : mix(.02, .062, r.x * r.x) * ss(.02, .1, T) * (1. - ss(.72, 1., T))); }
+  gR = .14 + .56 * eo(T * 1.35); gB = .07 * ss(0., .06, T) * (1. - ss(.35, .98, T));
+  gH = 1.16 * sin(clamp(T * 1.7 + .06, 0., 1.) * PI * .93) * ss(0., .08, T) * (1. - ss(.62, .97, T)); gW = mix(.075, .012, ss(.1, .62, T));
+  float u = clamp((T - .24) / .66, 0., 1.); gCH = sin(u * PI) * .92; gC = .085 * sin(u * PI); }
+float map(vec3 p) { float d = 9., h = p.y - Y0, rr = length(p.xz), a = atan(p.z, p.x);
+  if (gH > .02) { float u = clamp(h / max(gH, .05), 0., 1.2), R = gR * (.5 + .42 * u * u) + .03 * sin(a * 7. + h * 6.);
+    float top = gH * (.42 + .58 * fing(a)); float w = gW * (1. - .35 * u) + .035 * ss(.16, 0., abs(h - top)) * ss(0., .2, T);   // 水边一圈厚一点
+    float wall = (abs(rr - R) - w) * .62; d = smin(d, max(wall, (h - top) * .62), .05); }
+  if (gC > .004) { d = smin(d, cap(p, vec3(0., Y0, 0.), vec3(.02, Y0 + gCH, 0.), gC * 1.7, gC * .6), .16); d = smin(d, length(p - vec3(.02, Y0 + gCH + .07, 0.)) - gC * 1.3, .05); }
+  if (gB > .004) { vec2 q = vec2(rr - gR * 1.12, h); d = smin(d, length(q * vec2(.75, 1.4)) - gB, .1); if (T < .4) d = smin(d, (length(vec3(p.x, h * 6., p.z)) - gR * (1. - 1.7 * ss(.15, .4, T))) * .3, .08); }
+  for (int i = 0; i < D; i++) if (DR[i].w > .004) d = smin(d, length(p - DR[i].xyz) - DR[i].w, .03);
+  d -= (vn3(p * 6. + vec3(0., -T * 6., 0.)) - .5) * .03;
   return max(d, Y0 - .05 - p.y); }
 float tone(vec3 p, vec3 n, float dep) { vec3 v = vec3(0., .2, .98); float f = 1. - max(0., dot(n, v)); float s = pow(max(0., dot(n, normalize(${LGT} + v))), 34.);
-  float l = dot(n, ${LGT}) * .5 + .5; return .2 + .34 * l + .5 * pow(f, 2.2) + s * .9 + .12 * ss(Y0, Y0 + .9, p.y); }`,
+  float l = dot(n, ${LGT}) * .5 + .5; float st = vn3(vec3(atan(p.z, p.x) * 7., p.y * 1.6 - T * 3., 3.));   // 往上的水纹
+  return .14 + .4 * l + .42 * pow(f, 2.2) + s * .9 + .2 * ss(Y0 + .1, Y0 + 1., p.y) + .26 * (st - .5); }`,
   // 冰爆：一簇冰锥一下子顶出来，停住，碎成小片飞开
   frost: HEAD + `
 const int N = 34; const int M = 17; vec4 D[N]; vec3 C[N]; vec3 S[N];
@@ -186,7 +182,7 @@ void field(vec2 p, out float d, out float tn) {
   tn = .42 + d * 17.; }`,
 };
 const SHADER = {
-  boom: FX.boom.replace('if (T < .001) setup();', '') + MARCH('.16', '.2'), smoke: FX.smoke + MARCH('.1', '.2'), dust: FX.dust + MARCH('.3', '.16'), splash: FX.splash + MARCH('.28', '.1'), frost: FX.frost + MARCH('.12', '.09'),
+  boom: FX.boom.replace('if (T < .001) setup();', '') + MARCH('.16', '.2'), smoke: FX.smoke + MARCH('.1', '.2'), dust: FX.dust + MARCH('.3', '.16'), splash: FX.splash + MARCH('.3', '.1'), frost: FX.frost + MARCH('.12', '.09'),
   burst: FX.burst + FLAT('.16'), zap: FX.zap + FLAT('.085'),
 };
 // 有 setup() 的：在 main 一开头先算好每一团在哪
