@@ -1872,6 +1872,7 @@
     function buildGrass() {
       const L = LAND, P = PAL, W = m.W, H = m.H, CH = tier === 'high' ? 8 : 12, lists = {}, flowers = [[], [], [], []];   // 一块多大：精美档分得细（按远近换零件更准），另外两档分得粗（少几次绘制）
       const nT = Math.max(2, Math.round(11 * Q.grass)), nL = Math.max(3, Math.round(32 * Q.lawn * (P.snow ? .35 : 1) * (tier === 'high' && INFO.heavy ? .85 : 1)));   // 雪地里的草大多埋在雪下面；树多的图（精美档）草坪稀一点
+      const bareT = m.theme === 'crayon';   // 铅笔树底下也种（笔杆光溜溜的，遮不住地）
       const listsX = {};   // 带三叶草和小花的那些簇很稀，细的那一种按 16×16 格一块（少几次绘制）
       const into = (kind, x, y, it) => { const k = Math.floor(x / CH) + ',' + Math.floor(y / CH); (lists[k] || (lists[k] = [[], [], []]))[kind].push(it); if (kind === 1) { const k2 = Math.floor(x / CH / 2) + ',' + Math.floor(y / CH / 2); (listsX[k2] || (listsX[k2] = [])).push(it); } };
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1886,7 +1887,7 @@
           const n = c === 'T' ? Math.ceil(nL / 2) : nL, g = Math.ceil(Math.sqrt(n)), patch = fbm(x * .19 + 5, y * .19 + 2);
           for (let k = 0; k < n; k++) {
             const px = x + ((k % g) + .5) / g + (rnd(x * 5 + k, y, 51) - .5) * 1.1 / g, pz = y + (Math.floor(k / g) + .5) / g + (rnd(x, y * 5 + k, 52) - .5) * 1.1 / g, r = rnd(x + k * 3, y + k, 53);
-            if (L.samp(L.F.dWalk, px, pz) > .5 || L.samp(L.sd, px, pz) < .2) continue;
+            if (L.samp(L.F.dWalk, px, pz) > (bareT ? 2.2 : .5) || L.samp(L.sd, px, pz) < .2) continue;
             const q = rnd(x * 3 + k, y * 3 - k, 56), extra = (patch > .56 && q < .15) || q < .012;   // 三叶草和小花一片一片地长，别处零星几簇
             into(extra ? 1 : 0, x, y, { x: px, y: L.ground(px, pz) - .012, z: pz, s: .9 + r * .35, sy: .72 + rnd(k, x - y, 54) * .62, ry: (r - .5) * 1.2, c: new T3.Color(rnd(x * 7 + k, y * 5 + 2, 57), rnd(k + x, y * 3, 55), rnd(x + 2 * k, y + 5, 58)) });
           }
@@ -1963,6 +1964,20 @@
     // ---------- 房子：每座岛的风格不一样；休息站（青绿屋顶）、商店（琥珀色屋顶）哪座岛都一个样 ----------
     // 一栋房子 = 一个上了色的网格 + 一个贴画网格（门、窗、招牌、砖纹，都画在这张地图的一张大贴图里）。
     // 房子在镜头和主角中间（镜头朝北看时就是在主角南边）、屋顶够得着视线时，整栋用网点慢慢淡出去，最后只剩地上一圈墙基（看得出这里有栋房子），影子也收掉（BLD 里记着范围，fadeBuildings 每帧算）
+    // 圆房子（糖果房、帐篷、玻璃圆顶）没有方墙基：挡在镜头前面淡出去以后底下是草地，不是一块光秃秃的绿。平常不画（fadeBuildings 里亮出来）
+    function buildHouseGrass() {
+      let g = null;
+      BLD.forEach((b, bi) => {
+        if (!b.bare || m.theme === 'city') return;
+        const list = [], n = Math.ceil((b.x1 - b.x0) * (b.zS - b.z0) * 20 * Q.lawn);
+        for (let k = 0; k < n; k++) {
+          const px = lerp(b.x0, b.x1, hash2(k, bi * 7 + 3)), pz = lerp(b.z0, b.zS, hash2(k, bi * 7 + 4)), r = hash2(k, bi * 7 + 5);
+          list.push({ x: px, y: LAND.ground(px, pz) - .012, z: pz, s: .9 + r * .35, sy: .72 + hash2(k, bi + 91) * .62, ry: (r - .5) * 1.2, c: new T3.Color(hash2(k, bi + 92), r, hash2(k, bi + 93)) });
+        }
+        if (!list.length) return;
+        b.gr = inst(g || (g = bladeKit(0, true)), grassMat, list, false); b.gr.visible = false;
+      });
+    }
     const spinners = [], BLD = [];
     let atlas = null;
     function atlasCell(key, w, h, draw) {
@@ -2450,7 +2465,7 @@
           own.push(dg, dm);
           still(add(new T3.Mesh(dg, dm), false));
         }
-        BLD.push({ x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
+        BLD.push({ x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh, bare: !fnd, gr: null });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
       });
       function gearCell() {
         return atlasCell('gear', 64, 64, g => {
@@ -2504,7 +2519,7 @@
         }
         const want = near >= 0 && b.top > py + .3 + near * tan - 1.1 ? 1 : 0;
         if (b.cur !== want) {
-          b.cur += (want - b.cur) * k; if (Math.abs(b.cur - want) < .02) b.cur = want; b.fade.value = b.cur;
+          b.cur += (want - b.cur) * k; if (Math.abs(b.cur - want) < .02) b.cur = want; b.fade.value = b.cur; if (b.gr) b.gr.visible = b.cur > 0;
           const cast = b.cur < .5 && !!Q.shadow;   // 淡出去的房子影子也收掉（影子图重画一次）
           if (b.mesh.castShadow !== cast) { b.mesh.castShadow = cast; renderer.shadowMap.needsUpdate = true; }
         }
@@ -3242,7 +3257,7 @@
       lifeSet(MOOD.life, MOOD.lifeK);
       occH = new Float32Array(m.W * m.H); cliffTop = new Float32Array(m.W * m.H);
       INFO = { life: MOOD.life, path: GND.path, sand: GND.sand, cap: GND.cap };
-      buildLand(); buildTerrain(); buildWater(); buildFalls(); buildIce(); buildStatics(); planProps(); buildTrees(); buildProps(); buildGrass(); buildPebbles(); buildBuildings(); buildMovables(); buildFar();
+      buildLand(); buildTerrain(); buildWater(); buildFalls(); buildIce(); buildStatics(); planProps(); buildTrees(); buildProps(); buildGrass(); buildPebbles(); buildBuildings(); buildHouseGrass(); buildMovables(); buildFar();
       INFO.falls = LAND.falls.map(f => +f.drop.toFixed(2)); INFO.lava = !!waterMat.uniforms.uHot.value; INFO.over = !!(m.over && m.def && m.def.paint);
       clouds.position.set(m.W / 2, 0, m.H / 2); clouds.updateMatrix(); cloudMat.uniforms.uCen.value.set(m.W / 2, m.H / 2);
       world.add(sky, clouds, blobs);
@@ -3337,7 +3352,7 @@
       camera.updateProjectionMatrix();
       lifeMat.uniforms.uPx.value = VH * dpr / (2 * tH); steamMat.uniforms.uPx.value = VH * dpr / (2 * tH);
       const gD = tier === 'high' && INFO.heavy ? [8.5, 25] : GRASS_D;   // 树多的图（精美档）草收近一点，省下三角形
-      U.uGrassD.value.set(gD[0] * lerp(1, .8, k), gD[1] * lerp(1, .72, k), 1.5, 3.1);   // 横屏看到的地面宽得多，草收近一点
+      grassD[0] = gD[0] * lerp(1, .8, k); grassD[1] = gD[1] * lerp(1, .72, k); U.uGrassD.value.set(grassD[0] * grassK, grassD[1] * grassK, 1.5, 3.1);   // 横屏看到的地面宽得多，草收近一点
       if (rt) {
         const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
         rt.setSize(w, h);
@@ -3609,8 +3624,10 @@
         const zf = Math.max(.05, -_v.z);
         g.set(clamp(.5 + _v.x / zf / (tH * camera.aspect) * .5, .08, .92), Math.min(1.06, .5 + _v.y / zf / tH * .5), sstep(-.05, .25, -_v.z));
         const q = post.quad;
+        const sh = renderer.shadowMap.needsUpdate;
         renderer.setRenderTarget(rt);
         renderer.render(scene, camera);
+        if (!sh) budget(renderer.info.render.triangles);
         if (post.a) {
           q.material = post.bright; renderer.setRenderTarget(post.a); renderer.render(post.scene, post.cam);
           q.material = post.blur; post.blur.uniforms.tDiffuse.value = post.a.texture; post.blur.uniforms.uDir.value.set(bloomPx[0], 0); renderer.setRenderTarget(post.b); renderer.render(post.scene, post.cam);
@@ -3619,7 +3636,15 @@
         }
         q.material = post.comp; renderer.setRenderTarget(null);
         renderer.render(post.scene, post.cam);
-      } else renderer.render(scene, camera);
+      } else { renderer.render(scene, camera); budget(renderer.info.render.triangles); }
+    }
+    // 三角形的上限：这一帧画得多了就把草收近一点，宽裕了再慢慢放回来（中间留一段不动，不来回跳）；草是一簇簇缩回地里的，看不出跳。重画影子的那一帧不算数
+    const TRI_CAP = tier === 'high' ? 900000 : tier === 'mid' ? 265000 : 125000, grassD = [9, 28];
+    let grassK = 1;
+    function budget(n) {
+      const k = n > TRI_CAP ? Math.max(.55, grassK - .012) : n < TRI_CAP * .9 ? Math.min(1, grassK + .004) : grassK;
+      if (k === grassK) return;
+      grassK = k; U.uGrassD.value.x = grassD[0] * k; U.uGrassD.value.y = grassD[1] * k;
     }
     const GRASS_D = tier === 'high' ? [9, 28] : tier === 'mid' ? [6, 21] : [4, 13];   // 草：离主角多远以内是满的、多远以外没有
     const GRASS_NEAR = tier === 'high' ? 7 : tier === 'mid' ? 4 : 0;
@@ -3631,6 +3656,7 @@
         scene.remove(world);
         folDrop(); dropMesh(fol.icon); dropMesh(player);
         if (window.EchoPeople3D && EchoPeople3D.release) { try { EchoPeople3D.release(); } catch (e) { /* 忽略 */ } }   // 3D 小人共用的网格、脸的贴图、材质
+        if (window.EchoProps3D && EchoProps3D.release) EchoProps3D.release();   // 道具的模型
         Object.values(atlasCache).forEach(t => t.dispose());
         Object.values(spriteMats).forEach(x => x.dispose());
         keep.forEach(x => x.dispose && x.dispose());
@@ -3686,7 +3712,7 @@
       // 场景里每种东西（按材质分）有几个网格、多少三角形（按多到少），查「哪样东西最费」用；只算现在画着的
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
       probe: () => ({
-        texMB: texMB(), buildMs, geoMs, line: !!(post && post.line), tier, look: INFO,
+        texMB: texMB(), buildMs, grassK, geoMs, line: !!(post && post.line), tier, look: INFO,
         grass: { chunks: grassChunks.filter(c => !c.extra).length, near: grassChunks.filter(c => c.near && !c.extra).length, drawn: grassChunks.reduce((a, c) => a + c.parts.reduce((b, p) => b + (p.im.visible ? p.im.count : 0), 0), 0), all: grassChunks.reduce((a, c) => a + c.parts.reduce((b, p) => b + (p.fine ? 0 : p.n), 0), 0) },
         outer: (x, z) => { const o = {}; const h = LAND.outer(x, z, o); return { h, hill: o.hill, val: o.val, land: o.landK }; },
         at: (x, z) => LAND.at(x, z), ground: (x, z) => LAND.ground(x, z), step: LAND.step, sea: LAND.SEA,
