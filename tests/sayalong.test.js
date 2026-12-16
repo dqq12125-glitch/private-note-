@@ -4,7 +4,8 @@
 //   data  （不开浏览器）每一个小步骤的示范句都有意思（岛民、课本角色、委托、随便聊的人 × 四门课），短的说法真的短、算得上一句、英文里没有中文；格子填名字
 //   en    谁看得到：自动化的浏览器里没写开关 = 和以前一样（没有卡片、没有按钮）；第 0 级 / 新手照顾 / 一步一步学的规矩；关着的人一个按钮点一下就开；收起来记住
 //         句子跟着小步骤走：打上勾 → ✓ → 下一步；先做到后面那步不跳；两次没打上勾 → 短一点的 / 先说下一句；🆘 求助的话（岛民问了问题时亮起来，说了不算没说准）；
-//         全做到 → 「目标完成」→ 结束；记录里记一下 say，句数、星星照旧；打字框打开时收成一小条、正在打字时不显示；点小步骤换到那一步；按住话筒先停掉示范
+//         全做到 → 「目标完成」→ 结束；记录里记一下 say，句数、星星照旧；打字框打开时收成一小条（🆘 还在、打字不打勾但会换下一句、又用话筒说就收回去）、正在打字时不显示；
+//         岛民的声音和示范不一起响；点小步骤换到那一步；按住话筒先停掉示范
 //   ui    英语界面：没有中文，英语课不显示意思
 //   es ja zh  别的课：句子、读音（日语、中文）、意思按界面语言、求助的话是这门语言的
 //   quest 支线委托：第 1 步的示范句和意思
@@ -107,7 +108,7 @@ async function browserPart() {
   });
 
   // ---------- 假的上游 ----------
-  const UP = { heard: [], npc: [], steps: [], nsteps: 0 };
+  const UP = { heard: [], npc: [], steps: [], nsteps: 0, slow: false };
   const fakeHttp = http.createServer((req, res) => {
     let body = ''; req.on('data', c => { body += c; }); req.on('end', () => {
       let j = {}; try { j = JSON.parse(body); } catch (e) { j = {}; }
@@ -124,7 +125,12 @@ async function browserPart() {
     ws.on('message', buf => {
       let m; try { m = JSON.parse(buf); } catch (e) { return; }
       if (m.type === 'input_audio_buffer.commit') { const it = 'i' + (++n); send({ type: 'input_audio_buffer.committed', item_id: it }); send({ type: 'conversation.item.input_audio_transcription.completed', item_id: it, transcript: UP.heard.shift() || 'ok' }); }
-      if (m.type === 'response.create') { const rid = 'r' + (++n); send({ type: 'response.audio_transcript.delta', delta: UP.npc.shift() || 'Nice.' }); send({ type: 'response.done', response: { id: rid } }); }
+      if (m.type === 'response.create' && UP.slow) {   // 带声音、慢慢说的一句：四小段，每 0.4 秒一段
+        const rid = 'r' + (++n), pcm = Buffer.alloc(24000 * 2 * 0.2).toString('base64');
+        send({ type: 'response.audio_transcript.delta', delta: 'Slow words.' });
+        for (let k = 0; k < 4; k++) setTimeout(() => send({ type: 'response.audio.delta', delta: pcm }), k * 400);
+        setTimeout(() => send({ type: 'response.done', response: { id: rid } }), 1500);
+      } else if (m.type === 'response.create') { const rid = 'r' + (++n); send({ type: 'response.audio_transcript.delta', delta: UP.npc.shift() || 'Nice.' }); send({ type: 'response.done', response: { id: rid } }); }
     });
   });
   const listen = srv => new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
@@ -329,6 +335,41 @@ async function browserPart() {
       await p.evaluate(() => document.getElementById('tk-in').blur()); await W(p, 200);
       const ly = await layout(p); check((await card(p)).vis && ly.say < hs - 40 && fine(ly, 60), '打字框开着、没在打字：卡片收成一小条', { hs, ly });
       await shot(p, 'typing');
+      // 麦克风用不了、只能打字的人：🆘 还点得到；打字不打勾，可卡片不能一直停在第一句
+      check(await p.evaluate(() => { const b = document.getElementById('tk-sos'); return !b.hidden && b.getClientRects().length > 0; }), '打字框开着：工具那一排的 🆘 还在（卡片上的收起来了）');
+      const typed = async t => { await p.evaluate(t => { document.getElementById('tk-in').value = t; document.querySelector('#tk-type button').click(); }, t); await W(p, 500); return say(p); };
+      const y0 = (await say(p)).k, y1 = await typed('I like blue hats.');
+      check(y0 === 2 && y1.k === 2, '打了一句别的：卡片还在这一句', [y0, y1]);
+      const y2 = await typed('I like red hats.');
+      check(y2.k === 0 && (await p.evaluate(() => !document.querySelector('#tk-say.ok') && !document.querySelector('#tk-steps li.ok'))), '打了两句别的：换下一句，不打 ✓、不打勾', y2);
+      const y3 = await typed(st[0].toLowerCase().replace(/\.$/, ''));
+      check(y3.k === 1 && (await card(p)).s === st[1] && (await p.evaluate(() => !document.querySelector('#tk-steps li.ok'))), '照着打对了（大小写、句号不管）：换下一句，也不打勾', y3);
+      // 又用话筒说了一句：打字框收回去、卡片变回整张；里面有没发的字就不收
+      await p.evaluate(() => { document.getElementById('tk-in').value = 'half a line'; });
+      await speak(p, 'Bowls bowls.', []);
+      check(await p.evaluate(() => !document.getElementById('tk-type').hidden && document.getElementById('tk-in').value === 'half a line'), '打字框里有没发的字：说话以后不收、字还在');
+      await p.evaluate(() => { const i = document.getElementById('tk-in'); i.value = ''; i.focus(); });
+      await speak(p, st[1], [2]); await W(p, 1400);
+      const z = await p.evaluate(() => ({ form: document.getElementById('tk-type').hidden, link: !document.getElementById('tk-typeopen').hidden, typing: !!document.querySelector('.tk-box.typing'), sos: document.getElementById('tk-sos').hidden })), lz = await layout(p);
+      check(z.form && z.link && !z.typing && z.sos && lz.say > ly.say + 40 && fine(lz, 60), '用话筒说了一句：打字框收回去，卡片变回整张，「点这里打字」又在', { z, lz });
+      await closeChat(p);
+      // 两个声音不一起响：岛民还在说就点 🔊 → 后半句不放出来（留着给「再听一遍」）；示范还在放、岛民开口了 → 示范停
+      await p.evaluate(() => { const P = AudioBufferSourceNode.prototype, o = P.start; window.__chunk = 0; P.start = function () { window.__chunk++; return o.apply(this, arguments); }; const H = HTMLMediaElement.prototype, pl = H.play, pa = H.pause; window.__ev = []; H.play = function () { window.__ev.push('play'); return pl.call(this); }; H.pause = function () { window.__ev.push('pause'); return pa.call(this); }; });
+      await openChat(p, 'mom'); UP.slow = true;
+      UP.steps = []; UP.heard.push('Bowls bowls.');
+      await p.locator('#tk-mic').dispatchEvent('pointerdown'); await W(p, 600); await p.locator('#tk-mic').dispatchEvent('pointerup');
+      await p.waitForFunction(() => window.__chunk > 0, null, { timeout: 5000 });
+      await p.evaluate(() => { window.__ev.length = 0; }); await p.click('#tk-say [data-act=talk_say]:not([data-slow])');
+      const q0 = await p.evaluate(() => window.__chunk); await W(p, 1900);
+      const q1 = await p.evaluate(() => ({ n: window.__chunk, ev: window.__ev.slice(), re: !document.getElementById('tk-re').disabled }));
+      check(q0 < 4 && q1.n === q0 && q1.ev[q1.ev.length - 1] === 'play' && q1.re, '岛民还在说就点 🔊：后半句不放出来、只听见示范；说完了「再听一遍」能点', { q0, q1 });
+      UP.heard.push('Table table.');
+      await p.locator('#tk-mic').dispatchEvent('pointerdown'); await W(p, 600); await p.locator('#tk-mic').dispatchEvent('pointerup'); await W(p, 60);
+      await p.evaluate(() => { window.__ev.length = 0; window.__chunk = 0; document.querySelector('#tk-say [data-act=talk_say]:not([data-slow])').click(); });
+      await p.waitForFunction(() => window.__chunk >= 2, null, { timeout: 5000 }).catch(() => {});
+      const q2 = await p.evaluate(() => ({ n: window.__chunk, ev: window.__ev.slice() }));
+      check(q2.n >= 2 && q2.ev.lastIndexOf('pause') >= q2.ev.lastIndexOf('play'), '示范还在放、岛民开口了：示范停下，岛民的声音照放', q2);
+      UP.slow = false; await W(p, 1200);
       await closeChat(p);
       // 收起来：记住
       await openChat(p, 'mom'); await tap(p, 'talk_say_off');
@@ -448,6 +489,10 @@ async function browserPart() {
           check(fine(a, minLog) && fine(b, minLog - 30), V + ' ' + n + ' ' + w + '×' + h + '：话筒整个看得见、几块互不压着、对话还有 ' + a.log + ' / ' + b.log + ' 像素', { a, b });
           await shot(p, 'view-' + V + '-' + n);
           if (L === 'en') { await tap(p, 'talk_say_off'); const o = await layout(p); check(fine(o, Math.min(minLog, 56)), V + ' ' + n + '：收起来以后（「给我一句能说的」）也不压，对话还有 ' + o.log, o); if (V === 'en') await shot(p, 'view-off-' + n); await tap(p, 'talk_say_on'); }
+          // 打字框开着（麦克风用不了的人一直是这样）：工具那一排多了 🆘
+          await p.evaluate(() => { document.getElementById('tk-typeopen').click(); document.getElementById('tk-in').blur(); }); await W(p, 250);
+          const ty = await layout(p); check(fine(ty, 48) && (await card(p)).vis, V + ' ' + n + '：打字框开着也不压，对话还有 ' + ty.log, ty);
+          await shot(p, 'view-typing-' + V + '-' + n);
           await closeChat(p);
         }
         await ctx.close();

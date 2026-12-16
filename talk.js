@@ -119,7 +119,7 @@
       // 照着说（零基础）：话筒上面那张卡片
       'tk.say.h': '💬 照着说', 'tk.say.ok': '✓ 做到了！', 'tk.say.on': '💬 给我一句能说的', 'tk.say.off': '收起「照着说」', 'tk.say.play': '听一遍', 'tk.say.slow': '慢一点听',
       'tk.say.sos': '🆘 听不懂 / 答不上来', 'tk.say.sos.h': '🆘 听不懂、答不上来就说', 'tk.say.short': '✂️ 说短一点的', 'tk.say.full': '📝 说完整的', 'tk.say.next': '⏭ 先说下一句',
-      'tk.say.other': '🔄 换一句', 'tk.say.back': '↩ 回到这一步', 'tk.say.end': '🎯 就聊到这里', 'tk.say.done': '小步骤都做到了！和 TA 说声再见，再点「结束」',
+      'tk.say.other': '🔄 换一句', 'tk.say.back': '↩ 回到这一步', 'tk.say.end': '🎯 就聊到这里', 'tk.say.done': '和 TA 说声再见，就可以结束了',
       'tk.adv.go': '🏝️ 去怪兽冒险', 'tk.adv.p': '小课学完了，也和岛民聊过了：去冒险里用一用学过的词吧！',
       // 口语题的识别
       'tk.asr.wait': '🎤 准备话筒……', 'tk.asr.say': '🎤 请说……', 'tk.asr.hear': '🎤 在听……', 'tk.asr.busy': '🎧 识别中……',
@@ -201,7 +201,7 @@
       'tk.r.concern': '💛 If something sad or unsafe is happening to you, tell a parent or a teacher right away.',
       'tk.say.h': '💬 Say this', 'tk.say.ok': '✓ You did it!', 'tk.say.on': '💬 Give me a line to say', 'tk.say.off': 'Hide "Say this"', 'tk.say.play': 'Listen', 'tk.say.slow': 'Listen slowly',
       'tk.say.sos': '🆘 I don\'t get it', 'tk.say.sos.h': '🆘 When you don\'t understand, say', 'tk.say.short': '✂️ A shorter one', 'tk.say.full': '📝 The full line', 'tk.say.next': '⏭ Next line first',
-      'tk.say.other': '🔄 Another one', 'tk.say.back': '↩ Back to this step', 'tk.say.end': '🎯 Finish here', 'tk.say.done': 'You did every step! Say goodbye, then tap "End"',
+      'tk.say.other': '🔄 Another one', 'tk.say.back': '↩ Back to this step', 'tk.say.end': '🎯 Finish here', 'tk.say.done': 'Say goodbye, and then you can finish',
       'tk.adv.go': '🏝️ Go on an adventure', 'tk.adv.p': 'You finished the small lessons and had a chat. Now use your words in the adventure!',
       'tk.asr.wait': '🎤 Getting the mic ready…', 'tk.asr.say': '🎤 Speak now…', 'tk.asr.hear': '🎤 Listening…', 'tk.asr.busy': '🎧 Recognising…',
       'tk.sr.env': '✅ Automatic speaking score: on-device recognition (the iPhone\'s own speech recognition writes down what you say on this phone; no internet or sign-in needed. If it can\'t be used, cloud recognition is used instead)',
@@ -310,6 +310,7 @@
       '.tk-box.typing .tk-say-h,.tk-box.typing .tk-say-f{display:none}',
       '.tk-box.typing .tk-say-s{font-size:16px}',
       '.tk-box.typing .tk-say-m{font-size:12px}',
+      '.tk-box.typing.say-on .tk-tools{flex-wrap:nowrap;gap:5px}.tk-box.typing.say-on .tk-tools button{padding-left:8px;padding-right:8px;font-size:13px;white-space:nowrap}',   // 多了 🆘：英语界面的小手机也排一行
       '.tk-box:has(#tk-in:focus) .tk-say{display:none}',
       '.say-on .tk-steps li.now span{font-weight:700;color:var(--lagoon-d,#095e66)}',
       '@media (orientation: portrait){.tk-box.say-on{height:min(calc(100% - env(safe-area-inset-top,0px)),880px)}}',
@@ -323,7 +324,7 @@
       // 小手机（375×667、667×375）：卡片开着时先收起词卡和话题那一行，帮忙的按钮出来了 🆘 只留图标，给对话留地方
       '.tk-say-f i{font-style:normal}',
       '@media (orientation: portrait) and (max-height: 740px){.say-on .tk-words,.say-on .tk-head small,.tk-say.more .tk-say-f i{display:none}.tk-say-s{font-size:18px}.tk-box.typing .tk-words{display:none}.tk-lnk{flex-wrap:nowrap}.tk-lnk button{font-size:12px;line-height:1.25}}',
-      '@media (orientation: landscape) and (max-height: 410px){.say-on .tk-head small,.tk-say.more .tk-say-f i,.tk-say.more:not(.ok) .tk-say-h b,.tk-say.ok .tk-say-f{display:none}.tk-say.more .tk-say-f{grid-column:1/3;grid-row:1;margin:0;gap:4px}.tk-say-f button{padding:4px 7px;font-size:12px}.tk-say-s{font-size:17px}.tk-say-s:has(ruby){margin-top:4px}.tk-tools{gap:4px;max-width:100%}.tk-tools button{padding-left:8px;padding-right:8px}}',
+      '@media (orientation: landscape) and (max-height: 410px){.say-on .tk-head small,.tk-say.more .tk-say-f i,.tk-say.more:not(.ok) .tk-say-h b,.tk-say.ok .tk-say-f{display:none}.tk-say.more .tk-say-f{grid-column:1/3;grid-row:1;margin:0;gap:4px}.tk-say-f button{padding:4px 7px;font-size:12px}.tk-say-s{font-size:17px}.tk-say-s:has(ruby){margin-top:4px}.tk-tools{gap:4px;max-width:100%}.tk-tools button{padding-left:8px;padding-right:8px}.tk-box.typing.say-on .tk-tools button{padding-left:5px;padding-right:5px;font-size:12px}}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(s);
   })();
@@ -644,7 +645,8 @@
 
   // ---------- 播放岛民的声音：24kHz PCM 分块排队播；上一句的声音留在内存里，「再听一遍」用 ----------
   const OUT = { ctx: null, next: 0, srcs: [], cur: [], last: null, el: null, url: '', hold: null, notice: null };
-  function playChunk(b64) {
+  // mute：只留着给「再听一遍」，不放出来（照着说：岛民还没说完就点了 🔊，别两个声音一起响）
+  function playChunk(b64, mute) {
     if (OUT.hold) { OUT.hold.push(b64); return; }   // 开头的 AI 提示还在准备：岛民的声音先排着
     if (!OUT.ctx) OUT.ctx = new (window.AudioContext || window.webkitAudioContext)();
     const ctx = OUT.ctx;
@@ -653,6 +655,7 @@
     const buf = ctx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
     for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 0x8000) v -= 0x10000; ch[i] = v / 0x8000; }
     OUT.cur.push(new Float32Array(ch));
+    if (mute) return;
     const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
     const t = Math.max(ctx.currentTime + 0.04, OUT.next);
     src.start(t); OUT.next = t + buf.duration;
@@ -694,7 +697,7 @@
   function replay(slow) {
     const c = C;
     if (!c || c.holding || !OUT.last || !OUT.last.length) return;
-    stopPlayback(); stopReplay();
+    stopPlayback(); stopReplay(); if (c.say && G.stopSay) G.stopSay();
     try { if (OUT.url) URL.revokeObjectURL(OUT.url); } catch (e) {}
     OUT.url = URL.createObjectURL(wav24(OUT.last));
     const a = new Audio(OUT.url);
@@ -914,9 +917,9 @@
         G.toast(msg); if (!c.ending) status(msg);
         const el = $('#tk-min'); if (el) el.classList.add('low');
       } else if (m.type === 'usage') addUse(m);
-      else if (m.type === 'audio') { if (c.ending) return; c.responding = true; playChunk(m.data); }   // 点了结束：岛民没说完的半句不再放
+      else if (m.type === 'audio') { if (c.ending) return; npcStart(c); playChunk(m.data, c.hush); }   // 点了结束：岛民没说完的半句不再放
       else if (m.type === 'npc') {
-        c.responding = true;
+        npcStart(c);
         if (!c.bubble) c.bubble = bubble('npc', '');
         if (c.bubble) { c.bubble.textContent += m.delta; stick(); }
       } else if (m.type === 'npc_done') {
@@ -1033,6 +1036,7 @@
       // 手指常常比最后一个音先离开，声音从麦克风到这里也要一小会儿：松手后再收 0.2 秒才交
       const tm = setTimeout(() => c.tail && c.tail(), 200);
       c.tail = () => { clearTimeout(tm); c.tail = null; const rec = stop(); if (b) b._pcm = rec; wsSend({ type: 'commit' }); };   // 这一句的声音跟着气泡走，最后的结果到了就扔掉
+      if (c.say) typeShut();
     };
     mic.addEventListener('pointerdown', down);
     mic.addEventListener('contextmenu', e => e.preventDefault());   // 安卓长按会弹菜单 / 选字，按住说话时不要
@@ -1054,6 +1058,7 @@
       // 打字的标上 typed：不算开口句数、不给金币、不开锁（规则在 talk-core 的 judge）
       wsSend({ type: 'text', text: t }); bubble('you typed', t); c.turns.push({ who: 'you', text: t, typed: true }); inp.value = '';
       countLog('typedLines');
+      if (c.say) sayTyped(c, t);
       checkSteps(c);
       status(tx('tk.st.think'));
     });
@@ -1062,8 +1067,23 @@
   function typeOpen(focus) {
     const f = $('#tk-type'), n = $('#tk-typenote'), l = $('#tk-typeopen');
     if (f) f.hidden = false; if (n) n.hidden = false; if (l) l.hidden = true;
-    const b = C && C.say && $('#tk-ov .tk-box'); if (b) b.classList.add('typing');   // 照着说的卡片收成一小条
+    const b = C && C.say && $('#tk-ov .tk-box'); if (b) { b.classList.add('typing'); sayDraw(C); }   // 照着说的卡片收成一小条
     if (focus) { const i = $('#tk-in'); if (i) i.focus(); }
+  }
+
+  // 照着说：打字框开过、又用话筒说了一句——打字框收回去（里面没有没发的字），卡片变回整张（松手以后才收：按着的时候话筒不能挪）
+  function typeShut() {
+    const f = $('#tk-type'), n = $('#tk-typenote'), l = $('#tk-typeopen'), b = $('#tk-ov .tk-box'), i = $('#tk-in');
+    if (!b || !b.classList.contains('typing') || (i && i.value.trim())) return;
+    if (i) i.blur();   // 键盘还弹着就按了话筒：按住话筒不会挪走焦点，自己收
+    if (f) f.hidden = true; if (n) n.hidden = true; if (l) l.hidden = false;
+    b.classList.remove('typing'); sayDraw(C);
+  }
+
+  // 岛民开始说一句：示范还在放就停（照着说；岛民的话先听）
+  function npcStart(c) {
+    if (!c.responding) { c.hush = false; if (c.say && G.stopSay) G.stopSay(); }
+    c.responding = true;
   }
 
   // 学习者的气泡等不到最后的听写结果（2026-11-24 老板的截图：他说「¿De dónde eres?」，岛民听懂了、答了，可气泡停在边说边出的
@@ -1237,7 +1257,7 @@
   // 岛民问的不是这一句能答的：🆘 换成「求助的话」（听不懂 / 再说一遍 / 我不知道……，课前讲解里的那几句）。
   // 谁看得到：G.sayOn()（第 0 级、新手照顾、一步一步学；设置「照着说」）；别的人话筒下面有一个「给我一句能说的」，点一下就开。
   // 句子全是现成的数据（talk-say.js 只补意思和短的说法），不问 AI、不改提示词；句数、打勾、星星的规矩一条没变。
-  // c.say：k 现在这一步（-1 = 都做到了）、skip 先跳过的、tries 说了几次没打上勾、said 说了还没等到打勾结果的、short 用短的那句、
+  // c.say：k 现在这一步（-1 = 都做到了）、skip 先跳过的、tries 说了几次没打上勾、said 说了还没等到打勾结果的、typed 打了几句别的字、short 用短的那句、
   //        help 求助的话第几句（-1 = 不在看）、ask 岛民刚问了问题、ok 正在打 ✓、shown 这段聊天里出来过
   const sayOnNow = () => !!(G && G.sayOn && G.sayOn());
   const helpLines = () => { try { return (G.helpLines && G.helpLines()) || []; } catch (e) { return []; } };
@@ -1274,10 +1294,10 @@
   }
   function saySeat(c) {
     const S = c.say, r = S.k >= 0 ? sayOf(c, S.k) : null;
-    S.tries = 0; S.help = -1; S.ok = false; S.short = !!(r && r.s && sayLong(r.t));
+    S.tries = S.typed = 0; S.help = -1; S.ok = false; S.short = !!(r && r.s && sayLong(r.t));
   }
   function sayInit(c) {
-    c.say = { k: -1, skip: [], tries: 0, said: 0, short: false, help: -1, ask: false, ok: false, shown: false };
+    c.say = { k: -1, skip: [], tries: 0, said: 0, typed: 0, short: false, help: -1, ask: false, ok: false, shown: false };
     if (!c.goal.steps.some((s, k) => sayOf(c, k))) { c.say = null; return; }   // 一句示范句都没有（老服务器上别的课的路人）：没有卡片
     sayNext(c); sayDraw(c);
   }
@@ -1286,7 +1306,7 @@
     const live = !c.ending && !c.done, on = live && sayOnNow(), esc = G.esc;
     el.hidden = !on; box.classList.toggle('say-on', on);
     { const b = $('#tk-say-on'); if (b) b.hidden = on || !live; }
-    { const b = $('#tk-sos'); if (b) b.hidden = on; }   // 求助的话卡片上就有
+    { const b = $('#tk-sos'); if (b) b.hidden = on && S.k >= 0 && !box.classList.contains('typing'); }   // 求助的话卡片上就有（都做到了、打字框开着时卡片上没有）
     document.querySelectorAll('#tk-steps li').forEach((li, k) => li.classList.toggle('now', on && k === S.k));
     if (!on) return;
     S.shown = true;
@@ -1313,6 +1333,15 @@
   function sayAsked(c, text) { const S = c.say, v = /[?？]["”』」)）\s]*$/.test(String(text).trim()); if (S.ask !== v) { S.ask = v; sayDraw(c); } }
   // 他说了一句（语音）：说的是求助的话就回到这一步、不算没说准；别的等打勾的结果
   function sayHeard(c) { const S = c.say; if (S.help >= 0) { S.help = -1; sayDraw(c); } else S.said++; }
+  // 他打字发了一句（麦克风用不了的人）：打字不打勾（规矩没变），可卡片不能一直停在第一句——照着打对了、或者打了两句别的，就换下一句（不打 ✓，转一圈还会回来）
+  const sayKey = t => String(t).normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  function sayTyped(c, t) {
+    const S = c.say; if (S.ok || S.k < 0) return;
+    if (S.help >= 0) { S.help = -1; sayDraw(c); return; }
+    const r = sayOf(c, S.k), same = [r.t, r.s && r.s.t].some(x => x && sayKey(x) === sayKey(t));
+    if (same || ++S.typed >= 2) { saySkip(S, c); sayDraw(c); }
+  }
+  function saySkip(S, c) { S.skip = S.skip.filter(k => k !== S.k).concat(S.k); sayNext(c); }
   // 打勾的结果回来了（gained 新打上几个勾）：这一步做到了 → ✓ 停一下再换下一步；说了、一个都没打上 → 记一次，两次就给短的 / 先说下一句
   function sayChecked(c, gained) {
     const S = c.say, said = S.said; S.said = 0;
@@ -1326,6 +1355,7 @@
     const S = c && c.say, r = S && (S.help >= 0 ? helpLines()[S.help] : sayCur(c));
     if (!r || !G.say || c.holding) return;
     stopPlayback(); stopReplay();
+    if (c.responding) c.hush = true;
     G.say(r.t, slow ? 0.6 : 0, '', !!c.lang);
   }
   function sayAct(fn) { const c = C, S = c && c.say; if (!S || S.ok || c.ending || c.done) return; fn(S, c); sayDraw(c); }
@@ -2556,7 +2586,7 @@
       talk_say: t => sayPlay(C, !!t.dataset.slow),
       talk_say_off: () => saySet(false), talk_say_on: () => saySet(true),
       talk_say_len: () => sayAct(S => { S.short = !S.short; }),
-      talk_say_next: () => sayAct((S, c) => { S.skip = S.skip.filter(k => k !== S.k).concat(S.k); sayNext(c); }),
+      talk_say_next: () => sayAct(saySkip),
       talk_say_sos: t => sayAct((S, c) => { S.help = t.dataset.d === 'back' ? -1 : (S.help + 1) % Math.max(1, helpLines().length); }),
       talk_adv: () => { end('back'); if (G.goHome) G.goHome('mon'); },
       talk_privacy: () => privacySheet(),
