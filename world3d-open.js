@@ -2576,17 +2576,12 @@
     function buildMovables() {
       const L = LAND, P = PAL, rock = P.rock || '#a39b8b';
       obstM = []; bouldM = []; gateM = []; pickS = [];
+      const cutT = [];   // 回声技能能砍的小树
       const mk = (bag, x, z, y) => { const g = bake(bag); own.push(g); const o = new T3.Mesh(g, propMat); o.position.set(x, y == null ? L.ground(x, z) : y, z); return add(o, true); };
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
         const c = m.grid[y][x];
         if (c === 'n') {
-          const b = Bag(), cd = BagU(), dt = Math.max(1, Q.det - 1), wx = x + .5, wz = y + .5, wy = L.ground(wx, wz), bc = [0, .5, 0], rk2 = tier === 'high' ? 1.5 : 1; trunkTo(b, [[0, 0, 0], [.02, .22, 0], [0, .42, 0]], .09, .06, tier === 'high' ? 10 : 6, C('#5f3a1e'), C('#7a4a26'));
-          const tip = mixC(P.treeHi, '#f4f0a4', .45);
-          puff(b, cd, .34, 0, .64, 0, { sy: .9, lump: .12, det: dt, col: leafC(A.shade(P.tree, .7), P.tree, P.treeHi), bc, tip, seed: x + y, ring: Math.round(8 * rk2), dab: Math.round(9 * rk2), a0: -.9, a1: Math.PI + .9 });
-          puff(b, cd, .22, .1, .95, .03, { lump: .12, det: dt, col: leafC(P.tree, P.treeHi, A.shade(P.treeHi, 1.1)), bc, tip, seed: x * 3 + y, ring: Math.round(6 * rk2), dab: Math.round(4 * rk2) });
-          // 和大树用同一套材质（要按实例的位置算风、算淡出）：树干树冠、叶子各一个「只有一棵」的网格，装在一组里一起藏
-          const g = new T3.Group(), at = [{ x: wx, y: wy, z: wz, s: 1, c: C('#ffffff') }]; [[bake(b), treeMat], [bakeU(cd), leafMat]].forEach(([geo, mt]) => { const im = inst(geo, mt, at, true); if (im) { world.remove(im); g.add(im); } }); world.add(g);
-          obstM.push({ g, key: x + ',' + y });
+          const sx = x + .5, sz = y + .5; cutT.push({ x: sx, y: L.ground(sx, sz), z: sz, s: .94 + rnd(x, y, 91) * .14, ry: (rnd(y, x, 92) - .5) * .6, c: C('#ffffff'), key: x + ',' + y });
         } else if (c === 'b') {
           const b = Bag(); ball(b, .4, Math.max(1, Q.det - 1), 0, .3, 0, { sx: 1.05, sy: .9, lump: .16, col: leafC(A.shade(rock, .7), A.shade(rock, .95), A.shade(rock, 1.1)), seed: x + y * 3 });
           box(b, .035, .4, .02, '#3d2d20', .03, .16, .37);
@@ -2595,6 +2590,18 @@
           const b = Bag(); [-.3, 0, .3].forEach(k => put(b, new T3.CylinderGeometry(.06, .06, 1.1, tier === 'high' ? 14 : 8).translate(0, .55, 0), '#8d6e63', k, 0, 0)); box(b, .9, .1, .12, '#5d4037', 0, 1.0, 0);
           const g = mk(b, x + .5, y + .5); gateM.push({ g, key: x + ',' + y, y0: g.position.y });
         }
+      }
+      if (cutT.length) {
+        // 小树：和大树同一套材质、一样有树叶，一次画完（原来一棵一个网格，光溜溜的两个球）；砍掉的那一棵把它那一份缩没
+        const b = Bag(), cd = BagU(), dt = Math.max(1, Q.det - 1), bc = [0, .5, 0], k2 = tier === 'high' ? 1.5 : 1, tip = mixC(P.treeHi, '#f4f0a4', .45);
+        trunkTo(b, [[0, -.04, 0], [.02, .22, 0], [0, .46, 0]], .09, .06, tier === 'high' ? 10 : 6, C('#5f3a1e'), C('#7a4a26'));
+        puff(b, cd, .34, 0, .64, 0, { sy: .9, lump: .12, det: dt, col: leafC(A.shade(P.tree, .7), P.tree, P.treeHi), bc, tip, seed: 5, ring: Math.round(8 * k2), dab: Math.round(9 * k2), a0: -.9, a1: Math.PI + .9 });
+        puff(b, cd, .22, .1, .95, .03, { lump: .12, det: dt, col: leafC(P.tree, P.treeHi, A.shade(P.treeHi, 1.1)), bc, tip, seed: 8, ring: Math.round(6 * k2), dab: Math.round(4 * k2) });
+        const ims = [inst(weld(bake(b)), treeMat, cutT, true), inst(weld(bakeU(cd)), leafMat, cutT, tier === 'high')], gone = new T3.Matrix4().makeScale(0, 0, 0);
+        cutT.forEach((p, i) => {
+          const home = ims.map(im => { const q = new T3.Matrix4(); im.getMatrixAt(i, q); return q; }); let on = true;
+          obstM.push({ key: p.key, g: { get visible() { return on; }, set visible(v) { if (v === on) return; on = v; ims.forEach((im, k) => { im.setMatrixAt(i, v ? home[k] : gone); im.instanceMatrix.needsUpdate = true; }); if (Q.shadow) renderer.shadowMap.needsUpdate = true; } } });
+        });
       }
       (m.boulders || []).forEach(q => {
         const b = Bag(); ball(b, .46, Math.max(1, Q.det), 0, .42, 0, { sy: .92, lump: .07, col: leafC('#6f6f6f', '#9e9e9e', '#c4c4c4'), seed: q.x + q.y * 7 });
@@ -3379,7 +3386,7 @@
     //   tilt：俯角比平常多多少；q：摇杆的「上」现在算哪边（见 quarter）；yaw：和人说话时另外绕开的那一点（见 draw）
     // 不转的时候（orb = 0、tilt = 0）下面每一处算出来都和「镜头固定朝北」的时候一样
     const HERO = 1.2;   // 主角多高（算镜头离多远用）
-    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, frac: .2, cur: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
+    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, hw: 0, frac: .2, cur: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
     const PMIN = .21, PMAX = .785, HYS = .21;   // 手指能把镜头压到多低、抬到多高（往下看的角度，约 12°–45°）；HYS：转过 45° 再多这么多（12°），摇杆的「上」才换一边
     const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), angd = (a, b) => wrapA(a - b);
     const ROT4 = ['up', 'left', 'down', 'right'];   // 逆时针一圈（从上往下看）
@@ -3633,6 +3640,7 @@
         }
         if (nb > 4) cap = .84;
       }
+      const over = need - cap;   // 抬到头了还差多少才看得过去
       need = Math.max(base, Math.min(need, cap));
       // 主角背对着镜头（镜头朝北看时就是面朝北）、面前一格站着人（要和 TA 说话）：镜头也抬高（纸片人俯角约 41°、3D 小人约 47°），不然主角的背影正好把对面的人挡住
       // 和 3D 小人说话（对话框开着）时再绕到主角右后方一点：TA 的脸在头的下半边，从正后方看总被主角的帽子挡住，绕开一点两个人的脸和背影就都看得到。
@@ -3662,6 +3670,8 @@
       camera.position.set(cx, cy, cz);
       camera.rotation.set(-(Math.atan2(cy - fy0, ch) - phi), ya, 0);
       U.uPlayer.value.set(px, py, pz);
+      // 贴着岩壁站、镜头在岩壁那一边：抬到头、收到头都看不过去，整个画面是一面石头只剩一个小圆窗——窗开大，看得到周围的地
+      { const t = sstep(.12, .5, over) * sstep(1, .72, CAM.d / CAM.D) * 1.1; CAM.hw = snapCam ? t : CAM.hw + (t - CAM.hw) * (1 - Math.exp(-dt * 4)); if (CAM.hw < .002) CAM.hw = 0; }
       // 镜头转到了地图外面（西、北、东三面外面是成片的林子；朝北看的时候镜头只会到南边外面，那里跟前不种树）：镜头跟前的树叶淡掉。
       // 平常也淡掉贴着镜头的（NEAR0 格以内）：镜头离主角近了，走进树下时树叶会糊满画面
       U.uNear.value = Math.max(NEAR0, CAM.orb ? 5 * sstep(.5, 3, Math.hypot(Math.max(-cx, cx - m.W, 0), Math.max(-cz, 0))) * sstep(0, .3, Math.abs(CAM.orb)) : 0);
@@ -3673,7 +3683,7 @@
       _v.set(px, py + .66 + V.hop, pz).applyMatrix4(camera.matrixWorldInverse);
       const pd = -_v.z;
       _v.applyMatrix4(camera.projectionMatrix);
-      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, CAM.D / Math.max(1, CAM.d)), pd - .5); U.uHoleY.value = py + .38;
+      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, CAM.D / Math.max(1, CAM.d)) * (1 + CAM.hw), pd - .5); U.uHoleY.value = py + .38;
       // 草：一块一块地算，离主角越远画的簇越少（每块里的簇按「能留到多远」排好了序，只画前面那些；着色器里用同一个数把它们缩回地里）
       const gd = U.uGrassD.value, gcx = camT.x - so * 5, gcz = camT.z - co * 5;   // 围着主角前面（镜头看过去的方向）5 格的那一点
       U.uCamT.value.set(gcx, camT.y, gcz);
