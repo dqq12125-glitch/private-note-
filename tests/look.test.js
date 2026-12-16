@@ -148,13 +148,14 @@ const SAVE = (gfx, extra) => ({
   check(pr.alerts >= 1 && pr.heads.filter(h => h.alert != null).every(h => h.alert > h.top + .25 && h.alert < h.top + 1.3), '「!」画出来了，在头顶上面');
   // 面朝北和人说话：镜头抬高（不然主角把对面的人挡住）
   await t.W(800); await t.frames(12);
-  check((await t.probe()).pitch > .5, '面朝北对着人：镜头抬高了（俯角 ' + Math.round((await t.probe()).pitch * 57.3) + '°）');
+  // 2026-12-17 镜头放低、放近：平常约 14–16°，对着人抬到约 22°（原来是 18° → 34°）
+  check((await t.probe()).pitch > .33, '面朝北对着人：镜头抬高了（俯角 ' + Math.round((await t.probe()).pitch * 57.3) + '°）');
   // 和 3D 小人说话（对话框开着）：镜头绕到主角右后方一点（不然 TA 的脸被主角的头挡住）；说完转回正北
   await t.E(() => document.querySelector('#world [data-act=wA].ba').click());
   await t.p.waitForFunction(() => !!EchoWorld._debug().dlg, null, { timeout: 8000 }).catch(() => {});
   await t.W(900); await t.frames(10);
   const yaw1 = (await t.probe()).yaw;
-  await t.closeDlg(); await t.W(900); await t.frames(10);
+  await t.closeDlg(); await t.W(900); await t.frames(60);   // frame 数的是渲染的遍数（新画风一帧要画好几遍），软件渲染每秒只有两三帧：多等几帧再量
   const yaw2 = (await t.probe()).yaw;
   check(yaw1 > .2 && yaw1 < .6 && Math.abs(yaw2) < .05, '说话时镜头绕到旁边（' + Math.round(yaw1 * 57.3) + '°），说完转回正北（' + Math.round(yaw2 * 57.3) + '°）');
   // 镜头：在主角南边上方、朝北看，俯角比老版小得多（看得到地平线）。镜头是慢半拍跟过来的，多等几帧
@@ -436,7 +437,7 @@ const SAVE = (gfx, extra) => ({
     const pHi = pr.pitch, holeHi = pr.hole;
     await drag(300, 600, 0, -240, 12);
     await settle(); pr = await t.probe();
-    check(pHi > .74 && pHi < .82 && pr.pitch > .19 && pr.pitch < .25 && pitch0 > .28 && pitch0 < .4, '上下拖：俯角最高约 45°（' + D(pHi) + '°）、最低约 12°（' + D(pr.pitch) + '°），平常 ' + D(pitch0) + '°');
+    check(pHi > .74 && pHi < .82 && pr.pitch > .19 && pr.pitch < .25 && pitch0 > .2 && pitch0 < .32, '上下拖：俯角最高约 45°（' + D(pHi) + '°）、最低约 12°（' + D(pr.pitch) + '°），平常 ' + D(pitch0) + '°');
     // 镜头对准的是主角前面一点的地方，所以俯角一变主角在画面上会挪一点点，但不到半个身子
     check(Math.abs(holeHi[1] - hole0[1]) < hole0[2] * .5 && Math.abs(pr.hole[1] - hole0[1]) < hole0[2] * .5 && Math.abs(pr.hole[0] - hole0[0]) < hole0[2] * .25 && Math.abs(holeHi[0] - hole0[0]) < hole0[2] * .25, '俯角变了，主角还在画面上原来的地方（上下挪了 ' + Math.round(holeHi[1] - hole0[1]) + ' / ' + Math.round(pr.hole[1] - hole0[1]) + ' 个像素，主角约 ' + Math.round(hole0[2] / .86) + ' 个像素高）');
     // 9.5 双击回到主角身后；点指北针回正北
