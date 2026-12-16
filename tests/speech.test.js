@@ -574,6 +574,14 @@ function fakeCloud() {
   x = await say([], { finText: 'apple' }, { short: true });
   check(x.r.text === 'apple' && x.r.how === 'silence' && x.ms < 4000, '说了一个词、停了，字还没出来：收尾让它出字，不等满 5 秒（' + x.ms + ' 毫秒）', x);
   await E(() => window.__micLevel(0.3));
+  // 十来个词的句子只出声了 0.45 秒、字还没出来：多半是在想下一个词，等得和「听到的比这句话少」一样久（入门的 3 秒），不按 2.2 秒收尾
+  await E(() => setTimeout(() => window.__micLevel(0), 450));
+  x = await say([], { finText: 'I want to go' }, { units: 10, patient: true });
+  check(x.r.text === 'I want to go' && x.r.how === 'silence' && x.ms > 3250 && x.ms < 5300, '长句子才说了一点点、字还没出来：多等一会儿再收尾（' + x.ms + ' 毫秒）', x);
+  await E(() => window.__micLevel(0.3));
+  // 几种听法跟着最新的一次走：字没变、手机这次只给一种了 → 以前那几种作废，不能再拿来打分
+  x = await say([[100, 'partial', 'I like it', [{ text: 'I like it', conf: 1 }, { text: 'I like kites', conf: .96 }]], [250, 'partial', 'I like it']], { finMs: 5000 }, {});
+  check(x.r.text === 'I like it' && !(x.r.alts || []).length, '手机后来只给一种听法了：前面那几种不留着', x.r);
   // 老的壳子（回话里没有 fin）：一段空的都不送，和以前一样当场结束
   x = await say([[100, 'partial', 'I like it']], { fin: false }, {});
   check(x.s.fin == null && x.s.lag < 850 && (await E(() => window.__fakeNative.speech.marks.length)) === 0, '老的壳子不认「没有声音了」：不送、不等', x);
@@ -622,6 +630,27 @@ function fakeCloud() {
   await until(() => E(() => window.EchoGame.P().tries > 0 || window.EchoGame.P().answered), 60, 50);
   a = await E(() => ({ tries: window.EchoGame.P().tries, answered: window.EchoGame.P().answered }));
   check(a.tries === 1 && !a.answered, '第二种听法只有一半把握：照第一种打分，不给过', a);
+
+  // 真的按钮走一遍：说到一半自己点话筒停 → 等手机认完最后一个词再打分；换题、回首页这些是程序叫停的 → 当场结束，下一题点话筒马上能说
+  target = await question(0); w = words(target);
+  await fake({ speech: { script: [[150, 'voice', 1], [200, 'partial', w.slice(0, -1).join(' ')]], finText: target, finAlts: null, finMs: 250 } });
+  await p.click('#mic');
+  await until(() => E(() => window.__heard.some(t => !/^(🎤|🎧)/.test(t))), 60, 50);   // 字出来了（不是「请说」）
+  await p.click('#mic');
+  check(await until(() => E(() => window.EchoGame.P().answered), 40, 50), '自己点话筒停：最后一个词认完了才打分，过关', await last());
+  s = await last();
+  check(s.eng === 'device' && s.fin >= 150 && s.fin < 1000, '是等手机认完的（等了 ' + s.fin + ' 毫秒），不是点停以前就对上了', s);
+  await question(1);
+  await fake({ speech: { script: [[150, 'voice', 1], [200, 'partial', 'I']], finText: 'I', finMs: 5000 } });
+  await p.click('#mic');
+  await until(() => E(() => window.__heard.some(t => !/^(🎤|🎧)/.test(t))), 60, 50);   // 字出来了（不是「请说」）
+  a = await E(async () => {
+    const G = window.EchoGame, on = G.T.RT.listening; G.goHome();
+    await new Promise(r => setTimeout(r, 60));
+    const off = G.T.RT.listening; return { on, off, how: window.EchoTalk.lastSpeech().how, active: window.__fakeNative.speech.active };
+  });
+  check(a.on && !a.off && a.how === 'user' && !a.active, '回首页：当场不听了（不再挂着等手机认完），手机那边也停了', a);
+  await fake({ speech: { finText: null, finMs: 250 } });
 
   // 换采样率：人声原样过，8kHz 以上的压掉（以前会折回来变成沙沙声）；量人声：碰一下不算开口
   a = await E(() => {
@@ -672,9 +701,11 @@ function fakeCloud() {
   // 说到一半关掉：麦克风停下来、不留着
   await E(() => window.EchoGame.A.settings()); await W(150);
   await p.click('#sheet [data-act=micTest]'); await W(150);
-  await p.click('#mt-mic'); await W(300);
-  await E(() => window.EchoGame.closeModal());
-  check(await until(() => E(() => !window.EchoGame.T.RT.listening), 40, 50), '说到一半关掉弹窗：停下来');
+  await fake({ speech: { finMs: 5000 } });   // 手机迟迟不回：关掉弹窗不是「自己点停」，不等它
+  await p.click('#mt-mic');
+  await until(() => E(() => /hello/.test(document.querySelector('#mt-heard').textContent)), 60, 50);
+  a = await E(async () => { const on = window.EchoGame.T.RT.listening; window.EchoGame.closeModal(); await new Promise(r => setTimeout(r, 60)); return { on, off: window.EchoGame.T.RT.listening, active: window.__fakeNative.speech.active }; });
+  check(a.on && !a.off && !a.active, '说到一半关掉弹窗：当场停下来（不挂在那儿等手机认完，下一题点话筒马上能用）', a);
   check(!errs.length, '这一段没有报错', errs.slice(0, 3));
   await ctx.close();
 

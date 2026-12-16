@@ -576,6 +576,17 @@ async function browserTests() {
         marks.glossShown = await EV(() => !!document.querySelector('.pl-gloss') && !document.querySelector('.pl-zh'));
         await T.shot('4-q-gloss');
       }
+      // 朗读题：打分用的是识别给的第二种听法 → 「听到：」写的也是那一句，不是没拿来打分的第一种（抽到的是问答题就当场换成朗读题，免得看运气）
+      if (q.skill === 'speak' && !marks.disp) {
+        const ok = 'I like this park.', bad = 'I like this banana';
+        await EV(([bad, ok]) => { const U = window.EchoPlace._ui(); U.item = Object.assign({}, U.item, { kind: 'read', text: ok }); window.__heard = () => ({ text: bad, err: null, alts: [{ text: bad, conf: 1 }, { text: ok, conf: .98 }] }); }, [bad, ok]);
+        marks.disp = await EV(() => new Promise(r => {   // 字一出来就记下（过一会儿就换下一题了）
+          const seen = [], el = document.querySelector('#pl-heard'); new MutationObserver(() => seen.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+          document.querySelector('#pl-mic').click(); setTimeout(() => r(seen), 400);
+        }));
+        await T.until(async () => { const n = await T.item(); return !n || n.id !== q.id; });
+        q = await T.item();   // 接着在下一道上试「没听清」，再下一道点跳过（一共做 2 道，不够 3 道才算未测）
+      }
       if (q.skill === 'speak' && !marks.unheard) {
         marks.unheard = q.id;
         await EV(() => { window.__heard = () => ({ text: '', err: 'no-speech' }); });
@@ -583,13 +594,14 @@ async function browserTests() {
         marks.hint = await EV(() => document.querySelector('#pl-hint').textContent);
         await p.click('#pl-mic'); await T.until(async () => { const n = await T.item(); return !n || n.id !== q.id; });
         await EV(() => { window.__heard = null; });
-        return;
+        q = await T.item();
       }
       if (q.skill === 'speak' && marks.unheard && !marks.skip) { marks.skip = q.id; await p.click('[data-act=plSpeakSkip]'); await W(400); return 'stop'; }
     });
     await T.until(async () => await T.step() === 'result');
     s = await T.S();
     check(marks.idk && marks.unheard && /没听清/.test(marks.hint) && s.place.sk.speak.skip === 'user' && /这次自己选了跳过/.test(await EV(() => document.querySelector('#pl-box').textContent)), '「不知道」算没答上；没听清提示再说一次，两次都没听清这题算没答上；自己点跳过口语 → 结果写明', { marks, sp: s.place.sk.speak });
+    check(!!marks.disp && /I like this park/.test(marks.disp[marks.disp.length - 1] || ''), '朗读题：「听到：」写的是打分用的那一种听法', marks.disp);
     check(!marks.gloss || marks.glossShown, '2 级以上的题：译文收在「译」后面，点了才显示');
     await p.context().close();
   }

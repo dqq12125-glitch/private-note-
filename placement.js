@@ -669,6 +669,7 @@
     if (heard) heard.textContent = t('place.s.heard', { t: alts[0] });
     if (read) {
       const r = T.score(G, it.text, alts) || { score: 0 };
+      if (heard && r.heard) heard.textContent = t('place.s.heard', { t: r.heard });   // 显示打分用的那一种听法
       U.spFail = 0;
       mark(r.score >= 85 ? 1 : r.score >= 60 ? 0.5 : 0, { sc: r.score });
       return;

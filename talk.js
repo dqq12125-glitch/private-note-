@@ -580,14 +580,14 @@
       // MIC.rec：这一次按住说的话另存一份（最多 30 秒），最后的听写结果一直不来时拿它整段再认一遍（settleHeard）
       node.port.onmessage = e => { if (MIC.on) { MIC.got += e.data.length; MIC.buf.push(e.data); MIC.len += e.data.length; if (MIC.rec && MIC.recLen < MIC.rate * 30) { MIC.rec.push(e.data); MIC.recLen += e.data.length; } if (MIC.len >= MIC.rate / 10) flushMic(); } };
       src.connect(node);   // 不接到扬声器，免得回声
-      MIC.node = node;
+      MIC.node = node; MIC.src = src;   // src 也留着引用（见 LM.src）
       return true;
     } catch (e) { micClose(); throw e; }   // 打开到一半失败：别留下半个麦克风（不然界面以为能说话）
   }
   function micClose() {
     try { MIC.stream && MIC.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     try { MIC.ctx && MIC.ctx.close(); } catch (e) {}
-    Object.assign(MIC, { ctx: null, stream: null, node: null, on: false, buf: [], len: 0 });
+    Object.assign(MIC, { ctx: null, stream: null, src: null, node: null, on: false, buf: [], len: 0 });
   }
   function flushMic() {
     if (!MIC.len) return;
@@ -1669,7 +1669,8 @@
   const ASR_RT = 'qwen3-asr-flash-realtime';
   // last：最近一次收到麦克风声音的时刻（AudioWorklet 一直在送，不管有没有人在听）；at：这次打开的时刻；stale：预热着的麦克风不出声、重开过几次（这次打开 App）
   // ring：没人在听的时候最近 1 秒的声音（只在内存里，随到随扔）；ok：这次打开 App 开成功过；fails：连着几次开不起来
-  const LM = { stream: null, ctx: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0, ring: [], ok: false };
+  // src：麦克风接进来的那一头。只连着、不留引用的话，有的浏览器会把它当垃圾收走，流还开着却没有声音了
+  const LM = { stream: null, ctx: null, src: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0, ring: [], ok: false };
   // 正在听的时候麦克风这一小块有多响（均方根，说话一般 0.03–0.1）：界面上的话筒跟着它动——一开口就有反应，不用等识别出字（2026-11-24 老板：「说话那里还是有点卡」）
   const rmsOf = d => { let x = 0; for (let i = 0; i < d.length; i++) x += d[i] * d[i]; return d.length ? Math.sqrt(x / d.length) : 0; };
   const micLevel = () => (LM.sink && performance.now() - LM.last < 250 ? LM.lv : 0);
@@ -1753,20 +1754,20 @@
       const n = (e && e.name) || 'mic';
       return { err: /NotAllowed|Security|Permission/.test(n) ? 'not-allowed' : 'audio-capture', why: n };
     }
-    let node;
+    let node, src;
     try {
       try { ctx = new AudioContext({ sampleRate: 16000 }); } catch (e) { ctx = new AudioContext(); }
       if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }   // 等完 getUserMedia，「刚点过」已经过期，有时开出来是停着的
       if (await soon(ctx.audioWorklet.addModule(workletUrl()).then(() => 1), 3000) !== 1) throw new Error('worklet');
       node = new AudioWorkletNode(ctx, 'tk-cap');
-      ctx.createMediaStreamSource(stream).connect(node);
+      src = ctx.createMediaStreamSource(stream); src.connect(node);
     } catch (e) { drop(stream); try { ctx && ctx.close(); } catch (er) {} return { err: 'audio-capture', why: (e && e.name) || 'audio' }; }
     node.port.onmessage = e => {
       const t = LM.last = performance.now();
       if (LM.sink) { LM.lv = rmsOf(e.data); LM.sink(e.data); return; }
       LM.ring.push({ t, d: e.data }); while (LM.ring.length && t - LM.ring[0].t > 1000) LM.ring.shift();
     };
-    Object.assign(LM, { stream, ctx, node, rate: ctx.sampleRate, sink: null, at: performance.now(), ring: [], ok: true });
+    Object.assign(LM, { stream, ctx, src, node, rate: ctx.sampleRate, sink: null, at: performance.now(), ring: [], ok: true });
     return LM;
   }
   // 麦克风的权限已经给过了（这次打开 App 开成功过，或者原生说给过了）：再开不会弹框
@@ -1782,7 +1783,7 @@
     try { if (LM.node) LM.node.port.onmessage = null; } catch (e) {}
     try { if (LM.stream) LM.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
     try { if (LM.ctx) LM.ctx.close(); } catch (e) {}
-    LM.stream = LM.ctx = LM.node = null;
+    LM.stream = LM.ctx = LM.src = LM.node = null;
   }
   // 切到后台：把口语题的麦克风关掉；正在和岛民聊天就「结束并评价」（家长定的：切后台和返回键一样）
   // 还没连上时不管：安卓第一次弹「允许用麦克风」的系统窗口时页面也会切到后台，那时不能把聊天关了
@@ -1940,7 +1941,7 @@
       // 告诉原生「没有声音了」（一段空的 speechFeed）：它把已经听到的认完，最后发 final（哪怕是空的）
       const sendEnd = () => { if (done || sent || !nok || !D.canFin) return; flush(); sent = true; try { N.speechFeed(id, ''); } catch (e) { /* 老的壳子 */ } };
       // 说完了（或者自己点了停）、还没对上答案：手机多半还压着最后零点几秒没认完，这时候交卷会丢掉最后一个词。
-      // 先告诉它没有声音了，等它认完再打分：最多等 0.7 秒（一个字都还没出来时 1.3 秒）；等的时候对上了当场结束、再点一下话筒也当场结束。
+      // 先告诉它没有声音了，等它认完再打分：最多等 0.7 秒（一个字都还没出来时 2 秒：刚打开 App 时手机出第一个字就要 2 秒）；等的时候对上了当场结束、再点一下话筒也当场结束。
       // 老的壳子没有这一步（speechStart 的回话里没有 fin）：照旧当场结束
       const wrapUp = how => {
         if (!/^(user|done|max|silence)$/.test(how) || !mic || (nok && !D.canFin) || !(text.trim() || heardVoice() || vm.on != null)) return false;
@@ -1948,7 +1949,7 @@
         if (!text) say(tx('tk.asr.busy'));
         // 自己点停的：手指常常比最后一个音先到，再收 0.12 秒
         if (how === 'user') setTimeout(sendEnd, 120); else sendEnd();
-        tm = setTimeout(() => finish(ending, true), text ? 700 : nok ? 1300 : 2500);
+        tm = setTimeout(() => finish(ending, true), text ? 700 : nok ? 2000 : 2500);
         return true;
       };
       // 怎么结束的：有字就打分；学的人点了停 → aborted；按计时结束（silence / max / done）又真的没说话 → 没听清；别的一律改走云端
@@ -1963,7 +1964,8 @@
         if (!heardVoice() && (QUIET[how] || (how === 'error' && /\b1110\b/.test(D.nerr || '')))) { end({ text: '', err: 'no-speech', how }); return; }
         fall(QUIET[how] ? 'notext' : how);
       };
-      const userStop = () => finish('user');
+      // 学的人点停：等手机把最后一点认完（wrapUp）；程序叫停（换题、关对话框、要念句子了，hard）：当场结束，不占着话筒
+      const userStop = hard => finish('user', hard === true);
       const feed = b => { D.fed++; try { N.speechFeed(id, b); } catch (e) { /* 老的壳子没有 speechFeed */ } };
       // 麦克风的每一小块（AudioWorklet，浮点）：先存一份（改走云端时用），量一下响不响，攒够 0.1 秒换成 16kHz 16 位 PCM 送给原生（原生还没开好就先排着）
       const sink = d => {
@@ -2018,13 +2020,13 @@
           if (!sa && p && raw && p !== raw && now() - chg >= 350 && first(p) !== first(raw) && nUnits(p) < nUnits(raw) && !redo(p, raw)) segs.push(raw);
           if (p) raw = p;
           const t = segs.concat(raw ? [raw] : []).join(' ').trim(), cs = p ? candsOf(d) : [];
+          if (p) cands = cs;   // 跟着最新的一次走：字没变、这次只剩一种听法了，就是手机拿准了，以前那几种作废
           if (t && (t !== text || cs.length > 1)) {
             if (t !== text) {
               text = t; chg = now();
               D.chg = chg; if (D.first == null) D.first = chg - D.t0;
               say(t);
-              cands = cs;
-            } else cands = cs;
+            }
             if (o.match && o.match(t, cands)) { finish('match'); return; }
           }
           if (d.kind === 'final') finish('final');
@@ -2064,7 +2066,9 @@
             return;
           }
           // 说了一阵、停了，字还没出来（老引擎要等「没有声音了」才给整句）：别等满 5 秒，收尾让它出字
-          if (D.canFin && vm.on != null && vm.all >= 0.25 && !on && t - Math.max(vm.last, off) > (o.long ? 2500 : short ? 1000 : 1700) * (o.patient ? 1.3 : 1)) { finish('silence'); return; }
+          // 这句话有好几个词、一共却只出声了不到 0.6 秒（一个词不到 0.15 秒）：多半是说了头一两个词在想，等得和「听到的比这句话少」一样久
+          const few = !short && !o.long && o.units > 2 && vm.all < Math.min(0.6, o.units * 0.15);
+          if (D.canFin && vm.on != null && vm.all >= 0.25 && !on && t - Math.max(vm.last, off) > (few ? (o.patient ? 3000 : 2000) : (o.long ? 2500 : short ? 1000 : 1700) * (o.patient ? 1.3 : 1))) { finish('silence'); return; }
           if (since > (o.long ? 7000 : 5000) && !on && !(D.canFin && vm.on != null && t - vm.last < 1200)) finish('silence');
           return;
         }
@@ -2409,7 +2413,7 @@
     });
   }
   window.EchoTalk = {
-    init, homeHTML, open, openPerson, openQuest, blocked, errText: errTxt, relayUrl, cloudSR, listenOnce, aiTip, placeJudge, genQuiz, genOk, cloudTTS, speechLang, keyTest, get AI_LABEL() { return aiLabel(); }, stopListen: () => SR.stop && SR.stop(),
+    init, homeHTML, open, openPerson, openQuest, blocked, errText: errTxt, relayUrl, cloudSR, listenOnce, aiTip, placeJudge, genQuiz, genOk, cloudTTS, speechLang, keyTest, get AI_LABEL() { return aiLabel(); }, stopListen: hard => SR.stop && SR.stop(hard === true),
     today, endIfOpen, concerns, isOpen: () => !!C, lastErr: () => LASTERR, NEED, cfg: CFG, nativeCall,
     // iPhone 的本机识别：口语题现在会不会先用它、最近一次 / 最近 20 次识别的计时（只在内存里）、给设置页 / 小检查 / 周报的话
     localSR, level: micLevel, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
