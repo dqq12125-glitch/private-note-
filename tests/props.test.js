@@ -18,6 +18,18 @@ Object.entries(E.KINDS).forEach(([k, I]) => {
 });
 ok(E.ITEMS.length === 32, '能捡的要 32 样'); E.ITEMS.forEach(k => { const g = E.item(k), b = g.boundingBox; ok(Math.abs(b.min.y) < 1e-4 && b.max.y < .7 && b.max.x - b.min.x < .75 && tris(g) <= 2400, `能捡的 ${k}：${b.max.y.toFixed(2)} 高、${tris(g)} 个三角形`); });
 ok(E.item('nothing') === null && E.geo('nothing') === null, '没有的名字给 null');
+// 没有一块是悬空的：顶点挨着的三角形算一块，外框碰得着的块算连着，剩下几堆每一堆都要落地（省的那几种精度也查——香蕉的柄、椅背、摊子上的水果都悬空过）
+const heaps = g => {
+  const p = g.attributes.position.array, N = p.length / 9, up = [...Array(N).keys()], root = (u, i) => { while (u[i] !== i) i = u[i] = u[u[i]]; return i; }, at = new Map(), B = new Map(), grow = (M, k, b) => { const a = M.get(k); if (!a) M.set(k, b.slice()); else for (let d = 0; d < 3; d++) { a[d] = Math.min(a[d], b[d]); a[d + 3] = Math.max(a[d + 3], b[d + 3]); } };
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) { const q = [0, 1, 2].map(d => Math.round(p[i * 9 + k * 3 + d] * 500)).join(); if (at.has(q)) up[root(up, i)] = root(up, at.get(q)); else at.set(q, i); }
+  for (let i = 0; i < N * 3; i++) { const v = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]; grow(B, root(up, Math.floor(i / 3)), [...v, ...v]); }
+  const L = [...B.values()], u = [...L.keys()], H = new Map(), G = .03;
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (root(u, i) !== root(u, j) && [0, 1, 2].every(d => L[i][d] - G < L[j][d + 3] && L[j][d] - G < L[i][d + 3])) u[root(u, i)] = root(u, j);
+  L.forEach((b, i) => grow(H, root(u, i), b)); return [...H.values()];
+};
+const NOBASE = ['bunting'];   // 挂在半空的
+[.7, .5, .35].forEach(q => Object.keys(E.KINDS).filter(k => !NOBASE.includes(k)).forEach(k => { const f = heaps(E.geo(k, q)).filter(b => b[1] > .035); ok(!f.length, `${k}（精度 ${q}）有 ${f.length} 块悬空，最低在 ${f.map(b => b[1].toFixed(2))}`); }));
+[1, .7, .5].forEach(q => E.ITEMS.forEach(k => { const h = heaps(E.item(k, q)); ok(h.length === 1, `能捡的 ${k}（精度 ${q}）散成了 ${h.length} 堆`); }));
 
 // ---- 摆法 ----
 const FEW = { s10: 6, d6b: 12 }; // 一圈全是岩壁、中间全是水 / 沙的两张：没有林子可站，只有沙边上的小东西
