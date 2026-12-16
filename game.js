@@ -2858,7 +2858,7 @@
   const mtRow = (cls, k, v) => '<li' + (cls ? ' class="chk-' + cls + '"' : '') + ' style="display:flex;justify-content:space-between;gap:14px"><span style="flex:none;font-weight:600;opacity:.75">' + esc(tr(k)) + '</span><span style="text-align:right">' + esc(v) + '</span></li>';
   function micTestSheet() {
     stopListening();
-    openModal('<div class="big">🎙️</div><h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
+    openModal('<h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
       '<div class="mic-wrap" style="gap:16px"><button class="mic" id="mt-mic" data-act="mtMic" data-focus aria-label="' + esc(tr('w.mic.aria')) + '">' + MIC + '</button><div class="mic-hint" id="mt-hint">' + tr('g.mt.hint') + '</div>' +
       '<div class="pbar" style="flex:none;width:100%;max-width:280px" role="img" aria-label="' + esc(tr('g.mt.lv')) + '"><i id="mt-lv" style="transition:none"></i></div><div class="heard" id="mt-heard"></div></div>' +
       '<ul class="chk" id="mt-out"></ul>' + trh('g.mt.note') +
@@ -2878,6 +2878,11 @@
     out.sort((a, b) => a - b);
     return out.length ? out[Math.floor(out.length * .9)] : 0;
   }
+  // 横屏、小屏：要看的那一块在下面就把弹窗滚一点（只滚弹窗自己；让开贴底的那排按钮）
+  function mtSee(el) {
+    const b = $('#sheet'), r = el.getBoundingClientRect(), s = b.getBoundingClientRect(), low = r.bottom + 100 - s.bottom;
+    if (low > 0) b.scrollTop += Math.max(0, Math.min(low, r.top - s.top - 12));
+  }
   async function mtMic() {
     const M = RT.mt; if (!M) return;
     if (RT.listening) { stopListening(); return; }
@@ -2887,6 +2892,7 @@
     if (M.url) { URL.revokeObjectURL(M.url); M.url = ''; }
     RT.mtWav = null; M.busy = true;
     m.classList.add('on'); m.innerHTML = STOP; hint.textContent = tr('g.mt.on'); heard.textContent = ''; out.innerHTML = ''; pb.hidden = true; pb.textContent = tr('g.mt.play');
+    mtSee(heard);
     let top = 0;
     const tick = setInterval(() => { const lv = window.EchoTalk && EchoTalk.level ? EchoTalk.level() : 0, b = $('#mt-lv'); top = Math.max(top * .9, lv); if (b) b.style.width = Math.round(Math.min(1, top / .12) * 100) + '%'; }, 60);
     const can = cloudSR() || localSR() ? !(aiNoKey() && !localSR()) && !langNoCloud() : !window.ECHO_APP && !!SRC;
@@ -2908,6 +2914,7 @@
       if (d.we != null) h += mtRow('', 'g.mt.end', sec(d.end - d.we));
     }
     out.innerHTML = h;
+    if (h) mtSee(out);
     if (!alts.length) hint.textContent = res.fail === 'unheard' || !res.fail ? tr(lv != null && lv >= .006 ? 'g.mt.none' : 'g.mt.quiet') : failHint(res);
     if (wav) { M.url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })); pb.hidden = false; }
   }
