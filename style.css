@@ -382,12 +382,13 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 }
 
 /* ---------- 动画片：SVG 角色与场景 ---------- */
-.stage.cartoon { height: 330px; background: #fff; }
+.stage.cartoon { height: 392px; background: #fff; }
 .stage.cartoon::after { display: none; }
 .stage-set { position: absolute; inset: 0; }
 .set-svg { display: block; width: 100%; height: 100%; }
+.set-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
 .stage.cartoon .actor { bottom: 4px; gap: 0; transition: transform .9s cubic-bezier(.2, .8, .3, 1), opacity .25s; }
-.stage.cartoon .actor.dim { transform: none; opacity: .88; }
+.stage.cartoon .actor.dim { transform: none; opacity: 1; }
 .stage.cartoon:not(.live) .actor.a0 { transform: translateX(-170%); }
 .stage.cartoon:not(.live) .actor.a1 { transform: translateX(170%); }
 .toon { display: block; width: 96px; height: auto; overflow: visible; }
@@ -404,6 +405,14 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 .actor.a1.talk .toon .arm-l { animation: gestL 1.1s ease-in-out infinite; }
 .stage.bye .actor.a0 .toon .arm-r { animation: waveR .5s ease-in-out infinite; }
 .stage.bye .actor.a1 .toon .arm-l { animation: waveL .5s ease-in-out infinite; }
+/* 画好的人物立绘：站着轻轻呼吸，说话时一顿一顿地动，结束时摇一摇道别 */
+.toon-p { display: block; height: 218px; width: auto; margin: 0 -14px -4px; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; filter: drop-shadow(0 5px 3px rgba(30, 50, 70, .22)); }
+.toon-p.sm { height: 194px; }
+.actor.talk .toon-p { animation: actTalk .62s ease-in-out infinite; }
+.actor.dim .toon-p { filter: brightness(.9) saturate(.85) drop-shadow(0 5px 3px rgba(30, 50, 70, .22)); }
+.stage.bye .toon-p { animation: actBye .6s ease-in-out infinite; }
+@keyframes actTalk { 0%, 100% { transform: rotate(0) scaleY(1); } 30% { transform: rotate(-1.6deg) scaleY(1.018); } 65% { transform: rotate(1.4deg) scaleY(.992); } }
+@keyframes actBye { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 .stage.cartoon .actor .an { margin-top: -2px; }
 .stage-sub { transition: opacity .3s; }
 .stage-sub.gone { opacity: 0; }
@@ -430,7 +439,9 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 @keyframes steam { 0%, 100% { opacity: .2; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-3px); } }
 @keyframes flicker { from { transform: scale(1); } to { transform: scale(1.15, .9); } }
 @media (max-width: 380px) {
-  .stage.cartoon { height: 310px; }
+  .stage.cartoon { height: 356px; }
+  .toon-p { height: 196px; margin: 0 -16px -4px; }
+  .toon-p.sm { height: 174px; }
   .toon { width: 84px; }
   .toon.tall { width: 92px; }
 }

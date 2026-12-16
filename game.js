@@ -6153,6 +6153,11 @@
   }
   const playLabel = () => T.playing ? tr('g.th.pause') : (T.idx >= 0 && !T.done ? tr('g.th.resume') : T.done ? tr('g.th.again') : tr('g.th.start'));
   function updPlay() { const b = $('#th-play'); if (b) b.textContent = playLabel(); }
+  // 对话动画的演员：画好的人物立绘（assets/people2d）。英语课的四个人是定好的；别的课的名字各不相同，按名字固定挑一个，同一段里的两个人不会是同一张
+  const STAGE_PIC = { gate: 'school', campus: 'school', street: 'city' };   // 户外的几段用画好的远景，屋里的还是 cartoon.js 现画的
+  const ACTORS = { Lily: 'lily', Tom: 'student', 'Ms Wang': 'msli', Waiter: 'clerk' };
+  const ACT_F = ['studentF', 'tr1', 'tr5', 'lily'], ACT_M = ['student', 'tr0', 'tr2', 'kid'];
+  const actorId = c => ACTORS[c[0]] || (c[1] === '👩' ? 'mom' : c[1] === '👨' ? 'dad' : (l => l[[...c[0]].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 9973, 7) % l.length])(c[2] === 'm' ? ACT_M : ACT_F));
   function renderTheater() {
     const sc = T.sc, w = W[T.wi], toon = !!window.Cartoon;
     const modes = ['watch', 'shadow', 'role'].map(m => [m, tr('g.th.m.' + m)]);
@@ -6161,9 +6166,9 @@
     $('#theater').innerHTML =
       '<div class="p-top"><button class="x" data-act="thClose" aria-label="' + tr('g.th.exit') + '">✕</button><div class="th-title"><b>🎬 ' + esc(ttl) + '</b><small>' + (plc != null ? esc(isleName(T.wi)) + ' · ' + esc(plc) : tr('g.th.ep', { n: T.wi + 1 })) + '</small></div></div>' +
       '<div class="stage' + (toon ? ' cartoon' : '') + ' live" id="stage" style="--wc:' + w.color + '">' +
-      (toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
+      (STAGE_PIC[sc.set] ? '<div class="stage-set"><img class="set-img" alt="" src="' + (window.ECHO_BASE || '') + 'assets/arena/' + STAGE_PIC[sc.set] + '.jpg"></div>' : toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
       sc.cast.map((c, k) => '<div class="actor a' + k + '" id="actor' + k + '">' +
-        (toon && Cartoon.has(c[0]) ? Cartoon.actor(c[0]) : '<span class="ae"><span class="af">' + c[1] + '</span></span>') +
+        '<img class="toon-p' + (actorId(c) === 'lily' || actorId(c) === 'kid' ? ' sm' : '') + '" alt="" src="' + (window.ECHO_BASE || '') + 'assets/people2d/' + actorId(c) + '.webp">' +
         '<span class="an">' + esc(c[0]) + (T.mode === 'role' && T.me === k ? tr('g.th.you') : '') + '</span></div>').join('') +
       '<div class="stage-sub" id="th-sub"></div>' +
       '<div class="clap" id="th-clap" hidden><small>' + tr('g.th.ep', { n: T.wi + 1 }) + '</small><b>' + esc(ttl) + '</b>' + (plc != null ? '<span>' + esc(plc) + '</span>' : '') + '</div></div>' +
