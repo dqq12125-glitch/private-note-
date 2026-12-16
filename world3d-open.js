@@ -125,9 +125,11 @@
   const GUST = 'float gustAt(vec2 p) { float g = sin(dot(p, vec2(0.13, 0.09)) - uTime * 0.62) + 0.5 * sin(dot(p, vec2(-0.07, 0.17)) - uTime * 0.41 + 1.3); return smoothstep(0.7, 1.4, g); }\n';
   // 挡住主角的东西：比主角离镜头近、又落在画面上主角周围那个圆里的像素不画（圆边上用网点过渡），像在房子、树上开了一扇圆窗。
   // uHole = (圆心 x, 圆心 y, 半径, 主角离镜头多远)，前三个是画布上的像素；uHoleY：比这个高度矮的东西挡不住人，不开窗
-  const HOLE = 'uniform vec4 uHole; uniform float uHoleY; uniform float uNear;\n';
+  const HOLE = 'uniform vec4 uHole; uniform float uHoleY; uniform float uNear; uniform float uNearP;\n';
   // 镜头钻进地图外面的林子里时（只有转了镜头才会，见 draw）：离镜头不到 uNear 的树叶用网点淡掉，越近淡得越多——不然半个画面都是贴在镜头上的叶子。uNear = 0 就是不淡
   const NEAR_CUT = '  if (vDep < uNear && bayer4(gl_FragCoord.xy + 1.0) > smoothstep(uNear * 0.4, uNear, vDep)) discard;';
+  // 镜头离主角近了：夹在镜头和主角中间的人、贴着镜头的墙，离镜头不到 uNearP 的那一截用网点淡掉（不然一个后脑勺、一面墙占掉小半个画面）。主角自己永远比这远
+  const NEAR_P = (y) => '  if (vDep < uNearP' + (y ? ' && vWp.y > uFadeY' : '') + ' && bayer4(gl_FragCoord.xy + 1.0) > smoothstep(uNearP * 0.4, uNearP, vDep)) discard;';
   const HOLE_CUT = '  if (vDep < uHole.w && vWp.y > uHoleY) { float hd = length(gl_FragCoord.xy - uHole.xy) / uHole.z; if (hd < 1.0 && bayer4(gl_FragCoord.xy) > smoothstep(0.68, 1.0, hd)) discard; }';
 
   function createOpen(view, tier, A) {
@@ -182,7 +184,7 @@
     const C = h => new T3.Color(h);
     const U = {
       uTime: { value: 0 }, uPlayer: { value: new T3.Vector3(-99, 0, -99) }, uFollow: { value: new T3.Vector3(-99, 0, -99) },
-      uHole: { value: new T3.Vector4(0, 0, 1, -1) }, uHoleY: { value: 0 }, uNear: { value: 0 },
+      uHole: { value: new T3.Vector4(0, 0, 1, -1) }, uHoleY: { value: 0 }, uNear: { value: 0 }, uNearP: { value: 0 },
       uFogA: { value: C('#bcd6ee') }, uHaze: { value: C('#f6ead6') }, uFogP: { value: new T3.Vector3(16, .017, Q.far) },
       uNoise: { value: null }, uSunC: { value: C('#ffffff') },          // 噪声贴图；太阳照到一个纯白的面上有多亮（着色器里用它算「这一点被太阳照到了多少」）
       uBc: { value: new T3.Vector2(1, 0) },   // 镜头绕着主角转了多少（余弦, 正弦）：朝着镜头立着的东西（树叶贴片、小花、一簇簇草叶）跟着转过去
@@ -383,7 +385,7 @@
       const flag = !Q.post || o.flag == null ? 1 : o.flag, cs = o.cloud == null ? .58 : o.cloud;   // 直接画到屏幕上（省电档）时 alpha 必须是 1，不然画布会透出网页的底色
       mat.onBeforeCompile = sh => {
         const u = sh.uniforms;
-        u.uTime = U.uTime; u.uPlayer = U.uPlayer; u.uFollow = U.uFollow; u.uHole = U.uHole; u.uHoleY = U.uHoleY; u.uNear = U.uNear; u.uFogA = U.uFogA; u.uHaze = U.uHaze; u.uFogP = U.uFogP;
+        u.uTime = U.uTime; u.uPlayer = U.uPlayer; u.uFollow = U.uFollow; u.uHole = U.uHole; u.uHoleY = U.uHoleY; u.uNear = U.uNear; u.uNearP = U.uNearP; u.uFogA = U.uFogA; u.uHaze = U.uHaze; u.uFogP = U.uFogP;
         u.uNoise = U.uNoise; u.uSunC = U.uSunC; u.uCamT = U.uCamT; u.uGrassD = U.uGrassD; u.uBc = U.uBc;
         if (mat.userData.u) Object.assign(u, mat.userData.u);
         const v = ['#include <begin_vertex>', 'vec3 oW = vec3(0.0); vGust = 0.0;',
@@ -413,7 +415,8 @@
               'mvPosition = modelMatrix * mvPosition; mvPosition.xyz += oW; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
         let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : '') + (o.cor ? '\n  if (vCor > 0.03 && bayer4(gl_FragCoord.xy + 3.0) < vCor) discard;' : ''));
-        if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
+        if (o.sprite) f = f.replace('void main() {', 'void main() {\n' + NEAR_P(false));
+        if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n' + NEAR_P(true) + '\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
         // 房子淡出去以后剩下的那块墙基顶面：里面画成木地板（一条条木板、墙根暗一圈），像把房子剖开看——原来是一整块灰白的板，占掉小半个屏幕很难看
         if (o.floor) f = 'uniform vec4 uRect;\n' + f.replace('#include <color_fragment>', ['#include <color_fragment>',
           '  if (uFade > 0.01 && vWp.y > uFadeY - 0.04 && vWp.y < uFadeY + 0.002) {',
@@ -1822,7 +1825,7 @@
           o.position.set(p.x, y + (p.y || 0), p.z); o.rotation.set(0, p.yaw || 0, 0); o.scale.set((p.sx || 1) * (p.scale || 1), p.scale || 1, p.scale || 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
           if (!Q.shadow && !p.sea && p.y == null && (meta.h || 0) > .3) flat.push({ x: p.x + .08, y: y + .05, z: p.z - .06, s: Math.max(meta.w || .4, meta.d || .4) * 1.3 * (p.scale || 1) });
         });
-        im.computeBoundingSphere(); own.push(im); add(still(im), (meta.h || 0) > .12);
+        im.computeBoundingSphere(); own.push(im, g); add(still(im), (meta.h || 0) > .12);
         INFO.props += list.length; INFO.propKinds++;
       });
       if (flat.length) inst(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat, flat, false);
@@ -3540,7 +3543,7 @@
       // 和 3D 小人说话（对话框开着）时再绕到主角右后方一点：TA 的脸在头的下半边，从正后方看总被主角的帽子挡住，绕开一点两个人的脸和背影就都看得到。
       // 只在对话框开着时绕（这时候不走路，摇杆的方向不受影响），说完转回正北
       let yawT = 0;
-      if (!V.pmoving && -(dv[0] * so + dv[1] * co) > .64) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1]; for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === tx && V.npcs[i].y === ty) { const hs = sprites.get(V.npcs[i].n); need = Math.max(need, hs && hs.inst ? (talking ? .46 : .5) : .72); if (hs && hs.inst && talking) yawT = .62; break; } }
+      if (!V.pmoving && -(dv[0] * so + dv[1] * co) > .64) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1]; for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === tx && V.npcs[i].y === ty) { const hs = sprites.get(V.npcs[i].n); need = Math.max(need, hs && hs.inst ? (talking ? .46 : .5) : .72); if (hs && hs.inst && talking) yawT = .56; break; } }
       CAM.yaw = snapCam ? 0 : CAM.yaw + (yawT - CAM.yaw) * (1 - Math.exp(-dt * (yawT ? 4.5 : 8)));
       if (Math.abs(CAM.yaw) < .002 && !yawT) CAM.yaw = 0;
       CAM.cur = snapCam || !CAM.cur ? need : CAM.cur + (need - CAM.cur) * (1 - Math.exp(-dt * (need > CAM.cur ? 5 : 2.5)));
@@ -3567,6 +3570,7 @@
       // 镜头转到了地图外面（西、北、东三面外面是成片的林子；朝北看的时候镜头只会到南边外面，那里跟前不种树）：镜头跟前的树叶淡掉。
       // 平常也淡掉贴着镜头的（NEAR0 格以内）：镜头离主角近了，走进树下时树叶会糊满画面
       U.uNear.value = Math.max(NEAR0, CAM.orb ? 5 * sstep(.5, 3, Math.hypot(Math.max(-cx, cx - m.W, 0), Math.max(-cz, 0))) * sstep(0, .3, Math.abs(CAM.orb)) : 0);
+      U.uNearP.value = clamp(CAM.d - 1.7, .6, 3.2);
       fadeBuildings(dt, px, py, pz);
       lifeMat.uniforms.uCen.value.set(camT.x - so * 7, camT.y, camT.z - co * 7);
       // 主角在画面上的位置（给「圆窗」用）：圆心在主角腰上，半径比主角高一点
