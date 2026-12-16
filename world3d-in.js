@@ -1415,7 +1415,7 @@
     // ---------- 人物：能用 3D 小人（people3d.js 的 EchoPeople3D）就用——主角、对手、村民、剧情里临时出现的人都是；
     //   没装那个文件、或者这个造型它不认（has() 说不行），就还是纸片：笔直立着、正对镜头。脚下的圆影子两种都一样（统一在 blobs 里画）。
     //   3D 小人的材质是这里给的（personMat）：和别的东西一样受云影、雾、影子，描边照旧；身体和脸必须是同一种材质，不然脸那一块看得出边 ----------
-    const P3S = 1.06;   // 3D 小人放大多少：和纸片人一样高
+    const P3S = 1;   // 3D 小人放大多少（和户外一样：主角约 1.2 格高、大人约 1.38）
     const personMat = (kind, p) => paint(p && p.map ? new T3.MeshToonMaterial({ gradientMap: personTex, map: p.map }) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: 'person-' + kind, sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
     const headTop = s => (s.inst ? s.inst.height * P3S : 1.2);   // 头顶多高（头上的牌子放在它上面）
     const atlasCache = {}, spriteMats = {}, PERSON = 1.5;   // 人物纸片多大（一格 = 1）
