@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>回声岛 · 开阔草原画面样品</title>
+<style>
+  :root { --ink: #16323a; --paper: rgba(250, 247, 234, .92); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9cc7d6; font: 15px/1.4 "Nunito", "PingFang SC", "Microsoft YaHei", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #ui button { pointer-events: auto; font: inherit; border: 0; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #top { position: absolute; left: calc(14px + env(safe-area-inset-left)); right: calc(14px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  #tod { display: flex; gap: 4px; background: rgba(18, 40, 46, .34); border-radius: 999px; padding: 4px; }
+  #tod button { min-height: 40px; min-width: 52px; padding: 0 14px; border-radius: 999px; background: transparent; color: #fff; }
+  #tod button.on { background: var(--paper); color: var(--ink); font-weight: 700; }
+  #fps { color: #fff; font-size: 12px; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); padding-top: 14px; font-variant-numeric: tabular-nums; }
+  #joy { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); display: none; }
+  #joy i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: rgba(255, 255, 255, .85); }
+  #jump { position: absolute; right: calc(26px + env(safe-area-inset-right)); bottom: calc(34px + env(safe-area-inset-bottom)); width: 84px; height: 84px; border-radius: 50%; background: var(--paper); color: var(--ink); font-weight: 700; box-shadow: 0 3px 0 rgba(22, 50, 58, .35); }
+  #jump:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(22, 50, 58, .35); }
+  #tip { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); font-size: 14px; text-align: center; transition: opacity .8s; white-space: nowrap; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #9cc7d6; color: var(--ink); transition: opacity .6s; }
+  @media (max-width: 600px) { #tip { bottom: calc(136px + env(safe-area-inset-bottom)); font-size: 13px; } }
+  .shot #ui { display: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="ui">
+  <div id="top">
+    <div id="tod"><button data-tod="dawn">清晨</button><button data-tod="day" class="on">白天</button><button data-tod="dusk">傍晚</button></div>
+    <div id="fps"></div>
+  </div>
+  <div id="joy"><i></i></div>
+  <button id="jump">跳</button>
+  <div id="tip"></div>
+</div>
+<div id="load">正在长草……</div>
+<script src="../vendor/three.min.js"></script>
+<script src="field/field.js"></script>
+</body>
+</html>
