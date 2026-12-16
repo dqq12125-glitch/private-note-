@@ -1459,7 +1459,7 @@
       boatG = null;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (m.grid[y][x] !== 'Z') continue;
-        const kind = kinds[zi++] || MARK_OF[m.theme] || 'statue', onWater = L.cls[y * W + x] === 5;
+        const k0 = kinds[zi++] || MARK_OF[m.theme] || 'statue', kind = k0 === 'light' && m.theme === 'clock' ? 'machine' : k0, onWater = L.cls[y * W + x] === 5;
         if (onWater) { const b = Bag(); markInto(b, 'boat', 0, 0, 0); const g = bake(b); own.push(g); boatG = new T3.Mesh(g, propMat); boatG.position.set(x + .5, L.waterLevel(x, y), y + .5); boatG.userData.y0 = boatG.position.y; add(boatG, true); }
         else markInto(th, kind, x + .5, L.ground(x + .5, y + .5), y + .55);
       }
@@ -1517,6 +1517,18 @@
           });
           [-1, 1].forEach(sd => part(new T3.BoxGeometry(.5, .07, .16).rotateZ(sd * -.35), '#6d4121', sd * .38, 1.32, 0));
           part(new T3.ConeGeometry(.18, .2, 10).translate(0, .1, 0), '#43a047', 0, 1.32);
+          break;
+        }
+        // 钟山山顶那台「奇怪的机器」（老渲染器借的是红绿灯）：一口铆钉锅炉、压力表当计时器、两根冒热气的管子、一只齿轮、烧红的炉口
+        case 'machine': {
+          pb(.84, .14, .62, '#3b4148', 0, 0); part(new T3.CylinderGeometry(.33, .36, .78, 14).translate(0, .39, 0), '#8a4b33', -.06, .14); part(new T3.SphereGeometry(.33, 14, 8, 0, 6.2832, 0, 1.5708).scale(1, .55, 1), '#a65f3f', -.06, .92);
+          [.22, .84].forEach(py => part(new T3.CylinderGeometry(.365, .365, .06, 14), '#d9a441', -.06, py));
+          part(new T3.CylinderGeometry(.17, .17, .05, 16).rotateX(Math.PI / 2), '#d9a441', -.06, .68, .34); part(new T3.CylinderGeometry(.135, .135, .05, 16).rotateX(Math.PI / 2), '#fbf6e6', -.06, .68, .356);
+          part(new T3.BoxGeometry(.02, .11, .012).translate(0, .045, 0).rotateZ(1.2), '#c8352c', -.06, .68, .388); part(new T3.BoxGeometry(.02, .08, .012).translate(0, .03, 0).rotateZ(-2.6), '#2b2f36', -.06, .68, .388);
+          pb(.3, .16, .06, '#2b2f36', -.06, .26, .34); pb(.24, .1, .02, '#ff8a2a', -.06, .29, .37);
+          part(new T3.CylinderGeometry(.055, .055, .62, 8).translate(0, .31, 0), '#5c6670', .12, 1.02, -.08); part(new T3.CylinderGeometry(.085, .085, .06, 8), '#d9a441', .12, 1.64, -.08);
+          part(new T3.CylinderGeometry(.045, .045, .4, 8).translate(0, .2, 0), '#5c6670', -.26, .98, -.06); part(new T3.CylinderGeometry(.07, .07, .05, 8), '#d9a441', -.26, 1.38, -.06);
+          part(new T3.CylinderGeometry(.15, .15, .05, 12).rotateX(Math.PI / 2), '#b9862f', .37, .42, .12); for (let q = 0; q < 8; q++) part(new T3.BoxGeometry(.05, .05, .05).translate(0, .165, 0).rotateZ(q * .7854), '#b9862f', .37, .42, .12);
           break;
         }
         case 'light': part(new T3.CylinderGeometry(.04, .05, 1.2, 6).translate(0, .6, 0), '#455a64'); pb(.24, .6, .2, '#263238', 0, 1.1); [['#e53935', 1.58], ['#fdd835', 1.4], ['#43a047', 1.22]].forEach(([c, py]) => part(new T3.SphereGeometry(.06, 8, 6), c, 0, py, .1)); break;
