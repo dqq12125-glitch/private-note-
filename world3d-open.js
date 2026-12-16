@@ -3748,8 +3748,8 @@
     };
   }
 
-  // 给 world.js 用的渲染器：户外地图用上面的新渲染器，其余的地图（室内、挑战馆、洞穴、海底……）交给 world3d.js 的老渲染器。
-  // 两个渲染器各有一张画布，用哪个就显示哪张；老的那个第一次进屋时才建，之后一直留着（进出房子不用每次重建）
+  // 给 world.js 用的渲染器：户外地图用上面的新渲染器，其余的地图（室内、挑战馆、洞穴、海底……）交给 world3d-in.js 的新室内渲染器（EchoWorldIn）；
+  // 没装那个文件、或者建不出来，才用 world3d.js 的老渲染器。每个渲染器各有一张画布，用哪个就显示哪张；屋里那个第一次进屋时才建，之后一直留着（进出房子不用每次重建）
   function create(view, tier, A) {
     const note = (msg, where) => { try { if (window.EchoErr) EchoErr.log('look', msg, 'world3d-open ' + where + ' ' + tier); } catch (e2) { /* 忽略 */ } };
     // 没建成的渲染器可能已经把画布放进页面了（放进去以后才出的错）：拿掉。画布是一张叠一张的，留下的死画布会盖住后面新建的那张
@@ -3765,9 +3765,20 @@
     try { open = createOpen(view, tier, A); } catch (e) { sweep(had0); note((e && (e.stack || e.message)) || String(e), 'create'); throw e; }
     if (!open) { sweep(had0); note('createOpen returned null', 'create'); return null; }
     let old = null, oldCv = null, cur = open;
-    const show = () => { open.canvas.style.display = cur === open ? '' : 'none'; if (oldCv) oldCv.style.display = cur === old ? '' : 'none'; };
+    let inn = null, innBad = false;   // 新画风的屋里（world3d-in.js）；innBad：这台设备建不出来，这一次都用老的
+    const show = () => { open.canvas.style.display = cur === open ? '' : 'none'; if (oldCv) oldCv.style.display = cur === old ? '' : 'none'; if (inn) inn.canvas.style.display = cur === inn ? '' : 'none'; };
     function pick(map) {
-      if (supports(map) || !window.EchoWorld3D) return open;
+      if (supports(map)) return open;
+      const IN = window.EchoWorldIn;
+      if (IN && !innBad && IN.supports(map)) {
+        if (!inn) {
+          const had = canvases();
+          try { inn = IN.create(view, tier, A); } catch (e) { inn = null; note((e && (e.stack || e.message)) || String(e), 'indoor'); }
+          if (!inn) { innBad = true; sweep(had); }
+        }
+        if (inn) return inn;
+      }
+      if (!window.EchoWorld3D) return open;
       if (!old) {
         const had = canvases();
         try { old = EchoWorld3D.create(view, tier, A); } catch (e) { old = null; }
@@ -3776,39 +3787,41 @@
       }
       return old || open;   // 老渲染器建不出来（不该发生）：新的硬着头皮画
     }
-    const dropOld = () => { const o = old; old = null; oldCv = null; try { o.destroy(); } catch (e) { /* 丢了的画面拆不干净也没关系 */ } };
+    const dropOld = o => { if (o === old) { old = null; oldCv = null; } else inn = null; try { o.destroy(); } catch (e) { /* 丢了的画面拆不干净也没关系 */ } };
     return {
       kind: '3d', look: 'new',
-      load(map, api) { cur = pick(map); show(); cur.load(map, api); },
+      // 换了渲染器：镜头转到哪了带过去（进屋、出门画面朝的方向不变）
+      load(map, api) { const was = cur; cur = pick(map); if (cur !== was && cur.camState && was.camState) cur.camState(was.camState()); show(); cur.load(map, api); },
       resize() { cur.resize(); },
       draw(now, V) { cur.draw(now, V); },
-      destroy() { try { open.destroy(); } finally { if (old) old.destroy(); } },
+      destroy() { try { open.destroy(); } finally { try { if (inn) inn.destroy(); } finally { if (old) old.destroy(); } } },
       // 两张画布各有各的 WebGL。正在显示的那张丢了：照老规矩报 'lost' / 'restored' / 'dead'（world.js 整个重建）。
-      // 没显示的那张丢了，等它恢复了、或者 2.5 秒没恢复（这中间显示着的那张照常画）：是屋里那张（老渲染器）→ 悄悄拆掉，下次进屋重新建；
+      // 没显示的那张丢了，等它恢复了、或者 2.5 秒没恢复（这中间显示着的那张照常画）：是屋里那张（inn / old）→ 悄悄拆掉，下次进屋重新建；
       // 是户外这张（人在屋里）→ 也报给 world.js 整个重建，不然一出门就是一张死画布
       glState() {
         const s = cur.glState();
         if (s !== 'ok') return s;
-        const other = cur === open ? old : open;
-        if (other) {
+        for (const other of [open, inn, old]) {
+          if (!other || other === cur) continue;
           const o = other.glState();
-          if (o === 'restored' || o === 'dead') { if (other !== old) return o; dropOld(); note('indoor canvas lost (' + o + '), dropped; rebuilt on next indoor map', 'hidden'); }
+          if (o === 'restored' || o === 'dead') { if (other === open) return o; dropOld(other); note('indoor canvas lost (' + o + '), dropped; rebuilt on next indoor map', 'hidden'); }
         }
         return 'ok';
       },
-      // world.js 每秒一次的体检：两张都问一下画面是不是其实已经丢了（事件没到的时候），返回正在显示的那张算不算丢了
-      glCheck() { const a = open.glCheck(), b = old && old.glCheck ? old.glCheck() : false; return cur === open ? a : b; },
+      // world.js 每秒一次的体检：每张都问一下画面是不是其实已经丢了（事件没到的时候），返回正在显示的那张算不算丢了
+      glCheck() { const a = open.glCheck(), b = old && old.glCheck ? old.glCheck() : false, c = inn ? inn.glCheck() : false; return cur === open ? a : cur === inn ? c : b; },
       // 镜头转到哪了（world.js 重建渲染器时带过去；人在屋里、老渲染器在画的时候也取得到）
-      camState: s => open.camState(s),
+      camState: s => { if (s && inn) inn.camState(s); return s ? open.camState(s) : (cur === inn ? inn : open).camState(); },
       info: () => cur.info(),
       marks: () => cur.marks(),
-      using: () => (cur === open ? 'open' : 'std'),     // 现在这张地图是谁在画（测试用）
-      // 转镜头只在新画风画的户外地图上有：老渲染器（室内、洞穴……）画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）
-      orbit: (op, a, b) => (cur === open ? open.orbit(op, a, b) : null),
-      quarter: () => (cur === open ? open.quarter() : 0),
-      heading: () => (cur === open ? open.heading() : cur.heading ? cur.heading() : 0),
-      probe: () => (cur === open ? open.probe() : null),
-      statsOpen: () => (cur === open ? open.stats() : null),
+      using: () => (cur === open ? 'open' : cur === inn ? 'in' : 'std'),     // 现在这张地图是谁在画（测试用）
+      // 转镜头只在新画风画的地图上有（户外、屋里都行）：老渲染器画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）
+      orbit: (op, a, b) => (cur.orbit ? cur.orbit(op, a, b) : null),
+      quarter: () => (cur.quarter ? cur.quarter() : 0),
+      // 镜头现在转到哪了（弧度）：「离开镜头」在地上是 (-sin, -cos)。摇杆按它算方向
+      heading: () => (cur.heading ? cur.heading() : cur === open ? open.orbit().yaw : 0),
+      probe: () => (cur.probe ? cur.probe() : null),
+      statsOpen: () => (cur.stats ? cur.stats() : null),
     };
   }
 
