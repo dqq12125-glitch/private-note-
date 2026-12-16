@@ -178,6 +178,11 @@ console.log('  算一条路（含一路走完）平均 ' + (sumMs / nRoute).toFi
   const ice = MAPS.get('d11a'), W11 = world({ b: 11, v: 11, flags: Object.assign(BASE(11), { w11in: 1, w11fc: 1, w11door: 1 }) });
   const ok = G.path(W11.env, ice, 8, 13, { map: 'd11a', x: 7, y: 2, kind: 'spot' }, P);
   check(ok && P.cut < P.n - 4 && P.ys[P.cut - 1] >= 10, '冰面：光点只画到冰面跟前，怎么滑自己想', { n: P.n, cut: P.cut });
+  // 箭头也不隔着冰面斜着指（照着推会一脚踩上冰滑跑）：还没到冰面跟前只指到跟前，到了跟前指滑的那个方向
+  const snow = MAPS.get('r10'), W10 = world({ b: 11, v: 10, flags: BASE(11) }), leg = { map: 'r10', x: 14, y: 5, kind: 'spot' };
+  const a1 = G.path(W10.env, snow, 24, 15, leg, P) && G.aim(W10.env, snow, P, 14), p1 = [P.xs[a1], P.ys[a1]];
+  const a2 = G.path(W10.env, snow, 14, 15, leg, P) && G.aim(W10.env, snow, P, 14), p2 = [P.xs[a2], P.ys[a2]];
+  check(p1[1] === 15 && p1[0] < 20 && p2[0] === 14 && p2[1] < 14, '冰面：箭头先指到冰面跟前（' + p1 + '），到了再指往哪边滑（' + p2 + '）', { p1, p2 });
 }
 // 箭头：镜头转到哪，「上」就是画面里头
 {
@@ -298,6 +303,15 @@ const angd = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
     await t.p.click('#w-goal'); await t.W(400); const g = await t.goal();
     check(g.open && /附近/.test(g.text) && g.n === '' && !(await t.menu()), '点一下：写着就在这附近，不剧透', g);
     await done(t);
+    // 脚印亮着的时候进了门，里面要自己找：外面那张图的脚印不能留在屋里的地上；紧挨着目标时写「到了」，不写「0 步」
+    t = await open({ b: 5, v: 5, fl: { ch5: 1 }, map: 't5' });
+    await t.p.click('#w-goal'); await t.W(300); const s2 = await t.st();
+    await t.go('i5G', 'mat'); await t.W(300); const s3 = await t.st();
+    check(s2.trail > 5 && s3.here && s3.trail === 0, '脚印亮着进了挑战馆：屋里没有留下外面的脚印', { out: [s2.ok, s2.trail], in: [s3.here, s3.trail] });
+    await done(t);
+    t = await open({ b: 3, v: 3, fl: { f3in: 1, f3note: 1 }, map: 'i3A', how: 'mat', at: [9, 9, 'up'] });
+    check((await t.st()).dist === 0 && (await t.goal()).n === '到了', '就在艾米旁边：写着「到了」', await t.goal());
+    await done(t);
     t = await open({ b: 4, v: 4, study: 1, fl: { ch4: 1 }, map: 't4' });
     const o = await t.E(() => EchoWorld.objective()), h = await t.goal();
     check(o.go === 'unit' && !h.gd && h.text.startsWith('📍'), '先学课本的那种目标：照旧，没有箭头', h);
@@ -333,7 +347,7 @@ const angd = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   // —— 英语界面没有中文；横屏竖屏、有安全区：展开了也不压别的东西 ——
   const P = { width: 440, height: 956 }, H = { width: 956, height: 440 }, IP = { top: 59, bottom: 34, left: 0, right: 0 }, IH = { top: 0, bottom: 21, left: 59, right: 59 };
   for (const [name, vp, ins, ui] of [['竖屏中文', P, IP, 'zh'], ['竖屏英文', P, IP, 'en'], ['横屏中文', H, IH, 'zh'], ['横屏英文', H, IH, 'en'], ['小竖屏英文', { width: 360, height: 640 }, null, 'en']]) {
-    for (const c of [{ b: 1, v: 0, map: 'r0', how: 'from:t0@0:0' }, { b: 4, v: 4, map: 't4', fl: { ch4: 1, f4in: 1, f4books: 1 } }, { b: 3, v: 3, map: 'i3A', how: 'mat', fl: { f3in: 1, f3note: 1 } }]) {
+    for (const c of [{ b: 1, v: 0, map: 'r0', how: 'from:t0@0:0' }, { b: 4, v: 4, map: 't4', fl: { ch4: 1, f4in: 1, f4books: 1 } }, { b: 3, v: 3, map: 'i3A', how: 'mat', fl: { f3in: 1, f3note: 1 } }, { b: 5, v: 5, map: 't5', fl: { c5intro: 1 }, here: 1 }]) {
       const t = await open(Object.assign({ vp, ins, set: { ui } }, c)), tag = name + ' ' + c.map;
       const look = () => t.E(() => {
         const g = document.getElementById('w-goal'), vis = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > .05 ? r : null; };
@@ -342,8 +356,8 @@ const angd = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
         return { hits, out: mine.some(a => a.left < 0 || a.right > W || a.bottom > HH), x: (document.querySelector('#world .w-hud .x').getBoundingClientRect().top), text: g.textContent, kids: mine.length };
       });
       const a = await look(); await t.p.click('#w-goal'); await t.W(500); const z = await look();
-      check(a.kids === 3 && !a.hits.length && !z.hits.length && !a.out && !z.out && a.x === z.x, tag + '：收着、展开都不压别的、不出屏幕、上面那排不跳', { a, z });
-      if (ui === 'en') check(!CJK.test(z.text.replace(/「|」/g, '')) && /\d+ steps?/.test(z.text), tag + '：没有中文', z.text);
+      check(a.kids === (c.here ? 1 : 3) && !a.hits.length && !z.hits.length && !a.out && !z.out && a.x === z.x, tag + '：收着、展开都不压别的、不出屏幕、上面那排不跳', { a, z });
+      if (ui === 'en') check(!CJK.test(z.text.replace(/「|」/g, '')) && (c.here ? /Somewhere around here/ : /\d+ steps?/).test(z.text), tag + '：没有中文', z.text);
       if (c.map !== 't4') await t.shot(name.replace('竖屏', 'p').replace('横屏', 'l').replace('中文', '-zh').replace('英文', '-en').replace('小', 's') + '-' + c.map);
       if (ui === 'en' && c.map === 'r0') {
         await t.E(() => { document.querySelector('#world [data-act=wExit]').click(); }); await t.W(400); await t.E(() => document.querySelector('[data-act=settings]').click()); await t.W(300);

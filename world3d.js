@@ -261,7 +261,7 @@
       world.add(ripple);
       sparkS.forEach(sp => world.add(sp));
       world.add(hintS);
-      if (!gfx && window.EchoGuideUI) gfx = EchoGuideUI.fx3d(T3, { at: () => .02, tall: (x, y) => at(x, y) === ',', lean: -pitch * .8 });   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
+      if (!gfx && window.EchoGuideUI) gfx = EchoGuideUI.fx3d(T3, { at: () => .02, tall: (x, y) => ',~Dw'.includes(at(x, y) || '#'), lean: -pitch * .8 });   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
       if (gfx) world.add(gfx.group);
       camT.set(-999, 0, 0);
       snap = '';

@@ -2715,7 +2715,7 @@
     const hintMat = bubbleMat('A', '#e53935'), alertMat = bubbleMat('!', '#e53935'), questMat = bubbleMat('?', '#6d4300', '#ffc233');
     const bubble = mt => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 10; return o; };
     const hintS = bubble(hintMat);
-    const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => LAND.at(x, z), tall: (x, y) => '.,F^L'.includes(tIn(x, y) || '#') }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
+    const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => { const cx = Math.floor(x), cy = Math.floor(z); return LAND.isWater(cx, cy) && !LAND.isPier(cx, cy) ? LAND.waterLevel(cx, cy) : LAND.at(x, z); }, tall: (x, y) => '.,F^L~Dw'.includes(tIn(x, y) || '#') }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
     if (gfx) keep.push(gfx);
     const pickGeo = sheetGeo(.46), pickTex = canvasTex(64, 64, g => A.drawPickup(g, 32, 34, 22));
     const pickMat = spriteMat('pick', pickTex);

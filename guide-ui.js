@@ -5,14 +5,14 @@
   'use strict';
   if (window.EchoI18n) window.EchoI18n.add({
     zh: {
-      'gd.n': '{n} 步',
+      'gd.n': '{n} 步', 'gd.at': '到了',
       'gd.here': '就在这附近，找找看',
       'gd.go.map': '▶ 点这里，跟着地上亮起来的脚印走',
       'gd.set.label': '指路', 'gd.set.on': '开', 'gd.set.off': '关',
       'gd.set.note': '左上角的目标前面有一个小箭头，指着现在该往哪边走；点一下目标，地上会亮起一串脚印。要自己动脑筋找的不会指出来。',
     },
     en: {
-      'gd.n': { one: '{n} step', other: '{n} steps' },
+      'gd.n': { one: '{n} step', other: '{n} steps' }, 'gd.at': 'Here',
       'gd.here': 'Somewhere around here, take a look',
       'gd.go.map': '▶ Tap here and follow the glowing footprints',
       'gd.set.label': 'Show the way', 'gd.set.on': 'On', 'gd.set.off': 'Off',
@@ -29,7 +29,7 @@
     const G = window.EchoGuide, P = G.pathBuf(), el = id => document.getElementById(id);
     const T = { n: 0, xs: new Float32Array(MAXT), ys: new Float32Array(MAXT), as: new Float32Array(MAXT), from: 0, t0: -1e9, t1: -1e9, ver: 0 };   // 地上的脚印：位置（地图格子）、朝向、从第几个起还没走过、什么时候亮 / 灭
     const K = { on: false, x: 0, y: 0, kind: '', a: 0 };   // 目标上面的牌子：a 0–1
-    const S = { o: null, key: '', legs: null, li: 0, ok: false, here: false, none: true, cx: -1, cy: -1, map: '', next: 0, poll: 0, again: 0, dirty: true, plan: true, ax: 0, ay: 0, dist: 0, ang: 0, shown: 99, shownN: -1, shownOk: null, last: 0, openT: 0, plans: 0, paths: 0 };
+    const S = { o: null, key: '', legs: null, li: 0, ok: false, here: false, none: true, cx: -1, cy: -1, map: '', next: 0, poll: 0, again: 0, dirty: true, plan: true, ax: 0, ay: 0, dist: 0, ang: 0, shown: NaN, shownN: -1, shownOk: null, last: 0, openT: 0, plans: 0, paths: 0 };
     const env = { get: id => w.EM.get(id), arrival: (m, how) => w.EM.arrival(m, how), badges: 0, skills: {}, vis: w.visible, flag: w.flag, gate: w.gate, cur: null };
     const on = () => { const v = w.E.S.settings.guide; return v === true || (v == null && !(w.E.autoOff ? w.E.autoOff() : navigator.webdriver)); };
     const aimed = o => !!(o && (o.map || o.role) && !o.go);
@@ -45,7 +45,8 @@
       S.none = false;
       const k = sigOf(o); if (k !== S.key) { S.key = k; S.plan = true; }
       S.dirty = true; S.next = 0;
-      if (!g.firstElementChild) { g.innerHTML = '<i class="gd-a" hidden>' + ARROW + '</i><em class="gd-n" hidden></em><span class="gd-t"></span>'; S.shown = 99; S.shownN = -1; S.shownOk = null; }
+      if (!g.firstElementChild) { g.innerHTML = '<i class="gd-a" hidden>' + ARROW + '</i><em class="gd-n" hidden></em><span class="gd-t"></span>'; S.shown = NaN; S.shownOk = null; }
+      S.shownN = -1;   // 换了界面语言也在这里重写步数
       g.lastElementChild.textContent = '📍 ' + o.zh;
       arrowHud();
       return true;
@@ -61,10 +62,10 @@
     function arrowHud() {
       const g = el('w-goal'); if (!g || S.none || !g.firstElementChild) return;
       const a = g.firstElementChild, n = a.nextElementSibling;
-      if (S.shownOk !== S.ok) { S.shownOk = S.ok; a.hidden = n.hidden = !S.ok; S.shown = 99; S.shownN = -1; }
+      if (S.shownOk !== S.ok) { S.shownOk = S.ok; a.hidden = n.hidden = !S.ok; S.shown = NaN; S.shownN = -1; }
       if (!S.ok) return;
-      if (Math.abs(wrap(S.ang - S.shown)) > .03) { S.shown = S.ang; a.style.transform = 'rotate(' + (S.ang * 180 / Math.PI).toFixed(0) + 'deg)'; }
-      if (S.dist !== S.shownN) { S.shownN = S.dist; n.textContent = tx('gd.n', { n: S.dist }); }
+      if (!(Math.abs(wrap(S.ang - S.shown)) <= .03)) { S.shown = S.ang; a.style.transform = 'rotate(' + (S.ang * 180 / Math.PI).toFixed(0) + 'deg)'; }
+      if (S.dist !== S.shownN) { S.shownN = S.dist; n.textContent = S.dist ? tx('gd.n', { n: S.dist }) : tx('gd.at'); }
     }
 
     // ---------- 算路 ----------
@@ -94,7 +95,7 @@
       }
       S.cx = x; S.cy = y;
       S.here = !!S.legs && !S.ok && (!S.legs.length || S.vague);
-      if (!S.ok) return;
+      if (!S.ok) { T.t1 = -1e9; return; }   // 换了地图、这里没有路可指：上一张图的脚印别留在这张图上
       const k = G.aim(env, m, P, 14);
       S.dist = Math.max(0, P.n - 1);
       if (k >= P.n - 1) { S.ax = P.x; S.ay = P.y; } else { S.ax = P.xs[k]; S.ay = P.ys[k]; }
@@ -160,7 +161,7 @@
       arrowHud();
       return g;
     }
-    const api = { V: { trail: T, mark: K }, on, line, go, tick, can: () => !S.none && on() && (S.ok || S.here), hide,
+    const api = { V: { trail: T, mark: K }, on, line, go, tick, can: () => !S.none && on() && S.ok, hide,
       state: () => ({ on: on(), none: S.none, ok: S.ok, here: S.here, vague: S.vague, dist: S.dist, ang: S.ang, aim: [S.ax, S.ay], goal: S.ok ? { x: P.x, y: P.y, kind: P.kind, to: P.to, npc: P.npc } : null, path: Array.from({ length: P.n }, (_, i) => [P.xs[i], P.ys[i]]), cut: P.cut, legs: S.legs, trail: performance.now() < T.t1 ? T.n - T.from : 0, mark: K.on ? K.a : 0, plans: S.plans, paths: S.paths }) };
     return api;
   }
@@ -192,7 +193,7 @@
       g.beginPath(); g.arc(32, 32, 11.5, 0, 7); g.fillStyle = 'rgba(214,120,8,.95)'; g.fill(); g.beginPath(); g.arc(32, 32, 9, 0, 7); g.fillStyle = '#fff8d8'; g.fill();
     });
     const dm = new T3.MeshBasicMaterial({ map: dt, transparent: true, depthWrite: false }), dg = new T3.PlaneGeometry(.36, .36);
-    const inst = (geo, mt) => { const q = new T3.InstancedMesh(geo, mt, MAXT); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = 2; q.visible = false; q.count = 0; return q; };
+    const inst = (geo, mt) => { const q = new T3.InstancedMesh(geo, mt, MAXT); q.frustumCulled = false; q.matrixAutoUpdate = false; q.renderOrder = 4; q.visible = false; q.count = 0; return q; };   // 4：在水面（2）、瀑布（3）后面画，不然浮在水上的光点会被水盖淡
     const trail = inst(fg, fm), dots = inst(dg, dm);
     // 目标上面：一个小小的金色水滴牌子，尖朝下
     const mt = tex(96, 112, g => {

@@ -225,10 +225,13 @@
   }
   // 沿着路往前看：最远的、中间没有东西挡着的那一格（最多看 far 格）——箭头指着它，绕弯的地方就指着弯口，不会指着墙和过不去的水
   // （紧接着 path() 叫：挡路的人、石头用的是刚才那一遍算出来的）
+  // 前面是冰面、推石头（cut）：只指到它跟前；人已经在跟前、在冰上了，就指这一下要往哪边滑 / 推（冰上斜着指没有用，一踩上去就滑跑了）
   function aim(env, m, p, far) {
     use(env, m);
-    const x0 = p.xs[0], y0 = p.ys[0], n = Math.min(p.n - 1, far || 14);
-    let best = Math.min(1, n);
+    const x0 = p.xs[0], y0 = p.ys[0];
+    let n = Math.min(p.n - 1, far || 14), best = Math.min(1, n);
+    if (p.cut < p.n && p.cut <= 1) { const dx = p.xs[1] - x0, dy = p.ys[1] - y0; while (best < n && p.xs[best + 1] - p.xs[best] === dx && p.ys[best + 1] - p.ys[best] === dy) best++; return best; }
+    if (p.cut < p.n) n = Math.min(n, p.cut - 1);
     for (let i = 2; i <= n; i++) if (clear(env, x0, y0, p.xs[i], p.ys[i])) best = i;
     return best;
   }
@@ -237,7 +240,7 @@
     for (let i = 1; i < n; i++) {
       const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n), c = at0(env, x, y);
       if (x === x0 && y === y0) continue;
-      if (!(c === C_L ? y1 > y0 : fee(c, y * cw + x, Math.sign(y1 - y0)))) return false;
+      if (c === C_I || !(c === C_L ? y1 > y0 : fee(c, y * cw + x, Math.sign(y1 - y0)))) return false;
     }
     return true;
   }

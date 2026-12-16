@@ -53,7 +53,7 @@
       // 现在要做（objective）
       'st.obj.tired': '怪兽们都累倒了：先去休息站 Rest Stop 找护士恢复体力',
       'st.obj.champ': '🏆 你是英语冠军了！回各岛找岛主重赛（更强，还会考最近学的课本单元），也去找找「传说的线索」',
-      'st.obj.brave': '从回忆岛北边走勇气之路 Brave Road，去冠军高原参加英语冠军赛（小凯 Kai 在洞窟 2 楼等你）',
+      'st.obj.brave': '从回忆岛东边走勇气之路 Brave Road，去冠军高原参加英语冠军赛（小凯 Kai 在洞窟 2 楼等你）',
       'st.obj.master': '英语冠军赛：挑战第 {k} 位擂主 {name}（{role}）',
       'st.obj.final': '英语冠军赛：挑战{name}，赢了就是英语冠军！',
       'st.obj.study': '岛主{who} 要你先学好课本：去「📚 闯关练习」打败 {unit} 的 BOSS（课本 BOSS {done}/{need}）',
@@ -132,7 +132,7 @@
       // 别的课（i18n 的 .c）：说到「英语」的提示换成在学的语言（冠军赛在翻译表里也叫「西班牙语杯」这种）
       'st.gym.0.c': '问候之门：看窗外的天色，用{lang}说对问候语', 'st.gym.12.c': '回忆牌：翻牌，把{lang}的词和它的意思配成对',
       'st.obj.champ.c': '🏆 你是{lang}冠军了！回各岛找岛主重赛（更强，还会考最近学的课本单元），也去找找「传说的线索」',
-      'st.obj.brave.c': '从回忆岛北边走勇气之路 Brave Road，去冠军高原参加{lang}冠军赛（小凯 Kai 在洞窟 2 楼等你）',
+      'st.obj.brave.c': '从回忆岛东边走勇气之路 Brave Road，去冠军高原参加{lang}冠军赛（小凯 Kai 在洞窟 2 楼等你）',
       'st.obj.master.c': '{lang}冠军赛：挑战第 {k} 位擂主 {name}（{role}）', 'st.obj.final.c': '{lang}冠军赛：挑战{name}，赢了就是{lang}冠军！',
       'st.step.9.rules.c': '当小交警：在马路上找到不守规矩的人，用{lang}提醒他们（{n}/3）', 'st.mile.recall.c': '不看字说对 300 句{lang}',
       // 别的课里引着的那句英语没有译文时的说法（game.js 的 hintTx：不引英语；{lang} 在学的语言）
@@ -163,7 +163,7 @@
       'st.fame.title': '🏆 Honor Wall', 'st.fame.line': 'English Champion · {date}',
       'st.obj.tired': 'All your monsters are too tired. Go to a Rest Stop and see the nurse first',
       'st.obj.champ': '🏆 You are the English Champion! Visit the Isle Masters again for rematches (they are stronger and ask about your latest textbook units), and look at the "Legend Clues"',
-      'st.obj.brave': 'Take Brave Road north of Memory Island to the Champion Plateau for the English Championship (Kai is waiting on the second floor of the cave)',
+      'st.obj.brave': 'Take Brave Road, east of Memory Island, to the Champion Plateau for the English Championship (Kai is waiting on the second floor of the cave)',
       'st.obj.master': 'English Championship: challenge {name}, master {k} of 4 ({role})',
       'st.obj.final': 'English Championship: challenge {name}. Win, and you are the English Champion!',
       'st.obj.study': 'Isle Master {who} wants you to study first: in "📚 Practice", beat the boss of {unit} (textbook bosses {done}/{need})',
@@ -238,7 +238,7 @@
       'st.step.12.temple': 'Go into the Memory Temple: read the stone tablets, answer the memory doors and stop Mr. Mute at the very end',
       'st.gym.0.c': 'Greeting doors: look at the sky through the window and say the right greeting in {lang}', 'st.gym.12.c': 'Memory cards: turn the cards over and match each {lang} word with its meaning',
       'st.obj.champ.c': '🏆 You are the {lang} Champion! Visit the Isle Masters again for rematches (they are stronger and ask about your latest textbook units), and look at the "Legend Clues"',
-      'st.obj.brave.c': 'Take Brave Road north of Memory Island to the Champion Plateau for the {lang} Championship (Kai is waiting on the second floor of the cave)',
+      'st.obj.brave.c': 'Take Brave Road, east of Memory Island, to the Champion Plateau for the {lang} Championship (Kai is waiting on the second floor of the cave)',
       'st.obj.master.c': '{lang} Championship: challenge {name}, master {k} of 4 ({role})', 'st.obj.final.c': '{lang} Championship: challenge {name}. Win, and you are the {lang} Champion!',
       'st.step.9.rules.c': 'Be a little traffic helper: find people breaking the rules on the street and remind them in {lang} ({n}/3)', 'st.mile.recall.c': 'Say 300 {lang} sentences right without looking',
       'st.gym.1.q': 'Colour floor: listen for the colour and step only on that colour', 'st.gym.2.q': 'Family tree maze: listen and find the grandma, the dad and the little sister. Ask in {lang} if she is the grandma',

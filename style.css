@@ -2108,7 +2108,8 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 #w-goal .gd-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #w-goal.gd.open { align-items: flex-start; }
 #w-goal.gd.open .gd-a { margin-top: -2px; }
-#w-goal.gd.open .gd-t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; background: rgba(14, 40, 62, .78); box-shadow: 0 0 0 3px rgba(14, 40, 62, .78); border-radius: 4px; flex: 0 1 auto; }
+#w-goal.gd.open .gd-t { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 10; padding: 0 5px; background: rgba(14, 40, 62, .78); box-shadow: 0 1px 0 2px rgba(14, 40, 62, .78); border-radius: 4px; flex: 0 1 auto; }
+@media (orientation: portrait) { #w-goal.gd.open .gd-n[hidden] + .gd-t { margin-left: 34px; } }   /* 没有箭头和步数的（就在这附近）：往右让开左边的「📖 n/m」 */
 #w-goal.flash { animation: goalFlash .5s ease-in-out 4; border-radius: 6px; }
 @keyframes goalFlash { 50% { background: rgba(255, 224, 138, .35); box-shadow: 0 0 0 4px rgba(255, 224, 138, .35); } }
 .node.goal { animation: nodeGoal 1s ease-in-out 5; }
