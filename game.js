@@ -256,6 +256,7 @@
       'g.ad.res.focus': '这一轮重点练的词（红的是这一轮错过的，明天复习还会出）', 'g.ad.res.again': '再来一轮',
       'g.ad.res.ai': '带「AI 生成」的句子是 AI 照你要练的词现写的，偶尔会有不自然的地方。', 'g.ad.res.noai': '这一轮是课程里现成的题（AI 现在出不了新句子）。',
       'g.ad.fb.fail': '这句先放一放',
+      'g.set.say': '照着说', 'g.set.say.d': '给刚开始学的人：和岛民聊天时，话筒上面给一句现在能说的话、它的意思，可以先听一遍。说两次还不行，就换短一点的。打勾和星星的规矩不变。',
       'g.set.gentle': '新手照顾', 'g.set.gentle.d': '给刚开始学的人：对战和剧情里没学过的词先教再考，念不准不会卡住——这一招改成听一听、点出来。分数还是照实打。',
       'g.set.starter': '一步一步学', 'g.set.starter.d': '给零基础的人：先上字母小课（字母、假名或者拼音），每一课闯关以前再上几节单词小课，每节只学三四个新词，先教后练、答错不扣心。',
       'g.set.slow': '朗读速度', 'g.set.slow.off': '正常', 'g.set.slow.on': '🐢 慢', 'g.set.slow.d': '慢：配音放慢一点（声音不变调）。每个 🔊 旁边的 🐢 只放慢那一次。',
@@ -961,6 +962,7 @@
       'g.ad.res.focus': 'Words this round focused on (red = missed this round; they will come back in tomorrow\'s review)', 'g.ad.res.again': 'Another round',
       'g.ad.res.ai': 'Sentences marked "AI-generated" were written by AI around the words you need to practise. Now and then one may sound a little unnatural.', 'g.ad.res.noai': 'This round used questions from the course (AI could not write new sentences just now).',
       'g.ad.fb.fail': 'Let\'s leave this one for now',
+      'g.set.say': 'Say this', 'g.set.say.d': 'For people who are just starting: when you chat with islanders, one line you can say now is shown above the microphone, with its meaning. Listen first if you like. After two tries you get a shorter one. Ticks and stars work the same.',
       'g.set.gentle': 'Beginner help', 'g.set.gentle.d': 'For people who are just starting: in battles and the story, new words are taught before they are asked, and a word you cannot say yet never blocks you. The move turns into listen-and-tap instead. Scores stay honest.',
       'g.set.starter': 'Step by step', 'g.set.starter.d': 'For complete beginners: you start with short letter lessons (letters, kana or pinyin). Then, before the levels of each lesson, you take a few mini lessons. Each one teaches only 3 or 4 new words, practises them right away, and a wrong answer never costs a heart.',
       'g.set.slow': 'Reading speed', 'g.set.slow.off': 'Normal', 'g.set.slow.on': '🐢 Slow', 'g.set.slow.d': 'Slow: recordings play a little slower (same pitch). The 🐢 next to each 🔊 slows down just that one time.',
@@ -4475,7 +4477,7 @@
   // 开关 S.settings.wordTap：没有 = 开着（自动化测试的浏览器里关）
   const tapOn = () => S.settings.wordTap === true || (S.settings.wordTap !== false && !autoOff());
   // 哪些地方：大地图对话框的那一句、闯关题目上的那一句（遮起来的不算）、答完以后那一行、对话动画的字幕、聊天的气泡、单词表 / 课前讲解的例句、求助的话
-  const TAP_SEL = '#w-dlg .d-en:not(.hid), #st:not(.mask), #hl:not(.blur), #fb-d, #th-sub .ss-en:not(.muted), .tk-b, .wd-ex-t > span, .wd-s';
+  const TAP_SEL = '#w-dlg .d-en:not(.hid), #st:not(.mask), #hl:not(.blur), #fb-d, #th-sub .ss-en:not(.muted), .tk-b, .tk-say-s, .wd-ex-t > span, .wd-s';
   const ES_ART = /^(el|la|los|las|un|una|unos|unas|lo)\s+/;
   function dict() {
     if (DICT && DICT.wx === WX) return DICT;
@@ -4651,6 +4653,16 @@
   // 分数还是照实打（不放宽），只是说不准不再卡住。
   // 开关 S.settings.gentle：true 开、false 关、没有 = 零基础（第 0 级）和按能力走的初级（第 1 级）开（自动化测试的浏览器里没写就当关着）
   const gentleOn = () => S.settings.gentle === true || (S.settings.gentle == null && !autoOff() && ((!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1)));
+  // 💬 照着说（聊天，tools/course/STARTER.md「照着说」；卡片在 talk.js）：话筒上面给一句现在能说的话。
+  // 开关 S.settings.sayalong：true 开、false 关、没有 = 第 0 级、新手照顾、一步一步学开着的人开（自动化测试的浏览器里没写就当关着，连「给我一句能说的」那个按钮也没有：sayUi）
+  const sayOn = () => S.settings.sayalong === true || (S.settings.sayalong == null && !autoOff() && ((!!S.place && S.place.lv === 0) || gentleOn() || starterOn()));
+  const sayUi = () => S.settings.sayalong != null || !autoOff();
+  // 聊完以后带刚开始学的人去冒险（talk.js 的评语页）：第一个小镇的小课学完了（或者说过「我学过了」）、还没去过冒险，学习锁和冒险时间都让去
+  const advNext = () => {
+    if (!((!!S.place && S.place.lv === 0) || starterOn()) || (S.world && S.world.started) || !miniN(0) || (miniLeft(0) > 0 && !MN().skip[0])) return false;
+    const g = gate();
+    return (!g.on || !!g.open) && !playInfo().over;
+  };
   const MET = () => { if (!S.met || typeof S.met !== 'object' || Array.isArray(S.met)) S.met = {}; return S.met; };
   // 这一条学过没有（0 = 没有）：冒险里答对过几次；没记过的，在复习本里 / 小课学到了这个词 / 这一课的单词卡看过或者第 1 关拿过星，算 1 次
   function metN(q) {
@@ -6415,6 +6427,7 @@
       '<div class="set" id="set-route"><label>' + trh('g.set.route') + '</label><div class="seg"><button class="' + (routeOn() ? 'on' : '') + '" data-act="setRoute" data-v="1">' + trh('g.set.on') + '</button><button class="' + (routeOn() ? '' : 'on') + '" data-act="setRoute" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.route.d') + '</small></div>' +
       // 一步一步学（tools/course/STARTER.md）：闯关以前先上小课。零基础（第 0 级）默认开
       '<div class="set" id="set-gentle"><label>' + trh('g.set.gentle') + '</label><div class="seg"><button class="' + (gentleOn() ? 'on' : '') + '" data-act="setGentle" data-v="1">' + trh('g.set.on') + '</button><button class="' + (gentleOn() ? '' : 'on') + '" data-act="setGentle" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.gentle.d') + '</small></div>' +
+      '<div class="set" id="set-say"><label>' + trh('g.set.say') + '</label><div class="seg"><button class="' + (sayOn() ? 'on' : '') + '" data-act="setSay" data-v="1">' + trh('g.set.on') + '</button><button class="' + (sayOn() ? '' : 'on') + '" data-act="setSay" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.say.d') + '</small></div>' +
       '<div class="set" id="set-starter"><label>' + trh('g.set.starter') + '</label><div class="seg"><button class="' + (starterOn() ? 'on' : '') + '" data-act="setStarter" data-v="1">' + trh('g.set.on') + '</button><button class="' + (starterOn() ? '' : 'on') + '" data-act="setStarter" data-v="0">' + trh('g.set.off') + '</button></div><small>' + trh('g.set.starter.d') + '</small></div>' +
       (window.ECHO_APP ? '<div class="set"><label>' + tr('g.set.sc.app') + '</label><small>' + tr('g.set.sc.app.d') + '</small></div>' :
       '<div class="set"><label>' + tr('g.set.sc.mode') + '</label><div class="seg">' +
@@ -6926,6 +6939,7 @@
     abTog: () => { RT.abOpen = !(RT.abOpen != null ? RT.abOpen : abcDoneN() < abcN() && !AB().skip); renderHome(); },
     setStarter: t => { S.settings.starter = t.dataset.v === '1'; save(); settingsSheet(); },
     setGentle: t => { S.settings.gentle = t.dataset.v === '1'; save(); settingsSheet(); },
+    setSay: t => { S.settings.sayalong = t.dataset.v === '1'; save(); settingsSheet(); },
     revive: () => {
       if (!P || S.coins < 30 || P.revived) return;
       S.coins -= 30; P.revived = true; P.hearts = 2; save(); renderHearts(); closeModal(); SFX.coin();
@@ -7277,7 +7291,9 @@
       // advBonus() 冒险限时开着没有、今天「多学换时间」换了几分钟、最多几分钟（完成委托算一个聊天目标，也换 10 分钟）
       chatKeyBad, advBonus: () => { const pi = playInfo(); return { on: pi.on, bonus: pi.bonus, max: pi.c.max || 0 }; },
       // 🆘 求助的话（tools/course/WORDS.md §8）：这门课有没有（talk.js 的聊天页有才放 🆘 按钮，按钮是 data-act="sosList"）
-      helpOn: () => helpList().length > 0,
+      helpOn: () => helpList().length > 0, helpLines: () => helpList(),
+      // 💬 照着说（talk.js 的聊天页）：sayOn() 卡片开着没有、sayUi() 有没有这个东西；advNext() 评语页要不要带他去冒险
+      sayOn, sayUi, advNext,
     };
     Object.assign(ACT, MonsterGame.init(api), window.EchoWorld ? EchoWorld.init(api, MonsterGame) : {}, window.EchoTalk ? EchoTalk.init(api) : {}, {
       tab: t => { S.homeTab = t.dataset.t; save(); renderHome(); window.scrollTo(0, 0); },
