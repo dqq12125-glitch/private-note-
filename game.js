@@ -145,9 +145,9 @@
       'g.mic.granted': '🎤 麦克风可以用了！再点一次话筒说吧',
       'g.mic.busy.h': '麦克风现在打不开', 'g.mic.busy.p': '<p>权限已经给了，可是手机没有把麦克风交给回声岛。常见的原因：正在打电话或语音通话、别的 App 正在录音、耳机刚断开。</p><p class="tip">结束通话、关掉别的 App，再点一次话筒。还是不行就把回声岛关掉重新打开。</p>',
       'g.mt.h': '话筒测试', 'g.mt.p': '<p>点话筒，用正在学的语言随便说一句，说完停一下。看看手机听成了什么，再听听录到的声音。</p>',
-      'g.mt.hint': '点话筒开始，再点一次结束', 'g.mt.on': '正在听，说一句……', 'g.mt.lv': '声音大小', 'g.mt.heard': '听到的', 'g.mt.eng': '用的识别', 'g.mt.eng.device': '手机本机（声音没有离开手机）', 'g.mt.eng.cloud': '联网识别', 'g.mt.eng.web': '浏览器自带',
-      'g.mt.first': '开口到出字', 'g.mt.end': '说完到出结果', 'g.mt.sec': '{n} 秒', 'g.mt.play': '▶ 听录到的声音', 'g.mt.playing': '正在放……',
-      'g.mt.quiet': '几乎没有录到声音：看看话筒是不是被手指或手机壳挡住了，靠近一点再试', 'g.mt.low': '声音有点小：靠近一点，或者说大声一点', 'g.mt.good': '声音大小合适',
+      'g.mt.hint': '点话筒开始，再点一次结束', 'g.mt.on': '正在听，说一句……', 'g.mt.lv': '声音大小', 'g.mt.heard': '听到的', 'g.mt.eng': '用的识别', 'g.mt.eng.device': '手机本机（声音不上传）', 'g.mt.eng.cloud': '联网识别', 'g.mt.eng.web': '浏览器自带',
+      'g.mt.first': '开口到出字', 'g.mt.end': '说完到出结果', 'g.mt.sec': '{n} 秒', 'g.mt.play': '▶ 放录音', 'g.mt.playing': '正在放……',
+      'g.mt.quiet': '几乎没有录到声音：看看话筒是不是被手指或手机壳挡住了，靠近一点再试', 'g.mt.low': '声音有点小：靠近一点，或者说大声一点', 'g.mt.good': '合适',
       'g.mt.none': '录到了声音，可是没有认出字：放出来听一听清不清楚，再试一次', 'g.mt.norec': '现在没有能用的识别（没联网或者没登录）：只测了声音大小', 'g.mt.note': '<p class="tip">这里的录音不保存，关掉就没有了。认字的办法和做口语题时一样。</p>',
       'g.set.mt': '🎙️ 话筒测试', 'g.set.mt.btn': '说一句试试，听听录音',
       'g.mic.mic.ok': '🎤 麦克风 ✅', 'g.mic.mic.bad': '🎤 麦克风 ❌ 没允许用', 'g.mic.mic.quiet': '🎤 麦克风 ⚠️ 没听到声音：是不是被手指挡住了？', 'g.mic.mic.idle': '🎤 麦克风',
@@ -853,9 +853,9 @@
       'g.mic.granted': '🎤 The microphone works now! Tap the mic again and speak',
       'g.mic.busy.h': 'The microphone will not open', 'g.mic.busy.p': '<p>Permission is on, but the phone did not give Echo Island the microphone. Usual reasons: a phone or voice call, another app recording, or headphones that just disconnected.</p><p class="tip">End the call, close the other app and tap the mic again. If it still fails, close Echo Island and open it again.</p>',
       'g.mt.h': 'Microphone test', 'g.mt.p': '<p>Tap the mic, say any sentence in the language you are learning, then pause. See what the phone heard and listen to the recording.</p>',
-      'g.mt.hint': 'Tap to start, tap again to stop', 'g.mt.on': 'Listening. Say a sentence…', 'g.mt.lv': 'Volume', 'g.mt.heard': 'Heard', 'g.mt.eng': 'Recognised by', 'g.mt.eng.device': 'This phone (your voice did not leave it)', 'g.mt.eng.cloud': 'Online recognition', 'g.mt.eng.web': 'The browser',
-      'g.mt.first': 'Voice to first text', 'g.mt.end': 'Last word to result', 'g.mt.sec': '{n} s', 'g.mt.play': '▶ Play the recording', 'g.mt.playing': 'Playing…',
-      'g.mt.quiet': 'Almost no sound was recorded. Check that a finger or the phone case is not covering the mic, move closer and try again', 'g.mt.low': 'A little quiet. Move closer or speak up', 'g.mt.good': 'The volume is good',
+      'g.mt.hint': 'Tap to start, tap again to stop', 'g.mt.on': 'Listening. Say a sentence…', 'g.mt.lv': 'Volume', 'g.mt.heard': 'Heard', 'g.mt.eng': 'Recognised by', 'g.mt.eng.device': 'This phone (nothing uploaded)', 'g.mt.eng.cloud': 'Online recognition', 'g.mt.eng.web': 'The browser',
+      'g.mt.first': 'Voice to first text', 'g.mt.end': 'Last word to result', 'g.mt.sec': '{n} s', 'g.mt.play': '▶ Play it back', 'g.mt.playing': 'Playing…',
+      'g.mt.quiet': 'Almost no sound was recorded. Check that a finger or the phone case is not covering the mic, move closer and try again', 'g.mt.low': 'A little quiet. Move closer or speak up', 'g.mt.good': 'Good',
       'g.mt.none': 'Sound was recorded but no words were recognised. Play it back to hear how clear it is, then try again', 'g.mt.norec': 'Speech recognition is not available now (offline or not signed in), so only the volume was tested', 'g.mt.note': '<p class="tip">The recording is not saved and is gone when you close this. Speech is recognised the same way as in the speaking questions.</p>',
       'g.set.mt': '🎙️ Microphone test', 'g.set.mt.btn': 'Say something and play it back',
       'g.mic.mic.ok': '🎤 Microphone ✅', 'g.mic.mic.bad': '🎤 Microphone ❌ Not allowed', 'g.mic.mic.quiet': '🎤 Microphone ⚠️ No sound heard: is a finger covering it?', 'g.mic.mic.idle': '🎤 Microphone',
@@ -2585,7 +2585,7 @@
         else if (r.why === 'preparing') RT.skipTill = Date.now() + 60e3;
         else if (r.text || fail === 'unheard') RT.micFails = RT.skipTill = 0;
         // 本机识别开不起来、云端又用不了（没有密钥 / 没登录）：和上面没有 AI 时一样（先跳过；云端模式请他登录一次）
-        if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang' && r.why !== 'preparing') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
+        if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang' && r.why !== 'preparing') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } if (r.why !== 'preparing') aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
         if (fail === 'mic') {
           if (window.ECHO_APP) { micBlocked(r.why); return { alts: [], err: 'mic', fail, why: r.why || '' }; }   // APK 必须开口：说明为什么要麦克风 +「去打开」
           RT.cloudBroken = true;   // 网页版：退回浏览器识别 / 录音自评
@@ -2855,11 +2855,11 @@
   // ---------- 话筒测试（设置里，2026-12-17）----------
   // 「识别不准」是话筒的事、识别的事还是说的事？自己说一句就看得出来：声音大小、听成了什么、用的是哪个识别、多久出字，再把录到的放出来听。
   // 走的就是口语题那条路（recognize，不带答案）；录音（RT.mt.wav）只在内存里，关掉弹窗就扔。没有能用的识别时只量声音大小
-  const mtRow = (cls, k, v) => '<li' + (cls ? ' class="chk-' + cls + '"' : '') + '><span>' + esc(tr(k)) + '</span> ' + esc(v) + '</li>';
+  const mtRow = (cls, k, v) => '<li' + (cls ? ' class="chk-' + cls + '"' : '') + ' style="display:flex;justify-content:space-between;gap:14px"><span style="flex:none;font-weight:600;opacity:.75">' + esc(tr(k)) + '</span><span style="text-align:right">' + esc(v) + '</span></li>';
   function micTestSheet() {
     stopListening();
     openModal('<div class="big">🎙️</div><h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
-      '<div class="mic-wrap"><button class="mic" id="mt-mic" data-act="mtMic" data-focus aria-label="' + esc(tr('w.mic.aria')) + '">' + MIC + '</button><div class="mic-hint" id="mt-hint">' + tr('g.mt.hint') + '</div>' +
+      '<div class="mic-wrap" style="gap:16px"><button class="mic" id="mt-mic" data-act="mtMic" data-focus aria-label="' + esc(tr('w.mic.aria')) + '">' + MIC + '</button><div class="mic-hint" id="mt-hint">' + tr('g.mt.hint') + '</div>' +
       '<div class="pbar" style="flex:none;width:100%;max-width:280px" role="img" aria-label="' + esc(tr('g.mt.lv')) + '"><i id="mt-lv" style="transition:none"></i></div><div class="heard" id="mt-heard"></div></div>' +
       '<ul class="chk" id="mt-out"></ul>' + trh('g.mt.note') +
       '<div class="row"><button class="btn ghost" data-act="mtPlay" id="mt-play" hidden>' + tr('g.mt.play') + '</button><button class="btn" data-act="close">' + tr('g.ok') + '</button></div>');
@@ -3010,7 +3010,7 @@
     ['night', 'knight'], ['tail', 'tale'], ['mail', 'male'], ['sale', 'sail'], ['be', 'bee'], ['peace', 'piece'], ['plain', 'plane'], ['aloud', 'allowed'],
     ['weather', 'whether'], ['made', 'maid'], ['steal', 'steel'], ['wood', 'would'], ['great', 'grate'], ['board', 'bored'], ['through', 'threw'], ['nose', 'knows'],
     ['sent', 'cent', 'scent'], ['ok', 'okay'],
-    // 2026-12-17 补：英美读音都一样的（识别按上下文挑了另一个写法，不是学的人说错）
+    // 2026-12-17 补：听起来一样（或者有一种常见口音里一样）的：识别按上下文挑了另一个写法，不是学的人说错
     ['aunt', 'ant'], ['bare', 'bear'], ['beat', 'beet'], ['berry', 'bury'], ['break', 'brake'], ['cell', 'sell'], ['check', 'cheque'], ['close', 'clothes'],
     ['course', 'coarse'], ['dye', 'die'], ['dew', 'due'], ['fair', 'fare'], ['feet', 'feat'], ['fir', 'fur'], ['flew', 'flu'], ['guest', 'guessed'], ['gym', 'jim'],
     ['hair', 'hare'], ['hall', 'haul'], ['heel', 'heal'], ['hi', 'high'], ['him', 'hymn'], ['horse', 'hoarse'], ['in', 'inn'], ['jeans', 'genes'], ['lesson', 'lessen'],

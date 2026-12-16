@@ -652,7 +652,7 @@ final class AnalyzerRun: @unchecked Sendable {
                         let piece = String(r.text.characters)
                         let ways = alts ? analyzerAlts(r) : []
                         let isFinal = r.isFinal
-                        let (all, some, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
+                        let (all, list, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
                             let one = ways.isEmpty ? [SpeechAlt(text: piece, conf: 1)] : ways
                             if isFinal {
                                 finalText += piece
@@ -666,14 +666,14 @@ final class AnalyzerRun: @unchecked Sendable {
                             return (finalText + volatileText, SpeechAlts.join(finalAlts + [volatileAlts]), done, onText)
                         }
                         if stop { return }
-                        if let cb = cb { LocalSpeech.onMain { cb(all, false, some) } }
+                        if let cb = cb { LocalSpeech.onMain { cb(all, false, list) } }
                     }
                     // 声音送完、全部定下来了：最后一次整句（网页在等它，见 end；对上答案的早就叫停了）
-                    let (all, some, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
+                    let (all, list, stop, cb): (String, [SpeechAlt], Bool, SpeechText?) = lock.withLock {
                         (finalText + volatileText, SpeechAlts.join(finalAlts + [volatileAlts]), done, onText)
                     }
                     if !stop, let cb = cb {
-                        LocalSpeech.onMain { cb(all, true, some) }
+                        LocalSpeech.onMain { cb(all, true, list) }
                     }
                 } catch {
                     failed(error)

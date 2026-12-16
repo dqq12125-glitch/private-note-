@@ -502,6 +502,15 @@ function fakeCloud() {
   check(a.some(t => /^sr_/.test(t)), '没网时每日复习照样出开口题（本机识别不用网）', [...new Set(a)]);
   await ctx.setOffline(false);
   await W(200);
+  // 这门语言的模型手机正在下（第一次用，2026-12-17）：告诉他等一会儿、先跳过；不弹「登录」、不记成本机用不了——装好了下一句就用本机
+  await fake({ speech: { start: 'fail:preparing' } });
+  await question(2);
+  await p.click('#mic');
+  check(await until(() => E(() => /正在准备这门语言/.test((document.querySelector('#mic-hint') || {}).textContent)), 30), '模型正在下：写「手机正在准备这门语言的识别」', await E(() => (document.querySelector('#mic-hint') || {}).textContent));
+  a = await E(() => ({ modal: !document.querySelector('#modal').hidden, local: window.EchoTalk.localSR(), skip: window.EchoGame.A.down(), btn: !!document.querySelector('#p-skip') && !document.querySelector('#p-skip').hidden }));
+  check(!a.modal && a.local && a.skip && a.btn, '不弹「登录」、本机还算能用、有「先跳过」', a);
+  await p.screenshot({ path: out + '/speech-preparing.png' });
+  await E(() => { window.EchoGame.T.RT.skipTill = 0; });
   // 本机用不了：照旧请他登录、先跳过
   await fake({ speech: { start: 'fail:unavailable' } });
   await question(1);
