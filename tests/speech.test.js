@@ -211,7 +211,7 @@ function fakeCloud() {
   await p.click('#mic');
   check(await until(() => E(() => window.EchoGame.P().answered), 40, 50), '1b 第一题照常说对（麦克风预热着）');
   target = await question(1);
-  await fake({ speech: { script: [[400, 'partial', target]] } });
+  await fake({ speech: { script: [[900, 'partial', target]] } });   // 假引擎不看声音、到点就出字：给重开的麦克风留出送第一段的时间（电脑忙时 0.4 秒不够）
   let m0 = await E(() => window.__micOpens || 0);
   await E(() => window.EchoTalk._micMute()); await W(500);   // 不出声有一会儿了（刚断的 0.3 秒内还算在出声，听的时候的看门狗管）
   let t1 = Date.now();
