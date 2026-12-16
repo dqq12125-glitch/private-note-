@@ -821,7 +821,10 @@
     function paintMask() {
       const px = Q.mask, tw = m.W + MG * 2, th = m.H + MG * 2, L = LAND;
       const path = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return (c === '=' || EXITS.includes(c)) && !L.isWater(x, y) && !L.isPier(x, y); };
-      const sand = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return c === 'S' || c === 'U' || L.isWater(x, y); };   // 道具底下照四周的地面画
+      // 岩壁、石头、小屋、推得动的石头底下：四周多半是沙地就也画成沙地（原来一律是草：沙漠、火山里每块石头底下一块绿，开圆窗看岩壁里面也是绿的）
+      const ON = 'RXKrbOZ', sandy = (x, y) => { const c = tAt(x, y); return c === 'S' || c === 'U'; };
+      const under = (x, y) => { for (let r = 1; r < 5; r++) { let a = 0, n = 0; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r || ON.includes(tAt(x + i, y + j)) || L.isWater(x + i, y + j)) continue; n++; if (sandy(x + i, y + j)) a++; } if (n) return a >= n * .6; } return false; };
+      const sand = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return c === 'S' || c === 'U' || L.isWater(x, y) || ON.includes(c) && under(x, y); };   // 道具底下照四周的地面画
       const tall = (x, y) => tAt(x, y) === ',';
       const t = canvasTex(tw * px, th * px, g => {
         g.fillStyle = '#000'; g.fillRect(0, 0, tw * px, th * px);
@@ -3386,7 +3389,9 @@
     //   tilt：俯角比平常多多少；q：摇杆的「上」现在算哪边（见 quarter）；yaw：和人说话时另外绕开的那一点（见 draw）
     // 不转的时候（orb = 0、tilt = 0）下面每一处算出来都和「镜头固定朝北」的时候一样
     const HERO = 1.2;   // 主角多高（算镜头离多远用）
-    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, hw: 0, frac: .2, cur: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
+    // 跟着一个会突然跳的目标走：起步、停下都是慢慢的（临界阻尼的弹簧：k 是位置，v 是它现在的速度，T 秒左右到）。原来一步就是最大的速度，跑过岩壁边上镜头会「顿」一下
+    const ease = (k, v, to, T, dt) => { const w = 2 / T, e = Math.exp(-w * dt), x = CAM[k] - to, q = (CAM[v] + w * x) * dt; CAM[v] = (CAM[v] - w * q) * e; CAM[k] = to + (x + q) * e; };
+    const CAM = { phi: 0, phiT: 0, dl: 0, D: 6, d: 0, dV: 0, hw: 0, frac: .2, cur: 0, curV: 0, yaw: 0, orb: 0, orbT: 0, tilt: 0, q: 0, drag: -1e9, talk: 0 };
     const PMIN = .21, PMAX = .785, HYS = .21;   // 手指能把镜头压到多低、抬到多高（往下看的角度，约 12°–45°）；HYS：转过 45° 再多这么多（12°），摇杆的「上」才换一边
     const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), angd = (a, b) => wrapA(a - b);
     const ROT4 = ['up', 'left', 'down', 'right'];   // 逆时针一圈（从上往下看）
@@ -3649,7 +3654,7 @@
       if (!V.pmoving && -(dv[0] * so + dv[1] * co) > .64) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1]; for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === tx && V.npcs[i].y === ty) { const hs = sprites.get(V.npcs[i].n); need = Math.max(need, hs && hs.inst ? (talking ? .46 : .5) : .72); if (hs && hs.inst && talking) yawT = .56; break; } }
       CAM.yaw = snapCam ? 0 : CAM.yaw + (yawT - CAM.yaw) * (1 - Math.exp(-dt * (yawT ? 4.5 : 8)));
       if (Math.abs(CAM.yaw) < .002 && !yawT) CAM.yaw = 0;
-      CAM.cur = snapCam || !CAM.cur ? need : CAM.cur + (need - CAM.cur) * (1 - Math.exp(-dt * (need > CAM.cur ? 5 : 2.5)));
+      if (snapCam || !CAM.cur) { CAM.cur = need; CAM.curV = 0; } else ease('cur', 'curV', need, need > CAM.cur ? .3 : .6, dt);
       // 说话时（对话框开着）主角往画面上面挪，下面让给对话框
       CAM.talk = snapCam ? 0 : CAM.talk + ((talking && V.npcs.some(atTalk, talkX + talkY * 1000) ? 1 : 0) - CAM.talk) * (1 - Math.exp(-dt * 4)); if (CAM.talk < .002) CAM.talk = 0;
       const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk) * (1 - .6 * sstep(0, .55, CAM.cur - base));   // 被岩壁逼着抬高的时候看不到天了，主角往画面中间挪
@@ -3660,7 +3665,7 @@
           let top = L.ground(wx, wz); if (gx0 >= 0 && gz0 >= 0 && gx0 < m.W && gz0 < m.H) top = Math.max(top, occH[gz0 * m.W + gx0]);
           if (top + .12 > fy0 + ss * al) { dm = Math.max(CAM.D * .58, al - .35); break; }
         }
-        CAM.d = snapCam || !CAM.d ? dm : CAM.d + (dm - CAM.d) * (1 - Math.exp(-dt * (dm < CAM.d ? 12 : 2.2))); }
+        if (snapCam || !CAM.d) { CAM.d = dm; CAM.dV = 0; } else ease('d', 'dV', dm, dm < CAM.d ? .2 : .75, dt); }
       const ch = Math.cos(CAM.cur) * CAM.d, cx = camT.x + Math.sin(ya) * ch, cz = camT.z + Math.cos(ya) * ch;
       let cy = fy0 + Math.sin(CAM.cur) * CAM.d;
       // 不钻进山里：镜头脚下、镜头前面一点的地面再高也留出空隙（慢慢抬上去，不跳）
