@@ -75,8 +75,10 @@ jobs:
   testflight:
     name: Check, archive and upload to TestFlight
     needs: secrets
-    runs-on: macos-26
-    timeout-minutes: 100
+    # 平常用 Apple 芯片的 Mac。标签名里带 -intel（testflight-20261217-3-intel）就换成 Intel 的：同一个 Xcode 26.6、也有 iPhone 17 的模拟器，慢一些。
+    # 为什么要这个：2026-12-17 早上 GitHub 连着几次分不到 Apple 芯片的 Mac（排 15 分钟就被取消），换一种机器排另一条队
+    runs-on: ${{ contains(github.ref_name, '-intel') && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 150
     # 密钥只放进要用的那几步（不放在整个 job 上）：xcodebuild 跑脚本阶段时会把所有环境变量原样写进日志，
     # 而日志文件要上传。所以 xcodebuild 一律用 env -u 去掉它们再跑，最后上传前再把团队编号、密钥编号从日志里抹掉
     env:

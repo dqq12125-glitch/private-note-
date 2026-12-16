@@ -513,7 +513,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
       '输入：版本（默认 sales）、可选的版本号、要不要「通过 Apple 登录」', inp);
     check(tf.concurrency && tf.concurrency['cancel-in-progress'] === false, '不取消正在传的（后来的排队）');
     const jobs = tf.jobs || {}, sj = jobs.secrets || {}, job = jobs.testflight || {};
-    check(sj['runs-on'] === 'ubuntu-latest' && job.needs === 'secrets' && job['runs-on'] === 'macos-26', '先在 Linux 上看密钥都放了，再用 Mac');
+    check(sj['runs-on'] === 'ubuntu-latest' && job.needs === 'secrets' && job['runs-on'] === "${{ contains(github.ref_name, '-intel') && 'macos-26-intel' || 'macos-26' }}", '先在 Linux 上看密钥都放了，再用 Mac');
     const sjRun = String(((sj.steps || [])[0] || {}).run || '');
     check(['ASC_KEY_ID', 'ASC_ISSUER_ID', 'ASC_KEY_P8', 'APPLE_TEAM_ID'].every(k => sjRun.includes(k)) && !/echo[^\n]*\$\{?(ASC_KEY_P8|ASC_KEY_ID|ASC_ISSUER_ID|APPLE_TEAM_ID)\b/.test(sjRun),
       '四个密钥都查了，只打印名字');

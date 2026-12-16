@@ -294,6 +294,8 @@ git tag testflight-20261119-1
 git push origin testflight-20261119-1
 ```
 
+**分不到 Mac 的时候**（日志里写 "The job was not acquired by Runner of type hosted"，一步都没跑、排了 15 分钟被取消，是 GitHub 那边的 Apple 芯片 Mac 不够用，不是代码的事；2026-12-17 早上连着碰到）：先 `gh run rerun <编号>` 再排一次；还不行就推一个名字里带 `-intel` 的标签（`testflight-20261217-3-intel`），它改用 Intel 的 Mac（`macos-26-intel`，Xcode 一样），排的是另一条队。
+
 三条路装到 iPhone 上：
 
 | 路 | 要什么 | 限制 |
