@@ -3907,7 +3907,19 @@
       if (at) at.insertAdjacentHTML('beforebegin', h); else box.insertAdjacentHTML('beforeend', h);
     } catch (e) { console.error(e); }
   }
+  // 新画风：首页停下来以后先把主角（和队伍里打头的）的模型读好，进大地图第一眼就有人，不会先空着一块
+  function warmHero() {
+    if (RT.warmed || RT.preStart || !lookOn()) return; RT.warmed = true;
+    setTimeout(() => {
+      try {
+        const P = window.EchoPeople, P3 = window.EchoPeople3D;
+        if (P && P3 && P3.preload) P3.preload([S.player && S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy]).catch(() => {});
+        if (window.MonsterGame && MonsterGame.preloadTeam) MonsterGame.preloadTeam();
+      } catch (e) { /* 只是提前读，读不到进地图时再读 */ }
+    }, 900);
+  }
   function renderHome() {
+    warmHero();
     renderTop();
     homeBars();   // AI 用不了的红条、有新版本
     const talkOn = !!(window.EchoTalk && EchoTalk.relayUrl());   // 连得上对话服务才显示「和岛民聊天」
