@@ -437,7 +437,10 @@
     FL.x = FL.fx = ok ? bx : p.x;
     FL.y = FL.fy = ok ? by : p.y;
     freeReset();
+    const was = R && R.using ? R.using() : '';
     if (R) loadR();
+    // 自由跑：户外的镜头自己会转到主角身后，角度是随便的；从户外进屋、进洞回到正北——屋里镜头不会自己转，歪着看不舒服，机关地板上「上」也分不清是哪边
+    if (freeMode() && was === 'open' && R.using && R.using() !== 'open' && R.orbit) R.orbit('set', 0);
     // 回程绳回到最后一次待过的户外地图（先记好，下面整份存的时候一起存上）
     if ((M.kind === 'town' || M.kind === 'route') && !PL.surf) ws.lastOut = { map: M.id, x: PL.x, y: PL.y, dir: PL.dir };
     // 今日目击（sighting.js）：进过的野外地图记下来（跟着下面这次存档一起存）；这张图是今天的目击地点就提示一句
@@ -531,8 +534,9 @@
     v.querySelectorAll('canvas').forEach(c => { c.style.filter = ''; });
     loadMap(id, how);
     // 自由跑、手没松：接着跑（方向照换图之前的镜头算），身边的出口先不进（见 wish）
-    if (st) { FR.latch = { x: st.x, y: st.y, o: cy0 }; const c = Math.cos(cy0), n = Math.sin(cy0); FR.lock = { x: PL.x, y: PL.y, ax: c * st.x + n * st.y, az: -n * st.x + c * st.y }; }
+    if (st) { const c = Math.cos(cy0), n = Math.sin(cy0); FR.lock = { x: PL.x, y: PL.y, ax: c * st.x + n * st.y, az: -n * st.x + c * st.y }; }
     await sleep(60);
+    if (st) FR.latch = { x: st.x, y: st.y, d: angd(cy0, camYaw()) };   // 记的是差多少，不是老的角度：到了新地图镜头接着转，方向照样跟着转
     v.classList.remove('fade');
     if (M.kind !== 'inside' && !(prevKind === 'inside' && M.kind === 'town')) banner();
     busy = false;
@@ -725,7 +729,7 @@
   const DIRYAW = { down: 0, right: Math.PI / 2, up: Math.PI, left: -Math.PI / 2 };   // 0 = 朝南（+z），和 people3d.js 一样
   const IN = { keys: new Map(), pad: new Map(), shift: false, jx: 0, jy: 0, jm: 0 };   // 现在按着什么：键盘、方向键（每根手指）、摇杆（方向 + 推了几成）
   const FR = { on: false, last: 0, cx: 0, cy: 0, vx: 0, vy: 0, ix: 0, iy: 0, yaw: Math.PI, yawT: Math.PI, dir: 'up', sp: 0, hx: 0, hy: 0, to: null, keep: 0, regain: false,
-    latch: null, lock: null, once: false, pushK: '', pushT: 0, trail: [], gx: 0, gy: 0, gyaw: Math.PI, gsp: 0, aside: null };
+    latch: null, lock: null, aim: undefined, once: false, pushK: '', pushT: 0, trail: [], gx: 0, gy: 0, gyaw: Math.PI, gsp: 0, aside: null };
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const angd = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const freeMode = () => { const v = E ? E.S.settings.run : false; return v === true || (v == null && !(E.autoOff ? E.autoOff() : navigator.webdriver)); };
@@ -739,7 +743,7 @@
   }
   // 站到 PL.x / PL.y 那一格的中心、停下（换地图、剧情传送、打开自由跑的时候）
   function freeReset() {
-    FR.cx = FR.hx = FR.ix = PL.x; FR.cy = FR.hy = FR.iy = PL.y; FR.vx = FR.vy = FR.sp = FR.gsp = 0; FR.to = FR.aside = null; FR.regain = false;
+    FR.cx = FR.hx = FR.ix = PL.x; FR.cy = FR.hy = FR.iy = PL.y; FR.vx = FR.vy = FR.sp = FR.gsp = 0; FR.to = FR.aside = FR.aim = null; FR.regain = false;
     FR.dir = PL.dir; FR.yaw = FR.yawT = DIRYAW[PL.dir];
     FR.gx = FL.x; FR.gy = FL.y; FR.gyaw = FR.yaw;
     FR.trail = FL.x === PL.x && FL.y === PL.y ? [[PL.x, PL.y]] : [[FL.x, FL.y], [PL.x, PL.y]];
@@ -764,10 +768,10 @@
   }
   function wish() {
     const s = stick();
-    if (!s) { FR.latch = FR.lock = null; FR.once = false; FR.pushK = ''; pushSteps = 0; return null; }
+    if (!s) { FR.latch = FR.lock = null; FR.aim = undefined; FR.once = false; FR.pushK = ''; pushSteps = 0; return null; }
     // 换了地图、手还没松：照换图之前的镜头算（进屋以后镜头回了正北，不然同一个方向突然变成往回走）；松手、或者换了方向才照新的
     if (FR.latch && s.x * FR.latch.x + s.y * FR.latch.y < .82) FR.latch = null;
-    const o = FR.latch ? FR.latch.o : camYaw(), c = Math.cos(o), n = Math.sin(o), bike = PL.bike && !PL.surf;
+    const o = camYaw() + (FR.latch ? FR.latch.d : 0), c = Math.cos(o), n = Math.sin(o), bike = PL.bike && !PL.surf;
     const lo = bike ? RUN.bikeWalk : RUN.walk, hi = bike ? RUN.bike : RUN.run, k = clamp((s.m - .3) / .5, 0, 1);
     const w = { x: c * s.x + n * s.y, z: -n * s.x + c * s.y, v: lo + (hi - lo) * k * k * (3 - 2 * k) };
     w.a = Math.atan2(w.x, w.z);
@@ -781,7 +785,10 @@
 
   // ---- 圆和格子 ----
   // 能直接跑进去的格子（要「推着进去」的不算）
-  const goCell = (x, y) => { if (!walkable(x, y) || warpAt(x, y)) return false; const t = tile(x, y); return t !== 'I' && t !== 'w' && (!PL.surf || isWater(x, y)); };
+  const goCell = (x, y) => { if (!walkable(x, y) || warpAt(x, y) || padAt(x, y)) return false; const t = tile(x, y); return t !== 'I' && t !== 'w' && (!PL.surf || isWater(x, y)); };
+  // 挑战馆的机关地板（踩颜色、课程表、音符、礼物盒、脚印、斑马线、翻牌）：门还没全开的时候一格一格踩（老的那一步）。
+  // 踩错一块就要回起点，跑着蹭到隔壁那块、斜着抄近路碰到一个角都不能算——踩哪一块一定是自己推过去的
+  const padAt = (x, y) => M.kind === 'inside' && !!M.over && ((M.over[y] || [])[x] || '.') !== '.' && (M.gates || []).some(g => !M._open.has(g.x + ',' + g.y));
   // 挡着的东西有多宽（半边）：墙、水、房子是整格；人、牌子、小树、石头窄一点，绕得过去。不能小于 .31：再小，两样东西斜着挨在一起中间就漏过去了
   const cellHalf = (x, y) => (npcAt(x, y) || signAt(x, y) ? .36 : 'nb'.includes(tile(x, y)) ? .4 : 'OZ'.includes(tile(x, y)) ? .44 : .5);
   // 离 (x, y) 不到 far 的、挡路的格子：法线、陷进去多深
@@ -796,7 +803,7 @@
     }
     return o;
   }
-  // 站在 (x, y) 的格子往 dir 推，前面是不是「推着进去」的：door 门和洞口（只能往上）/ warp 出口、楼梯、地垫 / ledge 台阶 / falls 瀑布 / rock 大石头 / ice 冰面 / shore 上岸
+  // 站在 (x, y) 的格子往 dir 推，前面是不是「推着进去」的：door 门和洞口（只能往上）/ warp 出口、楼梯、地垫 / ledge 台阶 / falls 瀑布 / rock 大石头 / ice 冰面 / pad 机关地板 / shore 上岸
   function special(x, y, dir) {
     const [dx, dy] = DIRS[dir], nx = x + dx, ny = y + dy, t = tile(nx, ny);
     if (warpAt(nx, ny)) return EM.WALK.includes(t) ? (walkable(nx, ny) ? 'warp' : '') : dir === 'up' ? 'door' : '';
@@ -804,7 +811,7 @@
     if (t === 'w') return PL.surf ? 'falls' : '';
     if (t === 'O') return M._strength ? 'rock' : '';
     if (!walkable(nx, ny)) return '';
-    return t === 'I' ? 'ice' : PL.surf && !isWater(nx, ny) ? 'shore' : '';
+    return t === 'I' ? 'ice' : padAt(nx, ny) ? 'pad' : PL.surf && !isWater(nx, ny) ? 'shore' : '';
   }
   // 门口、一格宽的口子帮一把：顶着墙推、口子就在旁边，自己横着挪过去。口子在半个身子以内才帮；
   // 门（洞口、楼梯口）照「一格一格走」的规矩多帮一点：站住以后再往上推的（S.rest），隔一格也帮；挡着的是人、牌子这些要按 A 的不帮（plainWall）
@@ -867,7 +874,7 @@
       const nx = S.ix + (x > S.ix + .56 ? 1 : x < S.ix - .56 ? -1 : 0), ny = S.iy + (y > S.iy + .56 ? 1 : y < S.iy - .56 ? -1 : 0);
       if (nx === S.ix && ny === S.iy) { S.cx = x; S.cy = y; continue; }
       const way = [];
-      if (nx !== S.ix && ny !== S.iy) way.push(goCell(nx, S.iy) ? [nx, S.iy] : [S.ix, ny]);   // 斜着过去：先进旁边那格
+      if (nx !== S.ix && ny !== S.iy) { const h = Math.abs(x - S.ix) >= Math.abs(y - S.iy); way.push(goCell(nx, S.iy) && (h || !goCell(S.ix, ny)) ? [nx, S.iy] : [S.ix, ny]); }   // 斜着过去：先进旁边那格（哪条线先过就是哪边）
       way.push([nx, ny]);
       for (const [px, py] of way) {
         if (!enter || !goCell(px, py)) { S.cx = clamp(x, S.ix - .5, S.ix + .5); S.cy = clamp(y, S.iy - .5, S.iy + .5); S.vx = S.vy = 0; return; }
@@ -894,14 +901,24 @@
     const t = tile(PL.x, PL.y);
     if (EM.WALK.includes(t) || t === 'w' || (PL.surf && isWater(PL.x, PL.y))) return;
     let best = null, bd = 1e9;
-    for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const d = i * i + j * j; if (d < bd && goCell(PL.x + i, PL.y + j)) { bd = d; best = [PL.x + i, PL.y + j]; } }
+    for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const d = (x - PL.x) ** 2 + (y - PL.y) ** 2; if (d < bd && goCell(x, y)) { bd = d; best = [x, y]; } }   // 整张图都找：多远都不能把人困死
     if (!best) return;
     PL.x = PL.fx = best[0]; PL.y = PL.fy = best[1]; FL.x = FL.fx = PL.x; FL.y = FL.fy = PL.y;
     freeReset();
   }
-  // 顶着「推着进去」的格子：够近、方向对（差不到 52°）就走老的那一步
+  // 站着、往哪推：前面两格以内正好对着一扇门（洞口、楼梯口），就是想进那扇门——站在门旁边、朝着门斜斜地推，不会贴着墙从门口滑过去
+  function aimDoor(w) {
+    if (w.z > -.25) return null;
+    for (const y of [PL.y - 1, PL.y - 2]) {
+      const k = (FR.cy - y - .5) / -w.z, x = Math.round(FR.cx + w.x * k);
+      if (k < 2.6 && special(x, y + 1, 'up') === 'door') return { x, y, a: w.a };
+    }
+    return null;
+  }
+  // 顶着「推着进去」的格子：够近、方向对（差不到 52°；一开始就对着的那扇门，斜一点也行）就走老的那一步
   function pushInto(w, dt) {
-    const ds = Object.keys(DIRS).map(d => [d, w.x * DIRS[d][0] + w.z * DIRS[d][1]]).filter(q => q[1] >= .62).sort((a, b) => b[1] - a[1]);
+    if (FR.aim && Math.abs(angd(w.a, FR.aim.a)) > .5) FR.aim = null;
+    const ds = Object.keys(DIRS).map(d => [d, w.x * DIRS[d][0] + w.z * DIRS[d][1]]).filter(q => q[1] >= .62 || (q[0] === 'up' && FR.aim && FR.aim.x === PL.x && FR.aim.y === PL.y - 1 && q[1] > .1)).sort((a, b) => b[1] - a[1]);
     for (const [d] of ds) {
       const k = special(PL.x, PL.y, d);
       if (!k) continue;
@@ -912,9 +929,10 @@
       const key = d + nx + ',' + ny;
       if (FR.pushK !== key) { FR.pushK = key; FR.pushT = 0; }
       FR.pushT += dt;
-      if (k === 'rock' && FR.pushT < .12) return;   // 大石头：真的顶着它推才推，蹭一下不算
+      if (FR.pushT < (k === 'rock' ? .12 : k === 'pad' ? .05 : 0)) return;   // 大石头、机关地板：真的顶着它推才算，蹭一下不算
       FR.once = true; FR.pushK = '';
       turnTo(DIRYAW[d]); PL.dir = FR.dir = d;
+      if (k === 'pad') { FR.vx = dx * w.v; FR.vy = dy * w.v; }
       tryMove(d);
       if (k === 'door' && busy) FR.to = { x: nx, y: ny + .35, v: Math.max(2.6, Math.hypot(FR.vx, FR.vy)) };   // 画面淡出的时候人接着往门里走
       return;
@@ -938,10 +956,17 @@
       if (w) unstick();   // 要走的时候才看：站着不动不挪
       const t = tile(PL.x, PL.y);
       if (w) { if (FR.aside) { FR.aside = null; FR.trail = [[FR.gx, FR.gy], [FR.cx, FR.cy]]; } turnTo(w.a); }
-      if (w && (t === 'I' || t === 'w')) { FR.vx = FR.vy = 0; PL.dir = FR.dir = yawDir(w.a); FR.yawT = DIRYAW[PL.dir]; tryMove(PL.dir); }   // 站在冰上：只能一格一格滑
+      const pad = padAt(PL.x, PL.y);
+      if (w && (t === 'I' || t === 'w' || pad)) {   // 站在冰上、机关地板上：只能一格一格走。机关地板上推得轻就一步一停，好对准下一块
+        PL.dir = FR.dir = yawDir(w.a, pad ? PL.dir : null); FR.yawT = DIRYAW[PL.dir];
+        FR.vx = pad ? w.v : 0; FR.vy = 0;
+        if (!pad || w.v > 3 || now - (PL.endT || 0) >= NUDGE_MS) tryMove(PL.dir);
+        if (!PL.moving) FR.vx = 0;
+      }
       else {
         if (w && FR.regain) { const v = Math.min(w.v, Math.max(FR.keep, 2.6)); FR.vx = w.x * v; FR.vy = w.z * v; }   // 跳完台阶、上了岸，手没松：接着跑，不从零起步
         FR.rest = pushSteps === 0;
+        if (w && FR.aim === undefined) FR.aim = aimDoor(w);
         if (dt) integrate(FR, w, dt, fz ? null : enterCell);
         if (w && !PL.moving && !freeze()) pushInto(w, dt);
       }
@@ -1036,7 +1061,8 @@
     turnTo(Math.atan2(f.at[0] - FR.cx, f.at[1] - FR.cy));
     PL.dir = FR.dir = yawDir(FR.yawT);
   }
-  const lookAtMe = n => { const me = FR.on ? { x: FR.cx, y: FR.cy } : PL; n.face = faceTo(n, me); if (FR.on) { n.yaw = Math.atan2(me.x - n.x, me.y - n.y); n.yawF = n.face; } };
+  const noYaw = n => { n.yaw = undefined; };   // 别处改了 TA 的朝向（走路、剧情让 TA 看哪边）：不再看着主角刚才站的地方
+  const lookAtMe = n => { const me = FR.on ? FR.to || { x: FR.cx, y: FR.cy } : PL; n.face = faceTo(n, me); if (FR.on) { n.yaw = Math.atan2(me.x - n.x, me.y - n.y); n.yawF = n.face; } };
   // 设置里的那一行（给 game.js 的设置页，放在「冒险里的操作」下面）
   function freeHTML() {
     if (!E) return '';
@@ -1114,7 +1140,7 @@
   }
   async function trainerSpotted(n) {
     busy = true;
-    n.alert = performance.now();
+    n.alert = performance.now(); noYaw(n);
     E.SFX.tap(); setTimeout(() => E.SFX.tap(), 120);
     if (FR.on) { FR.to = { x: PL.x, y: PL.y, v: 2.4 }; stepAside(n); }   // 自由跑：站回格子中间等 TA，跟着走的怪兽让开路
     await sleep(750);
@@ -1127,6 +1153,7 @@
     }
     n.face = faceTo(n, PL);
     PL.dir = faceTo(PL, n);
+    if (FR.on) { FR.dir = PL.dir; FR.yawT = Math.atan2(n.x - PL.x, n.y - PL.y); }
     busy = false;
     trainerTalk(n);
   }
@@ -1938,7 +1965,7 @@
         trainer: { name: t.name, img: portrait(t.look) },
         after: res => {
           // 走过来对战的训练师打完回到原来的位置，不会堵住路
-          if (n.ox != null && (n.x !== n.ox || n.y !== n.oy)) { n.x = n.ox; n.y = n.oy; n.face = n.home; }
+          if (n.ox != null && (n.x !== n.ox || n.y !== n.oy)) { n.x = n.ox; n.y = n.oy; n.face = n.home; noYaw(n); }
           if (res === 'win') { WS().flags[trainerKey(n)] = 1; E.save(); talk([{ who: t.name, look: t.look, g: t.g, en: (n.win || ['Wow, you are really strong!'])[0], zh: (n.win || [0, '哇，你真的很厉害！'])[1] }]); }
         },
       });
@@ -2191,20 +2218,21 @@
     // 临时人物：离开地图就消失。look/name 自定义造型；mon 是怪兽编号（画成怪兽）
     spawn: spec => { const n = Object.assign({ id: 'tmp' + Math.random().toString(36).slice(2, 7), face: 'down', seed: 0, sight: 0, role: 'story', temp: true }, spec); n.home = n.face; M.npcs.push(n); return n; },
     remove: n => { M.npcs = M.npcs.filter(q => q !== n); },
-    walk: async (n, dir, steps, ms) => { const [dx, dy] = DIRS[dir]; for (let i = 0; i < steps; i++) { n.face = dir; n.x += dx; n.y += dy; await sleep(ms || 200); } },
+    walk: async (n, dir, steps, ms) => { const [dx, dy] = DIRS[dir]; noYaw(n); for (let i = 0; i < steps; i++) { n.face = dir; n.x += dx; n.y += dy; await sleep(ms || 200); } },
     walkPlayer: async (dir, steps) => {
       PL.scripted = true;
       const [dx, dy] = DIRS[dir];
       for (let i = 0; i < steps; i++) {
-        PL.dir = dir; step(PL.x + dx, PL.y + dy, FR.on ? STEP_MS + 15 : STEP_MS, false);
+        PL.dir = dir; if (FR.on) { FR.dir = dir; FR.yawT = DIRYAW[dir]; }
+        step(PL.x + dx, PL.y + dy, FR.on ? STEP_MS + 15 : STEP_MS, false);
         if (FR.on) for (const t0 = performance.now(); PL.moving && performance.now() - t0 < 500;) await sleep(8);
         else await sleep(STEP_MS + 30);
       }
       PL.scripted = false;
     },
-    face: (n, dir) => { n.face = dir; },
+    face: (n, dir) => { n.face = dir; noYaw(n); },
     facePlayer: dir => { PL.dir = FR.dir = dir; FR.yawT = DIRYAW[dir]; },
-    faceEach: n => { n.face = faceTo(n, PL); PL.dir = FR.dir = faceTo(PL, n); FR.yawT = Math.atan2(n.x - PL.x, n.y - PL.y); },
+    faceEach: n => { lookAtMe(n); const me = FR.on ? FR.to || { x: FR.cx, y: FR.cy } : PL; PL.dir = FR.dir = faceTo(me, n); FR.yawT = Math.atan2(n.x - me.x, n.y - me.y); },
     alert: async n => { n.alert = performance.now(); E.SFX.tap(); await sleep(800); },
     battle: (kind, o) => new Promise(res => battle(kind, Object.assign({}, o, { fromStory: true, after: r => { busy = true; res(r); } }))),
     scene: () => $('w-scene'),
@@ -2515,7 +2543,8 @@
     chatBtn(f && f.n && !f.n.mon && window.EchoTalk && EchoTalk.relayUrl() ? f.n : null);
     if (f) {
       const [dx, dy] = DIRS[PL.dir];
-      if (fr) { if (!f.quiet && !(f.water && FR.sp > .6)) hint = { x: f.at[0], y: f.at[1] }; }   // 沿着水边跑的时候不一路冒「A」
+      // 沿着水边跑、怪兽跟在后面的时候不一路冒「A」。提示一定是整格：渲染器拿它去查地图上的字（跟着走的怪兽位置是连续的）
+      if (fr) { if (!f.quiet && !((f.water || f.follower) && FR.sp > .6)) hint = { x: Math.round(f.at[0]), y: Math.round(f.at[1]) }; }
       else if (!f.quiet) hint = f.n ? { x: f.n.x, y: f.n.y } : { x: PL.x + dx, y: PL.y + dy };
     }
     const lead = MG.leadSpecies();
@@ -3453,7 +3482,7 @@
       // 测试用：这一格是什么、能不能走、是不是一堵什么都没有的墙、有没有门；摇杆是不是「轻轻推」那一档（tests/move.test.js）
       tile: (x, y) => tile(x, y), walkable: (x, y) => walkable(x, y), plainWall: (x, y) => plainWall(x, y), warpAt: (x, y) => warpAt(x, y) || null, nudge: () => nudge,
       // 自由跑（tests/free.test.js）：状态、按着什么、假摇杆（x 右、y 下、m 推几成）、圆和格子那一套（纯计算，能单独拿来走）
-      free: { on: FR.on, FR, IN, RUN, stick: (x, y, m) => { const l = Math.hypot(x, y) || 1; IN.jx = x / l; IN.jy = y / l; IN.jm = m == null ? (x || y ? 1 : 0) : m; }, sim: integrate, go: goCell, special, facing: () => facing(), view: () => view(performance.now()) },
+      free: { on: FR.on, FR, IN, RUN, stick: (x, y, m) => { const l = Math.hypot(x, y) || 1; IN.jx = x / l; IN.jy = y / l; IN.jm = m == null ? (x || y ? 1 : 0) : m; }, sim: integrate, go: goCell, pad: padAt, special, facing: () => facing(), view: () => view(performance.now()) },
       loadMap: (id, how) => loadMap(id, how),
       audit: () => { const was = window.__echoAudit; window.__echoAudit = true; try { auditPeople(); } finally { window.__echoAudit = was; } return (window.__auditFails || []).slice(); } }),
     _art: ART,
