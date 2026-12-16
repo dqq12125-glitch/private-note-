@@ -257,8 +257,10 @@
   }
 
   // ---------- 对话头像（圆形，半身） ----------
+  // 2026-12-17 起是画好的人物（assets/people2d/<id>_p.webp）；drawnPortrait 是原来现画的那种
+  const portrait = look => art(look, true);
   const portraitCache = {};
-  function portrait(look) {
+  function drawnPortrait(look) {
     const key = JSON.stringify(look);
     if (!portraitCache[key]) {
       const c = document.createElement('canvas'); c.width = c.height = 160;
@@ -273,8 +275,9 @@
     return portraitCache[key];
   }
   // 大立绘（开场、选男孩女孩用）：返回 dataURL
+  const standing = look => art(look, false);
   const standCache = {};
-  function standing(look, w, h) {
+  function drawnStanding(look, w, h) {
     const key = w + 'x' + h + JSON.stringify(look);
     if (!standCache[key]) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -286,77 +289,98 @@
 
   // ---------- 造型 ----------
   const LOOKS = {
-    boy: { skin: '#ffdcc2', hair: '#3a2a24', style: 'spiky', eye: '#5a3a26', hat: 'cap', hatC: '#16a3a0', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#1f8f8c', bottom: '#2f3a57', shoes: '#ef5a3c', bag: '#ffc233' },
-    girl: { skin: '#ffe1c8', hair: '#7a4a2c', style: 'ponytail', eye: '#3d5f96', hat: 'band', hatC: '#ff6f91', shirt: '#ff7fa3', shirt2: '#ffffff', bottom: '#3f5fa8', skirt: true, shoes: '#ffffff', bag: '#ffc233' },
-    leo: { skin: '#f7d2b4', hair: '#e2a33b', style: 'spiky', eye: '#2f6e4a', shirt: '#ffe082', jacket: '#ff7a3d', bottom: '#34495e', shoes: '#3949ab', bag: '#66bb6a' },
-    mia: { skin: '#ffe3cc', hair: '#2f2a3a', style: 'pigtails', eye: '#6a3fa0', hat: 'band', hatC: '#ffca28', shirt: '#9575cd', shirt2: '#ffffff', bottom: '#ffb74d', skirt: true, shoes: '#7e57c2', bag: '#4fc3f7' },
-    mom: { skin: '#ffdcc2', hair: '#6b3f2a', style: 'bob', eye: '#5a3a26', shirt: '#f4a261', apron: '#ffffff', bottom: '#8d6e9e', skirt: true, shoes: '#6d4c41' },
-    prof: { skin: '#ffe0c8', hair: '#8b6f5c', style: 'bun', eye: '#4a6a3a', shirt: '#8e6cef', coat: '#ffffff', bottom: '#455a64', skirt: true, glasses: true, shoes: '#5d4037' },
+    boy: { id: 'boy', skin: '#ffdcc2', hair: '#3a2a24', style: 'spiky', eye: '#5a3a26', hat: 'cap', hatC: '#16a3a0', hatLogo: '#ffffff', shirt: '#ffffff', jacket: '#1f8f8c', bottom: '#2f3a57', shoes: '#ef5a3c', bag: '#ffc233' },
+    girl: { id: 'girl', skin: '#ffe1c8', hair: '#7a4a2c', style: 'ponytail', eye: '#3d5f96', hat: 'band', hatC: '#ff6f91', shirt: '#ff7fa3', shirt2: '#ffffff', bottom: '#3f5fa8', skirt: true, shoes: '#ffffff', bag: '#ffc233' },
+    leo: { id: 'leo', skin: '#f7d2b4', hair: '#e2a33b', style: 'spiky', eye: '#2f6e4a', shirt: '#ffe082', jacket: '#ff7a3d', bottom: '#34495e', shoes: '#3949ab', bag: '#66bb6a' },
+    mia: { id: 'mia', skin: '#ffe3cc', hair: '#2f2a3a', style: 'pigtails', eye: '#6a3fa0', hat: 'band', hatC: '#ffca28', shirt: '#9575cd', shirt2: '#ffffff', bottom: '#ffb74d', skirt: true, shoes: '#7e57c2', bag: '#4fc3f7' },
+    mom: { id: 'mom', skin: '#ffdcc2', hair: '#6b3f2a', style: 'bob', eye: '#5a3a26', shirt: '#f4a261', apron: '#ffffff', bottom: '#8d6e9e', skirt: true, shoes: '#6d4c41' },
+    prof: { id: 'prof', skin: '#ffe0c8', hair: '#8b6f5c', style: 'bun', eye: '#4a6a3a', shirt: '#8e6cef', coat: '#ffffff', bottom: '#455a64', skirt: true, glasses: true, shoes: '#5d4037' },
     // 休息站（回声站）的站员：青绿色马甲 + 耳机话筒，胸前一枚金色小徽章
-    nurse: { skin: '#ffdcc2', hair: '#3b2c35', style: 'bob', eye: '#2e5f5a', hat: 'headset', hatC: '#1f9e93', shirt: '#ffffff', jacket: '#2bb3a3', bottom: '#2f4858', shoes: '#f4f1ea', logo: '#ffd54f' },
-    guard: { skin: '#f1c7a0', hair: '#2b2b2b', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#1e3a8a', shirt: '#1e40af', bottom: '#1e293b', shoes: '#111827' },
-    teacher: { skin: '#f5d0b0', hair: '#5d4037', style: 'short', eye: '#3a2a20', shirt: '#2cae69', shirt2: '#ffffff', bottom: '#34495e', glasses: true },
+    nurse: { id: 'nurse', skin: '#ffdcc2', hair: '#3b2c35', style: 'bob', eye: '#2e5f5a', hat: 'headset', hatC: '#1f9e93', shirt: '#ffffff', jacket: '#2bb3a3', bottom: '#2f4858', shoes: '#f4f1ea', logo: '#ffd54f' },
+    guard: { id: 'guard', skin: '#f1c7a0', hair: '#2b2b2b', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#1e3a8a', shirt: '#1e40af', bottom: '#1e293b', shoes: '#111827' },
+    teacher: { id: 'teacher', skin: '#f5d0b0', hair: '#5d4037', style: 'short', eye: '#3a2a20', shirt: '#2cae69', shirt2: '#ffffff', bottom: '#34495e', glasses: true },
     // 商店店员：琥珀黄的帽子和围裙（和商店的屋顶一个颜色）
-    clerk: { skin: '#ffdcc2', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#f29b2b', shirt: '#fff8ec', apron: '#f29b2b', bottom: '#5d4037' },
-    leader: { skin: '#f1c7a0', hair: '#3e2723', style: 'spiky', eye: '#3a2a20', shirt: '#e53935', coat: '#263238', bottom: '#212121' },
-    hiker: { skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#8d6e63', bottom: '#4e342e', bag: '#ff8f00' },
-    grunt: { skin: '#f1d0b8', hair: '#4a4a55', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', shoes: '#22252c' },
-    gruntF: { skin: '#f6d5c0', hair: '#5a4a6a', style: 'ponytail', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', skirt: true, shoes: '#22252c' },
-    whisper: { skin: '#f3e0d6', hair: '#9575cd', style: 'long', eye: '#6a3fa0', shirt: '#b39ddb', coat: '#4a4458', bottom: '#2f2a3a', skirt: true, shoes: '#2a2433' },
-    rumble: { skin: '#e6b995', hair: '#3e2723', style: 'spiky', eye: '#4a2a1a', shirt: '#ff7043', jacket: '#455a64', bottom: '#263238', shoes: '#1c1c1c' },
-    mute: { skin: '#eed7c5', hair: '#cfd8dc', style: 'short', eye: '#37474f', shirt: '#37474f', coat: '#212121', bottom: '#212121', glasses: true, shoes: '#111111' },
-    champion: { skin: '#ffe0c8', hair: '#26a69a', style: 'long', eye: '#00796b', hat: 'band', hatC: '#ffd54f', shirt: '#ffffff', coat: '#00897b', bottom: '#004d40', skirt: true, shoes: '#ffd54f' },
-    master1: { skin: '#f1c7a0', hair: '#9e9e9e', style: 'short', eye: '#455a64', shirt: '#b0bec5', coat: '#546e7a', bottom: '#37474f', glasses: true },
-    master2: { skin: '#f3e0e6', hair: '#4a148c', style: 'bob', eye: '#7b1fa2', shirt: '#ce93d8', coat: '#311b92', bottom: '#1a0f3a', skirt: true },
-    master3: { skin: '#fbe9e7', hair: '#e1f5fe', style: 'long', eye: '#0288d1', shirt: '#b3e5fc', coat: '#ffffff', bottom: '#4fc3f7', skirt: true },
-    master4: { skin: '#e0a878', hair: '#bf360c', style: 'spiky', eye: '#5d4037', shirt: '#ffab40', jacket: '#4e342e', bottom: '#3e2723' },
+    clerk: { id: 'clerk', skin: '#ffdcc2', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#f29b2b', shirt: '#fff8ec', apron: '#f29b2b', bottom: '#5d4037' },
+    leader: { id: 'leader', skin: '#f1c7a0', hair: '#3e2723', style: 'spiky', eye: '#3a2a20', shirt: '#e53935', coat: '#263238', bottom: '#212121' },
+    hiker: { id: 'hiker', skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#8d6e63', bottom: '#4e342e', bag: '#ff8f00' },
+    grunt: { id: 'grunt', skin: '#f1d0b8', hair: '#4a4a55', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', shoes: '#22252c' },
+    gruntF: { id: 'gruntF', skin: '#f6d5c0', hair: '#5a4a6a', style: 'ponytail', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', skirt: true, shoes: '#22252c' },
+    whisper: { id: 'whisper', skin: '#f3e0d6', hair: '#9575cd', style: 'long', eye: '#6a3fa0', shirt: '#b39ddb', coat: '#4a4458', bottom: '#2f2a3a', skirt: true, shoes: '#2a2433' },
+    rumble: { id: 'rumble', skin: '#e6b995', hair: '#3e2723', style: 'spiky', eye: '#4a2a1a', shirt: '#ff7043', jacket: '#455a64', bottom: '#263238', shoes: '#1c1c1c' },
+    mute: { id: 'mute', skin: '#eed7c5', hair: '#cfd8dc', style: 'short', eye: '#37474f', shirt: '#37474f', coat: '#212121', bottom: '#212121', glasses: true, shoes: '#111111' },
+    champion: { id: 'champion', skin: '#ffe0c8', hair: '#26a69a', style: 'long', eye: '#00796b', hat: 'band', hatC: '#ffd54f', shirt: '#ffffff', coat: '#00897b', bottom: '#004d40', skirt: true, shoes: '#ffd54f' },
+    master1: { id: 'master1', skin: '#f1c7a0', hair: '#9e9e9e', style: 'short', eye: '#455a64', shirt: '#b0bec5', coat: '#546e7a', bottom: '#37474f', glasses: true },
+    master2: { id: 'master2', skin: '#f3e0e6', hair: '#4a148c', style: 'bob', eye: '#7b1fa2', shirt: '#ce93d8', coat: '#311b92', bottom: '#1a0f3a', skirt: true },
+    master3: { id: 'master3', skin: '#fbe9e7', hair: '#e1f5fe', style: 'long', eye: '#0288d1', shirt: '#b3e5fc', coat: '#ffffff', bottom: '#4fc3f7', skirt: true },
+    master4: { id: 'master4', skin: '#e0a878', hair: '#bf360c', style: 'spiky', eye: '#5d4037', shirt: '#ffab40', jacket: '#4e342e', bottom: '#3e2723' },
     // 配角：爸爸（船长）、小凯（腼腆的朋友）、导师欧瑞（探险家）、渡轮船长盖尔
-    dad: { skin: '#f1c7a0', hair: '#3a2a24', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#1e3a5f', hatLogo: '#ffd54f', shirt: '#ffffff', jacket: '#1e3a5f', bottom: '#1e293b', shoes: '#3e2723' },
-    kai: { skin: '#fbe3d0', hair: '#7cc47a', style: 'short', eye: '#2e7d32', shirt: '#ffffff', jacket: '#9ccc65', bottom: '#546e7a', shoes: '#ffffff', bag: '#fff176' },
-    orion: { skin: '#f1d0b8', hair: '#b0bec5', style: 'spiky', eye: '#37474f', shirt: '#eceff1', coat: '#37474f', bottom: '#263238', shoes: '#111111' },
-    gale: { skin: '#e8b88f', hair: '#eeeeee', style: 'bald', eye: '#3a2a20', hat: 'cap', hatC: '#ffffff', hatLogo: '#1565c0', shirt: '#1565c0', bottom: '#0d47a1', shoes: '#3e2723', glasses: true },
+    dad: { id: 'dad', skin: '#f1c7a0', hair: '#3a2a24', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#1e3a5f', hatLogo: '#ffd54f', shirt: '#ffffff', jacket: '#1e3a5f', bottom: '#1e293b', shoes: '#3e2723' },
+    kai: { id: 'kai', skin: '#fbe3d0', hair: '#7cc47a', style: 'short', eye: '#2e7d32', shirt: '#ffffff', jacket: '#9ccc65', bottom: '#546e7a', shoes: '#ffffff', bag: '#fff176' },
+    orion: { id: 'orion', skin: '#f1d0b8', hair: '#b0bec5', style: 'spiky', eye: '#37474f', shirt: '#eceff1', coat: '#37474f', bottom: '#263238', shoes: '#111111' },
+    gale: { id: 'gale', skin: '#e8b88f', hair: '#eeeeee', style: 'bald', eye: '#3a2a20', hat: 'cap', hatC: '#ffffff', hatLogo: '#1565c0', shirt: '#1565c0', bottom: '#0d47a1', shoes: '#3e2723', glasses: true },
     // 各岛的人
-    treedoc: { skin: '#efc9a8', hair: '#795548', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#aed581', coat: '#ffffff', bottom: '#5d4037', glasses: true },
-    miner: { skin: '#d9a57b', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#ffca28', shirt: '#795548', bottom: '#37474f', shoes: '#212121' },
-    strong: { skin: '#d9a57b', hair: '#212121', style: 'bald', eye: '#3a2a20', shirt: '#e53935', bottom: '#1e88e5', shoes: '#212121' },
-    octo: { skin: '#ffe0c8', hair: '#8e24aa', style: 'spiky', eye: '#4a148c', shirt: '#ce93d8', coat: '#ffffff', bottom: '#4a148c', glasses: true },
-    weather: { skin: '#ffe0c8', hair: '#455a64', style: 'bob', eye: '#1565c0', hat: 'band', hatC: '#29b6f6', shirt: '#ffffff', coat: '#90caf9', bottom: '#37474f', skirt: true, glasses: true },
-    swimmer: { skin: '#f1c7a0', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#29b6f6', shirt: '#29b6f6', bottom: '#0277bd', shoes: '#f1c7a0' },
-    swimmerF: { skin: '#ffe0c4', hair: '#ffb74d', style: 'ponytail', eye: '#2e6fa0', hat: 'band', hatC: '#ff4081', shirt: '#ff4081', bottom: '#ff80ab', skirt: true, shoes: '#ffe0c4' },
-    ranger: { skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#6d8b3a', jacket: '#8d6e63', bottom: '#4e5b31', shoes: '#3e2723' },
-    police: { skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#0d47a1', shirt: '#90caf9', jacket: '#1565c0', bottom: '#0d47a1', shoes: '#111111' },
-    athlete: { skin: '#e0a878', hair: '#212121', style: 'spiky', eye: '#3a2a20', hat: 'band', hatC: '#e53935', shirt: '#ffeb3b', bottom: '#e53935', shoes: '#ffffff' },
-    chef: { skin: '#ffdcc2', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'chef', shirt: '#ffffff', apron: '#ffffff', bottom: '#424242' },
-    clown: { skin: '#fff3e0', hair: '#ff7043', style: 'spiky', eye: '#1565c0', hat: 'band', hatC: '#ffd54f', shirt: '#ffeb3b', jacket: '#e53935', bottom: '#1e88e5', shoes: '#e53935' },
-    kid: { skin: '#ffe0c4', hair: '#6d4c41', style: 'spiky', eye: '#2e6fa0', shirt: '#ffca28', bottom: '#1e88e5', shoes: '#e53935' },
-    kidF: { skin: '#ffe0c4', hair: '#212121', style: 'pigtails', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#7e57c2', skirt: true, shoes: '#ffffff' },
-    granny: { skin: '#f6d5bd', hair: '#e6e6e6', style: 'bun', eye: '#5a3a26', shirt: '#b388ff', bottom: '#6a5acd', skirt: true, glasses: true },
-    grandpa: { skin: '#efc9a8', hair: '#cfcfcf', style: 'bald', eye: '#3a2a20', shirt: '#8d6e63', shirt2: '#d7ccc8', bottom: '#5d4037', glasses: true },
-    fisher: { skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#4fc3f7', jacket: '#ffb300', bottom: '#455a64', shoes: '#212121' },
-    scientist: { skin: '#ffe0c8', hair: '#5d4037', style: 'short', eye: '#3a2a20', shirt: '#b3e5fc', coat: '#ffffff', bottom: '#455a64', glasses: true },
-    student: { skin: '#ffdcc2', hair: '#212121', style: 'short', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e40af', bottom: '#1e293b', shoes: '#111827', bag: '#e53935' },
-    studentF: { skin: '#ffe1c8', hair: '#3e2723', style: 'ponytail', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e40af', bottom: '#1e3a8a', skirt: true, shoes: '#111827', bag: '#ec407a' },
-    skier: { skin: '#ffe0c8', hair: '#6d4c41', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#e53935', shirt: '#ffffff', jacket: '#e53935', bottom: '#1e293b', shoes: '#111111' },
-    monk: { skin: '#e8b88f', hair: '#9e9e9e', style: 'bald', eye: '#3a2a20', shirt: '#ffb74d', coat: '#8d6e63', bottom: '#6d4c41', shoes: '#3e2723' },
+    treedoc: { id: 'treedoc', skin: '#efc9a8', hair: '#795548', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#aed581', coat: '#ffffff', bottom: '#5d4037', glasses: true },
+    miner: { id: 'miner', skin: '#d9a57b', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#ffca28', shirt: '#795548', bottom: '#37474f', shoes: '#212121' },
+    strong: { id: 'strong', skin: '#d9a57b', hair: '#212121', style: 'bald', eye: '#3a2a20', shirt: '#e53935', bottom: '#1e88e5', shoes: '#212121' },
+    octo: { id: 'octo', skin: '#ffe0c8', hair: '#8e24aa', style: 'spiky', eye: '#4a148c', shirt: '#ce93d8', coat: '#ffffff', bottom: '#4a148c', glasses: true },
+    weather: { id: 'weather', skin: '#ffe0c8', hair: '#455a64', style: 'bob', eye: '#1565c0', hat: 'band', hatC: '#29b6f6', shirt: '#ffffff', coat: '#90caf9', bottom: '#37474f', skirt: true, glasses: true },
+    swimmer: { id: 'swimmer', skin: '#f1c7a0', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#29b6f6', shirt: '#29b6f6', bottom: '#0277bd', shoes: '#f1c7a0' },
+    swimmerF: { id: 'swimmerF', skin: '#ffe0c4', hair: '#ffb74d', style: 'ponytail', eye: '#2e6fa0', hat: 'band', hatC: '#ff4081', shirt: '#ff4081', bottom: '#ff80ab', skirt: true, shoes: '#ffe0c4' },
+    ranger: { id: 'ranger', skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#6d8b3a', jacket: '#8d6e63', bottom: '#4e5b31', shoes: '#3e2723' },
+    police: { id: 'police', skin: '#f1c7a0', hair: '#212121', style: 'short', eye: '#3a2a20', hat: 'helmet', hatC: '#0d47a1', shirt: '#90caf9', jacket: '#1565c0', bottom: '#0d47a1', shoes: '#111111' },
+    athlete: { id: 'athlete', skin: '#e0a878', hair: '#212121', style: 'spiky', eye: '#3a2a20', hat: 'band', hatC: '#e53935', shirt: '#ffeb3b', bottom: '#e53935', shoes: '#ffffff' },
+    chef: { id: 'chef', skin: '#ffdcc2', hair: '#3e2723', style: 'short', eye: '#3a2a20', hat: 'chef', shirt: '#ffffff', apron: '#ffffff', bottom: '#424242' },
+    clown: { id: 'clown', skin: '#fff3e0', hair: '#ff7043', style: 'spiky', eye: '#1565c0', hat: 'band', hatC: '#ffd54f', shirt: '#ffeb3b', jacket: '#e53935', bottom: '#1e88e5', shoes: '#e53935' },
+    kid: { id: 'kid', skin: '#ffe0c4', hair: '#6d4c41', style: 'spiky', eye: '#2e6fa0', shirt: '#ffca28', bottom: '#1e88e5', shoes: '#e53935' },
+    kidF: { id: 'kidF', skin: '#ffe0c4', hair: '#212121', style: 'pigtails', eye: '#6a3fa0', shirt: '#f48fb1', bottom: '#7e57c2', skirt: true, shoes: '#ffffff' },
+    granny: { id: 'granny', skin: '#f6d5bd', hair: '#e6e6e6', style: 'bun', eye: '#5a3a26', shirt: '#b388ff', bottom: '#6a5acd', skirt: true, glasses: true },
+    grandpa: { id: 'grandpa', skin: '#efc9a8', hair: '#cfcfcf', style: 'bald', eye: '#3a2a20', shirt: '#8d6e63', shirt2: '#d7ccc8', bottom: '#5d4037', glasses: true },
+    fisher: { id: 'fisher', skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#4fc3f7', jacket: '#ffb300', bottom: '#455a64', shoes: '#212121' },
+    scientist: { id: 'scientist', skin: '#ffe0c8', hair: '#5d4037', style: 'short', eye: '#3a2a20', shirt: '#b3e5fc', coat: '#ffffff', bottom: '#455a64', glasses: true },
+    student: { id: 'student', skin: '#ffdcc2', hair: '#212121', style: 'short', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e40af', bottom: '#1e293b', shoes: '#111827', bag: '#e53935' },
+    studentF: { id: 'studentF', skin: '#ffe1c8', hair: '#3e2723', style: 'ponytail', eye: '#3a2a20', shirt: '#ffffff', jacket: '#1e40af', bottom: '#1e3a8a', skirt: true, shoes: '#111827', bag: '#ec407a' },
+    skier: { id: 'skier', skin: '#ffe0c8', hair: '#6d4c41', style: 'short', eye: '#3a2a20', hat: 'band', hatC: '#e53935', shirt: '#ffffff', jacket: '#e53935', bottom: '#1e293b', shoes: '#111111' },
+    monk: { id: 'monk', skin: '#e8b88f', hair: '#9e9e9e', style: 'bald', eye: '#3a2a20', shirt: '#ffb74d', coat: '#8d6e63', bottom: '#6d4c41', shoes: '#3e2723' },
   };
   const VILLAGERS = [
-    ['Granny', 'f', { skin: '#f6d5bd', hair: '#e6e6e6', style: 'bun', shirt: '#b388ff', bottom: '#6a5acd', skirt: true, glasses: true }],
-    ['Grandpa', 'm', { skin: '#efc9a8', hair: '#cfcfcf', style: 'bald', shirt: '#8d6e63', shirt2: '#d7ccc8', bottom: '#5d4037', glasses: true }],
-    ['Ms Li', 'f', { skin: '#ffdcc2', hair: '#212121', style: 'long', eye: '#3a2a20', shirt: '#ff8a65', bottom: '#455a64', skirt: true }],
-    ['Farmer Joe', 'm', { skin: '#e8b88f', hair: '#6d4c41', style: 'short', hat: 'straw', shirt: '#43a047', bottom: '#1565c0' }],
-    ['Chef Mei', 'f', { skin: '#ffdcc2', hair: '#3e2723', style: 'bob', hat: 'chef', shirt: '#ffffff', apron: '#ffcc80', bottom: '#424242' }],
-    ['Mr Brown', 'm', { skin: '#d9a57b', hair: '#4e342e', style: 'short', shirt: '#0288d1', shirt2: '#ffffff', bottom: '#37474f' }],
-    ['Lily', 'f', { skin: '#ffe0c4', hair: '#6d4c41', style: 'pigtails', eye: '#2e7d32', shirt: '#ffca28', bottom: '#5c6bc0', skirt: true }],
-    ['Uncle Wang', 'm', { skin: '#f1c7a0', hair: '#212121', style: 'short', shirt: '#78909c', jacket: '#546e7a', bottom: '#263238', glasses: true }],
+    ['Granny', 'f', { id: 'granny', skin: '#f6d5bd', hair: '#e6e6e6', style: 'bun', shirt: '#b388ff', bottom: '#6a5acd', skirt: true, glasses: true }],
+    ['Grandpa', 'm', { id: 'grandpa', skin: '#efc9a8', hair: '#cfcfcf', style: 'bald', shirt: '#8d6e63', shirt2: '#d7ccc8', bottom: '#5d4037', glasses: true }],
+    ['Ms Li', 'f', { id: 'msli', skin: '#ffdcc2', hair: '#212121', style: 'long', eye: '#3a2a20', shirt: '#ff8a65', bottom: '#455a64', skirt: true }],
+    ['Farmer Joe', 'm', { id: 'farmer', skin: '#e8b88f', hair: '#6d4c41', style: 'short', hat: 'straw', shirt: '#43a047', bottom: '#1565c0' }],
+    ['Chef Mei', 'f', { id: 'chefmei', skin: '#ffdcc2', hair: '#3e2723', style: 'bob', hat: 'chef', shirt: '#ffffff', apron: '#ffcc80', bottom: '#424242' }],
+    ['Mr Brown', 'm', { id: 'brown', skin: '#d9a57b', hair: '#4e342e', style: 'short', shirt: '#0288d1', shirt2: '#ffffff', bottom: '#37474f' }],
+    ['Lily', 'f', { id: 'lily', skin: '#ffe0c4', hair: '#6d4c41', style: 'pigtails', eye: '#2e7d32', shirt: '#ffca28', bottom: '#5c6bc0', skirt: true }],
+    ['Uncle Wang', 'm', { id: 'wang', skin: '#f1c7a0', hair: '#212121', style: 'short', shirt: '#78909c', jacket: '#546e7a', bottom: '#263238', glasses: true }],
   ];
   const TRAINERS = [
-    ['m', { skin: '#ffdcc2', hair: '#2b2b2b', style: 'spiky', hat: 'cap', hatC: '#43a047', shirt: '#ffb300', bottom: '#1e3a8a' }],
-    ['f', { skin: '#ffe0c4', hair: '#f4a261', style: 'pigtails', eye: '#2e6fa0', shirt: '#ec407a', shirt2: '#ffffff', bottom: '#6a1b9a', skirt: true }],
-    ['m', { skin: '#e8b88f', hair: '#5d4037', style: 'short', shirt: '#ffffff', jacket: '#26a69a', bottom: '#37474f' }],
-    ['f', { skin: '#ffdcc2', hair: '#c62828', style: 'long', eye: '#5a2a6a', shirt: '#7e57c2', bottom: '#263238', skirt: true }],
-    ['m', { skin: '#ffd9b8', hair: '#1b1b1b', style: 'short', hat: 'cap', hatC: '#1e88e5', shirt: '#e53935', bottom: '#2e3a59' }],
-    ['f', { skin: '#ffe0c4', hair: '#ffd54f', style: 'ponytail', eye: '#2e6fa0', hat: 'band', hatC: '#29b6f6', shirt: '#ffffff', jacket: '#29b6f6', bottom: '#455a64' }],
+    ['m', { id: 'tr0', skin: '#ffdcc2', hair: '#2b2b2b', style: 'spiky', hat: 'cap', hatC: '#43a047', shirt: '#ffb300', bottom: '#1e3a8a' }],
+    ['f', { id: 'tr1', skin: '#ffe0c4', hair: '#f4a261', style: 'pigtails', eye: '#2e6fa0', shirt: '#ec407a', shirt2: '#ffffff', bottom: '#6a1b9a', skirt: true }],
+    ['m', { id: 'tr2', skin: '#e8b88f', hair: '#5d4037', style: 'short', shirt: '#ffffff', jacket: '#26a69a', bottom: '#37474f' }],
+    ['f', { id: 'tr3', skin: '#ffdcc2', hair: '#c62828', style: 'long', eye: '#5a2a6a', shirt: '#7e57c2', bottom: '#263238', skirt: true }],
+    ['m', { id: 'student', skin: '#ffd9b8', hair: '#1b1b1b', style: 'short', hat: 'cap', hatC: '#1e88e5', shirt: '#e53935', bottom: '#2e3a59' }],
+    ['f', { id: 'tr5', skin: '#ffe0c4', hair: '#ffd54f', style: 'ponytail', eye: '#2e6fa0', hat: 'band', hatC: '#29b6f6', shirt: '#ffffff', jacket: '#29b6f6', bottom: '#455a64' }],
   ];
 
-  window.EchoPeople = { drawPerson, atlas, portrait, standing, LOOKS, VILLAGERS, TRAINERS, shade };
+  // ---------- 这个造型用哪个人物模型（assets/people3d/<id>.glb、assets/people2d/<id>.webp） ----------
+  // 写了 id 的就是它；没写的（剧情里临时写的造型）挑最像的：先看男女、老小、帽子，再看衣服和头发的颜色
+  const MODELS = {}; Object.keys(LOOKS).forEach(k => { MODELS[LOOKS[k].id] = LOOKS[k]; }); VILLAGERS.forEach(v => { MODELS[v[2].id] = v[2]; }); TRAINERS.forEach(t => { if (!MODELS[t[1].id]) MODELS[t[1].id] = t[1]; });
+  const HERO = { boy: 1, girl: 1, leo: 1, mia: 1, prof: 1, whisper: 1, rumble: 1, mute: 1, champion: 1 };   // 主角、对手、有名字的大角色：别人不许长成他们
+  const FEM = { long: 1, bob: 1, pigtails: 1, ponytail: 1, bun: 1 }, near = {};
+  const hex3 = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''), n = m ? parseInt(m[1], 16) : 0x888888; return [n >> 16, (n >> 8) & 255, n & 255]; }, cdist = (a, b) => { const p = hex3(a), q = hex3(b); return (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2])) / 765; };
+  const grey = h => { const c = hex3(h), a = Math.max(...c), b = Math.min(...c); return a > 140 && a - b < 34; };
+  function modelOf(look) {
+    if (look && look.id && MODELS[look.id]) return look.id;
+    const key = JSON.stringify(look); if (near[key]) return near[key];
+    let best = 'student', bs = 1e9; const fem = l => !!(FEM[l.style] || l.skirt), top = l => l.coat || l.jacket || l.shirt;
+    for (const id in MODELS) {
+      if (HERO[id]) continue; const m = MODELS[id];
+      const s = (fem(look) !== fem(m) ? 6 : 0) + (grey(look.hair) !== grey(m.hair) ? 2.5 : 0) + ((look.hat || '') !== (m.hat || '') ? (look.hat && m.hat ? 1.6 : 1.2) : 0) + (!!look.apron !== !!m.apron ? 1.2 : 0) + (!!look.glasses !== !!m.glasses ? .7 : 0) + (!!look.coat !== !!m.coat ? .8 : 0)
+        + cdist(look.hair, m.hair) * 3 + cdist(top(look), top(m)) * 3 + cdist(look.skin, m.skin) * 3 + cdist(look.bottom, m.bottom) + (look.hatC && m.hatC ? cdist(look.hatC, m.hatC) * 1.5 : 0);
+      if (s < bs) { bs = s; best = id; }
+    }
+    return (near[key] = best);
+  }
+  const art = (look, face) => (window.ECHO_BASE || '') + 'assets/people2d/' + modelOf(look) + (face ? '_p' : '') + '.webp';
+
+  window.EchoPeople = { modelOf, MODELS, drawPerson, atlas, portrait, standing, drawnPortrait, drawnStanding, LOOKS, VILLAGERS, TRAINERS, shade };
 })();
