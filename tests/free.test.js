@@ -276,6 +276,15 @@ const only = arg('only'), on = k => !only || only.includes(k);
       const q = __pos(); EchoWorld._debug().free.stick(0, 0); if (old) Object.defineProperty(R, 'heading', old); else delete R.heading; return q;
     });
     check(s.map === 'zr5' && s.y < 6 && s.x === 3, '换图时镜头变了、手没松：还是照原来的方向跑', s);
+    // 户外的镜头自己会转（角度随便）：从户外进屋回到正北；屋里到屋里、出门、关着自由跑都不动
+    const cam = await p.evaluate(async () => {
+      const d = () => EchoWorld._debug(), R = d().R, old = { load: R.load, using: R.using, orbit: R.orbit }, log = []; let cur = 'open', set = [];
+      R.load = (m, api) => { cur = m.kind === 'inside' || m.kind === 'cave' ? 'in' : 'open'; return old.load.call(R, m, api); }; R.using = () => cur; R.orbit = (...a) => { if (a.length) set.push(a.join(' ')); return null; };
+      const hop = id => { set = []; d().loadMap(id, null); log.push(id + (set.length ? ' [' + set + ']' : '')); };
+      hop('t0'); hop('i0C'); hop('i0M'); hop('t0'); d().E.S.settings.run = false; hop('i0C'); hop('t0'); d().E.S.settings.run = true;
+      ['load', 'using', 'orbit'].forEach(k => { if (old[k]) R[k] = old[k]; else delete R[k]; }); await __vt.run(100); return log.join(', ');
+    });
+    check(cam === 't0, i0C [set 0], i0M, t0, i0C, t0', '从户外进屋：镜头回到正北', cam);
   }
 
   // ---------- land ----------

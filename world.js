@@ -431,7 +431,10 @@
     FL.x = FL.fx = ok ? bx : p.x;
     FL.y = FL.fy = ok ? by : p.y;
     freeReset();
+    const was = R && R.using ? R.using() : '';
     if (R) loadR();
+    // 自由跑：户外的镜头自己会转到主角身后，角度是随便的；从户外进屋、进洞回到正北——屋里镜头不会自己转，歪着看不舒服，机关地板上「上」也分不清是哪边
+    if (freeMode() && was === 'open' && R.using && R.using() !== 'open' && R.orbit) R.orbit('set', 0);
     // 回程绳回到最后一次待过的户外地图（先记好，下面整份存的时候一起存上）
     if ((M.kind === 'town' || M.kind === 'route') && !PL.surf) ws.lastOut = { map: M.id, x: PL.x, y: PL.y, dir: PL.dir };
     // 今日目击（sighting.js）：进过的野外地图记下来（跟着下面这次存档一起存）；这张图是今天的目击地点就提示一句
@@ -524,8 +527,9 @@
     v.querySelectorAll('canvas').forEach(c => { c.style.filter = ''; });
     loadMap(id, how);
     // 自由跑、手没松：接着跑（方向照换图之前的镜头算），身边的出口先不进（见 wish）
-    if (st) { FR.latch = { x: st.x, y: st.y, o: cy0 }; const c = Math.cos(cy0), n = Math.sin(cy0); FR.lock = { x: PL.x, y: PL.y, ax: c * st.x + n * st.y, az: -n * st.x + c * st.y }; }
+    if (st) { const c = Math.cos(cy0), n = Math.sin(cy0); FR.lock = { x: PL.x, y: PL.y, ax: c * st.x + n * st.y, az: -n * st.x + c * st.y }; }
     await sleep(60);
+    if (st) FR.latch = { x: st.x, y: st.y, d: angd(cy0, camYaw()) };   // 记的是差多少，不是老的角度：到了新地图镜头接着转，方向照样跟着转
     v.classList.remove('fade');
     if (M.kind !== 'inside' && !(prevKind === 'inside' && M.kind === 'town')) banner();
     busy = false;
@@ -760,7 +764,7 @@
     if (!s) { FR.latch = FR.lock = null; FR.aim = undefined; FR.once = false; FR.pushK = ''; pushSteps = 0; return null; }
     // 换了地图、手还没松：照换图之前的镜头算（进屋以后镜头回了正北，不然同一个方向突然变成往回走）；松手、或者换了方向才照新的
     if (FR.latch && s.x * FR.latch.x + s.y * FR.latch.y < .82) FR.latch = null;
-    const o = FR.latch ? FR.latch.o : camYaw(), c = Math.cos(o), n = Math.sin(o), bike = PL.bike && !PL.surf;
+    const o = camYaw() + (FR.latch ? FR.latch.d : 0), c = Math.cos(o), n = Math.sin(o), bike = PL.bike && !PL.surf;
     const lo = bike ? RUN.bikeWalk : RUN.walk, hi = bike ? RUN.bike : RUN.run, k = clamp((s.m - .3) / .5, 0, 1);
     const w = { x: c * s.x + n * s.y, z: -n * s.x + c * s.y, v: lo + (hi - lo) * k * k * (3 - 2 * k) };
     w.a = Math.atan2(w.x, w.z);
