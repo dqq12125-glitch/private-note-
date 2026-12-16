@@ -138,6 +138,11 @@ const SAVE = (gfx, extra) => ({
   pr = await t.probe();
   const hintOk = await t.E(() => { const pr = EchoWorld._debug().R.probe(); return !!pr.hint && Math.abs(pr.hint[0] - 10.5) < .01 && Math.abs(pr.hint[2] - 16.5) < .01 && pr.hint[1] > pr.at(10.5, 16.5) + 1.2; });
   check(hintOk, '面对着人：头顶上有按 A 的提示');
+  // 自由跑的时候，提示的那一格可能不是整数（跟着的怪兽站在两格中间）：照样画，不报错、不退回老渲染器（以前一转身就退成老画风）
+  await t.E(() => { const R = EchoWorld._debug().R, d = R.draw; window.__fr = { R, d, n: 0 }; R.draw = function (n, V) { const h = V.hint; V.hint = { x: 14.37, y: 13.62 }; window.__fr.n++; try { return d.call(this, n, V); } finally { V.hint = h; } }; });
+  await t.p.waitForFunction(() => window.__fr.n >= 3, null, { timeout: 30000 }).catch(() => {}); st = await t.st();
+  check(await t.E(() => window.__fr.n >= 3 && EchoWorld._debug().R === window.__fr.R) && st.look === 'new' && !t.errs.length, '提示的格子不是整数：还是新画风，没有报错');
+  await t.E(() => { window.__fr.R.draw = window.__fr.d; }); await t.frames(2);
   // 头上的牌子都在头顶上面一点（3D 小人有高有矮、有帽子，牌子跟着头顶走）
   const hd = await t.E(() => { const pr = EchoWorld._debug().R.probe(); return { marks: pr.heads.filter(h => h.quest != null).map(h => ({ top: h.top, y: h.quest })), hint: pr.hintTop - pr.at(10.5, 16.5) }; });
   check(hd.marks.length >= 1 && hd.marks.every(q => q.y > q.top + .25 && q.y < q.top + 1.3) && hd.hint > hd.marks[0].top + .25, '「?」在头顶上面（头顶 ' + hd.marks.map(q => q.top.toFixed(2)).join(' ') + '，牌子 ' + hd.marks.map(q => q.y.toFixed(2)).join(' ') + '），「A」也在头顶上面');
