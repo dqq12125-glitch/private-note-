@@ -350,6 +350,9 @@
     const e = notMe(TRAINER_LOOKS, M.z + n.seed, 1);
     return { name: TRAINER_NAMES[k], g: e[0], look: e[1] };
   }
+  // 地图上没写造型的岛主长什么样（2026-12-17：原来全是同一个人）。挑的时候避开那座挑战馆里的训练师；2 / 3 / 4 岛在 isles 里写着
+  const LEADER_LOOK = ['leader', 'strong', '', '', '', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
+  const leaderLook = z => { const id = LEADER_LOOK[z]; return LOOKS[id] || (VILLAGER_LOOKS.find(v => v[2].id === id) || [])[2] || (TRAINER_LOOKS.find(v => v[1].id === id) || [])[1] || LOOKS.leader; };
   function npcLook(n) {
     if (n.look && n.role !== 'trainer') return { name: n.name || 'Friend', g: n.g || 'm', look: typeof n.look === 'string' ? LOOKS[n.look] || LOOKS.hiker : n.look };
     const o = window.EchoStory && EchoStory.look(SC, n);
@@ -361,7 +364,7 @@
     if (n.role === 'nurse') return { name: 'Amy', g: 'f', look: LOOKS.nurse };   // 休息站的站长（角色名 nurse 是老的叫法，只在代码里）
     if (n.role === 'clerk') return { name: 'Clerk Tom', g: 'm', look: LOOKS.clerk };
     if (n.role === 'hiker') return { name: 'Hiker Bob', g: 'm', look: HIKER_LOOK };
-    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, LOOKS.leader, { shirt: E.W[M.z].color }), emo: b.emoji }; }
+    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, leaderLook(M.z), { shirt: E.W[M.z].color }), emo: b.emoji }; }
     const v = notMe(VILLAGER_LOOKS, M.z * 3 + n.seed, 2);
     return { name: v[0], g: v[1], look: v[2] };
   }
