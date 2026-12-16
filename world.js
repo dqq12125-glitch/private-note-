@@ -695,9 +695,9 @@
     FL.fx = FL.x; FL.fy = FL.y; FL.x = PL.x; FL.y = PL.y;
     PL.fx = at[0]; PL.fy = at[1]; PL.x = nx; PL.y = ny;
     if (FR.on) {   // 自由跑：这一步的终点就是之后站的地方；快慢照刚才跑的来（台阶、剧情里的照旧）
-      const d = Math.hypot(nx - at[0], ny - at[1]), v = Math.hypot(FR.vx, FR.vy);
+      const d = Math.hypot(nx - at[0], ny - at[1]), v = Math.max(Math.hypot(FR.vx, FR.vy), FR.sp);
       FR.keep = v; FR.vx = FR.vy = 0; FR.cx = FR.ix = nx; FR.cy = FR.iy = ny; FR.to = null; FR.regain = true;
-      if (!PL.scripted) { if (d > .2 && !jump) FR.yawT = Math.atan2(nx - at[0], ny - at[1]); if (!jump) dur = dur === STEP_MS || dur === BIKE_MS ? d / clamp(v, 3, PL.bike ? 9 : 5.6) * 1000 : dur * clamp(d, .4, 1.6); }
+      if (!PL.scripted) { if (d > .2 && !jump) FR.yawT = Math.atan2(nx - at[0], ny - at[1]); if (jump) dur = clamp(d / clamp(v, 4, 6.5) * 1000, 260, 480); else dur = dur === STEP_MS || dur === BIKE_MS ? d / clamp(v, 3, PL.bike ? 9 : 5.6) * 1000 : dur * clamp(d, .4, 1.6); }
       dur = Math.max(dur, 40);
     }
     PL.moving = true; PL.jump = jump; PL.dur = dur; PL.t0 = performance.now();
@@ -735,6 +735,11 @@
     FR.gx = FL.x; FR.gy = FL.y; FR.gyaw = FR.yaw;
     FR.trail = FL.x === PL.x && FL.y === PL.y ? [[PL.x, PL.y]] : [[FL.x, FL.y], [PL.x, PL.y]];
   }
+  // 别处直接改了位置（剧情、传送、测试）或者转了身：跟上
+  function freeSync() {
+    if (!FR.on || (!PL.moving && (PL.x !== FR.ix || PL.y !== FR.iy))) { FR.on = true; freeReset(); }
+    if (PL.dir !== FR.dir) { FR.dir = PL.dir; FR.yawT = DIRYAW[PL.dir]; }
+  }
   const turnTo = a => { FR.yawT = a; PL.dir = FR.dir = yawDir(a, PL.dir); };
 
   // ---- 按着的方向：摇杆（推多少走多快）、键盘、方向键 → 地面上的方向和速度 ----
@@ -761,6 +766,9 @@
     if (FR.lock && (w.x * FR.lock.ax + w.z * FR.lock.az < .5 || Math.hypot(FR.cx - FR.lock.x, FR.cy - FR.lock.y) > 2.5)) FR.lock = null;
     return w;
   }
+
+  // 刚按下去：当场转身（点得很快、一帧里就松开了，每帧那一趟看不到）
+  const tapTurn = () => { if (!freeMode() || PL.moving || freeze()) return; freeSync(); const w = wish(); if (w) turnTo(w.a); };
 
   // ---- 圆和格子 ----
   // 能直接跑进去的格子（要「推着进去」的不算）
@@ -872,7 +880,7 @@
     onStep();
     return M === m && PL.x === x && PL.y === y && !PL.moving && !freeze();
   }
-  // 万一站在不能站的格子里（机关门关在身上、剧情放下来的……）：挪到最近的能站的一格
+  // 万一站在不能站的格子里（机关门关在身上、剧情放下来的……）：要走的时候挪到最近的能站的一格
   function unstick() {
     const t = tile(PL.x, PL.y);
     if (EM.WALK.includes(t) || t === 'w' || (PL.surf && isWater(PL.x, PL.y))) return;
@@ -908,8 +916,7 @@
     const dt = clamp((now - FR.last) / 1000, 0, .1);
     FR.last = now;
     if (!freeMode()) { FR.on = false; return; }
-    if (!FR.on || (!PL.moving && (PL.x !== FR.ix || PL.y !== FR.iy))) { FR.on = true; freeReset(); }   // 刚打开，或者别处直接改了位置
-    if (PL.dir !== FR.dir) { FR.dir = PL.dir; FR.yawT = DIRYAW[PL.dir]; }   // 剧情让主角转了身
+    freeSync();
     const want = wish(), fz = freeze(), w = fz || PL.moving ? null : want;
     if (PL.moving) FR.vx = FR.vy = 0;
     else if (fz && FR.to) {   // 自己走到一个点：剧情开始前站回格子中间、往门里走
@@ -919,7 +926,7 @@
       if (d - s < .005) FR.to = null;
     } else {
       FR.to = null;
-      if (!fz) unstick();
+      if (w) unstick();   // 要走的时候才看：站着不动不挪
       const t = tile(PL.x, PL.y);
       if (w) { if (FR.aside) { FR.aside = null; FR.trail = [[FR.gx, FR.gy], [FR.cx, FR.cy]]; } turnTo(w.a); }
       if (w && (t === 'I' || t === 'w')) { FR.vx = FR.vy = 0; PL.dir = FR.dir = yawDir(w.a); FR.yawT = DIRYAW[PL.dir]; tryMove(PL.dir); }   // 站在冰上：只能一格一格滑
@@ -991,6 +998,7 @@
   }
   // 面前大约 100°、1.3 格以内挑最合适的：离得近、正对着的先；人和牌子比水边、藏着的东西先。挑不到就照老办法看面前那一格
   function facingFree() {
+    freeSync();
     const hx = FR.cx, hy = FR.cy, sx = Math.sin(FR.yawT), sy = Math.cos(FR.yawT);
     let best = null, bs = 1e9;
     const put = (f, x, y, far, bias, counter) => {
@@ -2178,7 +2186,11 @@
     walkPlayer: async (dir, steps) => {
       PL.scripted = true;
       const [dx, dy] = DIRS[dir];
-      for (let i = 0; i < steps; i++) { PL.dir = dir; step(PL.x + dx, PL.y + dy, STEP_MS, false); await sleep(STEP_MS + 30); }
+      for (let i = 0; i < steps; i++) {
+        PL.dir = dir; step(PL.x + dx, PL.y + dy, FR.on ? STEP_MS + 15 : STEP_MS, false);
+        if (FR.on) for (const t0 = performance.now(); PL.moving && performance.now() - t0 < 500;) await sleep(8);
+        else await sleep(STEP_MS + 30);
+      }
       PL.scripted = false;
     },
     face: (n, dir) => { n.face = dir; },
@@ -3180,7 +3192,7 @@
     }, true);
     const dp = $('w-dpad');
     const down = e => { const b = e.target.closest('[data-dir]'); if (!b) return; e.preventDefault(); if (overlay) { overlay(b.dataset.dir); return; } 
-      if (freeMode()) { IN.pad.set(e.pointerId, [b.dataset.dir]); padOn(); return; }
+      if (freeMode()) { IN.pad.set(e.pointerId, [b.dataset.dir]); padOn(); tapTurn(); return; }
       qLatch = null; held = b.dataset.dir; b.classList.add('on'); tryMove(camDir(held)); };
     const up = e => { IN.pad.delete(e.pointerId); held = null; padOn(); };
     const padOn = () => { const on = [].concat(...IN.pad.values()); dp.querySelectorAll('[data-dir]').forEach(b => b.classList.toggle('on', on.includes(b.dataset.dir))); };
@@ -3214,7 +3226,7 @@
         return;
       }
       if (KEYS[e.key]) IN.keys.set(e.code || e.key, KEYS[e.key]);   // 自由跑看「现在按着哪几个」：两个一起按 = 斜着跑
-      if (KEYS[e.key] && freeMode()) e.preventDefault();
+      if (KEYS[e.key] && freeMode()) { e.preventDefault(); if (!e.repeat) tapTurn(); }
       else if (KEYS[e.key]) { e.preventDefault(); if (!e.repeat) qLatch = null; held = KEYS[e.key]; tryMove(camDir(held)); }
       else if (/^[qe]$/i.test(e.key)) { if (orbOK()) { e.preventDefault(); R.orbit('step', /q/i.test(e.key) ? 1 : -1); } }   // Q / E：镜头往左 / 往右转到下一个 45°
       else if (e.key === ' ' || e.key === 'Enter' || e.key === 'z') { e.preventDefault(); interact(); }
@@ -3222,6 +3234,10 @@
     });
     document.addEventListener('keyup', e => { IN.keys.delete(e.code || e.key); if (KEYS[e.key] === held) held = null; });
     ['keydown', 'keyup'].forEach(t => document.addEventListener(t, e => { IN.shift = e.shiftKey; }, true));   // 按住 Shift = 慢慢走
+    // 保险：对话框弹出来、操作藏起来以后手指才抬起，事件可能送到别的地方去——在最外面再接一次，不然主角自己一直跑
+    const lift = e => { jEnd(e); if (IN.pad.has(e.pointerId)) up(e); };
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, lift, true));
+    ['touchend', 'touchcancel'].forEach(t => window.addEventListener(t, e => { if (e.touches.length) return; if (J.id !== null) jEnd({ pointerId: J.id }); [...IN.pad.keys()].forEach(id => up({ pointerId: id })); }, true));
     const letGo = () => { IN.keys.clear(); IN.pad.clear(); IN.shift = false; IN.jm = 0; };   // 切走了：松开键的事件收不到
     window.addEventListener('blur', letGo);
     document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });

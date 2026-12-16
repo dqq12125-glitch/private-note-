@@ -1,5 +1,6 @@
 // 端到端测试的公用工具：开浏览器、写存档、传送、按 A、打完一场战斗……
 // 用法：const H = require('./helpers'); const t = await H.open(); ... await t.done();
+const FREE = process.env.ECHO_FREE === '1';   // ECHO_FREE=1 node tests/isle-a.test.js：老的测试全程开着「自由跑」跑一遍
 const path = require('path');
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -26,12 +27,12 @@ async function open(o) {
     check(ok, what) { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; },
     // 写一个存档：队伍 team = [[编号, 等级], ...]；flags 是剧情进度（不用写 s: 前缀的也行）；bag 是背包
     async save(s) {
-      s = Object.assign({ map: 't0', x: -1, y: -1, badges: {}, flags: {}, team: [['tidalfin', 60], ['flamewolf', 60]], bag: {}, visited: { 0: 1 } }, s);
+      s = Object.assign({ run: FREE || undefined, map: 't0', x: -1, y: -1, badges: {}, flags: {}, team: [['tidalfin', 60], ['flamewolf', 60]], bag: {}, visited: { 0: 1 } }, s);
       const flags = { 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1 };
       Object.entries(s.flags).forEach(([k, v]) => { flags[k.includes(':') ? k : 's:' + k] = v; });
       await p.evaluate(([s, flags]) => localStorage.setItem('echo-island-v1', JSON.stringify({
         // cards: false —— 单词卡（tools/course/WORDS.md §2）关着：第一次进第 1 关不先弹单词卡，老测试的流程不变（新测试 tests/words.test.js 自己打开）
-        seenIntro: true, coins: 500, settings: { tts: 'online', mode: 'self', gfx: s.gfx || '2d', sfx: false, gate: false, cards: false }, player: { gender: s.gender || 'girl', name: 'Coco' },
+        seenIntro: true, coins: 500, settings: { tts: 'online', mode: 'self', gfx: s.gfx || '2d', sfx: false, gate: false, cards: false, run: s.run }, player: { gender: s.gender || 'girl', name: 'Coco' },
         mon: { v: 2, box: s.team.map(([sp, lv], i) => ({ uid: 'u' + i, sp, lv, xp: 0 })), team: s.team.map((_, i) => 'u' + i), dex: {}, balls: 10, potions: 10, bag: s.bag, badges: s.badges },
         world: { v: 3, started: true, map: s.map, x: s.x, y: s.y, dir: 'up', arrive: s.arrive || 'door:C', visited: s.visited, flags, daily: {} },
       })), [s, flags]);
@@ -53,9 +54,14 @@ async function open(o) {
     // 按 A：对话框、过场出来时屏幕上的 A 键会藏起来（点对话框就是 A），这里直接触发 A 键
     // 有弹窗（进化动画、学新招……）时先处理弹窗：真人也是先点掉弹窗才能按 A
     async A() { await t.typed(); for (let i = 0; i < 40 && await p.isVisible('#modal') && await p.$('#evo-ok, #sheet [data-act=mForget], #sheet [data-act=mLearnGo]'); i++) await t.modal(); await p.evaluate(() => document.querySelector('#world [data-act=wA].ba').click()); await W(260); },
-    async key(k, n) { for (let i = 0; i < (n || 1); i++) { await p.keyboard.down(k); await W(40); await p.keyboard.up(k); await W(280); } },
+    // 自由跑（ECHO_FREE=1）里按 40 毫秒走不满一格：按住，到中心进了下一格（或者开始跳 / 滑、出对话、换图）就松手；过不去的最多按 0.6 秒
+    async hold(K) {
+      const st = () => p.evaluate(() => { const d = EchoWorld._debug(); return { k: [d.M.id, d.PL.x, d.PL.y].join(), m: d.PL.moving || !!d.dlg || !!d.busy }; }), a = await st(), t0 = Date.now();
+      await p.keyboard.down(K); while (Date.now() - t0 < 600) { await W(12); const b = await st(); if (b.k !== a.k || b.m) break; } await p.keyboard.up(K); await W(240);
+    },
+    async key(k, n) { for (let i = 0; i < (n || 1); i++) { if (FREE && /^Arrow/.test(k)) { await t.hold(k); continue; } await p.keyboard.down(k); await W(40); await p.keyboard.up(k); await W(280); } },
     // 往某个方向走 n 步（等走完）
-    async walk(dir, n) { const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[dir]; for (let i = 0; i < (n || 1); i++) { await p.keyboard.down(K); await W(40); await p.keyboard.up(K); await W(260); for (let k = 0; k < 20 && (await t.dbg()).busy; k++) await W(100); await t.settle(); } },
+    async walk(dir, n) { const K = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[dir]; for (let i = 0; i < (n || 1); i++) { if (FREE) await t.hold(K); else { await p.keyboard.down(K); await W(40); await p.keyboard.up(K); await W(260); } for (let k = 0; k < 20 && (await t.dbg()).busy; k++) await W(100); await t.settle(); } },
     // 等主角停下来（冰面、瀑布会一直滑）
     async settle() { let last = ''; for (let k = 0; k < 40; k++) { const s = await p.evaluate(() => { const d = EchoWorld._debug(); return d.PL.moving + ',' + d.PL.x + ',' + d.PL.y; }); if (s === last && s.startsWith('false')) return; last = s; await W(120); } },
     // 一直按 A，直到出现任务（要说话、要选答案、要选选项）或者对话结束

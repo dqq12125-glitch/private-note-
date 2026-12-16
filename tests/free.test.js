@@ -289,8 +289,8 @@ const only = arg('only'), on = k => !only || only.includes(k);
     await run(0, 1, 1, 500); await W(1500); s = await pos(); check(s.y >= 5 && s.surf, '往下：冲下瀑布', s);
     await at(6, 8, 'down'); o = await run(.2, 1, 1, 900); s = await pos(); check(!s.surf && s.y >= 10, '跑上岸，不踏浪了，接着跑', s); check(jump(o) < 10, '上岸没有跳一下（最大 ' + jump(o).toFixed(1) + '）');
     // 万一站在不能站的地方
-    await p.evaluate(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 9; d.PL.y = d.PL.fy = 8; }); await W(200);
-    check(await p.evaluate(() => { const d = EchoWorld._debug(); return d.walkable(d.PL.x, d.PL.y); }), '放在墙里：自己挪到最近能站的一格', await pos());
+    await p.evaluate(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 9; d.PL.y = d.PL.fy = 8; }); await W(200); await run(1, 0, .1, 100);
+    check(await p.evaluate(() => { const d = EchoWorld._debug(); return d.walkable(d.PL.x, d.PL.y); }), '放在墙里：一推摇杆就挪到最近能站的一格', await pos());
     // 小树挡着，斜着也能按到
     await at(11.8, 12.2, 'right'); await run(.85, -.5, .1, 130); s = await facing(); check(s && s.obst === 'n' && s.at[0] === 13, '斜着对着小树也认得出来', [s, await pos()]);
   }
