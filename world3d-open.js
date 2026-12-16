@@ -3063,7 +3063,12 @@
           [[4.2, 2.2, '#fff4e0'], [3.1, 2, '#ffd6e2'], [2, 1.8, '#fff4e0']].reduce((yy, [r, hh, c]) => { cyl(r * s, r * s, hh * s, c, x, yy, z); part(new T3.TorusGeometry(r * s, .25 * s, 6, sg).rotateX(Math.PI / 2), '#ff8fb1', x, yy + hh * s, z); return yy + hh * s; }, y - .5);
           for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832; box(bag, .2 * s, 1 * s, .2 * s, '#fffdf5', x + Math.cos(a) * 1.2 * s, y - .5 + 6 * s, z + Math.sin(a) * 1.2 * s); }
           const bc = ['#e53935', '#fdd835', '#1e88e5', '#43a047', '#ff80ab', '#ab47bc', '#ff7043'];
-          for (let k = 0; k < 9; k++) { const bx2 = x + (6 + (k % 3) * 1.9 + hash2(k, 1) * .8) * s, by2 = y + (8 + Math.floor(k / 3) * 2 + hash2(k, 2) * 1.2) * s, bz2 = z + (hash2(k, 3) - .5) * 2 * s; part(new T3.SphereGeometry(1 * s, 10, 8).scale(1, 1.2, 1), bc[k % bc.length], bx2, by2, bz2); }
+          // 一束：线收在一起，球有大有小、前后错开（原来三行三列，远看像一块点阵）
+          [[0, 0, 1], [2, .3, .9], [-1.9, .5, .95], [1, 2.1, 1.15], [-1.1, 2.3, 1.05], [3, 2.2, .85], [-3, 2.5, .8], [.1, 4.2, 1.1], [2.2, 4.1, .9]].forEach(([ox, oy, br], k) => {
+            const ux = ox, uy = 4.4 + oy, len = Math.hypot(ux, uy), kx = x + 8 * s, ky = y + 4.6 * s, kz = z + (hash2(k, 3) - .5) * 2.4 * s;
+            part(new T3.SphereGeometry(1.05 * br * s, 10, 8).scale(1, 1.18, 1), bc[k % bc.length], kx + ux * s, ky + uy * s, kz);
+            part(new T3.CylinderGeometry(.05 * s, .05 * s, len * s, 3).translate(0, len * s / 2, 0).rotateZ(-Math.atan2(ux, uy)), '#f4ece4', kx, ky, kz);
+          });
         },
         // 动物岛：一棵比整座岛还高的大树，伞一样的树冠
         bigtree(x, y, z, s) {

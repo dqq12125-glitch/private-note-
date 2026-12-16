@@ -539,7 +539,7 @@ const SAVE = (gfx, extra) => ({
     await t.p.waitForFunction(() => { const p = EchoWorld._debug().R.probe(); return Math.hypot(p.cam[0] - p.player[0], p.cam[2] - p.player[2]) < 1.85; }, null, { timeout: 20000 }).catch(() => {}); await t.frames(6);   // 镜头是慢慢收近的，软件渲染慢，等它到位
     // 看画布上主角背后那一小块：实的背包左右相邻的像素差不多，网点淡掉的一格一格地跳（改坏的那一版约 87%，好的约 20%）
     { const q = await t.E(async () => {
-        const p = EchoWorld._debug().R.probe(), c = document.querySelector('#w-view canvas.w-canvas'), g = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d', { willReadFrequently: true });
+        const p = EchoWorld._debug().R.probe(), c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(q => q.style.display !== 'none'), g = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d', { willReadFrequently: true });
         for (let n = 0; n < 60; n++) {
           await new Promise(r => requestAnimationFrame(r)); g.clearRect(0, 0, 40, 40); g.drawImage(c, Math.round(p.hole[0] - 20), Math.round(c.height - p.hole[1]), 40, 40, 0, 0, 40, 40);
           const d = g.getImageData(0, 0, 40, 40).data; if (!d[3] || d[0] + d[1] + d[2] === 0) continue;   // 这一帧没画
