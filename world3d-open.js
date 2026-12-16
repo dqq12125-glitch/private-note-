@@ -53,7 +53,7 @@
     low: { dpr: 1, shadow: 0, post: false, msaa: 0, bloom: 0, sub: 2, det: 1, grass: .22, lawn: .1, ring: 5, skirt: 32, far: 180, clouds: 4, life: 0, cell: 64, mask: 6, leaf: 512, detail: 256 },
   };
   const DIRI = { down: 0, left: 1, right: 2, up: 3 };
-  const WATER = '~Dw', EXITS = '^v<>', BUILD = 'CMGHJAEcmghja';
+  const WATER = '~Dw', WALKY = '.,=F^v<>o@S:_*eI%123456789', EXITS = '^v<>', BUILD = 'CMGHJAEcmghja';
   // 这张地图新渲染器画不画得了：只管户外的小镇和道路（户外的 over 图层只是地上画的东西，比如规则城的斑马线，照样画；挑战馆的机关地板都在室内）
   const supports = m => !!m && (m.kind === 'town' || m.kind === 'route');
 
@@ -62,20 +62,20 @@
   //   fog：远处的东西往这个颜色里淡；haze：地平线那一条；fogP：[雾从多远开始, 浓度]；sky：[头顶, 中间, 贴着地平线]；sun / sunK：太阳的颜色和强弱；hemi：[天光, 地面反光]
   //   life：空气里飘的东西——petal 花瓣和花粉 / leaf 秋天的落叶 / snow 雪花 / confetti 彩纸屑 / mote 慢慢飘的浅色小光点 / shaving 彩色的铅笔屑；lifeK：多少（× 画质档的量）
   const MOODS = {
-    0: { fog: '#9cc6f4', haze: '#fbf1de', fogP: [17, .0118], sky: ['#2877dc', '#5fb3f1', '#b9e1f7'], sun: '#fff0b8', sunK: 1, hemi: ['#dce1ff', '#efe2c4'], life: 'petal', lifeK: 1 },
-    1: { fog: '#b2c3f2', haze: '#fff0ea', fogP: [17, .0118], sky: ['#3b7ee2', '#7db9f5', '#d6e4fb'], sun: '#fff2c4', sunK: 1, hemi: ['#e2e0ff', '#f6e4d6'], life: 'shaving', lifeK: 1 },
-    2: { fog: '#b6c8de', haze: '#fde6bf', fogP: [16, .0122], sky: ['#2f7ad2', '#79b6e8', '#dce4e6'], sun: '#ffe2a2', sunK: 1.04, hemi: ['#e0dcf2', '#f4dfb6'], life: 'leaf', lifeK: 1 },
-    3: { fog: '#a3c7f0', haze: '#f8f0e2', fogP: [17, .0115], sky: ['#2774da', '#62b2f1', '#c2e2f6'], sun: '#fff2c0', sunK: 1, hemi: ['#dce2ff', '#ece3cc'], life: 'petal', lifeK: 1.1 },
-    4: { fog: '#a6cbf2', haze: '#eef4fa', fogP: [18, .011], sky: ['#1f6fd8', '#58adf2', '#c0e4fa'], sun: '#fffbe6', sunK: 1, hemi: ['#d8e4ff', '#e6e6dc'], life: 'mote', lifeK: .5 },
-    5: { fog: '#b9cde6', haze: '#fde6c2', fogP: [16, .0124], sky: ['#2b78d6', '#71b4ee', '#d4e4ec'], sun: '#ffeab0', sunK: 1.03, hemi: ['#e0e0fa', '#f4e0bc'], life: 'confetti', lifeK: .55 },
-    6: { fog: '#b2bccb', haze: '#efe2d2', fogP: [14, .0142], sky: ['#3871be', '#78a5d4', '#cdd5dc'], sun: '#ffe6b8', sunK: .96, hemi: ['#dcdcee', '#eadcc6'], life: 'mote', lifeK: .8 },
-    7: { fog: '#c2c3f2', haze: '#ffe8f0', fogP: [17, .0118], sky: ['#3d7ee6', '#86bdf6', '#f0def2'], sun: '#fff0c8', sunK: 1, hemi: ['#ecdcff', '#fbe2e6'], life: 'confetti', lifeK: 1 },
-    8: { fog: '#a3c4b4', haze: '#ecf1dc', fogP: [12, .0165], sky: ['#2c7cc4', '#78bcd4', '#d2e9dc'], sun: '#fff0c0', sunK: .98, hemi: ['#d4e6e4', '#e2e6c4'], life: 'mote', lifeK: 1 },
-    9: { fog: '#a9bdd4', haze: '#edf0f2', fogP: [16, .0125], sky: ['#2a70cc', '#68abe6', '#cde0ee'], sun: '#fff6dc', sunK: 1, hemi: ['#dae2f6', '#e4e4e0'], life: 'mote', lifeK: .35 },
-    10: { fog: '#9cc6f4', haze: '#fbf0dc', fogP: [17, .0115], sky: ['#2470dc', '#5cb0f2', '#bfe0f6'], sun: '#fff2bc', sunK: 1.02, hemi: ['#dce2ff', '#ece4c6'], life: 'petal', lifeK: .7 },
-    11: { fog: '#c2d8f0', haze: '#eef4fb', fogP: [16, .011], sky: ['#3f84d6', '#8cbeee', '#d6e8f8'], sun: '#fffaf0', sunK: .98, hemi: ['#e2e8ff', '#eef0f2'], life: 'snow', lifeK: 1.6 },
-    12: { fog: '#b4c2c4', haze: '#dfe3df', fogP: [8, .024], sky: ['#8fa9ba', '#b3c4cc', '#cfd8d8'], sun: '#fff2d2', sunK: .9, hemi: ['#d8dee4', '#e2e0d2'], life: 'mote', lifeK: 1 },
-    league: { fog: '#a6c6ee', haze: '#fff0d4', fogP: [18, .011], sky: ['#2268d6', '#5aaaf0', '#c6e2f6'], sun: '#ffeaa8', sunK: 1.05, hemi: ['#dce0ff', '#f2e2c2'], life: 'confetti', lifeK: .45 },
+    0: { fog: '#9cc6f4', haze: '#fbf1de', fogP: [17, .0059], sky: ['#2877dc', '#5fb3f1', '#b9e1f7'], sun: '#fff0b8', sunK: 1, hemi: ['#dce1ff', '#efe2c4'], life: 'petal', lifeK: 1 },
+    1: { fog: '#b2c3f2', haze: '#fff0ea', fogP: [17, .0059], sky: ['#3b7ee2', '#7db9f5', '#d6e4fb'], sun: '#fff2c4', sunK: 1, hemi: ['#e2e0ff', '#f6e4d6'], life: 'shaving', lifeK: 1 },
+    2: { fog: '#b6c8de', haze: '#fde6bf', fogP: [16, .0061], sky: ['#2f7ad2', '#79b6e8', '#dce4e6'], sun: '#ffe2a2', sunK: 1.04, hemi: ['#e0dcf2', '#f4dfb6'], life: 'leaf', lifeK: 1 },
+    3: { fog: '#a3c7f0', haze: '#f8f0e2', fogP: [17, .0057], sky: ['#2774da', '#62b2f1', '#c2e2f6'], sun: '#fff2c0', sunK: 1, hemi: ['#dce2ff', '#ece3cc'], life: 'petal', lifeK: 1.1 },
+    4: { fog: '#a6cbf2', haze: '#eef4fa', fogP: [18, .0055], sky: ['#1f6fd8', '#58adf2', '#c0e4fa'], sun: '#fffbe6', sunK: 1, hemi: ['#d8e4ff', '#e6e6dc'], life: 'mote', lifeK: .5 },
+    5: { fog: '#b9cde6', haze: '#fde6c2', fogP: [16, .0062], sky: ['#2b78d6', '#71b4ee', '#d4e4ec'], sun: '#ffeab0', sunK: 1.03, hemi: ['#e0e0fa', '#f4e0bc'], life: 'confetti', lifeK: .55 },
+    6: { fog: '#b2bccb', haze: '#efe2d2', fogP: [14, .0088], sky: ['#3871be', '#78a5d4', '#cdd5dc'], sun: '#ffe6b8', sunK: .96, hemi: ['#dcdcee', '#eadcc6'], life: 'mote', lifeK: .8 },
+    7: { fog: '#c2c3f2', haze: '#ffe8f0', fogP: [17, .0059], sky: ['#3d7ee6', '#86bdf6', '#f0def2'], sun: '#fff0c8', sunK: 1, hemi: ['#ecdcff', '#fbe2e6'], life: 'confetti', lifeK: 1 },
+    8: { fog: '#a3c4b4', haze: '#ecf1dc', fogP: [12, .0102], sky: ['#2c7cc4', '#78bcd4', '#d2e9dc'], sun: '#fff0c0', sunK: .98, hemi: ['#d4e6e4', '#e2e6c4'], life: 'mote', lifeK: 1 },
+    9: { fog: '#a9bdd4', haze: '#edf0f2', fogP: [16, .0063], sky: ['#2a70cc', '#68abe6', '#cde0ee'], sun: '#fff6dc', sunK: 1, hemi: ['#dae2f6', '#e4e4e0'], life: 'mote', lifeK: .35 },
+    10: { fog: '#9cc6f4', haze: '#fbf0dc', fogP: [17, .0057], sky: ['#2470dc', '#5cb0f2', '#bfe0f6'], sun: '#fff2bc', sunK: 1.02, hemi: ['#dce2ff', '#ece4c6'], life: 'petal', lifeK: .7 },
+    11: { fog: '#c2d8f0', haze: '#eef4fb', fogP: [16, .0055], sky: ['#3f84d6', '#8cbeee', '#d6e8f8'], sun: '#fffaf0', sunK: .98, hemi: ['#e2e8ff', '#eef0f2'], life: 'snow', lifeK: 1.6 },
+    12: { fog: '#b4c2c4', haze: '#dfe3df', fogP: [8, .0149], sky: ['#8fa9ba', '#b3c4cc', '#cfd8d8'], sun: '#fff2d2', sunK: .9, hemi: ['#d8dee4', '#e2e0d2'], life: 'mote', lifeK: 1 },
+    league: { fog: '#a6c6ee', haze: '#fff0d4', fogP: [18, .0055], sky: ['#2268d6', '#5aaaf0', '#c6e2f6'], sun: '#ffeaa8', sunK: 1.05, hemi: ['#dce0ff', '#f2e2c2'], life: 'confetti', lifeK: .45 },
   };
   // 每种地貌（m.theme）的地面和岩石：
   //   path：小路的样子 dirt 土路 / asphalt 柏油马路 / stone 石板路 / tile 方砖 / candy 糖果色（撒着彩色糖粒）/ crayon 蜡笔涂过的彩色小路 / snow 踩实的雪
@@ -116,7 +116,7 @@
   // 雾（隔着空气的颜色）：近处不变，中间一段先灰一点，越远越浅越蓝（远山成了淡蓝色的剪影）；低处的空气更浓，山脚先淡掉、山顶露在外面；
   // 最远那一截化进地平线上的暖白色。uFogP = (开始距离, 浓度, 最远)；d 离镜头多远，y 这一点多高
   const FOG_PARS = 'uniform vec3 uFogA; uniform vec3 uHaze; uniform vec3 uFogP;\n' +
-    'vec3 airFog(vec3 c, float d, float y) { float lowK = 1.0 - smoothstep(-1.0, 12.0, y); float f = 1.0 - exp(-max(0.0, d - uFogP.x) * uFogP.y * (1.0 + 0.5 * lowK)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l), f * 0.26); c = mix(c, uFogA, f * 0.9); return mix(c, uHaze, smoothstep(uFogP.z * 0.4, uFogP.z, d) * (0.3 + 0.62 * (1.0 - smoothstep(2.0, 45.0, y)))); }\n';
+    'vec3 airFog(vec3 c, float d, float y) { c = min(c, 0.7) + 0.3 * (1.0 - exp(-max(c - 0.7, 0.0) / 0.3)); float lowK = 1.0 - smoothstep(-1.0, 12.0, y); float f = 1.0 - exp(-max(0.0, d - uFogP.x) * uFogP.y * (1.0 + 0.5 * lowK)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l), f * 0.26); c = mix(c, uFogA, f * 0.9); return mix(c, uHaze, smoothstep(uFogP.z * 0.4, uFogP.z, d) * (0.3 + 0.62 * (1.0 - smoothstep(2.0, 45.0, y)))); }\n';
   // 云影：一大片一大片的明暗慢慢滑过去。地面、草、树、屋顶、水、人都查这一个函数，所以是「同一片云」。返回 0 = 太阳底下，1 = 云影正中
   const CLOUD = 'uniform sampler2D uNoise;\nfloat cloudSh(highp vec2 p) { highp vec2 q = p * 0.0105 + uTime * vec2(0.021, 0.009); float a = texture2D(uNoise, q).a; float b = texture2D(uNoise, q * 2.3 + vec2(0.37, 0.11)).r; return smoothstep(0.48, 0.6, a * 0.82 + b * 0.18); }\n';
   // 网点镂空（挡住主角的东西变「半透明」）：4×4 的网点表
@@ -164,8 +164,8 @@
     // 朝西的墙、朝着镜头的墙和屋顶是亮面（屋檐在墙上压一道影子），朝东的背光；影子往右后方落在地上。
     // 天光偏蓝紫（影子里只有它，所以影子是蓝紫色的），地面反上来的光偏暖，太阳是暖黄的。three 的漫反射要除以 π，所以强度都乘了 π
     const SUN_DIR = new T3.Vector3(-.64, .66, .4).normalize();
-    const hemi = new T3.HemisphereLight(0xdce1ff, 0xefe2c4, Math.PI * .68);
-    const sun = new T3.DirectionalLight(0xfff0b8, Math.PI * .54);
+    const hemi = new T3.HemisphereLight(0xdce1ff, 0xefe2c4, Math.PI * .52);
+    const sun = new T3.DirectionalLight(0xfff0b8, Math.PI * .84);
     scene.add(hemi, sun, sun.target);
     if (Q.shadow) {
       sun.castShadow = true;
@@ -368,10 +368,11 @@
       'vec2 dp = ip.xz - uPlayer.xz; float pd = length(dp); float pu = 1.0 - smoothstep(0.12, 0.7, pd); oW.xz += dp / max(pd, 0.05) * pu * hy * 0.62; oW.y -= pu * hy * 0.34;',
       'dp = ip.xz - uFollow.xz; pd = length(dp); pu = 1.0 - smoothstep(0.12, 0.6, pd); oW.xz += dp / max(pd, 0.05) * pu * hy * 0.5; oW.y -= pu * hy * 0.26;',
       // 颜色：从根到尖只有最上面一小截变浅变黄；草丛深、草穗是麦色；三叶草、小花各有各的颜色
-      'vec3 gRoot = mix(gc * (0.97 + 0.06 * ic.g), uTall * 0.84, tallK);',
-      'vec3 gTip = mix(gc * 1.12 + vec3(0.085, 0.085, -0.012), uTall * 1.32 + vec3(0.07, 0.11, 0.0), tallK);',
-      'float tk = smoothstep(0.2, 1.0, aB.x);',
-      'vGc = mix(gRoot, gTip, tk * tk);',
+      'vec3 gb = mix(gc, uTall, tallK) * (0.9 + 0.2 * ic.g);',
+      'vec3 gRoot = gb * vec3(0.52, 0.60, 0.56);',
+      'vec3 gTip = gb * vec3(1.26, 1.18, 1.0) + vec3(0.045, 0.05, 0.0) * (1.0 - 0.4 * tallK);',
+      'float tk = smoothstep(0.0, 0.95, aB.x);',
+      'vGc = mix(gRoot, gTip, tk);',
       'if (aB.z > 1.5) vGc = mix(gTip, vec3(0.84, 0.74, 0.40), 0.6);',
       'if (aB.z > 2.5) vGc = gc * vec3(0.82, 1.05, 0.9) + vec3(0.0, 0.04, 0.012) + aB.y * 0.07;',
       'if (aB.z > 3.5) vGc = mix(vec3(1.0, 0.97, 0.93), mix(vec3(1.0, 0.74, 0.82), vec3(1.0, 0.87, 0.36), step(0.75, ic.g)), step(0.45, ic.g));',
@@ -399,16 +400,19 @@
         if (o.flutter) v.push('oW.xy += vec2(sin(uTime * 2.7 + ip.x * 1.7 + transformed.y * 6.0 + transformed.x * 5.0), cos(uTime * 2.2 + ip.z * 1.3 + transformed.x * 7.0)) * (0.012 + 0.02 * gustAt(ip.xz)) * isc;');
         if (o.grass) v.push(GRASS_V);
         if (o.rock) v.push('vNy = normal.y;');
+        // 镜头和主角中间那条道上的树（按树根算）：整棵用网点淡掉，不然镜头贴着主角走的时候半个画面是树叶；紧挨着镜头的也淡掉
+        if (o.cor) v.push('{ vec2 ca = cameraPosition.xz, sg = uPlayer.xz - ca, rp = ip.xz - ca; float cD = max(length(sg), 0.01), cd = dot(rp, sg) / cD, cl = abs(rp.x * sg.y - rp.y * sg.x) / cD;',
+          '  vCor = max((1.0 - smoothstep(' + o.cor[0].toFixed(2) + ', ' + o.cor[1].toFixed(2) + ', cl)) * (1.0 - smoothstep(cD - ' + o.cor[4].toFixed(2) + ', cD - ' + o.cor[5].toFixed(2) + ', cd)) * smoothstep(-4.0, -3.0, cd), 1.0 - smoothstep(' + o.cor[2].toFixed(2) + ', ' + o.cor[3].toFixed(2) + ', length(rp))); if (vCor > 0.97) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }');   // 整棵都淡掉了：挪到画面外面，一个像素也不用算
         // o.tintW：每个实例的颜色只染「纯白」的顶点（铅笔的笔杆和笔芯、棒棒糖的糖、蜡笔花丛的花），别的顶点（木头、商标纸、叶子）只跟着轻轻深浅一点
         if (o.bill === 'pv') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  if (aPv.z > 0.5) objectNormal.xz = vec2(objectNormal.x * uBc.x + objectNormal.z * uBc.y, objectNormal.z * uBc.x - objectNormal.x * uBc.y);');
         if (o.tintW) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', ['#include <color_vertex>', '#if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )',
           '  { float wk = step(2.99, color.r + color.g + color.b); vColor.rgb = color * mix(vec3(0.93 + 0.14 * fract(instanceColor.r * 7.0 + instanceColor.b * 3.0)), instanceColor.rgb, wk); }', '#endif'].join('\n'));
-        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.rock ? 'varying float vNy;\n' : '') + GUST +
+        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + GUST +
           sh.vertexShader.replace('#include <begin_vertex>', v.join('\n'))
             .replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
               'mvPosition = modelMatrix * mvPosition; mvPosition.xyz += oW; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
-        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
-        if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : ''));
+        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + sh.fragmentShader;
+        if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : '') + (o.cor ? '\n  if (vCor > 0.03 && bayer4(gl_FragCoord.xy + 3.0) < vCor) discard;' : ''));
         if (o.fade) f = 'uniform float uFade; uniform float uFadeY;\n' + f.replace('void main() {', 'void main() {\n  if (uFade > 0.01 && vWp.y > uFadeY && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard;');
         // 房子淡出去以后剩下的那块墙基顶面：里面画成木地板（一条条木板、墙根暗一圈），像把房子剖开看——原来是一整块灰白的板，占掉小半个屏幕很难看
         if (o.floor) f = 'uniform vec4 uRect;\n' + f.replace('#include <color_fragment>', ['#include <color_fragment>',
@@ -424,7 +428,7 @@
           '    diffuseColor.rgb = mix(diffuseColor.rgb, wood, inK);',
           '  }'].join('\n'));
         if (o.terrain) f = f.replace('#include <color_fragment>', TERRAIN_COLOR);
-        if (o.grass) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vGc * (1.0 + vGust * 0.36) + vec3(0.085, 0.085, 0.02) * vGust;');
+        if (o.grass) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vGc * (1.0 + vGust * 0.34) + vec3(0.05, 0.055, 0.008) * vGust;');
         // 石头：侧面画上一层层的岩层（层和层深浅不一样，层之间一道细缝，线跟着噪声弯一弯）；朝上的面不画
         if (o.rock) f = f.replace('#include <color_fragment>', ['#include <color_fragment>',
           '  { float st = vWp.y * 3.3 + texture2D(uNoise, vWp.xz * 0.11 + vWp.y * 0.07).r * 1.5; float bd = fract(st); float id = floor(st);',
@@ -438,7 +442,7 @@
         const L = ['{ float cs = cloudSh(vWp.xz) * ' + cs.toFixed(2) + ';',
           '  float lit0 = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb, uSunC), 0.0001), 0.0, 1.0); float lit = lit0 * (1.0 - cs);',
           '  reflectedLight.directDiffuse *= 1.0 - cs;',
-          '  reflectedLight.indirectDiffuse *= mix(vec3(0.92, 0.95, 1.09), vec3(1.0), lit0) * (1.0 - 0.12 * cs);'];   // 蓝紫只给背光面和东西投下的影子；云影只是太阳光少了一截
+          '  reflectedLight.indirectDiffuse *= mix(vec3(0.88, 0.97, 1.20), vec3(1.0), lit0) * (1.0 - 0.12 * cs);'];   // 蓝紫只给背光面和东西投下的影子；云影只是太阳光少了一截
         if (o.leaf) L.push('  reflectedLight.directDiffuse *= vec3(1.12, 1.03, 0.76); reflectedLight.indirectDiffuse *= mix(vec3(0.80, 0.98, 1.12), vec3(1.0, 1.0, 0.96), lit);');
         if (o.rim) L.push('#if NUM_DIR_LIGHTS > 0',
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.5, dot(normal, directionalLights[0].direction)) * (1.0 - smoothstep(16.0, 40.0, vDep));',
@@ -522,11 +526,12 @@
       keep.push(mt);
       return paint(mt, { key: 'terrain', terrain: true, flag: 0 });
     })();
+    const COR_T = [7.2, 8.4, 1.7, 3.0, 1.35, .35];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
     const solidMat = toon({ shadowSide: T3.DoubleSide }, { key: 'solid', occ: true, flag: 0, rim: .5 });        // 拼在一起的静物（栅栏、码头、楼梯……）：不描边
     const thingMat = toon({ shadowSide: T3.DoubleSide }, { key: 'thing', occ: true, rim: .5 });                  // 能对着按 A 的静物（告示牌、地标）：留一圈细细的描边
     const rockMat = toon({ gradientMap: softTex, shadowSide: T3.DoubleSide }, { key: 'rock', occ: true, flag: 0, rock: true, rim: .35 });   // 石坎、岩壁、石头
     const propMat = toon({}, { key: 'prop', rim: .5 });                       // 会动 / 会消失的小物件（障碍、机关门、小船）
-    const propsMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'props', occ: true, near: true, flag: 0, rim: .5 });   // 摆在外面的道具（props3d.js）
+    const propsMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'props', occ: true, near: true, cor: [.5, 1.1, 1.0, 1.8, 1.2, .5], flag: 0, rim: .5 });   // 摆在外面的道具（props3d.js）
     const pebbleMat = toon({ gradientMap: softTex }, { key: 'pebble', flag: 0, lod: [tier === 'high' ? 20 : 13, tier === 'high' ? 30 : 20] });   // 路边的小石子：远了缩没
     const grassMat = (() => {
       const mt = new T3.MeshToonMaterial({ gradientMap: softTex, side: T3.DoubleSide }), tu = terrainMat.userData.u;
@@ -536,10 +541,10 @@
     })();
     const flowerMat = toon({ side: T3.DoubleSide }, { key: 'flower', wind: .05, flag: 0, bill: 'o' });
     // 树：树干和一团团树冠（不透明），树叶贴片 / 棕榈叶（镂空的贴图，两面都画）。fringe 是不随风动的贴片（石坎顶上垂下来的草边）
-    const treeMat = toon({ gradientMap: softTex }, { key: 'tree', wind: .022, occ: true, near: true, flag: 0, leaf: true, rim: .55 });
+    const treeMat = toon({ gradientMap: softTex }, { key: 'tree', wind: .022, occ: true, near: true, cor: COR_T, flag: 0, leaf: true, rim: .55 });
     // 铅笔树、棒棒糖树、蜡笔花丛：每棵一种颜色，只染纯白的部分（见 o.tintW）；笔杆是硬的，摆得少
-    const tintTreeMat = toon({ gradientMap: rampTex }, { key: 'treeT', wind: .008, occ: true, near: true, flag: 0, rim: .5, tintW: true });
-    const leafMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'leaf', wind: .022, flutter: true, occ: true, near: true, flag: 0, leaf: true, bill: 'pv' });
+    const tintTreeMat = toon({ gradientMap: rampTex }, { key: 'treeT', wind: .008, occ: true, near: true, cor: COR_T, flag: 0, rim: .5, tintW: true });
+    const leafMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'leaf', wind: .022, flutter: true, occ: true, near: true, cor: COR_T, flag: 0, leaf: true, bill: 'pv' });
     const fringeMat = toon({ gradientMap: softTex, map: leafTex, alphaTest: .42, side: T3.DoubleSide }, { key: 'fringe', flag: 0, leaf: true });
 
     // ---------- 每张地图的内容 ----------
@@ -837,6 +842,7 @@
       return t;
     }
     const mixC = (a, b, t) => C(a).lerp(C(b), t);
+    const _lush = new T3.Color(.70, .60, .40);
     function buildTerrain() {
       const L = LAND, S = L.S, P = PAL;
       // 网格：地图里面（外加两格）是细的，往外一圈比一圈粗
@@ -871,9 +877,11 @@
       const u = terrainMat.userData.u, tw = m.W + MG * 2, th = m.H + MG * 2;
       u.uMask.value = paintMask();
       u.uMapO.value.set(-MG, -MG, 1 / tw, 1 / th); u.uSeaY.value = L.SEA;
-      u.uG0.value.set(P.grass); u.uG1.value.copy(mixC(P.grass, '#f4f08c', P.snow ? .04 : .3)); u.uG2.value.copy(mixC(A.shade(P.grass, .86), '#27a082', P.snow ? .03 : .2));
+      const lush = c => c.multiply(_lush);   // 草的颜色（线性空间里乘）：深一点、黄一点，亮度交给太阳
+      u.uG0.value.copy(lush(C(P.grass))); u.uG1.value.copy(lush(mixC(P.grass, '#f2dc7a', .34))); u.uG2.value.copy(lush(mixC(A.shade(P.grass, .84), '#2f9a6a', .18)));
       if (P.snow) { u.uG1.value.set('#f8fbfd'); u.uG2.value.set('#cddcea'); }   // 雪地：白里透一块块淡淡的蓝（背阴、被风吹出来的雪窝）
-      u.uTall.value.copy(mixC(A.shade(P.tall, .92), P.grass, .12)); u.uForest.value.copy(mixC(A.shade(P.tree, .82), P.grass, .28));
+      u.uTall.value.copy(mixC(P.tall, P.grass, .3)); u.uForest.value.copy(mixC(A.shade(P.tree, .82), P.grass, .28));
+      if (!P.snow) { lush(u.uTall.value).multiplyScalar(1.12); lush(u.uForest.value).multiplyScalar(1.2); }
       u.uSand.value.set(A.shade(P.sand, .955)); u.uSandWet.value.copy(mixC(A.shade(P.sand, .84), '#b9a37a', .25));
       u.uPath.value.set(P.path); u.uPathRim.value.copy(mixC(A.shade(P.path, .8), '#b08a5a', .2));
       // 小路、沙地的样子（GROUND）：柏油路深一些、边上的路牙浅；石板路的缝深；方砖的缝浅；雪地更白
@@ -893,10 +901,10 @@
 
     // ---------- 水：浅的地方清澈的青绿，越深越蓝；岸边一道道浪花往岸上推；朝着太阳的方向一条碎碎的亮光；云影也落在水上 ----------
     const waterMat = new T3.ShaderMaterial({
-      uniforms: { uTime: U.uTime, uNoise: U.uNoise, uFogA: U.uFogA, uHaze: U.uHaze, uFogP: U.uFogP, uShallow: { value: C('#9cf3df') }, uMid: { value: C('#38c8d2') }, uDeep: { value: C('#1b7fd0') }, uSky: { value: C('#bfe4f6') }, uSunXZ: { value: new T3.Vector2(-.5, -.86).normalize() }, uHot: { value: 0 } },
+      uniforms: { uTime: U.uTime, uNoise: U.uNoise, uFogA: U.uFogA, uHaze: U.uHaze, uFogP: U.uFogP, uShallow: { value: C('#86ecd4') }, uMid: { value: C('#27aebf') }, uDeep: { value: C('#125fa8') }, uSky: { value: C('#bfe4f6') }, uSkyM: { value: C('#5fb3f1') }, uSunC: U.uSunC, uSunV: { value: new T3.Vector3(-.5, .42, -.76).normalize() }, uHot: { value: 0 } },
       vertexShader: 'attribute float aShore; attribute float aDeep; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep; void main(){ vS = aShore; vD = aDeep; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDep = -mv.z; gl_Position = projectionMatrix * mv; }',
       fragmentShader: [
-        'uniform highp float uTime; uniform vec3 uShallow; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSky; uniform vec2 uSunXZ; uniform float uHot; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep;', FOG_PARS, CLOUD,
+        'uniform highp float uTime; uniform vec3 uShallow; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uSkyM; uniform vec3 uSunC; uniform vec3 uSunV; uniform float uHot; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep;', FOG_PARS, CLOUD,
         'void main(){',
         '  highp vec2 p = vW.xz; highp float t = uTime;',
         '  float n1 = texture2D(uNoise, p * 0.06 + vec2(t * 0.012, t * 0.008)).g; float n2 = texture2D(uNoise, p * 0.17 - vec2(t * 0.02, -t * 0.015)).r;',
@@ -906,24 +914,21 @@
         '  c = mix(c, vec3(0.05, 0.2, 0.46), vD * 0.8); c += vec3(0.7) * smoothstep(0.86, 0.9, texture2D(uNoise, p * 2.2 + vec2(0.0, t * 0.3)).a) * vD * (1.0 - smoothstep(6.0, 26.0, vDep));',
         // 涌：一道道很宽的明暗慢慢往岸这边走
         '  float sw = sin(dot(p, vec2(0.07, 0.23)) + t * 0.55 + n1 * 3.0); c *= 1.0 + 0.045 * sw * smoothstep(0.6, 2.5, d);',
-        // 水面上一道道浅色的波纹（两层噪声错着走，取细细的一圈）
-        '  float w = abs(fract(n1 * 3.0 + n2 * 1.3 + t * 0.04) - 0.5); c += vec3(0.10, 0.13, 0.12) * (1.0 - smoothstep(0.0, 0.035, w)) * smoothstep(0.25, 1.2, d);',
-        // 岸边的浪花：贴着岸一圈白，外面两道一前一后、往岸上推的白线
-        '  float e1 = 1.0 - smoothstep(0.10, 0.17, d + sin(t * 1.4 + p.x * 1.9 + p.y * 1.3) * 0.03);',
-        '  float ph = fract(t * 0.16 + n1 * 0.6); float e2 = (1.0 - smoothstep(0.0, 0.05, abs(d - (0.66 - ph * 0.54)))) * (1.0 - ph) * step(0.0, d);',
-        '  float ph2 = fract(t * 0.16 + n1 * 0.6 + 0.5); float e3 = (1.0 - smoothstep(0.0, 0.04, abs(d - (1.15 - ph2 * 0.6)))) * (1.0 - ph2) * 0.6 * step(0.0, d);',
-        '  float foam = clamp(e1 + e2 * 0.78 + e3 * (0.5 + 0.5 * n2), 0.0, 1.0);',
-        // 亮点：两层噪声都高的地方闪一下，位置慢慢漂；朝着太阳的那个方向亮点密成一条光带
-        '  vec3 v = normalize(cameraPosition - vW); float gp = pow(max(dot(normalize(p - cameraPosition.xz), uSunXZ), 0.0), 9.0);',
-        '  float s1 = texture2D(uNoise, p * 1.05 + vec2(t * 0.06, t * 0.04)).g; float s2 = texture2D(uNoise, p * 1.37 - vec2(t * 0.05, t * 0.07)).g;',
-        '  float sp = smoothstep(0.735 - gp * 0.14, 0.77 - gp * 0.14, min(s1, s2)) * smoothstep(0.3, 1.0, d) * smoothstep(0.42 - gp * 0.42, 0.66 - gp * 0.42, n1);',
-        // 越远看到的越是天的颜色
-        '  float fr = pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0);',
-        '  c = mix(c, uSky, fr * 0.6);',
-        '  float cs = cloudSh(p); c *= 1.0 - 0.28 * cs;',
-        '  c += vec3(1.0, 0.93, 0.78) * gp * 0.16 * (1.0 - cs) * smoothstep(1.0, 3.0, d);',
-        '  c = mix(c, vec3(1.0), foam * 0.92) + sp * (0.6 + 0.6 * gp) * (1.0 - 0.6 * cs);',
-        '  float a = mix(0.56, 0.93, smoothstep(0.0, 1.4, d)); a = max(a, foam); a = max(a, fr);',
+        // 水面的小起伏：两层噪声错着走，斜率当法线用；越远越平
+        '  vec4 wa = texture2D(uNoise, p * 0.11 + vec2(t * 0.016, t * 0.010)), wb = texture2D(uNoise, p * 0.26 - vec2(t * 0.022, -t * 0.017) + wa.rg * 0.05);',
+        '  float am = mix(1.0, 0.25, smoothstep(14.0, 90.0, vDep)); vec3 n = normalize(vec3((wa.r + wb.g - 1.0) * 0.42 * am, 1.0, (wa.g + wb.r - 1.0) * 0.42 * am));',
+        '  c *= 0.9 + 0.22 * wa.a; c += vec3(0.10, 0.17, 0.15) * smoothstep(0.62, 0.80, wa.r * 0.6 + wb.g * 0.4) * smoothstep(0.2, 1.0, d) * am;',
+        '  float cs = cloudSh(p); c *= 1.0 - 0.30 * cs;',
+        // 映着天：越远、越平着看，看到的越是天的颜色
+        '  vec3 v = normalize(vW - cameraPosition), r = reflect(v, n); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);',
+        '  vec3 sk = mix(uSky, uSkyM, smoothstep(0.02, 0.35, r.y)); c = mix(c, sk * (1.0 - 0.15 * cs), clamp(fr, 0.0, 1.0) * 0.74);',
+        // 太阳在水面上碎碎的亮光
+        '  float sp = pow(max(dot(normalize(reflect(v, normalize(n + vec3(wb.b - 0.5, 0.0, wa.b - 0.5) * 0.5))), uSunV), 0.0), 150.0); c += uSunC * smoothstep(0.22, 0.6, sp) * 0.9 * (1.0 - 0.8 * cs) * smoothstep(0.2, 0.9, d);',
+        // 岸边的浪花：贴着岸一圈白边，外面一圈圈往岸上推的白沫（碎的）
+        '  float e1 = 1.0 - smoothstep(0.09, 0.19 + wa.g * 0.10, d + sin(t * 1.4 + p.x * 1.9 + p.y * 1.3) * 0.03);',
+        '  float w1 = fract(d * 0.95 + t * 0.15 + wa.g * 0.55); float e2 = smoothstep(0.78, 0.94, w1) * smoothstep(1.9, 0.2, d) * smoothstep(0.34, 0.56, wb.g) * step(0.0, d);',
+        '  float foam = clamp(max(e1, e2 * 0.8), 0.0, 1.0); c = mix(c, vec3(0.94, 0.98, 1.0) * (1.0 - 0.18 * cs), foam);',
+        '  float a = mix(0.42, 0.95, smoothstep(0.0, 1.6, d)); a = max(a, foam); a = max(a, fr);',
         // 岩浆（钟山山顶的火山口）：一块块暗红的硬壳慢慢漂，壳和壳之间的缝里是发亮的橙黄，靠岸的地方一圈更亮（地图外面的海 vS = 7，还是海）
         '  if (uHot > 0.5 && vS < 6.5) { float k1 = texture2D(uNoise, p * 0.32 + vec2(t * 0.008, t * 0.004)).r, k2 = texture2D(uNoise, p * 0.85 - vec2(t * 0.012, -t * 0.01)).g;',
         '    float crust = smoothstep(0.46, 0.6, k1 * 0.62 + k2 * 0.38); vec3 glow = mix(vec3(1.0, 0.86, 0.32), vec3(1.0, 0.42, 0.1), smoothstep(0.3, 0.7, k2)) * (1.05 + 0.15 * sin(t * 1.7 + k1 * 9.0));',
@@ -1639,7 +1644,7 @@
       // 名单：main0* 地图里的树（细）；main1 外面近处的（省）；main2 外面远处平地上的；side0* / side1 棕榈岛上混着种的阔叶树；mound 山上的一团团树冠；bush* 树群之间的矮灌木
       // 名字前面带 _ 的是地图南边外面的（镜头转过去朝南看才看得到）：另外记在 southL 里，不占下面的三角形预算——朝北看的时候它们一棵也不画，原来的树一棵不少
       const lists = {}, southL = {};
-      const push = (key, x, z, s, r, spin, edge) => { const T = key[0] === '_' ? southL : lists; (T[key] || (T[key] = [])).push({ x, y: L.ground(x, z) - .04, z, s, ry: spin ? r * 6.2832 : (r - .5) * .5, r, edge }); };
+      const push = (key, x, z, s, r, spin, edge) => { const T = key[0] === '_' ? southL : lists; s *= key.includes('bush') ? 1.05 : key.includes('mound') || key === 'main2' ? 1.12 : 1.28; (T[key] || (T[key] = [])).push({ x, y: L.ground(x, z) - .04, z, s, ry: spin ? r * 6.2832 : (r - .5) * .5, r, edge }); };
       const woody = (x, y) => { const c = tIn(x, y); return c === '' || c === '#' || c === 'T'; };
       const grp = (x, y) => vnoise(x * .37 + 13.7, y * .37 + 5.1);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -1807,8 +1812,8 @@
       const ts = seg3 ? [0, .38, .72, 1] : [0, .55, 1], ws = seg3 ? [1, .84, .52, 0] : [1, .68, 0];
       for (let i = 0; i < n; i++) {
         const sd = kind * 100 + 201, r1 = hash2(i, sd), r2 = hash2(i, sd + 1), r3 = hash2(i, sd + 2);
-        const spread = tallK ? .2 : .16, bx = (r1 * 2 - 1) * spread, bz = (r2 * 2 - 1) * spread;
-        const h = tallK ? .4 + r3 * .25 : .13 + r3 * .18, w = (tallK ? .019 + r1 * .011 : .011 + r2 * .008) * wK, yaw = (r3 - .5) * 1.5, cx = Math.cos(yaw), sx = Math.sin(yaw), lean = (r1 - .5) * h * .6, lz = (r2 - .35) * h * .32;
+        const spread = tallK ? .2 : .19, bx = (r1 * 2 - 1) * spread, bz = (r2 * 2 - 1) * spread;
+        const h = tallK ? .38 + r3 * .24 : .15 + r3 * .2, w = (tallK ? .019 + r1 * .011 : .014 + r2 * .010) * wK, yaw = (r3 - .5) * 1.5, cx = Math.cos(yaw), sx = Math.sin(yaw), lean = (r1 - .5) * h * .6, lz = (r2 - .35) * h * .32;
         const V = (ox, t, wk) => [bx + cx * ox * wk + lean * t * t, h * t, bz + sx * ox * wk + lz * t * t], kd = tallK ? 1 : 0;
         for (let q = 0; q < ts.length - 1; q++) {
           const a = V(-w, ts[q], ws[q]), c = V(w, ts[q], ws[q]);
@@ -1945,6 +1950,7 @@
       return (a.cells[key] = [x / a.cv.width, 1 - (y + h) / a.cv.height, (x + w) / a.cv.width, 1 - y / a.cv.height]);
     }
     const HCOL = ['#ffd1dc', '#c8e6ff', '#fff3b0', '#d4f5c9', '#e6d4ff', '#ffe0c2'];
+    const HK = 1.42;   // 房子是按大头小人的尺寸搭的；人换成正常身材以后整栋往上拔高这么多倍（占的格子不变）。不该拉长的（招牌、钟）先压扁 1/HK
     function buildBuildings() {
       const list = Object.values(m.buildings || {});
       if (!list.length) return;
@@ -1981,8 +1987,24 @@
         });
         const wall = (h, tex, texCol, wi) => {
           const ww = w - .2 - (wi || 0);
-          bx(ww, h, d, byY(A.shade(tex ? texCol : wallC, .86), tex ? texCol : wallC, 0, h * .7), cx, 0, cz);
-          bx(ww + .12, .16, d + .12, topSide('#e4ddd0', '#b9af9f'), cx, -.02, cz);
+          bx(ww, h, d, byY(A.shade(tex ? texCol : wallC, .9), tex ? texCol : wallC, 0, h * .5), cx, 0, cz);
+          if (tier === 'low' || style === 'city') bx(ww + .12, .16, d + .12, topSide('#e4ddd0', '#b9af9f'), cx, -.02, cz);
+          else {
+            // 墙基：一块块大小不一的石头砌一圈
+            bx(ww + .05, .17, d + .05, '#a89d8c', cx, -.02, cz);
+            const sN = ['#c9bfae', '#b5aa99', '#d6cdbd', '#a99f90'], run = (L2, f) => { let u = 0, k = 0; while (u < L2 - .04) { const r = hash2(Math.round((cx + u) * 13), k + Math.round(cz * 7) + Math.round(L2 * 3)), l = Math.min(L2 - u, .24 + r * .22); f(u + l / 2, l - .025, .13 + r * .07, sN[(k * 3 + Math.floor(r * 7)) % 4]); u += l; k++; } };
+            [1, -1].forEach(s => {
+              run(ww + .12, (u, l, hh, c) => { const px = cx - ww / 2 - .06 + u; if (s > 0 && b.door && Math.abs(px - b.door.x - .5) < .34) return; bx(l, hh, .1, topSide(A.shade(c, 1.08), c), px, -.02, cz + s * (d / 2 + .03)); });
+              run(d + .02, (u, l, hh, c) => bx(.1, hh, l, topSide(A.shade(c, 1.08), c), cx + s * (ww / 2 + .03), -.02, cz - d / 2 - .01 + u));
+            });
+            // 墙角石：四个角上一长一短交错着砌上去（木屋是粗木柱）
+            const wood = tex === 'plank' || tex === 'log', qc = wood ? ['#8a5c36', '#9c6b42'] : tex === 'brick' ? ['#efe6d6', '#e2d7c4'] : ['#e6d9c2', '#d8c9b0'];
+            [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+              if (wood) { bx(.13, h - .02, .13, byY(A.shade(qc[0], .85), qc[1], 0, h), cx + sx * (ww / 2 - .03), .02, cz + sz * (d / 2 - .03)); return; }
+              const nQ = Math.floor((h - .2) / .15);
+              for (let k = 0; k < nQ; k++) { const lg = k % 2 ? .24 : .15, sh3 = k % 2 ? .15 : .24; bx(lg, .135, sh3, qc[(k + (sx > 0 ? 1 : 0)) % 2], cx + sx * (ww / 2 + .012 - lg / 2), .16 + k * .15, cz + sz * (d / 2 + .012 - sh3 / 2)); }
+            });
+          }
           if (!fnd) fnd = [cx - ww / 2 - .06, cz - d / 2 - .06, cx + ww / 2 + .06, cz + d / 2 + .06];   // 墙基的范围：淡出去以后里面画木地板
           if (tex) { dS(cx - ww / 2, y0 + .14, cx + ww / 2, y0 + h, front + .006, wallCell(tex, texCol, ww, h)); dN(cx - ww / 2, y0 + .14, cx + ww / 2, y0 + h, back - .006, wallCell(tex, texCol, ww, h)); const sc = wallCell(tex, texCol, d, h); dX(cx - ww / 2 - .006, -1, back, y0 + .14, front, y0 + h, sc); dX(cx + ww / 2 + .006, 1, back, y0 + .14, front, y0 + h, sc); }
         };
@@ -2075,7 +2097,7 @@
           if (tier !== 'low') gp(new T3.CylinderGeometry(.075, .09, .2, 12, 1, true).translate(0, .1, 0), byY('#a85a3a', '#c9744e', 0, .2), px, wallH + 1.05, pz);
         };
         switch (style) {
-          case 'med': wallC = '#fbf7ef'; wall(wallH); gable(gym ? 1.15 : .95, gym ? roofC : '#d9643a', .42); if (home) chimney(); doorKind = 'blue'; winKind = 'shutter'; break;
+          case 'med': wallC = ['#fbf7ef', '#fbeed6', '#f8e6d4', '#f3f4ec'][Math.floor(hsh * 4)]; wall(wallH); gable(gym ? 1.0 : .82, gym ? roofC : ['#d9643a', '#cf5a38', '#df7a45'][Math.floor(hsh * 7) % 3], .42); if (home) chimney(); doorKind = 'blue'; winKind = 'shutter'; break;
           case 'crayon': {
             // 糖果色的方块房子，屋顶是一支削尖的彩色铅笔：一圈六棱的笔杆（每面是平的）、削出来的木头尖、和笔杆同色的笔芯；墙上一道同色的「包装纸」色带，圆窗
             const pc = ['#ef5350', '#42a5f5', '#66bb6a', '#ffca28', '#ab47bc', '#ff7043'][Math.floor(hsh * 6)], fl = g => { const q = g.toNonIndexed(); g.dispose(); q.deleteAttribute('normal'); q.computeVertexNormals(); return q; };
@@ -2089,7 +2111,7 @@
             top = yR + bh + ch; winKind = 'round';
             break;
           }
-          case 'farm': wall(wallH, 'plank', P.wall || '#c9955e'); gable(1.2, '#e3bd5a', .62, null, 'thatch'); winKind = 'shutter'; shut = '#7a4a28'; if (home) chimney(); break;
+          case 'farm': wall(wallH, 'plank', P.wall || '#c9955e'); gable(1.0, '#e3bd5a', .62, null, 'thatch'); winKind = 'shutter'; shut = '#7a4a28'; if (home) chimney(); break;
           case 'brick': {
             // 红砖教学楼：平顶、白色的檐口和窗台线、两层窗；宽的楼中间立着钟楼（方塔、四面钟、尖顶、顶上一只小铃铛）
             wallH += gym ? .45 : .3; wall(wallH, 'brick', '#b5543c'); flat('#7a5446', null, true, true);
@@ -2098,9 +2120,9 @@
               const tw2 = Math.min(1.3, w * .2), th2 = 1.5;
               bx(tw2, th2, tw2, byY('#a24c38', '#bf5d46', 0, th2), cx, wallH + .14, cz); bx(tw2 + .12, .1, tw2 + .12, '#f3ece0', cx, wallH + .14 + th2, cz);
               pyramid(tw2 * .62, tw2 * .62, .75, '#5d4037', wallH + .24 + th2);
-              dS(cx - .32, y0 + wallH + .55, cx + .32, y0 + wallH + 1.19, cz + tw2 / 2 + .01, clockCell());
-              dN(cx - .32, y0 + wallH + .55, cx + .32, y0 + wallH + 1.19, cz - tw2 / 2 - .01, clockCell());   // 四面都有钟
-              [-1, 1].forEach(sd => dX(cx + sd * (tw2 / 2 + .01), sd, cz - .32, y0 + wallH + .55, cz + .32, y0 + wallH + 1.19, clockCell()));
+              const ck = [y0 + wallH + .87 - .32 / HK, y0 + wallH + .87 + .32 / HK]; dS(cx - .32, ck[0], cx + .32, ck[1], cz + tw2 / 2 + .01, clockCell());
+              dN(cx - .32, ck[0], cx + .32, ck[1], cz - tw2 / 2 - .01, clockCell());   // 四面都有钟
+              [-1, 1].forEach(sd => dX(cx + sd * (tw2 / 2 + .01), sd, cz - .32, ck[0], cz + .32, ck[1], clockCell()));
               gp(new T3.LatheGeometry([[0, 0], [.13, 0], [.12, .04], [.08, .1], [.06, .16], [0, .18]].map(([px, py]) => new T3.Vector2(px, py)), 10), '#ffc93c', cx, wallH + .24 + th2 + .62, cz);
               top = Math.max(top, wallH + 1.2 + th2);
             }
@@ -2110,12 +2132,12 @@
             // 实验楼：白墙、一道蓝色的腰线，玻璃圆顶上几道白色的肋；有的楼顶边上立着一面朝天的卫星天线
             wallC = '#f6fafc'; wall(wallH); bx(w - .16, .12, d + .06, P.trim || '#5c6bc0', cx, wallH - .32, cz);
             const dr = Math.min(w - .24, d) * .5, dsx = w > d + .5 ? (w - .24) / d : 1, sg2 = tier === 'high' ? 24 : 16;
-            gp(new T3.SphereGeometry(dr, sg2, 10, 0, 6.2832, 0, Math.PI / 2).scale(dsx, 1, 1), leafC('#5fb3e0', '#8fd3f4', '#e6f7ff'), cx, wallH, cz);
-            if (tier !== 'low') for (let k = 0; k < 4; k++) gp(new T3.TorusGeometry(dr * 1.005, .022, 4, 16, Math.PI).rotateY(k * Math.PI / 4).scale(dsx, 1, 1), '#f4f8fb', cx, wallH, cz);
-            gp(new T3.CylinderGeometry(dr * .2, dr * .24, .1, 10), '#e8eef2', cx, wallH + dr - .02, cz);
+            const dK = 1.06 / HK; gp(new T3.SphereGeometry(dr, sg2, 10, 0, 6.2832, 0, Math.PI / 2).scale(dsx, dK, 1), leafC('#5fb3e0', '#8fd3f4', '#e6f7ff'), cx, wallH, cz);
+            if (tier !== 'low') for (let k = 0; k < 4; k++) gp(new T3.TorusGeometry(dr * 1.005, .022, 4, 16, Math.PI).rotateY(k * Math.PI / 4).scale(dsx, dK, 1), '#f4f8fb', cx, wallH, cz);
+            gp(new T3.CylinderGeometry(dr * .2, dr * .24, .1, 10), '#e8eef2', cx, wallH + dr * dK - .02, cz);
             if (hsh > .45) { const dx2 = cx + (w / 2 - .45) * (hsh > .7 ? 1 : -1), dz2 = back + .4; gp(new T3.CylinderGeometry(.04, .05, .45, 6).translate(0, .22, 0), '#90a4ae', dx2, wallH, dz2); gp(new T3.SphereGeometry(.34, 12, 5, 0, 6.2832, 0, Math.PI * .32).rotateX(-.75), '#f4f6f8', dx2, wallH + .55, dz2 + .1); gp(new T3.CylinderGeometry(.012, .012, .3, 4).rotateX(-.75).translate(0, .15, .1), '#607d8b', dx2, wallH + .5, dz2 + .1); }
-            else bx(.05, .5, .05, '#90a4ae', cx + w * .3, wallH + dr * .8, cz);
-            top = wallH + dr; doorKind = 'glass';
+            else bx(.05, .5, .05, '#90a4ae', cx + w * .3, wallH + dr * dK * .8, cz);
+            top = wallH + dr * dK; doorKind = 'glass';
             break;
           }
           case 'tent': {
@@ -2144,8 +2166,8 @@
             // 作息岛的石塔：石块墙、一圈铜色的檐、铜绿的尖顶，正面一面钟，两边的墙上画着齿轮
             wallH = gym ? 2.7 : 2.1; wall(wallH, 'stone', '#cfc6b6'); bx(w + .02, .12, d + .14, '#b8862b', cx, wallH - .06, cz);
             pyramid((w + .5) / 2, (d + .5) / 2, 1.3, '#4f9e8a'); gp(new T3.SphereGeometry(.09, 8, 6), '#d9a93c', cx, wallH + 1.36, cz);
-            dS(cx - .3, y0 + wallH - .78, cx + .3, y0 + wallH - .18, front + .012, clockCell()); dN(cx - .3, y0 + wallH - .78, cx + .3, y0 + wallH - .18, back - .012, clockCell());
-            const gc = gearCell(); dX(x0 + .1 - .006, -1, cz - .32, y0 + wallH * .45, cz + .32, y0 + wallH * .45 + .64, gc); dX(x1 - .1 + .006, 1, cz - .32, y0 + wallH * .45, cz + .32, y0 + wallH * .45 + .64, gc);
+            const ck = [y0 + wallH - .46 - .3 / HK, y0 + wallH - .46 + .3 / HK]; dS(cx - .3, ck[0], cx + .3, ck[1], front + .012, clockCell()); dN(cx - .3, ck[0], cx + .3, ck[1], back - .012, clockCell());
+            const gc = gearCell(); dX(x0 + .1 - .006, -1, cz - .32, y0 + wallH * .62, cz + .32, y0 + wallH * .62 + .64 / HK, gc); dX(x1 - .1 + .006, 1, cz - .32, y0 + wallH * .62, cz + .32, y0 + wallH * .62 + .64 / HK, gc);
             break;
           }
           case 'cake': {
@@ -2204,7 +2226,7 @@
             winKind = 'none';
             break;
           }
-          case 'chalet': wall(wallH, 'log', '#8d6e63'); gable(1.45, '#6b4636', .62, null, 'snow'); chimney(); winKind = 'shutter'; shut = '#b23a32'; break;
+          case 'chalet': wall(wallH, 'log', '#8d6e63'); gable(1.15, '#6b4636', .62, null, 'snow'); chimney(); winKind = 'shutter'; shut = '#b23a32'; break;
           case 'temple': {
             // 回忆岛的石头神殿：石块墙、门前一排有凹槽的石柱（两头的那根断了半截）、厚厚的檐、三角形的山墙顶；墙上爬着藤，墙根长着苔藓
             wallH += .15; wall(wallH, 'stone', '#c9bfa8');
@@ -2244,7 +2266,7 @@
             gp(new T3.CylinderGeometry(rt2, rb, hh, 8).translate(0, hh / 2, 0), byY('#d9c5a0', '#f3e6cc', 0, hh), cx, 0, cz);
             if (tier !== 'low') for (let k = 1; k < 4; k++) { const f2 = k / 4; gp(new T3.CylinderGeometry(lerp(rb, rt2, f2) + .015, lerp(rb, rt2, f2) + .015, .04, 8), '#b39a74', cx, hh * f2, cz); }
             gp(new T3.ConeGeometry(rt2 * 1.18, .95, 8).translate(0, .47, 0), byY('#7a5240', '#9a6a52', 0, .95), cx, hh, cz);
-            const hub = new T3.Group(), hb = Bag(), zs = cz + rt2 + .14; hub.position.set(cx, y0 + hh - .15, zs);
+            const hub = new T3.Group(), hb = Bag(), zs = cz + rt2 + .14; hub.position.set(cx, y0 + (hh - .15) * HK, zs); hub.scale.setScalar(1.25);
             for (let k = 0; k < 4; k++) {
               const rot = k * Math.PI / 2;
               put(hb, new T3.BoxGeometry(.05, 1.55, .05).translate(0, .8, 0).rotateZ(rot), '#7a5240');
@@ -2332,7 +2354,33 @@
             bx(.5, .04, .06, wc, wx, yw + .655, bz); bx(.5, .045, .08, wc, wx, yw + .155, bz - .01); [-1, 1].forEach(sd => bx(.04, .5, .06, wc, wx + sd * .23, yw + .175, bz));
             bx(.026, .47, .035, wc, wx, yw + .19, bz); bx(.44, .026, .035, wc, wx, yw + .41, bz);
           });
+          // 东、西两面侧墙也有窗（不然一转过去就是一大块光墙）：和前面一样的贴画，再加做出来的窗框、窗扇
+          (d > 2.1 ? [cz - .58, cz + .58] : [cz]).forEach(wz => [-1, 1].forEach(s => {
+            const xw = cx + s * (w - .2) / 2, yw = wy - y0, wc = '#ffffff', X = k => xw + s * k;
+            dX(xw + s * .014, s, wz - .42, wy, wz + .42, wy + .72, cellW);
+            if (tier === 'low' || winKind === 'round') return;
+            bx(.06, .04, .5, wc, X(.02), yw + .655, wz); bx(.08, .045, .5, wc, X(.03), yw + .155, wz); [-1, 1].forEach(sd => bx(.06, .5, .04, wc, X(.02), yw + .175, wz + sd * .23));
+            bx(.035, .47, .026, wc, X(.02), yw + .19, wz); bx(.035, .026, .44, wc, X(.02), yw + .41, wz);
+            if (winKind === 'shutter') [-1, 1].forEach(sd => bx(.035, .5, .16, byY(A.shade(shut, .86), shut, 0, .5), X(.016), yw + .175, wz + sd * .335));
+            bx(.13, .11, .52, topSide('#6d4a2c', '#9a6a44'), X(.05), yw + .035, wz);
+            for (let k = 0; k < 4; k++) ball(bag, .06, 1, X(.06), y0 + yw + .17, wz - .18 + k * .12, { col: k % 2 ? leafC('#2f7d2a', '#4c9a3f', '#7cc45a') : leafC('#d4577c', '#ff7ba4', '#ffc1d4'), seed: k });
+          }));
           if (w >= 7 && b.door) [cx - 1.1, cx + 1.1].forEach(wx => { if (Math.abs(wx - (b.door.x + .5)) > .8 && Math.abs(wx - x0 - .86) > .9 && Math.abs(wx - x1 + .86) > .9) win3(wx); });
+        }
+        if (tier !== 'low' && !round && !P.snow && style !== 'city' && style !== 'dome' && style !== 'crayon' && style !== 'hut') {
+          // 爬藤：从一个墙角往上爬，越往上越稀，叶子里开着几朵小花
+          const s = hsh > .5 ? 1 : -1, xw = cx + s * (w - .2) / 2, fl = ['#ff9ec0', '#ffd76a', '#c9a4ff', '#ffffff'][Math.floor(hsh * 9) % 4], nV = 4, nI = tier === 'high' ? 15 : 7;
+          const cA = leafC('#24592a', '#3d8534', '#78b84c'), cB = leafC('#2b6630', '#4d9a3c', '#93cc5c'), cF = leafC(A.shade(fl, .85), fl, '#ffffff');
+          // 几根藤：根都在墙角，弯弯地往上、往两边爬；叶子一团压一团，越往上越小
+          for (let v = 0; v < nV; v++) {
+            const side = v % 2, top2 = wallH * (.98 - v * .17 - hsh * .08), lean = .12 + hash2(v, Math.round(cx * 7)) * .5;
+            for (let k = 0; k < nI; k++) {
+              const u = k / (nI - 1), r = hash2(k + v * 31, Math.round(cx * 11) + 5), r2 = hash2(k + 50, Math.round(cz * 11) + v), off = lean * u * (1 + .4 * Math.sin(u * 5 + v)) + (r - .5) * .2 * (1 - u * .4), yy = y0 + .03 + u * top2 + (r2 - .5) * .05;
+              const px = side ? xw + s * .02 : xw - s * Math.max(-.04, off), pz = side ? front - Math.max(-.04, off * 1.3) : front + .02, rr = (tier === 'high' ? .125 : .16) * (1.12 - u * .62) * (.8 + r2 * .45);
+              ball(bag, rr, 1, px, yy, pz, { col: (k + v) % 2 ? cA : cB, sy: .52, seed: k + v * 9 });
+              if ((k * 3 + v) % 7 === 2) ball(bag, .034, 0, px + (side ? s * rr * .9 : 0), yy + .02, pz + (side ? 0 : rr * .9), { col: cF, seed: k });
+            }
+          }
         }
         // 招牌：REST STOP / SHOP / HALL，挂在门上面（字由 world.js 的 signLabel 定：别的课按这门课的写法）
         if (std || gym) {
@@ -2343,7 +2391,7 @@
             if (L === 'C') { g.beginPath(); g.moveTo(22, 45); g.bezierCurveTo(7, 35, 10, 17, 22, 26); g.bezierCurveTo(34, 17, 37, 35, 22, 45); g.fill(); g.strokeStyle = ink; g.lineWidth = 4; g.lineCap = 'round'; [14, 21].forEach(r => { g.beginPath(); g.arc(27, 32, r, -.6, .6); g.stroke(); }); }
             if (gym) { g.fillStyle = '#ffc53d'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 7 : 17; g.lineTo(39 + Math.cos(a) * r, 33 + Math.sin(a) * r); } g.fill(); }
           });
-          const sw = Math.min(w - .6, 2.0), sh = sw / 4, sy = y0 + lift + 1.12 + sh / 2, sz = round ? cz + round + .04 : front + .03;
+          const sw = Math.min(w - .6, 2.0), sh = sw / 4 / HK, sy = y0 + lift + (gym ? 1.38 : 1.1) + sh / 2, sz = round ? cz + round + .04 : front + .03;
           dS(cx - sw / 2, sy - sh / 2, cx + sw / 2, sy + sh / 2, sz, sc);
         }
         // 休息站屋脊上的小钟架和金色的铃铛（回声站的记号）
@@ -2358,6 +2406,8 @@
           if (b.door && Math.abs(ax - (b.door.x + .5)) <= .8) return;
           for (let k = 0; k < 4; k++) quad(bag, [ax - .52 + k * .26, y0 + wallH * .62, front + .42], [ax - .26 + k * .26, y0 + wallH * .62, front + .42], [ax - .26 + k * .26, y0 + wallH * .8, front + .02], [ax - .52 + k * .26, y0 + wallH * .8, front + .02], C(k % 2 ? '#ffffff' : roofC));
         });
+        // 整栋往上拔高 HK 倍（法线跟着改：竖着拉长以后斜面更陡）
+        { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
         const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
         bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 圆房子没有方墙基：范围给个空的，不画地板
@@ -2629,7 +2679,7 @@
         try { R = M3.build(sp); } catch (e) { R = null; }
         if (R && R.rig) {
           // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多
-          const tall = clamp(R.height * .74, .58, 1.45);
+          const tall = clamp(R.height * .7, .55, 1.02);
           R.root.scale.multiplyScalar(tall / R.height);
           R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
           fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';
@@ -2641,50 +2691,48 @@
 
     // ---------- 天：头顶是深一些的蓝，往下越来越浅，贴着地平线一条暖白；太阳在左前方（画面左上角亮一片）；几朵又大又软的积云慢慢飘；隔着海的远岛和远山 ----------
     const skyMat = new T3.ShaderMaterial({
-      uniforms: { uZen: { value: C('#2877dc') }, uMid: { value: C('#5fb3f1') }, uLow: { value: C('#b9e1f7') }, uHaze: U.uHaze, uSunD: { value: new T3.Vector3(-.5, .42, -.76).normalize() } },
+      uniforms: { uZen: { value: C('#2877dc') }, uMid: { value: C('#5fb3f1') }, uLow: { value: C('#b9e1f7') }, uHaze: U.uHaze, uNoise: U.uNoise, uTime: U.uTime, uSunD: { value: new T3.Vector3(-.5, .42, -.76).normalize() } },
       vertexShader: 'varying vec3 vDir; void main(){ vec3 dv = vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0); vDir = transpose(mat3(viewMatrix)) * dv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-      fragmentShader: 'uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHaze; uniform vec3 uSunD; varying vec3 vDir;\nvoid main(){ vec3 d = normalize(vDir); float e = d.y; vec3 c = mix(uHaze, uLow, smoothstep(-0.01, 0.055, e)); c = mix(c, uMid, smoothstep(0.035, 0.17, e)); c = mix(c, uZen, smoothstep(0.12, 0.38, e)); float sg = max(dot(d, uSunD), 0.0); c += vec3(1.0, 0.8, 0.52) * (pow(sg, 3.0) * 0.2 + pow(sg, 20.0) * 0.5); gl_FragColor = vec4(c, ' + (Q.post ? '0.0' : '1.0') + ');\n#include <colorspace_fragment>\n}',
+      fragmentShader: 'uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uLow; uniform vec3 uHaze; uniform vec3 uSunD; uniform sampler2D uNoise; uniform highp float uTime; varying vec3 vDir;\nvoid main(){ vec3 d = normalize(vDir); float e = d.y; vec3 c = mix(uHaze, uLow, smoothstep(-0.015, 0.06, e)); c = mix(c, uMid, smoothstep(0.02, 0.20, e)); c = mix(c, uZen, smoothstep(0.10, 0.46, e));\n  // 高空几缕薄薄的卷云\n  if (e > 0.02) { vec2 q = d.xz / (e + 0.16) + uTime * 0.0012; float n1 = texture2D(uNoise, vec2(q.x * 0.016 + q.y * 0.010, q.y * 0.052)).a; float n2 = texture2D(uNoise, vec2(q.x * 0.022, q.y * 0.075) + n1 * 0.05).r; c = mix(c, vec3(0.96, 0.98, 1.0), smoothstep(0.46, 0.86, n1 * 0.55 + n2 * 0.45) * smoothstep(0.06, 0.30, e) * 0.5); }\n  float sg = max(dot(d, uSunD), 0.0); c += vec3(1.0, 0.84, 0.58) * (pow(sg, 4.0) * 0.16 + pow(sg, 40.0) * 0.34); gl_FragColor = vec4(c, ' + (Q.post ? '0.0' : '1.0') + ');\n#include <colorspace_fragment>\n}',
       depthTest: false, depthWrite: false,
     });
     const sky = new T3.Mesh(new T3.PlaneGeometry(2, 2), skyMat);
     sky.frustumCulled = false; sky.renderOrder = -100; sky.matrixAutoUpdate = false;
     keep.push(skyMat, sky.geometry);
-    // 云：四种样子画在一张图上。一堆边缘是虚的圆叠成一大团（上面再堆一层，像往上长的积云），底是平的；顶上受光是暖白，往下是蓝紫灰的底
+    // 云：四种样子放在一张图上。每一朵是三四十个圆球叠起来的（底是平的、往上鼓），图里存的不是颜色，是「朝哪边」（红绿）、高低（蓝）和厚薄（透明度）——
+    // 朝着太阳的那边亮、背着的那边是天的颜色，边上的碎絮由着色器里的噪声啃出来，所以图可以很小
     const cloudTex = (() => {
-      const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
-      const g = cv.getContext('2d');
-      for (let v = 0; v < 4; v++) {
-        const c2 = document.createElement('canvas'); c2.width = 512; c2.height = 256;
-        const q = c2.getContext('2d'), base = 204, puffs = [], n = 8 + v * 2, n2 = 3 + v;
-        for (let k = 0; k < n; k++) { const t = k / (n - 1), x = 78 + t * 356 + (hash2(k, v + 20) - .5) * 24, r = 24 + 58 * Math.sin(Math.PI * (.08 + .84 * t)) * (.62 + hash2(k + 9, v + 20) * .46); puffs.push([x, base - r * .74, r]); }
-        for (let k = 0; k < n2; k++) { const t = (k + .5) / n2, x = 160 + t * 190 + (hash2(k, v + 40) - .5) * 30, r = 34 + 30 * hash2(k + 5, v + 40); puffs.push([x, base - 84 - 36 * Math.sin(Math.PI * t) - r * .2, r]); }
-        puffs.forEach(([x, y, r]) => { const gr = q.createRadialGradient(x, y, r * .58, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.beginPath(); q.arc(x, y, r, 0, 6.283); q.fill(); });
-        q.fillStyle = '#fff'; q.fillRect(78, base - 34, 356, 30);
-        // 平底：底线下面擦掉，留一点点虚边
-        q.globalCompositeOperation = 'destination-out';
-        const cut = q.createLinearGradient(0, base - 9, 0, base + 5); cut.addColorStop(0, 'rgba(0,0,0,0)'); cut.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = cut; q.fillRect(0, base - 9, 512, 70);
-        q.globalCompositeOperation = 'source-atop';
-        const gr = q.createLinearGradient(0, 20, 0, base); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.42, '#fdfbff'); gr.addColorStop(.72, '#dadff6'); gr.addColorStop(1, '#a3aedb');
-        q.fillStyle = gr; q.fillRect(0, 0, 512, 256);
-        puffs.forEach(([x, y, r], k) => {
-          const g2 = q.createRadialGradient(x + r * .28, y + r * .5, r * .15, x + r * .1, y + r * .25, r * 1.05); g2.addColorStop(0, 'rgba(150,166,214,.42)'); g2.addColorStop(1, 'rgba(150,166,214,0)'); q.fillStyle = g2; q.beginPath(); q.arc(x, y, r, 0, 6.283); q.fill();
-          const g3 = q.createRadialGradient(x - r * .3, y - r * .4, 0, x - r * .3, y - r * .4, r * .85); g3.addColorStop(0, 'rgba(255,253,244,.96)'); g3.addColorStop(1, 'rgba(255,253,244,0)'); q.fillStyle = g3; q.beginPath(); q.arc(x, y, r, 0, 6.283); q.fill();
-        });
-        g.drawImage(c2, (v % 2) * 512, Math.floor(v / 2) * 256);
+      const CW = 256, CH = 128, d = new Uint8Array(CW * 2 * CH * 2 * 4);
+      for (let k = 0; k < 4; k++) {
+        const B = [], n = 12;
+        for (let i = 0; i < n; i++) {
+          const t = i / (n - 1) * 2 - 1, h1 = hash2(i, k * 7 + 301), h2 = hash2(i, k * 7 + 302), x = t * 88 + (h1 - .5) * 16, off = .25 * Math.sin(k * 2.1 + t * 2.4), top = Math.max(0, (1 - t * t) * (34 + h2 * 24) * (1 + off)), R = 14 + (1 - Math.abs(t)) * 15 + h1 * 6;
+          B.push([x, 0, 0, R]);
+          for (let q = 1; q * 14 < top; q++) B.push([x + (hash2(i * 9 + q, k + 303) - .5) * 26, q * 14, (hash2(i * 9 + q, k + 304) - .4) * 15, R * (1.02 - q * .1) * (.76 + hash2(i * 9 + q, k + 305) * .36)]);
+        }
+        const ox = (k % 2) * CW, oy = (k >> 1) * CH;
+        for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) {
+          const wob = fbm(i * .055 + k * 40, j * .055) - .5, x = i + .5 - CW / 2 + wob * 20, y = CH - 30 - j + (fbm(i * .05 + 7, j * .05 + k * 31) - .5) * 14;
+          let nx = 0, ny = 0, w = 0, cov = 0;
+          for (let b = 0; b < B.length; b++) {
+            const q = B[b], dx = x - q[0], dy = (y - q[1]) * (q[1] === 0 && y < 0 ? 2.4 : 1), r2 = q[3] * q[3], dd = dx * dx + dy * dy;
+            if (dd < r2) { const e = Math.exp((Math.sqrt(r2 - dd) + q[2]) * .22); nx += dx / q[3] * e; ny += dy / q[3] * e; w += e; cov = Math.max(cov, 1 - Math.sqrt(dd) / q[3]); }
+          }
+          const at = ((oy + j) * CW * 2 + ox + i) * 4;
+          if (!w) { d[at] = d[at + 1] = 128; d[at + 2] = clamp(y / 78, 0, 1) * 255; continue; }
+          d[at] = 127.5 + 127 * clamp(nx / w, -1, 1); d[at + 1] = 127.5 + 127 * clamp(ny / w, -1, 1); d[at + 2] = 255 * clamp(y / 78, 0, 1); d[at + 3] = 255 * Math.min(1, cov * 2.2);
+        }
       }
-      // 透明的地方颜色填成白的（不然云的虚边会糊出一圈灰）
-      const d = g.getImageData(0, 0, 1024, 512).data;
-      for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a < 255) { const b = 255 - a; d[i] = (d[i] * a + 250 * b) / 255; d[i + 1] = (d[i + 1] * a + 250 * b) / 255; d[i + 2] = (d[i + 2] * a + 255 * b) / 255; } }
-      const t = new T3.DataTexture(new Uint8Array(d.buffer), 1024, 512);
-      t.colorSpace = T3.SRGBColorSpace; t.magFilter = T3.LinearFilter; t.minFilter = T3.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+      const t = new T3.DataTexture(d, CW * 2, CH * 2);
+      t.magFilter = T3.LinearFilter; t.minFilter = T3.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
       return t;
     })();
     const cloudMat = new T3.ShaderMaterial({
-      uniforms: { uTime: U.uTime, uMap: { value: cloudTex }, uHaze: U.uHaze, uCen: { value: new T3.Vector2() } },
+      uniforms: { uTime: U.uTime, uMap: { value: cloudTex }, uHaze: U.uHaze, uNoise: U.uNoise, uZen: skyMat.uniforms.uMid, uSunL: { value: SUN_DIR }, uCen: { value: new T3.Vector2() } },
       // 云排在地图四面的远处，每一面一排、顺着那一面慢慢飘（aSide：0 北、1 东、2 南、3 西；uCen：地图正中）。北面那一排和镜头不会转的时候一模一样；
       // 另外三面是转过去才看得到的，飘的范围窄一些，拐角上不和旁边那一排叠在一起
-      vertexShader: 'attribute vec4 aCell; attribute vec2 aDrift; attribute float aSide; uniform highp float uTime; uniform vec2 uCen; varying vec2 vUv; varying float vE; varying float vEl;\nvoid main(){ vUv = aCell.xy + vec2(uv.x, 1.0 - uv.y) * aCell.zw; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); float hw = 520.0; float x = mod(w.x + aDrift.x + uTime * aDrift.y + hw, hw * 2.0) - hw; float fw = aSide < 0.5 ? hw : 240.0; vE = 1.0 - smoothstep(fw * 0.72, fw * 0.98, abs(x)); float lz = w.z - uCen.y;\n  if (aSide < 0.5) w.x = x + cameraPosition.x * 0.9; else if (aSide < 1.5) w.xz = vec2(uCen.x - lz, x + cameraPosition.z * 0.9); else if (aSide < 2.5) w.xz = vec2(-x + cameraPosition.x * 0.9, uCen.y - lz); else w.xz = vec2(uCen.x + lz, -x + cameraPosition.z * 0.9);\n  vec3 d = w.xyz - cameraPosition; vEl = d.y / length(d); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'uniform sampler2D uMap; uniform vec3 uHaze; varying vec2 vUv; varying float vE; varying float vEl;\nvoid main(){ vec4 t = texture2D(uMap, vUv); vec3 c = mix(uHaze, t.rgb, 0.4 + 0.6 * smoothstep(0.0, 0.1, vEl)); gl_FragColor = vec4(c, t.a * vE * (0.5 + 0.5 * smoothstep(0.0, 0.06, vEl)));\n#include <colorspace_fragment>\n}',
+      vertexShader: 'attribute vec4 aCell; attribute vec2 aDrift; attribute float aSide; uniform highp float uTime; uniform vec2 uCen; varying vec2 vUv; varying vec2 vQ; varying vec3 vS; varying float vE; varying float vEl; uniform vec3 uSunL;\nvoid main(){ vUv = aCell.xy + vec2(uv.x, 1.0 - uv.y) * aCell.zw; vQ = uv * vec2(1.0, 0.5) + aDrift * vec2(0.0137, 0.31);\n  vS = aSide < 0.5 ? vec3(uSunL.x, uSunL.y, uSunL.z) : aSide < 1.5 ? vec3(uSunL.z, uSunL.y, -uSunL.x) : aSide < 2.5 ? vec3(-uSunL.x, uSunL.y, -uSunL.z) : vec3(-uSunL.z, uSunL.y, uSunL.x); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); float hw = 520.0; float x = mod(w.x + aDrift.x + uTime * aDrift.y + hw, hw * 2.0) - hw; float fw = aSide < 0.5 ? hw : 240.0; vE = 1.0 - smoothstep(fw * 0.72, fw * 0.98, abs(x)); float lz = w.z - uCen.y;\n  if (aSide < 0.5) w.x = x + cameraPosition.x * 0.9; else if (aSide < 1.5) w.xz = vec2(uCen.x - lz, x + cameraPosition.z * 0.9); else if (aSide < 2.5) w.xz = vec2(-x + cameraPosition.x * 0.9, uCen.y - lz); else w.xz = vec2(uCen.x + lz, -x + cameraPosition.z * 0.9);\n  vec3 d = w.xyz - cameraPosition; vEl = d.y / length(d); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform sampler2D uMap; uniform sampler2D uNoise; uniform vec3 uHaze; uniform vec3 uZen; varying vec2 vUv; varying vec2 vQ; varying vec3 vS; varying float vE; varying float vEl;\nvoid main(){ vec4 t = texture2D(uMap, vUv); float f1 = texture2D(uNoise, vQ * 1.15).r, f2 = texture2D(uNoise, vQ * 3.1 + 0.4).g, f3 = texture2D(uNoise, vQ * 7.3 + 0.7).b; float fr = (f1 - 0.5) * 0.9 + (f2 - 0.5) * 0.62 + (f3 - 0.5) * 0.34;\n  float a = smoothstep(0.10, 0.52, t.a + fr * 0.42 * (1.0 - 0.5 * t.a)) * smoothstep(0.04, 0.22, t.a);  if (a < 0.004) discard;\n  vec2 q = (t.rg * 2.0 - 1.0) + vec2(f2 - 0.5, f1 - 0.5) * 0.85 + (f3 - 0.5) * 0.3; vec3 n = normalize(vec3(q, sqrt(max(0.06, 1.0 - min(dot(q, q), 0.94)))));\n  float li = smoothstep(-0.28, 0.80, dot(n, normalize(vS)) * 0.78 + t.b * 0.40);\n  vec3 sh = mix(uZen, uHaze, 0.52) * vec3(0.80, 0.84, 0.94); vec3 c = mix(sh, vec3(1.0, 0.985, 0.95), li); c = mix(uHaze, c, 0.45 + 0.55 * smoothstep(0.0, 0.11, vEl)); gl_FragColor = vec4(c, a * vE * (0.6 + 0.4 * smoothstep(0.0, 0.06, vEl)) * 0.97);\n#include <colorspace_fragment>\n}',
       transparent: true, depthWrite: false,
     });
     const cloudGeo = new T3.PlaneGeometry(1, 1);
@@ -2692,8 +2740,8 @@
       const n0 = Q.clouds, n = n0 * 4, im = new T3.InstancedMesh(cloudGeo, cloudMat, n), cell = new Float32Array(n * 4), drift = new Float32Array(n * 2), side = new Float32Array(n), o = new T3.Object3D();
       for (let i = 0; i < n; i++) {
         const sd = Math.floor(i / n0), j = i % n0, hs = sd * 40;   // 第几面、这一面的第几朵；北面（sd = 0）的每一朵和原来一样
-        const r = hash2(j, 71 + hs), r2 = hash2(j, 72 + hs), r3 = hash2(j, 73 + hs), dist = 200 + r * 130, w = dist * (.3 + r2 * .2);
-        o.position.set(0, dist * (.062 + r3 * .1), -dist); o.scale.set(w, w * .5, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+        const r = hash2(j, 71 + hs), r2 = hash2(j, 72 + hs), r3 = hash2(j, 73 + hs), dist = 200 + r * 130, w = dist * (j % 3 === 2 ? .26 + r2 * .14 : .46 + r2 * .34);
+        o.position.set(0, dist * ((j % 3 === 2 ? .17 : .085) + r3 * .07), -dist); o.scale.set(w, w * .5, 1); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
         const v = (j + sd) % 4; cell.set([(v % 2) * .5, Math.floor(v / 2) * .5, .5, .5], i * 4);
         drift.set([(j / n0 + r * .1) * 1040, 1.5 + r2 * 1.6], i * 2);
         side[i] = sd;
@@ -2932,14 +2980,36 @@
       // mesa：平顶陡边的红岩山；pastel：颜色淡一些、粉一些；misty：低一些、藏在雾里；none：不要（这座岛自己就是那座山）
       const mt = cfg.mtn || 'classic';
       if (mt !== 'none') {
-        const R = FAR * .2, Hh = FAR * (mt === 'hills' ? .06 : mt === 'misty' ? .1 : mt === 'mesa' ? .08 : .125), mx = cxm + side * FAR * .15, mz = -FAR * .74;
-        const snowK = mt === 'snow' ? .3 : mt === 'pastel' ? .55 : .62;
-        const midC = mt === 'mesa' ? C('#c9895a') : mt === 'pastel' ? mixC(rockC, '#c8b6e6', .35) : mt === 'hills' ? mixC(green, '#d9c27a', .4) : rockC;
-        const mcol = (out, nx, ny, nz, px, py) => { out.copy(green).lerp(midC, sstep(Hh * .12, Hh * .45, py)); if (mt !== 'hills' && mt !== 'mesa') out.lerp(paleC, sstep(Hh * snowK, Hh * (snowK + .28), py + (nx - nz) * Hh * .06)); };
-        const prof = mt === 'hills' ? dome : mt === 'mesa' ? mesa : null;
-        mount(mx, mz, R, Hh, prof || crag(seed * .21 + 5), seed + 5, .7, mcol);
-        mount(mx + side * R * .5, mz + 4, R * .62, Hh * .55, prof || crag(seed * .21 + 8), seed + 6, .7, mcol);
-        mount(mx - side * R * .62, mz + 6, R * .5, Hh * .34, prof || crag(seed * .21 + 11), seed + 7, .7, mcol);
+        const R = FAR * .27, Hh = FAR * (mt === 'hills' ? .075 : mt === 'misty' ? .115 : mt === 'mesa' ? .1 : .145), mx = cxm + side * FAR * .16, mz = -FAR * .74;
+        // 一座山：圆心往外一圈圈的网格，高低用「脊」噪声（中间高、两边陡，像真的山脊和沟），颜色一层层：山脚是绿的、露出来的是一道道深浅岩层、平缓的高处积着雪
+        const snowK = mt === 'snow' ? .34 : mt === 'pastel' ? .6 : .6, flatM = mt === 'mesa', soft = mt === 'hills';
+        const rk = flatM ? ['#8e4f33', '#c9835a', '#e6b183'] : mt === 'pastel' ? ['#8d80ac', '#b6a9cf', '#d8cde6'] : mt === 'misty' ? ['#5f6a68', '#858f8b', '#a9b0aa'] : ['#5b5560', '#8a7f80', '#b5a89f'];
+        const r0 = C(rk[0]), r1 = C(rk[1]), r2 = C(rk[2]), gLo = mixC(A.shade(P.tree, .9), P.grass, .35), gHi = mixC(P.grass, '#c8c27a', .3), snowC = C('#f3f7fd'), snowS = C('#cfdcf0');
+        const rg = (x, z) => { const v = vnoise(x, z); return 1 - Math.abs(2 * v - 1); };
+        const big = (x, z, R, H, sd2, det) => {
+          const nr = Math.round(26 * det), ns = Math.round(64 * det), pos = [], idx = [];
+          for (let i = 0; i <= nr; i++) for (let j = 0; j < ns; j++) {
+            const rr = Math.pow(i / nr, .9), a = j / ns * 6.2832, ux = Math.cos(a), uz = Math.sin(a), wob = .8 + .42 * vnoise(ux * 1.5 + sd2, uz * 1.5 + sd2 * 1.7), qx = ux * rr * 2.1 + sd2 * 1.3, qz = uz * rr * 2.1 + sd2 * .7;
+            const base = flatM ? (1 - sstep(.5, .72, rr + (vnoise(ux * 3 + sd2, uz * 3) - .5) * .16)) * .86 + .14 * (1 - rr) : soft ? (1 - rr * rr) * .9 : .32 * (1 - sstep(0, .95, rr)) + .68 * Math.pow(1 - rr, 1.75);
+            const ri = rg(qx, qz) * .62 + rg(qx * 2.3 + 5, qz * 2.3 + 9) * .26 + rg(qx * 5.1 + 2, qz * 5.1) * .12;
+            const h = flatM ? base * (.9 + .12 * ri) : soft ? base * (.8 + .25 * ri) : base * (.58 + .6 * ri) + (ri - .5) * .1 * Math.min(1, rr * 4) * (1 - rr);
+            pos.push(ux * R * rr * wob, i === nr ? -1.5 : H * Math.max(0, h), uz * R * rr * wob * .72);
+          }
+          for (let i = 0; i < nr; i++) for (let j = 0; j < ns; j++) { const a = i * ns + j, b = i * ns + (j + 1) % ns, c = a + ns, d = b + ns; idx.push(a, b, c, b, d, c); }
+          const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+          put(bag, g, (out, nx, ny, nz, px, py, pz) => {
+            const n1 = vnoise(px * .16 + sd2, pz * .16 + py * .1), n2 = vnoise(px * .05 + 7, pz * .05 + sd2), t = py / H, bd = fract2(t * (flatM ? 6 : 8) + n2 * 1.6);
+            out.copy(r1).lerp(bd < .45 ? r0 : r2, .3 + .45 * n1);                                                           // 岩层
+            const veg = (soft ? 1 : 1 - sstep(.3, .62, t + (n1 - .5) * .3)) * sstep(soft ? .2 : .46, soft ? .5 : .7, ny + (n2 - .5) * .2);
+            out.lerp(n1 > .5 ? gHi : gLo, veg * .92);
+            if (!soft && !flatM && mt !== 'misty') { const sn = sstep(snowK, snowK + .16, t + (n1 - .5) * .22) * sstep(.3, .52, ny + (n2 - .5) * .16); out.lerp(nx < -.1 || nz > .3 ? snowC : snowS, sn); }
+            if (flatM && t > .78 && ny > .7) out.lerp(gHi, .55);
+          }, x, sea, z);
+        };
+        const dt2 = lowT ? .4 : tier === 'mid' ? .7 : 1;
+        big(mx, mz, R, Hh, seed % 97 + 5, dt2);
+        big(mx + side * R * .78, mz + 8, R * .62, Hh * .6, seed % 89 + 6, dt2 * .7);
+        big(mx - side * R * .9, mz + 14, R * .6, Hh * .42, seed % 83 + 7, dt2 * .7);
       }
       // 两头散着的小岛
       if (!lowT) [[-1, 68, 30, 11, 5], [1, 82, 46, 13, 6.5], [-1, 104, 70, 15, 4.5], [1, 120, 22, 10, 7]].forEach(([sd3, ox, oz, R, Hh], k) => mount(cxm + sd3 * (ox + h(10 + k) * 12), -Q.skirt - oz - h(20 + k) * 14, R, Hh, k % 2 ? peak : dome, seed + 10 + k, .7));
@@ -3075,11 +3145,11 @@
           '  vec2 gq = (vUv - uGlow.xy) * vec2(1.0, 1.5); col += vec3(1.0, 0.85, 0.6) * pow(clamp(1.0 - length(gq), 0.0, 1.0), 2.2) * 0.22 * uGlow.z;',
           // 调色（在显示的那个亮度曲线上做）：一条很缓的 S 形，亮部偏暖、暗部偏冷，饱和一点点，四角极轻的压暗
           '  vec3 gc = pow(clamp(col, 0.0, 1.0), vec3(0.4545));',
-          '  gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.24);',
+          '  gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.30);',
           '  float l = dot(gc, vec3(0.299, 0.587, 0.114));',
           '  gc += vec3(0.022, 0.010, -0.02) * smoothstep(0.6, 1.0, l) + vec3(-0.014, -0.002, 0.026) * (1.0 - smoothstep(0.0, 0.5, l));',
-          '  gc = mix(vec3(l), gc, 1.07);',
-          '  vec2 q = vUv - 0.5; gc *= 1.0 - dot(q, q) * 0.16;',
+          '  gc = mix(vec3(l), gc, 1.13);',
+          '  vec2 q = vUv - 0.5; gc *= 1.0 - dot(q, q) * 0.2;',
           '  col = pow(clamp(gc, 0.0, 1.0), vec3(2.2));',
           '  gl_FragColor = vec4(col, 1.0);',
           '  #include <colorspace_fragment>',
@@ -3135,9 +3205,10 @@
       THEME = (window.EchoMaps && EchoMaps.THEMES[m.theme]) || {}; PAL = Object.assign({ grass: '#9ad66e', tall: '#55ab40', blade: '#2f7d2a', path: '#f1dfb2', tree: '#3f9a4a', treeHi: '#6cc15a', sand: '#f7e8bb', rock: '#a39b8b' }, m.pal || {});
       // 这座岛的天气（MOODS）和这种地貌的地面、岩石（GROUND）：空气、天空、太阳的颜色，空气里飘的东西
       MOOD = MOODS[String(m.id || '')[0] === 'v' ? 'league' : clamp(m.isle | 0, 0, 12)] || MOODS[0]; GND = GROUND[m.theme] || GROUND.hello;
-      U.uFogA.value.set(MOOD.fog); U.uHaze.value.set(MOOD.haze); U.uFogP.value.set(MOOD.fogP[0], MOOD.fogP[1], Q.far);
+      U.uFogA.value.set(MOOD.fog); U.uHaze.value.set(MOOD.haze).lerp(new T3.Color(MOOD.sky[2]), .5); U.uFogP.value.set(MOOD.fogP[0], MOOD.fogP[1], Q.far);
+      waterMat.uniforms.uSky.value.set(MOOD.sky[2]).lerp(new T3.Color(MOOD.haze), .25); waterMat.uniforms.uSkyM.value.set(MOOD.sky[1]);
       skyMat.uniforms.uZen.value.set(MOOD.sky[0]); skyMat.uniforms.uMid.value.set(MOOD.sky[1]); skyMat.uniforms.uLow.value.set(MOOD.sky[2]);
-      sun.color.set(MOOD.sun); sun.intensity = Math.PI * .54 * MOOD.sunK; hemi.color.set(MOOD.hemi[0]); hemi.groundColor.set(MOOD.hemi[1]);
+      sun.color.set(MOOD.sun); sun.intensity = Math.PI * .84 * MOOD.sunK; hemi.color.set(MOOD.hemi[0]); hemi.groundColor.set(MOOD.hemi[1]);
       U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
       lifeSet(MOOD.life, MOOD.lifeK);
       occH = new Float32Array(m.W * m.H); cliffTop = new Float32Array(m.W * m.H);
@@ -3237,7 +3308,7 @@
       camera.updateProjectionMatrix();
       lifeMat.uniforms.uPx.value = VH * dpr / (2 * tH); steamMat.uniforms.uPx.value = VH * dpr / (2 * tH);
       const gD = tier === 'high' && INFO.heavy ? [8.5, 25] : GRASS_D;   // 树多的图（精美档）草收近一点，省下三角形
-      U.uGrassD.value.set(gD[0] * lerp(1, .8, k), gD[1] * lerp(1, .72, k), 4.6, 8.2);   // 横屏看到的地面宽得多，草收近一点
+      U.uGrassD.value.set(gD[0] * lerp(1, .8, k), gD[1] * lerp(1, .72, k), 1.5, 3.1);   // 横屏看到的地面宽得多，草收近一点
       if (rt) {
         const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
         rt.setSize(w, h);
@@ -3309,7 +3380,19 @@
         folSet(V.lead);
         let fx = V.fx + .5, fz = V.fy + .5, fy;
         if (V.surf) { fx = px + so * .05; fz = pz + co * .05; fy = wl - (fol.R ? fol.tall * .45 : .22); }
-        else fy = hopY(jumpF, V.fhop, fx, fz, L.at(fx, fz));
+        else {
+          // 一格跟一格地走时，它正好在主角身后 = 挡在镜头和主角中间：往旁边让开大半格（哪边能走让哪边），慢慢挪过去
+          const rx = fx - px, rz = fz - pz, al = rx * so + rz * co, la = rx * co - rz * so;
+          let wantO = 0;
+          if (al > .15 && Math.abs(la) < .85) {
+            const s0 = fol.sideS || (la >= 0 ? 1 : -1), free = s => { const c = tIn(Math.floor(px + rx * .55 + co * s * .85), Math.floor(pz + rz * .55 - so * s * .85)); return WALKY.includes(c); };
+            const s1 = free(s0) ? s0 : free(-s0) ? -s0 : 0; fol.sideS = s1 || s0; wantO = s1 * .88 - la * Math.abs(s1);
+          }
+          fol.off = (fol.off || 0) + (wantO - (fol.off || 0)) * (1 - Math.exp(-dt * 6)); if (snapCam) fol.off = wantO;
+          fx += co * fol.off; fz -= so * fol.off;
+          { const k2 = Math.min(1, Math.abs(fol.off) / .88) * Math.max(0, al) * .4; fx -= so * k2; fz -= co * k2; }
+          fy = hopY(jumpF, V.fhop, fx, fz, L.at(fx, fz));
+        }
         fol.root.position.set(fx, fy + V.fhop, fz);
         // 朝向：走的时候朝着走的方向；停下来过一会儿慢慢转向主角
         const mvx = fx - fol.lx, mvz = fz - fol.lz, moving = V.fmoving != null ? !!V.fmoving && !V.surf : mvx * mvx + mvz * mvz > 1e-7 && V.pmoving && !V.surf;
