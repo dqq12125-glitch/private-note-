@@ -106,6 +106,7 @@
       'w.menu.team': '🐾 我的队伍', 'w.menu.bag': '🎒 背包', 'w.menu.dex': '📖 手册', 'w.menu.skills': '🌟 回声技能', 'w.menu.quests': '📋 委托',
       'w.menu.help': '❓ 怎么玩', 'w.menu.settings': '⚙️ 设置', 'w.menu.home': '🏠 回首页', 'w.menu.go': '继续冒险',
       'w.help.title': '怎么玩', 'w.help.pad': '◀▲▼▶ 左下角方向键走路', 'w.help.joy': '🕹️ 左半边屏幕按住拖动走路（设置里可以换成方向键）',
+      'w.help.pad.run': '◀▲▼▶ 左下角方向键跑，滑到两个键中间就是斜着跑', 'w.help.joy.run': '🕹️ 左半边屏幕按住拖动：往哪边推就往哪边去，轻轻推是走、推到底是跑（设置里可以换成方向键）',
       'w.help.p1': '{how}，<b>A</b> 和面前的人说话、看告示牌、进门；<b>B</b> 打开菜单。电脑上可以用方向键 / WASD、空格键。',
       'w.help.p2': '🛤️ 小镇北边是道路，走进深色草丛会遇到野生怪兽。<br>🧑‍🎤 训练师看到你就会过来挑战。<br>⤵️ 台阶只能往下跳。<br>🕳️ 有的路旁边有洞穴，里面怪兽更强。<br>🏥 休息站：找护士恢复体力，用电脑换队伍（最多 6 只）。<br>🏪 商店：买回声球、药水等道具。<br>🏟️ 挑战馆：打败岛主拿徽章，守卫就会让你去下一段路。<br>🌟 回声技能：拿到徽章后，对着小树、裂开的岩石、大石头、水按 A，大声说出指令就能用（菜单 → 回声技能）。<br>🎣 有钓竿就能对着水钓鱼；🚲 有自行车就点右上角的车骑上。<br>✨ 地上有些道具藏起来了，对着它按 A 才找得到。<br>💖 转身面对跟着你的怪兽按 A，每天用英语和它说一句话，它会越来越喜欢你。<br>🥚 温馨家庭岛的怪兽幼儿园可以寄养怪兽、领蛋；蛋放在队伍里走路就会孵出来。',
       'w.ok': '知道了', 'w.close': '关闭', 'w.cancel': '取消',
@@ -195,6 +196,7 @@
       'w.menu.team': '🐾 My Team', 'w.menu.bag': '🎒 Bag', 'w.menu.dex': '📖 Monsters', 'w.menu.skills': '🌟 Skills', 'w.menu.quests': '📋 Requests',
       'w.menu.help': '❓ Help', 'w.menu.settings': '⚙️ Settings', 'w.menu.home': '🏠 Home', 'w.menu.go': 'Keep exploring',
       'w.help.title': 'How to play', 'w.help.pad': '◀▲▼▶ Walk with the arrow pad at the bottom left', 'w.help.joy': '🕹️ Walk by holding and dragging on the left half of the screen (you can switch to arrow keys in Settings)',
+      'w.help.pad.run': '◀▲▼▶ Run with the arrow pad at the bottom left. Slide between two arrows to run diagonally', 'w.help.joy.run': '🕹️ Hold and drag on the left half of the screen. You go the way you push: gently to walk, all the way to run (you can switch to arrow keys in Settings)',
       'w.help.p1': '{how}. <b>A</b>: talk to people, read signs and go through doors. <b>B</b>: open the menu. On a computer, use the arrow keys / WASD and the space bar.',
       'w.help.p2': '🛤️ Roads are north of each town. Walk into dark grass to meet wild monsters.<br>🧑‍🎤 Trainers come to battle you when they see you.<br>⤵️ You can only jump down ledges, not climb up.<br>🕳️ Some roads have caves. The monsters inside are stronger.<br>🏥 Rest Stop: Amy heals your monsters, and the computer changes your team (up to 6).<br>🏪 Shop: buy Echo Balls, potions and other items.<br>🏟️ Challenge Hall: beat the Isle Master to win a badge. Then the guard lets you go on.<br>🌟 Echo Skills: after you win the badges, face a small tree, a cracked rock, a big rock or water, press A and say the command aloud (Menu → Echo Skills).<br>🎣 With a Fishing Rod, you can fish in the water. 🚲 With a Bike, tap the bike at the top right to ride.<br>✨ Some items are hidden on the ground. Face the spot and press A to find them.<br>💖 Turn to the monster that follows you and press A. Say one English sentence to it every day, and it will like you more and more.<br>🥚 At the Monster Daycare in We\'re Family Town you can leave monsters and get eggs. Keep an egg in your team and walk, and it will hatch.',
       'w.ok': 'Got it', 'w.close': 'Close', 'w.cancel': 'Cancel',
@@ -3263,7 +3265,7 @@
       '<button class="btn wide" data-act="close">' + hx('w.menu.go') + '</button>');
   }
   function helpSheet() {
-    E.openModal('<h2>' + hx('w.help.title') + '</h2><p>' + hx('w.help.p1', { how: tx(E.S.settings.ctl === 'pad' ? 'w.help.pad' : 'w.help.joy') }) + '</p>' +
+    E.openModal('<h2>' + hx('w.help.title') + '</h2><p>' + hx('w.help.p1', { how: freeMode() ? tx(E.S.settings.ctl === 'pad' ? 'w.help.pad.run' : 'w.help.joy.run') : tx(E.S.settings.ctl === 'pad' ? 'w.help.pad' : 'w.help.joy') }) + '</p>' +
       (R && R.orbit ? '<p>' + hx('w.help.cam') + '</p>' : '') +
       '<p>' + hx('w.help.p2') + '</p>' +
       '<button class="btn wide" data-act="close">' + hx('w.ok') + '</button>');
