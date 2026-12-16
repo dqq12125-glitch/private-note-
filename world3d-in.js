@@ -167,8 +167,8 @@
     //   有方向的是外墙：这面墙背后就是镜头（朝屋里的方向和「主角 → 镜头」相反）→ 矮到只剩墙根；方向长度是 2 的是挂在墙上的东西，跟着矮、再低一点点（缩进墙里看不见）
     //   没方向的是中间的墙、石头：这一格比主角离镜头近 → 矮下去；x < -900 的不动
     const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; attribute vec4 aLow;\n' +
-      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.2, 0.46, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(0.1, 0.8, dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
-      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? 0.17 : nn > 0.01 ? 0.24 : mix(0.3, 0.3 + 0.12 * fract(p.y * 3.7) , rk), k); }\n';
+      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(0.1, 0.8, dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
+      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : nn > 0.01 ? 0.24 : mix(0.3, 0.3 + 0.12 * fract(p.y * 3.7) , rk), k); }\n';
     const LAMPS = 'uniform vec4 uLp[' + NL + ']; uniform vec3 uLc[' + NL + '];\n' +
       'vec3 lampAt(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < ' + NL + '; i++) { vec3 d = uLp[i].xyz - p; float l = length(d); float a = clamp(1.0 - l / max(uLp[i].w, 0.01), 0.0, 1.0); s += uLc[i] * a * a * (0.3 + 0.7 * smoothstep(-0.15, 0.55, dot(n, d / max(l, 0.001)))); } return s; }\n';
     const CAUS = 'uniform float uCaus;\nfloat causAt(vec2 p) { vec2 q = p * 0.16; float a = texture2D(uNoise, q + vec2(uTime * 0.018, uTime * 0.011)).r, b = texture2D(uNoise, q * 1.3 - vec2(uTime * 0.014, -uTime * 0.017) + 0.37).g; return pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 7.0); }\n';
@@ -181,7 +181,7 @@
         if (mat.userData.u) Object.assign(u, mat.userData.u);
         const v = ['#include <begin_vertex>'];
         if (o.low) v.push('float lk = lowK(position, ' + rk + '); transformed.y = min(transformed.y, lowL(lk, ' + rk + ', position));');
-        if (o.wall) v.push('#ifdef USE_MAP', 'vMapUv.y = transformed.y * ' + (1 / WTH).toFixed(5) + ';', '#endif');
+        if (o.wall) v.push('#ifdef USE_MAP', 'vMapUv.y = min(transformed.y * ' + (1 / WTH).toFixed(5) + ', 0.95);', '#endif');
         if (o.ray) v.push('vColor.rgb *= 1.0 - lk;');
         if (o.rock) v.push('vNy = normal.y;');
         if (o.sway) v.push('#ifdef USE_INSTANCING', 'float sph = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.9;', '#else', 'float sph = 0.0;', '#endif',
@@ -204,8 +204,8 @@
           '  { float g1 = texture2D(uNoise, vWp.xz * 0.07).a, g2 = texture2D(uNoise, vWp.xz * 0.5).g; diffuseColor.rgb *= 1.0 + ' + o.ground.toFixed(2) + ' * (0.6 * (g1 - 0.5) + 0.5 * (g2 - 0.5)); }',
           '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, vWp.xz * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y));');
         if (o.wall) cf.push('  diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.55, vWp.y);');
-        if (o.ice) cf.push('  { float w1 = texture2D(uNoise, vWp.xz * 0.21).r, w2 = texture2D(uNoise, vWp.xz * 0.9 + 0.4).g; float cr = smoothstep(0.035, 0.0, abs(texture2D(uNoise, vWp.xz * 0.16 + 0.7).g - 0.5)) ; diffuseColor.rgb = mix(diffuseColor.rgb * 0.86, vec3(0.93, 0.985, 1.0), smoothstep(0.35, 0.75, w1 * 0.7 + w2 * 0.3)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), cr * 0.6);',
-          '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.5, dot(vWp.xz, vd) * 0.05)).b; diffuseColor.rgb += 0.24 * smoothstep(0.62, 0.86, gl); }');
+        if (o.ice) cf.push('  { float w1 = texture2D(uNoise, vWp.xz * 0.21).r, w2 = texture2D(uNoise, vWp.xz * 0.9 + 0.4).g; float cr = smoothstep(0.02, 0.0, abs(texture2D(uNoise, vWp.xz * 0.07 + 0.7).g - 0.5)) ; diffuseColor.rgb = mix(diffuseColor.rgb * 0.9, vec3(0.82, 0.94, 1.0), smoothstep(0.25, 0.8, w1 * 0.8 + w2 * 0.2) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.99, 1.0), cr * 0.34);',
+          '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.22, dot(vWp.xz, vd) * 0.03)).r; diffuseColor.rgb += 0.2 * smoothstep(0.5, 0.9, gl); }');
         if (o.water) cf.push(   // 水：两层噪声对着滑出来的亮纹；岩浆是亮的、慢的
           '  { vec2 q = vWp.xz * 0.22; float a = texture2D(uNoise, q + vec2(uTime * 0.02, uTime * 0.013)).r, b = texture2D(uNoise, q * 1.4 - vec2(uTime * 0.016, uTime * 0.021)).g; float ln = pow(clamp(1.0 - abs(a - b) * 4.0, 0.0, 1.0), 5.0);',
           '    if (uHot > 0.5) { float cr = smoothstep(0.42, 0.66, a * 0.65 + b * 0.35); diffuseColor.rgb = mix(vec3(1.0, 0.36, 0.06), vec3(0.28, 0.07, 0.05), cr * 0.9) + vec3(1.0, 0.75, 0.2) * ln * 0.7; }',
@@ -226,7 +226,7 @@
         }
         if (o.sprite) f = f.replace('#include <opaque_fragment>', ['outgoingLight = clamp(outgoingLight, diffuseColor.rgb * uFloorL, diffuseColor.rgb * 1.12);'].concat(o.prim ? [
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.5) * smoothstep(-0.1, 0.6, (vec4(normal, 0.0) * viewMatrix).y); outgoingLight += (diffuseColor.rgb * 0.5 + vec3(0.4, 0.36, 0.28)) * rk * ' + o.prim.toFixed(2) + ' * uFloorL; }'] : [], ['#include <opaque_fragment>']).join('\n'));
-        f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; ' + (o.add ? 'gl_FragColor.rgb *= 1.0 - fk;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk);') + ' }')
+        f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; ' + (o.wall ? 'fk = max(fk, smoothstep(' + (WH + .1).toFixed(2) + ', ' + (WT - .25).toFixed(2) + ', vWp.y)); ' : '') + (o.add ? 'gl_FragColor.rgb *= 1.0 - fk;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk);') + ' }')
           .replace('#include <fog_fragment>', '');
         if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + ';');
         sh.fragmentShader = f;
@@ -429,7 +429,7 @@
     const TX = Q.tex;
     const mix = (a, b, k) => '#' + _a.set(a).lerp(_b.set(b), k).getHexString();
     const tileTex = (w, h, fn) => { const t = canvasTex(w, h, fn); t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = Q.aniso; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; own.push(t); return t; };
-    const WTH = 2.6;   // 墙贴图一张多高（宽 2 格）
+    const WTH = 2.6, WH = 2.6, WT = 4.6, PH = 1.2;   // 墙贴图一张多高（宽 2 格）；外墙到木线多高、木线上面再往上化进黑里到多高；中间的墙多高
     function wallTex(style, wc, tc, ac) {
       return tileTex(TX, TX, (g, w, h) => {
         const X = v => v * w / 2, Y = v => h - v * h / WTH, R = (c, x0, y0, x1, y1) => { g.fillStyle = c; g.fillRect(X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); };
@@ -800,9 +800,8 @@
     }
 
     // ---------- 墙 ----------
-    const WH = 2.6, PH = 1.2;   // 外墙、中间的墙多高
-    function wface(x0, z0, x1, z1, nx, nz, h, low, u0) {   // 一面墙（从屋里看，左下角是 x0 z0、右下角是 x1 z1；法线 n）
-      const L = Math.hypot(x1 - x0, z1 - z0), V = [[x0, 0, z0, 0, 0], [x1, 0, z1, L, 0], [x1, h, z1, L, h], [x0, h, z0, 0, h]];
+    function wface(x0, z0, x1, z1, nx, nz, h, low, u0, y0) {   // 一面墙（从屋里看，左下角是 x0 z0、右下角是 x1 z1；法线 n）
+      const L = Math.hypot(x1 - x0, z1 - z0), yb = y0 || 0, V = [[x0, yb, z0, 0, yb], [x1, yb, z1, L, yb], [x1, h, z1, L, h], [x0, h, z0, 0, h]];
       pad(WB, NOLOW);
       for (const i of [0, 1, 2, 0, 2, 3]) { const v = V[i]; WB.p.push(v[0], v[1], v[2]); WB.n.push(nx, 0, nz); WB.c.push(1, 1, 1); WB.u.push((u0 + v[3]) / 2, v[4] / WTH); WB.l.push(low[0], low[1], low[2], low[3]); }
     }
@@ -818,7 +817,7 @@
           if (EXIT.includes(at(i))) { doorway(i, P, low, sd); cells.push({ i, door: true }); i++; continue; }
           let j = i; while (j < N - 1 && !EXIT.includes(at(j))) { cells.push({ i: j }); j++; }
           const A0 = P(i, 0), B0 = P(j, 0), fwd = d === 0 || d === 1, l = fwd ? A0 : B0, r = fwd ? B0 : A0;
-          wface(l[0], l[1], r[0], r[1], sd.n[0], sd.n[1], WH, low, fwd ? i : -j);
+          wface(l[0], l[1], r[0], r[1], sd.n[0], sd.n[1], WH, low, fwd ? i : -j); wface(l[0], l[1], r[0], r[1], sd.n[0], sd.n[1], WT, low, fwd ? i : -j, WH);
           const len = j - i, mid = P((i + j) / 2, 0), e0 = i === 1 ? T : 0, e1 = j === N - 1 ? T : 0, xl = -len / 2 - (fwd ? e0 : e1), xr = len / 2 + (fwd ? e1 : e0);
           place(mid[0], 0, mid[1], sd.ry, low, () => {   // 自己的坐标：x 沿墙，+z 朝屋里
             const c = C(dark), t = C(tc), t2 = C(A.shade(tc, 1.14));
@@ -838,11 +837,12 @@
     function doorway(i, P, low, sd) {
       const q = P(i + .5, 0), c = A.shade(SP.tc, .92);
       place(q[0], 0, q[1], sd.ry, low, () => {
-        [-.5, .5].forEach(x => { rbox(S, .16, 2.12, .34, c, x, 0, -.08, .02); rbox(S, .22, .14, .4, A.shade(c, .84), x, 0, -.08, .02); }); rbox(S, 1.24, .18, .38, c, 0, 2.1, -.08, .02); rbox(S, 1.34, .07, .44, A.shade(c, 1.14), 0, 2.27, -.08, .02);
-        quad(S, [-.62, 2.3, 0], [.62, 2.3, 0], [.62, WH, 0], [-.62, WH, 0], C(SP.wc)); const w = C('#fff4d4'), sk = C('#d6ecf6'), g0 = C('#ffe6ad').multiplyScalar(.5), z = C('#000000');
+        [-.5, .5].forEach(x => { rbox(S, .16, 2.12, .34, c, x, 0, -.08, .02); rbox(S, .22, .14, .4, A.shade(c, .84), x, 0, -.08, .02); }); const w = C('#fff4d4'), sk = C('#d6ecf6'), g0 = C('#ffe6ad').multiplyScalar(.5), z = C('#000000');
         quad(G, [-.44, .01, -.3], [.44, .01, -.3], [.44, 2.1, -.3], [-.44, 2.1, -.3], w, w, sk, sk);
         ray([[-.95, .024, 1.7], [.95, .024, 1.7], [.44, .024, -.2], [-.44, .024, -.2]], z, g0);
       });
+      place(q[0], 0, q[1], sd.ry, [0, 0, sd.n[0] * 2, sd.n[1] * 2], () => { rbox(S, 1.24, .18, .38, c, 0, 2.1, -.08, .02); rbox(S, 1.34, .07, .44, A.shade(c, 1.14), 0, 2.27, -.08, .02); rbox(S, 1.1, .15, .3, A.shade(c, .9), 0, WH - .15, -.1, .02); });
+      const e0 = P(i, 0), e1 = P(i + 1, 0), fw = sd.ry === 0 || sd.ry < 0, a = fw ? e0 : e1, b = fw ? e1 : e0; wface(a[0], a[1], b[0], b[1], sd.n[0], sd.n[1], WT, [0, 0, sd.n[0] * 2, sd.n[1] * 2], i, 2.25);
       const p = P(i + .5, -1.2); lamp(p[0], 1.1, p[1], 3.4, '#ffe3b0', .5);
     }
     // 中间的墙、基地和神殿的墙：一格一块，两边都空的做薄一点
@@ -876,15 +876,15 @@
       wallMat.map = wallTex(SP.wall, SP.wc, SP.tc, SP.accent); floorMat.map = floorTex(SP.floor, SP.fc, SP.f2, SP.accent);
       decMat.map = decGMat.map = atlasTex(SP.accent, SP.em, mix(rugCol(), '#7a2f2a', .25));
       // 屋子外面一片：比屋里暗、带一点屋子的颜色
-      const bgc = mix(mix(SP.wc, SP.accent, .35), '#191a2b', .8); scene.background = C(bgc); U.uFogC.value.set(bgc); U.uFogP.value.set(60, 70, 0);
-      planeOf([[-40, -40, W + 40, H + 40]], -.06, flatMat, mix(bgc, '#ffffff', .03));
+      const bgc = mix(mix(SP.wc, SP.accent, .4), '#10111c', .86); scene.background = C(bgc); U.uFogC.value.set(bgc); U.uFogP.value.set(60, 70, 0);
       const fl = [[1, 1, W - 1, H - 1]];
       for (let x = 0; x < W; x++) { if (EXIT.includes(tIn(x, 0))) fl.push([x - .1, .6, x + 1.1, 1]); if (EXIT.includes(tIn(x, H - 1))) fl.push([x - .1, H - 1, x + 1.1, H - .6]); }
       for (let y = 0; y < H; y++) { if (EXIT.includes(tIn(0, y))) fl.push([.6, y - .1, 1, y + 1.1]); if (EXIT.includes(tIn(W - 1, y))) fl.push([W - 1, y - .1, W - .6, y + 1.1]); }
       planeOf(fl, 0, floorMat);
       const border = (x, y) => x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1, sol = (x, y) => (border(x, y) ? !EXIT.includes(tIn(x, y)) : 'WX'.includes(tIn(x, y)));
       const walls = outerWalls();
-      blockWalls(sol, border, PH, { thin: true, cap: SP.tc });
+      blockWalls(sol, border, PH, { thin: true, cap: mix(SP.tc, '#fff0d6', .16) });
+      if (z === 8 && SP.hall) for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(d => sol(x + d[0], y + d[1]))) { const s = x * 7 + y * 3; place(x + .5, PH + .05, y + .5, 0, CL(x, y), () => { [[0, 0, .5], [.6, .35, .34], [-.62, .2, .38], [.25, -.55, .32], [-.4, -.6, .3], [.75, -.4, .24], [-.15, .65, .3]].forEach((q, i) => ball(S, q[2], 1, q[0], q[2] * .5, q[1], { sy: .72, lump: .2, seed: s + i, col: leafC('#2f6b3a', LEAF[(i + s) % 4], '#9ad46c') })); for (let i = 0; i < 4; i++) sph(S, .07, ['#ff7f9a', '#ffc24a', '#ff9ad0', '#fff0a8'][i], Math.cos(i * 1.7 + s) * .55, .42, Math.sin(i * 1.7 + s) * .5); }); }
       buildAO((x, y) => (sol(x, y) ? 1 : 'kQPYpdtZrbnB'.includes(tIn(x, y) || '?')));
       rugs(); roomThings(walls); iceFloor();
     }
@@ -967,7 +967,7 @@
     // 布置墙：窗、画、灯、旗子，按屋子的种类和岛换花样
     function dressWalls(walls, seed, hall, z) {
       const on = (w, y, fn, dx, lo) => { const c = Math.cos(w.ry), s = Math.sin(w.ry); place(w.x + (dx || 0) * c, y, w.z - (dx || 0) * s, w.ry, lo || w.low, fn); };
-      const win = (w, ww, hh) => { on(w, 1.12, () => H.window(ww || .95, hh || .95, z === 11)); on(w, 0, () => shaft(ww || .95, hh || .95), 0, w.lowR); lamp(w.x + w.n[0] * 1.5, .9, w.z + w.n[1] * 1.5, 3.2, '#ffe9c0', .42); };
+      const win = (w, ww, hh) => { on(w, 1.12, () => H.window(ww || .95, hh || .95, z === 11)); on(w, 0, () => shaft(ww || .95, hh || .95), 0, w.lowR); lamp(w.x + w.n[0] * 1.5, .9, w.z + w.n[1] * 1.5, 3.2, '#ffe9c0', .3); };
       const wl = w => { on(w, 1.55, () => K.wallLamp(SP.grand ? '#fff0c0' : null)); lamp(w.x + w.n[0] * .4, 1.75, w.z + w.n[1] * .4, 3.6, SP.grand ? SP.gold : '#ffd28a', .5); };
       const tall = w => 'kW'.includes(w.front || ' '), mid = w => 'tP'.includes(w.front || ' '), prop = PROPS[SP.prop] || PROPS.sea;
       let k = seed % 3;
@@ -1004,7 +1004,7 @@
     }
     // 冰：比地面高一点点的一整片，边上一圈雪
     function iceFloor() {
-      const cells = [], is = (x, y) => { const c = tIn(x, y); return c === 'I' || (c === 'r' && (tIn(x - 1, y) === 'I' || tIn(x + 1, y) === 'I' || tIn(x, y - 1) === 'I')); };
+      const cells = [], is = (x, y) => { const c = tIn(x, y); return c === 'I' || ((c === 'r' || c === 'p' || c === 'o') && (tIn(x - 1, y) === 'I' || tIn(x + 1, y) === 'I' || tIn(x, y - 1) === 'I')); };
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) if (is(x, y)) cells.push([x, y, x + 1, y + 1]);
       INFO.ice = cells.length; if (!cells.length) return;
       planeOf(cells, .014, iceMat, '#a8dcf2');
@@ -1192,7 +1192,6 @@
       wallMat.map = wallTex(me ? 'metal' : 'block', mix(wl, tp, me ? .75 : .8), '#3a3a44', SP.accent); floorMat.map = floorTex(me ? 'metal' : 'stone', mix(fl, me ? '#7a8296' : '#ffffff', me ? .35 : .05), mix(P.floor2 || A.shade(fl, .9), me ? '#6a7288' : fl, .3), SP.accent); decMat.map = decGMat.map = atlasTex(SP.accent, me ? 'hush' : 'sun', SP.accent);
       scene.background = C(bg); U.uFogC.value.set(bg); U.uFogP.value.set(11, 20, 1);
       const sol = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H || 'XWR'.includes(tIn(x, y)), out = (x, y) => x < 0 || y < 0 || x >= m.W || y >= m.H;
-      planeOf([[-40, -40, m.W + 40, m.H + 40]], -.6, flatMat, bg);
       const isW = c => c === '~'; if ([].concat(...m.grid).some(isW)) { earthMat.map = floorMat.map; groundMass({ side: wl, water: P.water }); } else planeOf([[0, 0, m.W, m.H]], 0, floorMat);
       blockWalls(sol, out, h, { thin: false, cap: me ? mix(tp, '#8a93ad', .25) : mix(tp, '#fff3d8', .18) });
       buildAO((x, y) => sol(x, y) || 'frbn'.includes(tIn(x, y) || ' ')); iceFloor();
@@ -1294,13 +1293,13 @@
       obstM = []; bouldM = []; gateM = []; pickS = []; Object.keys(STEP).forEach(k => delete STEP[k]);
       const P = m.pal || {}, rock = P.rock || '#a39b8b';
       const mk = (fn, x, z, ry, mat) => { const b = mkBag(), b0 = S; S = b; fn(b); S = b0; const g = bakeL(b); own.push(g); const o = new T3.Mesh(g, mat || propMat); o.position.set(x, 0, z); o.rotation.y = ry || 0; return add(o, true); };
-      const sol = (x, y) => 'WXRL|'.includes(tIn(x, y));
+      const sol = (x, y) => ('WXRLZ|kQpPYr'.includes(tIn(x, y)) ? 1 : 0);
       for (let y = 0; y < m.H; y++) for (let x = 0; x < m.W; x++) {
         const c = tIn(x, y);
         if (c === 'n') obstM.push({ g: mk(b => { trunkTo(b, [[0, 0, 0], [.02, .22, 0], [0, .42, 0]], .09, .06, tier === 'high' ? 10 : 6, C('#5f3a1e'), C('#7a4a26')); ball(b, .34, 1, 0, .62, 0, { sy: .9, lump: .12, col: leafC('#3f7f3a', '#63ab4c', '#9fd66e'), seed: x + y }); ball(b, .22, 1, .12, .9, .05, { lump: .12, col: leafC('#4c8f42', '#7cc05a', '#b6e482'), seed: x * 3 + y }); }, x + .5, y + .5), key: x + ',' + y });
         else if (c === 'b') obstM.push({ g: mk(b => { ball(b, .42, tier === 'high' ? 2 : 1, 0, .34, 0, { sx: 1.05, sy: .95, lump: .2, col: leafC(A.shade(rock, .62), A.shade(rock, 1.02), A.shade(rock, 1.3)), seed: x + y * 3 }); [[0, .62, .37, .12, .4, .42], [.12, .4, .42, -.04, .2, .43], [.12, .4, .42, .26, .26, .37], [0, .62, .37, -.12, .46, .4]].forEach(q => rod(b, [q[0], q[1], q[2]], [q[3], q[4], q[5]], .022, '#2c2019', 5)); ball(b, .12, 1, .34, .07, .2, { lump: .2, col: leafC(A.shade(rock, .62), rock, A.shade(rock, 1.2)) }); }, x + .5, y + .5), key: x + ',' + y });
         else if (c === '|') {
-          const ew = sol(x - 1, y) || sol(x + 1, y), room = KIND === 'room', c1 = room ? mix(SP.accent, '#ffffff', .12) : KIND === 'base' ? '#8f99ad' : '#b9a374', c2 = room ? SP.tc : KIND === 'base' ? '#4a5266' : '#7d6c4c', au = SP.gold || '#f0c658';
+          const ew = sol(x - 1, y) + sol(x + 1, y) >= sol(x, y - 1) + sol(x, y + 1), room = KIND === 'room', c1 = room ? mix(SP.accent, '#ffffff', .12) : KIND === 'base' ? '#8f99ad' : '#b9a374', c2 = room ? SP.tc : KIND === 'base' ? '#4a5266' : '#7d6c4c', au = SP.gold || '#f0c658';
           const g = mk(b => {
             [-.46, .46].forEach(k => rbox(b, .09, 1.26, .14, c2, k, 0, 0, .015)); rbox(b, 1, .12, .16, c2, 0, 1.2, 0, .02); rbox(b, 1, .1, .13, c2, 0, .06, 0, .015); rbox(b, .9, .07, .1, c1, 0, .64, 0, .01);
             for (let k = -2; k <= 2; k++) { cyl(b, .032, .032, 1.1, c1, k * .17, .12, 0, 8); sph(b, .05, au, k * .17, 1.36, 0); }
@@ -1330,7 +1329,7 @@
     function addPerson(n) { const s = person(n); sprites.set(n, s); spriteList.push(s); world.add(s.root); return s; }
     // 灯光：屋里亮堂、暖；洞穴靠火把；黑洞穴只有主角身边一圈；海底青绿；基地冷、暗；神殿暖
     const MOODS = {   // 天光, 地面反光, 天光多强, 主灯颜色, 主灯多强, 人物最暗几成, 水光, 主角身边的灯 [颜色, 多远, 多亮]
-      room: ['#fffaf0', '#e6cfae', .7, '#fff0d2', .46, .74, 0, ['#ffe6c0', 3.4, .12]],
+      room: ['#fff9f0', '#dccbb4', .63, '#ffeccb', .44, .74, 0, ['#ffe6c0', 4.5, .13]],
       cave: ['#cfd6f2', '#a08a78', .46, '#ffe9cc', .26, .7, 0, ['#ffdcae', 5, .42]],
       lava: ['#e8c0b8', '#c8683a', .4, '#ffd0a8', .22, .7, 0, ['#ffc890', 5, .4]],
       ice: ['#dcecff', '#b8d0e6', .62, '#f2f8ff', .34, .76, 0, ['#e6f4ff', 5, .2]],
@@ -1580,7 +1579,7 @@
       const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
       const bright = new T3.ShaderMaterial({
         uniforms: { tDiffuse: { value: rt.texture }, uPx: { value: new T3.Vector2(1, 1) } }, vertexShader: VS, depthTest: false, depthWrite: false,
-        fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; varying vec2 vUv;\nvoid main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0); vec3 s = texture2D(tDiffuse, vUv + o * uPx).rgb; float l = max(s.r, max(s.g, s.b)); c += s * smoothstep(0.74, 1.0, l); } gl_FragColor = vec4(c * 0.25, 1.0); }',
+        fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uPx; varying vec2 vUv;\nvoid main(){ vec3 c = vec3(0.0); for (int i = 0; i < 4; i++) { vec2 o = vec2(i == 0 || i == 2 ? -1.0 : 1.0, i < 2 ? -1.0 : 1.0); vec3 s = texture2D(tDiffuse, vUv + o * uPx).rgb; float l = max(s.r, max(s.g, s.b)); c += s * smoothstep(0.84, 1.06, l); } gl_FragColor = vec4(c * 0.25, 1.0); }',
       });
       const blur = new T3.ShaderMaterial({
         uniforms: { tDiffuse: { value: null }, uDir: { value: new T3.Vector2(1, 0) } }, vertexShader: VS, depthTest: false, depthWrite: false,
@@ -1704,7 +1703,7 @@
       // 竖屏：视角宽一些、主角约占画面高的七分之一；横屏：视角窄一些、主角大一些。比户外离得近、俯得更多（约 41° / 34°），墙和家具挡不住人
       // py：主角在画面上从上往下的位置。下面那一截要留给对话框、摇杆和 A / B 键
       const k = sstep(.75, 1.6, a), fov = lerp(58, 42, k), py = lerp(.55, .62, k), frac = lerp(.136, .215, k), tH = Math.tan(fov / 2 * Math.PI / 180);
-      CAM.phi = Math.atan((2 * py - 1) * tH); CAM.dl = lerp(.72, .6, k) + CAM.phi; CAM.D = PERSON / (2 * tH * frac); CAM.frac = frac; CAM.hw = CAM.D * tH * a; CAM.hd = CAM.D * tH / Math.sin(CAM.dl) * .8;
+      CAM.phi = Math.atan((2 * py - 1) * tH); CAM.dl = lerp(.65, .57, k) + CAM.phi; CAM.D = PERSON / (2 * tH * frac); CAM.frac = frac; CAM.hw = CAM.D * tH * a; CAM.hd = CAM.D * tH / Math.sin(CAM.dl) * .8;
       bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
       camera.aspect = a; camera.fov = fov; camera.near = .5; camera.far = 70;
       camera.updateProjectionMatrix();

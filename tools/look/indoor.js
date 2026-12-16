@@ -27,6 +27,8 @@ const SETS = {
         const [map, xy, face, deg] = a.split(':'), [x, y] = xy.split(',').map(Number);
         try {
           if (!t) { t = await L.open(browser, base, { look: 'new', gfx: opt.gfx, vp }); await t.W(3000); }
+          const inWorld = () => t.p.evaluate(() => document.body.className.includes('scr-world'));
+          if (!(await inWorld())) { await t.ctx.close(); t = await L.open(browser, base, { look: 'new', gfx: opt.gfx, vp }); await t.W(3000); cur = ''; }   // 剧情里开打了：重新打开
           if (map !== cur) { await t.go(map, 'start'); cur = map; await t.W(900); }
           await t.p.evaluate(f => { const M = EchoWorld._debug().M; M._flash = !!f; }, opt.flash === '1');
           // 站得住的最近一格
