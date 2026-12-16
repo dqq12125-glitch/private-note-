@@ -2472,7 +2472,7 @@
         { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
         const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
-        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 圆房子没有方墙基：范围给个空的，不画地板
+        bm.userData.u = { uFade: fade, uFadeY: { value: y0 + .15 * HK }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 圆房子没有方墙基：范围给个空的，不画地板
         const sg = bake(bag); own.push(sg, bm);
         const sMesh = still(add(new T3.Mesh(sg, bm), true));
         if (dq.p.length) {
@@ -3585,7 +3585,7 @@
       // 镜头转到了地图外面（西、北、东三面外面是成片的林子；朝北看的时候镜头只会到南边外面，那里跟前不种树）：镜头跟前的树叶淡掉。
       // 平常也淡掉贴着镜头的（NEAR0 格以内）：镜头离主角近了，走进树下时树叶会糊满画面
       U.uNear.value = Math.max(NEAR0, CAM.orb ? 5 * sstep(.5, 3, Math.hypot(Math.max(-cx, cx - m.W, 0), Math.max(-cz, 0))) * sstep(0, .3, Math.abs(CAM.orb)) : 0);
-      U.uNearP.value = clamp(CAM.d - 1.7, .6, 3.2);
+      U.uNearP.value = clamp(CAM.d - 1.9, .6, 4.2);
       fadeBuildings(dt, px, py, pz);
       lifeMat.uniforms.uCen.value.set(camT.x - so * 7, camT.y, camT.z - co * 7);
       // 主角在画面上的位置（给「圆窗」用）：圆心在主角腰上，半径比主角高一点
