@@ -475,9 +475,12 @@
       'vec3 crayonC(float h) { return h < 0.2 ? vec3(1.0, 0.55, 0.6) : h < 0.4 ? vec3(1.0, 0.84, 0.4) : h < 0.6 ? vec3(0.5, 0.76, 1.0) : h < 0.8 ? vec3(0.56, 0.86, 0.5) : vec3(0.8, 0.62, 1.0); }\n' +
       // 一格一格的砖 / 石板：返回 (离缝多远, 这一块的编号算出来的 0…1)。k：每格几块；off：隔一行错开半块
       // 远了缝和深浅都淡掉（不然远处一大片缝会闪、会变成一格格的棋盘）
-      'vec2 slab(highp vec2 p, float k, float off) { highp vec2 q = p * k; q.x += off * step(1.0, mod(floor(q.y), 2.0)) * 0.5; vec2 f = fract(q); float fk = smoothstep(16.0, 34.0, vDep); return mix(vec2(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)), fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453)), vec2(0.5), fk); }\n';
+      'vec2 slab(highp vec2 p, float k, float off) { highp vec2 q = p * k; q.x += off * step(1.0, mod(floor(q.y), 2.0)) * 0.5; vec2 f = fract(q); float fk = smoothstep(16.0, 34.0, vDep); return mix(vec2(min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)), fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453)), vec2(0.5), fk); }\n' +
+      // 一颗小石子：x = 在不在石子上，y = 这一颗的深浅
+      'vec2 pebble(highp vec2 p) { highp vec2 id = floor(p); vec2 f = fract(p); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5453), h2 = fract(h * 57.31), h3 = fract(h * 113.7); vec2 d = f - (0.3 + 0.4 * vec2(h2, h3)); float c = cos(h * 6.28), s = sin(h * 6.28); d = vec2(c * d.x - s * d.y, (s * d.x + c * d.y) * 1.5); float r = 0.06 + 0.13 * h3 * h2; return vec2(step(0.60, h) * (1.0 - smoothstep(r * 0.7, r, length(d))), h2); }\n';
     const TERRAIN_COLOR = [
       '{ vec2 muv = (vWp.xz - uMapO.xy) * uMapO.zw;',
+      '  vec2 peb = pebble(vWp.xz * 2.3), peb2 = pebble(vWp.zx * 3.7 + 5.3);',
       '  vec4 nz = texture2D(uNoise, vWp.xz * 0.041); vec4 nd = texture2D(uNoise, vWp.xz * 0.33);',
       // 细节：脚边清楚，远了淡掉
       '  float dK = 1.0 - smoothstep(10.0, 38.0, vDep); vec3 dt = (texture2D(uDetail, vWp.xz * 0.37).rgb - 0.5) * dK;',
@@ -497,7 +500,7 @@
       '  gr = mix(gr, uForest * (0.96 + 0.1 * nd.r), vColor.r);',
       // 沙地：靠水的地方湿一点、深一点；一道道被水冲出来的波纹，脚边看得到沙粒
       '  vec3 sd = mix(uSand, uSandWet, vColor.g); float rp = sin(vWp.z * 7.5 + nz.a * 9.0 + nd.r * 2.2);',
-      '  sd *= 1.0 - 0.07 * smoothstep(0.35, 0.9, rp) * (1.0 - vColor.g) + dt.g * 0.26; { float sK = 1.0 - smoothstep(7.0, 22.0, vDep); sd *= 1.0 - 0.10 * smoothstep(0.48, 0.66, texture2D(uNoise, vWp.xz * 0.09 + 0.2).b); float sM = smoothstep(0.46, 0.62, texture2D(uNoise, vWp.xz * 0.17 + 0.5).g); sd = mix(sd, uSandWet * 0.9, smoothstep(0.83, 0.88, texture2D(uNoise, vWp.xz * 3.3).a) * 0.5 * sK * sM); sd = mix(sd, vec3(1.0, 0.95, 0.88), smoothstep(0.85, 0.89, texture2D(uNoise, vWp.zx * 2.6 + 0.6).a) * 0.7 * sK * sM); }',
+      '  sd *= 1.0 - 0.07 * smoothstep(0.35, 0.9, rp) * (1.0 - vColor.g) + dt.g * 0.26; { float sK = 1.0 - smoothstep(7.0, 22.0, vDep); sd *= 1.0 - 0.10 * smoothstep(0.48, 0.66, texture2D(uNoise, vWp.xz * 0.09 + 0.2).b); float sM = smoothstep(0.46, 0.62, texture2D(uNoise, vWp.xz * 0.17 + 0.5).g); sd = mix(sd, uSandWet * (0.8 + 0.2 * peb.y), peb.x * (0.1 + 0.5 * sM) * sK); sd = mix(sd, vec3(1.0, 0.95, 0.88), peb2.x * 0.65 * sK * sM); }',
       // 不是海滩的「沙地」（只管干的地方，水底照旧是沙）：沙丘上风吹出来的大波纹 / 人行道的方砖 / 火山灰和碎石 / 雪
       '  if (uSandK > 0.5) { float dry = 1.0 - smoothstep(0.3, 0.7, vColor.g); vec3 s2;',
       '    if (uSandK < 1.5) { float w2 = sin(vWp.z * 3.1 + vWp.x * 0.7 + nz.a * 6.0 + nd.r * 1.5); s2 = uSand * (0.95 + 0.09 * nz.r) * (1.0 - 0.06 * smoothstep(0.2, 0.95, w2) + 0.03 * smoothstep(-0.9, -0.3, w2)) * (1.0 + dt.g * 0.16); }',
@@ -507,7 +510,7 @@
       '    sd = mix(sd, s2, dry); }',
       // 小路：中间浅、边上一圈深一点（像用笔勾过），压实的地方深浅不匀，脚边看得到碎石子
       '  vec3 pc = mix(uPathRim, uPath, smoothstep(0.50, 0.80, pe)); pc *= 1.0 - 0.06 * smoothstep(0.5, 0.7, nz.b) + 0.04 * (nd.a - 0.5) + dt.r * 0.34;',
-      '  vec4 pb = texture2D(uNoise, vWp.xz * 3.1); float pbM = smoothstep(0.44, 0.60, texture2D(uNoise, vWp.xz * 0.21 + 0.1).g); float pbK = 1.0 - smoothstep(7.0, 22.0, vDep); pc *= 1.0 - 0.13 * smoothstep(0.50, 0.66, texture2D(uNoise, vWp.xz * 0.115 + 0.4).b); { float gA = smoothstep(0.80, 0.85, pb.a) * pbM, gB = smoothstep(0.82, 0.87, texture2D(uNoise, vWp.zx * 2.3 + 0.37).a) * (0.3 + 0.7 * pbM); pc = mix(pc, uPathRim * 0.80, gA * 0.7 * pbK); pc = mix(pc, uPath * 1.15, gB * 0.7 * pbK); }',
+      '  float pbM = smoothstep(0.44, 0.60, texture2D(uNoise, vWp.xz * 0.21 + 0.1).g); float pbK = 1.0 - smoothstep(7.0, 22.0, vDep); pc *= 1.0 - 0.13 * smoothstep(0.50, 0.66, texture2D(uNoise, vWp.xz * 0.115 + 0.4).b); { pc = mix(pc, uPathRim * (0.72 + 0.3 * peb.y), peb.x * (0.25 + 0.55 * pbM) * pbK); pc = mix(pc, uPath * 1.15, peb2.x * (0.2 + 0.5 * pbM) * pbK); }',
       // 别的小路：柏油马路（边上一道浅色的路牙）/ 石板路（一块块大小不一的石头，缝是深的）/ 方砖 / 糖果色（撒着彩色糖粒）/ 蜡笔涂过的（一道道斜着的彩色笔触）/ 踩实的雪
       '  if (uPathK > 0.5) {',
       '    if (uPathK < 1.5) { pc = uPath * (0.95 + 0.07 * (nd.a - 0.5)) * (1.0 + dt.r * 0.1); pc = mix(pc, uPathRim, smoothstep(0.43, 0.47, pe) * (1.0 - smoothstep(0.53, 0.57, pe)) * 0.9); }',
@@ -716,14 +719,22 @@
         const src = new Float32Array(sd);
         for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; sd[k] = (src[k] * 4 + (src[k - 1] + src[k + 1] + src[k - nx] + src[k + nx]) * 2 + src[k - nx - 1] + src[k - nx + 1] + src[k + nx - 1] + src[k + nx + 1]) / 16; }
       }
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, x = X0 + i / S, z = Z0 + j / S; if (Math.abs(sd[k]) < 1.2) sd[k] -= (fbm(x * .9 + 3, z * .9 + 7) - .5) * .3 * (1 - Math.abs(sd[k]) / 1.2) + .06; }
+      { // 每个点附近（1.3 格）的水面、陆地最宽有多宽：两边都宽的地方岸线才大进大出，一格宽的小河、小堤只轻轻弯一下
+        const rW = Math.round(1.3 * S), mW = new Float32Array(nx * nz), mL = new Float32Array(nx * nz), tW = new Float32Array(nx * nz), tL = new Float32Array(nx * nz);
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, i - rW); q <= Math.min(nx - 1, i + rW); q++) { const v = sd[j * nx + q]; if (-v > a) a = -v; if (v > b) b = v; } tW[j * nx + i] = a; tL[j * nx + i] = b; }
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, j - rW); q <= Math.min(nz - 1, j + rW); q++) { if (tW[q * nx + i] > a) a = tW[q * nx + i]; if (tL[q * nx + i] > b) b = tL[q * nx + i]; } mW[j * nx + i] = a; mL[j * nx + i] = b; }
+        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+          const k = j * nx + i, x = X0 + i / S, z = Z0 + j / S, s = sd[k]; if (Math.abs(s) >= 1.4) continue;
+          const amp = .13 + .37 * sstep(.45, 1.15, Math.min(mW[k], mL[k])), n = (fbm(x * .55 + 3, z * .55 + 7) - .5) * 1.5 + (fbm(x * 1.6 + 11, z * 1.6 + 5) - .5) * .7;
+          sd[k] = s + amp * (clamp(n, -.62, 1) + .12) * (1 - Math.abs(s) / 1.4);   // 多半是岸往水里伸，往岸上凹的少（人要站得住）
+        } }
       const southK = z => 1 - .72 * sstep(H - 2.5, H + 4, z);
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const k = j * nx + i, x = X0 + i / S, z = Z0 + j / S, s = sd[k], base = levAt(x, z), sandK = 1 - sstep(0, .6, F.dSand[k]);
         const edge = lerp(.12, .3, sandK);
         shoreH[k] = base - edge;
-        if (s >= 0) hgt[k] = base + bankH(F.dWalk[k], x, z) * southK(z) * sstep(.1, 1.6, s) - lerp(.12 * (1 - sstep(0, .4, s)), .3 * (1 - sstep(0, 2.4, s)), sandK);
-        else hgt[k] = base - edge - (.1 + .7 * sstep(0, 1.2, -s));
+        if (s >= 0) hgt[k] = base + bankH(F.dWalk[k], x, z) * southK(z) * sstep(.1, 1.6, s) - lerp(.19 * Math.pow(1 - Math.min(1, s / .6), 1.6), .37 * Math.pow(1 - Math.min(1, s / 2.4), 1.9), sandK);
+        else hgt[k] = base - edge - .07 - (Math.min(.5, -s) * .34 + .56 * sstep(0, 1.3, -s));
       }
       // ---- 水：连在一起的算一片，水面比这一片最低的岸再低一点 ----
       const body = new Int16Array(W * H).fill(-1), wlev = [];
@@ -812,8 +823,8 @@
     // ---------- 地面的网格和遮罩图 ----------
     function paintMask() {
       const px = Q.mask, tw = m.W + MG * 2, th = m.H + MG * 2, L = LAND;
-      const path = (x, y) => { const c = tAt(x, y); return (c === '=' || EXITS.includes(c)) && !L.isWater(x, y) && !L.isPier(x, y); };
-      const sand = (x, y) => { const c = tAt(x, y); return c === 'S' || c === 'U' || L.isWater(x, y); };
+      const path = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return (c === '=' || EXITS.includes(c)) && !L.isWater(x, y) && !L.isPier(x, y); };
+      const sand = (x, y) => { let c = tAt(x, y); if (c === 'o' && m.paintAs) c = m.paintAs[x + ',' + y] || c; return c === 'S' || c === 'U' || L.isWater(x, y); };   // 道具底下照四周的地面画
       const tall = (x, y) => tAt(x, y) === ',';
       const t = canvasTex(tw * px, th * px, g => {
         g.fillStyle = '#000'; g.fillRect(0, 0, tw * px, th * px);
@@ -902,6 +913,8 @@
     }
 
     // ---------- 水：浅的地方清澈的青绿，越深越蓝；岸边一道道浪花往岸上推；朝着太阳的方向一条碎碎的亮光；云影也落在水上 ----------
+    // 照平常的透明混颜色，但不改画布里的 alpha（那里存着「这一点要不要描边」，见后期）：数字是 three 的常量 CustomBlending / SrcAlpha / OneMinusSrcAlpha / Zero / One
+    const KEEP_A = { blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 201 };
     const waterMat = new T3.ShaderMaterial({
       uniforms: { uTime: U.uTime, uNoise: U.uNoise, uFogA: U.uFogA, uHaze: U.uHaze, uFogP: U.uFogP, uShallow: { value: C('#86ecd4') }, uMid: { value: C('#27aebf') }, uDeep: { value: C('#125fa8') }, uSky: { value: C('#bfe4f6') }, uSkyM: { value: C('#5fb3f1') }, uSunC: U.uSunC, uSunV: { value: new T3.Vector3(-.5, .42, -.76).normalize() }, uHot: { value: 0 } },
       vertexShader: 'attribute float aShore; attribute float aDeep; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep; void main(){ vS = aShore; vD = aDeep; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDep = -mv.z; gl_Position = projectionMatrix * mv; }',
@@ -939,7 +952,7 @@
         '  #include <colorspace_fragment>',
         '}',
       ].join('\n'),
-      transparent: true, depthWrite: false,
+      transparent: true, depthWrite: false, ...KEEP_A,
     });
     keep.push(waterMat);
     const steamMat = new T3.ShaderMaterial({
@@ -956,8 +969,18 @@
       // 地图里（外加两格）的水：照着细网格铺，每个点带着「离岸多远」
       for (let ty = 0; ty < m.H + MG * 2; ty++) for (let tx = 0; tx < m.W + MG * 2; tx++) {
         const x = tx - MG, y = ty - MG;
-        if (!L.isWater(x, y) || tIn(x, y) === 'w') continue;   // 瀑布另画（buildFalls）
-        const lv = L.waterLevel(x, y), b = pos.length / 3;
+        if (tIn(x, y) === 'w') continue;   // 瀑布另画（buildFalls）
+        let lv = L.waterLevel(x, y);
+        if (!L.isWater(x, y)) {
+          // 挨着水的岸：岸线有往里凹的才铺，水面跟最低的那片邻水走；挨着瀑布的不铺
+          let low = 1e9, wf = false, dip = false;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (tIn(x + dx, y + dy) === 'w') wf = true; else if (L.isWater(x + dx, y + dy)) low = Math.min(low, L.waterLevel(x + dx, y + dy)); }
+          if (wf || low > 1e8) continue;
+          for (let j = 0; j <= S && !dip; j++) for (let i = 0; i <= S; i++) if (L.sd[(ty * S + j) * L.nx + tx * S + i] < .12) { dip = true; break; }
+          if (!dip) continue;
+          lv = low;
+        }
+        const b = pos.length / 3;
         for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const q = (ty * S + j) * L.nx + tx * S + i, px = x + i / S, pz = y + j / S; pos.push(px, lv, pz); sh.push(Math.max(0, -L.sd[q])); dp.push(deepAt(px, pz)); }
         for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = b + j * (S + 1) + i, c = a + S + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
       }
@@ -1012,7 +1035,7 @@
         '  #include <colorspace_fragment>',
         '}',
       ].join('\n'),
-      transparent: true, depthWrite: false,
+      transparent: true, depthWrite: false, ...KEEP_A,
     });
     keep.push(fallsMat);
     function buildFalls() {
@@ -1028,13 +1051,13 @@
             const A0 = lev(j - 1), B0 = lev(j), zj = f.y0 + j;
             for (let q = 0; q <= 6; q++) { const s = q / 6; pts.push({ z: zj - .14 + .3 * (1 - (1 - s) * (1 - s)), y: A0 + (B0 - A0) * Math.pow(s, 1.3) + .01, F: s < .08 ? .25 : 1, fo: s > .7 ? (s - .7) * 3.3 : 0 }); }
             if (j < f.n) { pts.push({ z: zj + .36, y: B0 + .01, F: 0, fo: .9 }); pts.push({ z: zj + .86, y: B0 + .01, F: 0, fo: .25 }); }
-            else { pts.push({ z: zj + .5, y: B0 + .012, F: 0, fo: 1 }); pts.push({ z: zj + 1.3, y: B0 + .012, F: 0, fo: .55 }); pts.push({ z: zj + 2.2, y: B0 + .012, F: 0, fo: -1 }); }
+            else { pts.push({ z: zj + .5, y: B0 + .012, F: 0, fo: 1, w: .18 }); pts.push({ z: zj + 1.3, y: B0 + .012, F: 0, fo: .55, w: .5 }); pts.push({ z: zj + 2.2, y: B0 + .012, F: 0, fo: -1, w: .7 }); }
           }
         } else pts.push({ z: f.y1 + 1.5, y: f.D + .01, F: 0, fo: -1 });
         let v = 0;
         pts.forEach((q, i) => { if (i) v += Math.hypot(q.z - pts[i - 1].z, q.y - pts[i - 1].y); q.v = v; });
         const b = pos.length / 3;
-        pts.forEach(q => { for (let i = 0; i <= nX; i++) { const x = lerp(xa, xb, i / nX), side = Math.min(i, nX - i) / nX; pos.push(x + (i === 0 ? -.04 : i === nX ? .04 : 0) * q.F, q.y, q.z); aF.push(q.F); aV.push(q.v); aFo.push(q.fo < 0 ? q.fo : Math.min(1, q.fo + (side < .08 ? .5 : 0))); } });
+        pts.forEach(q => { for (let i = 0; i <= nX; i++) { const x = lerp(xa, xb, i / nX), side = Math.min(i, nX - i) / nX; pos.push(x + (i === 0 ? -.04 : i === nX ? .04 : 0) * q.F + (i / nX - .5) * 2 * (q.w || 0), q.y, q.z); aF.push(q.F); aV.push(q.v); aFo.push(q.w && side < .08 ? -1 : q.fo < 0 ? q.fo : Math.min(1, q.fo + (side < .08 && !q.w ? .5 : 0))); } });
         for (let r = 0; r < pts.length - 1; r++) for (let i = 0; i < nX; i++) { const a = b + r * (nX + 1) + i, c = a + nX + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
       });
       const g = new T3.BufferGeometry();
@@ -1317,7 +1340,8 @@
           let top = 0;
           const cr = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([ix, iz]) => {
             const inner = [[0, 0], [-1, 0], [0, -1], [-1, -1]].every(([dx, dy]) => isCliff(ix + dx, iz + dy)), out = cornerOut(ix, iz);
-            const px = ix + (inner ? 0 : (rnd(ix, iz, 22) - .5) * .14), pz = iz + (inner ? 0 : (rnd(iz, ix, 23) - .5) * .14), b = L.ground(px, pz) - .1, h = b + .05 + cornerH(ix, iz);
+            const nC = [[0, 0], [-1, 0], [0, -1], [-1, -1]].filter(([dx, dy]) => isCliff(ix + dx, iz + dy)).length, rd = nC === 1 ? -.17 : 0;   // 伸出来的角往里收一点：从上面看是圆的
+            const px = ix + (inner ? 0 : (rnd(ix, iz, 22) - .5) * .24 + out[0] * rd), pz = iz + (inner ? 0 : (rnd(iz, ix, 23) - .5) * .24 + out[1] * rd), b = L.ground(px, pz) - .1, h = b + .05 + cornerH(ix, iz);
             top = Math.max(top, h);
             return { x: px, z: pz, b, h, ox: out[0], oz: out[1] };
           });
@@ -1328,13 +1352,13 @@
             if (isCliff(x + dx, y + dz)) return;
             const pa = cr[a], pb = cr[b];
             // 这一面中间再加一列点，往外鼓一点（按世界坐标的噪声，鼓多少每面不一样），面就不是一块平板
-            const mx = (pa.x + pb.x) / 2, mz = (pa.z + pb.z) / 2, bulge = (fbm(mx * 1.3 + 3, mz * 1.3 + 7) - .35) * .22;
+            const mx = (pa.x + pb.x) / 2, mz = (pa.z + pb.z) / 2, bulge = (fbm(mx * 1.3 + 3, mz * 1.3 + 7) - .35) * .34;
             const pm = { x: mx + dx * bulge, z: mz + dz * bulge, b: L.ground(mx, mz) - .1, h: (pa.h + pb.h) / 2 + (rnd(x * 3 + dx, y * 3 + dz, 25) - .5) * .25, ox: dx, oz: dz };
             const cols = [pa, pm, pb];
             const pt = (p, j) => {
               const k = KS[j], bl = lerp(.13, 0, Math.sqrt(k)), st = j > 0 && j < KS.length - 1 ? (j % 2 ? .05 : -.018) * (.7 + .6 * rnd(Math.round(p.x * 4), j, 26)) : 0;
               const o = bl + st;
-              return [p.x + (p.ox * .6 + dx * .4) * o, lerp(p.b, p.h, k), p.z + (p.oz * .6 + dz * .4) * o];
+              return [p.x + p.ox * o, lerp(p.b, p.h, k), p.z + p.oz * o];   // 角上照「朝外」的方向伸：两个面在角上是同一个点，不会裂开
             };
             const nr = (p, j) => { const k = KS[j], lip = j > 0 && j < KS.length - 1 ? (j % 2 ? .38 : -.22) : 0; return [p.ox * .55 + dx * .45, lerp(-.1, .55, k * k) + lip, p.oz * .55 + dz * .45]; };
             for (let s = 0; s < 2; s++) {
@@ -1348,7 +1372,7 @@
             }
             // 顶上的边：一圈压在岩壁上沿的「盖子」（草皮 / 雪 / 苔藓伸出来一点）
             if (cap !== 'rock' && c !== 'X') {
-              const lo = (p, e) => [p.x + (p.ox * .6 + dx * .4) * e, p.h - .07, p.z + (p.oz * .6 + dz * .4) * e], hi = (p, e) => [p.x + (p.ox * .6 + dx * .4) * e, p.h + .02, p.z + (p.oz * .6 + dz * .4) * e];
+              const lo = (p, e) => [p.x + p.ox * e, p.h - .07, p.z + p.oz * e], hi = (p, e) => [p.x + p.ox * e, p.h + .02, p.z + p.oz * e];
               const nO = [dx * .7, .3, dz * .7];
               for (let s = 0; s < 2; s++) { const p0 = cols[s], p1 = cols[s + 1]; quadN(rk, lo(p0, .05), lo(p1, .05), hi(p1, .04), hi(p0, .04), nO, nO, UP, UP, capLip, capLip, capLip, capLip); quadN(rk, hi(p0, .04), hi(p1, .04), [p1.x, p1.h + .015, p1.z], [p0.x, p0.h + .015, p0.z], UP, UP, UP, UP, capLip, capLip, capLip, capLip); }
             }
@@ -3495,7 +3519,7 @@
         const chN = Math.cos(need) * CAM.D;
         for (let al = 1.5; al < chN + 1; al += .75) { const a = Math.atan2(L.ground(camT.x + so * al, camT.z + co * al) + .3 - fy0, al); if (a > need) need = a; }
       }
-      need = Math.max(base, Math.min(need, .8));   // 岩壁、山最多抬到这里（手指可以抬得更高）
+      need = Math.max(base, Math.min(need, 1));   // 岩壁、山最多抬到这里（窄窄的山沟里从上面看进去，比贴在主角背后好）
       // 主角背对着镜头（镜头朝北看时就是面朝北）、面前一格站着人（要和 TA 说话）：镜头也抬高（纸片人俯角约 41°、3D 小人约 47°），不然主角的背影正好把对面的人挡住
       // 和 3D 小人说话（对话框开着）时再绕到主角右后方一点：TA 的脸在头的下半边，从正后方看总被主角的帽子挡住，绕开一点两个人的脸和背影就都看得到。
       // 只在对话框开着时绕（这时候不走路，摇杆的方向不受影响），说完转回正北
