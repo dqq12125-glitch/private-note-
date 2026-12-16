@@ -44,6 +44,8 @@
 <script src="../dex.js"></script>
 <script src="../monster3d.js"></script>
 <script src="../battle3d.js"></script>
+<script src="../battle-stage.js"></script>
+<script src="../battle-fx-kit.js"></script>
 <script src="../battle-fx-elements.js"></script>
 <script src="../battle-fx-energy.js"></script>
 <script src="../battle-fx-physical.js"></script>
@@ -61,7 +63,7 @@ let quality = ['high', 'mid', 'low'].includes(q.get('q')) ? q.get('q') : 'high',
 const $ = id => document.getElementById(id);
 function make() {
   if (B3) B3.destroy();
-  B3 = Battle3D.create(arena, { quality, dpr: +q.get('dpr') || 1.5, sfx: () => q.get('sfx') !== '0' });
+  B3 = Battle3D.create(arena, { quality, dpr: +q.get('dpr') || 1.5, sfx: () => q.get('sfx') !== '0', stage: q.get('stage') || '', shadows: quality !== 'low' });
   B3.setMon('me', DEX.byId[ME]); B3.setMon('foe', DEX.byId[FOE]);
   window.B3 = B3;
   document.querySelectorAll('#qs button').forEach(b => b.classList.toggle('on', b.dataset.q === quality));

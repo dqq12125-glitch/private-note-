@@ -21,9 +21,10 @@ const ORDER = ['normal', 'fire', 'water', 'grass', 'spark', 'ice', 'fight', 'poi
 const DEMOS = ['energyBeam', 'lightning', 'flame', 'shockwave', 'impactStar', 'decal', 'trail', 'aura', 'groundCircle', 'light', 'particles', 'flash', 'slowmo'];
 
 // ---------- 参数 ----------
-const argv = process.argv.slice(2), pos = [], opt = { q: 'high', side: 'me', me: '', foe: '', w: 390, h: 300, step: 40, frames: 12, leak: 0 };
+const argv = process.argv.slice(2), pos = [], opt = { q: 'high', side: 'me', me: '', foe: '', w: 402, h: 560, step: 40, frames: 12, leak: 0, stage: 'hello', tag: '' };
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
+  if (a === '--sw') { opt.sw = true; continue; }
   if (a === '--leak') { opt.leak = /^\d+$/.test(argv[i + 1] || '') ? +argv[++i] : 60; continue; }
   if (a.startsWith('--')) { const k = a.slice(2); opt[k] = argv[++i]; continue; }
   pos.push(a);
@@ -43,7 +44,9 @@ if (!opt.leak) {
 }
 
 (async () => {
-  const launch = { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] };
+  // 真显卡 + 本机小网站（读得到会动的模型、贴图、场地）；--sw 退回软件渲染
+  const launch = { args: opt.sw ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] };
+  const { s: srv, base } = await require('./look/lib.js').serve();
   if (process.env.CHROMIUM_PATH) launch.executablePath = process.env.CHROMIUM_PATH;
   const browser = await chromium.launch(launch);
   const ctx = await browser.newContext({ viewport: { width: Math.max(900, opt.w + 560), height: Math.max(700, opt.h + 400) }, deviceScaleFactor: 1 });
@@ -52,11 +55,11 @@ if (!opt.leak) {
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.type() + ': ' + m.text()); });
-  const qs = new URLSearchParams({ q: opt.q, side: opt.side, w: opt.w, h: opt.h, sfx: '0' });
+  const qs = new URLSearchParams({ q: opt.q, side: opt.side, w: opt.w, h: opt.h, sfx: '0', rig: '1', stage: opt.stage });
   if (opt.me) qs.set('me', opt.me);
   if (opt.foe) qs.set('foe', opt.foe);
   await page.clock.install();
-  await page.goto('file:///' + path.join(ROOT, 'tools', 'fx.html').replace(/\\/g, '/') + '?' + qs);
+  await page.goto(base + '/tools/fx.html?' + qs);
   await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
   // 停住时钟：之后只有我们往前拨，时间才会走
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 50);
@@ -140,11 +143,11 @@ if (!opt.leak) {
         }
         return c.toDataURL('image/png');
       }, { imgs: pick.map(f => f.buf.toString('base64')), labels: pick.map(f => 't=' + f.t + 'ms' + (hitF && f === hitF ? ' 命中' : '')), marks: pick.map(f => !!(hitF && f === hitF)), title, info, w: opt.w + 6, h: opt.h + 6 });
-      const file = path.join(OUT, name(j) + (opt.q === 'high' ? '' : '-' + opt.q) + (opt.side === 'foe' ? '-foe' : '') + '.png');
+      const file = path.join(OUT, (opt.tag ? opt.tag + '-' : '') + name(j) + (opt.q === 'high' ? '' : '-' + opt.q) + (opt.side === 'foe' ? '-foe' : '') + '.png');
       fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
       console.log(name(j).padEnd(14) + ' ' + (mv || '').padEnd(24) + ' 命中 ' + String(j.demo ? '-' : r.impact).padStart(5) + 'ms  淡完 ' + String(total).padStart(5) + 'ms  粒子峰值 ' + String(r.st.peak).padStart(4) + '  闪屏 ' + r.st.flashes + (r.st.flashSkipped ? '(+' + r.st.flashSkipped + '跳过)' : '') + '  ' + memStr(r.mem0, r.st.mem) + '  着色器 ' + r.st.programs + (!j.demo && r.impact > cap ? '  ⚠ 超过时长上限 ' + cap + 'ms' : '') + '  → ' + path.relative(ROOT, file));
     }
   }
   if (errs.length) { console.log('浏览器里有 ' + errs.length + ' 条报错 / 警告：'); [...new Set(errs)].slice(0, 12).forEach(e => console.log('  ' + e)); process.exitCode = 1; } else console.log('没有报错');
-  await browser.close();
+  await browser.close(); srv.close();
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
