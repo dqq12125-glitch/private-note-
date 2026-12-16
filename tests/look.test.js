@@ -1,15 +1,15 @@
 // 新画风的大地图（world3d-open.js，网址带 ?look=new 才打开）：
 //   · 不带开关：一切照旧——还是老的 3D 渲染器，新渲染器一行都不跑
 //   · 带开关：第一座小镇和 1 号路用新渲染器画得出来；主角、跟着走的怪兽、人物、道具、提示都贴着地面；委托的「?」、训练师的「!」、按 A 的提示都在；
-//     地形只跟着地图数据走（台阶是真的坎、能走的格子之间没有陡坡、水比岸低）；来回切地图显存不涨；进屋交回老渲染器、出来再换回来；
+//     地形只跟着地图数据走（台阶是真的坎、能走的格子之间没有陡坡、水比岸低）；来回切地图显存不涨；进屋换成新画风的室内（world3d-in.js，细查在 tests/indoor.test.js）、出来再换回来；
 //     房子挡在镜头前会淡出去；画面丢了能重建；没有 WebGL2 退回 2D；怪兽模型读不到就用纸片图标；三档画质都能画
 //   · 人物：people3d.js 装着就是 3D 小人（主角、镇上每个人），没装、或者它说这个造型不行，就还是纸片；头上的「?」「!」「A」在头顶上面；
 //     剧情换造型、把人藏起来都跟着变；来回切地图小人不越攒越多；镇上站满人时 draw call 和三角形还在预算里
 //   · 整个世界（第 8 节）：所有户外地图都是新画风（包括地上画着斑马线的规则城）、省电档在预算里、没有报错；每座岛的树、房子、天气、远景是它自己的；
 //     瀑布真的从高处冲下来、冰面和岩浆单独画；最重的几张图镜头转到四面都在预算里
-//   · 转镜头（第 9 节，只有新画风的户外地图有）：不转的时候和原来一样；Q / E 键、右半边屏幕拖（真的触摸事件）、上下拖调俯角；
+//   · 转镜头（第 9 节，只有新画风有）：不转的时候和原来一样；Q / E 键、右半边屏幕拖（真的触摸事件）、上下拖调俯角；
 //     摇杆 / 方向键 / 键盘的「上」朝镜头看过去的方向走（0° / 90° / 180° / 270°，停在 45° 不来回跳）；双击回到主角身后、点指北针回正北；
-//     不和 A / B 键、摇杆抢手指；对话框开着、进了屋、老画风、2D 都不能转；四面转过去主角都不被房子和树挡住、头上的牌子朝着镜头；
+//     不和 A / B 键、摇杆抢手指；进了屋（新画风的室内）照样能转；对话框开着、老画风、2D 都不能转；四面转过去主角都不被房子和树挡住、头上的牌子朝着镜头；
 //     转着镜头换地图显存不涨、角度留着
 //   · 画面丢了自己恢复（第 10 节，world.js 的 rebuildGL / glWatch）：画着的时候丢了 → 重建、镜头角度留着、摇杆方向和画面一致；重建以后进屋、换地图、显存都正常；
 //     没显示的那张画布丢了（屋里那张悄悄拆掉、户外那张整个重建）；一建好就丢（像 iPhone 那样编译着色器时抛异常）→ 没有没接住的错误、出错记录只有一条；
@@ -211,7 +211,7 @@ const SAVE = (gfx, extra) => ({
   const walked = await t.E(() => { const d = EchoWorld._debug(), pr = d.R.probe(); return { y: d.PL.y, gp: Math.abs(pr.player[1] - pr.at(pr.player[0], pr.player[2])), gf: pr.follower ? Math.abs(pr.follower[1] - pr.at(pr.follower[0], pr.follower[2])) : 0 }; });
   check(walked.y < 30 && walked.gp < .02 && walked.gf < .02, '走了 ' + (30 - walked.y) + ' 步，主角和怪兽都贴着地面');
 
-  // ---------- 4. 来回切地图：显存不涨；进屋交回老渲染器 ----------
+  // ---------- 4. 来回切地图：显存不涨；进屋换成室内的渲染器 ----------
   const a0 = await memOf('t0'), a1 = await memOf('r0');
   for (let k = 0; k < 2; k++) { await memOf('t0'); await memOf('r0'); }
   const b0 = await memOf('t0'), b1 = await memOf('r0');
@@ -221,10 +221,10 @@ const SAVE = (gfx, extra) => ({
   await t.go('t0', 'from:r0');
   const m0 = (await t.st()).mem;
   await t.go('i0C', 'mat'); st = await t.st();
-  check(st.using === 'std' && st.calls > 3, '进休息站：交给老渲染器画（' + st.using + '）');
+  check(st.using === 'in' && st.calls > 3, '进休息站：换成新画风的室内（' + st.using + '）');
   check(await t.E(() => { const cs = [...document.querySelectorAll('#w-view canvas.w-canvas')]; return cs.length === 2 && cs.filter(c => c.style.display !== 'none').length === 1; }), '两张画布只显示一张');
   await t.p.screenshot({ path: out + '/look-i0C.png' });
-  await t.go('c0', 'mat'); check((await t.st()).using === 'std', '洞穴也是老渲染器');
+  await t.go('c0', 'mat'); check((await t.st()).using === 'in', '洞穴也是新画风');
   await t.go('t0', 'door:C'); st = await t.st();
   check(st.using === 'open' && st.mem <= m0 + 2, '出来换回新渲染器，显存没变多（' + m0 + ' → ' + st.mem + '）');
   for (let k = 0; k < 2; k++) { await t.go('i0C', 'mat'); await t.go('t0', 'door:C'); }
@@ -280,10 +280,10 @@ const SAVE = (gfx, extra) => ({
   pr = await t.probe();
   check(pr.model === false && pr.icon === true && !!pr.follower && near(pr.follower[1], await t.E(() => { const q = EchoWorld._debug().R.probe(); return q.at(q.follower[0], q.follower[2]); })), '模型读不到：跟着走的怪兽用纸片图标，也贴着地面');
   check(!t.errs.length, '模型读不到：没有报错');
-  // 老渲染器万一建不出来：进屋也不能黑屏、不能报错（新渲染器硬着头皮画）
-  await t.E(() => { EchoWorld3D.create = () => null; });
+  // 室内的渲染器建不出来：用老渲染器；老的万一也建不出来：进屋也不能黑屏、不能报错（户外那个硬着头皮画）
+  await t.E(() => { EchoWorldIn.create = () => null; EchoWorld3D.create = () => null; });
   await t.go('i0C', 'mat'); st = await t.st();
-  check(st.using === 'open' && st.calls > 3 && !t.errs.length, '老渲染器建不出来时进屋：新渲染器接着画，没有报错');
+  check(st.using === 'open' && st.calls > 3 && !t.errs.length, '室内的和老的渲染器都建不出来时进屋：户外那个接着画，没有报错');
   await t.ctx.close();
   t = await open('?look=new', 'mid', { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/i.test(k) ? null : g.apply(this, arguments); }; } });
   st = await t.st();
@@ -507,7 +507,7 @@ const SAVE = (gfx, extra) => ({
     { const over = [];
       for (const [x, y] of [[12, 19], [14, 3]]) for (const a of [0, 90, 180, 270]) { await set(a); await t.tp(x, y, 'up'); await t.W(900); await t.frames(4); const q = await t.st(); if (!(q.calls < 120 && q.tris < 360000 && q.tris > 20000)) over.push(x + ',' + y + '@' + a + '° ' + q.tris + '/' + q.calls); }
       check(!over.length, '标准档：镜头转到四面，draw call 和三角形都在预算里' + (over.length ? '：' + over.join(' | ') : '')); }
-    // 9.9 转着镜头换地图：角度留着、显存不涨；进屋不能转（摇杆照原样），出来接着是原来的角度
+    // 9.9 转着镜头换地图：角度留着、显存不涨；进屋（新画风的室内）角度带进去、照样能转，摇杆的「上」跟着镜头；出来接着是屋里最后的角度
     await set(135); await t.tp(14, 14, 'up');
     const r0m = await memOf('t0'), r1m = await memOf('r0');
     for (let k = 0; k < 2; k++) { await memOf('t0'); await memOf('r0'); }
@@ -516,11 +516,15 @@ const SAVE = (gfx, extra) => ({
     check(r2m.mem <= r0m.mem + 2 && r3m.mem <= r1m.mem + 2 && r3m.prog <= r1m.prog + 1 && D(c.to) === 135 && c.q === 2, '转到 135° 再来回切 3 趟地图：角度留着，显存里的东西没有变多 ' + JSON.stringify([r0m, r1m, r2m, r3m].map(q => q.mem + '/' + q.prog)));
     await t.go('t0', 'from:r0'); await t.go('i0C', 'mat');
     c = await cam();
-    await t.p.keyboard.press('q');
+    check(c.on && D(c.to) === 135 && c.q === 2 && c.compass, '进屋（新画风的室内）：镜头角度带进来，指北针亮着 ' + JSON.stringify({ to: D(c.to), q: c.q }));
+    await t.p.keyboard.press('q'); await t.W(700); const cq = D((await cam()).to);
+    await t.p.keyboard.press('e'); await t.W(700); c = await cam();
+    check(cq !== 135 && D(c.to) === 135, '屋里 Q / E 照样转镜头（135° → ' + cq + '° → ' + D(c.to) + '°）');
+    await t.tp(5, 5, 'up'); await t.frames(2);
     const inUp = await t.E(() => { const d = EchoWorld._debug(); return { x: d.PL.x, y: d.PL.y }; });
     await t.p.keyboard.down('ArrowUp'); await t.W(60); await t.p.keyboard.up('ArrowUp'); await t.W(700);
     const inUp2 = await t.E(() => { const d = EchoWorld._debug(); return { x: d.PL.x, y: d.PL.y, dir: d.PL.dir }; });
-    check(!c.on && c.q === 0 && !c.cls && !c.zone && !c.compass && inUp2.dir === 'up' && inUp2.x === inUp.x && inUp2.y <= inUp.y, '进屋（老渲染器）：不能转，没有指北针，按「上」还是往北 ' + JSON.stringify(inUp2));
+    check(inUp2.dir === 'down' && inUp2.x === inUp.x && inUp2.y >= inUp.y, '屋里镜头朝南时按「上」往南走 ' + JSON.stringify(inUp2));
     await t.go('t0', 'door:C'); await t.frames(3);
     c = await cam();
     check(c.on && D(c.to) === 135 && c.compass, '出来：还是进屋之前的角度（' + D(c.to) + '°），指北针亮着');
@@ -616,7 +620,7 @@ const SAVE = (gfx, extra) => ({
       const b0 = await memOf('t0'), b1 = await memOf('r0');
       check(b1.using === 'open' && b0.mem <= a0.mem + 2 && b1.mem <= a1.mem + 2 && b1.prog <= a1.prog + 1, '重建以后小镇 ⇄ 1 号路来回 3 趟：都是新画风，显存里的东西没有变多 ' + JSON.stringify([a0, a1, b0, b1].map(q => q.mem + '/' + q.prog)));
       await t.go('t0', 'from:r0'); await t.go('i0C', 'mat'); st = await t.st();
-      check(st.using === 'std' && st.calls > 3 && await t.E(() => { const cs = [...document.querySelectorAll('#w-view canvas.w-canvas')]; return cs.length === 2 && cs.filter(c => c.style.display !== 'none').length === 1; }), '重建以后进屋：交给老渲染器，两张画布只显示一张');
+      check(st.using === 'in' && st.calls > 3 && await t.E(() => { const cs = [...document.querySelectorAll('#w-view canvas.w-canvas')]; return cs.length === 2 && cs.filter(c => c.style.display !== 'none').length === 1; }), '重建以后进屋：换成新画风的室内，两张画布只显示一张');
       await t.go('t0', 'door:C'); st = await t.st(); c1 = await camOf();
       check(st.using === 'open' && st.calls > 8 && c1 && near(c1.to, c0.to, 1e-9), '出来：换回新画风，镜头还是那个角度');
       const q = await t.E(() => ({ p3: EchoWorld._debug().R.probe().p3, st: EchoPeople3D.stats() }));
@@ -624,13 +628,13 @@ const SAVE = (gfx, extra) => ({
     }
 
     // 10.3 没显示的那张画布丢了
-    // 人在户外，屋里那张（老渲染器）丢了：悄悄拆掉，户外照常画、不重建；下次进屋重新建一张
+    // 人在户外，屋里那张丢了：悄悄拆掉，户外照常画、不重建；下次进屋重新建一张
     await lose(true);
     await t.p.waitForFunction(() => document.querySelectorAll('#w-view canvas.w-canvas').length === 1, null, { timeout: 15000 }).catch(() => {});
     ok = await steady(); st = await t.st(); lg = await logOf();
     check(ok && st.canv === 1 && st.using === 'open' && await sameR() && lg.gl.length === 1 && lg.all.some(x => x.k === 'look' && /indoor canvas lost/.test(x.m)), '人在户外、屋里那张画布丢了：悄悄拆掉，户外照常画，渲染器没重建（' + lg.txt + '）');
     await t.go('i0C', 'mat'); st = await t.st();
-    check(st.using === 'std' && st.calls > 3 && st.canv === 2 && await pic() >= 12, '再进屋：重新建了一张，画得出来');
+    check(st.using === 'in' && st.calls > 3 && st.canv === 2 && await pic() >= 12, '再进屋：重新建了一张，画得出来');
     // 人在屋里，户外那张（新画风）丢了：屋里照常画；等不到它恢复（2.5 秒）就整个重建，出门还是新画风、镜头还是那个角度
     check(await settled(), '（这个渲染器已经好好画过一阵）');
     g = await glOf();
@@ -640,7 +644,7 @@ const SAVE = (gfx, extra) => ({
     await t.p.waitForFunction(() => !!window.__mid, null, { timeout: 15000 }).catch(() => {});
     { const mid = await t.E(() => window.__mid) || {}; check(mid.same === true && mid.good > g.good, '人在屋里、户外那张画布丢了：屋里照常画（先不重建） ' + JSON.stringify(mid)); }
     ok = await swapped() && await steady(); st = await t.st();
-    check(ok && st.using === 'std' && st.map === 'i0C' && st.calls > 3 && st.canv === 2, '等不到它恢复：整个重建，屋里接着画 ' + JSON.stringify({ using: st.using, calls: st.calls, canv: st.canv }));
+    check(ok && st.using === 'in' && st.map === 'i0C' && st.calls > 3 && st.canv === 2, '等不到它恢复：整个重建，屋里接着画 ' + JSON.stringify({ using: st.using, calls: st.calls, canv: st.canv }));
     await t.go('t0', 'door:C'); st = await t.st(); c1 = await camOf(); lg = await logOf(); g = await glOf();
     check(st.using === 'open' && st.calls > 8 && await pic() >= 12 && c1 && near(c1.to, c0.to, 1e-9) && c1.q === 0, '出门：新画风画得出来，镜头还是那个角度');
     check(lg.gl.length === 2 && lg.lost === 2 && g.ban === 0 && g.fails <= 1, '一共重建了两次，没有往下退（' + lg.txt + '）');

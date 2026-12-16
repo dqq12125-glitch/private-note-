@@ -1,0 +1,168 @@
+// 新画风的屋里（world3d-in.js，EchoWorldIn）：房子、休息站、商店、挑战馆、洞穴、嘘声团基地、神殿、海底、冠军赛
+//   1. 不带开关：屋里还是老渲染器，新的一行都不跑；带开关：屋里换成它，出门换回户外那个，镜头角度带着走
+//   2. 所有不在户外的地图在省电档都画得出来、没有报错、在预算里，地图上的人都是 3D 小人
+//   3. 来回切地图、进出房子，显存里的东西不越攒越多
+//   4. 机关：换了地板（over）只重建那一层；门开了沉下去、关上又升起来；没有字的和有字的地板都在
+//   5. 黑洞穴：不点灯也看得见主角身边，点了灯照得更远；别的洞穴不黑
+//   6. 靠镜头这边的墙矮下去：贴着南墙、东墙站，镜头转到四面，主角都露得出来
+//   7. 画面丢了：重建以后还是它；建不出来就用老渲染器，不黑屏
+//   8. 精美档横屏竖屏都在预算里（三角形 ≤ 35 万、draw call ≤ 120）
+// 运行：node tests/indoor.test.js（自己起本机小网站，软件渲染，约 6–8 分钟；--only=2,4 只跑几段）
+const path = require('path');
+const L = require('../tools/look/lib');
+const ONLY = ((process.argv.find(a => a.startsWith('--only=')) || '').slice(7) || '').split(',').filter(Boolean), on = n => !ONLY.length || ONLY.includes(String(n));
+let fails = 0;
+const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; };
+
+(async () => {
+  const { s, base } = await L.serve(), b = await L.launch({ gpu: false });
+  const open = async (o) => {
+    const t = await L.open(b, base, Object.assign({ look: 'new', gfx: 'low', vp: { width: 320, height: 640 }, dsf: 1 }, o));
+    t.E = (fn, a) => t.p.evaluate(fn, a);
+    t.st = () => t.E(() => { const d = EchoWorld._debug(), R = d.R, i = R.info(); return { using: R.using ? R.using() : 'old', look: R.look || '', map: d.M.id, calls: i.render.calls, tris: i.render.triangles, mem: i.memory.geometries + i.memory.textures, prog: i.programs ? i.programs.length : 0, frame: i.render.frame, canv: document.querySelectorAll('#w-view canvas.w-canvas').length }; });
+    // 训练师的视线整段关掉（一进图就看见主角会开打）；goMap 换的地图对象每次都是新的，所以盯着换
+    await t.E(() => { setInterval(() => { try { EchoWorld._debug().M.npcs.forEach(n => { n.sight = 0; }); } catch (e) { /* 还没进图 */ } }, 20); });
+    t.frames = async n => { const f0 = (await t.st()).frame; await t.p.waitForFunction(([f0, n]) => { const R = EchoWorld._debug().R; return R.info().render.frame >= f0 + n || R.info().render.frame < f0; }, [f0, n], { timeout: 15000 }).catch(() => {}); };
+    t.to = async (id, how) => { await t.go(id, how || 'start'); await t.frames(3); return t.st(); };
+    return t;
+  };
+  let t, st, pr;
+
+  if (on(1)) {
+    t = await open({ look: '' });
+    st = await t.to('i0H');
+    check(!st.look && st.using === 'old' && st.canv === 1 && st.calls > 3 && await t.E(() => !!window.EchoWorldIn), '不带开关：屋里还是老的渲染器，只有一张画布');
+    await t.ctx.close();
+    t = await open({ gfx: 'mid' });
+    await t.E(() => EchoWorld._debug().R.orbit('set', Math.PI / 2)); await t.frames(2);
+    st = await t.to('i0H'); pr = await t.probe();
+    check(st.using === 'in' && st.look === 'new' && st.calls > 5 && st.tris > 5000, '带开关进屋：新画风的室内 ' + JSON.stringify(st));
+    check(await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')]; return c.length === 2 && c.filter(q => q.style.display !== 'none').length === 1; }), '两张画布只显示一张');
+    check(Math.abs(pr.orb - Math.PI / 2) < .01 && Math.abs(await t.E(() => EchoWorld._debug().R.heading()) - Math.PI / 2) < .01 && await t.E(() => EchoWorld._debug().R.quarter()) !== 0, '镜头转到的角度带进屋里，摇杆的「上」跟着镜头');
+    check(pr.p3.player && pr.p3.people >= 1 && pr.p3.paper === 0 && pr.model && pr.follower, '主角、屋里的人是 3D 小人，跟着走的怪兽是会动的模型 ' + JSON.stringify(pr.p3));
+    await t.E(() => EchoWorld._debug().R.orbit('behind')); await t.W(900);
+    { const q = await t.E(() => ({ h: EchoWorld._debug().R.heading(), d: EchoWorld._debug().PL.dir })), want = { up: 0, down: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[q.d]; check(Math.abs(Math.atan2(Math.sin(q.h - want), Math.cos(q.h - want))) < .03, '轻点两下：镜头回到主角身后（面朝 ' + q.d + '）'); }
+    st = await t.to('t0', 'door:H'); check(st.using === 'open' && st.calls > 8, '出门：换回户外的渲染器');
+    check(!t.errs.length, '这一圈没有报错' + (t.errs[0] ? '：' + t.errs[0] : ''));
+    await t.ctx.close();
+  }
+
+  if (on(2)) {
+    const LOW = { tris: 140000, calls: 70 };
+    t = await open();
+    const ids = await t.E(() => EchoMaps.all().filter(id => { const m = EchoMaps.get(id); return m && m.kind !== 'town' && m.kind !== 'route'; })), bad = [], over = [], paper = [], kinds = {};
+    // 同一个镇上的第 2、第 3 栋民房（i2H2、i8H3……）：world.js 的 placeName 不认得这种房间号，换图时抛一句异常（老画风也一样，和画面没关系）。
+    // 那边修好以前只放过这些图上的这一句，别的异常照样算没过
+    const KNOWN = /reading '0'/, known = [], fights = []; let top = [0, ''], slow = [0, ''];
+    for (const id of ids) {
+      if (!(await t.E(() => document.body.className.includes('scr-world')))) { fights.push(id); if (fights.length > 3) bad.push(id + ' 之前那张开打了'); await t.ctx.close(); t = await open(); }   // 上一张图的剧情里开打了（对话一路点过去会这样）：重新开一页接着查，多了就不对
+      const e0 = t.errs.length, t0 = Date.now();
+      await t.E(id => { const d = EchoWorld._debug(); d.goMap(id, 'start'); }, id);
+      await t.p.waitForFunction(id => EchoWorld._debug().M.id === id, id, { timeout: 15000 }).catch(() => {});
+      await t.W(200); await t.closeDlg(); await t.frames(3);
+      const q = await t.st(), p = await t.probe(); if (process.argv.includes('--v')) console.log('   ', id, Date.now() - t0, 'ms', q.tris, q.calls);
+      if (/H[23]$/.test(id) && t.errs.length > e0 && t.errs.slice(e0).every(e => KNOWN.test(e))) { known.push(id); t.errs.length = e0; }
+      if (!p || q.map !== id || q.using !== 'in' || q.calls < 3 || q.tris < 1500 || t.errs.length > e0) { bad.push(id + ' ' + JSON.stringify({ map: q.map, using: q.using, calls: q.calls, tris: q.tris, err: t.errs[e0] })); continue; }
+      kinds[p.look.mood] = (kinds[p.look.mood] || 0) + 1;
+      if (q.tris > LOW.tris || q.calls > LOW.calls) over.push(id + ' ' + q.tris + '/' + q.calls);
+      if (p.p3.paper || !p.p3.player) paper.push(id + ' ' + JSON.stringify(p.p3));
+      if (q.tris > top[0]) top = [q.tris, id + '/' + q.calls]; if (p.buildMs > slow[0]) slow = [p.buildMs, id];
+    }
+    check(ids.length >= 100 && !bad.length, '全部 ' + ids.length + ' 张不在户外的地图都用新画风画出来了，没有报错' + (bad.length ? '：' + bad.slice(0, 6).join(' | ') : ''));
+    if (known.length) console.log('  （注意：' + known.join('、') + ' 换图时 world.js 的 placeName 抛异常，不是画面的事）');
+    check(!over.length, '省电档都在预算里（最多 ' + top[0] + ' 个三角形，' + top[1] + '；建得最慢 ' + slow[0] + ' 毫秒，' + slow[1] + '）' + (over.length ? '：' + over.join(' | ') : ''));
+    check(!paper.length, '没有纸片人' + (paper.length ? '：' + paper.slice(0, 4).join(' | ') : ''));
+    check(['room', 'cave', 'dark', 'sea', 'base', 'temple', 'ice', 'lava'].every(k => kinds[k]), '屋子、洞穴、黑洞穴、冰洞、火山、海底、基地、神殿各有各的光 ' + JSON.stringify(kinds));
+    await t.ctx.close();
+  }
+
+  if (on(3)) {
+    t = await open();
+    const list = ['i0H', 'c0', 'i1G', 'u7', 'h8a', 'i12L'], lap = async () => { const r = []; for (const id of list) { await t.to(id); r.push(await t.st()); } return r; };
+    await lap(); const a = await lap(); await lap(); const c = await lap();
+    check(c.every((q, i) => q.mem <= a[i].mem + 2 && q.prog <= a[i].prog + 1), '六种地方来回走四圈：显存里的东西没有变多 ' + a.map((q, i) => q.map + ' ' + q.mem + '→' + c[i].mem).join('，'));
+    { const q = await t.E(() => ({ p3: EchoWorld._debug().R.probe().p3, st: EchoPeople3D.stats() })); check(q.p3.live <= q.p3.people + 40 && q.st.geos <= 60, '3D 小人没有越攒越多 ' + JSON.stringify({ live: q.p3.live, people: q.p3.people, geos: q.st.geos })); }
+    const m0 = []; for (let k = 0; k < 3; k++) { await t.to('t0', 'door:C'); await t.to('i0C', 'mat'); m0.push((await t.st()).mem); }
+    check(m0[2] <= m0[0] + 1 && (await t.st()).canv === 2 && !t.errs.length, '进出休息站三趟：显存、画布都没变多 ' + m0.join(' → '));
+    await t.ctx.close();
+  }
+
+  if (on(4)) {
+    t = await open();
+    await t.to('i1G'); pr = await t.probe();
+    const n0 = pr.look.over, k0 = pr.look.overKey, shut = pr.gates.filter(g => g.on).length;
+    check(n0 > 40 && shut >= 3, '彩色文具岛的挑战馆：' + n0 + ' 块彩色地板、' + shut + ' 扇关着的门');
+    await t.E(() => { const d = EchoWorld._debug(), M = d.M; window.__ch = M.over.map(r => r.slice()); let k = 0; for (let y = 0; y < M.H && !k; y++) for (let x = 0; x < M.W && !k; x++) if (M.def.paint[M.over[y][x]]) { M.over[y][x] = ' '; k = 1; } d.R.load(M); });
+    await t.frames(2); pr = await t.probe(); check(pr.look.over === n0 - 1 && pr.look.overKey !== k0 && pr.gates.length >= 3, '换了一块地板：只少了那一块（' + pr.look.over + '），别的都在');
+    await t.E(() => { const M = EchoWorld._debug().M, g = M.gates[0]; window.__g = g.x + ',' + g.y; M._open.add(window.__g); }); await t.W(1600); await t.frames(4);
+    { const k = await t.E(() => window.__g), g = (await t.probe()).gates.find(q => q.key === k); check(g && (!g.on || g.y < -.9), '门开了：沉到地里 ' + JSON.stringify(g)); await t.E(() => EchoWorld._debug().M._open.delete(window.__g)); await t.W(1600); await t.frames(4); const g2 = (await t.probe()).gates.find(q => q.key === k); check(g2.on && g2.y > -.05, '门关上：又升起来 ' + JSON.stringify(g2)); }
+    for (const [id, what] of [['i4G', '科目'], ['i5G', '乐器和音名'], ['i7G', '月份'], ['i9G', '斑马线'], ['i10G', '食物'], ['i11G', '天气'], ['i12G', '问号牌']]) { await t.to(id); const q = await t.probe(); check(q.look.over >= 4, id + ' 地上有' + what + '的格子（' + q.look.over + ' 块）'); }
+    { await t.to('i10G'); const q = await t.probe(); check(q.look.ice > 20, '运动美食岛的冰面（' + q.look.ice + ' 格）'); }
+    { await t.to('i0G'); const q = await t.probe(); check([].concat(q.look.marks).filter(k => k === 'statue').length >= 4, '你好岛挑战馆的雕像都在（' + q.look.marks + '）'); }
+    check(!t.errs.length, '机关这一段没有报错' + (t.errs[0] ? '：' + t.errs[0] : ''));
+    await t.ctx.close();
+  }
+
+  // 主角那一块的画面有多亮（0–255）
+  const bright = async () => { const h = (await t.probe()).hole, r = await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(q => q.style.display !== 'none'), q = c.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height, W: c.width, H: c.height }; }); const cx = r.x + h[0] / r.W * r.w, cy = r.y + (1 - h[1] / r.H) * r.h, lum = async clip => { const buf = await t.p.screenshot({ clip }); return t.E(src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; res(Math.round(s / (d.length / 4))); }; im.src = 'data:image/png;base64,' + src; }), buf.toString('base64')); }; return { near: await lum({ x: cx - 45, y: cy - 45, width: 90, height: 90 }), far: await lum({ x: cx - 60, y: Math.max(90, cy - 190), width: 120, height: 50 }) }; };
+  if (on(5)) {
+    t = await open({ gfx: 'mid' });
+    await t.to('c0'); await t.tp(15, 17, 'up'); await t.W(900); await t.frames(6);
+    const a = await bright(), p0 = await t.probe();
+    await t.E(() => { EchoWorld._debug().M._flash = true; }); await t.W(2200); await t.frames(10);
+    const c = await bright(), p1 = await t.probe();
+    check(p0.look.mood === 'dark' && a.near > 22 && a.near > a.far * 1.5, '黑洞穴没点灯：主角身边看得见、远处黑 ' + JSON.stringify(a));
+    check(c.far > a.far * 1.25 && p1.light.range > p0.light.range * 1.6 && p1.light.fog[1] > p0.light.fog[1] * 1.5, '点了灯：照得更远 ' + JSON.stringify(c) + ' ' + JSON.stringify([p0.light.fog, p1.light.fog].map(f => f.map(v => Math.round(v * 10) / 10))));
+    await t.to('c3'); const q = await t.probe(), d = await bright(); check(q.look.mood === 'cave' && d.near > a.near, '别的洞穴不黑，有火把（' + q.look.torch + ' 支） ' + JSON.stringify(d));
+    check(!t.errs.length, '黑洞穴没有报错'); await t.ctx.close();
+  }
+
+  if (on(6)) {
+    t = await open({ gfx: 'mid', vp: { width: 360, height: 720 } });
+    for (const [id, spots] of [['i0H', [[2, 6], [4, 6], [6, 4]]], ['i1G', [[1, 20], [11, 12]]], ['c3', [[15, 20], [17, 18]]], ['h8a', [[15, 12]]]]) {
+      await t.to(id); const low = [];
+      for (const [x0, y0] of spots) {
+        const [x, y] = await t.E(([x, y]) => { const M = EchoWorld._debug().M, ok = (a, c) => M.grid[c] && M.grid[c][a] && '_:,uI'.includes(M.grid[c][a]) && !M.npcs.some(n => n.x === a && n.y === c); for (let r = 0; r < 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ok(x + i, y + j)) return [x + i, y + j]; return [x, y]; }, [x0, y0]);
+        await t.tp(x, y, 'up');
+        for (const a of [0, 90, 180, 270]) { await t.E(a => EchoWorld._debug().R.orbit('set', a * Math.PI / 180), a); await t.W(500); await t.frames(4); const v = await t.E(() => EchoWorld._debug().R.probe().seen()); if (v != null && v < .55) low.push(x + ',' + y + '@' + a + '° ' + Math.round(v * 100) + '%'); if (v == null) low.push('没有深度图'); }
+      }
+      check(!low.length, id + '：镜头转到四面，主角都露得出来' + (low.length ? '：' + low.join('，') : ''));
+    }
+    await t.E(() => EchoWorld._debug().R.orbit('set', 0)); check(!t.errs.length, '转镜头没有报错'); await t.ctx.close();
+  }
+
+  if (on(7)) {
+    t = await open({ gfx: 'mid' });
+    await t.to('i0H'); await t.W(9000);   // 好好画过一阵
+    await t.E(() => { window.__R0 = EchoWorld._debug().R; const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(c => c.style.display !== 'none'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+    await t.p.waitForFunction(() => { const R = EchoWorld._debug().R; return R !== window.__R0 && R.info && R.info().render.frame > 3 && (!R.glState || R.glState() === 'ok'); }, null, { timeout: 40000 }).catch(() => {});
+    await t.W(800); st = await t.st();
+    check(await t.E(() => EchoWorld._debug().R !== window.__R0) && st.using === 'in' && st.map === 'i0H' && st.calls > 5 && !t.errs.length, '屋里画着的时候画面丢了：重建以后还是新画风的室内 ' + JSON.stringify({ using: st.using, calls: st.calls, err: t.errs[0] }));
+    // 人在户外、屋里那张丢了：悄悄拆掉，再进屋重新建
+    await t.to('t0', 'door:H'); await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(c => c.style.display === 'none'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+    await t.p.waitForFunction(() => document.querySelectorAll('#w-view canvas.w-canvas').length === 1, null, { timeout: 20000 }).catch(() => {});
+    st = await t.st(); const ok = st.canv === 1 && st.using === 'open'; st = await t.to('i0C', 'mat');
+    check(ok && st.using === 'in' && st.canv === 2 && st.calls > 5 && !t.errs.length, '人在户外、屋里那张画布丢了：悄悄拆掉，再进屋重新建一张 ' + JSON.stringify(st));
+    await t.ctx.close();
+    t = await open({ gfx: 'mid' });
+    await t.E(() => { EchoWorldIn.create = () => null; }); st = await t.to('i0H');
+    check(st.using === 'std' && st.calls > 3 && !t.errs.length, '新的室内建不出来：用老渲染器，不黑屏 ' + JSON.stringify({ using: st.using, calls: st.calls }));
+    st = await t.to('t0', 'door:H'); check(st.using === 'open', '出门照旧'); await t.ctx.close();
+    t = await open({ gfx: 'mid' });
+    await t.E(() => { EchoWorldIn.create = () => { const c = document.createElement('canvas'); c.className = 'w-canvas'; document.getElementById('w-view').appendChild(c); throw new Error('in-boom'); }; }); st = await t.to('i0H');
+    check(st.using === 'std' && st.canv === 2 && !t.errs.length, '建到一半抛了异常：留下的画布拿掉，用老渲染器 ' + JSON.stringify({ using: st.using, canv: st.canv }));
+    await t.ctx.close();
+  }
+
+  if (on(8)) {
+    for (const [vp, what] of [[{ width: 390, height: 844 }, '竖屏'], [{ width: 844, height: 390 }, '横屏']]) {
+      t = await open({ gfx: 'high', vp }); const over = [], top = [0, 0];
+      for (const id of ['i0H', 'i2G', 'i5G', 'i8G', 'c3', 'v2', 'h8a', 'd12a', 'u9', 'i125']) { const q = await t.to(id); if (q.tris > 350000 || q.calls > 120 || q.using !== 'in') over.push(id + ' ' + q.tris + '/' + q.calls); top[0] = Math.max(top[0], q.tris); top[1] = Math.max(top[1], q.calls); if (id === 'i5G' || id === 'u9') await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'indoor-' + id + (vp.width > 500 ? '-l' : '') + '.png') }); }
+      check(!over.length && !t.errs.length, '精美档' + what + '：都在预算里（最多 ' + top[0] + ' 个三角形、' + top[1] + ' 次 draw call）' + over.join(' | ')); await t.ctx.close();
+    }
+  }
+
+  await b.close(); s.close();
+  console.log(fails ? '\n✗ ' + fails + ' 项没过' : '\n✓ 室内新画风全部通过');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
