@@ -1,6 +1,6 @@
 // 回声岛 · 真的自由跑一遍：每张户外地图随机挑几个能走的格子，镜头在身后，按住方向键跑一小段再拍——固定机位看不出的毛病（贴着墙、钻进树里、挡住主角）靠这个找
-// 用法：node tools/look/roam.js [--map t0,r0] [--n 4] [--seed 1] [--view land|port] [--tag roam] [--gfx high] [--out 目录] [--stay 1 只站着不跑] [--at 'x,y,yaw度;…' 指定地方（配一张 --map）] [--spots 'r0:16,15,90:名字;t1:25,16,0:名字' 各张图上指定的地方]
-// 每个地方打一行：主角露出来多少（seen）、俯角、镜头离主角多远、三角形；最后列出有毛病的
+// 用法：node tools/look/roam.js [--map t0,r0] [--n 4] [--seed 1] [--view land|port] [--tag roam] [--gfx high] [--out 目录] [--stay 1 只站着不跑] [--noshot 1 只量不拍] [--at 'x,y,yaw度;…' 指定地方（配一张 --map）] [--spots 'r0:16,15,90:名字;t1:25,16,0:名字' 各张图上指定的地方]
+// 每个地方打一行：主角露出来多少（seen）、那一块真的是主角多少（solid，主角自己被淡掉时很低）、俯角、镜头离主角多远、三角形；最后列出有毛病的
 const fs = require('fs'), path = require('path'), L = require('./lib');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
 const VIEWS = { land: { width: 852, height: 393 }, port: { width: 393, height: 852 } };
@@ -38,11 +38,11 @@ const DIR = opt('out', path.join(L.OUT, 'roam')), tag = opt('tag', 'roam');
         if (!opt('stay')) await t.hold('up', 700); else await t.W(500);
         await t.W(120);
         const f = path.join(DIR, (spots[i][3] || id + '-' + i) + '-' + v + '-' + tag + '.jpg');
-        await t.p.screenshot({ path: f, type: 'jpeg', quality: 88 });
-        const q = await t.p.evaluate(() => { const R = EchoWorld._debug().R, pr = R.probe(), inf = R.info(); const d = Math.hypot(pr.cam[0] - pr.player[0], pr.cam[1] - pr.player[1] - .8, pr.cam[2] - pr.player[2]); return { seen: pr.seen ? pr.seen() : null, pitch: pr.pitch * 180 / Math.PI, d, p: pr.player, tris: inf.render.triangles, calls: inf.render.calls }; }).catch(e => ({ err: e.message }));
+        if (!opt('noshot')) await t.p.screenshot({ path: f, type: 'jpeg', quality: 88 });
+        const q = await t.p.evaluate(() => { const R = EchoWorld._debug().R, pr = R.probe(), inf = R.info(); const d = Math.hypot(pr.cam[0] - pr.player[0], pr.cam[1] - pr.player[1] - .8, pr.cam[2] - pr.player[2]); return { seen: pr.seen ? pr.seen() : null, solid: pr.seen ? pr.seen(true) : null, pitch: pr.pitch * 180 / Math.PI, d, p: pr.player, tris: inf.render.triangles, calls: inf.render.calls }; }).catch(e => ({ err: e.message }));
         const sn = typeof q.seen === 'number' ? q.seen : q.seen && q.seen.all != null ? q.seen.all : q.seen;
-        const line = v + ' ' + (id + '-' + i).padEnd(8) + ' at ' + [x, y].join(',') + ' yaw ' + Math.round(yaw * 180 / Math.PI) + ' seen ' + JSON.stringify(sn) + ' pitch ' + (q.pitch || 0).toFixed(1) + ' dist ' + (q.d || 0).toFixed(2) + ' tris ' + q.tris + ' calls ' + q.calls + (q.err ? ' ERR ' + q.err : '');
-        console.log(line); if (q.err || (typeof sn === 'number' && sn < .7) || q.pitch > 30) bad.push(line);
+        const line = v + ' ' + (id + '-' + i).padEnd(8) + ' at ' + [x, y].join(',') + ' yaw ' + Math.round(yaw * 180 / Math.PI) + ' seen ' + JSON.stringify(sn) + ' solid ' + (q.solid == null ? '-' : q.solid.toFixed(2)) + ' pitch ' + (q.pitch || 0).toFixed(1) + ' dist ' + (q.d || 0).toFixed(2) + ' tris ' + q.tris + ' calls ' + q.calls + (q.err ? ' ERR ' + q.err : '');
+        console.log(line); if (q.err || (typeof sn === 'number' && sn < .7) || (typeof q.solid === 'number' && q.solid < .55) || q.pitch > 30) bad.push(line);
       }
       if (t.errs.length) { console.log('报错', t.errs.slice(0, 3).join(' | ')); t.errs.length = 0; }
     }

@@ -534,6 +534,21 @@ const SAVE = (gfx, extra) => ({
     await t.go('t0', 'door:C'); await t.frames(3);
     c = await cam();
     check(c.on && D(c.to) === 135 && c.compass, '出来：还是进屋之前的角度（' + D(c.to) + '°），指北针亮着');
+    // 9.10 夹在两排岩壁中间、横屏：镜头抬高以后离主角不到 2 格（平着量）。「贴着镜头的人淡掉」那条规矩不管主角自己——管了的话主角只剩一个影子
+    await t.p.setViewportSize({ width: 852, height: 393 }); await t.go('r3m', 'start'); await set(0); await t.tp(16, 12, 'up');
+    await t.p.waitForFunction(() => { const p = EchoWorld._debug().R.probe(); return Math.hypot(p.cam[0] - p.player[0], p.cam[2] - p.player[2]) < 1.85; }, null, { timeout: 20000 }).catch(() => {}); await t.frames(6);   // 镜头是慢慢收近的，软件渲染慢，等它到位
+    // 看画布上主角背后那一小块：实的背包左右相邻的像素差不多，网点淡掉的一格一格地跳（改坏的那一版约 87%，好的约 20%）
+    { const q = await t.E(async () => {
+        const p = EchoWorld._debug().R.probe(), c = document.querySelector('#w-view canvas.w-canvas'), g = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d', { willReadFrequently: true });
+        for (let n = 0; n < 60; n++) {
+          await new Promise(r => requestAnimationFrame(r)); g.clearRect(0, 0, 40, 40); g.drawImage(c, Math.round(p.hole[0] - 20), Math.round(c.height - p.hole[1]), 40, 40, 0, 0, 40, 40);
+          const d = g.getImageData(0, 0, 40, 40).data; if (!d[3] || d[0] + d[1] + d[2] === 0) continue;   // 这一帧没画
+          let jump = 0; for (let y = 0; y < 40; y++) for (let x = 1; x < 40; x++) { const a = (y * 40 + x) * 4; if (Math.abs(d[a] - d[a - 4]) + Math.abs(d[a + 1] - d[a - 3]) + Math.abs(d[a + 2] - d[a - 2]) > 60) jump++; }
+          return { flat: Math.hypot(p.cam[0] - p.player[0], p.cam[2] - p.player[2]), seen: p.seen(), jump: +(jump / 1560).toFixed(3) };
+        }
+        return { flat: 9 };
+      });
+      check(q.flat < 2 && (q.seen == null || q.seen > .9) && q.jump < .5, '镜头贴着主角的时候主角还是实的，没有变成网点 ' + JSON.stringify(q)); }
     check(!t.errs.length, '转镜头这一圈没有报错' + (t.errs.length ? '：' + t.errs.slice(0, 2).join(' | ') : ''));
     await t.ctx.close();
   }
