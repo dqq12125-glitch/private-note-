@@ -887,7 +887,7 @@
     const t = tile(PL.x, PL.y);
     if (EM.WALK.includes(t) || t === 'w' || (PL.surf && isWater(PL.x, PL.y))) return;
     let best = null, bd = 1e9;
-    for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const d = i * i + j * j; if (d < bd && goCell(PL.x + i, PL.y + j)) { bd = d; best = [PL.x + i, PL.y + j]; } }
+    for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const d = (x - PL.x) ** 2 + (y - PL.y) ** 2; if (d < bd && goCell(x, y)) { bd = d; best = [x, y]; } }   // 整张图都找：多远都不能把人困死
     if (!best) return;
     PL.x = PL.fx = best[0]; PL.y = PL.fy = best[1]; FL.x = FL.fx = PL.x; FL.y = FL.fy = PL.y;
     freeReset();
@@ -2507,7 +2507,8 @@
     chatBtn(f && f.n && !f.n.mon && window.EchoTalk && EchoTalk.relayUrl() ? f.n : null);
     if (f) {
       const [dx, dy] = DIRS[PL.dir];
-      if (fr) { if (!f.quiet && !(f.water && FR.sp > .6)) hint = { x: f.at[0], y: f.at[1] }; }   // 沿着水边跑的时候不一路冒「A」
+      // 沿着水边跑、怪兽跟在后面的时候不一路冒「A」。提示一定是整格：渲染器拿它去查地图上的字（跟着走的怪兽位置是连续的）
+      if (fr) { if (!f.quiet && !((f.water || f.follower) && FR.sp > .6)) hint = { x: Math.round(f.at[0]), y: Math.round(f.at[1]) }; }
       else if (!f.quiet) hint = f.n ? { x: f.n.x, y: f.n.y } : { x: PL.x + dx, y: PL.y + dy };
     }
     const lead = MG.leadSpecies();

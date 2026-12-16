@@ -2,6 +2,7 @@
 //  flood  每张地图：圆 + 进格子能走到的格子、出口，和一格一格走的一模一样（台阶只能往下、没踏浪下不了水、门、守卫、机关门都过不去）；不跳格
 //  move   八个方向、走和跑的速度、起步和停、贴着墙滑、顶着墙不抖、一格宽的口子、按帧率算不变
 //  input  键盘斜着跑、Shift 慢走、摇杆推多少走多快、方向键滑到角上、切走窗口就松开、镜头转了「上」跟着转
+//  touch  真的触摸：推着摇杆弹出对话（操作藏起来）时抬手，关了对话不会自己跑；左手推着、右手点别处，摇杆不断
 //  warp   进门（正着、斜着、站在旁边往上推）、出来、走出地图边上一直按着接着跑、楼梯不来回弹
 //  land   台阶、冰面、大石头、踏浪下水 / 上岸、瀑布、站在不能站的地方会挪出来
 //  play   斜着和人说话、柜台、牌子、捡东西、剧情 step 一格不漏、剧情走路、训练师看到跑着的主角、遇怪、跟着走的怪兽、守卫
@@ -207,6 +208,25 @@ const only = arg('only'), on = k => !only || only.includes(k);
     check(cam.every(([x, y, a, b]) => { const l = Math.hypot(x, y); return l > .5 && near(x / l, a, .05) && near(y / l, b, .05); }), '镜头转到哪，摇杆的「上」就是镜头看过去的方向（0、90、180、-90、45 度）', cam);
   }
 
+  // ---------- touch ----------
+  if (on('touch')) {
+    const ctx = await t.b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), q = await ctx.newPage();
+    q.on('pageerror', e => t.errs.push(e.message));
+    await q.goto(p.url()); await q.evaluate(v => localStorage.setItem('echo-island-v1', v), await p.evaluate(() => { const v = JSON.parse(localStorage.getItem('echo-island-v1')); v.settings.run = true; return JSON.stringify(v); }));
+    await q.reload(); await W(500); await q.click('[data-act=wEnter]'); await W(1000);
+    await q.evaluate(() => { EchoMaps.define('zt1', { kind: 'route', z: 3, noGrass: true, name: 'x', en: 'x', rows: ['RRRRRRRRRRRRRRRRRRRRRRRR', ...Array(8).fill('R......................R'), 'RRRRRRRRRRRRRRRRRRRRRRRR'] }); EchoWorld._debug().goMap('zt1', null); }); await W(900);
+    const cdp = await ctx.newCDPSession(q), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id })) });
+    const st = () => q.evaluate(() => { const d = EchoWorld._debug(), F = d.free.FR; return { x: F.cx, sp: F.sp, jm: d.free.IN.jm, dlg: !!d.dlg }; });
+    const push = async id => { await q.evaluate(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 3; d.PL.y = d.PL.fy = 4; d.FL.x = d.FL.fx = 3; d.FL.y = d.FL.fy = 4; }); await T('touchStart', [[110, 640, id]]); for (let i = 1; i <= 5; i++) await T('touchMove', [[110 + i * 11, 640, id]]); };
+    const say = () => q.evaluate(() => { const o = EchoStory.step; EchoStory.step = C => { if (C.pl.x < 6) return null; EchoStory.step = o; return async () => { await C.talk([{ who: 'x', en: 'Hello!', zh: '你好' }]); }; }; });
+    const shut = async () => { for (let i = 0; i < 14 && (await st()).dlg; i++) { await q.evaluate(() => document.querySelector('#world [data-act=wA].ba').click()); await W(160); } await W(250); };
+    await push(1); await W(400); let a = await st(); await T('touchEnd', []); await W(450); let b = await st(); check(a.sp > 3 && b.sp < .05, '手指推着跑、抬手就停', { a, b });
+    await say(); await push(2); await W(1500); a = await st(); await T('touchEnd', []); await W(100); await shut(); b = await st(); await W(400); const c = await st();
+    check(a.dlg && !b.dlg && c.x === b.x && c.sp === 0 && c.jm === 0, '推着摇杆弹出对话、对话里抬手：关了以后站着，不会自己跑', { a, b, c });
+    await push(3); await T('touchStart', [[165, 640, 3], [330, 400, 4]]); await T('touchMove', [[165, 640, 3], [340, 420, 4]]); await W(120); await T('touchMove', [[165, 640, 3]]); await W(150); a = await st(); check(a.jm > .9 && a.sp > 3, '左手推着、右手在右边划一下：摇杆不断', a);
+    await T('touchEnd', []); await W(450); a = await st(); check(a.sp < .05, '都抬手：停', a); await ctx.close();
+  }
+
   // ---------- warp ----------
   if (on('warp')) {
     await go('t0');
@@ -324,6 +344,8 @@ const only = arg('only'), on = k => !only || only.includes(k);
     const q0 = await pos(); await run(-1, -.35, 1, 500); s = await pos(); check(q0.cx - s.cx > 1.6, '往回跑：它挡不住', [q0.cx, s.cx]); await W(300);
     await p.evaluate(async () => { const d = EchoWorld._debug(), F = d.free.FR; await __run(F.gx - F.cx, F.gy - F.cy, .1, 120); }); await W(250);
     f = await facing(); check(f && f.follower, '转身对着它：能和它说话', f);
+    // 「A」提示一定落在整格上：渲染器拿它去查地图上的字，给了小数新画风每一帧都画不出来（2026-12-17 查出来的）
+    const hp = await p.evaluate(() => EchoWorld._debug().free.view().hint); check(hp && Number.isInteger(hp.x) && Number.isInteger(hp.y), '对着跟着走的怪兽：提示的位置是整格', { hp, at: f && f.at });
     // 剧情：step 一格不漏（斜着跑）
     await at(2, 1, 'down');
     const seen = await p.evaluate(async () => { const old = EchoStory.step, log = []; EchoStory.step = C => { log.push([C.pl.x, C.pl.y]); return null; }; await __run(1, .62, 1, 1300); EchoStory.step = old; return log; });
