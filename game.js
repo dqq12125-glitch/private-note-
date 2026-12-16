@@ -121,6 +121,8 @@
       'g.fail.key.other': 'AI 打分用不了', 'g.fail.key.line': '{why}，没法打分：请告诉家长',
       'g.fail.mic': '🎤 要先允许回声岛用麦克风，才能开口说', 'g.fail.nokey': '🔑 还没有 AI 密钥，没法自动打分：请家长在设置里粘贴',
       'g.fail.net': '📶 没网，没法打分：连上网再说一次', 'g.fail.busy': '⏳ AI 有点忙，过一会儿再说一次',
+      'g.fail.prep': '⏳ 手机正在准备这门语言的识别（第一次用要等一会儿）：先做下一题，过一两分钟再说',
+      'g.fail.mute': '🎤 麦克风没有声音：关掉正在用麦克风的 App 或通话，再点一次话筒（不算错）', 'g.fail.micbusy': '🎤 麦克风打不开：可能正被通话或别的 App 用着，过一会儿再点一次（不算错）',
       'g.fail.unheard': '没听清，靠近一点、大声一点再试一次', 'g.fail.stop': '⏹ 停了。准备好了再点话筒说',
       'g.bar.nokey': '🔑 还没有 AI 密钥：口语没法自动打分，请家长在设置里粘贴', 'g.bar.net': '📶 连不上网：口语打分和聊天要联网',
       'g.bar.quota': '💳 AI 额度用完了，请告诉家长', 'g.bar.busy': '⏳ AI 太忙了，过一会儿再试', 'g.bar.code': '🔑 家庭口令不对，请告诉家长',
@@ -141,6 +143,13 @@
       'g.mic.denied': '<p class="tip">刚才没有允许。再点一次话筒，手机会问你，这次点「允许」就好。</p>',
       'g.mic.later': '等会儿', 'g.mic.fix': '⚙️ 去打开', 'g.mic.fix2': '⚙️ 去设置里打开', 'g.mic.retry': '好的，再试一次',
       'g.mic.granted': '🎤 麦克风可以用了！再点一次话筒说吧',
+      'g.mic.busy.h': '麦克风现在打不开', 'g.mic.busy.p': '<p>权限已经给了，可是手机没有把麦克风交给回声岛。常见的原因：正在打电话或语音通话、别的 App 正在录音、耳机刚断开。</p><p class="tip">结束通话、关掉别的 App，再点一次话筒。还是不行就把回声岛关掉重新打开。</p>',
+      'g.mt.h': '话筒测试', 'g.mt.p': '<p>点话筒，用正在学的语言随便说一句，说完停一下。看看手机听成了什么，再听听录到的声音。</p>',
+      'g.mt.hint': '点话筒开始，再点一次结束', 'g.mt.on': '正在听，说一句……', 'g.mt.lv': '声音大小', 'g.mt.heard': '听到的', 'g.mt.eng': '用的识别', 'g.mt.eng.device': '手机本机（声音不上传）', 'g.mt.eng.cloud': '联网识别', 'g.mt.eng.web': '浏览器自带',
+      'g.mt.first': '开口到出字', 'g.mt.end': '说完到出结果', 'g.mt.sec': '{n} 秒', 'g.mt.play': '▶ 放录音', 'g.mt.playing': '正在放……',
+      'g.mt.quiet': '几乎没有录到声音：看看话筒是不是被手指或手机壳挡住了，靠近一点再试', 'g.mt.low': '声音有点小：靠近一点，或者说大声一点', 'g.mt.good': '合适',
+      'g.mt.none': '录到了声音，可是没有认出字：放出来听一听清不清楚，再试一次', 'g.mt.norec': '现在没有能用的识别（没联网或者没登录）：只测了声音大小', 'g.mt.note': '<p class="tip">这里的录音不保存，关掉就没有了。认字的办法和做口语题时一样。</p>',
+      'g.set.mt': '🎙️ 话筒测试', 'g.set.mt.btn': '说一句试试，听听录音',
       'g.mic.mic.ok': '🎤 麦克风 ✅', 'g.mic.mic.bad': '🎤 麦克风 ❌ 没允许用', 'g.mic.mic.quiet': '🎤 麦克风 ⚠️ 没听到声音：是不是被手指挡住了？', 'g.mic.mic.idle': '🎤 麦克风',
       'g.mic.net.ok': '📶 网络 ✅', 'g.mic.net.bad': '📶 网络 ❌ 连不上', 'g.mic.net.idle': '📶 网络',
       'g.mic.key.ok': '🔑 AI 密钥 ✅', 'g.mic.key.bad': '🔑 AI 密钥 ❌', 'g.mic.key.idle': '🔑 AI 密钥', 'g.mic.svc.ok': '🤖 AI 服务 ✅', 'g.mic.svc.bad': '🤖 AI 服务 ❌', 'g.mic.svc.idle': '🤖 AI 服务',
@@ -820,6 +829,8 @@
       'g.fail.key.other': 'AI scoring is not working', 'g.fail.key.line': '{why}, so I cannot score you. Please tell a parent',
       'g.fail.mic': '🎤 Allow Echo Island to use the microphone first, so you can speak', 'g.fail.nokey': '🔑 There is no AI key yet, so I cannot score you automatically. A parent can paste one in Settings',
       'g.fail.net': '📶 No internet, so I cannot score you. Connect and say it again', 'g.fail.busy': '⏳ The AI is a bit busy. Say it again in a moment',
+      'g.fail.prep': '⏳ The phone is getting speech recognition ready for this language (only the first time). Go on with the next question and try speaking again in a minute or two',
+      'g.fail.mute': '🎤 The microphone gave no sound. Close any call or app that is using it and tap the mic again (this does not count)', 'g.fail.micbusy': '🎤 The microphone would not open. A call or another app may be using it. Tap the mic again in a moment (this does not count)',
       'g.fail.unheard': 'I didn\'t catch that. Move closer, speak louder and try again', 'g.fail.stop': '⏹ Stopped. Tap the mic when you are ready',
       'g.bar.nokey': '🔑 No AI key yet: speaking cannot be scored automatically. A parent can paste one in Settings', 'g.bar.net': '📶 No connection: scoring and Chat need the internet',
       'g.bar.quota': '💳 The AI credit has run out. Please tell a parent', 'g.bar.busy': '⏳ The AI is too busy. Try again in a moment', 'g.bar.code': '🔑 The family code is wrong. Please tell a parent',
@@ -840,6 +851,13 @@
       'g.mic.denied': '<p class="tip">You did not allow it. Tap the mic again. The phone will ask you, and this time tap "Allow".</p>',
       'g.mic.later': 'Later', 'g.mic.fix': '⚙️ Open settings', 'g.mic.fix2': '⚙️ Open it in Settings', 'g.mic.retry': 'OK, try again',
       'g.mic.granted': '🎤 The microphone works now! Tap the mic again and speak',
+      'g.mic.busy.h': 'The microphone will not open', 'g.mic.busy.p': '<p>Permission is on, but the phone did not give Echo Island the microphone. Usual reasons: a phone or voice call, another app recording, or headphones that just disconnected.</p><p class="tip">End the call, close the other app and tap the mic again. If it still fails, close Echo Island and open it again.</p>',
+      'g.mt.h': 'Microphone test', 'g.mt.p': '<p>Tap the mic, say any sentence in the language you are learning, then pause. See what the phone heard and listen to the recording.</p>',
+      'g.mt.hint': 'Tap to start, tap again to stop', 'g.mt.on': 'Listening. Say a sentence…', 'g.mt.lv': 'Volume', 'g.mt.heard': 'Heard', 'g.mt.eng': 'Recognised by', 'g.mt.eng.device': 'This phone (nothing uploaded)', 'g.mt.eng.cloud': 'Online recognition', 'g.mt.eng.web': 'The browser',
+      'g.mt.first': 'Voice to first text', 'g.mt.end': 'Last word to result', 'g.mt.sec': '{n} s', 'g.mt.play': '▶ Play it back', 'g.mt.playing': 'Playing…',
+      'g.mt.quiet': 'Almost no sound was recorded. Check that a finger or the phone case is not covering the mic, move closer and try again', 'g.mt.low': 'A little quiet. Move closer or speak up', 'g.mt.good': 'Good',
+      'g.mt.none': 'Sound was recorded but no words were recognised. Play it back to hear how clear it is, then try again', 'g.mt.norec': 'Speech recognition is not available now (offline or not signed in), so only the volume was tested', 'g.mt.note': '<p class="tip">The recording is not saved and is gone when you close this. Speech is recognised the same way as in the speaking questions.</p>',
+      'g.set.mt': '🎙️ Microphone test', 'g.set.mt.btn': 'Say something and play it back',
       'g.mic.mic.ok': '🎤 Microphone ✅', 'g.mic.mic.bad': '🎤 Microphone ❌ Not allowed', 'g.mic.mic.quiet': '🎤 Microphone ⚠️ No sound heard: is a finger covering it?', 'g.mic.mic.idle': '🎤 Microphone',
       'g.mic.net.ok': '📶 Network ✅', 'g.mic.net.bad': '📶 Network ❌ Cannot connect', 'g.mic.net.idle': '📶 Network',
       'g.mic.key.ok': '🔑 AI key ✅', 'g.mic.key.bad': '🔑 AI key ❌', 'g.mic.key.idle': '🔑 AI key', 'g.mic.svc.ok': '🤖 AI service ✅', 'g.mic.svc.bad': '🤖 AI service ❌', 'g.mic.svc.idle': '🤖 AI service',
@@ -2311,6 +2329,20 @@
     if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
     return sayRaw(text, rate, g).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
   }
+  // 跟着安装包走的一小段配音（路上捡到的东西，finds.js：assets/finds/…）：和 say 走同一条路——打断上一句、音乐压低；
+  // 话筒正在听的时候不放（别让识别听到）；放不出来、设置「本机声音」：用手机自带的声音念 text
+  function sayFile(url, text) {
+    if (!text || RT.listening || RT.recording || RT.chkBusy) return Promise.resolve();
+    if (!OGG_OK || S.settings.tts === 'device') return sayUnit(text);
+    const m = MUS(), tok = {};
+    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
+    return new Promise(res => {
+      if (TTS.ok) speechSynthesis.cancel();
+      if (RT.audio) RT.audio.pause();
+      const id = RT.sayId = (RT.sayId || 0) + 1;
+      playUrl(text, 0, res, 'f', url, () => { if (RT.sayId !== id) res(); else sayUnit(text).then(res); });
+    }).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
+  }
   function sayRaw(text, rate, g) {
     return new Promise(res => {
       if (!text) return res();
@@ -2430,8 +2462,15 @@
     const m = MUS(); if (m) m.hold(true);
     if (TTS.ok) speechSynthesis.cancel();
     if (RT.audio) RT.audio.pause();
+    // 还没放出来的那一句（配音正在从数据库读、正在合成）也作废：以前它会在听的时候突然念出来——录进去的是示范读音，还顺手把这次识别停了
+    RT.sayId = (RT.sayId || 0) + 1; endPlaying();
     const t0 = Date.now(), cloud = cloudSR();
-    return recognizeRaw(onInterim, targets, opts).then(r => { if (m) m.hold(false); const s = srDay(t0); if (cloud && !(s && s.eng === 'device')) logAsr(t0); return r; });
+    // 出了想不到的错也要把「正在听」放下来（不然话筒一直亮着、背景音乐再也不响）
+    return recognizeRaw(onInterim, targets, opts).catch(e => {
+      RT.listening = false;
+      try { console.warn('[speech]', e); } catch (er) { /* 忽略 */ }
+      return { alts: [], err: 'no-speech', fail: 'mute', why: 'error' };
+    }).then(r => { if (m) m.hold(false); const s = srDay(t0); if (cloud && !(s && s.eng === 'device')) logAsr(t0); return r; });
   }
   // 这一次用的是本机还是云端识别（talk.js 的计时记录）：周报诊断一行。本机识别不算 AI 用量（上面的 logAsr 只记云端的）
   function srDay(t0) {
@@ -2460,8 +2499,49 @@
     if (r.err === 'not-allowed' || r.err === 'audio-capture') return 'mic';
     if (r.err === 'network') return r.why === 'offline' || r.why === 'network' || !r.why ? 'net' : 'key';
     if (r.err === 'aborted') return 'stop';
+    if (r.how === 'nodata') return 'mute';   // 麦克风开着、一点声音都不送（重开过一次也不行）：不是人没说，不算一次尝试
     return 'unheard';
   }
+  // ---------- 识别自己给的几种听法（2026-12-17）----------
+  // 识别听写出来的不只一种，它自己按可能性排了序（iPhone 的本机识别给前 5 种）。只看第一种，相近的词、断词常常被它选错；
+  // 全都拿来挑最高分，读错的也会被「改」对。所以每一种听法最多能得几分要看它有多可信（altCap）：
+  //   · 第一种：照常打分；
+  //   · 有把握的（conf：不一样的那几个词，比第一种有几成把握；原生算好的）：95% 以上 → 照常；80% 以上 → 能过关、最多 84 分（不给 Perfect）；再低不算；
+  //   · 没有把握可看的（conf 是 0）：只看第二种，而且只是「断词」不一样（new dolls / noodles）才算、最多 84 分；把一个词换成另一个词的不算；
+  //   · 学的人最容易读混的（three/tree、ship/sheep、went/want、like/likes，还有多一个词、少一个词）：第一种听成哪个就是哪个，
+  //     除非第二种和它几乎一样有把握（97% 以上），也最多 84 分——不然「读错了也能过」。
+  // 识别照样不知道答案：这些听法都是它自己听出来的。只差一个字母的不用写在下面（risky 里看得出来）
+  const MIXED = () => MIXED.s || (MIXED.s = pairSet('ship|sheep live|leave sit|seat fit|feet hit|heat it|eat is|ease fill|feel chip|cheap bit|beat rich|reach full|fool pull|pool ' +
+    'walk|work bird|bed very|berry vine|wine think|sink thick|sick mouth|mouse day|they then|den breathe|breath rain|lane wrong|long shoe|sue chair|share ' +
+    'thirteen|thirty fourteen|forty fifteen|fifty sixteen|sixty seventeen|seventy eighteen|eighty nineteen|ninety'));
+  const risky = (x, y) => LANG ? lev(x, y) <= 1 : tokM(x, y) < 4 && (lev(x, y) <= 1 || NOFUZZ.has(x + '|' + y) || MIXED().has(x + '|' + y) || inflect(x, y));
+  // 两种听法哪里不一样：去掉前后一样的词，剩下的两截（[第一种的, 这一种的]）
+  function diffOf(a, b) {
+    const cut = s => (!LANG ? norm(s) : LANG.script === 'latin' ? String(s).toLowerCase().replace(/[.,!?¿¡;:"“”]/g, '').split(/\s+/).filter(Boolean) : Array.from(String(s).replace(/[\s。、，！？.,!?]/g, '')));
+    const x = cut(a), y = cut(b);
+    while (x.length && y.length && x[0] === y[0]) { x.shift(); y.shift(); }
+    while (x.length && y.length && x[x.length - 1] === y[y.length - 1]) { x.pop(); y.pop(); }
+    return [x, y];
+  }
+  function altCap(best, alt, k, conf) {
+    const [x, y] = diffOf(best, alt);
+    if (!x.length && !y.length) return 100;   // 只是标点、大小写不一样
+    const jx = x.join(''), jy = y.join('');
+    const split = x.length && y.length && x.length !== y.length && lev(jx, jy) <= Math.max(jx.length, jy.length) / 2;
+    if (!(conf > 0) || conf === 1) return k === 1 && split ? 84 : 0;   // 没有把握可看（两种写着一样的数 = 整句共用一个数，也等于没有）
+    const mix = !x.length || !y.length || (x.length === y.length && x.some((w, i) => risky(w, y[i])));
+    if (mix) return k === 1 && conf >= .97 ? 84 : 0;
+    return conf >= .95 ? 100 : conf >= .8 ? 84 : 0;
+  }
+  // 识别的结果 → 交给打分的几种听法（第一个是它最有把握的）和各自最多得几分
+  function altList(text, cands) {
+    const list = text ? [text] : [], cap = new Map();
+    (cands || []).forEach((c, k) => { if (!k || !c || !c.text || list.includes(c.text) || c.text === text) return; const m = altCap(text, c.text, k, c.conf); if (m) { list.push(c.text); cap.set(c.text, m); } });
+    return { list, cap };
+  }
+  // bestScore 按文字查这张表（每次识别重写）；调用的地方照旧只拿到几句话
+  let ALTCAP = new Map();
+  const altsOf = (text, cands) => { const r = altList(text, cands); ALTCAP = r.cap; return r.list; };
   // 别的课在云端模式里：服务器认这门语言（GET /v1/me 的 speechLangs，account.js）就走服务器的识别（带上 LANG.asr.cloud）；
   // 不认（老服务器、还没登录拿不到账号信息）时 iPhone 的本机识别又用不了，口语题按「AI 用不了」走（先跳过、进复习，ENGINE.md §6）
   const langSrv = () => !!LANG && !!(window.EchoTalk && EchoTalk.speechLang && EchoTalk.speechLang(LANG.asr.cloud, 'asr'));
@@ -2483,6 +2563,7 @@
     })();
   }
   function recognizeRaw(onInterim, targets, opts) {
+    ALTCAP = new Map();
     if (langNoCloud() && S.settings.mode !== 'self') { aiNote('nokey'); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'lang' }); }
     // 云端模式还没登录：不开麦克风，走「AI 用不了」那条路；第一次碰到时弹一次「登录，每天免费用 AI」（不是报错）
     // iPhone 的本机识别能用（localSR）：不登录、没网也能打分，不走这条
@@ -2495,17 +2576,30 @@
       const lo = LANG ? { lang: LANG.asr, head: LANG.head, count: LANG.countUnits, noCloud: cloudOn() && !langSrv() } : null;
       // units：这句话大约有几个词（几个答案里最短的那个）。只给 talk.js 定「等多久算说完」用（听到的比它少就多等一会儿，别把说到一半想词的人掐断），不交给识别。
       // 日语：识别结果爱把假名写成汉字，字数比课程里写的少，按六成算
-      const un = tg.length ? Math.min.apply(null, tg.map(x => (LANG ? LANG.countUnits(x) : x.trim().split(/\s+/).length))) : 0;
-      const units = LANG && LANG.script === 'kana' ? Math.ceil(un * 0.6) : un;
+      const nu = x => Math.ceil((LANG ? LANG.countUnits(x) : x.trim().split(/\s+/).length) * (LANG && LANG.script === 'kana' ? 0.6 : 1));
+      const units = tg.length ? Math.min.apply(null, tg.map(nu)) : 0, unitsMax = tg.length ? Math.max.apply(null, tg.map(nu)) : 0;
+      // 几个答案长短不一样（Boss 战的三句回答）：说的是长的那句时，别拿最短那句的词数当「说够了」——看现在听到的最像哪一句
+      const lackOf = tg.length > 1 && unitsMax > units ? { t: '', n: 0 } : null;
+      const lack = lackOf ? t => {
+        if (lackOf.t !== t) { let b = -1; lackOf.t = t; lackOf.n = units; tg.forEach(x => { const s = bestScore(x, [t]).score; if (s > b) { b = s; lackOf.n = nu(x); } }); }
+        return lackOf.n;
+      } : null;
       // patient：零基础（朗读默认放慢的人）、按能力走的入门和初级两档——中间想词的时间更长，talk.js 再多等一半
-      const patient = slowOn() || (!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1);
-      return EchoTalk.listenOnce(Object.assign({ onState: onInterim, units, patient, match: tg.length ? t => tg.some(x => earlyMatch(x, t)) : null, short: tg.length > 0 && tg.every(x => (LANG ? LANG.short(x, entryOf(x)) : x.trim().split(/\s+/).length <= 2)) },
-        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, lo)).then(r => {
+      const patient = !!(opts && opts.patient) || slowOn() || (!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1);
+      // 第二个参数是识别自己给的几种听法（talk.js 的 alts）：和第一种一样有把握的也算「说对了」，当场结束
+      const hit = (t, cs) => tg.some(x => earlyMatch(x, t)) || (cs && cs.length > 1 && (r => r.list.some(a => r.cap.get(a) === 100 && tg.some(x => earlyMatch(x, a))))(altList(t, cs)));
+      return EchoTalk.listenOnce(Object.assign({ onState: onInterim, units, unitsMax, lack, patient, match: tg.length ? hit : null, short: tg.length > 0 && tg.every(x => (LANG ? LANG.short(x, entryOf(x)) : x.trim().split(/\s+/).length <= 2)) },
+        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, opts && opts.keep ? { keep: true } : null, lo)).then(r => {
         RT.listening = false;
         r = r || {};
         const fail = failOf(r);
+        if (opts && opts.keep && r.wav) RT.mtWav = r.wav;   // 设置里的「话筒测试」：录到的声音给它放一遍
+        // 麦克风连着两次开不起来 / 不出声、这门语言的模型还在下：3 分钟（1 分钟）里说话的地方都给「先跳过」（aiDown），别把人卡住
+        if (fail === 'mic' || fail === 'mute') { if ((RT.micFails = (RT.micFails || 0) + 1) >= 2) RT.skipTill = Date.now() + AI_DOWN_MS; }
+        else if (r.why === 'preparing') RT.skipTill = Date.now() + 60e3;
+        else if (r.text || fail === 'unheard') RT.micFails = RT.skipTill = 0;
         // 本机识别开不起来、云端又用不了（没有密钥 / 没登录）：和上面没有 AI 时一样（先跳过；云端模式请他登录一次）
-        if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
+        if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang' && r.why !== 'preparing') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } if (r.why !== 'preparing') aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
         if (fail === 'mic') {
           if (window.ECHO_APP) { micBlocked(r.why); return { alts: [], err: 'mic', fail, why: r.why || '' }; }   // APK 必须开口：说明为什么要麦克风 +「去打开」
           RT.cloudBroken = true;   // 网页版：退回浏览器识别 / 录音自评
@@ -2517,7 +2611,7 @@
           return { alts: [], err: 'no-speech', fail, why: r.why || '' };
         }
         if (r.text) { aiNote('ok'); RT.cloudFails = 0; }
-        return { alts: r.text ? [r.text] : [], err: r.err === 'network' || r.err === 'busy' ? 'no-speech' : r.err || null, fail, eng: r.eng || '' };
+        return { alts: altsOf(r.text, r.alts), err: r.err === 'network' || r.err === 'busy' ? 'no-speech' : r.err || null, fail, eng: r.eng || '' };
       });
     }
     // APK 里没有 AI 密钥：WebView 没有能用的浏览器识别，也不退回自评——走「AI 用不了」的出路（先跳过、放进复习）
@@ -2536,9 +2630,8 @@
         const rs = Array.from(e.results);
         const main = rs.map(x => x[0].transcript).join(' ').trim();
         if (onInterim) onInterim(main);
-        const set = [main];
-        if (rs.length === 1) for (let k = 1; k < rs[0].length; k++) set.push(rs[0][k].transcript);
-        alts = set.filter(Boolean);
+        const c0 = rs.length === 1 ? rs[0][0].confidence || 0 : 0;   // 几种听法的规矩和本机识别一样（altCap）
+        alts = altsOf(main, rs.length === 1 ? Array.from(rs[0]).map(a => ({ text: String(a.transcript || '').trim(), conf: c0 > 0 ? (a.confidence || 0) / c0 : 0 })) : []);
       };
       r.onerror = e => { err = e.error; };
       r.onend = end;
@@ -2567,6 +2660,7 @@
   const aiNoKey = () => cloudOn() ? S.settings.mode !== 'self' && !(ACC() && ACC().signed()) : !!window.ECHO_APP && S.settings.mode !== 'self' && !cloudSR();
   function aiDown() {
     if (speakMode() !== 'sr') return false;
+    if (RT.skipTill > Date.now()) return true;  // 麦克风连着两次开不起来 / 不出声，或者这门语言的模型手机还在下（recognizeRaw）
     if (langNoCloud()) return true;             // 别的课在云端模式里，本机识别又用不了（ENGINE.md §6）
     if (aiNoKey() && !localSR()) return true;   // iPhone 的本机识别不要密钥、不要登录
     if (!cloudSR() && !localSR()) return false;
@@ -2595,6 +2689,9 @@
   function failHint(res) {
     const f = res && res.fail, w = res && res.why;
     if (f === 'nokey' && w === 'lang') return tr('g.fail.lang');   // 别的课：这门语言要用手机自带的识别（ENGINE.md §6）
+    if (f === 'nokey' && w === 'preparing') return tr('g.fail.prep');
+    if (f === 'mute') return tr('g.fail.mute');
+    if (f === 'mic' && w && !/NotAllowed|Security|Permission/.test(w)) return tr('g.fail.micbusy');   // 权限给了，可是开不起来
     if (f !== 'mic' && cloudOn() && ACC()) { const c = ACC().failText(f, w); if (c) return c; }   // 云端模式：没登录 / 今天的免费 AI 用完了
     if (f === 'mic') return tr('g.fail.mic');
     if (f === 'nokey') return tr('g.fail.nokey');
@@ -2662,8 +2759,16 @@
   // 麦克风被拒（APK）：问原生是「这次没允许」还是「永久拒绝、系统不会再问」，弹窗说明 +「去打开」
   const micState = () => { try { return nat('micPermission') ? String(EchoNative.micPermission() || '') : ''; } catch (e) { return ''; } };
   function micBlocked(why) {
+    const st = micState();
+    // 权限给了，麦克风却开不起来（正在打电话、别的 App 占着、没有麦克风）：说的是另一回事，不叫人去「允许」；弹过一次以后只在话筒下面写一行
+    if (st === 'granted' || (why && !/NotAllowed|Security|Permission/.test(why))) {
+      if (RT.micBusySaid) return;
+      RT.micBusySaid = true;
+      openModal('<div class="big">🎤</div><h2>' + tr('g.mic.busy.h') + '</h2>' + trh('g.mic.busy.p') + '<div class="row"><button class="btn" data-act="close" data-focus>' + tr('g.mic.retry') + '</button></div>');
+      return;
+    }
     try { const L = dayLog(); L.micDeny = (L.micDeny || 0) + 1; } catch (e) { /* 只是记录 */ }
-    micSheet(micState(), why);
+    micSheet(st, why);
   }
   function micSheet(state) {
     const blocked = state === 'blocked', canFix = nat('openAppSettings');
@@ -2761,12 +2866,89 @@
     hint.textContent = res.fail === 'unheard' ? tr('g.mic.covered', { word: chkWord() }) : failHint(res);
   }
 
+  // ---------- 话筒测试（设置里，2026-12-17）----------
+  // 「识别不准」是话筒的事、识别的事还是说的事？自己说一句就看得出来：声音大小、听成了什么、用的是哪个识别、多久出字，再把录到的放出来听。
+  // 走的就是口语题那条路（recognize，不带答案）；录音（RT.mt.wav）只在内存里，关掉弹窗就扔。没有能用的识别时只量声音大小
+  const mtRow = (cls, k, v) => '<li' + (cls ? ' class="chk-' + cls + '"' : '') + ' style="display:flex;justify-content:space-between;gap:14px"><span style="flex:none;font-weight:600;opacity:.75">' + esc(tr(k)) + '</span><span style="text-align:right">' + esc(v) + '</span></li>';
+  function micTestSheet() {
+    stopListening();
+    openModal('<h2>' + tr('g.mt.h') + '</h2>' + trh('g.mt.p') +
+      '<div class="mic-wrap" style="gap:16px"><button class="mic" id="mt-mic" data-act="mtMic" data-focus aria-label="' + esc(tr('w.mic.aria')) + '">' + MIC + '</button><div class="mic-hint" id="mt-hint">' + tr('g.mt.hint') + '</div>' +
+      '<div class="pbar" style="flex:none;width:100%;max-width:280px" role="img" aria-label="' + esc(tr('g.mt.lv')) + '"><i id="mt-lv" style="transition:none"></i></div><div class="heard" id="mt-heard"></div></div>' +
+      '<ul class="chk" id="mt-out"></ul>' + trh('g.mt.note') +
+      '<div class="row"><button class="btn ghost" data-act="mtPlay" id="mt-play" hidden>' + tr('g.mt.play') + '</button><button class="btn" data-act="close">' + tr('g.ok') + '</button></div>');
+    RT.mt = {};
+  }
+  function micTestOff() {
+    const m = RT.mt; RT.mt = null;
+    if (m && m.a) { try { m.a.pause(); } catch (e) { /* 忽略 */ } }
+    if (m && m.url) URL.revokeObjectURL(m.url);
+    if (RT.listening) stopListening();
+  }
+  // 录到的声音有多响：每 0.05 秒量一次，取第 9 成的那个（说话的那一段，不看停顿和偶尔碰一下）
+  function wavLevel(u8) {
+    const n = Math.floor((u8.length - 44) / 2), d = new DataView(u8.buffer, u8.byteOffset + 44), out = [];
+    for (let i = 0; i + 800 <= n; i += 800) { let s = 0; for (let j = 0; j < 800; j++) { const v = d.getInt16((i + j) * 2, true) / 32768; s += v * v; } out.push(Math.sqrt(s / 800)); }
+    out.sort((a, b) => a - b);
+    return out.length ? out[Math.floor(out.length * .9)] : 0;
+  }
+  // 横屏、小屏：要看的那一块在下面就把弹窗滚一点（只滚弹窗自己；让开贴底的那排按钮）
+  function mtSee(el) {
+    const b = $('#sheet'), r = el.getBoundingClientRect(), s = b.getBoundingClientRect(), low = r.bottom + 100 - s.bottom;
+    if (low > 0) b.scrollTop += Math.max(0, Math.min(low, r.top - s.top - 12));
+  }
+  async function mtMic() {
+    const M = RT.mt; if (!M) return;
+    if (RT.listening) { stopListening(); return; }
+    if (M.busy) return;
+    const m = $('#mt-mic'), hint = $('#mt-hint'), heard = $('#mt-heard'), out = $('#mt-out'), pb = $('#mt-play');
+    if (M.a) { try { M.a.pause(); } catch (e) { /* 忽略 */ } M.a = null; }
+    if (M.url) { URL.revokeObjectURL(M.url); M.url = ''; }
+    RT.mtWav = null; M.busy = true;
+    m.classList.add('on'); m.innerHTML = STOP; hint.textContent = tr('g.mt.on'); heard.textContent = ''; out.innerHTML = ''; pb.hidden = true; pb.textContent = tr('g.mt.play');
+    mtSee(heard);
+    let top = 0;
+    const tick = setInterval(() => { const lv = window.EchoTalk && EchoTalk.level ? EchoTalk.level() : 0, b = $('#mt-lv'); top = Math.max(top * .9, lv); if (b) b.style.width = Math.round(Math.min(1, top / .12) * 100) + '%'; }, 60);
+    const can = cloudSR() || localSR() ? !(aiNoKey() && !localSR()) && !langNoCloud() : !window.ECHO_APP && !!SRC;
+    const t0 = Date.now(), res = can ? await recognize(t => { const h = $('#mt-heard'); if (h && RT.mt === M) h.textContent = t; }, [], { keep: true }) : await micProbe(3000);
+    clearInterval(tick); M.busy = false;
+    const wav = RT.mtWav; RT.mtWav = null;
+    if (RT.mt !== M) return;   // 说到一半把弹窗关了：录音不要了
+    $('#mt-lv').style.width = '0';
+    m.classList.remove('on'); m.innerHTML = MIC; heard.textContent = ''; hint.textContent = tr('g.mt.hint');
+    if (!can) { out.innerHTML = mtRow(res.err ? 'bad' : res.loud ? 'ok' : 'quiet', 'g.mt.lv', res.err ? tr('g.fail.mic') : tr(res.loud ? 'g.mt.good' : 'g.mt.quiet')); hint.textContent = tr('g.mt.norec'); return; }
+    const alts = res.alts || [], s = window.EchoTalk && EchoTalk.lastSpeech ? EchoTalk.lastSpeech() : null, d = s && s.at >= t0 ? s : {};
+    const sec = ms => tr('g.mt.sec', { n: (Math.max(0, ms) / 1000).toFixed(1) });
+    let h = alts.length ? mtRow('ok', 'g.mt.heard', '“' + alts[0] + '”') : '';
+    const lv = wav ? wavLevel(wav) : null;
+    if (lv != null) h += mtRow(lv >= .02 ? 'ok' : 'quiet', 'g.mt.lv', tr(lv >= .02 ? 'g.mt.good' : lv >= .006 ? 'g.mt.low' : 'g.mt.quiet'));
+    if (alts.length) {
+      h += mtRow('', 'g.mt.eng', tr('g.mt.eng.' + (res.eng === 'device' ? 'device' : res.eng === 'cloud' ? 'cloud' : 'web')));
+      if (d.first != null) h += mtRow('', 'g.mt.first', sec(d.first - (d.wv != null && d.wv < d.first ? d.wv : 0)));
+      if (d.we != null) h += mtRow('', 'g.mt.end', sec(d.end - d.we));
+    }
+    out.innerHTML = h;
+    if (h) mtSee(out);
+    if (!alts.length) hint.textContent = res.fail === 'unheard' || !res.fail ? tr(lv != null && lv >= .006 ? 'g.mt.none' : 'g.mt.quiet') : failHint(res);
+    if (wav) { M.url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })); pb.hidden = false; }
+  }
+  function mtPlay() {
+    const M = RT.mt, pb = $('#mt-play'); if (!M || !M.url || RT.listening) return;
+    if (M.a) { try { M.a.pause(); } catch (e) { /* 忽略 */ } }
+    const a = M.a = new Audio(M.url), end = () => { if (M.a === a && pb.isConnected) pb.textContent = tr('g.mt.play'); };
+    a.onended = end; a.onerror = end;
+    pb.textContent = tr('g.mt.playing');
+    a.play().catch(() => { end(); toast(tr('g.ev.playfail')); });
+  }
+
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
   function n2w(n) {
     if (n < 20) return ONES[n];
     if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : '');
     if (n < 1000) return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + n2w(n % 100) : '');
+    if (n < 1e6) return n2w(Math.floor(n / 1000)) + ' thousand' + (n % 1000 ? ' ' + n2w(n % 1000) : '');
+    if (n < 1e9) return n2w(Math.floor(n / 1e6)) + ' million' + (n % 1e6 ? ' ' + n2w(n % 1e6) : '');
     return String(n);
   }
   const ORDS = { 1: 'first', 2: 'second', 3: 'third', 5: 'fifth', 8: 'eighth', 9: 'ninth', 12: 'twelfth' };
@@ -2775,9 +2957,10 @@
     if (n < 20) return ONES[n] + 'th';
     if (n % 10 === 0 && n < 100) return TENS[n / 10].replace(/y$/, 'ieth');
     if (n < 100) return TENS[Math.floor(n / 10)] + ' ' + ord(n % 10);
-    return n2w(n);
+    if (n < 1000 && n % 100) return n2w(n - n % 100) + ' ' + ord(n % 100);
+    return n2w(n) + (n % 100 ? '' : 'th');
   }
-  const SPELL = { colour: 'color', favourite: 'favorite', maths: 'math', grey: 'gray', centre: 'center', okay: 'ok', mum: 'mom', mr: 'mister', ms: 'miss', pingpong: 'ping pong', cannot: 'can not',
+  const SPELL = { colour: 'color', favourite: 'favorite', maths: 'math', grey: 'gray', centre: 'center', okay: 'ok', mum: 'mom', mr: 'mister', ms: 'miss', mrs: 'missus', dr: 'doctor', pingpong: 'ping pong', cannot: 'can not',
     // 英式拼写 → 美式识别结果（差两个字母，tokEq 认不出来）
     kilometre: 'kilometer', kilometres: 'kilometers', metre: 'meter', metres: 'meters', programme: 'program', programmes: 'programs',
     litre: 'liter', litres: 'liters', theatre: 'theater', theatres: 'theaters', tyre: 'tire', tyres: 'tires',
@@ -2788,10 +2971,36 @@
     cant: 'can not', wont: 'will not', havent: 'have not', hasnt: 'has not', hadnt: 'had not', couldnt: 'could not', shouldnt: 'should not',
     wouldnt: 'would not', mustnt: 'must not', neednt: 'need not', im: 'i am', ive: 'i have', youre: 'you are', youve: 'you have', youll: 'you will',
     theyre: 'they are', theyve: 'they have', theyll: 'they will', weve: 'we have', whats: 'what is', thats: 'that is', hes: 'he is', shes: 'she is',
-    theres: 'there is', wheres: 'where is', heres: 'here is', lets: 'let us' };
+    theres: 'there is', wheres: 'where is', heres: 'here is', lets: 'let us', gonna: 'going to', wanna: 'want to', gimme: 'give me', lemme: 'let me' };
+  // 符号、单位写成读出来的词（2026-12-17）：手机爱把说的话写成「$5」「10%」「5 km」「3.5」「1,000」「8:00 PM」
+  const UNIT = { km: 'kilometer', m: 'meter', cm: 'centimeter', mm: 'millimeter', kg: 'kilogram', g: 'gram', ml: 'milliliter', l: 'liter', ft: 'foot', mph: 'mile an hour' };
+  function symbols(s) {
+    if (!/[\d&%+=]/.test(s)) return s;
+    const many = (n, w) => w + (+n === 1 ? '' : 's'), digs = d => Array.from(d).map(c => ONES[+c]).join(' ');
+    return s.replace(/(\d),(?=\d{3}\b)/g, '$1')
+      .replace(/([$£€¥])\s?(\d+)(?:\.(\d\d))?/g, (m, c, n, p) => n + ' ' + (c === '¥' ? 'yuan' : many(n, { $: 'dollar', '£': 'pound', '€': 'euro' }[c])) + (+p ? ' ' + +p : ''))
+      .replace(/(\d)\s?%/g, '$1 percent').replace(/&/g, ' and ').replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ').replace(/(\d)\s*=\s*(?=\d)/g, '$1 equals ')
+      .replace(/(\d+)(?::00)?\s?([ap])m\b/g, '$1 $2m')
+      .replace(/(\d+)\s?°\s?[cf]?\b/g, '$1 degrees')
+      .replace(/\b(\d+(?:\.\d+)?)\s?(km|cm|mm|kg|ml|mph|ft|m|g|l)\b/g, (m, n, u) => n + ' ' + (u === 'ft' ? (+n === 1 ? 'foot' : 'feet') : u === 'mph' ? many(n, 'mile') + ' an hour' : many(n, UNIT[u])))
+      .replace(/(\d+)\.(\d+)/g, (m, a, b) => a + ' point ' + digs(b));
+  }
+  // 同一串数字有几种念法（1995 年 / 电话号码 / 日期 / 英式的 and）：手机只写数字，看不出念的是哪一种。挑和题目对得上的那种
+  const MONTH = 'january|february|march|april|may|june|july|august|september|october|november|december';
+  function sayings(s) {
+    if (!/\d/.test(s)) return [s];
+    const out = [s], add = f => out.slice().forEach(x => { const y = f(x); if (y !== x && !out.includes(y) && out.length < 12) out.push(y); });
+    const pair = n => (n < 10 ? 'oh ' + n2w(n) : n2w(n));
+    add(x => x.replace(new RegExp('\\b(' + MONTH + ') (\\d{1,2})\\b(?![:.,]?\\d)', 'gi'), (m, a, d) => a + ' ' + ord(+d)));
+    add(x => x.replace(/\b(1[1-9]|20)(\d\d)\b(?![:.,]\d)/g, (m, a, b) => n2w(+a) + ' ' + (+b ? pair(+b) : 'hundred')));
+    add(x => x.replace(/\b(\d{3,4})\b(?![:.,]\d)/g, (m, d) => (+d % 100 ? n2w(+d - +d % 100) + ' and ' + n2w(+d % 100) : m)));
+    add(x => x.replace(/\b\d{3,}\b/g, m => Array.from(m).map(c => ONES[+c]).join(' ')));
+    return out;
+  }
   function norm(s) {
     s = ' ' + String(s).toLowerCase().replace(/[’‘`]/g, "'") + ' ';
     s = s.replace(/\b((?:[a-z]\.){2,})/g, m => m.replace(/\./g, ''));
+    s = symbols(s);
     s = s.replace(/(\d+):(\d\d)/g, (m, h, mm) => n2w(+h) + ' ' + (+mm === 0 ? "o'clock" : (mm[0] === '0' ? 'oh ' + n2w(+mm) : n2w(+mm))));
     s = s.replace(/(\d+)(st|nd|rd|th)\b/g, (m, d) => ord(+d));
     s = s.replace(/\d+/g, d => ' ' + n2w(+d) + ' ');
@@ -2821,7 +3030,17 @@
     ['road', 'rode'], ['wait', 'weight'], ['whole', 'hole'], ['which', 'witch'], ['flower', 'flour'], ['pair', 'pear'], ['dear', 'deer'], ['blue', 'blew'],
     ['night', 'knight'], ['tail', 'tale'], ['mail', 'male'], ['sale', 'sail'], ['be', 'bee'], ['peace', 'piece'], ['plain', 'plane'], ['aloud', 'allowed'],
     ['weather', 'whether'], ['made', 'maid'], ['steal', 'steel'], ['wood', 'would'], ['great', 'grate'], ['board', 'bored'], ['through', 'threw'], ['nose', 'knows'],
-    ['sent', 'cent', 'scent'], ['ok', 'okay']].forEach(g => g.forEach(w => { HOMO[w] = g[0]; }));
+    ['sent', 'cent', 'scent'], ['ok', 'okay'],
+    // 2026-12-17 补：听起来一样（或者有一种常见口音里一样）的：识别按上下文挑了另一个写法，不是学的人说错
+    ['aunt', 'ant'], ['bare', 'bear'], ['beat', 'beet'], ['berry', 'bury'], ['break', 'brake'], ['cell', 'sell'], ['check', 'cheque'], ['close', 'clothes'],
+    ['course', 'coarse'], ['dye', 'die'], ['dew', 'due'], ['fair', 'fare'], ['feet', 'feat'], ['fir', 'fur'], ['flew', 'flu'], ['guest', 'guessed'], ['gym', 'jim'],
+    ['hair', 'hare'], ['hall', 'haul'], ['heel', 'heal'], ['hi', 'high'], ['him', 'hymn'], ['horse', 'hoarse'], ['in', 'inn'], ['jeans', 'genes'], ['lesson', 'lessen'],
+    ['main', 'mane'], ['missed', 'mist'], ['morning', 'mourning'], ['need', 'knead'], ['none', 'nun'], ['not', 'knot'], ['or', 'oar', 'ore'], ['pail', 'pale'],
+    ['past', 'passed'], ['pea', 'pee'], ['peak', 'peek'], ['pole', 'poll'], ['rain', 'reign', 'rein'], ['real', 'reel'], ['read', 'reed'], ['ring', 'wring'], ['roll', 'role'],
+    ['rose', 'rows'], ['scene', 'seen'], ['seem', 'seam'], ['sew', 'so', 'sow'], ['sight', 'site', 'cite'], ['some', 'sum'], ['stairs', 'stares'], ['stair', 'stare'],
+    ['steak', 'stake'], ['sweet', 'suite'], ['tea', 'tee'], ['team', 'teem'], ['tied', 'tide'], ['time', 'thyme'], ['toe', 'tow'], ['waist', 'waste'], ['warn', 'worn'],
+    ['way', 'weigh'], ['ways', 'weighs'], ['we', 'wee'], ['wear', 'where', 'ware'], ['whale', 'wail'], ['wine', 'whine'], ['wrap', 'rap'],
+    ['ann', 'anne'], ['sara', 'sarah'], ['eric', 'erik'], ['john', 'jon'], ['mary', 'merry', 'marry']].forEach(g => g.forEach(w => { HOMO[w] = g[0]; }));
   const canon = w => HOMO[w] || w;
   const pairSet = s => new Set(s.split(' ').flatMap(p => { const [a, b] = p.split('|'); return [a + '|' + b, b + '|' + a]; }));
   // 不许模糊匹配的词对（下面的规则大多也能挡住，这里写明最典型的）
@@ -2914,6 +3133,11 @@
   // 返回 0–100 分；marks：每个原始单词是否说对；last：最后一个词有没有按顺序对上（秒出分要用）；full：每个词都说对了
   function scoreSpeech(target, heard) {
     if (LANG) return LANG.score(target, heard, lctx(target));   // 别的课：lang-*.js 打分（同一套分数线，规矩见 lang.js 开头）
+    let best = null;
+    sayings(String(heard || '')).forEach(h => { const r = scoreOne(target, h); if (!best || r.score > best.score) best = r; });
+    return best;
+  }
+  function scoreOne(target, heard) {
     const words = String(target || '').split(/\s+/).filter(Boolean), names = nameIdx(words);
     const flat = [], owner = [];
     words.forEach((w, k) => norm(w).forEach(t => { flat.push(t); owner.push(k); }));
@@ -2923,6 +3147,17 @@
     const pairAt = (a, x, y) => a.some((t, i) => t === x && a[i + 1] === y);
     if (pairAt(flat, 'it', 'is')) h = h.flatMap(t => (t === 'its' ? ['it', 'is'] : [t]));
     else if (flat.includes('its')) h = h.reduce((a, t) => { if (t === 'is' && a[a.length - 1] === 'it') a[a.length - 1] = 'its'; else a.push(t); return a; }, []);
+    // your / you're、their / there / they're、whose / who's 听起来一样，识别挑哪个写法看运气：按目标句的写法改过来
+    [['you', 'are', 'your'], ['they', 'are', 'their'], ['they', 'are', 'there'], ['who', 'is', 'whose']].forEach(([a, b, w]) => {
+      if (pairAt(flat, a, b) && !flat.includes(w) && !pairAt(h, a, b)) h = h.flatMap(t => (t === w ? [a, b] : [t]));
+      else if (flat.includes(w) && !pairAt(flat, a, b) && !h.includes(w)) h = h.reduce((r, t) => { if (t === b && r[r.length - 1] === a) r[r.length - 1] = w; else r.push(t); return r; }, []);
+    });
+    // 分着写 / 连着写（every day / everyday、class room / classroom）：按目标句的写法来
+    flat.forEach((t, i) => {
+      if (t.length > 4 && !h.includes(t)) for (let j = 0; j + 1 < h.length; j++) if (h[j] + h[j + 1] === t) { h = h.slice(0, j).concat([t], h.slice(j + 2)); break; }
+      const two = i + 1 < flat.length ? t + flat[i + 1] : '';
+      if (two.length > 4 && h.includes(two) && !flat.includes(two)) h = h.flatMap(x => (x === two ? [t, flat[i + 1]] : [x]));
+    });
     const isName = flat.map((t, i) => names.has(owner[i]) && !FUNC.has(t) && !NOT_NAME.has(t) && (t.length >= 5 || isPinyin(t)));
     // 名字被拆成两个词（Ember pup → emberpup）：拼回去
     isName.forEach((nm, i) => {
@@ -2957,9 +3192,21 @@
     return { score: Math.round(Math.max(0, Math.min(1, s)) * 100), marks, last: same || got[flat.length - 1] === 4, full };
   }
   function bestScore(target, alts) {
-    if (LANG) return LANG.best(target, alts || [], lctx(target));
-    let best = { score: -1, marks: [], heard: '', last: false, full: false };
-    alts.forEach(a => { const r = scoreSpeech(target, a); if (r.score > best.score) best = { ...r, heard: a }; });
+    if (!(alts && alts.length > 1 && ALTCAP.size)) {
+      if (LANG) return LANG.best(target, alts || [], lctx(target));
+      let best = { score: -1, marks: [], heard: '', last: false, full: false };
+      alts.forEach(a => { const r = scoreSpeech(target, a); if (r.score > best.score) best = { ...r, heard: a }; });
+      return best;
+    }
+    // 识别自己给的几种听法：除了第一种，最多得几分看 altCap；heard 是打分用的那一句（显示给学的人看）
+    let best = null, n = 0;
+    alts.forEach((a, k) => {
+      const r = Object.assign({}, LANG ? LANG.best(target, [a], lctx(target)) : scoreSpeech(target, a)), cap = ALTCAP.get(a);
+      if (!LANG) r.heard = a;
+      if (cap < 100 && r.score > cap) { r.score = cap; r.full = false; }
+      if (!best || r.score > best.score) { best = r; n = k; }
+    });
+    if (window.EchoTalk && EchoTalk.srPick) EchoTalk.srPick(n, best.score);   // 测试版的角标：用的是第几种
     return best;
   }
   // 秒出分：实时识别的结果 90 分以上，而且目标的最后一个词已经按顺序说出来了，才立刻结束（不然孩子还在说最后一个词就被截断）
@@ -3408,6 +3655,7 @@
     // 同一个弹窗重画（设置里点选项、商店买东西，标题没变）保持原来滚到的位置
     const sh = $('#sheet'), wasHidden = $('#modal').hidden, h2 = () => { const e = sh.querySelector('h2'); return e ? e.textContent : ''; };
     const before = wasHidden ? null : h2();
+    if (RT.mt) micTestOff();
     sh.innerHTML = html;
     $('#modal').hidden = false;
     if (wasHidden || before !== h2()) sh.scrollTop = 0;
@@ -3416,7 +3664,7 @@
     if (f) setTimeout(() => f.focus({ preventScroll: true }), 50);
   }
   // 弹窗关掉：家长输过密码的这一会儿也结束（家长设置看完关掉，孩子拿到手机就不能接着改）
-  function closeModal() { $('#modal').hidden = true; $('#sheet').innerHTML = ''; RT.resetArm = false; RT.pin = null; RT.parentUntil = 0; }
+  function closeModal() { if (RT.mt) micTestOff(); $('#modal').hidden = true; $('#sheet').innerHTML = ''; RT.resetArm = false; RT.pin = null; RT.parentUntil = 0; }
 
   function confetti(n) {
     if (reduced) return;
@@ -5351,7 +5599,7 @@
     // 例外：界面语言里没有意思、换成「先听一遍，再看首字母说」的（cueMode 'hear'，格数 1）就念这一遍——再听要点提示，算带提示
     const once = P.cue === 'hear' && P.fade === 1;
     // 字母小课：配对题（am）先不念——念了就不用认了，选完再念
-    if (t !== 'sp' && t !== 'am' && (once || !(P.fade && (t === 'sr_w' || t === 'sr_s')))) setTimeout(() => { if (P && P.q === q) sayQ(q); }, 380);
+    if (t !== 'sp' && t !== 'am' && (once || !(P.fade && (t === 'sr_w' || t === 'sr_s')))) setTimeout(() => { if (P && P.q === q && !RT.listening && !RT.recording) sayQ(q); }, 380);   // 一出题就点了话筒的：别念（念了会把识别停掉、录进去）
     if (t === 'tc' || t === 'at') { const b = $('#tc-next'); if (b) setTimeout(() => { if (P && P.q === q) b.focus({ preventScroll: true }); }, 60); }
   }
   // 撤了提示的题：亮出答案（marks：每个词说对没有，标绿 / 标红）
@@ -5656,10 +5904,14 @@
   // 录音自评（识别不可用时）
   async function startRecording() {
     if (!canRecord()) { showSelf(false); return; }
-    let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { RT.noRec = true; const w = $('.mic-wrap'); if (w) w.remove(); showSelf(false); return; }
+    if (RT.recWait) return;   // 正在等麦克风：连着点两下别开两个
     const q = P && P.q;
+    let stream;
+    RT.recWait = true; RT.sayId = (RT.sayId || 0) + 1;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) { RT.noRec = true; const w = $('.mic-wrap'); if (w) w.remove(); if (P && P.q === q) showSelf(false); return; }
+    finally { RT.recWait = false; }
+    if (!P || P.q !== q || P.answered) { stream.getTracks().forEach(t => t.stop()); return; }   // 等的时候已经换题了
     let mr;
     try { mr = new MediaRecorder(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); RT.noRec = true; showSelf(false); return; }
     const chunks = [];
@@ -5922,6 +6174,11 @@
   }
   const playLabel = () => T.playing ? tr('g.th.pause') : (T.idx >= 0 && !T.done ? tr('g.th.resume') : T.done ? tr('g.th.again') : tr('g.th.start'));
   function updPlay() { const b = $('#th-play'); if (b) b.textContent = playLabel(); }
+  // 对话动画的演员：画好的人物立绘（assets/people2d）。英语课的四个人是定好的；别的课的名字各不相同，按名字固定挑一个，同一段里的两个人不会是同一张
+  const STAGE_PIC = { gate: 'school', campus: 'school', street: 'city' };   // 户外的几段用画好的远景，屋里的还是 cartoon.js 现画的
+  const ACTORS = { Lily: 'lily', Tom: 'student', 'Ms Wang': 'msli', Waiter: 'clerk' };
+  const ACT_F = ['studentF', 'tr1', 'tr5', 'lily'], ACT_M = ['student', 'tr0', 'tr2', 'kid'];
+  const actorId = c => ACTORS[c[0]] || (c[1] === '👩' ? 'mom' : c[1] === '👨' ? 'dad' : (l => l[[...c[0]].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 9973, 7) % l.length])(c[2] === 'm' ? ACT_M : ACT_F));
   function renderTheater() {
     const sc = T.sc, w = W[T.wi], toon = !!window.Cartoon;
     const modes = ['watch', 'shadow', 'role'].map(m => [m, tr('g.th.m.' + m)]);
@@ -5930,9 +6187,9 @@
     $('#theater').innerHTML =
       '<div class="p-top"><button class="x" data-act="thClose" aria-label="' + tr('g.th.exit') + '">✕</button><div class="th-title"><b>🎬 ' + esc(ttl) + '</b><small>' + (plc != null ? esc(isleName(T.wi)) + ' · ' + esc(plc) : tr('g.th.ep', { n: T.wi + 1 })) + '</small></div></div>' +
       '<div class="stage' + (toon ? ' cartoon' : '') + ' live" id="stage" style="--wc:' + w.color + '">' +
-      (toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
+      (STAGE_PIC[sc.set] ? '<div class="stage-set"><img class="set-img" alt="" src="' + (window.ECHO_BASE || '') + 'assets/arena/' + STAGE_PIC[sc.set] + '.jpg"></div>' : toon && Cartoon.set(sc.set) ? '<div class="stage-set">' + Cartoon.set(sc.set) + '</div>' : '<span class="stage-bg">' + sc.bg + '</span>') +
       sc.cast.map((c, k) => '<div class="actor a' + k + '" id="actor' + k + '">' +
-        (toon && Cartoon.has(c[0]) ? Cartoon.actor(c[0]) : '<span class="ae"><span class="af">' + c[1] + '</span></span>') +
+        '<img class="toon-p' + (actorId(c) === 'lily' || actorId(c) === 'kid' ? ' sm' : '') + '" alt="" src="' + (window.ECHO_BASE || '') + 'assets/people2d/' + actorId(c) + '.webp">' +
         '<span class="an">' + esc(c[0]) + (T.mode === 'role' && T.me === k ? tr('g.th.you') : '') + '</span></div>').join('') +
       '<div class="stage-sub" id="th-sub"></div>' +
       '<div class="clap" id="th-clap" hidden><small>' + tr('g.th.ep', { n: T.wi + 1 }) + '</small><b>' + esc(ttl) + '</b>' + (plc != null ? '<span>' + esc(plc) + '</span>' : '') + '</div></div>' +
@@ -6171,7 +6428,8 @@
     const noKey = cloudOn() ? (ACC() ? ACC().settingsRow() : '') : aiNoKey() ? '<div class="set-warn"><b>' + tr('g.set.nokey.h') + '</b><small>' + tr('g.set.nokey.d') + '</small><button class="btn small" data-act="talk_cfg">' + tr('g.set.ai.paste') + '</button></div>' : '';
     openModal('<h2>' + tr('g.set.h') + '</h2>' + noKey + envHTML(true) +
       '<h3 class="set-h">' + tr('g.set.mine') + '</h3>' +
-      (speakMode() === 'sr' ? '<div class="set"><label>' + tr('g.set.mic') + '</label><div class="say-row"><button class="btn small ghost" data-act="micCheck">' + tr('g.set.mic.btn', { word: chkWord() }) + '</button></div></div>' : '') +
+      (speakMode() === 'sr' ? '<div class="set"><label>' + tr('g.set.mic') + '</label><div class="say-row"><button class="btn small ghost" data-act="micCheck">' + tr('g.set.mic.btn', { word: chkWord() }) + '</button></div></div>' +
+        '<div class="set"><label>' + tr('g.set.mt') + '</label><div class="say-row"><button class="btn small ghost" data-act="micTest">' + tr('g.set.mt.btn') + '</button></div></div>' : '') +
       '<div class="set"><label for="set-rate">' + tr('g.set.rate') + ' <span id="rate-v">' + st.rate.toFixed(2) + '</span></label><input type="range" id="set-rate" min="0.6" max="1.1" step="0.05" value="' + st.rate + '"><div class="say-row"><button class="btn small ghost" data-act="testVoice">' + tr('g.set.try') + '</button></div></div>' +
       '<div class="set"><label>' + tr('g.set.tts') + '</label><div class="seg">' +
       ['auto', 'device', 'online'].map(m => '<button class="' + ((st.tts || 'auto') === m ? 'on' : '') + '" data-act="setTts" data-m="' + m + '">' + tr('g.set.tts.' + m) + '</button>').join('') +
@@ -6198,6 +6456,7 @@
       '<div class="set"><label>' + tr('g.set.ctl') + '</label><div class="seg">' +
         ['joy', 'pad'].map(m => '<button class="' + ((st.ctl || 'joy') === m ? 'on' : '') + '" data-act="setCtl" data-m="' + m + '">' + tr('g.set.ctl.' + m) + '</button>').join('') +
         '</div><small>' + tr(st.ctl === 'pad' ? 'g.set.ctl.pad.d' : 'g.set.ctl.joy.d') + '</small></div>' +
+      (window.EchoWorld && EchoWorld.freeHTML ? EchoWorld.freeHTML() : '') +   // 移动方式：自由跑 / 一格一格走
       (window.EchoNative && EchoNative.setOrientation ? '<div class="set"><label>' + tr('g.set.or') + '</label><div class="seg">' +
         ['portrait', 'landscape', 'auto'].map(m => '<button class="' + ((st.orient || 'portrait') === m ? 'on' : '') + '" data-act="setOrient" data-m="' + m + '">' + tr('g.set.or.' + m) + '</button>').join('') +
         '</div><small>' + tr('g.set.or.d') + '</small></div>' : '') +
@@ -6589,6 +6848,7 @@
     micFix: () => { try { if (nat('openAppSettings')) EchoNative.openAppSettings(); } catch (e) { /* 忽略 */ } toast(tr('g.ev.micfix')); },
     micCheck: () => checkSheet(),
     chkMic: () => chkMic(),
+    micTest: () => micTestSheet(), mtMic: () => mtMic(), mtPlay: () => mtPlay(),
     chkSkip: () => { if (!S.micCheck) S.micCheck = 'skip'; save(); stopListening(); closeModal(); },
     chkDone: () => closeModal(),
     // 新版本
@@ -7027,9 +7287,9 @@
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
       unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
-      stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); },
+      stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); RT.sayId = (RT.sayId || 0) + 1; },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
-      save, say, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
+      save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
       qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, parentOk, music, jingle, sceneMusic,
@@ -7792,7 +8052,7 @@
     },
     // 测试用（tests/apk.test.js）：AI 用不了的分类和出路、存档备份、新版本、第一次的小检查
     A: {
-      down: () => aiDown(), noKey: () => aiNoKey(), bar: () => aiBarState(), note: (c, w) => aiNote(c, w), failOf: r => failOf(r), hint: r => failHint(r),
+      down: () => aiDown(), noKey: () => aiNoKey(), bar: () => aiBarState(), note: (c, w) => aiNote(c, w), failOf: r => failOf(r), hint: r => failHint(r), bestOf: (target, text, cands) => bestScore(target, altsOf(text, cands)),
       check: () => checkSheet(), later: q => revLater(q), save: () => save(), bakMeta: () => bakMeta(), best: () => bestBackup(), exportSave: () => exportSave(),
       // 存档空间和备份的压缩（tests/apk.test.js）：usage 用了多少字、storeCheck 看一眼空间、pack / unpack 备份的压缩、bakGet 读一份备份的原文
       usage: () => lsUsage(), storeCheck: () => storeCheck(), pack: t => lzPack(t), unpack: t => lzUnpack(t), bakGet: k => bakGet(k),

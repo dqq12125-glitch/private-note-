@@ -138,9 +138,10 @@ final class SpeechLogicTests: XCTestCase {
         XCTAssertEqual(eng.fed.all[0].2, 3000.0 / 32768.0, accuracy: 0.00001)
         let voices = got.events.filter { $0["kind"] as? String == "voice" }.map { $0["on"] as? Bool ?? false }
         XCTAssertEqual(voices, [true, false], "出声了 → 停够 0.25 秒：不出声了（只在变的时候发）")
-        eng.text?("hello", false)
+        eng.text?("hello", false, [])
         XCTAssertEqual(got.events.last?["kind"] as? String, "partial")
         XCTAssertEqual(got.events.last?["text"] as? String, "hello")
+        XCTAssertNil(got.events.last?["alts"], "只有一种听法：不带 alts")
         XCTAssertTrue(s.stop(reason: "stop"))
         XCTAssertEqual(eng.ended, 1, "停了：告诉识别没有声音了")
         let end = got.events.last ?? [:]
@@ -158,6 +159,64 @@ final class SpeechLogicTests: XCTestCase {
         XCTAssertEqual(kinds, ["error", "end"])
         XCTAssertEqual(got.events.suffix(2).first?["fed"] as? Int, 1)
         XCTAssertFalse(s.listening)
+    }
+
+    // 空的一段 = 没有声音了：告诉识别一次，这一次还算正在听；识别把剩下的认完 → final（带几种听法）→ end
+    @MainActor
+    func testEndOfAudio() {
+        let got = Got()
+        let eng = FakeEngine()
+        eng.listens = true
+        let s = LocalSpeech(engine: eng) { got.events.append($0) }
+        s.start(sid: 5, opts: "{}") { ok, body in got.replies.append((ok, body)) }
+        XCTAssertEqual(got.replies.last?.1["fin"] as? Bool, true, "告诉网页：认「没有声音了」")
+        let some = pcmB64([Int16](repeating: 100, count: 160))
+        s.feed(sid: 5, b64: some)
+        s.feed(sid: 6, b64: "")
+        XCTAssertEqual(eng.ended, 0, "编号不对：不管")
+        s.feed(sid: 5, b64: "")
+        s.feed(sid: 5, b64: "")
+        XCTAssertEqual(eng.ended, 1, "只告诉识别一次")
+        s.feed(sid: 5, b64: some)
+        XCTAssertEqual(eng.fed.all.count, 1, "说过没有声音了，后面的不要")
+        XCTAssertTrue(s.listening, "还在等识别把听到的认完")
+        XCTAssertTrue(got.events.isEmpty)
+        eng.text?("I like it", true, [SpeechAlt(text: "I like it", conf: 1), SpeechAlt(text: "I like kit", conf: 0.5)])
+        XCTAssertEqual(got.events.map { $0["kind"] as? String ?? "" }, ["final", "end"])
+        let alts = got.events.first?["alts"] as? [[String: Any]] ?? []
+        XCTAssertEqual(alts.map { $0["text"] as? String ?? "" }, ["I like it", "I like kit"])
+        XCTAssertEqual(alts.last?["conf"] as? Double, 0.5)
+        XCTAssertEqual(got.events.last?["reason"] as? String, "final")
+        XCTAssertFalse(s.listening)
+    }
+
+    // 几种听法的把握：只比不一样的那几个词（长句子里错一个词，整句平均几乎看不出来）；不知道的是 0
+    func testAlternatives() {
+        XCTAssertEqual(SpeechAlts.bits([("I went ", 0.9), ("home", 0.5)]).map { $0.t }, ["i", "went", "home"])
+        XCTAssertEqual(SpeechAlts.bits([("今日は", 0.8)]).map { $0.t }, ["今", "日", "は"])
+        let top = SpeechAlts.bits([("I ", 0.9), ("want ", 0.8), ("home", 0.9)])
+        let alt = SpeechAlts.bits([("I ", 0.9), ("went ", 0.4), ("home", 0.9)])
+        XCTAssertEqual(SpeechAlts.ratio(top, alt), 0.5, accuracy: 0.001, "want 0.8 → went 0.4：一半")
+        XCTAssertEqual(SpeechAlts.ratio(top, top), 0)
+        let flat = SpeechAlts.bits([("I went home", 0.8)])
+        XCTAssertEqual(SpeechAlts.ratio(SpeechAlts.bits([("I want home", 0.8)]), flat), 0, "整句共用一个数：不知道")
+        XCTAssertEqual(SpeechAlts.ratio(SpeechAlts.bits([("I want home", 0)]), flat), 0)
+        let r = SpeechAlts.rank([("I want home", top), ("I went home", alt), (" ", []), ("I want home", top)])
+        XCTAssertEqual(r.map { $0.text }, ["I want home", "I went home"], "空的、重复的不要")
+        XCTAssertEqual(r[0].conf, 1)
+        // 分两段定下来：每次只换一段
+        let j = SpeechAlts.join([[SpeechAlt(text: "I like", conf: 1), SpeechAlt(text: "I lie", conf: 0.6)], [], [SpeechAlt(text: " noodles", conf: 1), SpeechAlt(text: " new dolls", conf: 0.9)]])
+        XCTAssertEqual(j.map { $0.text }, ["I like noodles", "I like new dolls", "I lie noodles"])
+        XCTAssertEqual(j.map { $0.conf }, [1, 0.9, 0.6])
+        XCTAssertTrue(SpeechAlts.join([[]]).isEmpty)
+        let many = (0..<9).map { SpeechAlt(text: String($0), conf: 1) }
+        XCTAssertEqual(SpeechAlts.join([many]).count, 5, "最多 5 种")
+    }
+
+    // alts：默认要几种听法；网页给 false 才不要
+    func testAltsOption() {
+        XCTAssertTrue(LocalSpeech.opts("").alts)
+        XCTAssertFalse(LocalSpeech.opts(#"{"alts":false}"#).alts)
     }
 
     func testAuthNames() {
@@ -296,7 +355,7 @@ final class SpeechLogicTests: XCTestCase {
         // 真的开一次只在给过语音识别权限时做（云上的模拟器一般没给，不弹框）
         if h.authorization() == "authorized" {
             h.prefer("sf")
-            _ = h.begin(locale: "en-US", short: true, onText: { _, _ in }, onError: { _, _ in })
+            _ = h.begin(locale: "en-US", short: true, onText: { _, _, _ in }, onError: { _, _ in })
             XCTAssertEqual(h.name, "SFSpeechRecognizer", "'sf'：用老引擎")
             h.cancel()
         }

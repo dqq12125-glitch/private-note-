@@ -382,12 +382,13 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 }
 
 /* ---------- 动画片：SVG 角色与场景 ---------- */
-.stage.cartoon { height: 330px; background: #fff; }
+.stage.cartoon { height: 392px; background: #fff; }
 .stage.cartoon::after { display: none; }
 .stage-set { position: absolute; inset: 0; }
 .set-svg { display: block; width: 100%; height: 100%; }
+.set-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
 .stage.cartoon .actor { bottom: 4px; gap: 0; transition: transform .9s cubic-bezier(.2, .8, .3, 1), opacity .25s; }
-.stage.cartoon .actor.dim { transform: none; opacity: .88; }
+.stage.cartoon .actor.dim { transform: none; opacity: 1; }
 .stage.cartoon:not(.live) .actor.a0 { transform: translateX(-170%); }
 .stage.cartoon:not(.live) .actor.a1 { transform: translateX(170%); }
 .toon { display: block; width: 96px; height: auto; overflow: visible; }
@@ -404,6 +405,14 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 .actor.a1.talk .toon .arm-l { animation: gestL 1.1s ease-in-out infinite; }
 .stage.bye .actor.a0 .toon .arm-r { animation: waveR .5s ease-in-out infinite; }
 .stage.bye .actor.a1 .toon .arm-l { animation: waveL .5s ease-in-out infinite; }
+/* 画好的人物立绘：站着轻轻呼吸，说话时一顿一顿地动，结束时摇一摇道别 */
+.toon-p { display: block; height: 218px; width: auto; margin: 0 -14px -4px; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; filter: drop-shadow(0 5px 3px rgba(30, 50, 70, .22)); }
+.toon-p.sm { height: 194px; }
+.actor.talk .toon-p { animation: actTalk .62s ease-in-out infinite; }
+.actor.dim .toon-p { filter: brightness(.9) saturate(.85) drop-shadow(0 5px 3px rgba(30, 50, 70, .22)); }
+.stage.bye .toon-p { animation: actBye .6s ease-in-out infinite; }
+@keyframes actTalk { 0%, 100% { transform: rotate(0) scaleY(1); } 30% { transform: rotate(-1.6deg) scaleY(1.018); } 65% { transform: rotate(1.4deg) scaleY(.992); } }
+@keyframes actBye { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 .stage.cartoon .actor .an { margin-top: -2px; }
 .stage-sub { transition: opacity .3s; }
 .stage-sub.gone { opacity: 0; }
@@ -430,7 +439,9 @@ details.pre summary { font-weight: 800; cursor: pointer; }
 @keyframes steam { 0%, 100% { opacity: .2; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-3px); } }
 @keyframes flicker { from { transform: scale(1); } to { transform: scale(1.15, .9); } }
 @media (max-width: 380px) {
-  .stage.cartoon { height: 310px; }
+  .stage.cartoon { height: 356px; }
+  .toon-p { height: 196px; margin: 0 -16px -4px; }
+  .toon-p.sm { height: 174px; }
   .toon { width: 84px; }
   .toon.tall { width: 92px; }
 }
@@ -1671,9 +1682,6 @@ body.su-on .toasts { z-index: 95; }   /* 向导里的提示（密码设好了、
 .su-parts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .su-row { display: flex; flex-direction: column; gap: 3px; }
 .su-row > span { font-size: 12px; font-weight: 800; color: var(--ink-2); }
-.su-sws { display: flex; gap: 6px; flex-wrap: wrap; }
-.su-sw { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; background: var(--c); box-shadow: 0 0 0 2px var(--line); padding: 0; }
-.su-sw.on { box-shadow: 0 0 0 3px var(--lagoon); }
 .su-count { font-weight: 800; color: var(--ink) !important; position: sticky; top: -12px; z-index: 1; background: var(--foam); padding: 6px 0; }
 .su-h3 { margin: 4px 0 0; font-size: 15px; }
 .su-mons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
@@ -1692,7 +1700,8 @@ body.su-on .toasts { z-index: 95; }   /* 向导里的提示（密码设好了、
 .su-looks { display: flex; gap: 8px; margin-top: 6px; }
 .su-look { border: 3px solid transparent; border-radius: 12px; background: var(--foam); padding: 2px; }
 .su-look.on { border-color: var(--lagoon); }
-.su-look img { width: 60px; height: 85px; display: block; }
+.su-look img { width: 60px; height: 85px; display: block; object-fit: contain; }
+.su-av-looks { flex-wrap: wrap; }
 .su-dev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .su-dev li { display: flex; gap: 10px; align-items: flex-start; background: var(--card); border-radius: 12px; box-shadow: 0 3px 0 var(--line); padding: 8px 12px; }
 .su-dev li i { font-style: normal; font-size: 20px; }
@@ -2462,4 +2471,46 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
   .sk-drop { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; text-align: left; }
   .sk-drop .sk-pic { grid-row: 1 / 6; margin: 0; }
   .sk-drop > .btn { grid-column: 2; }
+}
+
+/* ---------- 路上捡到的东西（finds.js）：碰到就捡，上面滑进来一张小卡片；「捡到的东西」那一页 ---------- */
+/* 图：assets/finds/pics.webp，8 列 4 行（tools/finds/pics.js），background-position 由 finds.js 写 */
+.fd-pic { display: block; flex: none; width: 52px; height: 52px; background: url(assets/finds/pics.webp) 0 0 / 800% 400% no-repeat; }
+/* 卡片：竖屏在手册小牌子下面、罗盘左边；横屏在顶栏下面靠左（中间是地名横幅，右边是提示条和按钮） */
+.w-find { position: absolute; z-index: 4; left: calc(env(safe-area-inset-left, 0px) + 12px); top: calc(env(safe-area-inset-top, 0px) + 114px); max-width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 84px); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; border-radius: 18px; background: rgba(255, 253, 245, .96); box-shadow: 0 4px 0 rgba(14, 32, 48, .35); color: var(--ink); pointer-events: none; opacity: 0; visibility: hidden; transform: translateX(-24px); transition: opacity .22s, transform .22s, visibility 0s .22s; }
+.w-find.show { opacity: 1; visibility: visible; transform: none; transition: opacity .16s, transform .28s cubic-bezier(.2, 1.5, .5, 1); }
+.w-find .fd-t { min-width: 0; display: flex; flex-direction: column; }
+.w-find .fd-w { font-size: 22px; line-height: 1.25; }
+.w-find .fd-t small { font-size: 14px; line-height: 1.25; color: var(--ink-2); font-weight: 700; }
+.w-find .fd-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-left: 4px; font-size: 13px; font-weight: 800; color: #8a5a00; white-space: nowrap; }
+.w-find em { font-style: normal; padding: 1px 8px; border-radius: 99px; background: var(--coral-d); color: #fff; }
+.fd-w { font-family: var(--f-display); font-weight: 800; overflow-wrap: anywhere; }
+.fd-w ruby { ruby-align: center; }
+.fd-w rt { font: 700 11px/1 var(--f-body); color: var(--ink-2); }
+#world:has(#w-dlg:not([hidden])) .w-find { display: none; }
+/* 冒险菜单里的入口：竖屏是单词表旁边的小字，横屏是格子里的按钮 */
+.w-menu-words .link { white-space: nowrap; }
+.w-menu-grid .fd-go { display: none; }
+.sheet p.fd-how { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
+.sheet p.fd-next { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--lagoon-d); }
+.fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.fd-i { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-width: 0; min-height: 104px; padding: 8px 4px 6px; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); color: var(--ink); font: inherit; text-align: center; }
+button.fd-i { cursor: pointer; }
+button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.fd-i .fd-w { font-size: 16px; line-height: 1.2; }
+.fd-i .fd-w.long { font-size: 14px; }
+.fd-i .fd-w rt { font-size: 10px; }
+.fd-i small { font-size: 12px; line-height: 1.2; color: var(--ink-2); }
+.fd-i em { position: absolute; top: 5px; right: 7px; font-style: normal; font-size: 11px; font-weight: 800; color: var(--ink-3); }
+.fd-i.no { background: rgba(255, 255, 255, .55); box-shadow: none; }
+.fd-i.no .fd-pic { filter: brightness(0); opacity: .16; }
+.fd-i.no .fd-w { color: var(--ink-3); }
+@media (orientation: landscape) and (max-height: 600px) {
+  .w-menu-grid .fd-go { display: inline-flex; align-items: center; justify-content: center; }
+  .w-menu-words .fd-go { display: none; }
+  #sheet:has(> #w-goal-full) .w-menu-grid .fd-go { padding-inline: 2px; font-size: 14px; }
+  #sheet:has(> #w-goal-full) > h2 { grid-row: 1; }
+  #sheet:has(> #w-goal-full) > p.w-menu-words { grid-column: 1; justify-self: end; }   /* 原来和「徽章 · 金币」那一行叠在同一格里，两行字压在一起 */
+  .w-find { top: calc(env(safe-area-inset-top, 0px) + 56px); max-width: 44vw; }
+  .w-find .fd-pic { width: 44px; height: 44px; }
 }

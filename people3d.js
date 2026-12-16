@@ -699,7 +699,7 @@
       for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1; d[i] = Math.round(255 * (.56 * sst(-.03, .05, x) + .44 * sst(.44, .53, x))); }
       ramp = new T.DataTexture(d, n, 1, T.RedFormat); ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
     }
-    const m = kind === 'face' ? new T.MeshToonMaterial({ gradientMap: ramp, map: p.map }) : new T.MeshToonMaterial({ gradientMap: ramp, vertexColors: true });
+    const m = kind === 'face' || kind === 'model' ? new T.MeshToonMaterial({ gradientMap: ramp, map: p.map }) : new T.MeshToonMaterial({ gradientMap: ramp, vertexColors: true });
     m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, diffuseColor.rgb * 0.66, diffuseColor.rgb * 1.06);\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'people3d';
     return m;
@@ -714,7 +714,8 @@
     return STATES[state == null ? '' : state] === 1;
   }
 
-  function create(look, opts) {
+  // 用代码搭的 Q 版小人（模型读不到时用它）
+  function createBuilt(look, opts) {
     if (!has(look)) return null;
     opts = opts || {};
     const T = window.THREE, L = look, hi = opts.detail !== 'low';
@@ -776,6 +777,7 @@
       set(o) {
         if (!o) return inst;
         if (o.dir && DIRYAW[o.dir] != null) { S.dir = o.dir; S.yawT = DIRYAW[o.dir]; if (!S.ticked || o.snap) { S.yaw = S.yawT; pivot.rotation.y = S.yaw; } }
+        if (o.yaw != null && isFinite(o.yaw)) { S.yawT = +o.yaw; if (!S.ticked || o.snap) { S.yaw = S.yawT; pivot.rotation.y = S.yaw; } }
         if (o.moving != null) S.moving = !!o.moving;
         if (o.speed != null && isFinite(o.speed)) S.speed = clamp(+o.speed, 0, 14);
         if (o.state != null) S.state = STATES[o.state] ? (o.state === 'idle' || o.state === 'walk' ? '' : o.state) : '';
@@ -865,19 +867,268 @@
     return inst;
   }
 
+  // ==================================================================================================
+  // 真正的人物模型（2026-12-17，老板：「人物你可以重新做一下，丑完了」）：assets/people3d/<id>.glb，正常身材（约五个半头高），一张贴图、15 根骨头、没有动作文件——
+  // 走、跑、骑车、踏浪、跳、说话、挥手都是下面算出来的。谁用哪个模型看造型的 id（people.js 的 modelOf：没写 id 的挑最像的）。
+  // 模型是下载的：create() 马上给一个空的小人，到了再装进去（inst.onready）；读不到（没网、file:// 打开）就用上面那套代码搭的。
+  // 走和跑：先定脚在哪、再反过来算腿怎么弯。脚着地那一段跟着地面往后走，走多快退多快，所以不打滑；离地那一段走一条曲线：
+  //   跑是「蹬离 → 脚跟收到屁股后面 → 膝盖带着往前提 → 小腿放下去」，走是贴着地往前送。腿短的人步子小、步子密（按 √腿长 换算，和真人一样）。
+  // ==================================================================================================
+  const { createModel, preload, cycle, bike, BIKE, modelOK, index, create, freeSrc, SRC } = (() => {
+  const MODEL_KEEP = 14, SRC = new Map(), LEGM = .75;   // LEGM：动作是按「胯到脚踝 0.75 米」的人写的，别的身高按比例换算
+  const modelOK = () => { const T = window.THREE; return !!(T && T.GLTFLoader && T.cloneSkinned && T.MeshoptDecoder && window.EchoPeople && EchoPeople.modelOf && location.protocol !== 'file:'); };
+  const url = u => (window.ECHO_BASE || '') + 'assets/people3d/' + u;
+  let IDX = null, idxP = null, gltf = null, useM = 0;
+  const index = () => idxP || (idxP = fetch(url('index.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { IDX = j && j.people ? j : null; if (!IDX) idxP = null; return IDX; }));
+  const freeSrc = (id, e) => { if (e.geo) e.geo.dispose(); if (e.map) { const im = e.map.source && e.map.source.data; e.map.dispose(); if (im && im.close) { try { im.close(); } catch (x) { /* 忽略 */ } } } MATS.forEach(m => { const mt = m.model && m.model.get(id); if (mt) { mt.dispose(); m.model.delete(id); } }); SRC.delete(id); };
+  function trimSrc() { const idle = [...SRC].filter(([, e]) => e.scene && !e.refs); if (idle.length > MODEL_KEEP) idle.sort((a, b) => a[1].used - b[1].used).slice(0, idle.length - MODEL_KEEP).forEach(([id, e]) => freeSrc(id, e)); }
+  // 一个模型：下载一次大家共用；失败给 null（下次再要时重新试）
+  function source(id) {
+    let e = SRC.get(id); if (e) return e.p;
+    e = { refs: 0, used: ++useM, scene: null }; SRC.set(id, e);
+    const T = window.THREE; if (!gltf) { gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); }
+    e.p = index().then(x => (x && x.people[id] ? new Promise(res => gltf.load(url(id + '.glb'), res, undefined, () => res(null))) : null)).then(g => {
+      if (SRC.get(id) !== e) return null;   // 等的时候 release() 了
+      let mesh = null; if (g) g.scene.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+      if (!mesh) { SRC.delete(id); return null; }
+      e.scene = g.scene; e.geo = mesh.geometry; e.map = mesh.material.map; e.h = IDX.people[id].h; e.tris = e.geo.index.count / 3;
+      if (e.map) e.map.anisotropy = 4; mesh.material.dispose();
+      // 骨头原来在哪（身高 = 1、脚底 = 0、面朝 +z），动作里要用的长度和角度一次算好
+      g.scene.updateMatrixWorld(true); const R = {}; mesh.skeleton.bones.forEach(b => { R[b.name] = new T.Vector3().setFromMatrixPosition(b.matrixWorld); }); e.rig = rigOf(T, R);
+      e.geo.computeBoundingSphere(); e.sphere = e.geo.boundingSphere.clone(); e.sphere.center.set(0, .5, 0); e.sphere.radius = .95;   // 动起来也在这个球里
+      stat.built++; return e;
+    }).catch(x => { SRC.delete(id); if (window.EchoErr) EchoErr.log('gl', '人物模型 ' + id + '：' + (x && x.message), 'people3d'); else console.warn(x); return null; });
+    return e.p;
+  }
+  function rigOf(T, R) {
+    const dn = new T.Vector3(0, -1, 0), to = (a, b) => new T.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), dn), G = { R, hipY: R.thighL.y, legs: [], arms: [] };
+    ['L', 'R'].forEach((s, i) => {
+      const L1 = R['shin' + s].distanceTo(R['thigh' + s]), L2 = R['foot' + s].distanceTo(R['shin' + s]);
+      G.legs.push({ u: 'thigh' + s, f: 'shin' + s, t: 'foot' + s, L1, L2, Du: to('thigh' + s, 'shin' + s), Df: to('shin' + s, 'foot' + s), off: R['thigh' + s].clone().sub(R.hips), s: i ? -1 : 1 });
+      G.arms.push({ u: 'uarm' + s, f: 'farm' + s, La: R['uarm' + s].distanceTo(R['farm' + s]), Lb: R['farm' + s].distanceTo(R['hand' + s]), Du: to('uarm' + s, 'farm' + s), Df: to('farm' + s, 'hand' + s), s: i ? -1 : 1 });
+    });
+    G.legs.concat(G.arms).forEach(q => { q.Ui = q.Du.clone().invert(); q.Fi = q.Df.clone().invert(); });
+    G.leg = (G.legs[0].L1 + G.legs[0].L2 + G.legs[1].L1 + G.legs[1].L2) / 2; G.k = G.leg / LEGM; G.FH = R.footL.y / G.k;   // k：动作里的一米 = 模型里多长；FH：脚踝离地多高（动作里的米）
+    return G;
+  }
+
+  // ---- 步子（动作里的米；v 是换算过的速度） ----
+  const FL = .16;   // 脚踝到前脚掌
+  const cad = v => (v > 2.5 ? 1.30 + .055 * v : lerp(.62, 1.12, clamp(v / 2.5, 0, 1)));   // 一秒几个循环（一个循环两步）
+  const dutyOf = (v, run) => (run ? clamp(.40 - .016 * v, .27, .36) : .62);
+  const herm = (K, x, o) => {
+    let n = 0; while (n < K.length - 2 && x > K[n + 1][0]) n++;
+    const a = K[n], b = K[n + 1], h = b[0] - a[0], t = (x - a[0]) / h, p = K[n - 1] || a, q = K[n + 2] || b, t2 = t * t, t3 = t2 * t;
+    for (let c = 1; c <= 3; c++) { const m0 = a[c + 3] != null ? a[c + 3] : (b[c] - p[c]) / (b[0] - p[0] || 1), m1 = b[c + 3] != null ? b[c + 3] : (q[c] - a[c]) / (q[0] - a[0] || 1); o[c - 1] = (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * b[c] + (t3 - t2) * h * m1; }
+    return o;
+  };
+  const stance = (t, D, zc, run, FH, o) => {
+    const toe = zc + FL - D * t, pit = run ? (t < .12 ? lerp(-.16, 0, t / .12) : 1.02 * Math.pow(sst(.42, 1.04, t), 1.2)) : (t < .16 ? lerp(-.34, 0, t / .16) : .72 * Math.pow(sst(.55, 1.06, t), 1.3));
+    if (pit < 0) { o[0] = toe - FL; o[1] = FH + .004; } else { const c = Math.cos(pit), n = Math.sin(pit); o[0] = toe - FL * c + FH * n * .4; o[1] = FH * c + FL * n; }
+    o[2] = pit; return o;
+  };
+  const _A = [0, 0, 0], _Z = [0, 0, 0];
+  // 一条腿在一个循环的第 q 处（0 = 刚着地）：[脚踝往前多远, 脚踝多高, 脚的俯仰（正 = 脚跟抬起来）]
+  function footAt(q, v, run, FH, o) {
+    const f = cad(v), duty = dutyOf(v, run), D = v * duty / f, zc = D * (run ? .40 : .50) + (run ? .02 : .01);
+    if (q < duty) return stance(q / duty, D, zc, run, FH, o);
+    const A = stance(1, D, zc, run, FH, _A), B = stance(0, D, zc, run, FH, _Z), k = (q - duty) / (1 - duty), g = -v / f * (1 - duty), a = clamp(v / 5.4, .55, 1.15), y = FH - .05;
+    return herm(run ? [[0, A[0], A[1], A[2], g * .9, .55, .6], [.26, -.43 * a, .36 + .10 * a + y, 1.35], [.52, -.02, .35 + .05 * a + y, .75], [.76, .36 * a, .27 + .02 * a + y, .10], [1, B[0], B[1], B[2], g * .55, -.55, -.1]]
+      : [[0, A[0], A[1], A[2], g * .7, .2, .4], [.34, -.12, .155 + y, .62], [.66, .16, .085 + y, .05], [1, B[0], B[1], B[2], g * .2, -.12, -.2]], k, o);
+  }
+  // 一个姿势 = 一串数：胯（x, 高低, 俯仰, 左右拧, 歪）、胸（3）、头（3）、左上臂（3）、左小臂（3）、右上臂、右小臂、左脚踝（前后, 高低, 俯仰）、右脚踝、两条腿往外张多少
+  const N_POSE = 31, HX = 0, HY = 1, HR = 2, CH = 5, HD = 8, UL = 11, FLa = 14, UR = 17, FRa = 20, AL = 23, AR = 26, SP = 29;
+  const mix = (a, b, w) => { for (let i = 0; i < N_POSE; i++) a[i] += (b[i] - a[i]) * w; };
+  const put = (a, i, x, y, z) => { a[i] = x; a[i + 1] = y; a[i + 2] = z; };
+  // 自行车的尺寸（世界单位，动作和画出来的车用同一份）：座子高、脚蹬中心高、脚蹬半径、车把高和往前多远
+  const BIKE = { seat: .56, back: -.10, crank: .27, r: .085, barY: .80, barZ: .30, wheel: .215, base: .74 };
+
+  function createModel(look, opts) {
+    const T = window.THREE, id = EchoPeople.modelOf(look), fn = typeof opts.mat === 'function' ? opts.mat : defMat, root = new T.Group(), pivot = new T.Group(), holder = new T.Group(), bn = {};
+    root.add(pivot); pivot.add(holder);
+    const seed = opts.seed != null ? +opts.seed : (++seedN * .618) % 1;
+    const S = { yaw: 0, yawT: 0, fine: false, moving: false, speed: 2.4, state: '', phase: null, hopT: 0, t: seed * 20, p: seed, run: 0, mv: 0, v: 0, acc: 0, lean: 0, ticked: false, W: { bike: 0, surf: 0, hop: 0, talk: 0, wave: 0 }, look: 0, lookT: 0, lookN: 2 + seed * 4 };
+    const P0 = new Float64Array(N_POSE), P1 = new Float64Array(N_POSE), a0 = [0, 0, 0], a1 = [0, 0, 0], q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
+    let src = null, built = null, dead = false, G = null, H = (IDX && IDX.people[id] && IDX.people[id].h) || 1.3;
+    const E3 = (q, x, y, z) => q.setFromEuler(e1.set(x, y, z));
+
+    const inst = {
+      root, pivot, body: null, face: null, look, id, bones: bn, height: H, tris: 0, detail: opts.detail === 'low' ? 'low' : 'high', onready: null, model: true, ready: null,
+      get crank() { return S.p * TAU; },   // 脚蹬转到哪了（骑车时两只脚按它踩）
+      // yaw：朝哪边（弧度，0 = +z、+π/2 = +x），给了就不看 dir；自由跑的时候调用的人自己会慢慢转，这里只跟紧
+      set(o) {
+        if (!o) return inst; if (built) { built.set(o.yaw != null ? Object.assign({}, o, { dir: undefined }) : o); if (o.yaw == null) { pivot.rotation.y = 0; return inst; } }
+        const y = o.yaw != null && isFinite(o.yaw) ? +o.yaw : o.dir && DIRYAW[o.dir] != null ? DIRYAW[o.dir] : null;
+        if (y != null) { S.yawT = y; S.fine = o.yaw != null; if (!S.ticked || o.snap) { S.yaw = y; pivot.rotation.y = y; } }
+        if (o.moving != null) S.moving = !!o.moving;
+        if (o.speed != null && isFinite(o.speed)) S.speed = clamp(+o.speed, 0, 14);
+        if (o.state != null) S.state = STATES[o.state] ? (o.state === 'idle' || o.state === 'walk' ? '' : o.state) : '';
+        if (o.phase !== undefined) S.phase = o.phase == null || !isFinite(o.phase) ? null : clamp(+o.phase, 0, 1);
+        return inst;
+      },
+      tick(dt) {
+        dt = clamp(+dt || 0, 0, .1); const first = !S.ticked; S.ticked = true; S.t += dt;
+        const d = wrapPi(S.yawT - S.yaw), turn = first ? d : d * (1 - Math.exp(-dt * (S.fine ? 30 : 14))), om = dt > 0 && !first ? turn / dt : 0; S.yaw += turn; pivot.rotation.y = S.yaw;
+        if (built) { built.tick(dt); return inst; }
+        if (src) pose(dt, om); return inst;
+      },
+      dispose() {
+        if (dead) return; dead = true; LIVE.delete(inst); if (root.parent) root.parent.remove(root);
+        if (built) built.dispose(); if (inst.body && inst.body.skeleton) inst.body.skeleton.dispose(); if (src) { src.refs--; src.used = ++useM; trimSrc(); }
+      },
+    };
+
+    // ---- 这一帧的姿势 ----
+    function pose(dt, om) {
+      const t = S.t, kW = G.k * H, sq = Math.sqrt(kW), W = S.W, ease = k => 1 - Math.exp(-dt * k);   // kW：动作里的一米 = 世界里多长
+      for (const n in W) W[n] += ((S.state === n ? 1 : 0) - W[n]) * ease(n === 'hop' ? 30 : 11);
+      const ride = Math.max(W.bike, W.surf), v0 = (S.moving ? S.speed : 0) / sq;   // 换算过的速度
+      S.acc += ((v0 - S.v) / Math.max(dt, .001) - S.acc) * ease(6); S.v = v0;
+      S.run += ((v0 > 2.6 ? 1 : 0) - S.run) * ease(12); S.mv += (clamp(v0 / .4, 0, 1) - S.mv) * ease(13); S.lean += (clamp(om * .05 * Math.min(1, v0 / 4), -.22, .22) - S.lean) * ease(8);
+      const R = S.run, m = S.mv * (1 - ride), v = Math.max(v0, .35), bikeF = S.state === 'bike' ? clamp(.45 + S.speed * .13, .6, 1.9) : 0;
+      S.p = (S.p + (bikeF && S.moving ? bikeF : S.mv > .02 ? cad(v) / sq : 0) * dt) % 1;
+      const p = S.p, A = P0, duty = lerp(.62, dutyOf(Math.max(v, 2.6), 1), R), br = Math.sin(t * 1.8 + seed * 6), bob = Math.cos(TAU * 2 * (p - duty / 2)), sp = clamp(v / 5.4, .6, 1.2), FH = G.FH, idle = (1 - S.mv) * (1 - ride);
+      // 站着：重心慢慢换、偶尔往旁边看一眼
+      S.lookN -= dt; if (S.lookN <= 0) { const r = Math.abs(Math.sin(t * 12.9898 + seed * 78.233) * 43758.5453) % 1; S.lookT = S.lookT ? 0 : (r - .5) * .9; S.lookN = S.lookT ? 1 + r * 1.6 : 2.5 + r * 4; } S.look += (S.lookT * idle - S.look) * ease(4);
+      const sway = Math.sin(t * .55 + seed * 9) * idle;
+      // 胯：跑的时候踩实那一下最低、腾空最高；走正好反过来
+      const lean = lerp(.02, lerp(.035, .13 + .055 * sp, R), m) + clamp(S.acc * .006, -.10, .10) * m, tw = Math.cos(TAU * (p + .02));   // tw = 1：左脚在最前面
+      A[HX] = Math.sin(TAU * (p - duty / 2) + Math.PI / 2) * lerp(.018, .010, R) * m + sway * .012; A[HY] = lerp(-.006 + br * .003, lerp(-.022 + .014 * bob, -.040 - .034 * sp * bob, R), m);
+      put(A, HR, lean * .42, -tw * lerp(.07, .13, R) * m, Math.cos(TAU * (p - duty / 2)) * lerp(.035, .05, R) * m + sway * .016);
+      put(A, CH, lean * .58 + br * .010, tw * lerp(.13, .30, R) * m, -A[HR + 2] * .9);
+      put(A, HD, -lean * .80 + br * .006, -(A[HR + 1] + A[CH + 1]) * .85 + S.look, sway * -.012);
+      // 脚
+      for (let i = 0; i < 2; i++) {
+        const s = i ? -1 : 1, q = (p + i * .5) % 1, j = i ? AR : AL, w = footAt(q, Math.min(v, 2.9), 0, FH, a0), n = R > .01 ? footAt(q, Math.max(v, 2.6), 1, FH, a1) : w, st = [s * .03, FH, 0];
+        for (let c = 0; c < 3; c++) A[j + c] = lerp(st[c], lerp(w[c], n[c], R), S.mv);
+        A[SP + i] = lerp(.05, .0, m) - R * m * .02;
+      }
+      // 手：和对面那条腿一起往前；跑的时候胳膊肘弯着，往前收到胸口、往后到腰
+      for (let i = 0; i < 2; i++) {
+        const s = i ? -1 : 1, u = i ? UR : UL, f = i ? FRa : FLa, c = Math.cos(TAU * (p + (i ? 0 : .5) + .03)), fw = .5 + .5 * c;   // fw = 1：甩到最前面
+        put(A, u, lerp(.02, lerp(-c * .34 + .05, lerp(.88, -.50, fw) + lean * .3, R), m), -s * .28 * fw * R * m, s * lerp(.17 + br * .010, lerp(.14, lerp(.26, .10, fw), R), m));
+        put(A, f, lerp(-.20, lerp(-(.16 + .20 * fw), -(1.30 + .42 * fw + .10 * Math.sin(TAU * (p + (i ? 0 : .5)))), R), m), 0, lerp(-s * .06, -s * .30 * fw * R, m));
+      }
+      // ---- 别的姿势：从上面这个姿势混过去 ----
+      const B = P1, st = fn2 => { B.set(A); fn2(B); };
+      if (W.talk > .01) {
+        st(b => { const g = Math.sin(t * 2.6 + seed * 5), h = Math.sin(t * 1.15 + seed * 3), on = .5 + .5 * h; b[HD] += .05 + .05 * Math.sin(t * 5.2); b[HD + 1] += .05 * h; b[CH] += .02; b[CH + 1] += .05 * h;
+          put(b, UR, -.30 - .28 * on - .06 * g, -.1, -.20 - .05 * g); put(b, FRa, -.75 - .55 * on + .16 * g, 0, .14); put(b, UL, -.10, 0, .18); put(b, FLa, -.42 - .12 * g, 0, -.10); });
+        mix(A, B, W.talk * (1 - S.mv));
+      }
+      if (W.hop > .01) {
+        if (S.state === 'hop') { if (S.phase == null) S.hopT = Math.min(1, S.hopT + dt / .3); } else S.hopT = 0;
+        const hu = S.phase != null ? S.phase : S.hopT, w = sst(-.75, .6, Math.cos(Math.PI * hu)), gnd = Math.max(1 - sst(0, .12, hu), sst(.9, 1, hu));   // w：1 = 往上、0 = 往下落；gnd：起跳和落地蹲一下
+        st(b => { b[HY] = -.02 - .16 * gnd; put(b, HR, lerp(.10, .02, w), 0, 0); put(b, CH, lerp(.16, .04, w) + .2 * gnd, 0, 0); put(b, HD, -.14, 0, 0);
+          put(b, AL, lerp(.16, .28, w), FH + lerp(.06, .34, w) * (1 - gnd), lerp(-.05, .25, w)); put(b, AR, lerp(-.10, -.38, w), FH + lerp(.12, .16, w) * (1 - gnd), lerp(.45, 1.2, w) * (1 - gnd)); b[SP] = .04; b[SP + 1] = .04;
+          put(b, UL, lerp(-.30, .55, w), 0, lerp(1.05, .30, w)); put(b, FLa, lerp(-.40, -.80, w), 0, 0); put(b, UR, lerp(-.30, -1.30, w), 0, -lerp(1.05, .28, w)); put(b, FRa, lerp(-.40, -1.10, w), 0, 0); });
+        mix(A, B, W.hop);
+      }
+      if (W.surf > .01) {   // 站在怪兽背上：膝盖弯着、两脚一前一后、手张开稳住
+        const r1 = Math.sin(t * 2.1), r2 = Math.sin(t * 2.7 + 1);
+        st(b => { b[HX] = r1 * .012; b[HY] = -.085 + r2 * .012; put(b, HR, .06, .35, r1 * .04); put(b, CH, .10, -.12, -r1 * .05); put(b, HD, -.10, -.20, 0); put(b, AL, .20, FH, 0); put(b, AR, -.18, FH, 0); b[SP] = .10; b[SP + 1] = .10;
+          put(b, UL, -.35, 0, .95 + r1 * .10); put(b, FLa, -.35, 0, 0); put(b, UR, .10, 0, -.85 + r1 * .10); put(b, FRa, -.40, 0, 0); });
+        mix(A, B, W.surf);
+      }
+      let by = 0;   // 骑车时整个人往上抬多少
+      if (W.bike > .01) {
+        const bs = H / 1.24, hipW = BIKE.seat * bs + .02, c = p * TAU, sway2 = Math.sin(c) * (S.moving ? 1 : 0);
+        st(b => { b[HX] = sway2 * .006; b[HY] = hipW / kW - G.hipY / G.k; put(b, HR, .34, 0, sway2 * .02); put(b, CH, .30, 0, -sway2 * .02); put(b, HD, -.52, S.look, 0);
+          for (let i = 0; i < 2; i++) { const an = c + i * Math.PI, j = i ? AR : AL; b[j] = (-BIKE.back * bs + Math.sin(an) * BIKE.r * bs - .035 * bs) / kW; b[j + 1] = (BIKE.crank * bs + Math.cos(an) * BIKE.r * bs) / kW + FH * .85; b[j + 2] = .16 + .20 * Math.max(0, -Math.sin(an)); b[SP + i] = -.01; }
+          put(b, UL, -1.02, 0, .13); put(b, FLa, -.52, 0, -.05); put(b, UR, -1.02, 0, -.13); put(b, FRa, -.52, 0, .05); });
+        mix(A, B, W.bike); by = BIKE.back * bs * W.bike;
+      }
+      if (W.wave > .01) { st(b => { put(b, UR, -.25, 0, -2.45); put(b, FRa, -.35, 0, -.45 + .42 * Math.sin(t * 9)); b[HD + 2] += .05; b[CH + 2] += .03; }); mix(A, B, W.wave); }
+
+      // ---- 放到骨头上 ----
+      const k = G.k; pivot.rotation.z = 0; holder.rotation.z = -S.lean * m; holder.position.z = by;
+      const R0 = G.R; bn.hips.position.set(R0.hips.x + A[HX] * k, R0.hips.y + A[HY] * k, R0.hips.z); E3(bn.hips.quaternion, A[HR], A[HR + 1], A[HR + 2]);
+      E3(bn.chest.quaternion, A[CH], A[CH + 1], A[CH + 2]); E3(bn.head.quaternion, A[HD], A[HD + 1], A[HD + 2]);
+      for (let i = 0; i < 2; i++) {
+        const l = G.legs[i], j = i ? AR : AL; v1.copy(l.off).applyQuaternion(bn.hips.quaternion);   // 这条腿的根在哪
+        const hy = G.hipY + A[HY] * k + (v1.y - l.off.y), hz = v1.z - l.off.z, dz = A[j] * k - hz, dy = A[j + 1] * k - hy, d = clamp(Math.hypot(dz, dy), Math.abs(l.L1 - l.L2) + .02, l.L1 + l.L2 - .0015);
+        const kn = Math.acos(clamp((d * d - l.L1 * l.L1 - l.L2 * l.L2) / (2 * l.L1 * l.L2), -1, 1)), a = -Math.atan2(dz, -dy) - Math.atan2(l.L2 * Math.sin(kn), l.L1 + l.L2 * Math.cos(kn));
+        E3(q1, a - A[HR], -A[HR + 1] * .85, -A[HR + 2] + l.s * A[SP + i]); bn[l.u].quaternion.copy(q1).multiply(l.Du);
+        E3(q1, kn, 0, 0); bn[l.f].quaternion.copy(l.Ui).multiply(q1).multiply(l.Df);
+        E3(q1, A[j + 2] - (a + kn), 0, 0); bn[l.t].quaternion.copy(l.Fi).multiply(q1);
+        const r = G.arms[i], u = i ? UR : UL, f = i ? FRa : FLa;
+        E3(q1, A[u], A[u + 1], A[u + 2]); bn[r.u].quaternion.copy(q1).multiply(r.Du); E3(q2, A[f], A[f + 1], A[f + 2]); bn[r.f].quaternion.copy(r.Ui).multiply(q2).multiply(r.Df);
+      }
+      if (W.bike > .01) grip(W.bike);
+    }
+    // 骑车：两只手真的握在车把上（两段骨头反算：肩膀 → 胳膊肘 → 手腕）。w：骑车这个姿势占几成
+    function grip(w) {
+      const R = G.R, qh = bn.hips.quaternion, qc = bn.chest.quaternion;
+      for (let i = 0; i < 2; i++) {
+        const r = G.arms[i], a = r.La, b = r.Lb;
+        v1.set(r.s * .150 / 1.24, (BIKE.barY + .018) / 1.24, (BIKE.barZ - .075 - BIKE.back) / 1.24 - .04);   // 手腕放在把套后面一点
+        v1.sub(bn.hips.position).applyQuaternion(q1.copy(qh).invert()).sub(bn.chest.position).applyQuaternion(q1.copy(qc).invert()).sub(bn[r.u].position);
+        const d = clamp(v1.length(), Math.abs(a - b) + .01, a + b - .002); v1.normalize();
+        v2.set(r.s * .55, -.75, -.45); v2.addScaledVector(v1, -v2.dot(v1)).normalize();   // 胳膊肘往外、往下拐
+        const ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca); v3.copy(v1).multiplyScalar(a * ca).addScaledVector(v2, a * sa);   // 胳膊肘在哪
+        v2.copy(v1).multiplyScalar(d).sub(v3).normalize(); q2.setFromUnitVectors(DOWN, v3.normalize()); q3.setFromUnitVectors(DOWN, v2);
+        bn[r.u].quaternion.slerp(q1.copy(q2).multiply(r.Du), w); bn[r.f].quaternion.slerp(q1.copy(r.Ui).multiply(q2.invert()).multiply(q3).multiply(r.Df), w);
+      }
+    }
+
+    function attach(e) {
+      src = e; e.refs++; e.used = ++useM; G = e.rig; inst.height = H = e.h; inst.tris = e.tris; holder.scale.setScalar(H);
+      const g = T.cloneSkinned(e.scene); let mesh = null; g.traverse(o => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) bn[o.name] = o; });
+      const ms = matsOf(fn); if (!ms.model) ms.model = new Map(); let mt = ms.model.get(id); if (!mt) { mt = fn('model', { map: e.map }) || defMat('model', { map: e.map }); ms.model.set(id, mt); }
+      mesh.material = mt; mesh.boundingSphere = e.sphere.clone(); mesh.frustumCulled = true; holder.add(g); inst.body = mesh; pose(1 / 60, 0);
+    }
+    inst.ready = source(id).then(e => {
+      if (dead) return inst;
+      if (e) attach(e);
+      else { built = createBuilt(look, opts); if (built) { pivot.add(built.root); built.root.scale.setScalar(1.08); inst.body = built.body; inst.face = built.face; inst.height = built.height * 1.08; inst.tris = built.tris; inst.model = false; } }
+      if (inst.onready) inst.onready(inst); return inst;
+    });
+    LIVE.add(inst); return inst;
+  }
+  // 这个人按这个速度（世界单位每秒）走一圈（两步）多少秒：预览页和测试用
+  const cycle = (id, speed) => { const e = SRC.get(id), q = Math.sqrt(e && e.rig ? e.rig.k * e.h : 1), v = speed / q; return q / cad(Math.max(v, .35)); };
+  const preload = looks => (modelOK() ? Promise.all((looks || []).filter(Boolean).map(l => source(EchoPeople.modelOf(l)))) : Promise.resolve([]));
+
+  // 自行车：给骑车的人画的（尺寸和动作用同一份 BIKE；面朝 +z，轮子踩在 y = 0）。mat(颜色) 由调用的人给
+  function bike(mat) {
+    const T = window.THREE, g = new T.Group(), M = {}, m = c => M[c] || (M[c] = mat(c)), V = (x, y, z) => new T.Vector3(x, y, z), add = (geo, c) => { const q = new T.Mesh(geo, m(c)); g.add(q); return q; };
+    const bar = (a, b, r, c) => { const d = b.clone().sub(a), q = add(new T.CylinderGeometry(r, r, d.length(), 8), c); q.position.copy(a).addScaledVector(d, .5); q.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return q; };
+    const w = BIKE.wheel, zb = -BIKE.base / 2, zf = BIKE.base / 2, ax = V(0, w, zb), fx = V(0, w, zf), cr = V(0, BIKE.crank, -.02), st = V(0, BIKE.seat - .03, BIKE.back - .03), hd = V(0, BIKE.barY - .12, BIKE.barZ - .02), RED = 0xe2573f, DK = 0x2f3640, ST = 0xc9d1d6, WD = 0x8a5a3a;
+    const wheels = [zb, zf].map(z => { const h = new T.Group(); h.position.set(0, w, z); const ty = new T.Mesh(new T.TorusGeometry(w - .02, .020, 8, 30).rotateY(Math.PI / 2), m(DK)), rm = new T.Mesh(new T.TorusGeometry(w - .045, .007, 6, 30).rotateY(Math.PI / 2), m(ST)); h.add(ty, rm); for (let i = 0; i < 8; i++) { const s = new T.Mesh(new T.CylinderGeometry(.0028, .0028, (w - .045) * 2, 4), m(ST)); s.rotation.x = i * Math.PI / 8; h.add(s); } h.add(new T.Mesh(new T.CylinderGeometry(.018, .018, .07, 10).rotateZ(Math.PI / 2), m(ST))); g.add(h); return h; });
+    bar(cr, st, .016, RED); bar(cr, hd, .019, RED); bar(st.clone().lerp(cr, .12), hd, .015, RED); bar(cr, ax, .011, RED); bar(st.clone().lerp(cr, .2), ax, .010, RED);   // 车架
+    bar(hd, fx, .013, ST); bar(hd, V(0, BIKE.barY, BIKE.barZ - .05), .013, ST); bar(V(-.17, BIKE.barY, BIKE.barZ - .07), V(.17, BIKE.barY, BIKE.barZ - .07), .011, ST);
+    [-1, 1].forEach(s => bar(V(s * .11, BIKE.barY, BIKE.barZ - .07), V(s * .19, BIKE.barY - .005, BIKE.barZ - .09), .017, WD));
+    { const q = add(new T.SphereGeometry(.07, 14, 10).scale(.95, .38, 1.5), WD); q.position.copy(st).add(V(0, .03, 0)); }
+    [[zb, 1.9, .30], [zf, 1.2, .92]].forEach(([z, a, f]) => { const q = add(new T.TorusGeometry(w + .018, .012, 5, 18, a).rotateY(Math.PI / 2), RED); q.position.set(0, w, z); q.rotation.x = f; });   // 挡泥板
+    { const q = add(new T.BoxGeometry(.20, .13, .14), WD); q.position.set(0, BIKE.barY - .12, zf - .02); const l = add(new T.SphereGeometry(.03, 10, 8), 0xffe9a8); l.position.set(0, BIKE.barY - .21, zf + .03); }   // 车筐和车灯
+    const ped = new T.Group(); ped.position.copy(cr); g.add(ped); [0, 1].forEach(i => { const s = i ? -1 : 1, a = new T.Mesh(new T.BoxGeometry(.012, BIKE.r, .016), m(ST)), b = new T.Mesh(new T.BoxGeometry(.07, .014, .05), m(DK)); a.position.set(s * .045, (i ? -1 : 1) * BIKE.r / 2, 0); b.position.set(s * .085, (i ? -1 : 1) * BIKE.r, 0); ped.add(a, b); });
+    return { root: g, tick(dt, speed, pedal) { wheels.forEach(h => { h.rotation.x += speed * dt / w; }); if (pedal != null) ped.rotation.x = pedal; }, dispose() { g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); Object.values(M).forEach(x => x.dispose()); } };
+  }
+
+  function create(look, opts) {
+    if (!has(look)) return null;
+    opts = opts || {};
+    return opts.built || !modelOK() ? createBuilt(look, opts) : createModel(look, opts);
+  }
+  return { createModel, preload, cycle, bike, BIKE, modelOK, index, create, freeSrc, SRC };
+  })();
+
   function release() {
     [...LIVE].forEach(i => i.dispose());
     GEO.forEach((e, k) => freeGeo(k, e)); GEO.clear();
     FACE.forEach(e => e.tex.dispose()); FACE.clear();
-    MATS.forEach(m => { if (m.body) m.body.dispose(); m.face.forEach(x => x.dispose()); }); MATS.clear();
+    [...SRC].forEach(([id, e]) => freeSrc(id, e));
+    MATS.forEach(m => { if (m.body) m.body.dispose(); m.face.forEach(x => x.dispose()); if (m.model) m.model.forEach(x => x.dispose()); }); MATS.clear();
     if (ramp) { ramp.dispose(); ramp = null; }
   }
 
   window.EchoPeople3D = {
-    has, create, release, STATES: Object.keys(STATES), BONES,
+    has, create, release, preload, cycle, bike, BIKE, modelOK, STATES: Object.keys(STATES), BONES,
+    ready: () => (modelOK() ? index() : Promise.resolve(null)),   // 有哪些模型（读好了给 { people: { id: { h } } }）
     // 这个速度下步子是什么样：f 每秒几个来回（一个来回两步）、d 一只脚踩在地上占一个来回的多少（0.5 = 走，小于 0.5 = 跑）、stride 踩在地上那一段有多长（世界单位）
     gait: v => { const o = {}; gait(Math.max(.3, +v || 0), o); return { f: o.f, d: o.d, stride: o.stride * U, swing: o.A }; },
     // 给测试和预览页看的：缓存里有多少、一共搭过几个造型、花了多少毫秒
-    stats: () => ({ geos: GEO.size, faces: FACE.size, mats: [...MATS.values()].reduce((n, m) => n + (m.body ? 1 : 0) + m.face.size, 0), live: LIVE.size, built: stat.built, ms: stat.ms }),
+    stats: () => ({ geos: GEO.size, faces: FACE.size, models: [...SRC.values()].filter(e => e.scene).length, mats: [...MATS.values()].reduce((n, m) => n + (m.body ? 1 : 0) + m.face.size + (m.model ? m.model.size : 0), 0), live: LIVE.size, built: stat.built, ms: stat.ms }),
   };
+  if (modelOK()) index();   // 提早读索引：第一张地图要知道每个人多高
 })();

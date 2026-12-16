@@ -89,8 +89,20 @@
     if (m < 10) return [H + '零' + M, H + '零' + M + '分', H + M + '分'];
     return [H + M, H + M + '分'];
   }
+  // 识别爱写成符号的（¥10、20℃、2kg、3km）：换成念出来的，有两种说法的都试
+  function symbols(s) {
+    const out = [s.replace(/(\d)\s*°[cC]?/g, '$1度')], add = (re, ws) => out.slice().forEach(x => { const ys = ws.map(w => x.replace(re, w)); if (ys[0] !== x) out.splice(out.indexOf(x), 1, ...ys); });
+    add(/¥\s*(\d+)/g, ['$1块', '$1元', '$1块钱']);
+    add(/(\d)\s*kg\b/gi, ['$1公斤', '$1千克']);
+    add(/(\d)\s*km\b/gi, ['$1公里', '$1千米']);
+    add(/(\d)\s*cm\b/gi, ['$1厘米']);
+    return out;
+  }
   function variants(heard) {
-    let vs = [String(heard || '').normalize('NFKC')];
+    return symbols(String(heard || '').normalize('NFKC')).flatMap(clocks).slice(0, 12);
+  }
+  function clocks(heard) {
+    let vs = [heard];
     const re = /(\d{1,2})\s*[:：]\s*(\d{2})/;
     for (let k = 0; k < 3; k++) {
       if (!re.test(vs[0])) break;

@@ -186,7 +186,7 @@ function fakeMic() {
   await p.fill('#su-nick', 'kevin');
   check(/App 里叫：Kevin/.test(await p.textContent('#su-nick-msg')), '普通的英文名：首字母大写（Kevin）');
   const img0 = await p.getAttribute('#su-av-img', 'src');
-  for (const [pp, v] of [['g', 'girl'], ['style', 'long'], ['hair', '3'], ['cloth', '2'], ['hat', 'none']]) { await p.click('#su-box [data-act=suPart][data-p="' + pp + '"][data-v="' + v + '"]'); await W(80); }
+  for (const [pp, v] of [['g', 'girl'], ['m', 'studentF']]) { await p.click('#su-box [data-act=suPart][data-p="' + pp + '"][data-v="' + v + '"]'); await W(80); }
   check(await p.getAttribute('#su-av-img', 'src') !== img0 && await p.inputValue('#su-nick') === 'Kevin', '换部件：预览跟着变，昵称不丢');
   await next();
   check(await step() === 'mons', '⑤ 家庭定制 2/3：挑伙伴');
@@ -201,8 +201,8 @@ function fakeMic() {
   check(await step() === 'fam', '⑤ 家庭定制 3/3：家里的人');
   await p.click('#su-box [data-act=suFamAdd][data-rel=dad]'); await W(100);
   await p.click('#su-box [data-act=suFamAdd][data-rel=grandma]'); await W(100);
-  await p.click('#su-box [data-act=suFamLook][data-i="1"][data-v="2"]'); await W(100);
-  check(JSON.stringify((await F()).members) === JSON.stringify([{ rel: 'dad', look: 0 }, { rel: 'grandma', look: 2 }]), '家人：Dad、Grandma（换了造型）', (await F()).members);
+  await p.click('#su-box [data-act=suFamLook][data-i="0"][data-v="2"]'); await W(100);
+  check(JSON.stringify((await F()).members) === JSON.stringify([{ rel: 'dad', look: 2 }, { rel: 'grandma', look: 0 }]), '家人：Dad（换了造型）、Grandma', (await F()).members);
   await p.screenshot({ path: out + '/sales-4-family.png' });
   await next();
 
@@ -214,13 +214,13 @@ function fakeMic() {
   check(!st.setup && st.intro, '「把手机交给孩子」：向导关掉，给孩子看游戏说明');
   check(st.S.settings.family.done === TODAY && st.S.player.name === 'Kevin' && st.S.player.gender === 'girl' && st.S.micCheck === TODAY, '昵称、性别写进存档；家长测过密钥和麦克风，孩子不用再做小检查', { p: st.S.player, mc: st.S.micCheck });
   check(JSON.stringify(st.starters) === JSON.stringify(pick), '博士的包（MonsterGame.STARTERS）换成挑的 3 只', st.starters);
-  check(st.girl.style === 'long' && !st.girl.hat, '主角形象换成家长拼的（长发、不戴帽子）');
+  check(st.girl.id === 'studentF', '主角形象换成家长挑的那个');
   await p.click('[data-act=introGo]'); await W(300);
   // 再打开：不再出向导，定制照样生效
   await p.reload();
   await p.waitForFunction(() => window.EchoGame && !document.querySelector('#home').hidden);
   await W(400);
-  check(!(await p.$('#setup')) && await E(p => JSON.stringify(window.MonsterGame.STARTERS) === p && window.EchoPeople.LOOKS.girl.style === 'long', JSON.stringify(pick)), '再打开：不再出向导，伙伴和形象照样是定制的');
+  check(!(await p.$('#setup')) && await E(p => JSON.stringify(window.MonsterGame.STARTERS) === p && window.EchoPeople.LOOKS.girl.id === 'studentF', JSON.stringify(pick)), '再打开：不再出向导，伙伴和形象照样是定制的');
 
   // ---------- 定制在冒险里：开场、家里的人、博士的包 ----------
   await E(() => { const s = window.EchoGame.S.settings; s.gate = false; s.mode = 'self'; s.tts = 'online'; s.gfx = '2d'; s.music = 'off'; s.limit = Object.assign({}, s.limit, { on: false }); window.EchoGame.A.save(); });

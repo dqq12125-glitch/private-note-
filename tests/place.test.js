@@ -194,7 +194,7 @@ function buildTests() {
   try { txt = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'place', 'build.js'), '--check'], { encoding: 'utf8' }); } catch (e) { code = e.status || 1; txt = String(e.stdout || '') + String(e.stderr || ''); }
   check(code === 0 && /只检查/.test(txt), 'node tools/place/build.js --check 通过', txt.slice(0, 200));
   const emitted = BUILD.emit({ en: { items: ITEMS } });
-  check(emitted === fs.readFileSync(path.join(ROOT, 'placement-data.js'), 'utf8'), 'placement-data.js 就是 build.js 现在会生成的那一份（没手改、没过期）');
+  check(emitted === fs.readFileSync(path.join(ROOT, 'placement-data.js'), 'utf8').replace(/\r\n/g, '\n'), 'placement-data.js 就是 build.js 现在会生成的那一份（没手改、没过期）');
 }
 
 // ---------- 3. talk-core ----------

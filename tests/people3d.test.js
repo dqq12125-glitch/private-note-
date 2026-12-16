@@ -1,4 +1,4 @@
-// 3D 小人（people3d.js，新画风大地图里代替纸片人）：
+// 3D 小人·代码搭的那种（people3d.js 里 create(look, { built: true })；现成的人物模型归 tests/people-model.test.js 管）：
 //   · has()：造型对象不对、状态不支持的都说不行（调用的人就继续用纸片）
 //   · people.js 里每个造型（LOOKS / VILLAGERS / TRAINERS）两档精细度都搭得出来：2 个 draw call，三角形在预算里（精细档 ≤ 8000、省电档 ≤ 2500），
 //     顶点里没有坏数，身高对；各种发型 × 帽子 × 衣服的组合也都搭得出来
@@ -8,7 +8,7 @@
 //   · 转身：不是一下子转过去、走近的那一边、最后转到位；骑车 / 踏浪 / 跳 / 说话 / 挥手各有各的姿势
 //   · 步子按速度来：set({ speed }) 给真的速度，踩在地上的脚不滑、不陷进地里、鞋是平的；慢是走、快是跑；跳台阶的姿势跟着 set({ phase }) 走
 //   · 同样的造型共用网格和材质；搭了再放、放了再搭四轮，release() 以后显存里的东西回到开始的数
-// 运行：node tests/people3d.test.js（自己起一个本机小网站，打开 tools/people3d.html?test=1；无头浏览器用软件渲染）
+// 运行：node tests/people3d.test.js（自己起一个本机小网站，打开 tools/people3d-built.html?test=1；无头浏览器用软件渲染）
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..'), out = path.join(__dirname, 'screenshots');
@@ -28,13 +28,15 @@ const HI_MAX = 8000, LO_MAX = 2500;
   p.setDefaultTimeout(60000);
   p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message.slice(0, 300)); });
   p.on('console', m => { if (m.type() === 'error') console.log('  [cerr]', m.text().slice(0, 300)); });
-  await p.goto(base + '/tools/people3d.html?test=1');
+  await p.goto(base + '/tools/people3d-built.html?test=1');
   await p.waitForFunction(() => window.P3D && P3D.ready);
   const E = (fn, a) => p.evaluate(fn, a);
 
   // 页面里的小工具：一个干净的场景（和大地图一样的灯）、一台正对着小人的镜头、读像素、数某种颜色的像素
   await E(() => {
-    const T = P3D.T, R = P3D.renderer, P3 = EchoPeople3D, N = 256;
+    const T = P3D.T, R = P3D.renderer, N = 256;
+    // 这个测试管代码搭的小人：所有 create / has 都带 built: true（不然会去读 assets/people3d 里现成的模型）
+    const P3 = Object.assign({}, EchoPeople3D, { create: (look, o) => EchoPeople3D.create(look, Object.assign({}, o, { built: true })), has: (look, st) => EchoPeople3D.has(look, st) });
     R.setPixelRatio(1); R.setSize(N, N, false);
     const scene = new T.Scene(), cam = new T.PerspectiveCamera(11, 1, .1, 100), sun = new T.DirectionalLight(0xfff0d0, Math.PI * .5);
     sun.position.set(-7, 13.6, 12.8);

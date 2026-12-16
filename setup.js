@@ -52,9 +52,9 @@
   }
   function draft() {
     const st = G.S.settings;
-    if (!st.family || typeof st.family !== 'object') st.family = { v: 1, step: 'welcome', done: '', consent: null, nick: '', avatar: { g: 'boy', skin: 0, style: 'spiky', hair: 0, cloth: 0, hat: 'cap' }, starters: [], members: [], keyOk: '', device: null };
+    if (!st.family || typeof st.family !== 'object') st.family = { v: 1, step: 'welcome', done: '', consent: null, nick: '', avatar: { g: 'boy', m: 'boy' }, starters: [], members: [], keyOk: '', device: null };
     const F = st.family;
-    if (!F.avatar || typeof F.avatar !== 'object') F.avatar = { g: 'boy', skin: 0, style: 'spiky', hair: 0, cloth: 0, hat: 'cap' };
+    if (!F.avatar || typeof F.avatar !== 'object') F.avatar = { g: 'boy', m: 'boy' };
     if (!Array.isArray(F.starters)) F.starters = [];
     if (!Array.isArray(F.members)) F.members = [];
     return F;
@@ -145,9 +145,7 @@
       'su.nick.title': '⑤ 家庭定制 1/3：孩子在 App 里的样子', 'su.nick.lbl': '英文昵称', 'su.nick.ph': '比如 Kevin、Coco',
       'su.nick.p': '岛民会用这个名字叫孩子，也会说给 AI 听：<b>请用英文昵称，不要用真名</b>。只能用英文字母。',
       'su.av.alt': '主角预览', 'su.av.g': '男孩 / 女孩', 'su.av.boy': '男孩', 'su.av.girl': '女孩',
-      'su.av.skin': '肤色', 'su.av.style': '发型', 'su.av.hair': '发色', 'su.av.cloth': '衣服', 'su.av.hat': '帽子',
-      'su.style.spiky': '刺刺头', 'su.style.short': '短发', 'su.style.bob': '齐耳', 'su.style.long': '长发', 'su.style.ponytail': '马尾', 'su.style.pigtails': '双马尾',
-      'su.hat.cap': '帽子', 'su.hat.band': '发带', 'su.hat.none': '不戴',
+      'su.av.pick': '挑一个样子', 'su.av.n': '样子 {n}',
       'su.type.fire': '🔥 火', 'su.type.water': '💧 水', 'su.type.grass': '🌿 草', 'su.type.spark': '⚡ 电',
       'su.mons.title': '⑤ 家庭定制 2/3：挑 3 只伙伴',
       'su.mons.p': '孩子开始冒险时，回声博士请孩子从三个贝壳里挑一只当第一个伙伴，贝壳里就是这 3 只（别的也能在野外遇到）。最好挑 3 种不同的属性。',
@@ -258,9 +256,7 @@
       'su.nick.title': '⑤ Family setup 1/3: your child in the app', 'su.nick.lbl': 'English nickname', 'su.nick.ph': 'for example Kevin, Coco',
       'su.nick.p': 'The islanders will call your child by this name, and it is also sent to the AI: <b>please use an English nickname, not a real name</b>. English letters only.',
       'su.av.alt': 'Character preview', 'su.av.g': 'Boy / Girl', 'su.av.boy': 'Boy', 'su.av.girl': 'Girl',
-      'su.av.skin': 'Skin', 'su.av.style': 'Hairstyle', 'su.av.hair': 'Hair colour', 'su.av.cloth': 'Clothes', 'su.av.hat': 'Hat',
-      'su.style.spiky': 'Spiky', 'su.style.short': 'Short', 'su.style.bob': 'Bob', 'su.style.long': 'Long', 'su.style.ponytail': 'Ponytail', 'su.style.pigtails': 'Pigtails',
-      'su.hat.cap': 'Cap', 'su.hat.band': 'Headband', 'su.hat.none': 'None',
+      'su.av.pick': 'Pick a look', 'su.av.n': 'Look {n}',
       'su.type.fire': '🔥 Fire', 'su.type.water': '💧 Water', 'su.type.grass': '🌿 Grass', 'su.type.spark': '⚡ Spark',
       'su.mons.title': '⑤ Family setup 2/3: choose 3 partners',
       'su.mons.p': 'When your child starts the adventure, Professor Echo asks them to choose one of three shells as their first partner. These 3 monsters are in the shells (the others can still be met in the wild). It is best to choose 3 different types.',
@@ -300,25 +296,12 @@
     },
   });
 
-  // ---------- 主角形象：预设部件 ----------
-  const SKINS = ['#ffe1c8', '#f1c7a0', '#d9a57b'];
-  const HAIRS = ['#212121', '#3a2a24', '#7a4a2c', '#b0703c', '#8e5cc2'];
-  const CLOTHES = ['#1f8f8c', '#e53935', '#1e88e5', '#8e6cef', '#ff8f00', '#ff7fa3', '#43a047'];
-  // [造型, 名字的字表键]
-  const STYLES = ['spiky', 'short', 'bob', 'long', 'ponytail', 'pigtails'].map(v => [v, 'su.style.' + v]);
-  const HATS = ['cap', 'band', 'none'].map(v => [v, 'su.hat.' + v]);
-  function avatarLook(a) {
-    a = a || {};
-    const g = a.g === 'girl' ? 'girl' : 'boy', L = Object.assign({}, BASE_LOOK[g]);
-    if (SKINS[a.skin]) L.skin = SKINS[a.skin];
-    if (STYLES.some(s => s[0] === a.style)) L.style = a.style;
-    if (HAIRS[a.hair]) L.hair = HAIRS[a.hair];
-    const c = CLOTHES[a.cloth];
-    if (c) { if (L.jacket) L.jacket = c; else L.shirt = c; }
-    if (a.hat === 'none') { delete L.hat; delete L.hatC; delete L.hatLogo; }
-    else if (a.hat === 'cap' || a.hat === 'band') { L.hat = a.hat; L.hatC = c || L.hatC || '#16a3a0'; if (a.hat === 'cap') L.hatLogo = '#ffffff'; else delete L.hatLogo; }
-    return L;
-  }
+  // ---------- 主角形象：现成的几个人里挑一个（2026-12-17 起人物都是画好的整个人，不再拼发型衣服） ----------
+  // a = { g: 'boy' | 'girl', m: 哪一个 }；老存档里拼的那种（skin / style / hair / cloth / hat）按 g 用默认的那个
+  const AV = { boy: ['boy', 'student', 'tr0', 'tr2'], girl: ['girl', 'studentF', 'tr5', 'tr3'] };
+  const AV_BASE = {}; if (P) [].concat(AV.boy, AV.girl).forEach(id => { if (P.MODELS[id]) AV_BASE[id] = Object.assign({}, P.MODELS[id]); });   // 先抄一份：下面会改 LOOKS.boy / girl
+  const avatarId = a => { const g = a && a.g === 'girl' ? 'girl' : 'boy'; return a && AV[g].includes(a.m) && AV_BASE[a.m] ? a.m : g; };
+  const avatarLook = a => Object.assign({}, AV_BASE[avatarId(a)] || BASE_LOOK[a && a.g === 'girl' ? 'girl' : 'boy']);
   // 主角的造型就是 LOOKS.boy / girl（world.js 的 playerLook）：先还原，再套上家长挑的
   function applyLook(F) {
     if (!P) return;
@@ -359,17 +342,16 @@
   const libOk = id => library().some(s => s.id === id);
   const monImg = s => '<span class="su-mi" data-sp="' + esc(s.id) + '"><img src="assets/mon2d/' + esc(s.id) + '.webp" alt="" loading="lazy"></span>';
 
-  // ---------- 家里的人：称呼 + 预设造型（不收照片） ----------
-  const L0 = P ? P.LOOKS : {};
-  const tw = (base, o) => Object.assign({}, base, o);
+  // ---------- 家里的人：称呼 + 现成的人里挑一个（不收照片） ----------
+  const pm = ids => ids.map(id => P && Object.assign({}, P.MODELS[id])).filter(Boolean);
   const RELS = [
-    { rel: 'mom', call: 'Mom', zh: '妈妈', g: 'f', looks: [L0.mom, tw(L0.mom, { hair: '#212121', style: 'long', shirt: '#4fc3f7', apron: undefined, bottom: '#37474f' }), tw(L0.mom, { style: 'ponytail', hair: '#5d4037', shirt: '#ec407a', apron: undefined, bottom: '#455a64', skirt: false, glasses: true })] },
-    { rel: 'dad', call: 'Dad', zh: '爸爸', g: 'm', looks: [L0.dad, tw(L0.dad, { hat: undefined, hatC: undefined, hatLogo: undefined, jacket: '#455a64', glasses: true }), tw(L0.dad, { hat: undefined, hatC: undefined, hatLogo: undefined, jacket: undefined, shirt: '#43a047', bottom: '#37474f', style: 'spiky' })] },
-    { rel: 'grandma', call: 'Grandma', zh: '奶奶 / 外婆', g: 'f', looks: [L0.granny, tw(L0.granny, { shirt: '#e57373', bottom: '#5d4037' }), tw(L0.granny, { hair: '#9e9e9e', style: 'bob', shirt: '#4db6ac', glasses: false })] },
-    { rel: 'grandpa', call: 'Grandpa', zh: '爷爷 / 外公', g: 'm', looks: [L0.grandpa, tw(L0.grandpa, { style: 'short', hair: '#e0e0e0', shirt: '#1e88e5', shirt2: undefined }), tw(L0.grandpa, { hat: 'straw', shirt: '#8bc34a', glasses: false })] },
-    { rel: 'brother', call: 'Brother', zh: '哥哥 / 弟弟', g: 'm', looks: [L0.kid, L0.student, tw(L0.kid, { style: 'short', hair: '#212121', shirt: '#ff7043', bottom: '#37474f' })] },
-    { rel: 'sister', call: 'Sister', zh: '姐姐 / 妹妹', g: 'f', looks: [L0.kidF, L0.studentF, tw(L0.kidF, { style: 'ponytail', hair: '#5d4037', shirt: '#ffca28', bottom: '#26a69a' })] },
-  ].map(r => Object.assign(r, { looks: r.looks.map(l => { const o = Object.assign({}, l); Object.keys(o).forEach(k => o[k] === undefined && delete o[k]); return o; }) }));
+    { rel: 'mom', call: 'Mom', zh: '妈妈', g: 'f', looks: pm(['mom', 'msli', 'weather']) },
+    { rel: 'dad', call: 'Dad', zh: '爸爸', g: 'm', looks: pm(['dad', 'brown', 'wang']) },
+    { rel: 'grandma', call: 'Grandma', zh: '奶奶 / 外婆', g: 'f', looks: pm(['granny']) },
+    { rel: 'grandpa', call: 'Grandpa', zh: '爷爷 / 外公', g: 'm', looks: pm(['grandpa']) },
+    { rel: 'brother', call: 'Brother', zh: '哥哥 / 弟弟', g: 'm', looks: pm(['kid', 'student', 'tr0']) },
+    { rel: 'sister', call: 'Sister', zh: '姐姐 / 妹妹', g: 'f', looks: pm(['kidF', 'studentF', 'lily']) },
+  ];
   const RBY = Object.fromEntries(RELS.map(r => [r.rel, r]));
   // 称呼后面的小字（妈妈、爷爷 / 外公……）是英文称呼的意思：英语界面不显示
   const relZh = r => { const g = I18N ? I18N.gloss(r) : r.zh; return g ? ' <small>' + g + '</small>' : ''; };
@@ -629,9 +611,9 @@
   }
   function pNick() {
     const F = draft(), a = F.avatar, look = avatarLook(a), r = F.nick ? checkNick(F.nick) : null;
-    const sw = (part, list) => list.map((c, k) => '<button class="su-sw' + (a[part] === k ? ' on' : '') + '" data-act="suPart" data-p="' + part + '" data-v="' + k + '" style="--c:' + c + '" aria-label="' + part + ' ' + (k + 1) + '"></button>').join('');
-    // list：[值, 名字的字表键]
     const seg = (part, list) => list.map(([v, key]) => '<button class="' + (a[part] === v ? 'on' : '') + '" data-act="suPart" data-p="' + part + '" data-v="' + v + '">' + h(key) + '</button>').join('');
+    const g = a.g === 'girl' ? 'girl' : 'boy', now = avatarId(a);
+    const picks = AV[g].map((id, k) => '<button class="su-look' + (id === now ? ' on' : '') + '" data-act="suPart" data-p="m" data-v="' + id + '"><img alt="' + h('su.av.n', { n: k + 1 }) + '" src="' + (P ? P.standing(AV_BASE[id] || look, 72, 102) : '') + '"></button>').join('');
     return '<h2>' + h('su.nick.title') + '</h2>' +
       '<label class="su-lbl" for="su-nick">' + h('su.nick.lbl') + '</label><input id="su-nick" class="txt-in" maxlength="12" placeholder="' + h('su.nick.ph') + '" autocomplete="off" autocapitalize="words" spellcheck="false" value="' + esc(F.nick) + '">' +
       '<p class="su-small">' + h('su.nick.p') + '</p>' +
@@ -639,19 +621,13 @@
       '<div class="su-av"><img class="su-av-img" id="su-av-img" alt="' + h('su.av.alt') + '" src="' + (P ? P.standing(look, 120, 170) : '') + '">' +
       '<div class="su-parts">' +
       '<div class="su-row"><span>' + h('su.av.g') + '</span><div class="seg">' + seg('g', [['boy', 'su.av.boy'], ['girl', 'su.av.girl']]) + '</div></div>' +
-      '<div class="su-row"><span>' + h('su.av.skin') + '</span><div class="su-sws">' + sw('skin', SKINS) + '</div></div>' +
-      '<div class="su-row"><span>' + h('su.av.style') + '</span><div class="seg wrap">' + seg('style', STYLES) + '</div></div>' +
-      '<div class="su-row"><span>' + h('su.av.hair') + '</span><div class="su-sws">' + sw('hair', HAIRS) + '</div></div>' +
-      '<div class="su-row"><span>' + h('su.av.cloth') + '</span><div class="su-sws">' + sw('cloth', CLOTHES) + '</div></div>' +
-      '<div class="su-row"><span>' + h('su.av.hat') + '</span><div class="seg">' + seg('hat', HATS) + '</div></div>' +
+      '<div class="su-row"><span>' + h('su.av.pick') + '</span><div class="su-looks su-av-looks">' + picks + '</div></div>' +
       '</div></div>';
   }
   function setPart(t) {
     saveNick();
     const F = draft(), a = F.avatar, p = t.dataset.p, v = t.dataset.v;
-    if (p === 'g') { a.g = v === 'girl' ? 'girl' : 'boy'; if (!a.styleSet) a.style = a.g === 'girl' ? 'ponytail' : 'spiky'; if (!a.hatSet) a.hat = a.g === 'girl' ? 'band' : 'cap'; }
-    else if (p === 'style' || p === 'hat') { a[p] = v; a[p + 'Set'] = 1; }
-    else a[p] = +v;
+    if (p === 'g') { a.g = v === 'girl' ? 'girl' : 'boy'; a.m = a.g; } else if (p === 'm' && AV_BASE[v]) a.m = v;
     G.save(); render();
   }
 
