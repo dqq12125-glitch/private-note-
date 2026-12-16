@@ -8025,7 +8025,7 @@
     },
     // 测试用（tests/apk.test.js）：AI 用不了的分类和出路、存档备份、新版本、第一次的小检查
     A: {
-      down: () => aiDown(), noKey: () => aiNoKey(), bar: () => aiBarState(), note: (c, w) => aiNote(c, w), failOf: r => failOf(r), hint: r => failHint(r),
+      down: () => aiDown(), noKey: () => aiNoKey(), bar: () => aiBarState(), note: (c, w) => aiNote(c, w), failOf: r => failOf(r), hint: r => failHint(r), bestOf: (target, text, cands) => bestScore(target, altsOf(text, cands)),
       check: () => checkSheet(), later: q => revLater(q), save: () => save(), bakMeta: () => bakMeta(), best: () => bestBackup(), exportSave: () => exportSave(),
       // 存档空间和备份的压缩（tests/apk.test.js）：usage 用了多少字、storeCheck 看一眼空间、pack / unpack 备份的压缩、bakGet 读一份备份的原文
       usage: () => lsUsage(), storeCheck: () => storeCheck(), pack: t => lzPack(t), unpack: t => lzUnpack(t), bakGet: k => bakGet(k),

@@ -385,7 +385,9 @@
     }
     return out;
   }
-  const hearNorm = h => nzKeep(h).replace(/(\d)\s*[:：]\s*(\d)/g, '$1:$2').replace(PUN, m => (m === ':' ? ':' : ''));
+  // 识别爱写成符号的（¥500、20℃、5%、3km）：换成念出来的
+  const hearNorm = h => nzKeep(h).replace(/¥\s*([\d,]+)/g, '$1円').replace(/(\d)\s*°c?/g, '$1度').replace(/(\d)\s*%/g, '$1ぱーせんと').replace(/(\d)\s*k[mg](?![a-z])/g, '$1きろ')
+    .replace(/(\d)\s*[:：]\s*(\d)/g, '$1:$2').replace(PUN, m => (m === ':' ? ':' : ''));
   const srcOf = pairs => { const x = L.lexNew('ja'); pairs.forEach(p => L.lexAdd(x, p[0], p[1], p[2])); return x; };
   const lookOf = (ctx, tp) => [tp ? srcOf(tp) : null, ctx && ctx.lex && ctx.lex.map ? ctx.lex : null, builtin()];
 

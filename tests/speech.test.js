@@ -238,8 +238,28 @@ function fakeCloud() {
   const tNo = Date.now() - t1;
   await W(200);
   a = await E(() => ({ hint: document.querySelector('#mic-hint').textContent, miss: window.EchoGame.P().miss, answered: window.EchoGame.P().answered }));
-  check(tNo < 4000 && /没听清/.test(a.hint) && a.miss === 1 && !a.answered, '1b 点话筒后不到 4 秒就提示「没听清」、算一次尝试（以前一点声音都没有时要等 5 秒以上）：' + tNo + ' 毫秒', a);
+  // 2026-12-17 起：麦克风没有声音不是人没说——换一句提示、不算一次尝试（以前写「没听清」、记一次）；连着两次就给「先跳过」
+  check(tNo < 4000 && /麦克风没有声音/.test(a.hint) && a.miss === 0 && !a.answered, '1b 点话筒后不到 4 秒就提示「麦克风没有声音」、不算一次尝试（以前一点声音都没有时要等 5 秒以上）：' + tNo + ' 毫秒', a);
+  check(!(await E(() => { const k = document.querySelector('#p-skip'); return !!k && !k.hidden; })), '1b 第一次：还没有「先跳过」');
+  t1 = await E(() => window.EchoTalk.lastSpeech().at);
+  await p.click('#mic');
+  await until(() => E(t => { const s = window.EchoTalk.lastSpeech(); return s && s.at > t && s.how === 'nodata'; }, t1), 100, 50);
+  await W(200);
+  a = await E(() => ({ skip: (k => !!k && !k.hidden)(document.querySelector('#p-skip')), down: window.EchoGame.A.down(), miss: window.EchoGame.P().miss }));
+  check(a.skip && a.down && a.miss === 0, '1b 连着两次麦克风没有声音：给「先跳过」，别把人卡住', a);
   await E(() => clearInterval(window.__muteIv));
+  // 麦克风权限给了、却开不起来（正在打电话）：说清楚是被占着，不叫人去「允许」
+  await E(() => { const md = navigator.mediaDevices; window.__gum = md.getUserMedia; md.getUserMedia = async () => { throw new DOMException('in use', 'NotReadableError'); }; });
+  target = await question(0);
+  await W(400);
+  await p.click('#mic');
+  check(await until(() => E(() => /麦克风现在打不开/.test((document.querySelector('#sheet h2') || {}).textContent || '')), 40, 50), '1b 麦克风被别的 App 占着：弹窗说「现在打不开」，不说「没有允许」', await E(() => document.querySelector('#sheet').textContent.slice(0, 80)));
+  check(await E(() => /打不开/.test(document.querySelector('#mic-hint').textContent) && window.EchoGame.P().miss === 0), '1b 话筒下面也写一行，不算一次尝试', await E(() => document.querySelector('#mic-hint').textContent));
+  await E(() => { navigator.mediaDevices.getUserMedia = window.__gum; window.EchoGame.closeModal(); });
+  await fake({ speech: { script: [[200, 'partial', target]] } });
+  await p.click('#mic');
+  check(await until(() => E(() => window.EchoGame.P().answered), 60, 50), '1b 麦克风好了：再点一次照常说对就过');
+  check(!(await E(() => window.EchoGame.A.down())), '1b 说成一次以后「先跳过」的状态就解除');
 
   // ---------- 2. 读错了不给过 ----------
   target = await question(1); w = words(target);
@@ -512,6 +532,140 @@ function fakeCloud() {
   await E(() => { const G = window.EchoGame; G.S.settings.ui = 'zh'; G.closeModal(); });
 
   check(!errs.length, 'iPhone 那几段没有报错', errs.slice(0, 3));
+  // ---------- 6b. 说完等认完、几种听法、开头不丢、换采样率、话筒测试（2026-12-17，老板：「修好识别录音」） ----------
+  await load(BASE(), { fake: { speech: { state: ON, start: 'ok', startMs: 30, engine: 'SpeechAnalyzer', fin: true, finMs: 250, script: [] } } });
+  const say = (script, sp, o) => E(([sp]) => { Object.assign(window.__fakeNative.speech, { finText: null, finAlts: null, finMs: 250, marks: [] }, sp); }, [sp || {}]).then(() => listen(script, o));
+  x = await say([[50, 'voice', 1], [100, 'partial', 'I want to'], [300, 'voice', 0]], { finText: 'I want to go home' }, {});
+  check(x.r.text === 'I want to go home' && x.r.how === 'done' && x.s.fin >= 200 && x.s.fin < 600, '说完了先告诉手机「没有声音了」，等它把最后两个词认完再交卷（等了 ' + x.s.fin + ' 毫秒）', x);
+  a = await E(() => window.__fakeNative.speech.marks.length);
+  check(a === 1, '「没有声音了」只说一次', a);
+  x = await say([[100, 'partial', 'I want to']], { finMs: 5000 }, {});
+  check(x.r.text === 'I want to' && x.s.fin >= 600 && x.s.fin < 1000, '手机一直不回：最多等 0.7 秒就用听到的打分（' + x.s.fin + ' 毫秒）', x);
+  x = await say([[100, 'partial', 'me llamo Pablo']], { finMs: 5000 }, { match: 1 });
+  check(x.r.how === 'match' && x.s.fin == null && x.ms < 600, '已经对上答案的：当场结束，不等（' + x.ms + ' 毫秒）', x);
+  x = await say([[100, 'partial', 'me llamo']], { finText: 'me llamo Pablo' }, { match: 1 });
+  check(x.r.how === 'match' && x.r.text === 'me llamo Pablo', '等的时候对上了：当场结束', x.r);
+  // 自己点了停：手指比最后一个词快，照样等认完
+  a = await E(async () => {
+    Object.assign(window.__fakeNative.speech, { script: [[50, 'voice', 1], [100, 'partial', 'I like']], finText: 'I like noodles', finMs: 200, marks: [] });
+    const p = window.EchoTalk.listenOnce({ match: () => false });
+    setTimeout(() => window.EchoTalk.stopListen(), 500);
+    return p;
+  });
+  check(a.text === 'I like noodles' && a.how === 'user', '自己点了停：最后一个词也等认完', a);
+  a = await E(async () => {
+    Object.assign(window.__fakeNative.speech, { script: [[50, 'voice', 1]], finText: '', finMs: 200, marks: [] });
+    const t0 = performance.now(), p = window.EchoTalk.listenOnce({ match: () => false });
+    setTimeout(() => window.EchoTalk.stopListen(), 500);
+    const r = await p; return { r, ms: performance.now() - t0, s: window.EchoTalk.lastSpeech() };
+  });
+  check(a.r.err === 'aborted' && a.ms < 1400 && !a.s.fell, '自己点了停、什么字都没有：是「停了」，不改走云端', a);
+  // 老引擎那种「说完才出字」：人停了 1 秒多就收尾，不等满 5 秒
+  await E(() => setTimeout(() => window.__micLevel(0), 900));
+  x = await say([], { finText: 'apple' }, { short: true });
+  check(x.r.text === 'apple' && x.r.how === 'silence' && x.ms < 4000, '说了一个词、停了，字还没出来：收尾让它出字，不等满 5 秒（' + x.ms + ' 毫秒）', x);
+  await E(() => window.__micLevel(0.3));
+  // 老的壳子（回话里没有 fin）：一段空的都不送，和以前一样当场结束
+  x = await say([[100, 'partial', 'I like it']], { fin: false }, {});
+  check(x.s.fin == null && x.s.lag < 850 && (await E(() => window.__fakeNative.speech.marks.length)) === 0, '老的壳子不认「没有声音了」：不送、不等', x);
+  await E(() => { window.__fakeNative.speech.fin = true; });
+  // 麦克风预热着：点话筒以后的声音从头就有（送给原生的加起来不比听的时间短）
+  a = await E(async () => {
+    const F = window.__fakeNative.speech; F.script = [[900, 'partial', 'me llamo Pablo']]; F.feeds.length = 0; F.startMs = 300;
+    const t0 = performance.now(); await window.EchoTalk.listenOnce({ match: t => /Pablo/.test(t) });
+    const ms = performance.now() - t0; F.startMs = 30;
+    return { ms, fed: F.feeds.reduce((s, f) => s + f.bytes / 32, 0) };
+  });
+  check(a.fed >= a.ms - 260, '从点话筒那一刻起的声音都送到了（听了 ' + Math.round(a.ms) + ' 毫秒，送了 ' + Math.round(a.fed) + ' 毫秒）', a);
+
+  // 几种听法：识别自己排的。读错的不能靠它过关
+  const best = (t, text, c) => E(([t, text, c]) => { const r = window.EchoGame.A.bestOf(t, text, c); return { score: r.score, heard: r.heard, full: r.full }; }, [t, text, c]);
+  const two = (a, b, conf) => [{ text: a, conf: 1 }, { text: b, conf }];
+  for (const [t, bad, ok] of [['three', 'tree', 'three'], ['ship', 'sheep', 'ship'], ['I went home.', 'I want home', 'I went home'], ['He likes fish.', 'he like fish', 'he likes fish'], ['I can not swim.', 'I can swim', 'I can not swim']]) {
+    const base = (await best(t, bad)).score, g = [];
+    for (const c of [0, .5, .8, .9, .95]) g.push((await best(t, bad, two(bad, ok, c))).score);
+    const low = (await best(t, bad, [{ text: bad, conf: 1 }, { text: bad + ' x', conf: .99 }, { text: ok, conf: .99 }])).score;
+    check(g.every(v => v === base) && low <= Math.max(base, 84) && low < 85, '读成「' + bad + '」（' + base + ' 分）：「' + ok + '」只是把握低一点的另一种听法，不加分', { base, g, low });
+  }
+  a = await best('three', 'tree', [{ text: 'tree', conf: 1 }, { text: 'free', conf: .99 }, { text: 'three', conf: .99 }]);
+  check(a.score < 60, 'three 排在第三种听法里：读成 tree 照样不过', a);
+  a = await best('three', 'tree', two('tree', 'three', .98));
+  check(a.score === 84 && a.heard === 'three', '两种听法几乎一样有把握：能过，最多 84 分（不给 Perfect）', a);
+  a = await best('I like noodles.', 'I like new dolls', two('I like new dolls', 'I like noodles', 0));
+  check(a.score === 84 && a.heard === 'I like noodles', '只是断词不一样（new dolls / noodles）：第二种算，最多 84 分，显示的是打分用的那句', a);
+  a = await best('I like noodles.', 'I like new dolls', [{ text: 'I like new dolls', conf: 1 }, { text: 'I like new dogs', conf: 0 }, { text: 'I like noodles', conf: 0 }]);
+  check(a.score < 60, '没有把握可看：只看第二种', a);
+  a = [await best('He is a doctor.', 'he is a daughter', two('he is a daughter', 'he is a doctor', .97)), await best('He is a doctor.', 'he is a daughter', two('he is a daughter', 'he is a doctor', .85)), await best('He is a doctor.', 'he is a daughter', two('he is a daughter', 'he is a doctor', .5))];
+  check(a[0].score === 100 && a[1].score === 84 && a[2].score < 60, '普通的词：一样有把握照常打分，差一点最多 84 分，差得多不算', a);
+  // 整条路走一遍：事件里带着几种听法 → 过关、显示的是打分用的那句、计时记录里有 nalt / pick
+  target = await question(0); w = words(target);
+  const off = w.slice(0, -2).concat(['blue', 'banana']).join(' ');
+  await fake({ speech: { script: [[200, 'partial', off, [{ text: off, conf: 1 }, { text: target, conf: .9 }]]], finText: off, finAlts: [{ text: off, conf: 1 }, { text: target, conf: .9 }] } });
+  await p.click('#mic');
+  check(await until(() => E(() => window.EchoGame.P().answered), 60, 50), '第二种听法对上了（把握九成）：过关');
+  a = await E(() => ({ heard: document.querySelector('#heard').textContent, score: document.querySelector('#score').textContent, s: window.EchoTalk.lastSpeech() }));
+  check(a.heard.includes(target.replace(/[.!?]$/, '')) && /84/.test(a.score) && a.s.nalt === 2 && a.s.pick === 1, '显示打分用的那一句、最多 84 分；角标看得到给了几种、用的第几种', a);
+  // 「看错了也过」的反面：同一题，第二种只有一半把握
+  target = await question(1); w = words(target);
+  const off2 = w.slice(0, -2).concat(['blue', 'banana']).join(' '), al2 = [{ text: off2, conf: 1 }, { text: target, conf: .5 }];
+  await fake({ speech: { script: [[200, 'partial', off2, al2]], finText: off2, finAlts: al2 } });
+  await p.click('#mic');
+  await until(() => E(() => window.EchoGame.P().tries > 0 || window.EchoGame.P().answered), 60, 50);
+  a = await E(() => ({ tries: window.EchoGame.P().tries, answered: window.EchoGame.P().answered }));
+  check(a.tries === 1 && !a.answered, '第二种听法只有一半把握：照第一种打分，不给过', a);
+
+  // 换采样率：人声原样过，8kHz 以上的压掉（以前会折回来变成沙沙声）；量人声：碰一下不算开口
+  a = await E(() => {
+    const tone = (f, rate) => { const st = { pos: 0 }, out = []; for (let i = 0; i < rate / 2; i += 128) { const b = new Float32Array(128); for (let j = 0; j < 128; j++) b[j] = Math.sin(2 * Math.PI * f * (i + j) / rate); out.push(...window.EchoTalk._to16(b, rate, st)); } const s = out.slice(400, -100); return { n: out.length, db: 20 * Math.log10(Math.sqrt(s.reduce((x, v) => x + v * v, 0) / s.length) * Math.SQRT2) }; };
+    const m = window.EchoTalk._voiceMeter(); let t = 0; const add = (v, n) => { for (let i = 0; i < n; i++) { t += 8; m.add(v, .008, t); } };
+    add(.002, 60); add(.3, 6); add(.002, 60); const tap = m.on; add(.012, 30); const soft = m.on != null; add(.002, 60);
+    return { k1: tone(1000, 48000), k6: tone(6000, 48000), k10: tone(10000, 48000), k12: tone(12000, 44100), tap, soft, still: m.still() };
+  });
+  check(Math.abs(a.k1.db) < .5 && Math.abs(a.k6.db) < 1 && a.k10.db < -40 && a.k12.db < -40 && Math.abs(a.k1.n - 8000) < 60, '48kHz → 16kHz：1k、6k 原样，10k 以上压掉 40 分贝以上', a);
+  check(a.tap === null && a.soft && a.still > .3, '碰一下话筒不算开口；安静的房间里小声说话算；停了认得出来', a);
+
+  // 「连着两次没认出来」只歇 2 分钟
+  a = await E(async () => {
+    const F = window.__fakeNative.speech; F.start = 'fail:error'; F.script = [];
+    for (let i = 0; i < 2; i++) await window.EchoTalk.listenOnce({ match: () => false });
+    const off = [window.EchoTalk.speechState().off, window.EchoTalk.localSR()], now = Date.now; F.start = 'ok';
+    Date.now = () => now() + 125000; const back = window.EchoTalk.localSR(); Date.now = now;
+    return { off, back };
+  });
+  check(a.off[0] === 'fails' && a.off[1] === false && a.back === true, '连着两次出错：先不用本机；2 分钟以后再给它一次机会', a);
+
+  // 话筒测试：设置里一行 → 说一句 → 听到的、声音大小、用的哪个识别、多久出字、放出来听；不联网、不存
+  await load(BASE(), { fake: { speech: { state: ON, start: 'ok', startMs: 30, engine: 'SpeechAnalyzer', fin: true, finMs: 150, finText: 'hello this is a test', script: [[400, 'voice', 1], [900, 'partial', 'hello this'], [1300, 'partial', 'hello this is a test'], [1500, 'voice', 0]] } } });
+  for (const ui of ['zh', 'en']) {
+    if (ui === 'en') { await E(() => window.EchoGame.A.settings()); await W(150); await p.click('#set-ui button[data-l=en]'); await W(200); }
+    await E(() => window.EchoGame.A.settings()); await W(200);
+    check(await E(() => !!document.querySelector('#sheet [data-act=micTest]')), ui + ' 设置里有「话筒测试」');
+    await p.click('#sheet [data-act=micTest]'); await W(200);
+    await p.screenshot({ path: out + '/speech-mictest-' + ui + '-0.png' });
+    const n0 = (await calls()).filter(c => /wsOpen|^post/.test(c)).length, ls0 = await E(() => JSON.stringify(localStorage).length);
+    await p.click('#mt-mic'); await W(700);
+    a = await E(() => ({ lv: parseFloat(document.querySelector('#mt-lv').style.width), on: document.querySelector('#mt-mic').classList.contains('on') }));
+    check(a.on && a.lv > 20, ui + ' 说的时候音量条在动', a);
+    await p.screenshot({ path: out + '/speech-mictest-' + ui + '-1.png' });
+    check(await until(() => E(() => document.querySelectorAll('#mt-out li').length >= 4), 60, 50), ui + ' 说完出结果', await E(() => document.querySelector('#sheet').textContent));
+    a = await E(() => ({ t: document.querySelector('#mt-out').textContent, play: !document.querySelector('#mt-play').hidden, hint: document.querySelector('#mt-hint').textContent }));
+    check(/hello this is a test/.test(a.t) && /\d\.\d/.test(a.t) && a.play && (ui === 'zh' ? /手机本机/.test(a.t) : /This phone/.test(a.t) && !/[一-鿿]/.test(a.t)), ui + ' 写着听到的、用的手机本机、几秒出字，录音能放', a);
+    check((await calls()).filter(c => /wsOpen|^post/.test(c)).length === n0, ui + ' 没有连服务器');
+    await W(250);
+    await p.screenshot({ path: out + '/speech-mictest-' + ui + '-2.png' });
+    await p.click('#mt-play'); await W(300);
+    check(await E(() => /正在放|Playing/.test(document.querySelector('#mt-play').textContent)), ui + ' 点「听录到的声音」就放', await E(() => document.querySelector('#mt-play').textContent));
+    await p.click('#sheet [data-act=close]'); await W(150);
+    check(await E(() => document.querySelector('#modal').hidden), ui + ' 关掉');
+    check(Math.abs((await E(() => JSON.stringify(localStorage).length)) - ls0) < 2000, ui + ' 录音没有存下来');
+  }
+  // 说到一半关掉：麦克风停下来、不留着
+  await E(() => window.EchoGame.A.settings()); await W(150);
+  await p.click('#sheet [data-act=micTest]'); await W(150);
+  await p.click('#mt-mic'); await W(300);
+  await E(() => window.EchoGame.closeModal());
+  check(await until(() => E(() => !window.EchoGame.T.RT.listening), 40, 50), '说到一半关掉弹窗：停下来');
+  check(!errs.length, '这一段没有报错', errs.slice(0, 3));
   await ctx.close();
 
   // ---------- 7. 安卓、网页版：和以前一样 ----------

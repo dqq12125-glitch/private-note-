@@ -479,7 +479,7 @@
   }
 
   // ---------- 六、口语题的本机识别（LocalSpeech.swift）：不弹权限框，只看桥通不通、回的话网页认不认得 ----------
-  var SPEECH_FAIL = ['unavailable', 'not-asked', 'denied', 'restricted', 'busy', 'background'];
+  var SPEECH_FAIL = ['unavailable', 'preparing', 'not-asked', 'denied', 'restricted', 'busy', 'background'];
   var SILENCE = btoa(String.fromCharCode.apply(null, new Array(3200).fill(0)));   // 0.1 秒 16kHz 16 位的静音
   async function speech() {
     var r = await nativeCall(function (id) { return N.speechState(id); }, 6000);
@@ -503,6 +503,7 @@
       add('speechStart(不弹框)', !!j && SPEECH_FAIL.indexOf(j.error) >= 0 && typeof j.message === 'string', j || r, '回了网页认得的原因（unavailable 等）：网页会改走云端识别');
     } else if (r.type === 'ok') {
       add('speechStart(不弹框)', !!j && j.listening === true && j.sid === sid && typeof j.ms === 'number', j);
+      add('speechStart.fin', j.fin === true, j, '这个壳子认「没有声音了」（空的一段 speechFeed）');
       for (var k = 0; k < 3; k++) { N.speechFeed(sid, SILENCE); await wait(100); }
       await wait(300);
       var s2 = await nativeCall(function (id) { return N.speechStop(id); });
