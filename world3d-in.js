@@ -1394,6 +1394,7 @@
       const h = slots[0], H7 = MOOD[7], r = DARK ? (lit ? H7[1] : 4.6) : H7[1], i = DARK ? (lit ? H7[2] : .92) : H7[2];
       h.r = h.r == null || snap ? r : h.r + (r - h.r) * (1 - Math.exp(-dt * 3)); h.i = h.i == null || snap ? i : h.i + (i - h.i) * (1 - Math.exp(-dt * 3));
       U.uLp.value[0].set(px + (DARK ? .2 : 0), py + (DARK ? 1.7 : 1.5), pz + (DARK ? .5 : 0), h.r); U.uLc.value[0].set(h.c.r, h.c.g, h.c.b).multiplyScalar(h.i * (DARK ? 1 + .03 * Math.sin(t * 7) + .02 * Math.sin(t * 13.7) : 1));
+      uMonF.value = DARK ? .16 + h.i * .46 : MOOD[5] * .84;
       for (const L of lampList) L.d = Math.hypot(L.x - px, L.z - pz) - L.r * .5 - (L.on ? .9 : 0);
       const want = lampList.length <= NL - 1 ? lampList : lampList.slice().sort((a, b) => a.d - b.d).slice(0, NL - 1);
       lampList.forEach(L => { L.w = false; }); want.forEach(L => { L.w = true; });
@@ -1557,6 +1558,13 @@
     function folDrop() {
       if (fol.R) { fol.root.remove(fol.R.root); try { window.Mon3D.dispose(fol.R); } catch (e) { /* 忽略 */ } fol.R = null; }
     }
+    // 怪兽的材质是 monster3d.js 的，不认屋里的灯：最暗也有这么亮（uMonF，黑洞穴里跟着主角身边的灯走）。稀有色 / 幻彩改过的着色器照旧，加在后面
+    const uMonF = { value: .6 };
+    function monLit(mat) {
+      const old = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.call(mat) : '';
+      mat.onBeforeCompile = function (sh, r) { if (old) old.call(this, sh, r); sh.uniforms.uMonF = uMonF; sh.fragmentShader = 'uniform float uMonF;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * uMonF);\n#include <opaque_fragment>'); };
+      mat.customProgramCacheKey = () => 'inmon:' + key; mat.needsUpdate = true;
+    }
     function folSet(sp) {
       const M3 = window.Mon3D, key = sp ? sp.id : '';
       if (fol.key !== key) {
@@ -1571,7 +1579,7 @@
           // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多
           const tall = clamp(R.height * .74, .58, 1.45);
           R.root.scale.multiplyScalar(tall / R.height);
-          R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
+          R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; if (o.material && o.material.isMeshToonMaterial && o.material.userData.own) monLit(o.material); } });
           fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';
         } else if (R) { try { M3.dispose(R); } catch (e) { /* 忽略 */ } }
       }
