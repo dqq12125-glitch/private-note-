@@ -804,11 +804,11 @@
   const mbOf = n => { const v = (n || 0) / 1048576; return v >= 10 ? String(Math.round(v)) : v > 0 ? String(Math.max(0.1, Math.round(v * 10) / 10)) : '0'; };
   const pctOf = (a, b) => (b > 0 ? Math.min(100, Math.floor(a * 100 / b)) : 0);
   function langName(l) {
-    const c = CAT && CAT.packs && CAT.packs[l];
-    const n = c && c.name ? c.name[uiLang()] || c.name.en : '';
+    const c = CAT && CAT.packs && CAT.packs[l], u = uiLang(), k = 'pk.name.' + l, v = t(k);
+    const n = c && c.name ? c.name[u] : '';
     if (n) return n;
-    const k = 'pk.name.' + l, v = t(k);
-    return v !== k ? v : l;
+    if (v !== k) return v;   // 目录里只有中文、英文名字：别的界面语言用自己翻好的
+    return (c && c.name && c.name.en) || l;
   }
   function errText(e) {
     if (!e) return '';

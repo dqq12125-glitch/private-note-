@@ -471,7 +471,7 @@
   function whoBox(F) {
     const self = selfPath(F), ui = I18N ? I18N.lang() : 'zh';
     return '<div class="su-who" id="su-who">' +
-      (I18N ? '<b>' + h('su.ui') + '</b><div class="seg">' + I18N.LANGS.map(l => '<button class="' + (l.id === ui ? 'on' : '') + '" data-act="suUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' : '') +
+      (I18N ? '<b>' + h('su.ui') + '</b><div class="seg' + (I18N.choices().length > 2 ? ' wrap' : '') + '">' + I18N.choices().map(l => '<button class="' + (l.id === ui ? 'on' : '') + '" data-act="suUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' : '') +
       '<b>' + h('su.who.q') + '</b><div class="seg">' + [['kid', 'su.who.kid'], ['open', 'su.who.open']].map(([m, k]) => '<button class="' + ((self ? 'open' : 'kid') === m ? 'on' : '') + '" data-act="suWho" data-m="' + m + '">' + h(k) + '</button>').join('') + '</div>' +
       '<small class="su-small">' + h((cloud() ? 'ac.' : '') + (self ? 'su.who.open.note' : 'su.who.kid.note')) + '</small></div>';   // 公开版：没有「AI 密钥」这一步，是「AI 账号」
   }
@@ -923,7 +923,7 @@
       suConsent: t => { const F = draft(); F.consent = t.checked ? { at: Date.now(), v: docV() } : null; G.save(); const b = $('#su-next'); if (b) b.disabled = !t.checked; },
       // 第一页：谁来用（换了就要重新勾同意：两条路的同意书说的不是一回事）、界面语言
       suWho: el => { if (WZ.edit || WZ.step !== 'welcome') return; const F = draft(), m = el.dataset.m === 'open' ? 'open' : 'kid'; if ((F.who || 'kid') === m) return; F.who = m; F.consent = null; G.save(); render(); },
-      suUi: el => { if (G.setUi) G.setUi(el.dataset.l); render(); },
+      suUi: el => { if (G.setUi) G.setUi(el.dataset.l, () => { if ($('#su-who')) render(); }); },
       suDoc: t => openDoc(t.dataset.doc),
       suDocClose: () => closeDoc(),
       suPin: t => pinKey(t.dataset.k),

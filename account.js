@@ -249,8 +249,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nat = f => { try { return !!(W.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
   const diag = () => { try { return JSON.parse(EchoNative.diag() || '{}') || {}; } catch (e) { return {}; } };
-  const ui = () => { try { return (G && G.S && G.S.settings.ui) || (I18N && I18N.lang()) || 'zh'; } catch (e) { return 'zh'; } };
-  const loc = () => (ui() === 'zh' ? 'zh-CN' : 'en-GB');
+  const ui = () => { try { return I18N ? I18N.server() : (G && G.S && G.S.settings.ui) || 'zh'; } catch (e) { return 'zh'; } };
+  const loc = () => (I18N ? I18N.locale() : ui() === 'zh' ? 'zh-CN' : 'en-GB');
   const tz = () => -new Date().getTimezoneOffset();
   const kid = () => { try { return !!(G && G.kidMode && G.kidMode()); } catch (e) { return false; } };
   const toast = m => { try { if (G) G.toast(m); } catch (e) { /* 没启动 */ } };

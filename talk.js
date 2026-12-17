@@ -65,10 +65,10 @@
   const gloss = o => (I18N ? I18N.gloss(o) : (o && o.zh) || null);
   // 中文界面：才有「点岛民的话看中文」（只会翻成中文），小步骤才显示数据里的中文
   const zhUi = () => !I18N || I18N.lang() === 'zh';
-  const loc = () => (zhUi() ? 'zh-CN' : 'en-GB');
+  const loc = () => (I18N ? I18N.locale() : 'zh-CN');
   // 小步骤给学习者看的那句：中文界面用数据里的中文；别的界面语言用英文的步骤说明（goalOf 的 task，现在只有地图上随便聊的人有），
   // 没有就写「第 n 步」（点一下看示范句）
-  const stepTxt = (s, k) => (zhUi() ? s.zh : s.task || tx('tk.step', { n: k + 1 }));
+  const stepTxt = (s, k) => (zhUi() ? s.zh : gloss({ zh: s.zh }) || s.task || tx('tk.step', { n: k + 1 }));   // 繁体中文界面：从简体转（gloss）；英语界面 gloss 是 null
   if (I18N) I18N.add({
     zh: {
       // 别的语言的课（tools/course/ENGINE.md §4）
@@ -826,7 +826,7 @@
     // 目标：中文界面用中文的目标；别的界面语言用英文的（委托、岛民、地图上的人都有英文的 goal）。别的课里地图上的人：字表里那一句（说的是这门语言）
     const goalTx = cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = T.mem[mk] || null;
     // 词卡下面的意思：英语课照旧（中文界面给中文，英语界面不给）；别的课按界面语言（wordMean）
-    const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) ? zh[k] : '');
+    const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) || '');
     // 顶上：中文名 · 英文名（英语界面只有英文名）、话题（地图上的人 / 委托是拼好的 top）
     const nz = npc.zh === npc.name ? null : gloss({ zh: npc.zh }), top = npc.top != null ? npc.top : lbl({ zh: npc.topicZh, en: npc.topic });
     const ov = document.createElement('div');

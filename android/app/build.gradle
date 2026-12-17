@@ -182,7 +182,7 @@ def PACKS_EXCLUDE = ['assets/voice/f/**', 'assets/voice/m/**', 'assets/voice/ind
 tasks.register('copyWeb', Sync) {
     if (SALES) dependsOn 'salesWeb'
     from(webRoot) {
-        include 'index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**'
+        include 'index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**', 'teach/**', 'i18n/**'
         exclude 'android/**', 'server/**', 'tools/**', 'tests/**', 'art/**', 'node_modules/**', 'package*.json'
         if (PACKS_URL) exclude PACKS_EXCLUDE
         if (SALES) {

@@ -1956,8 +1956,8 @@
   }
   // 这台设备上有没有存档（哪门课的、备份都算）
   function anySave() { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).indexOf('echo-island-v1') === 0) return true; } catch (e) { return true; } return false; }
-  // 手机的语言：中文 → 'zh'，别的 → 'en'
-  function devUi() { let l = ''; try { l = String((navigator.languages && navigator.languages[0]) || navigator.language || ''); } catch (e) { /* 读不到就当不是中文 */ } return /^zh/i.test(l) ? 'zh' : 'en'; }
+  // 手机的语言 → 界面语言（七种里的一种，不认识的 'en'；i18n.js）
+  function devUi() { return window.EchoI18n ? EchoI18n.fromDevice() : 'en'; }
   function load(fallback) {
     const raw = lsGet(KEY);
     RT.lastTxt = raw || '';
@@ -2127,7 +2127,11 @@
     lastTxt: '', posBase: null, posKey: false, walkDirty: false, walkTm: 0, walkFull: null, store: null, lsQuota: 0 };
   let P = null; // 当前关卡
   // 2026-11-19（给所有人用）——界面语言：画面上的字从 i18n.js 的字表里取（tr / trh 在文件开头）
-  if (window.EchoI18n) EchoI18n.use(() => (S && S.settings && S.settings.ui) || 'zh');
+  if (window.EchoI18n) {
+    EchoI18n.use(() => (S && S.settings && S.settings.ui) || 'zh');
+    // 那五种语言的字晚到了（换语言时网络慢、第一次没拿到）：把看得见的几处重画一遍
+    EchoI18n.on(() => { shellUi(); if (!$('#home').hidden) renderHome(); if ($('#set-ui')) settingsSheet(); });
+  }
   // 谁在学：'kid' 孩子（老存档、家庭版都是：学习锁、冒险限时、家长密码）/ 'open' 青少年和成人自己学（这三样都没有，别的一样）
   const kidMode = () => S.settings.learner !== 'open';
   // 按能力走（做过能力检测、课程选的是「按能力」）时现在是第几级；不是就返回 null，一切照旧。分级和内容对照表在 levels.js
@@ -3831,11 +3835,18 @@
     return { from: S.place.from, end };
   }
   // 换界面语言（设置里、全新开始的语言选择页）
-  function setUi(l) {
+  // 中文、英文当场换；另外五种的字在 i18n/<语言>.js 里，到了才换（cb 在换好以后叫），等的时候画面照旧；又点了别的，以最后一次为准。
+  // 没拿到也换（缺的先出英文），i18n.js 的 set() 会再去拿一次，到了重画
+  function setUi(l, cb) {
     if (!window.EchoI18n) return;
-    S.settings.ui = EchoI18n.LANGS.some(x => x.id === l) ? l : 'zh';
-    EchoI18n.set(S.settings.ui); save();
-    if (typeof shellUi === 'function') shellUi();   // index.html 里写死的字（事件那一段）也换过来
+    const to = EchoI18n.known(l) ? l : 'en', n = RT.uiN = (RT.uiN || 0) + 1;
+    EchoI18n.load(to, () => {
+      if (n !== RT.uiN) return;
+      S.settings.ui = to;
+      EchoI18n.set(to); save();
+      if (typeof shellUi === 'function') shellUi();   // index.html 里写死的字（事件那一段）也换过来
+      if (cb) cb();
+    });
   }
   // 全新开始时选了「谁在学」（placement.js，只在全新的存档上调）：孩子 → 'kid'；青少年 / 成人 → 'open'。
   // 这台设备上有家长密码（安装包打包的 / 网页版设过的）就要输对才换成 'open'，没输（关掉了密码键盘）就还是 'kid'——年龄段照样记着；
@@ -4026,7 +4037,7 @@
   const wdBadge = st => '<span class="wd-st st-' + st + '" title="' + esc(tr('g.wd.st.' + st)) + '" aria-label="' + esc(tr('g.wd.st.' + st)) + '">' + WD_ICON[st] + '</span>';
   const SAY_BTN = (t, act) => '<button class="spk mini wd-say" data-act="' + (act || 'wdSay') + '" data-t="' + esc(t) + '" aria-label="' + esc(tr('g.wd.say')) + '">' + SPK + '</button>';
   // 界面语言那一份（数据里 { zh, en } 的说明）：界面语言没有就英文，中文界面没有就不显示（不拿英文顶）
-  const uiPick = o => { if (!o) return ''; const l = I18N ? I18N.lang() : 'zh'; return typeof o[l] === 'string' && o[l] ? o[l] : l === 'zh' ? '' : o.en || ''; };
+  const uiPick = o => { if (!o) return ''; const l = I18N ? I18N.lang() : 'zh'; return typeof o[l] === 'string' && o[l] ? o[l] : l === 'zh' ? '' : (I18N && typeof o.zh === 'string' ? I18N.pick({ zh: o.zh, en: o.en }, l) : o.en) || ''; };
   // ---------- 日语的罗马字（WORDS.md §5）：只在这四样里多一行；单词表顶上的开关 S.settings.romaji（没有 = 开着）----------
   const romaOn = () => COURSE === 'ja' && !!LANG && typeof LANG.romaji === 'function' && S.settings.romaji !== false;
   const RO_TAIL = /[、。！？!?，,…]+$/;
@@ -5289,7 +5300,7 @@
     const inF = new Set(focus.map(x => x.wi + ':' + x.i)), units = new Set(focus.map(x => x.wi));
     const others = all.filter(x => !inF.has(x.wi + ':' + x.i));
     const known = shuffle(others.filter(x => units.has(x.wi))).concat(shuffle(others.filter(x => !units.has(x.wi)))).slice(0, 40);
-    const raw = { lang: COURSE, ui: I18N ? I18N.lang() : 'zh', band, n: 6, dlg: band >= 3 ? 2 : band >= 1 ? 1 : 0,
+    const raw = { lang: COURSE, ui: I18N ? I18N.server() : 'zh', band, n: 6, dlg: band >= 3 ? 2 : band >= 1 ? 1 : 0,
       focus: focus.map(x => ({ t: x.it[0], m: meanOf(x.it) || '', why: x.why })), known: known.map(x => x.it[0]), avoid: A.last.slice(0, 8) };
     return { band, focus, known, raw };
   }
@@ -6174,7 +6185,7 @@
   const thZh = L => (T && T.zh ? lineMean(L) : null);
   const glossOn = () => (LANG ? glossC({ zh: '·', en: '·' }) : gloss({ zh: '·' })) != null;
   // 日期、时间按界面语言的写法
-  const loc = () => (I18N && I18N.lang() !== 'zh' ? 'en-GB' : 'zh-CN');
+  const loc = () => (I18N ? I18N.locale() : 'zh-CN');
   function gainXp(n) {
     if (!n) return;
     const b = lvInfo(S.xp).lv;
@@ -6495,7 +6506,7 @@
       (PK() ? EchoPacks.settingsRow() : '') +   // 课程包模式：「📦 课程和语音包」
       // 日语、中文课：读音显示 / 不显示（默认显示；西语没有这一项，ENGINE.md §3）
       (LANG && LANG.script !== 'latin' ? '<div class="set" id="set-ruby"><label>' + trh('g.set.ruby') + '</label><div class="seg"><button class="' + (st.ruby !== false ? 'on' : '') + '" data-act="setRuby" data-v="1">' + trh('g.set.ruby.on') + '</button><button class="' + (st.ruby !== false ? '' : 'on') + '" data-act="setRuby" data-v="0">' + trh('g.set.ruby.off') + '</button></div><small>' + trh('g.set.ruby.d') + '</small></div>' : '') +
-      (window.EchoI18n ? '<div class="set" id="set-ui"><label>' + trh('place.set.ui') + '</label><div class="seg">' + EchoI18n.LANGS.map(l => '<button class="' + ((st.ui || 'zh') === l.id ? 'on' : '') + '" data-act="setUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' +
+      (window.EchoI18n ? '<div class="set" id="set-ui"><label>' + trh('place.set.ui') + '</label><div class="seg' + (EchoI18n.choices().length > 2 ? ' wrap' : '') + '">' + EchoI18n.choices().map(l => '<button class="' + ((st.ui || 'zh') === l.id ? 'on' : '') + '" data-act="setUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' +
         (tr('place.lang.partial') ? '<small>' + trh('place.lang.partial') + '</small>' : '') + '</div>' : '') +
       '<div class="set" id="set-learner"><label>' + trh('place.set.learner') + '</label><div class="seg">' + [['kid', 'place.learner.kid'], ['open', 'place.learner.open']].map(([m, k]) => '<button class="' + ((kidMode() ? 'kid' : 'open') === m ? 'on' : '') + '" data-act="setLearner" data-m="' + m + '">' + trh(k) + '</button>').join('') +
         '</div><small>' + trh('place.learner.' + (kidMode() ? 'kid' : 'open') + '.note') + '</small></div>' +
@@ -6783,7 +6794,7 @@
     },
     setCtl: t => { S.settings.ctl = t.dataset.m; save(); if (window.EchoWorld && EchoWorld.ctlMode) EchoWorld.ctlMode(); settingsSheet(); },
     // 界面语言（i18n.js）
-    setUi: t => { if (t.classList.contains('on')) return; setUi(t.dataset.l); settingsSheet(); if (!$('#home').hidden) renderHome(); },
+    setUi: t => { if (t.classList.contains('on')) return; t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); setUi(t.dataset.l, () => { if ($('#set-ui')) settingsSheet(); if (!$('#home').hidden) renderHome(); }); },
     setRuby: t => { S.settings.ruby = t.dataset.v === '1'; save(); settingsSheet(); },
     // 谁在学：孩子 → 自己学（没有学习锁、不限时、设置不要家长密码）要输家长密码；换回「孩子」不用
     setLearner: t => {
@@ -7201,7 +7212,9 @@
     if (seg && r && seg.length === r.length && seg.join('') === t) { x.seg = seg; x.r = r; }
     entryAdd(t, x, zh ? courseWord(zh, 'zh') : '');
     const ui = I18N ? I18N.lang() : 'zh';
-    return { t, seg: x.seg || null, r: x.r || null, en: enF, zh, mean: glossC({ zh: zh ? courseWord(zh, 'zh') : '', en: x.en }) || (ui === 'zh' ? null : x.en) };
+    // 另外五种界面语言：先找这句英语在这门语言里的意思（i18n/story-<语言>.js），没有再照老办法；中文、英文界面 line() 一律 null
+    const own = I18N && (I18N.line(enF, { lang: COURSE }) || I18N.line(en, { lang: COURSE }));
+    return { t, seg: x.seg || null, r: x.r || null, en: enF, zh, mean: (own ? f(own) : null) || glossC({ zh: zh ? courseWord(zh, 'zh') : '', en: x.en }) || (ui === 'zh' ? null : x.en) };
   }
   // ---------- 界面提示里夹着的英语（「📍 现在要做」、挑战馆的玩法、提示条……ENGINE.md §5 第三批）----------
   // hintTx(键, 参数)：英语课就是 I18N.t(键, 参数)，一个字不变。别的课：句子里引着的英语原句换成这门课的那一句（整句表、模板、
@@ -7315,7 +7328,7 @@
       // 2026-11-19 按能力安排（placement.js / levels.js）：unitSpan() 挑战馆的课本门槛从哪个单元数到哪个单元（world.js gymNeed）、
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
-      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
+      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => (I18N ? I18N.server() : S.settings.ui || 'zh'),   // 发给服务器的：还只有 zh / en
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); RT.sayId = (RT.sayId || 0) + 1; },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
       save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
@@ -8048,7 +8061,7 @@
     });
     const foot = $('#home .foot'); if (foot) foot.textContent = LANG ? tr('g.shell.foot.c', { lang: tr('pk.name.' + COURSE) }) : tr('g.shell.foot');
     // 「继续」按钮：做题时 game.js 会按情况改它的字，这里只在它还是默认的「继续」时换
-    const fb = $('#fb-btn'); if (fb && ['zh', 'en'].some(l => fb.textContent === (I18N ? I18N.t('g.shell.next', null, l) : ''))) fb.textContent = tr('g.shell.next');
+    const fb = $('#fb-btn'); if (fb && (I18N ? I18N.LANGS.map(x => x.id) : ['zh', 'en']).some(l => fb.textContent === (I18N ? I18N.t('g.shell.next', null, l) : ''))) fb.textContent = tr('g.shell.next');
   }
 
   // 测试用：课本出题来源、每日复习

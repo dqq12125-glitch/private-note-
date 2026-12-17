@@ -8,6 +8,11 @@
 	<array>
 		<string>en</string>
 		<string>zh-Hans</string>
+		<string>es</string>
+		<string>pt</string>
+		<string>ja</string>
+		<string>zh-Hant</string>
+		<string>id</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Echo Island</string>

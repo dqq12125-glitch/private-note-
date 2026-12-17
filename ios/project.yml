@@ -7,7 +7,7 @@ name: EchoIsland
 options:
   minimumXcodeGenVersion: "2.38.0"
   bundleIdPrefix: com.example
-  # 英文是底：别的语言的手机（不是中文也不是英文）看到的是英文的图标名和权限说明；中文在 App/Resources/zh-Hans.lproj/InfoPlist.strings
+  # 英文是底：别的语言的手机看到的是英文的图标名和权限说明；另外六种（zh-Hans、es、pt、ja、zh-Hant、id）在 App/Resources/<语言>.lproj/InfoPlist.strings
   developmentLanguage: en
   createIntermediateGroups: true
   deploymentTarget:

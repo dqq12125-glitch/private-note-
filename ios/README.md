@@ -47,12 +47,12 @@
 
 以前包里只登记了中文：英语手机上图标名是「回声岛」、麦克风和语音识别的权限框全是中文，App Store 页面的「语言」一栏也只有简体中文。现在：
 
-- **底是英文**：`Info.plist` 的 `CFBundleDevelopmentRegion = en`、`CFBundleLocalizations = [en, zh-Hans]`，`CFBundleDisplayName`、`NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` 写英文；`project.yml` 的 `developmentLanguage: en`。不是中文也不是英文的手机看到的是英文。
-- 中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，英文另有一份 `en.lproj/InfoPlist.strings`（和 `Info.plist` 里的三句一字不差）。**改这三句要三处一起改**，`tests/ios.test.js` 核对。
+- **底是英文**：`Info.plist` 的 `CFBundleDevelopmentRegion = en`、`CFBundleLocalizations = [en, zh-Hans, es, pt, ja, zh-Hant, id]`（2026-12-17 起七种，和 `i18n.js` 的界面语言一样），`CFBundleDisplayName`、`NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` 写英文；`project.yml` 的 `developmentLanguage: en`。这七种以外的手机看到的是英文。
+- 中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，英文另有一份 `en.lproj/InfoPlist.strings`（和 `Info.plist` 里的三句一字不差）。**改这三句要三处一起改**，`tests/ios.test.js` 核对。另外五种在 `es / pt / ja / zh-Hant / id.lproj`（`pt` 不写地区，巴西、葡萄牙的手机都用它；`zh-Hant` 台湾、香港都用它），权限说明都在 15 个词以内。
 - 权限说明不写「英语」（有四门课），写「正在学的语言 / the language you are learning」。
 - 原生自己写的几句话（出错画面、网页 alert / confirm 的按钮）走 `GameViewController.swift` 的 `echoText(中文, 英文)`：手机第一语言是中文给中文，别的给英文。
 - 云上的两个工作流都核对编出来的 App 里有 `en.lproj/InfoPlist.strings` 和 `zh-Hans.lproj/InfoPlist.strings`（XcodeGen 没把哪个文件夹带进去就停下）。
-- 网页里的界面语言是另一回事（`S.settings.ui`）：公开版全新安装时按手机的语言定（中文手机中文、别的英语，game.js 的 `devUi()`），之后在设置里改。
+- 网页里的界面语言是另一回事（`S.settings.ui`）：公开版全新安装时按手机的语言定（中文手机中文、别的英语，game.js 的 `devUi()`），之后在设置里改。（2026-12-17 起：手机是那七种语言里的哪一种就用哪一种，别的用英语，`i18n.js` 的 `fromDevice()`。）
 
 ## 两个版本
 

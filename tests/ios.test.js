@@ -221,11 +221,19 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const sEn = strs('ios/App/Resources/en.lproj/InfoPlist.strings'), sZh = strs('ios/App/Resources/zh-Hans.lproj/InfoPlist.strings');
   const NEED = ['CFBundleDisplayName', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
   const locs = (plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/) || ['', ''])[1].match(/<string>[^<]+<\/string>/g) || [];
-  check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === '<string>en</string>,<string>zh-Hans</string>' && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
-    '包的底是英文、登记了英文和简体中文两种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
+  check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === ['en', 'zh-Hans', 'es', 'pt', 'ja', 'zh-Hant', 'id'].map(l => '<string>' + l + '</string>').join() && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
+    '包的底是英文、登记了七种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
   check(NEED.every(k => sEn[k] && !/[一-鿿]/.test(sEn[k]) && sEn[k] === pv(k)[1]), 'en.lproj 的三句是英文，和 Info.plist 里的一字不差', NEED.map(k => [k, sEn[k] === pv(k)[1]]));
   check(NEED.every(k => sZh[k] && /[一-鿿]/.test(sZh[k])) && Object.keys(sZh).sort().join() === NEED.slice().sort().join() && Object.keys(sEn).sort().join() === NEED.slice().sort().join(), 'zh-Hans.lproj 的三句是中文；两份都正好是这三个键', [Object.keys(sEn), Object.keys(sZh)]);
   check(sZh.CFBundleDisplayName === '回声岛' && sEn.CFBundleDisplayName === 'Echo Island', '图标下面的名字：中文手机「回声岛」，别的 Echo Island');
+  // 2026-12-17：界面语言变成七种，另外五种也各有一份。弹出来的框要一眼看完：15 个词以内（日文、繁体按字数）
+  const FIVE = { es: /micr|escucha|reconoce/i, pt: /ouve|reconhece/i, ja: /[ぁ-ヿ]/, 'zh-Hant': /聽|說/, id: /ucapan/i };
+  for (const l of Object.keys(FIVE)) {
+    const s = strs('ios/App/Resources/' + l + '.lproj/InfoPlist.strings'), two = [s.NSMicrophoneUsageDescription || '', s.NSSpeechRecognitionUsageDescription || ''];
+    const short = /^(ja|zh)/.test(l) ? two.every(x => x.length >= 15 && x.length <= 60) : two.every(x => x.split(/\s+/).length <= 15 && x.length >= 30);
+    check(Object.keys(s).sort().join() === NEED.slice().sort().join() && short && FIVE[l].test(two.join()) && s.CFBundleDisplayName === (l === 'zh-Hant' ? '回聲島' : 'Echo Island') && !/inglés|inglês|英語|Inggris/.test(two.join()),
+      l + '.lproj：图标名、两句权限说明都有，够短，不写死「英语」', s);
+  }
   const mic = pv('NSMicrophoneUsageDescription');
   check(mic[0] === 'string' && mic[1].length >= 40 && sZh.NSMicrophoneUsageDescription.length >= 15 && !/英语/.test(sZh.NSMicrophoneUsageDescription) && !/English/.test(mic[1]), '麦克风说明中英文都有，不只说「英语」（有四门课）', [mic[1], sZh.NSMicrophoneUsageDescription]);
   // 本机识别第一次要弹「语音识别」的权限框：没有这条说明，requestAuthorization 会让 App 直接崩
@@ -319,7 +327,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const ant = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\u0001').replace(/\*\*/g, '\u0002').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0001/g, '(?:.*/)?').replace(/\u0002/g, '.*') + '$');
   const antDefault = r => r.split('/').some(seg => seg === '.DS_Store' || seg === '.gitignore' || seg === '.gitattributes' || seg.startsWith('._') || seg.endsWith('~') || /^#.*#$/.test(seg) || seg === '.git');
   const all = [];
-  const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) { if (!rel && !['assets', 'vendor', 'isles', 'pages'].includes(e.name)) continue; walk(path.join(dir, e.name), r); } else if (e.isFile()) all.push(r); } };
+  const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) { if (!rel && !['assets', 'vendor', 'isles', 'pages', 'teach', 'i18n'].includes(e.name)) continue; walk(path.join(dir, e.name), r); } else if (e.isFile()) all.push(r); } };
   walk(ROOT, '');
   const ids = CW.reservedIds(ROOT);
   const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) &&

@@ -23,8 +23,8 @@
   const gloss = o => (I18N ? I18N.gloss(o) : (o && o.zh) || null);
   // 界面语言就是要学的语言（英语界面）：「中文 + 英文」并排的地方只留一个
   const sameLang = () => !!I18N && I18N.gloss({ [I18N.lang()]: 1 }) == null;
-  // 内容（台词、线索）现在只有中文意思：别的界面语言没有可显示的翻译，「剧情中文」这个设置就不出现
-  const CONTENT_GLOSS = ['zh'];
+  // 台词有意思可显示的界面语言才出「剧情中文」这个设置：英语界面没有（台词本身就是英文）；另外五种的意思在 i18n/story-<语言>.js
+  const CONTENT_GLOSS = I18N ? I18N.LANGS.map(l => l.id).filter(id => id !== 'en') : ['zh'];
   if (I18N) I18N.add({
     zh: {
       // 幻彩 / 这里的怪兽（2026-12-07）
@@ -1208,10 +1208,12 @@
   const sightOn = () => !!window.EchoSight && (!(E && E.lang) || !!(EchoSight.on && EchoSight.on()));
   const langName = () => tx('pk.name.' + E.course);
   const cw = (s, zhUi) => (E.courseWord ? E.courseWord(s, zhUi ? 'zh' : 'en') : s);
+  // 另外五种界面语言：这一页在界面语言里的写法（台词表；繁体没有就从简体转）。中文、英文界面一律 null，照原来的
+  const ownText = pg => (!I18N || !pg.en ? null : I18N.line(pg.en, { lang: E.course }) || (I18N.lang() === 'zh-Hant' && pg.zh ? I18N.conv(cw(pg.zh, true)) : null));
   function langPage(pg) {
     if (!pg || pg.lang) return;
     pg.lang = true;
-    const zhUi = !I18N || I18N.lang() === 'zh', uiText = cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
+    const zhUi = !I18N || I18N.lang() === 'zh', uiText = ownText(pg) || cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
     const en0 = pg.en0 !== undefined ? pg.en0 : pg.en, t0 = pg.target0 !== undefined ? pg.target0 : pg.target;
     const tl = (en, x) => (E.lineOf && en ? E.lineOf(en, Object.assign({ fill }, x)) : null);
     // 台词这一行：课程内容（原文 + 意思）或者翻好的（译文 + 意思）→ true；都不是 → false
@@ -1859,7 +1861,7 @@
       if (cl) {
         const ln = E.lineOf ? E.lineOf(Q_LATER[0], { zh: Q_LATER[1] }) : null;
         pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: ln ? Q_LATER[0] : '', plain: !ln, ui: tx('w.q.why', { t: why.msg }) + (ln ? ln.mean || '' : cw(I18N && I18N.lang() !== 'zh' ? Q_LATER[0] : Q_LATER[1], !I18N || I18N.lang() === 'zh')) });
-      } else pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: Q_LATER[0], ui: tx('w.q.why', { t: why.msg }) + (gloss({ zh: Q_LATER[1] }) || '') });
+      } else pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: Q_LATER[0], ui: tx('w.q.why', { t: why.msg }) + (gloss({ zh: Q_LATER[1], en: Q_LATER[0] }) || '') });
     }
     else {
       const bonus = questBonus();
@@ -2113,7 +2115,7 @@
     const others = w.words.filter((x, j) => j !== k && (E.lang ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
     const opts = [{ c: true, t: it[1], e: it[2], w: it[0] }, ...others.map(o => ({ t: o[1], e: o[2], w: o[0] }))].sort(() => Math.random() - .5);
     // 选项：中文界面是「图 + 中文意思」（听英文选意思）；英语界面没有可用的意思，换成「图 + 英文词」（听出是哪个词）
-    const optTxt = o => (gloss({ zh: o.t }) != null ? o.t : o.w);
+    const optTxt = o => { const g = gloss({ zh: o.t }); return g != null ? g : o.w; };
     let hooked = false;
     talk([{
       who: tx('w.who.nar'), emo: '🎣', en: 'You cast your line...', zh: '甩出鱼线……', kind: 'custom',

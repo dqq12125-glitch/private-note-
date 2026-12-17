@@ -22,7 +22,7 @@ export const ROOT = path.resolve(HERE, '..', '..');
 export const IOS = path.resolve(HERE, '..');
 
 // 和 build.gradle 的 include 一字不差：根目录的 index.html、*.js、style.css，和四个文件夹
-export const INCLUDE = ['index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**'];
+export const INCLUDE = ['index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**', 'teach/**', 'i18n/**'];
 // 销售版换掉的三个文件（从 build-dex.js --sales 生成的目录里拿）
 export const SALES_SWAP = ['dex.js', 'assets/mon3d/index.json', 'assets/mon2d/index.json'];
 

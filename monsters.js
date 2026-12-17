@@ -338,7 +338,7 @@
   // 岛主的名字：数据里只有中文名（data.js 的 boss.name），别的界面语言用字表里的英文名（别的课换成这门课名字牌的写法，T_）
   const bossName = z => { const L = !isZh() && I18N.raw('b.boss'); return L && L[z] ? T_('person', L[z]) : E.W[z].boss.name; };
   // 小岛的名字：中文界面用 data.js 的名字（和以前一样），别的语言用小镇地图的英文名（Hello Island……）
-  const isleName = z => { if (isZh() || !window.EchoMaps) return E.W[z].name; const m = EchoMaps.get('t' + z); return (m && m.en) || E.W[z].name; };
+  const isleName = z => { if (isZh() || !window.EchoMaps) return E.W[z].name; const m = EchoMaps.get('t' + z); return label({ zh: E.W[z].name, en: (m && m.en) || undefined }); };
   // 「先跳过」：中文界面照旧用 game.js 的那句（phase B 以后 game.js 自己换语言）
   const skipTxt = () => (isZh() ? E.SKIP_TXT || tx('b.skip') : tx('b.skipAi'));
 
@@ -800,7 +800,7 @@
   // 手册介绍（dexEn）：英语课照旧（英文 + 下面的中文意思）；别的课有翻好的（台词翻译表，SPEC §8）显示那句（标读音）+ 界面语言的意思，
   // 没翻的只显示界面语言那份（中文界面中文、英语界面英文，不朗读，ENGINE.md §5）。spk：跟在句子后面的 🔊 按钮
   function dexText(s, spk) {
-    const dz = gloss({ zh: s.dexZh });
+    const dz = gloss({ zh: s.dexZh, en: s.dexEn });
     if (!E.lang) return '<p class="dex-en">' + E.esc(s.dexEn) + spk + '</p>' + (dz ? '<p class="dex-zh">' + E.esc(dz) + '</p>' : '');
     const ln = E.lineOf ? E.lineOf(s.dexEn, { zh: s.dexZh }) : null;
     if (ln) return '<p class="dex-en">' + E.ruby(ln.t) + spk + '</p>' + (ln.mean ? '<p class="dex-zh">' + E.esc(ln.mean) + '</p>' : '');
@@ -1707,7 +1707,7 @@
     if (mvo.sup) {
       if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mv[0] })); await sleep(1000); return; }
       B.energy = Math.min(3, B.energy + 1);
-      if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1] }) || '', sp: spOf(m) });
+      if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
       await supEffect('me', 'foe', mvo.sup);
       return;
     }
@@ -1717,7 +1717,7 @@
     if (crit && dmg) labels.push(tx('b.crit'));
     if (blind && dmg) labels.push(tx('b.lbl.mem'));
     if (dmg && effLabel(e)) labels.push(effLabel(e));
-    await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mv[0], zh: gloss({ zh: mv[1] }) || '', sp: spOf(m) });
+    await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
     if (!live(b)) return;
     addHp('foe', -dmg);
     if (dmg && foe().st === 'frz' && mvo.type === 'fire') { foe().st = null; }
@@ -1787,11 +1787,11 @@
     else if (mv === 0) {
       const p = pre || pickQ('word', SOFT), it = p.it;
       const others = shuffle(p.d.words.filter(x => x !== it && x[1] !== it[1] && (!byEn || x[0] !== it[0]))).slice(0, 2);
-      d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + it[1]), opts: shuffle([{ c: true, e: it[2], t: byEn ? it[0] : it[1] }, ...others.map(o => ({ e: o[2], t: byEn ? o[0] : o[1] }))]) };
+      d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + mean(it)), opts: shuffle([{ c: true, e: it[2], t: byEn ? it[0] : mean(it) }, ...others.map(o => ({ e: o[2], t: byEn ? o[0] : mean(o) }))]) };
     } else {
       const p = pre || pickQ('sent', SOFT), it = p.it;
       const others = shuffle(p.d.sents.filter(x => x[0] !== it[0] && x[1] !== it[1])).slice(0, 2);
-      d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + it[1]), opts: shuffle([{ c: true, t: byEn ? it[0] : it[1] }, ...others.map(o => ({ t: byEn ? o[0] : o[1] }))]) };
+      d = { q: p.q, spell: it[0], ans: it[0] + (byEn ? '' : ' = ' + mean(it)), opts: shuffle([{ c: true, t: byEn ? it[0] : mean(it) }, ...others.map(o => ({ t: byEn ? o[0] : mean(o) }))]) };
     }
     d.mv = mv; d.mvo = mvo; d.type = mvo.type; d.g = G; d.teach = teach; d.em = teach && pre ? pre.it[2] || '' : ''; B.def = d;
     const nm = mvName(mvo);
@@ -2196,7 +2196,7 @@
     const bar = (k, v, max) => '<div class="sum-stat"><span>' + k + '</span><b>' + v + '</b><i><em style="width:' + Math.min(100, v / max * 100) + '%"></em></i></div>';
     const nextEvo = (s.evo || []).map(e => e.lv ? tx('b.sum.evoLv', { lv: e.lv, name: spN(SPECIES[e.to]) }) : label(D.STONES[e.item]) + ' → ' + spN(SPECIES[e.to])).join(tx('b.sep.semi'));
     const nextMoves = learnset(s).filter(([l, id]) => l > mon.lv && !mon.moves.includes(id)).slice(0, 2).map(([l, id]) => 'Lv ' + l + ' ' + mvN(mvName(parseMove(id)))).join(tx('b.sep.comma'));
-    const talked = (M().talked || {})[mon.uid] === E.dayStr(), dz = gloss({ zh: s.dexZh });
+    const talked = (M().talked || {})[mon.uid] === E.dayStr(), dz = gloss({ zh: s.dexZh, en: s.dexEn });
     E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + (mon.shiny ? '✨' : '') + nm(mon) + ' <small>' + subName(mon) + '</small></h2>' +
       '<div class="sum-fr">' + hx('b.fr') + ' ' + heartsHTML(mon) + ' <button class="btn small ' + (talked ? 'ghost' : 'sun') + '" data-act="mTalk" data-u="' + mon.uid + '">' + hx(talked ? 'b.talk.done' : 'b.talk.go') + '</button> <button class="btn small ghost" data-act="mNick" data-u="' + mon.uid + '">' + hx('b.nick.btn') + '</button></div><div class="chips">' + chips(mon.sp) + '<span class="lvchip">Lv ' + mon.lv + '</span>' + (mon.st ? '<span class="st-chip" style="--sc:' + STATUS[mon.st].color + '">' + esc(label(STATUS[mon.st])) + '</span>' : '') + '</div>' +
       '<small>' + hx('b.sum.xp', { a: mon.xp, b: xpNeed(mon.lv) }) + '</small><div class="xpbar"><i style="width:' + (mon.xp / xpNeed(mon.lv) * 100) + '%"></i></div></div></div>' +
@@ -2531,7 +2531,7 @@
     walk(root, 0);
     const how = x => { const f = x.from && (SPECIES[x.from].evo || []).find(e => e.to === x.id); return f ? (f.lv ? 'Lv ' + f.lv : D.STONES[f.item] ? E.esc(label(D.STONES[f.item])) : '') : ''; };
     // 标题：编号 + 英文名 +（中文名）；没收服时中文名写「？」；英语界面没有中文名，括号整个不要
-    const zg = zhL(s), zp = zg ? zhOf({ zh: st === 'caught' ? zg : tx('b.q') }) : '', dz = gloss({ zh: s.dexZh });
+    const zg = zhL(s), zp = zg ? zhOf({ zh: st === 'caught' ? zg : tx('b.q') }) : '', dz = gloss({ zh: s.dexZh, en: s.dexEn });
     E.openModal('<div class="dex-big">' + svg(id) + '</div><h2>' + (s.dexNo ? 'No.' + s.dexNo : hx('b.dex.extra')) + ' ' + spH(s) + E.esc(zp) + '</h2><div class="chips" style="justify-content:center">' + chips(id) + (s.legend ? '<span class="lvchip">' + hx('b.legend') + '</span>' : '') + '</div>' +
       (st === 'caught' ? dexText(s, ' <button class="spk mini" data-act="mSayDex" data-sp="' + id + '" aria-label="' + hx('b.hear') + '">' + E.SPK + '</button>') +
         (s.words && s.words.length && !E.lang ? '<p class="tip">' + hx('b.dex.words') + s.words.map(w => '<b>' + esc(w) + '</b>').join(' + ') + '</p>' : '') : '<p class="tip">' + hx('b.dex.lock') + '</p>') +
