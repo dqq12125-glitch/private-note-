@@ -23,6 +23,13 @@ function world(rows) {
 }
 const feet = (S, k) => { const c = Math.cos(S.yaw), n = Math.sin(S.yaw); return { x: S.x + c * A.STAND * S.s * k, z: S.z - n * A.STAND * S.s * k }; };
 const line = (w, S) => { let s = ''; for (let k = -1.15; k <= 1.16; k += .1) { const p = feet(S, k); s += w.at(p.x, p.z); } return s; };
+// 手画的大图：工具箱里 PCELLS 的顺序要和 assets/fx/paint.json 一样，不然画出来张冠李戴（不开浏览器，直接读源码）
+if (want('spot') || want('paint')) {
+  const fs = require('fs'), src = fs.readFileSync(path.join(ROOT, 'battle-fx-kit.js'), 'utf8'), m = src.match(/const PCELLS = \(((?:'[^']*'\s*\+?\s*)+)\)\.split/);
+  const L = m ? m[1].match(/'([^']*)'/g).map(x => x.slice(1, -1)).join('').trim().split(/\s+/) : [], J = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/fx/paint.json'), 'utf8')).names;
+  const bad = L.filter((n, i) => !J[n] || J[n].i !== i).concat(Object.keys(J).filter(n => !L.includes(n)));
+  ok(L.length === 48 && !bad.length, '手画的图 48 格：工具箱的顺序和 paint.json 一样', bad.length ? bad : L.length);
+}
 if (want('spot')) {
   const open = Array(30).fill('.'.repeat(30)), o = { x: 15.5, z: 15.5, dir: [0, -1], foe: null, orb: 0, dist: 10, sun: [-.5, -.5] };
   let w = world(open), S = A.findSpot(w.dry, o);

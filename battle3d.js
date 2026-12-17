@@ -2695,25 +2695,25 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // 浅色属性的周身光换成饱和一点的点缀色（浅色本身当第二色）、cover 加大：很浅的颜色几乎是纯叠加，
     // 叠在绿色的草地场地上会透出一片淡绿，看着像草系招式
     const AURA_ACC = { normal: ['#ffc21a', '#fff1b0'], steel: ['#6f87a0', '#c9d6e0'], ice: ['#2f8cf0', '#bff0ff'], flying: ['#5aa6ee', '#dcefff'], spark: ['#ffc800', '#fff59d'] };
-    // 打中那一下每种属性的样子：f 翻页动画（low = 底边贴着脚下的那几种）、bits 往外飞的小图、geo 碎块、smoke 烟的颜色（false = 没有烟）、scar 大招留在地上的
+    // 打中那一下每种属性的样子：p 手画的主图（pc / pm = 重新上什么颜色、换掉几成）、f 翻页动画（low = 底边贴着脚下的那几种）、bits 往外飞的小图、geo 碎块、smoke 烟的颜色（false = 没有烟）、scar 大招留在地上的
     const HITS = {
-      normal: { f: 'burst', smoke: false, geo: false, bits: ['star4', 'star8'], scar: false },
-      fire: { f: 'boom', smoke: '#5c4a44', smoke2: '#b9a79b', geo: false, bits: ['embers', 'flame2'], scar: 'scorch' },
-      water: { f: 'splash', low: true, smoke: false, geo: false, bits: ['drop', 'splash1'], scar: 'wet', col: '#2f9bf0', col2: '#d8f4ff' },
-      grass: { f: 'burst', smoke: false, geo: false, bits: ['leaf1', 'leaf2'], scar: false, col: '#3fae3a', col2: '#c9f08a' },
-      spark: { f: 'zap', smoke: false, geo: false, bits: ['spark', 'arc2'], scar: 'scorch', col: '#f59e0b', col2: '#ffe47a', star: 1.15 },
-      ice: { f: 'frost', low: true, smoke: false, geo: 'ice', bits: ['flake', 'shard1'], scar: 'frost' },
-      fight: { f: 'burst', smoke: false, geo: false, bits: ['star4', 'chip'], scar: 'crack' },
-      poison: { f: 'burst', smoke: '#6a3f86', smoke2: '#c9a0e6', geo: false, bits: ['bubble', 'goo'], scar: 'poison' },
-      ground: { f: 'dust', low: true, smoke: false, geo: 'rock', bits: ['chip', 'dust1'], scar: 'crater', col: '#b98a52', col2: '#f0dcb4' },
-      flying: { f: 'burst', smoke: false, geo: false, bits: ['feather', 'streak'], scar: false },
-      psychic: { f: 'burst', smoke: false, geo: false, bits: ['star8', 'eye'], scar: false },
-      bug: { f: 'burst', smoke: false, geo: false, bits: ['leaf2', 'goo'], scar: false },
-      rock: { f: 'dust', low: true, smoke: false, geo: 'rock', bits: ['chip', 'speed'], scar: 'crack', col: '#9a8a70', col2: '#e8dcc0' },
-      ghost: { f: 'burst', smoke: '#4a3a78', smoke2: '#a58fe0', geo: false, bits: ['wisp1', 'wisp2'], scar: false },
-      dragon: { f: 'boom', smoke: '#4a3f78', smoke2: '#a8a0e0', geo: 'crystal', bits: ['scale', 'spark'], scar: 'scorch' },
-      dark: { f: 'burst', smoke: '#2c2440', smoke2: '#7a6a9a', geo: false, bits: ['void', 'shadow'], scar: false },
-      steel: { f: 'burst', smoke: false, geo: 'metal', bits: ['spark', 'chip'], scar: 'crack' },
+      normal: { p: 'hitburst', pc: ['#e88a10', '#ffd860'], pm: .95, f: 'burst', smoke: false, geo: false, bits: ['star4', 'star8'], scar: false },
+      fire: { p: 'explosion', f: 'boom', smoke: '#5c4a44', smoke2: '#b9a79b', geo: false, bits: ['embers', 'flame2'], scar: 'scorch' },
+      water: { p: 'splash', f: 'splash', low: true, smoke: false, geo: false, bits: ['drop', 'splash1'], scar: 'wet', col: '#2f9bf0', col2: '#d8f4ff' },
+      grass: { p: 'hitburst', pc: ['#3fae3a', '#c8f070'], f: 'burst', smoke: false, geo: false, bits: ['leaf1', 'leaf2'], scar: false, col: '#3fae3a', col2: '#c9f08a' },
+      spark: { p: 'elecburst', f: 'zap', smoke: false, geo: false, bits: ['spark', 'arc2'], scar: 'scorch', col: '#f59e0b', col2: '#ffe47a', star: 1.15 },
+      ice: { p: 'iceshards', f: 'frost', low: true, smoke: false, geo: 'ice', bits: ['flake', 'shard1'], scar: 'frost' },
+      fight: { p: 'hitburst', pc: ['#e0481a', '#ffc060'], pm: .9, f: 'burst', smoke: false, geo: false, bits: ['star4', 'chip'], scar: 'crack' },
+      poison: { p: 'poison', pc: ['#8a3fd0', '#f0c4ff'], pm: .9, f: 'burst', smoke: '#6a3f86', smoke2: '#c9a0e6', geo: false, bits: ['bubble', 'goo'], scar: 'poison' },
+      ground: { p: 'rockburst', pc: ['#9a6a3a', '#f0d8a8'], pm: .6, f: 'dust', low: true, smoke: false, geo: 'rock', bits: ['chip', 'dust1'], scar: 'crater', col: '#b98a52', col2: '#f0dcb4' },
+      flying: { p: 'gust', pc: ['#5a9fd8', '#eef9ff'], pm: .8, f: 'burst', smoke: false, geo: false, bits: ['feather', 'streak'], scar: false },
+      psychic: { p: 'holyburst', pc: ['#e0409a', '#ffd0f0'], pm: .9, f: 'burst', smoke: false, geo: false, bits: ['star8', 'eye'], scar: false },
+      bug: { p: 'hitburst', pc: ['#7fae1a', '#e0f060'], f: 'burst', smoke: false, geo: false, bits: ['leaf2', 'goo'], scar: false },
+      rock: { p: 'rockburst', f: 'dust', low: true, smoke: false, geo: 'rock', bits: ['chip', 'speed'], scar: 'crack', col: '#9a8a70', col2: '#e8dcc0' },
+      ghost: { p: 'darkburst', f: 'burst', smoke: '#4a3a78', smoke2: '#a58fe0', geo: false, bits: ['wisp1', 'wisp2'], scar: false },
+      dragon: { p: 'elecburst', pc: ['#4a52e0', '#c8d4ff'], pm: .95, f: 'burst', smoke: '#4a3f78', smoke2: '#a8a0e0', geo: 'crystal', bits: ['scale', 'spark'], scar: 'scorch' },
+      dark: { p: 'darkburst', pc: ['#3a2a66', '#c070ff'], pm: .6, f: 'burst', smoke: '#2c2440', smoke2: '#7a6a9a', geo: false, bits: ['void', 'shadow'], scar: false },
+      steel: { p: 'steelburst', f: 'burst', smoke: false, geo: 'metal', bits: ['spark', 'chip'], scar: 'crack' },
     };
     const noGen = (def, k) => !!def && (def.generic === false || !!(def.generic && def.generic[k] === false));
     let BUSY = 0, moveId = 0;   // 正在放的招（编号；0 = 没有）
@@ -2796,9 +2796,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
     // 绷着的身子弹开（蹲 → 拉长 → 平常）
     const spring = m => { m.sqT = -2; const l0 = m.lean; tween(260, k => { if (m.sqT !== -2) return; const e = Math.exp(-k * 3.4) * Math.cos(k * 9) * (1 - k); m.sqy = 1 + .13 * e; m.sqx = 1 - .08 * e; if (m.lean < 0) m.lean = l0 * (1 - k); }); };
-    // 3. 扑出去：大招做特殊动作；登记时写了 lunge 的（true 或 lunge 的参数）、没登记的物理系真的冲过去，冲到了再出招；别的往前一窜
+    // 3. 扑出去：大招做特殊动作；登记时写了 lunge 的（true、lunge 的参数，或者按大小给的函数 t => …）、没登记的物理系真的冲过去，冲到了再出招；别的往前一窜
     async function phaseLunge(ctx, def, st) {
-      const m = M[ctx.side], t = ctx.tier, phys = isPhysical(ctx, def), L = def ? def.lunge : phys;
+      const m = M[ctx.side], t = ctx.tier, phys = isPhysical(ctx, def), L0 = def ? def.lunge : phys, L = typeof L0 === 'function' ? L0(t) : L0;
       spring(m);
       if (t === 2) await ultMove(ctx, def, st);
       else if (L) { await lunge(ctx.side, Object.assign({ to: .88, ms: 190, col: ctx.cols[1], stay: 160 }, typeof L === 'object' ? L : null)); ctx.a.copy(center(ctx.side)); }
@@ -2941,9 +2941,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         else {
           // 每种属性炸开的样子不一样（HITS）：翻页动画 + 放射线 + 几片这种属性的碎片；大招是整套的爆炸
           const at0 = X.low ? oth : b;
-          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: q * .86, tier: 1, star: X.star || 1.7, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
+          // 主图：手画的那一张，一下子弹开、烧到一小半退到怪兽身后（挨打的那只很快就看得见）
+          if (X.p) kit.paint(X.p, X.p === 'splash' && t ? oth : b, { size: q * [1.5, 2.3, 3.1][t], from: .3, life: [.34, .46, .62][t], fadeOut: .62, rot: X.p === 'splash' || X.p === 'poison' ? 0 : rnd(-.5, .5), center: X.p !== 'splash' || !t, reveal: true, col: X.pc && X.pc[0], col2: X.pc && X.pc[1], mix: X.pm, push: q * .5 });
+          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: q * .8, tier: 1, star: X.star || 1.2, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
           else { kit.sprite('hit' + (1 + (Math.random() * 3 | 0)), b, { size: q * [.95, 1.25][t], grow: 1.5, life: [.16, .18][t], rot: rnd(0, 6), col: hc[0], col2: hc[1], push: .9, layer: 'top' }); kit.burstLines(b, { col: hc[0], r: q * [1, 1.5][t], n: [12, 18][t], life: [.24, .32][t] }); }
-          if (t !== 2 || X.low) kit.flip(X.f, at0, { size: q * [1.35, 2, 3][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: .6, reveal: !X.low, opacity: [.85, 1, 1][t] });
+          if (X.f !== 'burst' && (t === 1 || X.low)) kit.flip(X.f, at0, { size: q * [1.2, 1.7, 2.8][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: .6, reveal: !X.low, opacity: [.85, 1, 1][t] });
           if (X.bits) kit.sprites(X.bits, [6, 12, 22][t], () => ({ at: b, vel: sph(rnd(1.6, 3.6) * (1 + t * .25)), grav: -3.2, drag: 1.3, size: rnd(.14, .3), spin: rnd(-7, 7), life: rnd(.5, 1), col: X.col || hc[0], col2: X.col2 || hc[1] }));
           if (X.geo && t < 2) kit.debris(b, [3, 8][t], { geo: X.geo, speed: 2 + t * .6, up: 2.4 + t, size: .09 + t * .03, life: 1 });
         }
@@ -3180,14 +3182,17 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const m = M[side]; if (!m) return;
       const c = ST_COL[kind] || ST_COL.conf, p = center(side), f = feet(side), h = monH(side);
       if (kind === 'brn') {
-        for (let i = 0; i < 4; i++) flame(f.clone().add(V(rnd(-.4, .4), rnd(.05, h * .35), rnd(-.25, .25))), { col: c[0], col2: c[1], size: rnd(.28, .45), life: rnd(.55, .85), rise: .35, push: .2 });
+        if (kit.paints) kit.paints('flame', 7, i => ({ at: kit.around(side, .4 + h * .16, i, 7), size: rnd(.4, .7) * (.5 + h * .5), from: .2, life: rnd(.6, .95), delay: rnd(0, .18), mirror: i % 2 > 0 }));
+        else for (let i = 0; i < 4; i++) flame(f.clone().add(V(rnd(-.4, .4), rnd(.05, h * .35), rnd(-.25, .25))), { col: c[0], col2: c[1], size: rnd(.28, .45), life: rnd(.55, .85), rise: .35, push: .2 });
         rise(f, c, 24, .45, 1.6, .3, .9);
         aura(side, { col: c[0], col2: c[1], life: .7, strength: .55 });
       } else if (kind === 'psn') {
         emit(22, () => ({ pos: f.clone().add(V(rnd(-.45, .45), rnd(.1, h * .6), rnd(-.3, .3))), vel: V(rnd(-.15, .15), rnd(.5, 1.1), rnd(-.15, .15)), col: Math.random() < .6 ? c[0] : c[1], size: rnd(.16, .34), life: rnd(.7, 1.2), tex: 'ring', cover: .35, grow: 1.3, fade: .5 }));
+        if (kit.paint) kit.paint('poison', side, { size: 1 + h * .5, from: .2, life: .9, col: c[0], col2: c[1], mix: .9, push: -.3 });
         decal(f, { kind: 'splash', col: c[0], col2: c[1], r: .75, life: 1.4 });
         aura(side, { col: c[0], col2: c[1], life: .7, strength: .55 });
       } else if (kind === 'par') {
+        if (kit.paints) kit.paints('arcs', 3, i => ({ at: p, size: .8 + h * .5, from: .6, rot: i * 2, spin: i % 2 ? 5 : -5, life: .34, delay: i * .16, push: i % 2 ? .4 : -.2 }));
         for (let i = 0; i < 3; i++) lightning(p.clone().add(sph(h * .45)), p.clone().add(sph(h * .45)), { col: c[0], width: .025, branches: 1, life: .35, jag: .45, rate: .05 });
         emit(18, () => ({ pos: p.clone(), vel: sph(rnd(1.5, 3)), col: Math.random() < .5 ? c[0] : '#ffffff', size: rnd(.12, .22), life: rnd(.25, .4), drag: 3, tex: 'star', spin: rnd(-6, 6) }));
         aura(side, { col: c[0], col2: c[1], life: .45, strength: .6 });
@@ -3196,6 +3201,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         rise(m.R.root.position.clone().setY(.4), c, 16, .4, .8, .3, 1.2);
         zzz(side);
       } else if (kind === 'frz') {
+        if (kit.paints) { kit.paints('icecrystal', 5, i => ({ at: kit.around(side, .42 + h * .16, i, 5), size: rnd(.55, .85) * (.5 + h * .5), from: .08, life: 1.2, delay: i * .03, mirror: i % 2 > 0 })); kit.paint('snowburst', p, { size: 1 + h * .5, from: .2, life: .6, spin: 2, push: -.4 }); }
         chunks(() => geo('oct.08', () => new T3.OctahedronGeometry(.08, 0)), '#bff3ff', 10, p, .3, .9);
         burst(p, c, 24, 2, .4, .6);
         decal(f, { kind: 'frost', r: .85, life: 1.6 });
@@ -3219,6 +3225,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const at = m.R.root.position.clone(), h = monH(side), col = up ? '#7dffb0' : '#6ab7ff', col2 = up ? '#eafff2' : '#e3f2ff';
       emit(34, () => { const a = rnd(0, 6.28), r = rnd(.2, .65); return { pos: at.clone().add(V(Math.cos(a) * r, up ? rnd(0, .4) : rnd(1, 1.5) * h, Math.sin(a) * r)), vel: V(0, (up ? 1 : -1) * rnd(1.4, 2.4), 0), col: Math.random() < .7 ? col : col2, size: rnd(.16, .3), life: rnd(.6, .9), tex: Math.random() < .5 ? 'star' : 'glow', grow: .4 }; });
       groundCircle(side, { col, col2, r: .95, life: .9, spin: up ? 1.4 : -1.4 });
+      if (kit.paint) { if (up) kit.paint('pillar', side, { size: 1.3 + h * .9, from: .4, life: .7, col: '#2fc46a', col2: '#d8ffe4', mix: .9, hot: .3, opacity: .75, push: -.4 }); kit.sprites('streak', 12, i => ({ at: V(at.x + rnd(-.6, .6), at.y + (up ? rnd(0, .5) : h * rnd(.9, 1.4)), at.z + rnd(-.4, .4)), vel: V(0, (up ? 1 : -1) * rnd(2, 3.2), 0), stretch: .16, size: rnd(.14, .24), life: rnd(.4, .6), delay: i * .025, col: up ? '#2fc46a' : '#3a86e0', col2: up ? '#d8ffe4' : '#d0e6ff' })); }
       [0, 1, 2].forEach(i => later(i * 110, () => { if (M[side] === m) ring(m.R.root.position.clone().setY(up ? .15 + i * h * .38 : h * 1.05 - i * h * .38), col, .35, .85, .45, .045); }));
       aura(side, { col, col2, life: .6, strength: .5 });
     }
@@ -3230,6 +3237,14 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       groundCircle(side, { col: '#7dffb0', col2: '#ffffff', r: 1, life: 1.1, runes: true, spin: .8 });
       emit(22, () => ({ pos: p.clone().add(V(rnd(-.5, .5), h * rnd(1.1, 1.5), rnd(-.4, .4))), vel: V(0, -rnd(.4, .8), 0), col: Math.random() < .5 ? '#ffffff' : '#b9ffd6', size: rnd(.14, .24), life: rnd(.8, 1.1), tex: 'star', spin: rnd(-2, 2), fade: .4 }));
       aura(side, { col: '#7dffb0', col2: '#ffffff', life: .9, strength: .6 });
+    }
+    // 升级：金光从脚下冲上去，星星绕着它转上天，再「嗡」地亮一圈（不挡流程）
+    function levelUp(side) {
+      const m = M[side]; if (!m || !kit.paint) return;
+      const h = monH(side), q = .5 + h * .5, G2 = { col: '#f5a800', col2: '#fff0b0' };
+      kit.circle(side, Object.assign({ type: 'normal', r: .85 + h * .4, life: 1.5, wall: .8 }, G2)); kit.pillar(side, Object.assign({ style: 'light', r: .45 * q, h: 2.8 * q, life: 1, rise: .2 }, G2));
+      kit.sprites(['star4', 'star8'], 30, i => Object.assign({ at: feet(side), orbit: [.62 * q, i * .5, 2 * h, 5, .9], size: rnd(.16, .32), spin: 5, life: .8, delay: i * .02 }, G2));
+      later(420, () => { if (M[side] !== m) return; const p = center(side); kit.paint('sparkswirl', p, Object.assign({ size: 2.2 * q, from: .3, life: .7, spin: 4, push: -.5, mix: .85 }, G2)); kit.burstLines(p, Object.assign({ r: 1.5 * q, n: 20, life: .4, push: -.4 }, G2)); shockwave(feet(side), Object.assign({ r1: 2.2, life: .5, thick: .12, cover: .6 }, G2)); light(p, { col: '#ffc53d', intensity: 6, life: .5 }); cue(side, 'cheer'); });
     }
     // ---------- 扔回声球收服 ----------
     // 回声球是一只尖顶朝上的螺旋海螺：开口朝镜头，开口里含着一颗发光的回声珠（2D 图标是 Cartoon.shell，颜色一致）。
@@ -3772,7 +3787,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     camReset();
     wake();
     const api = {
-      intro, setEnv: t => { opts.theme = t; if (!H) setEnv(t); }, setMon, enter, attack, hit, faint, heal, status, buff, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, mount, resize, destroy: park,
+      intro, setEnv: t => { opts.theme = t; if (!H) setEnv(t); }, setMon, enter, attack, hit, faint, heal, status, buff, levelUp, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, mount, resize, destroy: park,
       // 合同 §3.4：在世界里打、换世界、界面盖住多少、训练师、加快、放招时让出整屏、轮到谁
       get live() { return !!H; }, rehost, frame: frameIns, setTrainer, cue, hurry, show, finale, act: s => { ACT = s === 'me' || s === 'foe' ? s : null; kick(); }, turn, active,
       kit, quality: Q, compileAll: () => compileA(scene, cam),

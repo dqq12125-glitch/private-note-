@@ -316,6 +316,26 @@ kit.wide() → true / false     // 核心给的：露出来的那一块是横的
 kit.ambient(r, g, b | '#hex') // 烟、土、碎块受多少环境光（1 = 白天）；洞里、晚上、mood 变暗时由核心调
 ```
 
+### 9.5b 手画的图和招式积木（2026-12-18 第三版特效用的）
+```
+kit.paint(name, at, { 和 sprite 一样，另外：from（从几成大小长到 size，默认 1）, mirror（左右翻）, reveal（烧到一小半退到怪兽身后）, col / col2 + mix（照明暗重新上色，换掉几成）, center（不要底边落地） }) → { move, stop }
+kit.paints(name | [名字…], n, (i, n) => ({ at, …同上 })) → 真的放了几个
+  例：kit.paints('flame', 8, i => ({ at: kit.around('foe', .6, i, 8), size: .8, from: .25, life: .6, mirror: i % 2 > 0 }));
+```
+- 图（`BattleFX.PAINTS`，assets/fx/paint.webp 8×6 格、paint.json 同顺序，`fx-shots.js` 每次核对）：flame fireball explosion embers smokecol dustlow smokering flare | wave waterorb splash spray waterspout icecrystal snowburst iceshards | bolt elecorb elecburst arcs tornado windblade gust slash | leafswirl vine petals seedorb rockspikes boulder rockburst steelburst | darkorb darkflame darkburst wisps holyburst sparkswirl shield poison | hitstar hitburst claws cross ringlow crater pillar speedlines。
+- 自己带颜色，直接用最好看；要换颜色给 `col`、`col2`、`mix`（毒的原图是绿的、`gust` 偏绿，飞行用要染成蓝白）。给了颜色白芯自动减半（`hot` .45）。
+- 底边贴地的（flame wave splash waterspout icecrystal tornado smokecol dustlow poison pillar vine rockspikes darkflame bolt）给 `'foe'` 或地上的点就站在地上；放在半空要 `center: true`。三层：`pback`（烟、石头、坑，受环境光）、`paint`、`ptop`（星光），一层一次 draw call。
+- 显存：high 2048×1536（约 17 MB 带 mip），mid / low 用一半大的。图没到时用小图集现拼的替身。
+```
+kit.volley(from, to, { n, gap, ms, on（第几个打中算命中）, name | [名字…], art: 'sprite'（默认 paint）, size, from, spread, arc, curve, spin, rot（null = 按飞的方向转）, col, col2, mix,
+                      trail: { names, every 毫秒, size, life, art, col, col2, grav, drift }, ribbon: { col, col2, width }, onHit(点, i, n) }) → 第 on 个打中的那一刻 resolve
+kit.march(from, to, n, ms, (点, i, n) => …) → 走完 resolve         // 沿地一路冒过去（火浪、冰晶、地裂）
+kit.around(at, r, i, n, dy) → 脚下一圈的第 i 个点（贴地）          kit.aim(方向) → 画面上的角度（朝右画的图对准飞的方向）
+BattleFX.on(kit, ctx) → { A, B, f, F, h, H, q（对手多大，图乘它）, dir, lat, mir, scr(x, y), wait(ms), up(抬多少, ms) }   // 三个特效库开头都这样取
+BattleFX.orbOver(kit, side, 图名, { size, life, spin, col, col2, glow, bits }) → { top(), stop(秒) }   // 大招蓄力时头顶越滚越大的一团（存在 ctx._orb，release 里接着用）
+```
+- 每种属性的大中小招、辅助招式写在三个特效库文件头上；命中的主图在 battle3d.js 的 `HITS`（`p` / `pc` / `pm`）。
+
 ### 9.6 给核心和大地图的
 - `BattleFX.preload(quality)`：进地图空闲时调一次，八张图（共约 2 MB）先下好；不调也行，第一场会先用替身。
 - `BattleFX.tools(kit)` 一场（一套渲染器）只调一次；销毁时调 `kit.fxDispose()`。预热步骤已经登记在 `BattleFX.warm`。
