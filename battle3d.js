@@ -366,6 +366,13 @@ vec3 fxWarp(vec2 u) {
   }
   return vec3(clamp(u + off / fAsp, .001, .999), hl);
 }
+// 全屏的一层颜色（c 是 sRGB 的）：亮的颜色像曝光过头一样提亮、中间亮外面淡，暗处还是暗的，不会蒙一层灰；暗的颜色照常盖上去
+vec3 fxVeil(vec3 c, vec2 u) {
+  float a = fVeil.a; if (a < .002) return c;
+  float m = 1.15 - .55 * smoothstep(.1, .8, length((u - fRad.xy) * fAsp));
+  vec3 hi = 1. - (1. - min(c * (1. + 1.1 * a * m), 1.)) * (1. - fVeil.rgb * a * m * .8);
+  return mix(mix(c, fVeil.rgb, a), hi, smoothstep(.3, .6, dot(fVeil.rgb, vec3(.299, .587, .114))));
+}
 // 取颜色：径向模糊（从 fRad.xy 往外拉）+ 色差
 vec3 fxTap(sampler2D t, vec2 u, vec2 seed) {
   vec2 dr = u - fRad.xy; float fr = smoothstep(fRad.w, .9, length(dr * fAsp)) * fRad.z; vec3 c;
@@ -374,7 +381,7 @@ vec3 fxTap(sampler2D t, vec2 u, vec2 seed) {
     for (int i = 0; i < 9; i++) c += texture2D(t, u - dr * fr * (float(i) + j) * .111).rgb;
     c *= .11111;
   } else c = texture2D(t, u).rgb;
-  if (fChr > .0002) { vec2 q = (u - .5) * fChr; c.r = mix(c.r, texture2D(t, u + q).r, .9); c.b = mix(c.b, texture2D(t, u - q).b, .9); }
+  if (fChr > .0002) { vec2 q = (u - .5) * fChr; vec3 c0 = texture2D(t, u).rgb; c.r = max(c.r + texture2D(t, u + q).r - c0.r, 0.); c.b = max(c.b + texture2D(t, u - q).b - c0.b, 0.); }   // 只加上「错开多少」：径向模糊开着时也不会把绿的单独糊出来一圈
   return c;
 }`;
   // 提亮：缩到四分之一（一次取四块的平均）。亮而且鲜艳的（特效）整份留下，亮而发白的（云、天边）只留一点——白天的场地不会整个发雾
@@ -412,7 +419,7 @@ void main() {
   float l = dot(c, vec3(.299, .587, .114));
   c = mix(vec3(l), c, 1.1) * mix(vec3(.965, .985, 1.045), vec3(1.03, 1.005, .965), smoothstep(.12, .75, l));
   vec2 p = vUv - .5; c *= 1. - dot(p, p) * .34;
-  c = mix(c, fVeil.rgb, fVeil.a);
+  c = fxVeil(c, vUv);
   gl_FragColor = vec4(pow(clamp(c + (fxH(gl_FragCoord.xy) - .5) / 255., 0., 1.), vec3(2.2)), 1.);
   #include <colorspace_fragment>
 }`;
@@ -440,7 +447,7 @@ void main() {
       PV.set(r.x, r.y, r.z).applyMatrix4(cam.matrixWorldInverse); const front = PV.z < -.1; PV.applyMatrix4(cam.projectionMatrix);
       U.fRad.value.set(front ? Math.max(-.2, Math.min(1.2, PV.x * .5 + .5)) : .5, front ? Math.max(-.2, Math.min(1.2, PV.y * .5 + .5)) : .5, r.k * .22, .06);
     } else U.fRad.value.z = 0;
-    U.fChr.value = (fx.chroma || 0) * .02;
+    U.fChr.value = (fx.chroma || 0) * .014;
     const v = fx.veil;
     if (v && v.k > .002) { PC.set(v.col); PC.convertLinearToSRGB(); U.fVeil.value.set(PC.r, PC.g, PC.b, Math.min(.55, v.k)); } else U.fVeil.value.w = 0;
   }
@@ -2079,6 +2086,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       ts.push(now); stats.flashes++;
       fc.set(col || '#ffffff'); fc.getHSL(fhsl, T3.SRGBColorSpace);
       if (fhsl.s > .45 && (fhsl.h < .07 || fhsl.h > .93)) fc.setHSL(fhsl.h, .35, Math.max(fhsl.l, .82), T3.SRGBColorSpace);
+      if (toRT()) { veil('#' + fc.getHexString(T3.SRGBColorSpace), Math.min(.5, o.strength == null ? .42 : o.strength * .95), o.ms || 300); return true; }   // 有后期：画在后期里（像曝光过头，不蒙灰）；没有的才盖一层网页的颜色
       if (!FL.el) { FL.el = document.createElement('div'); FL.el.className = 'b3d-flash'; FL.el.style.willChange = 'opacity'; }   // 自己一层：淡出时只改透明度，不重画
       if (FL.el.parentNode !== host) host.appendChild(FL.el);
       FL.el.style.transition = 'none'; FL.el.style.background = '#' + fc.getHexString(T3.SRGBColorSpace);
@@ -2316,11 +2324,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
       impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .36 : .54, .5, .16, 42, o),
       // 退开看全场：两只都在，天也在
-      wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, 1.34); o.pos.y += 1 + t * .12; o.look.y += .42; o.fov = Math.min(62, CAM.fov + 5); return o; },
+      wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, tall() ? 1.16 : 1.06); o.pos.y += .5 + t * .12; o.look.y += tall() ? .42 : .3; o.fov = Math.min(62, CAM.fov + (tall() ? 5 : 8)); return o; },
       // 从上往下看
       top: s => (t, o) => { copyPose(o, CAM); const d = o.pos.distanceTo(o.look) * 1.12, a = SW.c + .25 + t * .12; if (s) { centerTo(s, SB); o.look.lerp(SB.setY(gy(SB.x, SB.z) + .3), .4); } o.pos.set(o.look.x + Math.sin(a) * d * .58, o.look.y + d * .82, o.look.z + Math.cos(a) * d * .58); return o; },
-      // 绕着它转：收尾、倒下
-      orbit: (s, q) => { const a0 = q.from == null ? 64 : q.from, w = q.turn == null ? -120 : q.turn, T = (q.T || 1800) / 1000; return (t, o) => around(s, a0 + w * EZ.sine(clamp(t / T, 0, 1)), 9 + 5 * Math.sin(Math.min(1, t / T) * Math.PI), tall() ? .30 : .46, .55, 0, 42, o); },
+      // 绕着它转：收尾、倒下（一直在观众这一侧绕，打它的那只不会挡在前面；它倒下去镜头也跟着低下去）
+      orbit: (s, q) => { const a0 = q.from == null ? 112 : q.from, w = q.turn == null ? -66 : q.turn, T = (q.T || 1800) / 1000; return (t, o) => { const m = M[s], lo = m && m.down ? EZ.io(clamp((vnow() - m.downT) / 900, 0, 1)) : 0; return around(s, a0 + w * EZ.sine(clamp(t / T, 0, 1)), 3 + 9 * Math.min(1, t / T) + 5 * lo, tall() ? .32 : .50, .55 - .24 * lo, 0, 42, o); }; },
     };
     // kit.shot(name, { side, ms 过去要多久, ease, hold 停多久以后自己回 home })
     function kshot(name, o) {
@@ -2818,18 +2826,21 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function impactFx(ctx, def) {
       const { b, tier: t, cols, other: oth } = ctx, no = k => noGen(def, k), f = feet(oth);
       freeze([45, 70, 100][t]);
-      if (!no('star')) impactStar(b, { col: t === 2 ? '#ffffff' : '#fffdf0', col2: cols[0], size: [.85, 1.2, 1.8][t], life: [.2, .26, .34][t], spikes: [8, 10, 12][t] });
+      // 命中的那一拍：场地再暗一下，光才跳得出来（亮的草地、沙滩上白光会糊成一片）；命中星外面是属性色、只有芯子发白，大小按镜头有多近封顶
+      if (t && !no('mood')) { const b0 = MD.b; mood(Math.min(1, b0 + .3), { ms: 120 }); later(260, () => { if (BUSY && MD.b > b0) mood(b0, { ms: 340 }); }); }
+      const cap = cur.pos.distanceTo(b) / focal(cur.fov) * Math.min(freeH(), freeW()) * [.34, .42, .52][t];
+      if (!no('star')) impactStar(b, { col: '#fffbe6', col2: cols[0], size: Math.min([.85, 1.15, 1.5][t], cap), life: [.2, .24, .26][t], spikes: [8, 10, 12][t] });
       if (!no('wave')) {
         if (t) shockwave(f, { col: cols[0], col2: cols[1], r1: t === 2 ? 2.8 : 1.7, life: t === 2 ? .6 : .44, thick: .16 });
-        if (t === 2) shockwave(b, { col: '#ffffff', col2: cols[0], flat: false, r1: 1.9, life: .4 });
+        if (t === 2) shockwave(b, { col: cols[1], col2: cols[0], flat: false, r1: 1.9, life: .34, thick: .08 });
       }
       if (!no('sparks')) emit([12, 24, 40][t], () => ({ pos: b.clone(), vel: sph(rnd(2.5, 5) * (1 + t * .3)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22) * (1 + t * .2), life: rnd(.2, .35), drag: 3, tex: 'star', spin: rnd(-4, 4), grow: .2 }));
       if (!no('light')) light(b, { col: cols[0], intensity: [5, 8, 13][t], dist: 4 + t, life: [.28, .38, .6][t] });
       if (!no('distort')) distort(b, { r: [1, 1.6, 2.8][t], amt: [.45, .75, 1][t], life: [.3, .4, .6][t] });
       if (!no('shock')) { stageObj.shock(f, { r: [1.8, 3, 5][t], amt: [.45, .75, 1][t] }); puff(f, [5, 9, 14][t], 1.4 + t * .6); if (t) bits(f, 3 + t * 4, 2.4 + t); }
-      if (!no('flash') && t) flash(cols[0], { strength: t === 2 ? .4 : .2, ms: t === 2 ? 320 : 200 });
-      if (t) { radial(b, t === 2 ? 1 : .45, t === 2 ? 420 : 240); chroma(t === 2 ? 1 : .45, t === 2 ? 380 : 220); bloom(t === 2 ? 2.2 : 1.4, t === 2 ? 560 : 320); }
-      if (t === 2) { kshot('impact', { side: oth, ms: 130, ease: EZ.expo }); if (!no('slowmo')) slowmo(.32, 340); }
+      if (!no('flash') && t) flash(cols[0], { strength: t === 2 ? .32 : .18, ms: t === 2 ? 240 : 180 });
+      if (t) { radial(b, t === 2 ? 1 : .45, t === 2 ? 420 : 240); chroma(t === 2 ? .8 : .4, t === 2 ? 340 : 200); bloom(t === 2 ? 1.7 : 1.3, t === 2 ? 460 : 300); }
+      if (t === 2) { kshot('impact', { side: oth, ms: 150, ease: EZ.expo }); if (!no('slowmo')) later(190, () => slowmo(.34, 320)); }   // 先炸开、再放慢：最亮的那一下不拖长
       shake([.10, .2, .36][t]);
     }
     // 通用余韵：中招、大招在挨打的一方周围留一些慢慢往上飘的星光；大招脚下再留一块淡淡的属性色光斑
@@ -3011,7 +3022,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         // 暴击很常见（答得好就暴击）：全屏闪淡一点（.25），震动也算进这一招的大震次数里（不再 force）
         shake(.3); distort(p, { r: 1.8, amt: .8, life: .4 }); chroma(.7, 260); flash('#fff8e1', { strength: .25, ms: 260 }); sfx(mv ? mv.type : 'normal', 'crit', mv ? mv.tier : 0);
       }
-      if (ko && CINE) { slowmo(.2, 900); radial(p, .7, 420); kshot('orbit', { side, ms: 260, ease: EZ.out, from: 70, turn: -130, T: 2400 }); camHome(900, 2300); return; }
+      if (ko && CINE) { slowmo(.2, 900); radial(p, .7, 420); kshot('orbit', { side, ms: 260, ease: EZ.out, from: 112, turn: -66, T: 2600 }); camHome(900, 2500); return; }
       camPunch(() => center(side), [.35, .5, .7][t] + (crit ? .3 : 0), crit ? 900 : 700);   // 命中：镜头往挨打的一方推近
       if (shot && shot.to !== HOME) camHome([650, 720, 900][t], [430, 600, 900][t] + (crit ? 200 : 0));
     }
@@ -3020,11 +3031,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     async function faint(side) {
       const m = M[side]; if (!m || m.down) return;
       const live = () => alive && M[side] === m;
-      m.down = true; m.knT = (m.knT || 0) + 1; m.leanK = 0; m.hopT = -1;
+      m.down = true; m.downT = vnow(); m.knT = (m.knT || 0) + 1; m.leanK = 0; m.hopT = -1;
       const fall = Mon3D.play ? Mon3D.play(m.R, 'faint', .85) : 0, T = fall ? fall / .85 * 1000 : 620;
       cue(side, 'sad'); cue(other(side), 'cheer');
       // 绕着它慢慢转半圈；倒下那一下放慢，落地有分量
-      if (!(shot && shot.name === 'orbit')) kshot('orbit', { side, ms: 520, ease: EZ.io, from: 58, turn: -84, T: 2600 });
+      if (!(shot && shot.name === 'orbit')) kshot('orbit', { side, ms: 520, ease: EZ.io, from: 100, turn: -52, T: 2800 });
       camTimer = null;
       slowmo(.55, 620);
       if (!fall) tween(T, k => { if (live()) { const e = k * k; m.leanK = -1.25 * e * (RM ? .3 : 1); m.sqy = 1 - .1 * e; } });   // 没有倒下动作的（程序拼的、纸片）：往后倒

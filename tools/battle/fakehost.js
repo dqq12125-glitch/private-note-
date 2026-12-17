@@ -149,9 +149,9 @@ void main() {
   float d0 = lz(u), dl = lz(u - vec2(px.x, 0.)), dr = lz(u + vec2(px.x, 0.)), du = lz(u + vec2(0., px.y)), dd = lz(u - vec2(0., px.y)), dm = min(d0, min(min(dl, dr), min(du, dd)));
   float e = max(abs(dl + dr - 2. * d0), abs(du + dd - 2. * d0)) / (.022 * max(dm, .5)), fN = max(texture2D(tS, u).a, max(max(texture2D(tS, u - vec2(px.x, 0.)).a, texture2D(tS, u + vec2(px.x, 0.)).a), max(texture2D(tS, u + vec2(0., px.y)).a, texture2D(tS, u - vec2(0., px.y)).a)));
   float k = smoothstep(1., 2.4, e) * step(.6, fN) * (1. - smoothstep(26., 120., dm)); c = mix(c, c * vec3(.30, .27, .42), k * .82);
-  c += texture2D(tB, u).rgb * .32 * uB + w.z * .10;
+  c += texture2D(tB, u).rgb * .30 * uB * (1. - min(c, 1.) * .6) + w.z * .10;
   c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .30); float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, 1.13);
-  vec2 q = (vUv - .5) * 2.; c *= 1. - dot(q, q) * .05; c = mix(c, fVeil.rgb, fVeil.a);
+  vec2 q = (vUv - .5) * 2.; c *= 1. - dot(q, q) * .05; c = fxVeil(c, vUv);
   gl_FragColor = vec4(pow(clamp(c, 0., 1.), vec3(2.2)), 1.);
   #include <colorspace_fragment>
 }`, Object.assign({ tS: { value: null }, tB: { value: null }, tD: { value: null }, px: { value: new T3.Vector2() }, nf: { value: new T3.Vector2(.1, 400) }, uB: { value: 1 } }, U));
