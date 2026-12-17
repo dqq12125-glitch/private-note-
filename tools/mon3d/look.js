@@ -589,7 +589,7 @@ async function main() {
         const ZH = { attack: '出招', happy: '高兴', walk: '走路', run: '跑', cast: '放招', hit: '挨打', faint: '倒下', idle: '待机' };
         const req = opt.shots ? { shots: cut(opt.shots, 0), cols: 4, size: 480 } : {
           clean: true, title: (tk.displayName || tk.id), bg: '#e4ecdc', artUrl: tk.artUrl, cols: 4, size: 395,
-          shots: [{ art: true, label: '原画' }, { yaw: opt.yaw == null ? 24 : opt.yaw, label: '新模型，同一个角度' }, { yaw: 0, label: '正面' }, { yaw: -90, label: '侧面' }, { yaw: 180, label: '背面' }]
+          shots: [{ art: true, label: '原画' }, { yaw: opt.yaw == null ? 32 : opt.yaw, pitch: 6, zoom: 1.04, label: '新模型，同一个角度' }, { yaw: 0, zoom: 1.04, label: '正面' }, { yaw: -90, zoom: 1.04, label: '侧面' }, { yaw: 180, zoom: 1.04, label: '背面' }]
             .concat(cut(opt.act || 'attack@.5@40, happy@.45@20, walk@.2@50', 30).map(q => Object.assign(q, { label: ZH[q.clip] || q.clip }))),
         };
         const r = await page.evaluate(q => LOOK.renderShots(q), Object.assign({ id: tk.id }, req));

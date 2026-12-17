@@ -25,11 +25,12 @@
 #       快捷：star / moon / leaf_mark / heart / bolt / diamond / ring / spiral
 #   fur_strokes(col, pts=None, n=12, seed=1, size=0.045, c=(0,-0.15,0.5), spread=(0.25,0.2,0.25), both=True, ...)
 #   prim_color(prim, col, alpha=1.0)
+#   strokes(col, curves, w=0.006, both=True, prim=None)   # 照坐标画线：爪缝、脚趾缝
 #   aa_mask(sd, soft=0.003)                   # 有向距离 → 0..1 清脆抗锯齿遮罩
 
 import math
 import numpy as np
-from .base import F32, catmull, mirror, rgb, smoothstep, unit
+from .base import F32, catmull, mirror, mix, rgb, smoothstep, unit
 from .clay import _rot_mat
 
 __all__ = [
@@ -37,7 +38,7 @@ __all__ = [
     'tip', 'root', 'gradient', 'top_light', 'underside', 'fold_ao', 'ao_shade',
     'shading', 'speckles', 'scales', 'feathers', 'bricks', 'wood', 'scutes',
     'emblem', 'star', 'moon', 'leaf_mark', 'heart', 'bolt', 'diamond', 'ring',
-    'cross', 'spiral', 'fur_strokes', 'tufts', 'prim_color',
+    'cross', 'spiral', 'fur_strokes', 'tufts', 'prim_color', 'strokes',
 ]
 
 
@@ -1119,4 +1120,31 @@ def prim_color(prim, col, alpha=1.0):
     """给指定编号的黏土形状（单个或元组）涂色"""
     def layer(ctx, cur):
         return _apply(ctx, cur, col, np.ones(len(ctx.pos), F32), prim=prim, alpha=alpha)
+    return layer
+
+
+def strokes(col, curves, w=0.006, dir=(0, -1, 0), depth=0.05, taper=True, both=True, soft=0.002, prim=None, alpha=1.0):
+    """在身上直接画线（爪缝、脚趾缝、皱纹）：curves = [[(x, y, z), …], …]，从 dir 那边看过去画，两头收尖；
+    点不用正好在表面上，前后差 depth 以内都画得到"""
+    cs = [catmull(np.asarray(c, float), max(len(c) * 5, 8)) for c in curves]
+    D = unit(np.asarray(dir, float)); K = np.eye(3) - (1 - w / depth) * np.outer(D, D)      # 前后方向压扁了再量距离
+    if both: cs += [c * np.array([-1., 1., 1.]) for c in cs]
+
+    def layer(ctx, cur):
+        P = ctx.pos.astype(F32)
+        best = np.full(len(P), F32(1e3))
+        for C in cs:
+            near = np.where(np.all((P > C.min(0) - depth) & (P < C.max(0) + depth), 1))[0]
+            if len(near) == 0: continue
+            q = P[near]; n = len(C) - 1; d = np.full(len(q), F32(1e3)); u = np.zeros(len(q), F32)
+            for i in range(n):
+                e = C[i + 1] - C[i]
+                t = np.clip(((q - C[i]) @ K @ (K @ e)) / max((K @ e) @ (K @ e), 1e-12), 0, 1)
+                k = np.linalg.norm((q - C[i] - t[:, None] * e) @ K, axis=1)
+                u = np.where(k < d, (i + t) / n, u); d = np.minimum(d, k)
+            ww = w * (np.sin(np.pi * np.clip(u * .8 + .1, 0, 1)) ** .5 if taper else 1.)
+            best[near] = np.minimum(best[near], d - ww)
+        m = aa_mask(best, soft) * F32(alpha)
+        if prim is not None: m = m * np.isin(ctx.prim, np.atleast_1d(prim))
+        return mix(cur, col, m[:, None])
     return layer

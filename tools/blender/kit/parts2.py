@@ -1107,7 +1107,7 @@ def pirate_hat(at=(0, 0, 0), dir=None, rot=None, size=0.38, skin=None, col=None,
 
 def helmet(at=(0, 0, 0), dir=None, rot=None, size=0.32, style='knight',
            skin=None, col=None, accent_skin=None, bone='head', name='helmet'):
-    """厚实圆顶头盔（style='knight' 骑士羽冠盔 / 'miner' 矿工头灯盔 / 'diver' 潜水圆窗盔 / 'viking' 双角盔）"""
+    """厚实圆顶头盔（style='knight' 骑士羽冠盔 / 'miner' 矿工头灯盔 / 'diver' 深海圆窗盔 / 'viking' 双角盔）"""
     if style == 'miner':
         default_sk = lambda: Skin('#f5be2e', tip('#ffe680', start=0.68, soft=0.22))
     elif style == 'diver':

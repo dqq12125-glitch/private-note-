@@ -2,6 +2,7 @@
 #
 # 坐标：Blender 的，Z 朝上、脸朝 -Y、+X 那边叫 .L（和怪兽自己的左右无关）。脚底 z=0，从脚底到头顶大约 1（不算角、耳朵、叶子、翅膀）。
 # 颜色：一律写 sRGB 的 '#rrggbb'，内部是 0..1 的 sRGB 小数组（贴图也是 sRGB，所以混色就在 sRGB 里混）。
+import copy
 import math
 import numpy as np
 
@@ -55,7 +56,11 @@ class Skin:
         self.glow = glow                       # 0 照常受光，1 完全不受光（火、灯泡、眼睛）
         self.shade = shade                     # 烤进去的明暗（下面暗一点、夹缝暗一点）要几成
 
+    flip = False                               # 翻到另一边的零件：按原来那一边的位置上色，花纹跟着翻过去
+
     def eval(self, ctx):
+        if self.flip:
+            ctx = Ctx(mirror(ctx.pos), None if ctx.nrm is None else mirror(ctx.nrm), ctx.uv, ctx.ao, ctx.prim)
         n = len(ctx.pos)
         col = self.base(ctx) if callable(self.base) else np.repeat(self.base[None, :], n, 0)
         for f in self.layers:
@@ -91,7 +96,9 @@ class Part:
         w = {swap(b): a.copy() for b, a in self.w.items()} if self.w else None
         uv = self.uv.copy() if self.uv is not None else None
         n = mirror(self.n) if self.n is not None else None
-        return Part(name or swap(self.name), mirror(self.v), f, self.skin, bone or swap(self.bone), w, n, uv,
+        skin = copy.copy(self.skin)
+        if skin is not None: skin.flip = not skin.flip
+        return Part(name or swap(self.name), mirror(self.v), f, skin, bone or swap(self.bone), w, n, uv,
                     None if self.prim is None else self.prim.copy(), self.img, self.img_uv, self.glow, self.line, self.dense, self.sharp, self.loose, self.keep)
 
 
