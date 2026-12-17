@@ -2745,6 +2745,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const charged = phaseCharge(ctx, def, st, R);
       if (tier === 2) { await sleep(CUT_AT); await Promise.all([charged, phaseCutin(ctx, def, R)]); }
       else { await charged; await phaseCutin(ctx, def, R); }
+      if (!alive || M[side] !== m) { moveDone(id); return; }   // 蓄力到一半战斗结束了 / 换下场了：不再扑出去
       await phaseLunge(ctx, def, st);
       await phaseRelease(ctx, def);
       mv.impact = vnow() - t0;
