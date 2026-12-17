@@ -689,7 +689,7 @@ float dn3(vec3 p) {
       back: k => { const q = k - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q; },   // 冲过头一点再回来
     };
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, sstep = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+    const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k;
     const sph = s => V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(s);
     const C = h => new T3.Color(h), C0 = C;
     const lum = c => c.r * .3 + c.g * .59 + c.b * .11;   // 线性颜色的亮度
@@ -1336,7 +1336,7 @@ void main() {
       });
       return L.length ? L : null;
     }
-    const LQ = new T3.Quaternion(), LE = new T3.Euler(), sst = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const LQ = new T3.Quaternion(), LE = new T3.Euler();
     function stepLife(m, t, dt) {
       const calm = !m.gone && (!m.R.mixer || m.R.cur === 'idle') && !m.talk && m.spin === 0, g = m.life, sg = m.side === 'me' ? 1 : -1, kRM = RM ? .35 : 1;
       // 看对手，偶尔往镜头 / 旁边瞟一眼
@@ -2303,7 +2303,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (delay) camTimer = { at: vnow() + delay, ms: ms || 650 }; else camTo(HOME, ms || 650, EZ.io);
     }
     function camPunch(at, amt, ms) { if (CINE) punch = { at, amt, t0: vnow(), ms: ms || 480 }; }
-    const lerpV = (a, b, k) => a.clone().lerp(b, k);
+
     const monH = side => { const m = M[side]; return m ? m.R.height * m.R.root.scale.x / m.R.size : 1; };
     const other = side => (side === 'me' ? 'foe' : 'me');
     // 以 side 这只怪兽为主角的机位。a0：从哪个方位看它（0 = 正对着它的脸那边、往观众这一侧偏为正，角度）；fill：它占露出来那一块高度的几成；el 俯角；up 看它身高几成的地方；lead 往它前面让出多少
@@ -2311,7 +2311,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function around(side, a0, el, fill, up, lead, fov, out) {
       centerTo(side, SA); const m = M[side], h = Math.max(.7, m ? m.hgt : 1.1), P = POS[side], Q0 = POS[other(side)], fa = Math.atan2(Q0.x - P.x, Q0.z - P.z), sg = side === 'me' ? -1 : 1;
       const an = fa + sg * a0 * RAD, f = focal(fov), d = clamp(Math.max(h / (fill * freeH() / f), (m ? m.hw * 2 : 1.1) / (Math.min(1, fill * 1.25) * freeW() / f)), 1.15, 9);
-      const g = gy(SA.x, SA.z); SA.y = Math.max(SA.y - h * .5, g * .5) + h * up;
+      const g = gy(SA.x, SA.z); SA.y = Math.max(SA.y - h * .5, g * .5) + h * (up + (tall() ? .3 : 0));   // 竖屏：主角放低一点，上面留给往上窜的光柱、火、石头，下面不是一大片空地
       SA.x += Math.sin(fa) * lead; SA.z += Math.cos(fa) * lead;
       out.look.copy(SA); out.pos.set(SA.x + Math.sin(an) * Math.cos(el * RAD) * d, SA.y + Math.sin(el * RAD) * d, SA.z + Math.cos(an) * Math.cos(el * RAD) * d); out.fov = fov;
       return out;
@@ -2320,17 +2320,17 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     const SHOTS = {
       home: () => HOME,
       // 主角特写：低机位、正脸斜一点，慢慢推近
-      hero: s => (t, o) => around(s, (tall() ? 46 : 58) - t * 7, 1 + t * 2, (tall() ? .40 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
+      hero: s => (t, o) => around(s, (tall() ? 46 : 58) - t * 7, 1 + t * 2, (tall() ? .46 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
       // 跟着冲：低低地在出招一方的斜后面，两只都在画面里；它一冲、两只挨近了，镜头自己就压上去，同时往侧面绕
       rush: s => { PAIRS.d = cur.pos.distanceTo(cur.look); PAIRS.l.copy(cur.look); return (t, o) => pair(s, (tall() ? 40 : 34) - Math.min(30, t * 44), 5 + t * 3, tall() ? .98 : .80, .74, tall() ? 54 : 44, o); },
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
-      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .36 : .54, .5, .16, 42, o),
+      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .44 : .54, .5, .16, 42, o),
       // 退开看全场：两只都在，天也在
       wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, tall() ? 1.16 : 1.06); o.pos.y += .5 + t * .12; o.look.y += tall() ? .42 : .3; o.fov = Math.min(62, CAM.fov + (tall() ? 5 : 8)); return o; },
       // 从上往下看
       top: s => (t, o) => { copyPose(o, CAM); const d = o.pos.distanceTo(o.look) * 1.12, a = SW.c + .25 + t * .12; if (s) { centerTo(s, SB); o.look.lerp(SB.setY(gy(SB.x, SB.z) + .3), .4); } o.pos.set(o.look.x + Math.sin(a) * d * .58, o.look.y + d * .82, o.look.z + Math.cos(a) * d * .58); return o; },
       // 绕着它转：收尾、倒下（一直在观众这一侧绕，打它的那只不会挡在前面；它倒下去镜头也跟着低下去）
-      orbit: (s, q) => { const a0 = q.from == null ? 112 : q.from, w = q.turn == null ? -66 : q.turn, T = (q.T || 1800) / 1000; return (t, o) => { const m = M[s], lo = m && m.down ? EZ.io(clamp((vnow() - m.downT) / 900, 0, 1)) : 0; return around(s, a0 + w * EZ.sine(clamp(t / T, 0, 1)), 3 + 9 * Math.min(1, t / T) + 5 * lo, tall() ? .32 : .50, .55 - .24 * lo, 0, 42, o); }; },
+      orbit: (s, q) => { const a0 = q.from == null ? 112 : q.from, w = q.turn == null ? -66 : q.turn, T = (q.T || 1800) / 1000; return (t, o) => { const m = M[s], lo = m && m.down ? EZ.io(clamp((vnow() - m.downT) / 900, 0, 1)) : 0; return around(s, a0 + w * EZ.sine(clamp(t / T, 0, 1)), 3 + 9 * Math.min(1, t / T) + 5 * lo, tall() ? .44 : .52, .55 - .24 * lo, 0, 42, o); }; },
     };
     // kit.shot(name, { side, ms 过去要多久, ease, hold 停多久以后自己回 home })
     function kshot(name, o) {
@@ -2357,6 +2357,15 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       cur.look.copy(POS.foe).lerp(POS.me, .35).setY(.55); cur.pos.set(cur.look.x + Math.sin(a) * d, 1.1, cur.look.z + Math.cos(a) * d); cur.fov = CAM.fov + 4;
       camTo(HOME, ms || 1700, EZ.io);
     }
+    const swing = (p, a) => { const c = Math.cos(a), s = Math.sin(a), x = p.pos.x - p.look.x, z = p.pos.z - p.look.z; p.pos.x = p.look.x + x * c + z * s; p.pos.z = p.look.z - x * s + z * c; };
+    const DGP = mkPose(), DGA = [0, -14, 14, -28, 28];
+    function dodge(s) {
+      for (let j = 0; j < 4; j++) for (let i = 0; i < DGA.length; i++) {
+        copyPose(DGP, tgt); swing(DGP, DGA[i] * RAD); const l = j * .22; if (l) { DGP.pos.lerp(DGP.look, l * .4); DGP.pos.y += l; }
+        if (seen(DGP.pos.x, DGP.pos.y, DGP.pos.z) > .5) { s.yaw = DGA[i] * RAD; s.lift = l; return; }
+      }
+      s.lift = .66;
+    }
     const CS = mkPose(), CSD = V(0, 0, 0);   // camStep 的结果和临时量（每帧复用，不新建）
     const nz = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 2.9 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;   // 平滑的噪声 -1..1
     function camStep(now, dt) {
@@ -2368,9 +2377,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (camTimer && now >= camTimer.at) { const c = camTimer; camTimer = null; camHome(c.ms); }
       if (shot) {
         const t = (now - shot.t0) / 1000, k = Math.min(1, t * 1000 / shot.ms), r = shot.to(t, tgt); if (r && r !== tgt) { copyPose(tgt, { pos: r.pos, look: r.look, fov: r.fov || CAM.fov }); }
-        if (shot.to !== HOME && H) {   // 特写的位置挡住了（树、房子）或者出了屋子：抬高一点、拉近一点
-          if (!shot.chk) { shot.chk = true; shot.lift = 0; BA.copy(tgt.pos); for (let i = 0; i < 4; i++) { if (seen(BA.x, BA.y, BA.z) > .5) break; shot.lift += .28; BA.copy(tgt.pos).lerp(tgt.look, shot.lift * .35); BA.y += shot.lift * 1.6; } }
-          if (shot.lift) { tgt.pos.lerp(tgt.look, shot.lift * .35); tgt.pos.y += shot.lift * 1.6; }
+        if (shot.to !== HOME && H) {   // 特写的位置挡住了（树、房子）或者出了屋子：先往两边让一让，都不行再抬高一点、拉近一点
+          if (!shot.chk) { shot.chk = true; shot.lift = shot.yaw = 0; dodge(shot); }
+          if (shot.yaw) swing(tgt, shot.yaw);
+          if (shot.lift) { tgt.pos.lerp(tgt.look, shot.lift * .4); tgt.pos.y += shot.lift; }
           if (H.rect) { tgt.pos.x = clamp(tgt.pos.x, H.rect.x0, H.rect.x1); tgt.pos.z = clamp(tgt.pos.z, H.rect.z0, H.rect.z1); }
         }
         blendPose(shot.a, tgt, shot.ez(k), cur);
@@ -2601,6 +2611,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       naps.add(n); napSet(n);
       Promise.resolve(p).then(fin, e => { warn(what + ' 出错', e); fin(); });
     });
+    // 下一帧再做、一帧只做一件：几样东西同一刻生出来时错开，慢的手机上那一帧不会超。drop：这一场先收摊了时调
+    const SOON = [];
+    const soon = (fn, drop) => { SOON.push([fn, drop]); kick(); };
     const callSafe = (fn, what) => { try { return fn(); } catch (e) { warn(what + ' 出错', e); return null; } };
     const bg = (fn, what) => { const r = callSafe(fn, what); if (r && r.catch) r.catch(e => warn(what + ' 出错', e)); };
     // ---------- 编排（FX_SPEC §4）：蓄力 → 大招过场 / 中招横幅 → 扑出去（大招换成特殊动作）→ 出招 → 命中 → 余韵 ----------
@@ -2640,8 +2653,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const def = R.types[type] && R.types[type].release ? R.types[type] : null;
       // 两边平时都侧过一点身子朝着观众，出招时转过去正对对手
       const st = { turned: true, tok: (m.turnTok = (m.turnTok || 0) + 1), rigAtk: false, lifted: false };
-      if (tier === 2) prepCut(ctx);          // 过场立绘先开始加载
-      else if (tier === 1) banner(ctx);      // 中招：右上角的招式名小横幅（不挡流程）
+      // 文字和横幅的排版晚几帧再做：和蓄力的第一帧挤在一起，慢的手机上那一帧会超
+      later(80, () => { if (BUSY !== id) return; if (tier === 2) prepCut(ctx); else if (tier === 1) banner(ctx); });   // 大招：过场立绘先开始加载；中招：右上角的招式名小横幅（不挡流程）
       cue(side, 'command');
       const charged = phaseCharge(ctx, def, st, R);
       if (tier === 2) { await sleep(CUT_AT); await Promise.all([charged, phaseCutin(ctx, def, R)]); }
@@ -2685,7 +2698,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       }
       const parts = [sleep(CH_MS[t])];
       if (R.common && R.common.charge) parts.push(callSafe(() => R.common.charge(kit, ctx), 'common.charge'));
-      if (def && def.charge) parts.push(callSafe(() => def.charge(kit, ctx), ctx.type + ' charge'));
+      if (def && def.charge) parts.push(new Promise(res => soon(() => Promise.resolve(callSafe(() => def.charge(kit, ctx), ctx.type + ' charge')).then(res, res), res)));
       await guard(Promise.all(parts), 1000, ctx.type + ' charge');
     }
     // 2. 大招过场（DOM 横幅，到开始退场时 resolve）+ BattleFX.common.cutin（有登记的话，最多等 1.3 秒）
@@ -2722,13 +2735,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       sfx(ctx.type, 'impact', ctx.tier);
       callSafe(() => impactFx(ctx, def), 'impact');
       if (R.common && R.common.impact) bg(() => R.common.impact(kit, ctx), 'common.impact');
-      if (def && def.impact) bg(() => def.impact(kit, ctx), ctx.type + ' impact');
+      if (def && def.impact) soon(() => bg(() => def.impact(kit, ctx), ctx.type + ' impact'));   // 晚一帧：正好在打击停顿里，看不出来，慢的手机上不挤在一帧
     }
     // 6. 余韵（后台淡出）：通用 afterFx + BattleFX.common.after + 这个属性的 after（地面贴花、余烬、冰雾、烟……）
     function phaseAfter(ctx, def, R) {
-      if (!noGen(def, 'after')) callSafe(() => afterFx(ctx), 'after');
-      if (R.common && R.common.after) bg(() => R.common.after(kit, ctx), 'common.after');
-      if (def && def.after) bg(() => def.after(kit, ctx), ctx.type + ' after');
+      if (!noGen(def, 'after')) soon(() => callSafe(() => afterFx(ctx), 'after'));
+      if (R.common && R.common.after) soon(() => bg(() => R.common.after(kit, ctx), 'common.after'));
+      if (def && def.after) soon(() => bg(() => def.after(kit, ctx), ctx.type + ' after'));
     }
 
     // 通用蓄力：周身属性光 + 脚下光圈（大招带符文、转得快）+ 一圈光点螺旋着吸进怪兽；中招、大招脚下再推出一圈冲击波；
@@ -3028,8 +3041,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       camPunch(() => center(side), [.35, .5, .7][t] + (crit ? .3 : 0), crit ? 900 : 700);   // 命中：镜头往挨打的一方推近
       if (shot && shot.to !== HOME) camHome([650, 720, 900][t], [430, 600, 900][t] + (crit ? 200 : 0));
     }
-    // 小尘土圈（落地、倒下）
-    const dust = (at, n, sp) => puff(at, n, sp);
+
     async function faint(side) {
       const m = M[side]; if (!m || m.down) return;
       const live = () => alive && M[side] === m;
@@ -3296,6 +3308,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const dtR = Math.min(.05, rdt / 1000), dtC = dtR * VC.r, dt = dtR * ts;   // 真实 dt、镜头 dt（加快时跟着快）和特效 dt
       monT += dt; UT.value += dt;
       const t = now / 1000;
+      if (SOON.length) callSafe(SOON.shift()[0], 'soon');
       stepAnim(); stepPos(dtC);
       for (let i = 0; i < 2; i++) {
         const side = SIDES[i], m = M[side]; if (!m) continue;
@@ -3439,6 +3452,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       WARM.tok++; warmClear(); WARM.on = false;
       if (WARM.q) { WARM.q = null; warmed = false; }   // 预热没做完：下一场从头再排一遍（已经编译好的很快就过）
       DR.splice(0).forEach(d => d.res());
+      SOON.splice(0).forEach(q => { if (q[1]) q[1](); });
       Array.from(naps).forEach(n => { clearTimeout(n.t); n.res(); }); naps.clear();
       dropBodies();
       // 特效物件：结束回调照样调（特效库在里面把自己的材质标成「没在用」、放行等着它的 Promise）
