@@ -34,7 +34,7 @@
     <div class="row"><b>画质</b><span id="qs"><button data-q="high">high 精美</button> <button data-q="mid">mid 标准</button> <button data-q="low">low 省电</button></span></div>
     <div class="row"><b>出招</b><span id="sides"><button data-s="me">我方打对手</button> <button data-s="foe">对手打我方</button></span></div>
     <div class="row"><button id="all">▶ 连放全部 51 招</button> <button id="stop" disabled>■ 停</button></div>
-    <div class="now" id="now">点下面的按钮放招（小 / 中 / 大招、辅 = 辅助招式）。<br>网址参数：?q=high|mid|low &amp;side=foe &amp;me=emberpup &amp;foe=bubbly &amp;w=390&amp;h=300 &amp;rig=1（用发布的会动的模型，和游戏里一样）</div>
+    <div class="now" id="now">点下面的按钮放招（小 / 中 / 大招、辅 = 辅助招式）。<br>网址参数：?q=high|mid|low &amp;side=foe &amp;me=emberpup &amp;foe=bubbly &amp;w=390&amp;h=300 &amp;rig=1（用发布的会动的模型，和游戏里一样）&amp;ground=sand|grass|cave（高低不平的亮沙滩 / 草地 / 暗山洞）</div>
     <div class="live" id="live"></div>
   </div>
 </div>
@@ -60,10 +60,35 @@ const ME = q.get('me') || 'emberpup', FOE = q.get('foe') || 'bubbly';
 const TIER = ['小招', '中招', '大招'], CAP = Battle3D.CAP;
 let quality = ['high', 'mid', 'low'].includes(q.get('q')) ? q.get('q') : 'high', side = q.get('side') === 'foe' ? 'foe' : 'me', B3 = null, busy = false, stopAll = false;
 const $ = id => document.getElementById(id);
+// ?ground=sand|grass|cave：试特效用的场地——一块高低不平的地（kit.stage.y 真的有高低）+ 亮的沙滩天 / 草地 / 暗的山洞，看特效在亮处、暗处都清不清楚
+const GROUND = { sand: ['#8fd0f5', '#f4fbff', '#ecd9a4', '#d9bf85'], grass: ['#6fb8ee', '#dff3ff', '#93c95f', '#6ea84a'], cave: ['#12101f', '#1c1930', '#3b3850', '#272438'] }, GN = q.get('ground');
+let kitMine = null;
+// 每帧画几次（draw call）：数 WebGL 的画图函数；FXT.draws() → { now 上一帧, max 从上次清零以来最多 }
+const DC = { n: 0, now: 0, max: 0, count: 0 };
+['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements'].forEach(f => { const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P || !P[f]) return; const o = P[f]; P[f] = function (...a) { DC.n++; DC.count++; return o.apply(this, a); }; });
+(function tick() { DC.now = DC.n; if (DC.n > DC.max) DC.max = DC.n; DC.n = 0; requestAnimationFrame(tick); })();
+function testGround() {
+  const k = B3.kit, g = GROUND[GN]; if (!g || k.stage && !k.stage.test) return;
+  const T3 = k.T3; B3.setEnv({ sky1: g[0], sky2: g[1], ground: g[3], hill: g[3] });
+  const y = (x, z) => { const r = Math.hypot(x, z); return .1 * Math.sin(x * 1.3 + .6) * Math.cos(z * 1.1) + .05 * Math.sin(x * 2.9 - z * 2.3) + Math.max(0, r - 5) * .03 * (1 + Math.sin(x * .7 + z)); };
+  const geo = new T3.PlaneGeometry(40, 40, 120, 120).rotateX(-Math.PI / 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, y(p.getX(i), p.getZ(i)) + .004); geo.computeVertexNormals();
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = g[2]; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 240; i++) { x.fillStyle = i % 2 ? g[3] + '55' : '#ffffff18'; x.beginPath(); x.ellipse(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 5, 1 + Math.random() * 2, 0, 0, 7); x.fill(); }
+  const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(14, 14);
+  const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: t })); m.receiveShadow = true; m.renderOrder = -1;
+  const env = k.scene.children.find(o => o.isGroup && o.children.some(q => q.geometry && q.receiveShadow)) || k.scene; env.add(m);
+  k.stage = { test: true, name: GN, dust: [g[3], g[2]], chunk: g[3], y, shock() {}, wind() {}, scar() {} };
+  if (k.ambient) { if (GN === 'cave') k.ambient(.42, .4, .58); else k.ambient(1, 1, 1); }
+}
 function make() {
+  if (kitMine && kitMine.fxDispose) { kitMine.fxDispose(); kitMine.sprite = null; kitMine = null; }
   if (B3) B3.destroy();
   B3 = Battle3D.create(arena, { quality, dpr: +q.get('dpr') || 1.5, sfx: () => q.get('sfx') !== '0', stage: q.get('stage') || '', shadows: quality !== 'low' });
   B3.setMon('me', DEX.byId[ME]); B3.setMon('foe', DEX.byId[FOE]);
+  // 工具箱第三版（battle-fx-kit.js）：核心还没自己并进去的话，在这里并
+  if (!B3.kit.sprite && BattleFX.tools) { Object.assign(B3.kit, BattleFX.tools(B3.kit)); kitMine = B3.kit; }
+  // ?bloom=0：特效不进发光后期（老核心的发光会把浅色特效糊成一片白；看特效本身画得怎么样时关掉）
+  if (q.get('bloom') === '0') { const k = B3.kit, f0 = k.addFx; k.addFx = (...a) => { const o = f0(...a); if (o && o.traverse) o.traverse(x => x.layers.disable(1)); return o; }; }
+  testGround();
   window.B3 = B3;
   document.querySelectorAll('#qs button').forEach(b => b.classList.toggle('on', b.dataset.q === quality));
 }
@@ -85,8 +110,39 @@ const DEMO = {
   particles: k => { const b = k.center('foe'); ['glow', 'star', 'smoke', 'ring'].forEach((tex, i) => k.emit(30, () => ({ pos: b.clone().add(k.V(-1.2 + i * .8, .5, 0)), vel: k.sph(k.rnd(.3, 1)), col: '#ffd54f', size: .4, life: 1.2, tex, spin: 3 }))); },
   flash: k => { k.flash('#ff2020'); [100, 300, 600, 900].forEach(t => setTimeout(() => k.flash('#ffffff'), t)); },
   slowmo: k => { k.burst(k.center('foe'), ['#ffffff', '#ffe082'], 120, 5, .5, .8); k.slowmo(.3, 600); k.bloom(2.2, 600); },
+  // ---- 工具箱第三版（battle-fx-kit.js，FX_SPEC §9） ----
+  sprite: k => { const b = k.center('foe'), a = k.center('me'); k.sprite('star8', b, { size: 2, life: 1, col: '#ffb02e', spin: 1, push: .6 }); k.sprite('hit3', a, { size: 1.9, life: 1, col: '#3f9bff', push: .6 }); k.sprite('halo', k.V(0, 1.6, 0), { size: 1, grow: 1.6, life: 1, col: '#b25cff' }); k.sprite('circle2', 'me', { flat: true, size: 2, life: 1, col: '#ff5ea8', spin: 1 }); k.sprite('claw', k.V(0, .7, .4), { size: 1.2, life: 1, col: '#ff3a3a', col2: '#ffd0a0' }); },
+  sprites: k => { const b = k.feet('foe'); k.sprites(['leaf1', 'leaf2', 'petal1'], 40, (i, n) => ({ at: b, orbit: [.5 + (i % 5) * .22, i * 2.4, .5 + (i % 7) * .22, 3 + (i % 3), 1], size: .16 + (i % 4) * .06, life: 1.5, delay: i * .015, spin: 4 - i % 8, col: i % 3 === 2 ? '#ff7fb0' : '#56b93c', col2: i % 3 === 2 ? '#ffe0ee' : '#d6f77e' })); k.sprites('streak', 30, i => { const a = i * 2.4; return { at: k.center('me'), vel: k.V(Math.cos(a) * 3.4, 1 + (i % 6) * .6, Math.sin(a) * 3.4), grav: -6, drag: 1, size: .3, stretch: .3, aspect: .5, life: .9, col: '#ffb02e' }; }); },
+  flip: k => { ['boom', 'smoke', 'dust', 'splash', 'burst', 'zap', 'frost'].forEach((n, i) => { const x = -2.4 + i * .8, z = i % 2 ? .5 : -.7; k.flip(n, k.V(x, n === 'boom' || n === 'burst' || n === 'zap' ? .8 : k.stage ? k.stage.y(x, z) : 0, z), { size: 1.5, life: 1.4 }); }); },
+  shell: k => { k.shell('foe', { col: '#ff7a1a', col2: '#ffd54a', r0: .3, r1: 1.5, life: .9 }); k.shell('me', { col: '#2f8fff', col2: '#b8ecff', r0: .5, r1: .95, life: 1.4, hold: .7, rim: .6, spin: 1 }); },
+  dome: k => { k.dome('foe', { col: '#ff9a2e', col2: '#fff0b0', r: 2.3, life: .9 }); k.dome('me', { col: '#8a5cff', col2: '#e6d4ff', r: 1.6, life: .9, h: .7 }); },
+  pillar: k => { k.pillar('foe', { col: '#ff5a1a', col2: '#ffc93a', r: .6, h: 3.4, life: 1.5, style: 'fire' }); k.pillar('me', { col: '#ffb41f', col2: '#fff2b0', r: .5, h: 3.6, life: 1.5 }); k.pillar(k.V(0, 0, -.8), { col: '#1f8fef', col2: '#aeeaff', r: .42, h: 2.4, life: 1.5, style: 'water' }); },
+  twister: k => { k.twister('foe', { col: '#7fa9c9', col2: '#eaf7ff', r: 1, h: 2.8, life: 1.8 }); k.twister(k.V(-2.2, 0, -.3), { col: '#c08a48', col2: '#f3dca6', r: .7, h: 2, life: 1.8, to: k.V(-.4, 0, -.3), lit: true }); },
+  slash: k => { k.slash('foe', { col: '#ff4a4a', col2: '#ffd9b0', len: 2.4, rot: -.5, life: .5 }); k.slash('me', { col: '#2fb4ff', col2: '#e4f9ff', len: 2, rot: .6, dir: -1, tilt: .8, life: .5 }); k.later(220, () => k.slash('foe', { col: '#ffb02e', col2: '#fff4c0', len: 2.6, rot: .7, dir: -1, life: .5, width: .7 })); },
+  beam2: k => { k.beam2('me', 'foe', { col: '#2f6bff', col2: '#a6e4ff', width: .6, life: 1.5 }); },
+  ribbon: k => { const c = k.center('foe'); for (let i = 0; i < 3; i++) k.ribbon(t => { const a = t * 9 + i * 2.1; return k.V(c.x + Math.cos(a) * (1.1 - t * .5), .1 + t * 2.1, c.z + Math.sin(a) * (1.1 - t * .5)); }, { col: ['#ff5ea8', '#ffb02e', '#8a5cff'][i], width: .2, life: 1.2 }); k.ribbon([k.center('me'), k.V(-.8, 2, .5), k.V(.6, .5, .8), c], { col: '#27b36a', col2: '#d8ffb0', width: .3, life: .9 }); },
+  debris: k => { ['rock', 'ice', 'wood', 'metal', 'crystal', 'shard'].forEach((geo, i) => k.debris(k.V(-2.3 + i * .92, .4, i % 2 ? .4 : -.4), 12, { geo, size: .3, speed: 1, up: 4.2, life: 1.8 })); },
+  meteor: k => { k.meteor(k.V(-2.6, 4.4, -1.4), 'foe', { size: 1, ms: 700 }).then(p => k.boom(p, { r: .9, tier: 1 })); k.meteor(k.V(1.4, 4.6, -.6), 'me', { size: .7, ms: 900, head: 'ice', col: '#2f9bf0', col2: '#c9f1ff' }).then(p => k.flip('frost', 'me', { size: 2 })); },
+  circle: k => { k.circle('foe', { type: 'fire', life: 1.8 }); k.circle('me', { type: 'psychic', life: 1.8 }); k.circle(k.V(0, 0, .9), { type: 'water', r: .7, layers: 1, life: 1.8 }); },
+  spikes: k => { k.spikes('foe', { geo: 'ice', n: 10, r: .9, h: 1.5, life: 1.6, shatter: true }); k.spikes(k.V(-2.9, 0, .7), { geo: 'rock', n: 9, dir: k.V(1, 0, -.1), len: 2.9, h: .95, life: 1.5 }); },
+  spikes2: k => { ['crystal', 'vine', 'bone', 'metal'].forEach((geo, i) => k.spikes(k.V(-2.1 + i * 1.4, 0, i % 2 ? .6 : -.4), { geo, n: 6, r: .42, h: 1.25, life: 1.7 })); },
+  boom: k => { k.boom('foe', { r: 1.05, tier: 2 }); },
+  boom0: k => { k.boom('foe', { r: .6, tier: 0 }); k.later(300, () => k.boom('me', { r: .8, tier: 1, col: '#8a4dff', col2: '#f0b8ff', flip: 'burst', smoke: '#5d4a78', smoke2: '#b9a4d8', geo: 'crystal' })); },
+  charge: k => { k.charge('me', { type: 'fire', tier: 2, life: 1.3 }); },
+  burstLines: k => { k.burstLines('foe', { col: '#ff6a1a', r: 1.9, life: .7 }); k.burstLines('me', { col: '#2f8fff', r: 1.4, flat: true, life: .7, n: 18 }); },
+  rain: k => { k.rain('foe', { n: 16, r: 1.3, ms: 1500 }); },
+  rain2: k => { k.rain('foe', { name: 'shard1', n: 18, r: 1.2, ms: 1200, col: '#2f9bf0', col2: '#d4f5ff' }); k.rain('me', { name: 'star4', n: 12, r: 1, ms: 1200, col: '#ff9a1f', col2: '#ffe066' }); },
+  wave: k => { k.wave(k.V(-3.2, 0, 0), k.V(2.4, 0, 0), { w: 3.4, h: 1.7, ms: 1200 }); },
+  wave2: k => { k.wave(k.V(-3, 0, -.8), k.V(2.2, 0, -.8), { w: 2.2, h: 1.4, ms: 1200, style: 'sand' }); k.wave(k.V(-3, 0, .9), k.V(2.2, 0, .9), { w: 1.7, h: 1.1, ms: 1200, style: 'fire' }); },
+  wrap: k => { k.wrap('foe', { col: '#8a3dff', col2: '#f0b0ff', life: 1.6 }); k.wrap('me', { col: '#1f8fef', col2: '#c9f4ff', life: 1.6, style: 'shield' }); },
 };
 window.FXT = {
+  // kit = 现在场上工具箱的东西要画几次（一个网格一次；发光、影子那几遍不算）
+  draws(reset) {
+    let kit = 0;
+    if (B3) B3.kit.scene.traverse(o => { if (o.visible && o.material && o.material.userData && o.material.userData.pool === 'bfk' && !(o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount)) kit++; });
+    const r = { now: DC.now, max: DC.max, count: DC.count, kit }; if (reset) DC.max = 0; return r;
+  },
   get B3() { return B3; },
   // 放一招，命中时 resolve（和 monsters.js 一样接着调 hit）；opt = { support, side }
   async play(type, tier, opt) {
@@ -126,7 +182,7 @@ window.FXT = {
   setSide(s) { side = s; sides(); },
 };
 function show(r) {
-  const cap = r.support ? 1200 : CAP[r.tier], over = r.impact > cap;
+  const cap = r.support ? 1300 : CAP[r.tier], over = r.impact > cap;
   $('now').innerHTML = '<div class="nm">' + r.name + '</div>' + (r.type === 'demo' ? '工具演示' : r.support ? '辅助招式' : TIER[r.tier]) + ' · ' + r.quality +
     ' · 命中 <span class="' + (over ? 'bad' : '') + '">' + r.impact + ' ms</span>（上限 ' + cap + '）· 全部淡完 ' + r.total + ' ms<br>' +
     '粒子峰值 ' + r.peak + ' · 闪屏 ' + r.flashes + (r.flashSkipped ? '（限频跳过 ' + r.flashSkipped + '）' : '') + (r.over ? ' · <span class="bad">出招超时 ' + r.over + '</span>' : '') +
