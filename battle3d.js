@@ -238,14 +238,14 @@ void main() {
     aura: `
 void main() {
   vec2 p = (vUv - .5) * 2.;
-  float d = length(p * vec2(1.2, .92));
-  float a = atan(p.y, p.x);
-  float n = fbm(vec2(a * 1.5 + uSeed * 5., d * 2.4 - uTime * 2.4));
-  float up = fbm(vec2(p.x * 2.6 + uSeed * 3., p.y * 1.7 - uTime * 3.));
-  float shell = smoothstep(1., .66, d + (n - .5) * .5) * smoothstep(.3, .74, d + (n - .5) * .25);
-  float wisp = smoothstep(.5, .8, up) * (1. - smoothstep(.45, 1.05, d)) * smoothstep(-.7, .5, p.y);
-  float v = (shell * .85 + wisp * .55) * smoothstep(-1., -.55, p.y);   // 底下淡掉：插进台面时不会有一道直边
-  vec3 c = mix(uCol, uCol2, clamp(n * 1.3 - .2, 0., 1.)) + vec3(.35) * pow(shell, 3.);
+  // 往上窜的一层火苗样的气：下面圆、上面一绺绺收尖；边上两层硬一点的亮边，中间空着（不盖住怪兽）
+  float hi = smoothstep(-.35, 1., p.y);
+  float n = fbm(vec2(p.x * 2.8 + uSeed * 5., p.y * 1.3 - uTime * 2.4)), n2 = fbm(vec2(p.x * 7. + uSeed * 3., p.y * 2.2 - uTime * 4.4));
+  float d = length(vec2(p.x * (1.12 + .75 * hi), (p.y + .14) * 1.02)) + (n - .5) * (.28 + .55 * hi) + (n2 - .5) * (.08 + .34 * hi);
+  float body = smoothstep(.90, .78, d), rim = body * smoothstep(.60, .74, d), fil = body * smoothstep(.34, .66, d);
+  float line = smoothstep(.07, .0, abs(d - .74)) * .5;
+  float v = min(fil * .8 + rim * .5 + line, 1.) * smoothstep(-.98, -.5, p.y) * smoothstep(1., .82, p.y) * smoothstep(1., .84, abs(p.x));   // 四边都淡掉，没有直边
+  vec3 c = mix(uCol, uCol2, clamp(rim * .75 + line, 0., 1.)) + vec3(.28) * line;
   fxOut(c, v * uOp);
 }`,
     // 柔光点
@@ -1991,13 +1991,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       o = o || {};
       const mm = M[side]; if (!mm) return null;
       const life = o.life || .6, s = o.strength == null ? 1 : o.strength, col = C(o.col || '#ffffff'), h = monH(side), tmp = V(0, 0, 0), sz = o.size || 1;
-      const q = quad('aura', true, col, o.col2 || '#ffffff', o, .35), u = q.material.uniforms;
-      centerTo(side, q.position); q.scale.set(h * 1.55 * sz, h * 1.75 * sz, 1);
+      const q = quad('aura', true, col, o.col2 || '#ffffff', o, .55), u = q.material.uniforms;
+      centerTo(side, q.position); q.scale.set(Math.max(h * 1.7, mm.hw * 2.9) * sz, h * 2.15 * sz, 1);
       addFx(q, life, (obj, k) => {
         centerTo(side, obj.position);
         tmp.copy(cam.position).sub(obj.position).normalize();
         obj.position.addScaledVector(tmp, -h * .3);   // 稍微放在怪兽后面：身前的部分挡住它，像从身后透出来的光
-        obj.position.y += h * .12;
+        obj.position.y += h * .3;
         const env = Math.min(1, k / .15) * (k > .75 ? (1 - k) / .25 : 1);
         u.uOp.value = Math.min(1, .9 * s) * env;
         if (o.tint !== false && M[side] === mm) { mm.tintCol.copy(col); mm.tintV = .45 * Math.min(1.5, s) * (typeof o.tint === 'number' ? o.tint : 1) * env * (.8 + .2 * Math.sin(UT.value * 18)); }
@@ -2318,7 +2318,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     const SHOTS = {
       home: () => HOME,
       // 主角特写：低机位、正脸斜一点，慢慢推近
-      hero: s => (t, o) => around(s, 46 - t * 7, 1 + t * 2, (tall() ? .40 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
+      hero: s => (t, o) => around(s, (tall() ? 46 : 58) - t * 7, 1 + t * 2, (tall() ? .40 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
       // 跟着冲：低低地在出招一方的斜后面，两只都在画面里；它一冲、两只挨近了，镜头自己就压上去，同时往侧面绕
       rush: s => { PAIRS.d = cur.pos.distanceTo(cur.look); PAIRS.l.copy(cur.look); return (t, o) => pair(s, (tall() ? 40 : 34) - Math.min(30, t * 44), 5 + t * 3, tall() ? .98 : .80, .74, tall() ? 54 : 44, o); },
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
