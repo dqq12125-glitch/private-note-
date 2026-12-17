@@ -244,7 +244,7 @@ void main() {
             let v = 1; trees.forEach(t => { const d = Math.hypot(t.position.x - C.x, t.position.z - C.z); if (d < 4.4) return; const q = Math.hypot(w.x - t.position.x, w.z - t.position.z); if (q < 1.5 * t.userData.k) v = Math.min(v, .2); }); return v;
           },
           info: () => ({ calls: ms.calls, tris: ms.tris, ms: ms.n ? (ms.step + ms.draw) / ms.n : 0 }),
-          end(t) { const c = R.lastCam || { pos: fc.pos.clone(), q: wcam.quaternion.clone(), fov: 56 }; const q1 = new T3.Camera(); q1.position.copy(fc.pos); const m = new T3.Matrix4().lookAt(fc.pos, fc.look, V(0, 1, 0)); H = null; return new Promise(res => { back = { t0: performance.now(), ms: Math.max(1, t == null ? 700 : t), pos: c.pos, q: c.q, q1: new T3.Quaternion().setFromRotationMatrix(m), fov: c.fov, res }; }); },
+          end(t) { const c = R.lastCam || { pos: fc.pos.clone(), q: wcam.quaternion.clone(), fov: 56 }; const q1 = new T3.PerspectiveCamera(); q1.position.copy(fc.pos); const m = new T3.Matrix4().lookAt(fc.pos, fc.look, V(0, 1, 0)); H = null; return new Promise(res => { back = { t0: performance.now(), ms: Math.max(1, t == null ? 700 : t), pos: c.pos, q: c.q, q1: new T3.Quaternion().setFromRotationMatrix(m), fov: c.fov, res }; }); },
         };
         return H;
       },

@@ -1073,6 +1073,8 @@ float dn3(vec3 p) {
       LK.uLi.value.copy(LB.li).multiplyScalar(1 - .17 * k); LK.uSh.value.copy(LB.sh).multiplyScalar(1 - .34 * k);
       LK.uRimC.value.copy(LB.rim); LK.uRimK.value = LB.rk * (1 - .3 * k);
       MDV.copy(MD.col1); const m = Math.max(MDV.r, MDV.g, MDV.b, .02); LK.uGlC.value.copy(MDV).multiplyScalar(1 / m).multiplyScalar(.85 * k);
+      // 工具箱里的烟、石头跟着暗（发光的不变）
+      if (kit && kit.ambient) { const a = 1 - .55 * k, q = k * .22; try { kit.ambient(a * (1 - q) + MD.col.r * q, a * (1 - q) + MD.col.g * q, a * (1 - q) + MD.col.b * q); } catch (e) { /* 忽略 */ } }
       if (!H) {
         scene.backgroundIntensity = 1 - .72 * k;
         if (bdCur) { bdCur.mat.color.setRGB(1, 1, 1).lerp(MD.sky, k * .8); }
@@ -2523,7 +2525,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
 
     // ---------- kit：交给特效库的工具箱（FX_SPEC §3、BATTLE.md §4，名字定了别改） ----------
     const kit0 = {
-      T3, scene, cam, q: Q, qs: QS, RM, CINE, TYPE_COL, EZ,   // RM / CINE 每场战斗开头更新（revive）
+      T3, scene, cam, get renderer() { return renderer; }, q: Q, qs: QS, RM, CINE, TYPE_COL, EZ,   // RM / CINE 每场战斗开头更新（revive）
       V, rnd, sph, C, sleep, tween, later,
       center, feet, mon, anim: playAnim,
       emit, burst, rise, addFx,
@@ -3498,6 +3500,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function kill() {
       if (alive) park();
       if (PARKED === SELF) PARKED = null;
+      if (kit && kit.fxDispose) { try { kit.fxDispose(); } catch (e) { /* 忽略 */ } }
       PP.geo.dispose(); PP.mat.dispose();
       atlas.dispose();
       Object.keys(GEO).forEach(k => GEO[k].dispose());
