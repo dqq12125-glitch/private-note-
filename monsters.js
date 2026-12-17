@@ -65,7 +65,7 @@
       // 别的语言的课（tools/course/ENGINE.md）：写着「英语」的几句换成这门语言（i18n.js 的 variant，{lang} 是语言名）
       'b.menu.c': '念对{lang}，<b>{name}</b> 就出招！', 'b.t.word.c': '🗣 说出图上的{lang}，发动 <b>{mv}</b>', 'b.talk.p.c': '每天用{lang}和它说一句，它会越来越喜欢你。亲密度 {h}',
       'b.home.new.p.c': '你刚搬到回声群岛最南边的你好岛。这里的怪兽听得懂{lang}——话说得越清楚，怪兽就越强。<br>回声博士好像遇到麻烦了……',
-      'b.mv.strong': '克制', 'b.mv.low': '不太管用', 'b.mv.lock': '攒满 3 格能量',
+      'b.mv.strong': '克制', 'b.mv.low': '较弱', 'b.mv.lock': '攒满 3 格能量',
       'b.catch': '🔮 收服', 'b.catch.weak': ' · 先打虚弱', 'b.switch': '🔄 换怪兽', 'b.bag': '🎒 背包',
       'b.wake.slp': '<b>{name}</b> 睡着了💤！大声喊它，念得越准越容易叫醒。', 'b.wake.frz': '<b>{name}</b> 被冻住了🧊！大声喊它，念得越准越容易化开。',
       'b.use': '用', 'b.back': '返回', 'b.close': '关闭', 'b.ok': '好了', 'b.okay': '好的',
@@ -194,7 +194,7 @@
       'b.md.line': '📖 This area: {n}/{m} caught', 'b.md.line.left': '📖 This area: {n}/{m} caught, {k} to go', 'b.md.line.done': '📖 This area: {n}/{m} caught. All done! Go and claim your reward',
       'b.md.reward.t': '📖 Area complete!', 'b.md.reward.coins': '🪙 +{n} coins',
       'b.zhName': ' ({zh})', 'b.q': '?', 'b.sep.list': ', ', 'b.sep.comma': ', ', 'b.sep.semi': '; ',
-      'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer a question'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
+      'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer it'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
       'b.eff.weak': 'Weak spot!', 'b.eff.barely': 'Barely works', 'b.eff.low': 'Not so good',
       'b.sup.roar': 'Their ATK↓', 'b.sup.guard': 'Your DEF↑↑', 'b.sup.power': 'Your ATK↑↑', 'b.sup.speed': 'Your SPD↑↑', 'b.sup.chill': 'Their SPD↓↓', 'b.sup.spooky': 'Their DEF↓↓',
       'b.sup.sleep': 'Puts them to sleep', 'b.sup.poison': 'Poisons them', 'b.sup.para': 'Makes them numb', 'b.sup.burn': 'Burns them', 'b.sup.confuse': 'Makes them dizzy', 'b.sup.heal': 'Heals half HP',
@@ -230,7 +230,7 @@
       'b.selfWake': '{icon}{name} is fine again!', 'b.menu': 'Say the English right, and <b>{name}</b> makes a move!',
       'b.menu.c': 'Say the {lang} right, and <b>{name}</b> makes a move!', 'b.t.word.c': '🗣 Say the {lang} for the picture to use <b>{mv}</b>', 'b.talk.p.c': 'Say one {lang} sentence to it every day, and it will like you more and more. Friendship {h}',
       'b.home.new.p.c': 'You just moved to Hello Island, at the south end of the Echo Islands. The monsters here understand {lang}: the more clearly you speak, the stronger they are.<br>Professor Echo seems to need help…',
-      'b.mv.strong': 'Strong', 'b.mv.low': 'Not great', 'b.mv.lock': 'Fill 3 energy first',
+      'b.mv.strong': 'Strong', 'b.mv.low': 'Weak', 'b.mv.lock': 'Fill 3 energy',
       'b.catch': '🔮 Catch', 'b.catch.weak': ' · weaken it first', 'b.switch': '🔄 Switch', 'b.bag': '🎒 Bag',
       'b.wake.slp': '<b>{name}</b> is asleep💤! Call it loudly. The clearer you say it, the easier it wakes up.', 'b.wake.frz': '<b>{name}</b> is frozen🧊! Call it loudly. The clearer you say it, the faster the ice melts.',
       'b.use': 'Use', 'b.back': 'Back', 'b.close': 'Close', 'b.ok': 'OK', 'b.okay': 'OK',
@@ -932,7 +932,7 @@
     const ti = team.findIndex(u => curHp(byUid(u)) > 0);
     B = {
       kind, z, foes, fi: 0, team, ti, hp: {}, energy: 0, fen: 0, turn: 'intro', over: false, used: new Set([team[ti]]), task: null, tries: 0, usedQ: new Set(),   // usedQ：这一场出过的英语题（不重复）
-      onEnd: opts.onEnd, trainer: opts.trainer, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
+      onEnd: opts.onEnd, trainer: opts.trainer, look: opts.look || null, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
       theme: arenaTheme(z, opts.hab, opts.arena, opts.rules), combo: 0, x0: {},   // theme：2D 背景用；combo：连着说对几次；x0：开战时的等级和经验（结算的经验条从这里长出来）
       stg: { me: newStages(), foe: newStages() }, conf: { me: 0, foe: 0 },
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
@@ -955,18 +955,22 @@
       // 毛玻璃（backdrop-filter）只在精美档开
       let tier = (E.S.settings.gfx === 'auto' ? E.S.settings.gfxAuto : E.S.settings.gfx) || 'mid';
       try { if (window.EchoWorld && EchoWorld.gfxTier) tier = EchoWorld.gfxTier(); } catch (e) { /* 大地图还没初始化就按设置 */ }
-      // stage：这一场用哪块 3D 场地（battle-stage.js；没有这个模块就是空的，用老的 theme）；quality：特效的粒子上限、点光源、发光后期按画质缩减；sfx：设置里关了音效就不放招式音效
-      try { B3 = Battle3D.create(document.createElement('div'), { theme: B.theme, stage: stageKey(z, opts, kind), kind, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
+      // world：大地图开好的战场（world3d-battle.js 的 H）——有它就在原地打，3D 画在大地图那块画布上；没有就是自己的画布 + 老的 theme 布景
+      // quality：特效的粒子上限、点光源、发光后期按画质缩减；sfx：设置里关了音效就不放招式音效
+      B.host = document.createElement('div'); B.host.className = 'b3-host';   // 3D 那边要加的小东西（睡觉的 Z、大招横幅）放在这里面，renderBattle 把它放进战场
+      try { B3 = Battle3D.create(B.host, { theme: B.theme, world: opts.world || null, kind, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
       B.hi = tier === 'high';
     } else if (window.Battle3D && Battle3D.release) Battle3D.release();   // 这一场用 2D 流畅画面：上一场留着没用的 3D 画面彻底释放（见 battle3d.js 的 park）
     renderBattle();
-    splash();
+    if (!isLive()) splash();   // 在原地打：镜头自己甩过去，不放过场
     intro(B);
     return true;
   }
-  const stageKey = (z, opts, kind) => { try { return window.BattleStage && BattleStage.keyOf ? BattleStage.keyOf({ z, hab: opts.hab, arena: opts.arena, rules: opts.rules, kind }) : ''; } catch (e) { return ''; } };
+  // 是不是在大地图的世界里打（战场就是大地图那块画布，#battle 透明地浮在上面）
+  const isLive = () => !!(B3 && B3.live);
   function stopBattle() {
     if (RO) { RO.disconnect(); RO = null; }
+    if (isLive()) $('battle').classList.add('b-out');   // 世界还在动：界面自己淡掉，镜头飞回主角背后（world.js 的 H.end）
     if (B3) { B3.destroy(); B3 = null; }
     document.querySelectorAll('#battle .b-open, #battle .b-ghost, #battle .b-shout, #battle .b-pop').forEach(x => x.remove());
     if (!B) return;
@@ -988,6 +992,9 @@
   // 操作面板 #b-panel（竖屏从下面升上来，横屏在右边）。面板里有东西 = 在选、在答题；panel('') = 在出招：面板滑走，
   // 整个屏幕都是招式（B3.show），打完有新内容再滑回来。名牌和面板盖住了哪些边由 frameSync() 随时告诉 3D 画面（B3.frame），
   // 2D 画面和说明条用同一组 CSS 变量（--ft 上 / --fr 右 / --fb 下 / --fl 左）让开
+  // 每种属性的第二个颜色（亮的那个）：卡片的渐变、名牌和面板的描边光
+  const T2 = { normal: '#ece6ff', fire: '#ffc93d', water: '#6fe6ff', grass: '#c2f05a', spark: '#fff27a', ice: '#e8fcff', fight: '#ff9d5c', poison: '#f29bff', ground: '#f9dd90', flying: '#dcf2ff', psychic: '#ffbfe8', bug: '#e8f774', rock: '#f4e2a8', ghost: '#cdb0ff', dragon: '#86d4ff', dark: '#bb8cff', steel: '#e4f3ff' };
+  const tcs = ty => '--tc:' + (ty === 'normal' ? '#8a86a8' : TYPES[ty].color) + ';--t2:' + (T2[ty] || '#fff');
   const LANDQ = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 600px)') : { matches: false };
   const UICO = {
     ball: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.3 2.4a9 9 0 0 1 9.1 9.1c0 5.6-4.2 9.9-9.8 9.9H3.2c1.8-1.5 2.3-3 2.4-4.6a9 9 0 0 1 6.7-14.4z"/><path d="M8.2 13.6a4.7 4.7 0 1 1 8.7-1.5 3.1 3.1 0 0 1-5.6 1.4 1.8 1.8 0 0 1 2.2-2.6" fill="none" stroke="rgba(8,14,34,.7)" stroke-width="1.9" stroke-linecap="round"/></svg>',
@@ -1006,19 +1013,22 @@
   function plate(side, mon, name, extra) {
     const mine = side === 'me', max = stats(mon).hp, p = Math.max(0, mine ? B.hp[mon.uid] : B.foeHp) / max, w = (p * 100) + '%';
     const id = mine ? 'my' : 'foe', ty = SPECIES[mon.sp].types;
-    return '<div class="hpcard ' + side + (B.enter === 'both' || B.enter === side ? ' enter' : '') + '" style="--tc:' + TYPES[ty[0]].color + ';--t2:' + TYPES[ty[1] || ty[0]].color + '">' +
+    return '<div class="hpcard ' + side + (B.enter === 'both' || B.enter === side ? ' enter' : '') + '" style="' + tcs(ty[0]) + '">' +
       '<span class="hp-pic" aria-hidden="true">' + svgMon(mon) + '</span>' +
       '<div class="hp-in"><div class="hp-top"><b>' + (mon.shiny ? '<span class="shiny" title="' + hx('b.shiny') + '">✨</span>' : '') + name + '</b><span class="hp-lv"><small>Lv</small>' + mon.lv + '</span></div>' +
       '<div class="hpbar" title="' + hx('b.hp') + '"><span class="hp-ghost" id="b-' + id + 'ghost" style="width:' + w + '"></span><i id="b-' + id + 'hp" style="width:' + w + ';background-color:' + hpColor(p) + '"></i></div>' +
-      '<div class="hp-foot"><div class="chips">' + chips(mon.sp) + '<span class="st-chip" id="b-' + id + 'st"></span></div></div></div>' +
+      '<div class="hp-foot"><div class="chips">' + chips(mon.sp) + '<span class="st-chip" id="b-' + id + 'st"></span></div>' + (mine ? '<span class="hp-n" id="b-myhpn"></span>' : '') + '</div></div>' +
       '<div class="hp-sub">' + (extra || '') + '<span class="stg" id="b-' + id + 'stg"></span></div></div>';
   }
   // 放不下就把字缩小一点（名字不省略成「Nightpan…」），最小 min
   function fitText(el, min) {
     if (!el) return;
-    el.style.fontSize = '';
+    el.style.fontSize = el.style.letterSpacing = '';
     let s = parseFloat(getComputedStyle(el).fontSize) || 16;
-    for (let i = 0; i < 12 && s > min && el.scrollWidth > el.clientWidth + .5; i++) { s -= .5; el.style.fontSize = s + 'px'; }
+    const over = () => el.scrollWidth > el.clientWidth + .5;
+    for (let i = 0; i < 16 && s > min && over(); i++) { s -= .5; el.style.fontSize = s + 'px'; }
+    if (over()) el.style.letterSpacing = '-.06em';   // 最小了还差一点（日语名字七八个假名）：字距收紧
+    return !over();
   }
   // 属性牌子放不下（英语界面双属性、又中了毒）：只留图标
   function fitPlates() {
@@ -1036,10 +1046,9 @@
   function foeLook(b) {
     const P = window.EchoPeople; if (!P || !P.LOOKS || !b || b.kind === 'wild') return null;
     const by = k => (P.MODELS && P.MODELS[k]) || P.LOOKS[k] || null;
-    if (b.kind === 'trainer') {
-      const t = b.trainer || {}, m = /people2d\/([\w-]+)_p\.webp/.exec(t.img || '');   // 大地图只给了头像：按文件名认出是谁
-      return t.look ? (typeof t.look === 'string' ? by(t.look) : t.look) : m ? by(m[1]) : null;
-    }
+    const own = (b.trainer && b.trainer.look) || b.look;   // 大地图给了造型（opts.trainer.look / opts.look）就用它
+    if (own) return typeof own === 'string' ? by(own) : own;
+    if (b.kind === 'trainer') { const m = /people2d\/([\w-]+)_p\.webp/.exec((b.trainer && b.trainer.img) || ''); return m ? by(m[1]) : null; }   // 只给了头像：按文件名认出是谁
     try {
       if (window.EchoWorld && EchoWorld.leaderLook) return EchoWorld.leaderLook(b.z);
       const g = window.EchoMaps && EchoMaps.get('i' + b.z + 'G'), n = g && g.npcs && g.npcs.find(q => q.role === 'leader');
@@ -1061,7 +1070,8 @@
     const ar = $('b-arena'), p = $('b-panel'), hud = ar && ar.querySelector('.b-hud');
     if (!ar || !p || !hud) return null;
     const W = ar.clientWidth, H = ar.clientHeight, land = LANDQ.matches, f = { top: 0, right: 0, bottom: 0, left: 0 };
-    f.top = Math.round(hud.offsetTop + hud.offsetHeight);
+    const pic = hud.querySelector('.hp-pic');   // 横屏：名牌在两个角上，下面那排水晶只占左右两小块，不算盖住
+    f.top = Math.round(hud.offsetTop + (land && pic ? pic.offsetHeight + 8 : hud.offsetHeight));
     if (p.childElementCount) { if (land) f.right = Math.round(W - p.offsetLeft); else f.bottom = Math.round(H - p.offsetTop); }
     return { f, W, H, land };
   }
@@ -1108,11 +1118,15 @@
   function splash() {
     if (E.reduced || !B) return;
     const m = me(), f = foe(), P = window.EchoPeople, wild = B.kind === 'wild', hl = wild ? null : heroLook(), fl = wild ? null : foeLook(B);
-    const col = x => TYPES[SPECIES[x.sp].types[0]].color, d = document.createElement('div');
-    const pic = (look, mon, side) => '<span class="bo-p ' + side + (look && P.standing ? ' man' : '') + '">' + (look && P.standing ? '<img src="' + P.standing(look) + '" alt="">' : svgMon(mon)) + '</span>';
-    d.className = 'b-open ' + B.kind; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = '<div class="bo-h me" style="--tc:' + col(m) + '"><i></i>' + pic(hl, m, 'me') + '</div><div class="bo-h foe" style="--tc:' + col(f) + '"><i></i>' + pic(fl, f, 'foe') + '</div>' +
-      '<div class="bo-cut"></div>' + (wild ? '' : '<b class="bo-vs"><u>V</u><u>S</u></b>');
+    const d = document.createElement('div'), man = look => look && P && P.standing;
+    const half = (side, look, mon, name) => {
+      const ty = SPECIES[mon.sp].types[0];
+      return '<div class="bo-h ' + side + '" style="' + tcs(ty) + '"><i class="bo-rays"></i><i class="bo-dots"></i><span class="bo-wm">' + TICON[ty] + '</span>' +
+        '<span class="bo-p' + (man(look) ? ' man' : '') + '">' + (man(look) ? '<img src="' + P.standing(look) + '" alt="">' : svgMon(mon)) + '</span>' + (name ? '<b class="bo-n">' + name + '</b>' : '') + '</div>';
+    };
+    d.className = 'b-open o-' + B.kind; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trN(B.trainer.name))) + half('me', hl, m, man(hl) ? '' : E.esc(nm(m))) +
+      '<div class="bo-cut"></div>' + (wild ? '<b class="bo-vs one"><u>!</u></b>' : '<b class="bo-vs"><u>V</u><u>S</u></b>');
     $('battle').appendChild(d);
     B.openT = Date.now();
   }
@@ -1136,6 +1150,27 @@
     $('battle').appendChild(d);
     setTimeout(() => d.remove(), 1300);
   }
+  // 3D 画面坐进战场：自己的画布挂在战场最底下；在世界里打就没有自己的画布（画在大地图那块上），#battle 变透明
+  function seat() {
+    const ar = $('b-arena'), lv = isLive(); if (!ar || !B3) return;
+    ar.classList.add('is3d'); $('battle').classList.toggle('b-live', lv);
+    if (B.host && B.host.parentNode !== ar) ar.prepend(B.host);
+    if (!lv && B3.canvas && !ar.contains(B3.canvas)) B3.mount(ar);
+  }
+  // 大地图的渲染器重建过（3D 画面丢了又回来）：换到新的世界上接着打，面板、血量都不动。H 是空的 = 世界开不出来了，3D 那边自己开画布；那也不行就用 2D 画面打完
+  function rehost(H) {
+    if (!B || !B3) return false;
+    try { if (B3.rehost) B3.rehost(H || null); } catch (e) { /* 下面按结果处理 */ }
+    const ar = $('b-arena'); if (!ar) return false;
+    if (!isLive() && !B3.canvas) {
+      try { B3.destroy(); } catch (e) { /* 忽略 */ }
+      B3 = null; ar.classList.remove('is3d'); if (B.host) B.host.remove();
+      const el = $('battle'); el.classList.remove('b-live', 'b-3d'); el.classList.add('b-2d');
+      ar.insertAdjacentHTML('afterbegin', arenaBG() + stand2D('me', heroLook()) + stand2D('foe', foeLook(B)));
+    } else seat();
+    frameSync(true);
+    return true;
+  }
   // 转屏（竖屏 ⇄ 横屏）后战斗画面跟着重新算大小
   // 对战画面跟着屏幕变大小。转屏以后隔一会儿再对两次：iPhone 上 resize 事件来的时候版面还没排完（和大地图一样，见 world.js）
   const b3Fit = () => { if (B && B3 && document.getElementById('b-arena')) { try { B3.resize(); } catch (e) { /* 忽略 */ } } };
@@ -1152,14 +1187,14 @@
     const old = $('b-arena');
     if (both || !old) {
       const face = B.kind === 'trainer' ? (B.trainer.img ? '<img src="' + B.trainer.img + '" alt="">' : '') : B.kind === 'leader' ? (() => { const l = foeLook(B), P = window.EchoPeople; return l && P.portrait ? '<img src="' + P.portrait(l) + '" alt="">' : '<span>' + w.boss.emoji + '</span>'; })() : '';
-      root.className = 'k-' + B.kind + (B3 ? ' b-3d' : ' b-2d') + (B.hi ? ' b-hi' : '');
+      root.className = 'k-' + B.kind + (B3 ? ' b-3d' : ' b-2d') + (B.hi ? ' b-hi' : ''); root.dataset.p = '';   // 上一场的结算留下的记号也清掉
       root.innerHTML =
         '<div class="arena" id="b-arena" style="--wc:' + w.color + '">' + (B3 ? '' : arenaBG() + stand2D('me', heroLook()) + stand2D('foe', foeLook(B))) + '<div class="b-mons">' + mon2D('me') + mon2D('foe') + '</div><div class="b-hud">' + cards.me() + cards.foe() + '</div></div>' +
         '<div class="p-top"><button class="x" data-act="bFlee" aria-label="' + hx('b.leave') + '">' + UICO.x + '</button>' + (face ? '<span class="trainer">' + face + '</span>' : '') + '<div class="th-title"><b>' + (B.tag && B.tag.title ? B.tag.title : B.kind === 'wild' ? hx('b.title.wild') : B.kind === 'trainer' ? hx('b.title.trainer', { name: trN(B.trainer.name) }) : hx('b.title.leader', { name: bossName(B.z) })) + '</b><small>' + (B.tag && B.tag.sub ? E.esc(B.tag.sub) : hx('b.title.zone', { n: B.z + 1, isle: isleName(B.z) })) + '</small></div></div>' +
         '<div class="b-msg" id="b-msg" aria-live="polite"></div><div class="b-panel" id="b-panel"></div>';
       const ar = $('b-arena');
       if (!root._bt) { root._bt = true; root.addEventListener('pointerdown', hurry); }   // #battle 一直在页面上，只接一次
-      if (B3) { ar.classList.add('is3d'); B3.mount(ar); dressTrainers(); }
+      if (B3) { seat(); dressTrainers(); }
       else ar.querySelectorAll('.p2d').forEach(i => { i.onerror = () => i.remove(); });
       FRAME = null; B.away = undefined; away(true);
       // 面板变高变矮、转屏、说明条变成两行：马上重新算露出来的那一块；战场大小变了 3D 画面跟着重新算
@@ -1272,22 +1307,25 @@
   }
 
   async function intro(b) {
-    if (B3 && b.pre) { await b.pre; if (!live(b)) return; upgrade3D(); }
-    await openDone(b); if (!live(b)) return;   // 过场划开，对手正好出场
-    const f = foe(), sf = SPECIES[f.sp], w = E.W[b.z];
+    const f = foe(), sf = SPECIES[f.sp], wild = b.kind === 'wild';
+    // 模型要下载（最多等 2.5 秒）。在原地打：镜头已经在往侧面绕了，先说话，怪兽下好了再跳进来；自己的画布：过场盖着，划开时对手正好出场
+    const ready = async () => { if (B3 && b.pre) { await b.pre; if (live(b)) upgrade3D(); } await openDone(b); };
+    const hello = () => {
+      if (wild) {
+        msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) }));
+        if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
+        return E.say('Look out! Here comes ' + sf.en + '!');
+      }
+      msg(hx('b.in.foe', { who: b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z), name: spN(sf) }));
+      return E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
+    };
+    let said = null;
+    if (isLive()) said = hello();
+    await ready(); if (!live(b)) return;
     $('b-foe').classList.add('appear');
-    if (b.kind === 'wild') {
-      msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) }));
-      if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
-      if (B3) B3.enter('foe', false);
-      await E.say('Look out! Here comes ' + sf.en + '!');
-    } else {
-      const who = b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z);
-      msg(hx('b.in.foe', { who, name: spN(sf) }));
-      cue('foe', 'throw');
-      if (B3) B3.enter('foe', true);
-      await E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
-    }
+    if (!wild) cue('foe', 'throw');
+    if (B3) B3.enter('foe', !wild);
+    await (said || hello());
     if (!live(b)) return;
     msg(hx('b.go', { name: nm(me()) }));
     cue('me', 'throw');
@@ -1314,21 +1352,27 @@
     msg(hx('b.menu', { name: nm(m) }));
     panel('<div class="moves">' + movesOf(m).map((mv, i) => {
       const lock = mv.tier === 2 && B.energy < 3, nm = mvName(mv), e = mv.sup ? 1 : eff(mv.type, f.sp);
-      // 技能卡：属性图标 | 招式名（大）、中文名 · 属性 / 辅助说明、要做什么 | 威力点；角上的牌子：克制 / 不太管用；大招金边，没攒够能量是锁着的
+      // 技能卡：属性图标 | 招式名（大）、中文名 · 属性 / 辅助说明、要做什么 | 威力点；角上的牌子：克制 / 较弱；大招金边，没攒够能量是锁着的
       const what = mv.sup ? mv.sup.desc : label(TYPES[mv.type]);
       const small = [zhL({ zh: nm[1], en: nm[0], c: 'move' }) || '', what].filter(Boolean).map(x => E.esc(x)).join(' · ');
       const mark = e > 1 ? '<em class="mv-eff up">' + hx('b.mv.strong') + '</em>' : e < 1 ? '<em class="mv-eff low">' + hx('b.mv.low') + '</em>' : '';
-      return '<button class="move' + (mv.tier === 2 ? ' ult' : '') + (mv.sup ? ' sup' : '') + (lock ? ' lock' : '') + (LIGHT[mv.type] ? ' lt' : '') + '" style="--tc:' + TYPES[mv.type].color + ';--i:' + i + '" data-act="bMove" data-i="' + i + '"' + (lock ? ' disabled' : '') + '>' +
-        '<span class="mv-ico">' + TICON[mv.type] + '</span>' +
-        '<span class="mv-tx"><span class="mv-top"><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + small + '</small><small class="mv-do">' + (lock ? UICO.lock + hx('b.mv.lock') : E.esc(TASK(mv.sup ? 1 : mv.tier))) + '</small></span>' +
+      return '<button class="move' + (mv.tier === 2 ? ' ult' : '') + (mv.sup ? ' sup' : '') + (lock ? ' lock' : '') + (LIGHT[mv.type] ? ' lt' : '') + (mark ? ' eff' : '') + '" style="' + tcs(mv.type) + ';--i:' + i + (lock ? ';--en:' + (B.energy / 3).toFixed(2) : '') + '" data-act="bMove" data-i="' + i + '"' + (lock ? ' disabled' : '') + '>' +
+        '<span class="mv-bg" aria-hidden="true">' + TICON[mv.type] + '</span><span class="mv-ico">' + TICON[mv.type] + '</span>' +
+        '<span class="mv-tx"><span class="mv-top"><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + small + '</small><small class="mv-do">' + (lock ? UICO.lock + '<span>' + hx('b.mv.lock') + '</span>' : doHTML(TASK(mv.sup ? 1 : mv.tier))) + '</small></span>' +
         (mv.sup ? '' : '<span class="mv-pow" aria-hidden="true">' + [0, 1, 2].map(k => '<i' + (k <= mv.tier ? ' class="on"' : '') + '></i>').join('') + '</span>') + mark + '</button>';
     }).join('') + '</div>' +
       '<div class="b-items">' +
       (B.kind === 'wild' && !B.noCatch ? '<button class="bi catch' + (canCatch ? ' go' : '') + '" data-act="bCatch"' + (canCatch ? '' : ' disabled') + '>' + UICO.ball + '<span>' + noEmo(hx('b.catch')) + (canCatch ? '' : '<small>' + hx('b.catch.weak').replace(/^[\s·]+/, '') + '</small>') + '</span></button>' : '') +
       '<button class="bi" data-act="bSwitch"' + (others ? '' : ' disabled') + '>' + UICO.swap + '<span>' + noEmo(hx('b.switch')) + '</span></button>' +
       '<button class="bi" data-act="bBag">' + UICO.bag + '<span>' + noEmo(hx('b.bag')) + '</span></button></div>', 'menu');
-    document.querySelectorAll('#b-panel .move .mv-top b').forEach(x => fitText(x, 11));
+    document.querySelectorAll('#b-panel .move').forEach(c => {
+      fitText(c.querySelector('.mv-top b'), 11);
+      const w = c.querySelector('small:not(.mv-do)'); if (w) { w.classList.remove('two'); if (!fitText(w, 10)) { w.style.fontSize = w.style.letterSpacing = ''; w.classList.add('two'); } }   // 说明一行放不下就两行
+      const d = c.querySelector('.mv-do'); if (!d) return;   // 「要做什么」只占一行：放不下先拿掉前面的小图，再缩一点字
+      d.classList.toggle('tight', d.scrollWidth > d.clientWidth + .5); fitText(d, 10);
+    });
   }
+  const doHTML = s => { const t = noEmo(s), i = s.indexOf(t); return (i > 0 ? '<i aria-hidden="true">' + E.esc(s.slice(0, i).trim()) + '</i>' : '') + '<span>' + E.esc(t) + '</span>'; };
   // 字表里的话前面带着表情的，换成自己画的图标：把表情拿掉
   const noEmo = s => String(s).replace(/^[^\p{L}\p{N}<“"(（]+/u, '');
   // 叫醒睡着 / 冻住的怪兽：大声喊它的名字
@@ -1493,9 +1537,11 @@
   function taskPanel() {
     // rb：显示要学的那句话（别的课标读音；英语课就是 esc）
     const t = B.task, sr = E.speakMode() === 'sr', mv = B.mv ? mvName(B.mv) : ['', ''], esc = E.esc, rb = s => (E.lang ? E.ruby(s) : esc(s));
+    const tint = ' style="' + (B.mv && t.kind !== 'catch' && t.kind !== 'wake' ? tcs(B.mv.type) : t.kind === 'wake' ? tcs('psychic') : '--tc:#7a52d8;--t2:#ffe08a') + '"';   // 面板染上这一招的属性色
+    const wm = '<span class="t-wm" aria-hidden="true">' + (t.kind === 'catch' ? UICO.ball : TICON[B.mv && t.kind !== 'wake' ? B.mv.type : 'psychic']) + '</span>';   // 面板底纹：这一招的属性图标
     const back = t.kind === 'wake' ? '<span class="t-gap"></span>' : capBtn('back', 'bBack', UICO.back, hx('b.back.move'));
     const hear = (act, k) => capBtn('hear', act, E.SPK, hx(k), hx(k));
-    let head, body = '', side = '';
+    let head, body = '', side = '', cols = '';   // cols：横屏分两栏（左边选项、右边话筒）
     if (t.listen) {   // AI 打分用不了：听音选招（不能暴击）
       const ult = t.kind === 'ult';
       const I = window.EchoI18n;
@@ -1504,7 +1550,7 @@
         : hx('b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
         '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt en" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
-      panel('<div class="task t-listen"><div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
+      panel('<div class="task t-listen cols"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
         '<button class="spk" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '">' + E.SPK + '</button><span class="t-gap"></span></div>' +
         '<div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div></div>', 'task');
       if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.l.catch', { name: spN(SPECIES[foe().sp]) }) : hx('b.l.hit'));
@@ -1541,9 +1587,9 @@
       const hid = t.hid && sr && !t.shown;   // 自评模式要点选项：不藏
       head = hx(hid ? 'b.t.ult.mem' : sr ? 'b.t.ult.sr' : 'b.t.ult.self', { mv: mv[0] });
       body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line blur" id="b-q">' + rb(t.prompt) + '</span></div>' +
-        '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>' +
-        (!hid && sr ? '<small class="tip">' + hx('b.optHear') + '</small>' : '');
-      side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : '<span class="t-gap"></span>';
+        '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
+      cols = hid ? '' : ' cols';
+      side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : sr ? '<small class="tip t-gap">' + hx('b.optHear') + '</small>' : '<span class="t-gap"></span>';
     } else if (t.kind === 'wake') {
       head = hx('b.t.wake');
       body = full() + zhLine();
@@ -1558,10 +1604,12 @@
     // 字越长越小一号（句子要在小手机上一眼看完）；日文、中文一个字算两个字母宽
     const n = t.kind === 'ult' ? 0 : [...t.target].reduce((a, c) => a + (c > '\u2e80' ? 1.9 : 1), 0), len = n > 60 ? ' xl' : n > 34 ? ' lg' : n > 16 ? ' md' : '';
     // 话筒 / 提示 / 打分按钮放在一起（task-foot）：题目再长也看得见
-    panel('<div class="task t-' + t.kind + (teach ? ' teach' : '') + len + '"><div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot">' +
+    panel('<div class="task t-' + t.kind + (teach ? ' teach' : '') + len + cols + '"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot">' +
       (sr ? '<div class="t-ctl">' + back + '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button>' + side + '</div><div class="mic-hint" id="b-hint">' + hx(teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
-        : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div><div class="t-ctl">' + back + side + '</div>') +
+        : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div><div class="t-ctl two">' + back + side + '</div>') +
       '</div></div>', 'task');
+    const mk = t.kind === 'word' && document.querySelector('#b-panel .say-text.mask');   // 单词的空格横线尽量排在一行里
+    if (mk) { mk.classList.add('one'); if (!fitText(mk, 13)) { mk.classList.remove('one'); mk.style.fontSize = '18px'; mk.style.letterSpacing = ''; } }
     if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.tip.catch', { name: spN(SPECIES[foe().sp]) }) : B.mv && B.mv.sup ? hx('b.tip.sup') : hx('b.tip.hit'));
     if (t.kind === 'ult') E.say(t.prompt, undefined, 'm');
     // 新手照顾：亮着教的那一题先念一遍示范（只念一次，面板重画不再念；一点话筒朗读就停，recognize 管）
@@ -1655,6 +1703,7 @@
     if (s) s.remove();
     if (!o || !o.hidden) return false;
     o.hidden = false;
+    const k = o.closest('.task'); if (k) k.classList.add('cols');
     if (early && B && B.task) B.task.shown = true;
     return true;
   }
@@ -1861,16 +1910,17 @@
   }
   // 跳出来的数字和牌子。cls：dmg 掉血 / crit 暴击 / weak 打中弱点 / low 不太管用 / block 挡住了 / heal 回血 / miss 没打中 / lbl 牌子（k：从数字往上第几块）
   // 数字一个一个蹦出来；描边是后面垫的一层（data-t），老 WebView 也有
-  function pop(id, text, cls, k) {
+  // at：从哪冒出来（不写 = 那只怪兽现在的位置）；同一下打出来的数字和牌子用同一个点，怪兽被打飞了也不散开
+  function pop(id, text, cls, k, at) {
     const arena = $('b-arena'), hud = arena && arena.querySelector('.b-hud'); if (!arena || !$(id)) return;
-    let [x, y] = center(id);
+    let [x, y] = at || center(id);
     const s = document.createElement('span'), num = /^[-+]\d+$/.test(text), W = arena.clientWidth, H = arena.clientHeight;
     const fr = B && !B.away && LANDQ.matches ? W - $('b-panel').offsetLeft : 0, top = hud ? hud.offsetTop + hud.offsetHeight : 0;
     s.className = 'b-pop ' + (cls || '') + (num ? ' num' : ' tag');
     s.innerHTML = (cls && /crit/.test(cls) && num ? '<span class="pop-star"></span>' : '') + (num ? [...text].map((c, i) => '<u data-t="' + c + '" style="--i:' + i + '">' + c + '</u>').join('') : '<u data-t="' + E.esc(text) + '">' + E.esc(text) + '</u>');
     const half = num ? 34 + text.length * 12 : 60;
     x = Math.max(half, Math.min(W - fr - half, x));
-    y = Math.max(top + 66 + (k || 0) * 34, Math.min(H - 90, y - 34)) - (num ? 0 : 52 + (k || 0) * 34);
+    y = Math.max(top + 104, Math.min(H - 90, y - 40)) - (num ? 0 : 50 + (k || 0) * 32);   // 牌子从数字往上摞，最上面那块也不压到名牌
     s.style.left = x.toFixed(0) + 'px'; s.style.top = y.toFixed(0) + 'px';
     arena.appendChild(s);
     setTimeout(() => s.remove(), 1200);
@@ -1879,8 +1929,10 @@
   function popHit(id, dmg, labels) {
     const has = key => labels.includes(tx(key)), kind = l => (l === tx('b.crit') ? ' crit' : l === tx('b.eff.weak') ? ' weak' : l === tx('b.lbl.block') ? ' block' : l === tx('b.lbl.mem') ? ' mem' : ' low');
     if (!(dmg > 0)) { pop(id, 'MISS', 'miss'); return; }
-    pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''));
-    labels.forEach((l, k) => setTimeout(() => pop(id, l, 'lbl' + kind(l), k), 160 + k * 160));
+    const b = B, at = $(id) ? center(id) : null;
+    pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''), 0, at);
+    if (at) at[1] -= has('b.crit') ? 16 : has('b.eff.weak') ? 8 : 0;   // 数字越大，牌子让得越高
+    labels.forEach((l, k) => setTimeout(() => { if (live(b)) pop(id, l, 'lbl' + kind(l), k, at); }, 160 + k * 160));
   }
   // info = { name, zh, sp }：招式英文名、中文名、出招的物种（3D 战斗的大招过场 / 中招横幅显示）
   async function strike(fromId, toId, type, dmg, labels, tier, info) {
@@ -2327,7 +2379,7 @@
     E.save(); E.renderTop();
     if (!caught) { E.jingle(badge ? 'badge' : 'win', E.SFX.win); E.confetti(B.kind === 'leader' ? 200 : 90); }
     E.music('victory');   // 号角放完接着放结算画面的音乐
-    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : hx('b.win'));
+    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
     cue('me', 'cheer'); cue('foe', 'sad');
     panel(resHTML(caught ? 'caught' : B.kind === 'leader' ? 'leader' : 'win', hx(caught ? 'b.res.caught' : B.kind === 'leader' ? 'b.res.leader' : 'b.win'), lines,
       B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.res.go') + '</button>'
@@ -2932,6 +2984,7 @@
     homeHTML, homeParts,
     stop: () => { writeBack(); stopBattle(); },
     battle: startBattle,
+    rehost,   // 大地图的 3D 画面重建以后接着打（world.js 叫，见 tools/battle/BATTLE.md §3.4）
     _b: () => B,   // 测试用：当前战斗
     _b3: () => B3,   // 测试用：3D 战斗画面（画面丢了能不能重建，tests/apk.test.js）
     trainerFoes,
