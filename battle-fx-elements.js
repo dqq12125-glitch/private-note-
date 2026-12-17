@@ -62,8 +62,9 @@
   const awayCam = (kit, p) => p.clone().sub(kit.cam.position).setY(0).normalize();
   // 大招镜头：从默认机位推向挨打的一方，再抬头 lift（看冲天的柱子、天上掉下来的东西）；对手打我方时我方离镜头近，少抬一点
   function camUp(kit, ctx, lift, ms) {
-    const near = ctx.other === 'me', f = kit.shotToward(ctx.other, near ? .06 : .2, .55);
-    kit.camTo(() => { const s = f(); s.look.y += lift * (near ? .55 : 1); return s; }, ms || 450, kit.EZ.io);
+    const near = ctx.other === 'me', wide = kit.wide && kit.wide(), f = kit.shotToward(ctx.other, near ? .06 : wide ? .04 : .2, .55);
+    const up = lift * (near ? .55 : 1) * (wide ? .42 : 1);   // 横屏矮：抬多了两只怪兽就掉到画面底下、被说明条挡住
+    kit.camTo(() => { const s = f(); s.look.y += up; return s; }, ms || 450, kit.EZ.io);
   }
   // 斩痕：贴着屏幕的一道细光（ang 是屏幕上的角度）
   function slash(kit, at, o) {
@@ -132,7 +133,6 @@
     // 冰牢：六棱柱（底在 y=0、半径 1、高 1）
     prism: k => k.geo('el:prism', () => facet(new k.T3.CylinderGeometry(1, 1, 1, 6, 1, false).translate(0, .5, 0))),
     // 冰山：捏扁一点、坑坑洼洼的二十面体
-    berg: k => k.geo('el:berg', () => lumpy(new k.T3.IcosahedronGeometry(1, 0), .4, 7).scale(1, .82, 1)),
     // 大石头（一面一面的）、三种小碎石、泥巴团（圆滑）、岩柱（底在 y=0、高 1）
     boulder: k => k.geo('el:boulder', () => lumpy(new k.T3.IcosahedronGeometry(1, 1), .32, 3)),
     rock: (k, i) => k.geo('el:rock' + ((i | 0) % 3), () => lumpy(new k.T3.IcosahedronGeometry(1, 0), .55, 11 + ((i | 0) % 3) * 5)),
@@ -201,19 +201,12 @@
     });
     return s;
   }
-  // 大招蓄力：头顶长出一颗小太阳，出招时把它扔出去（存在 ctx._sun；过场期间一直悬着，跟着怪兽浮起来）
-  function fireSun(kit, side, instant) {
-    const { V, rnd } = kit, mm = kit.mon(side), top = () => mm.root.position.clone().add(V(0, mm.height + .4, 0)), feed = rate(kit, 70);
-    let s = null;
-    s = fireBall(kit, .3, { every: .06, upd: dt => {
-      s.grow = Math.min(1, s.grow + dt / .5);
-      if (!s.follow) return;
-      s.g.position.copy(top());
-      const n = feed(dt);   // 火星往里卷
-      if (n) kit.emit(n, () => { const c = s.g.position, p = c.clone().add(kit.sph(rnd(.5, .8))), life = rnd(.22, .32); return { pos: p, vel: c.clone().sub(p).multiplyScalar(1 / life), col: pick(FIRE), size: rnd(.14, .26), life, grow: .3, tex: 'star', spin: rnd(-6, 6), cover: 0 }; });
-    } });
-    s.follow = true; s.grow = instant ? 1 : .05; s.g.position.copy(top());
-    return s;
+  // 大招蓄力：头顶越滚越大的一颗火球（存在 ctx._sun；过场期间一直悬着，跟着怪兽浮起来），四周的火丝往里吸
+  function fireSun(kit, side, life) {
+    const mm = kit.mon(side), top = () => mm.root.position.clone().add(kit.V(0, mm.height + .42, 0)), feed = rate(kit, 46);
+    const c = kit.charge(side, { type: 'fire', tier: 1, col: '#ff5a1a', col2: '#ffd34a', life: life || 2.1, at: top, orb: .95, r: .9, circle: false });
+    const h = kit.addFx(new kit.T3.Object3D(), life || 2.1, (o, k, dt) => { const n = feed(dt); if (n) kit.sprites(['flame1', 'flame2', 'flame3', 'embers'], n, () => { const p = top(), a = kit.rnd(0, TAU), q = kit.rnd(.12, .34) * Math.min(1, .4 + k * 3); return { at: kit.V(p.x + Math.cos(a) * q, p.y + kit.rnd(-.12, .22), p.z + Math.sin(a) * q), vel: kit.V(-Math.cos(a) * .7, kit.rnd(.9, 1.9), -Math.sin(a) * .7), size: kit.rnd(.16, .3) * Math.min(1, .3 + k * 4), life: kit.rnd(.2, .34), col: '#ff5a1a', col2: '#ffd34a', spin: kit.rnd(-1, 1), layer: 'top' }; }); });
+    return { top, stop() { c.stop(.08); if (h) h.done = true; } };
   }
   // 火焰獠牙：上下两排火舌（面向镜头，两边的往里歪），st.gap 1 张开 → 0 咬合
   function fangs(kit, at, size) {
@@ -280,52 +273,24 @@
     embers(kit, b, 18, { speed: 2.4 });
   }
   async function infernoBlast(kit, ctx) {
-    const { dir, side, other } = ctx, { V, rnd } = kit;
-    const sun = ctx._sun && !ctx._sun.h.dead ? ctx._sun : fireSun(kit, side, true);
-    ctx._sun = null; sun.follow = false; sun.grow = 1;
-    const F = kit.feet(other), g0 = sun.g.position.clone(), hitP = F.clone().addScaledVector(dir, -.1).setY(.12);
-    const ctl = g0.clone().lerp(hitP, .5).add(V(0, 2.3, 0)), p = V(0, 0, 0), prev = g0.clone();
-    camUp(kit, ctx, 1, 520);
-    kit.trail(() => sun.h.dead ? null : sun.g.position, { col: FL.col, col2: FL.col2, width: .3, life: .2, cover: .6 });
-    const sp = rate(kit, 140);
-    let lk = 0;
-    // 1. 小太阳划一道高弧线砸进对手脚下（火舌朝后拖着）
-    await kit.tween(380, k => {
-      bez(p, g0, ctl, hitP, Math.pow(k, 1.5)); sun.g.position.copy(p);
-      const vd = viewDir(kit, p.clone().sub(prev)); if (vd.lengthSq() > 1e-8) sun.dir = V(vd.x, vd.y, 0).normalize();
-      prev.copy(p);
-      const n = sp((k - lk) * .38); lk = k;
-      if (n) kit.emit(n, () => ({ pos: p.clone().add(kit.sph(.15)), vel: kit.sph(rnd(.3, .9)), col: pick(FIRE), size: rnd(.16, .3), life: rnd(.3, .5), tex: 'star', spin: 5, grow: .3, cover: 0 }));
-    });
-    sun.h.end();
-    // 2. 地面烧红，一圈火苗一个接一个冒出来
+    const { dir, side, other } = ctx, { V, rnd } = kit, F = kit.feet(other), h = kit.mon(other).height, C = { col: '#ff5a1a', col2: '#ffd34a' };
+    const sun = ctx._sun || fireSun(kit, side, .5), p0 = sun.top();
+    ctx._sun = null; sun.stop();
+    camUp(kit, ctx, 1.25, 380);
+    // 1. 火球先往天上一窜
+    kit.flip('boom', p0, Object.assign({ size: 1.3, life: .4, push: .6 }, C));
+    kit.sprite('fireball', p0, Object.assign({ size: 1.1, life: .26, vel: V(dir.x * 5, 17, dir.z * 5), stretch: .12, layer: 'top' }, C));
+    kit.light(p0, { col: '#ff7a2f', intensity: 8, dist: 5, life: .35 });
+    // 2. 对手脚下烧红一圈，火球拖着黑烟从天上砸下来
+    kit.groundCircle(other, { col: '#ff5a1a', col2: '#ffb52e', r: 1.2, runes: true, life: 1, spin: 1.8, cover: .5 });
+    await wait(kit, 130);
+    await kit.meteor(V(F.x - dir.x * 2.4, F.y + 6.6, F.z - 1.8), V(F.x, F.y + h * .3, F.z), Object.assign({ size: .95 + h * .25, ms: 430, smoke: '#4a3d3a', smoke2: '#a89488' }, C));
+    // 3. 炸开，火柱冲天（烧一会儿从中间让开，看得清是谁）
     kit.sfx('fire', 'impact', 0);
-    flameBurst(kit, hitP.clone().setY(.3), QN(kit, 5), .45, .2);
-    kit.shockwave(F.clone().setY(.12), { col: '#ff7a2f', col2: '#ffd54f', r0: .2, r1: 1.5, life: .4, thick: .12, cover: .5 });
-    kit.decal(F, { kind: 'glow', col: '#ff5a1a', r: 1.15, life: 1.4 });
-    kit.groundCircle(other, { col: '#ff5a1a', col2: '#ffb52e', r: 1.2, runes: true, life: 1.4, spin: 1.6, cover: .5 });
-    kit.light(F.clone().setY(.4), { col: '#ff7a2f', intensity: 8, dist: 4, life: .5 });
-    kit.shake(.12);
-    embers(kit, hitP, 18, { speed: 2, up: 2 });
-    const n = QN(kit, 7);
-    for (let i = 0; i < n; i++) {
-      const an = i / n * TAU, q = F.clone().add(V(Math.cos(an) * .9, -.02, Math.sin(an) * .9));
-      kit.flame(q, { size: .36, life: .45, rise: .1, col: FL.col, col2: FL.col2, cover: .62 });
-      embers(kit, q.setY(.15), 3, { speed: .4, up: 2.5 });
-      await wait(kit, 220 / n);
-    }
-    await wait(kit, 50);
-    // 3. 火柱冲天（红橙色的柱子 + 一节节往上窜的火焰；命中后 0.45 秒就收掉，看得清对手）
-    const top = F.clone().add(V(0, 5.5, 0)), bot = F.clone().setY(.02);
-    kit.energyBeam(bot, top, { col: '#ff3d0a', col2: '#ff9a2e', width: .62, life: .45, grow: .12, taper: .06, noise: 1.8, cover: .7, opacity: .85 });
-    const ns = QN(kit, 6);
-    for (let i = 0; i < ns; i++) kit.flame(F.clone().add(V(rnd(-.15, .15), i * 2.6 / ns, rnd(-.15, .15))), { size: rnd(.95, 1.2) * (1 - i * .06), life: rnd(.38, .46), rise: 1.5, col: FL.col, col2: FL.col2, cover: .65 });
-    const m = QN(kit, 7);
-    for (let i = 0; i < m; i++) { const an = i / m * TAU + rnd(-.2, .2); kit.flame(F.clone().add(V(Math.cos(an) * .72, 0, Math.sin(an) * .72)), { size: rnd(.65, .85), life: .42, rise: .5, col: FL.col, col2: FL.col2, cover: .65 }); }
-    kit.shockwave(F.clone().setY(.14), { col: '#ff7a2f', col2: '#ffd54f', r0: .4, r1: 2.7, life: .55, thick: .18, cover: .55 });
-    kit.light(F.clone().setY(1.2), { col: '#ff8a3d', intensity: 8, dist: 6, life: .6 });
-    kit.emit(40, () => ({ pos: F.clone().add(V(rnd(-.4, .4), rnd(0, .6), rnd(-.4, .4))), vel: V(rnd(-1.2, 1.2), rnd(3, 7), rnd(-1.2, 1.2)), col: pick(FIRE), size: rnd(.16, .3), life: rnd(.6, 1.1), grav: -4, drag: .6, tex: 'star', spin: rnd(-6, 6), grow: .3, cover: 0 }));
-    kit.shake(.3);
+    kit.pillar(F, Object.assign({ style: 'fire', r: .42 + h * .14, h: 3.1 + h * .5, life: .95 }, C));
+    kit.later(90, () => kit.sprites(['flame1', 'flame2', 'flame3'], 22, i => { const a = i / 22 * TAU + rnd(-.1, .1), r = rnd(.5, .8); return Object.assign({ at: V(F.x + Math.cos(a) * r, F.y + .1, F.z + Math.sin(a) * r), vel: V(Math.cos(a) * rnd(1.6, 3.4), rnd(1, 2.6), Math.sin(a) * rnd(1.6, 3.4)), drag: 2.6, size: rnd(.5, .9), life: rnd(.4, .7) }, C); }));
+    kit.light(F.clone().setY(F.y + 1.2), { col: '#ff8a3d', intensity: 10, dist: 7, life: .8 });
+    kit.shake(.36);
   }
   T.fire = {
     generic: { wave: false },   // 冲击波自己放橙色的（通用的白色冲击波叠在火柱上整片发白）
@@ -335,7 +300,7 @@
       kit.emit(14 + t * 12, () => { const p = c.clone().add(kit.sph(rnd(.9, 1.4))), life = rnd(.3, .45); return { pos: p, vel: c.clone().sub(p).multiplyScalar(.9 / life), col: pick(FIRE), size: rnd(.14, .26), life, grow: .2, tex: 'star', spin: rnd(-8, 8), cover: 0 }; });
       // 中招以上脚下冒火苗
       if (t >= 1) { const n = QN(kit, 3 + t); for (let i = 0; i < n; i++) { const an = i / n * TAU + rnd(-.3, .3); kit.flame(f.clone().add(V(Math.cos(an) * .5, 0, Math.sin(an) * .5)), { size: rnd(.26, .38), life: rnd(.45, .6), rise: .15, col: FL.col, col2: FL.col2, cover: .6 }); } }
-      if (t === 2) ctx._sun = fireSun(kit, side);
+      if (t === 2) ctx._sun = fireSun(kit, side);   // 过场 + 浮起来要两秒左右
     },
     release(kit, ctx) { return [emberBite, flameWave, infernoBlast][ctx.tier](kit, ctx); },
     impact(kit, ctx) {
@@ -419,15 +384,9 @@ void main() {
     h.u = u;
     return h;
   }
-  // 水龙卷的筒子（底 .55、顶 1，往上越来越宽，开口）；水花皇冠（顶上一圈尖）
+  // 沙、土的龙卷的筒子（底 .4、顶 1，往上越来越宽，开口）
   GEO.torus = k => k.geo('el:torus', () => new k.T3.TorusGeometry(1, .06, 6, 40));   // 雪环
   GEO.spout = k => k.geo('el:spout', () => new k.T3.CylinderGeometry(1, .4, 1, 20, 6, true).translate(0, .5, 0));
-  GEO.crown = k => k.geo('el:crown', () => {
-    const g = new k.T3.CylinderGeometry(1, .45, 1, 24, 3, true), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) if (p.getY(i) > .49) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, .5 + .35 * Math.pow(Math.abs(Math.sin(a * 5)), 3)); }
-    g.translate(0, .5, 0); g.computeVertexNormals();
-    return g;
-  });
   // 水珠：往外溅、往下掉（大多是普通混合的蓝色，亮场地上看得清）
   function droplets(kit, at, n, o) {
     o = o || {};
@@ -468,92 +427,32 @@ void main() {
     await hits[1];
   }
   async function tidalWave(kit, ctx) {
-    const { dir, side, other, b } = ctx, { V, rnd, EZ } = kit, lat = flat(kit, dir);
-    const f0 = kit.feet(side).addScaledVector(dir, .3).setY(.03), f1 = kit.feet(other).addScaledVector(dir, -.8).setY(.03);
-    const H = Math.max(1.1, kit.mon(other).height * 1.2) * 1.25, W = 1.75, D = .95;
-    const st = { fade: 1 };
-    const h = waterMesh(kit, GEO.wave(kit), 1.6, { deep: '#1259b8', light: '#5ccfff', foam: .84, edge: .14, sx: .3, sy: 3, base: .78 }, () => { h.u.uOp.value = st.fade; });
-    const m = h.obj;
-    // 浪斜过来一点（往镜头那一侧转 .5 弧度）：从过肩机位正对着浪背看只是一块平平的蓝板，斜着才看得出往前卷的浪头
-    const yaw = Math.atan2(dir.x, dir.z) + (side === 'me' ? -.5 : .5), wf = V(Math.sin(yaw), 0, Math.cos(yaw)), wl = flat(kit, wf);   // wf 浪头朝向、wl 浪的左右
-    m.rotation.y = yaw; m.position.copy(f0); m.scale.set(W * .4, .01, D * .6);
-    // 浪尖上的点（u = -1..1 左右）
-    const lip = u => m.position.clone().addScaledVector(wl, u * m.scale.x).add(V(0, .9 * m.scale.y, 0)).addScaledVector(wf, .32 * m.scale.z);
-    const fr = rate(kit, 260), sr = rate(kit, 90);
-    let lk = 0;
-    await kit.tween(440, k => {
-      const dt = (k - lk) * .44, e = EZ.sine(k) * .8 + k * .2, g = EZ.out(Math.min(1, k / .4)); lk = k;
-      m.position.lerpVectors(f0, f1, e);
-      m.scale.set(W * (.4 + .6 * g), H * g, D * (.6 + .4 * g));
-      let n = fr(dt);   // 浪尖的白沫
-      if (n) kit.emit(n, () => ({ pos: lip(rnd(-.8, .8)), vel: wf.clone().multiplyScalar(rnd(.8, 1.6)).add(V(0, rnd(.2, .8), 0)), col: '#ffffff', size: rnd(.3, .5), life: rnd(.25, .4), grow: 1.6, drag: 1, tex: 'smoke', spin: rnd(-2, 2), cover: .6, alpha: .8 }));
-      n = sr(dt);       // 浪脚溅起的水花
-      if (n) kit.emit(n, () => ({ pos: m.position.clone().addScaledVector(lat, rnd(-.9, .9) * m.scale.x).addScaledVector(dir, rnd(.1, .4) * m.scale.z).setY(.12), vel: dir.clone().multiplyScalar(rnd(1, 2.5)).add(V(rnd(-.5, .5), rnd(1, 2.5), 0)), col: pick(WATER), size: rnd(.12, .2), life: rnd(.3, .5), grav: -7, tex: 'glow', cover: .7 }));
-    });
-    // 拍下来：浪往前倒、变扁、淡掉
-    const p0 = m.position.clone();
-    kit.tween(300, k => { const e = EZ.out(k); m.position.copy(p0).addScaledVector(dir, .6 * e); m.scale.y = H * (1 - .72 * e); m.scale.z = D * (1 + .5 * e); st.fade = 1 - k; }).then(() => h.end());
-    await wait(kit, 70);
+    const { dir, side, other } = ctx, { V } = kit, h = kit.mon(other).height, f0 = kit.feet(side).addScaledVector(dir, -.4), f1 = kit.feet(other).addScaledVector(dir, .35), ms = 600;
+    // 一道往前卷的浪，从自己脚边推过去，拍在对手身上才散
+    kit.wave(f0, f1, { style: 'water', col: '#1f7fe0', col2: '#a8e8ff', w: 2.1 + h * .25, h: .7 + h * .32, ms, out: .26 });
+    await wait(kit, ms * .7);
     const F = kit.feet(other);
-    droplets(kit, b, 30, { speed: 3, up: 2.2, size: 1.2, spread: .3 });
-    foam(kit, F.clone().setY(.2), 12, { r: .5, speed: 1.8, size: 1.2 });
-    kit.shockwave(F.clone().setY(.12), { col: '#3fa9f5', col2: '#bdefff', r0: .3, r1: 1.9, life: .5, thick: .16, cover: .6 });
+    kit.flip('splash', V(F.x, F.y, F.z), { size: 1.5 + h * .8, life: .7, col: '#2f9bf0', col2: '#d8f4ff', push: .5 });
   }
   async function hydroStorm(kit, ctx) {
-    const { a, b, dir, other } = ctx, { V, rnd, EZ } = kit, lat = flat(kit, dir), up = V(0, 1, 0);
-    const p1 = b.clone().addScaledVector(dir, -.25);
-    // 1. 双股螺旋水流
-    const tips = [a.clone(), a.clone()], st = { jet: true, spout: true };
-    tips.forEach(tp => kit.trail(() => st.jet ? tp : null, { col: '#1e88e5', col2: '#8fd8ff', width: .3, life: .2, cover: .75 }));
-    kit.energyBeam(a, p1, { col: '#1e88e5', col2: '#8fd8ff', width: .16, life: .45, grow: .6, noise: 1.4, cover: .7 });
-    const sp = rate(kit, 120);
-    let lk = 0;
-    await kit.tween(300, k => {
-      const dt = (k - lk) * .3; lk = k;
-      tips.forEach((tp, i) => { const th = k * 3.2 * TAU + i * PI, r = .27 * Math.sin(Math.min(1, k * 1.6) * PI / 2 + .25); tp.lerpVectors(a, p1, k).addScaledVector(lat, Math.cos(th) * r).addScaledVector(up, Math.sin(th) * r); });
-      const n = sp(dt);
-      if (n) kit.emit(n, () => ({ pos: tips[Math.random() < .5 ? 0 : 1].clone(), vel: kit.sph(rnd(.3, .9)).add(V(0, .4, 0)), col: pick(WATER), size: rnd(.1, .18), life: rnd(.25, .4), grav: -6, tex: 'glow', cover: .7 }));
-    });
-    st.jet = false;
-    // 2. 对手脚下卷起水龙卷，把它托起来
-    const F = kit.feet(other), mon = kit.mon(other), H = mon.height, lift = kit.RM ? 0 : .42;
+    const { dir, side, other } = ctx, { V, rnd, EZ } = kit, F = kit.feet(other), mon = kit.mon(other), H = mon.height, lift = kit.RM ? 0 : .42, C = { col: '#1f7fe0', col2: '#bfefff' };
+    // 1. 一股水柱冲过去
+    kit.beam2(() => kit.center(side).addScaledVector(dir, .3), other, Object.assign({ width: .34, life: .62, wobble: .5, rings: 3, hit: 2.4 }, C));
+    await wait(kit, 260);
+    // 2. 对手脚下转出漩涡，水龙卷把它托起来
     kit.sfx('water', 'impact', 0);
-    droplets(kit, p1, 14, { speed: 2.4 });
-    kit.groundCircle(other, { col: '#1e88e5', col2: '#8fd8ff', r: 1.25, life: 1.3, spin: 3.5, cover: .55 });
+    kit.circle(other, { type: 'water', life: 1.7, r: 1.2 + H * .2, wall: .6 });
     kit.decal(F, { kind: 'splash', r: 1.15, life: 2.4 });
-    camUp(kit, ctx, .7, 420);
-    const sv = { h: 0, r: .5, op: 1 };
-    const spout = waterMesh(kit, GEO.spout(kit), 1.4, { deep: '#1259b8', light: '#7fd8ff', swirl: 7, spin: 8, foam: .66, top: .8, base: .66 }, q => { q.scale.set(sv.r, Math.max(.001, sv.h), sv.r); spout.u.uOp.value = sv.op; });
-    spout.obj.position.copy(F).setY(.03);
-    const N = Math.max(2, QN(kit, 2)), ts = [];
-    for (let j = 0; j < N; j++) { const tp = F.clone(); ts.push(tp); kit.trail(() => st.spout ? tp : null, { col: '#8fd8ff', col2: '#ffffff', width: .14, life: .25, cover: .5 }); }
-    const br = rate(kit, 100);
-    lk = 0;
-    await kit.tween(420, k => {
-      const dt = (k - lk) * .42, e = EZ.out(k); lk = k;
-      sv.h = H * 2.7 * e; sv.r = .55 + .3 * e;
-      ts.forEach((tp, j) => { const th = k * 2.6 * TAU + j / N * TAU, R = (.55 + .3 * k) * 1.05; tp.set(F.x + Math.cos(th) * R, .1 + H * 1.9 * e, F.z + Math.sin(th) * R); });
-      mon.off.y = lift * e;
-      const n = br(dt);
-      if (n) kit.emit(n, () => { const an = rnd(0, TAU), R = rnd(.5, .85), y = rnd(0, H * 1.6); return Math.random() < .4
-        ? { pos: V(F.x + Math.cos(an) * R * .7, y, F.z + Math.sin(an) * R * .7), vel: V(0, rnd(1, 2), 0), col: '#9be0ff', size: rnd(.14, .26), life: rnd(.35, .55), grow: 1.2, tex: 'ring', cover: .45 }
-        : { pos: V(F.x + Math.cos(an) * R, y, F.z + Math.sin(an) * R), vel: V(-Math.sin(an) * 3 + Math.cos(an), rnd(.5, 1.5), Math.cos(an) * 3 + Math.sin(an)), col: pick(WATER), size: rnd(.12, .2), life: rnd(.3, .45), grav: -5, tex: 'glow', cover: .7 }; });
-    });
-    st.spout = false;
-    // 3. 砸下去：水柱塌下来，溅起一圈水花皇冠
-    await kit.tween(110, k => { mon.off.y = lift * (1 - k * k); sv.h = H * 2.7 * (1 - .75 * k); sv.r = .85 + .3 * k; });
+    camUp(kit, ctx, .85, 420);
+    kit.pillar(F, Object.assign({ style: 'water', r: .36 + H * .16, h: H * 2.4 + .6, life: 1.15, spin: 5, rise: .34 }, C));
+    kit.sprites(['drop', 'splash1', 'foam', 'bubble'], 40, i => ({ at: F, orbit: [rnd(.5, .8) + H * .1, rnd(0, TAU), rnd(1.4, 3.6), rnd(5, 8), 1.5], size: i % 4 === 1 ? rnd(.3, .5) : rnd(.12, .24), life: rnd(.4, .75), delay: rnd(0, .4), col: C.col, col2: '#d8f4ff' }));
+    await kit.tween(460, k => { mon.off.y = lift * EZ.out(k); });
+    // 3. 塌下来：一圈水花
+    await kit.tween(110, k => { mon.off.y = lift * (1 - k * k); });
     mon.off.y = 0;
-    kit.tween(200, k => { sv.h = H * .55 * (1 - k); sv.op = 1 - k; }).then(() => spout.end());
-    const cr = { r: .55, h: .2, op: 1 };
-    const crown = waterMesh(kit, GEO.crown(kit), .6, { deep: '#1e88e5', light: '#8fd8ff', foam: .8, base: .7 }, (q, k) => {
-      const e = EZ.out(k); cr.r = .55 + 1.15 * e; cr.h = (.35 + 1.1 * Math.sin(Math.min(1, k * 1.6) * PI * .5)) * (1 - .6 * k); cr.op = k < .45 ? 1 : 1 - (k - .45) / .55;
-      q.scale.set(cr.r, cr.h, cr.r); crown.u.uOp.value = cr.op;
-    });
-    crown.obj.position.copy(F).setY(.03); crown.obj.scale.set(.55, .2, .55);
-    kit.emit(30, () => { const an = rnd(0, TAU), r = rnd(.4, .7); return { pos: F.clone().add(V(Math.cos(an) * r, .2, Math.sin(an) * r)), vel: V(Math.cos(an) * rnd(1.2, 2.6), rnd(3, 5.5), Math.sin(an) * rnd(1.2, 2.6)), col: pick(WATER), size: rnd(.15, .26), life: rnd(.55, .8), grav: -10, drag: .2, tex: 'glow', cover: .7 }; });
-    foam(kit, F.clone().setY(.15), 6, { r: .6, speed: 2.2, size: 1 });
-    kit.shockwave(F.clone().setY(.13), { col: '#3fa9f5', col2: '#bdefff', r0: .4, r1: 2.6, life: .55, thick: .18, cover: .6 });
-    kit.shake(.3);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4, r = .75 + H * .2; kit.flip('splash', V(F.x + Math.cos(a) * r, F.y, F.z + Math.sin(a) * r), Object.assign({ size: rnd(1.1, 1.5), life: .7, delay: i * .03, push: .1 }, C)); }
+    kit.dome(F, Object.assign({ r: 2.6, h: .4, life: .6 }, C));
+    kit.shake(.34);
   }
   // 大招蓄力：两股水绕着身子往上转
   function waterSwirl(kit, side) {
@@ -907,17 +806,10 @@ void main() {
     await kit.tween(220, k => { cage.scale.y = Math.max(.001, H * 1.15 * backOut(k)); });
     await wait(kit, 60);
     // 3. 冰山从天上砸下来
-    const top = F.clone().add(V(0, H * 1.15 + .45, 0)), S = top.clone().add(V(0, 3.4, 0)).addScaledVector(awayCam(kit, F), .5);
-    const berg = new T3.Group(), body = new T3.Mesh(GEO.berg(kit), iceMat(kit, { col: '#9fe4ff', em: '#24719e' }));
-    body.scale.setScalar(.8); berg.add(body);
-    for (let i = 0; i < 3; i++) { const sp = new T3.Mesh(GEO.crystal(kit), iceMat(kit, { col: '#c8f4ff' })); sp.position.set(rnd(-.2, .2), .25, rnd(-.2, .2)); sp.quaternion.setFromUnitVectors(V(0, 1, 0), V(rnd(-.6, .6), 1, rnd(-.6, .6)).normalize()); sp.scale.set(1.5, rnd(.6, .85), 1.5); berg.add(sp); }
-    berg.position.copy(S);
-    const bh = hold(kit, berg, 1.2); solid(berg);
-    const sr = rate(kit, 120);
-    let lk = 0;
-    await kit.tween(320, k => { const dt = (k - lk) * .32; lk = k; berg.position.lerpVectors(S, top, Math.pow(k, 1.6)); berg.rotation.y += dt * 4; const n = sr(dt); if (n) snow(kit, berg.position, n, { spread: .5, speed: .6, up: 1 }); });
+    await kit.meteor(V(F.x - dir.x * 1.2, F.y + 6.4, F.z - 1.2), V(F.x, F.y + H * .9, F.z), { head: 'ice', size: 1.5 + H * .25, ms: 420, smoke: '#8fb6d8', smoke2: '#eaf8ff', col: '#5fb8f0', col2: '#eafaff' });
     // 4. 全部炸碎
-    bh.end(); parts.forEach(q => q.end());
+    parts.forEach(q => q.end());
+    kit.spikes(F, { geo: 'ice', n: 10, r: 1 + H * .15, h: .85, life: 1.3, crack: false });
     const c = F.clone().add(V(0, H * .55, 0));
     debris(kit, () => GEO.shard(kit), ['#a8ecff', '#cdf6ff', '#8fdfff'], 20, c, { s0: .12, s1: .22, spread: .4, emissive: '#2a7fb0', vel: () => kit.sph(rnd(2, 4)).add(V(0, rnd(1.5, 4), 0)), life: .9 });
     snow(kit, c, 30, { speed: 4, spread: .4, size: 1.1, life: 1 });
@@ -1178,52 +1070,22 @@ void main() {
     dust(kit, at.setY(.15), 16, { r: .3, speed: 2, up: 1, cols: ROCKDUST });
     kit.decal(kit.feet(other), { kind: 'crack', r: .6, life: 2 });
   }
-  // 跟着大陨石落下来的小石头（落地在命中之后）
-  function smallMeteor(kit, from, to, ms, delay) {
-    const { V, T3, rnd } = kit;
-    wait(kit, delay).then(async () => {
-      const m = new T3.Mesh(GEO.boulder(kit), rockMat(kit)), h = hold(kit, m, ms / 1000 + .3), sr = rate(kit, 90);
-      solid(m);
-      m.scale.setScalar(rnd(.26, .32)); m.position.copy(from);
-      let lk = 0;
-      await kit.tween(ms, k => { const dt = (k - lk) * ms / 1000; lk = k; m.position.lerpVectors(from, to, k * k); m.rotation.x += dt * 5; const n = sr(dt); if (n) kit.emit(n, () => ({ pos: m.position.clone().add(kit.sph(.15)), vel: kit.sph(.3), col: pick(ROCKDUST), size: rnd(.3, .45), life: .45, grow: 2.2, tex: 'smoke', cover: .7, alpha: .75 })); });
-      h.end();
-      kit.sfx('rock', 'impact', 0);
-      kit.shockwave(to.clone().setY(.13), { col: '#a89878', col2: '#e8dcb0', r0: .2, r1: 1.2, life: .35, thick: .14, cover: .6 });
-      debris(kit, i => GEO.rock(kit, i), STONE, 5, to.clone().setY(.25), { s0: .06, s1: .11 });
-      dust(kit, to, 10, { r: .3, speed: 1.6, up: .7, cols: ROCKDUST });
-    });
-  }
   async function boulderFall(kit, ctx) {
-    const { dir, other } = ctx, { V, T3, rnd } = kit, lat = flat(kit, dir), F = kit.feet(other), R = .78;
-    camUp(kit, ctx, 1.5, 450);
-    const end = F.clone().setY(.09 + R * .75), S = end.clone().add(V(0, 5.2, 0)).addScaledVector(lat, .7).addScaledVector(awayCam(kit, F), 1);
+    const { dir, other } = ctx, { V, rnd } = kit, F = kit.feet(other), h = kit.mon(other).height, C = { col: '#8a7458', col2: '#e8d8b4' };
+    camUp(kit, ctx, 1.5, 420);
     // 影子越来越大
-    const sh = kit.decal(F, { kind: 'scorch', col: '#2a2218', col2: '#1a140c', r: 1.15, life: 1.1, opacity: .85 });
-    const pre = 100, fall = 460;
-    kit.tween(pre + fall, k => { const s = 2.3 * (.35 + .65 * k * k); sh.scale.set(s, s, 1); });
-    smallMeteor(kit, S.clone().addScaledVector(lat, -1.6).add(V(0, 1, 0)), F.clone().addScaledVector(lat, -1).addScaledVector(dir, .3).setY(.35), 420, pre + 180);
-    smallMeteor(kit, S.clone().addScaledVector(lat, 1).add(V(0, 1.6, 0)), F.clone().addScaledVector(lat, .95).addScaledVector(dir, -.2).setY(.35), 420, pre + 300);
-    await wait(kit, pre);
-    // 大陨石带着烟尾巴砸下来
-    const m = new T3.Mesh(GEO.boulder(kit), rockMat(kit, '#8a7a58')), h = hold(kit, m, 2);
-    solid(m);
-    m.scale.setScalar(R); m.position.copy(S);
-    const sr = rate(kit, 200);
-    let lk = 0;
-    await kit.tween(fall, k => {
-      const dt = (k - lk) * fall / 1000; lk = k;
-      m.position.lerpVectors(S, end, k * k); m.rotation.x += dt * 3; m.rotation.z += dt * 2;
-      const n = sr(dt);
-      if (n) kit.emit(n, () => ({ pos: m.position.clone().add(kit.sph(R * .7)), vel: kit.sph(.4).add(V(0, .8, 0)), col: pick(['#7a7060', '#8c8270', '#5e564a']), size: rnd(.5, .8), life: rnd(.32, .48), grow: 2.4, tex: 'smoke', spin: rnd(-2, 2), cover: .65, alpha: .75 }));
-    });
-    // 砸中：碎成一地
-    h.end();
-    debris(kit, i => GEO.rock(kit, i), STONE, 14, end, { s0: .12, s1: .24, spread: .45, vel: () => kit.sph(rnd(1.5, 3.5)).add(V(0, rnd(2, 4.5), 0)), life: 1.1 });
-    kit.shockwave(F.clone().setY(.14), { col: '#a89878', col2: '#e8dcb0', r0: .4, r1: 3.1, life: .6, thick: .22, cover: .6 });
-    kit.shockwave(F.clone().setY(.15), { col: '#8c8270', col2: '#c8bca0', r0: .2, r1: 1.9, life: .4, thick: .16, cover: .6 });
-    kit.decal(F, { kind: 'crack', r: 1.55, life: 3 });
-    dust(kit, F, 26, { r: .7, speed: 2.6, up: .8, size: 1.3, life: 1.1, cols: ROCKDUST });
+    const sh = kit.decal(F, { kind: 'scorch', col: '#2a2218', col2: '#1a140c', r: 1.15, life: 1, opacity: .85 });
+    kit.tween(560, k => { const s = 2.3 * (.35 + .65 * k * k); sh.scale.set(s, s, 1); });
+    const drop = (dx, dz, size, ms, at) => kit.meteor(V(F.x + dx - dir.x * 1.6, F.y + 6.8, F.z + dz - 1.4), V(F.x + dx, F.y + (at || 0), F.z + dz), { head: 'rock', size, ms, smoke: '#7a6a54', smoke2: '#d8c8a8', col: '#c9a26a', col2: '#fff0c8' });
+    const bang = (p, r) => kit.boom(p, Object.assign({ tier: 0, r, flip: 'burst', smoke: '#8a7a62', smoke2: '#e0d2b4', geo: 'rock', scar: false }, C));
+    // 两块小的先砸在两边，大的最后正中
+    kit.later(60, () => drop(-dir.z * 1.15 - dir.x * .3, dir.x * 1.15, .55, 330).then(p => bang(p, .5)));
+    kit.later(190, () => drop(dir.z * 1.05, -dir.x * 1.05, .6, 330).then(p => bang(p, .55)));
+    await wait(kit, 250);
+    await drop(0, 0, 1.5 + h * .3, 430, h * .4);
+    kit.spikes(F, { geo: 'rock', n: 9, r: .95 + h * .15, h: .75, life: 1.3, crack: false });
+    kit.debris(F, 16, { geo: 'rock', speed: 3.4, up: 4.4, size: .17, life: 1.4 });
+    kit.flip('dust', V(F.x, F.y, F.z), { size: 3.2, life: 1, col: '#a8926e', col2: '#f0e2c0', push: .4 });
     kit.shake(.45);
   }
   T.rock = {

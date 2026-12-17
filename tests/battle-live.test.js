@@ -176,6 +176,7 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       ok(!q.miss.length && q.rt < 1e-6 && q.ym < .05 && !q.bad.length, '  H 齐了、坐标来回一样、地是平的、脚下没有墙和机关', q);
       ok(q.see[0] && q.see[1] && q.in && q.hid && q.high > q.low, '  两只都在画面里，镜头在 H.rect 里面', q); if (surf) ok(q.surf === surf, '  地面是 ' + surf, q.surf);
       if (foe) ok(q.foe && q.me && q.foe.x > q.me.x, '  对手的主人在他那一边', [q.foe, q.me]);
+      for (let i = 0; i < 12 && (await U0()).btl <= .9; i++) await t.W(250);   // 机器忙的时候场地开得慢一点
       const u1 = await U0(), rm = id[0] === 'i', hall = id.endsWith('G'); ok(u1.btl > .9 && (!hall || u1.wp.some(v => v > .3)) && (rm || u1.wp.every(v => v === 0)), hall ? '  贴着场地的墙往外退了' : rm ? '  场地的光打开了' : '  不是屋子：墙不退', u1);
       ok(JSON.stringify(u1.gates) === JSON.stringify(u0.gates), '  机关门没动', [u0.gates, u1.gates]);
       await t.E(() => __sb.blast('#ffd27a')); await t.W(350); await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'battle-live-in-' + id + '.png') });

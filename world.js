@@ -439,6 +439,7 @@
     freeReset();
     const was = R && R.using ? R.using() : '';
     if (R) loadR();
+    warmBattle(5200);   // 等特效的图（上面 enter 里 4 秒后才开始下）
     // 自由跑：户外的镜头自己会转到主角身后，角度是随便的；从户外进屋、进洞回到正北——屋里镜头不会自己转，歪着看不舒服，机关地板上「上」也分不清是哪边
     if (freeMode() && was === 'open' && R.using && R.using() !== 'open' && R.orbit) R.orbit('set', 0);
     // 回程绳回到最后一次待过的户外地图（先记好，下面整份存的时候一起存上）
@@ -463,6 +464,7 @@
   function enter(z, how) {
     E.primeTTS(); E.ac();
     if (MG.preloadTeam) MG.preloadTeam();   // 队伍的 3D 模型先在后台下载，开战时就不用等
+    if (window.BattleFX && BattleFX.preload && location.protocol !== 'file:' && E.S.settings.gfx !== '2d') setTimeout(() => { try { BattleFX.preload(E.S.settings.gfx); } catch (e) { /* 没下到就用画布现画的替身 */ } }, 4000);   // 战斗特效的图（约 2MB）也一样，等地图先画稳了再下
     E.closeModal();
     E.show('world');
     ensureDom();
@@ -2186,6 +2188,18 @@
     const EA = window.EchoArena;
     try { return !!(EA && EA.on && EA.enabled && EA.enabled() && R && R.battle && running && !document.hidden && !GL.bad && (!R.glState || R.glState() === 'ok')); } catch (e) { return false; }
   }
+  // 第一次开打会卡一下（着色器现编译）：进了地图、没事的时候先悄悄打一场看不见的，每个渲染器（户外、屋里）做一次。还没有伙伴就过一会儿再来
+  const warmR = new WeakSet(); let warmT = 0, warmN = 0;
+  function warmBattle(ms) {
+    clearTimeout(warmT);
+    warmT = setTimeout(() => {
+      if (!R || !R.lendBattle || !MG.warmBattle || LB || !liveCan()) return;
+      let H = null; try { H = R.lendBattle(); } catch (e) { H = null; }
+      if (!H || warmR.has(H.renderer)) return;
+      let w = null; try { w = MG.warmBattle(H); } catch (e) { warmR.add(H.renderer); return; }   // 没预热成也能打，只是第一下会卡
+      if (w) warmR.add(H.renderer); else if (++warmN < 60) warmBattle(6000);
+    }, ms);
+  }
   // 主角面前的那个人（剧情里开战不说是谁）：先找正对着的，再找 3 格以内离面朝的方向最近的
   function foeNear(p, kind) {
     const d = DIRS[PL.dir], fx = d ? d[0] : 0, fy = d ? d[1] : 1; let best = null, bv = 1e9;
@@ -2206,6 +2220,7 @@
     if (!H) return null;
     LB = { H, req, flat: false };
     document.body.classList.add('battle-live');
+    document.querySelectorAll('#toasts .toast').forEach(t => t.remove());   // 进地图弹的「现在要做」会盖住名牌
     return H;
   }
   // 收摊：镜头飞回主角身后（ms = 0 当场切回去）。回来时大地图照常，身上的 battle-live 已经拿掉

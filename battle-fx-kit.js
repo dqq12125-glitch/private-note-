@@ -576,7 +576,7 @@ void main() {
   float r = length(vU), an = atan(vU.y, vU.x) / 6.28318 + .5, N = uP.x, i = floor(an * N), x = fract(an * N) - .5, e = -1.;
   for (int k = -1; k <= 1; k++) {
     float j = mod(i + float(k), N), a = h1(j), b = h1(j + 33.), px = (x - float(k) - (b - .5) * .55) / N * 6.28318 * r;
-    float t = clamp(uK * 1.35 - a * .3, 0., 1.), o = 1. - pow(1. - t, 3.), hd = mix(uP.y, mix(1. - uP.w, .98, a), o), tl = mix(uP.y, hd, smoothstep(.1, 1., t)), L = max(hd - tl, .001), v = (r - tl) / L;
+    float t = clamp(uK * 1.2 + .15 - a * .3, 0., 1.), o = 1. - pow(1. - t, 3.), hd = mix(uP.y, mix(1. - uP.w, .98, a), o), tl = mix(uP.y, hd, smoothstep(.1, 1., t)), L = max(hd - tl, .001), v = (r - tl) / L;
     float w = uP.z * 1.3 * mix(.5, 1.5, b) * min(v * 5., 1.) * max(0., 1. - v) * step(0., v) * (1. - t * .6); e = max(e, w > 0. ? 1. - abs(px) / w : -1.);
   }
   if (e <= 0.) discard; vec3 c = mix(mix(deep(uC) * 1.5, uC, .5), uC, bd(.16, e, .05)); c = mix(c, uC2, bd(.55, e, .06)); c = mix(c, uH, bd(.78, e, .08)); fxOut(c, smoothstep(0., .1, e) * uOp, uCv);
@@ -1099,11 +1099,11 @@ void main() {
     // 爆炸：白芯闪 → 火球（翻页动画，大招再炸两三朵）→ 球壳 + 放射线 → 贴地冲击波 → 火星、碎块 → 往上翻的烟 → 光、抖动、焦痕
     const boom = (at, o) => {
       o = Object.assign({ col: '#ff6a1a', col2: '#ffd34a', r: 1, tier: 1 }, o); const p = P(at), r = o.r, T = o.tier, g = gy(p.x, p.z), low = o.ground !== false && p.y - g < r * 1.3, c = { col: o.col, col2: o.col2 };
-      sprite('blast1', p, Object.assign({ size: r * 1.5, grow: 1.9, life: .13, hot: 1.2, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * 3, grow: 1.2, life: .16, push: r, rot: rn(0, 1), layer: 'top' }, c));
+      sprite('blast1', p, Object.assign({ size: r * 1.5, grow: 1.9, life: .13, hot: 1.2, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * (o.star || 3), grow: 1.2, life: .16, push: r, rot: rn(0, 1), layer: 'top' }, c));
       const K2 = o.flip || 'boom'; flip(K2, p, Object.assign({ size: r * 3.1, life: .8 + r * .12, rot: rn(-.4, .4), push: r * .8, reveal: true }, c));
       if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: r, reveal: true }, c)); } }
       if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: .55, opacity: .85 }, c));
-      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .22 }, c));
+      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .07 }, c));
       if (low) { if (T > 0) dome(p, { col: o.dustCol || o.col, col2: o.col2, r: r * (2 + T * .4), life: .5, h: .38, opacity: .8 }); sprite('ring', V(p.x, g + .06, p.z), Object.assign({ flat: true, size: r * 1.2, grow: 4.2, life: .42, layer: 'main' }, c)); }
       sprites(['streak'], 10 + T * 7, i => { const a = rn(0, TAU), e = rn(-.15, 1.2), s = r * rn(2.6, 5.4); return Object.assign({ at: p, vel: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 1, Math.sin(a) * Math.cos(e) * s), grav: -7, drag: 1.4, size: r * rn(.16, .3), stretch: .34, life: rn(.4, .8), layer: 'top', aspect: .8 }, c); });
       sprites(['embers', 'spark', 'star4'], 8 + T * 6, i => Object.assign({ at: V(p.x + rn(-.5, .5) * r, p.y + rn(-.3, .4) * r, p.z + rn(-.5, .5) * r), vel: V(rn(-1, 1), rn(.8, 2.6), rn(-1, 1)), drag: 1, size: r * (i % 3 ? rn(.08, .16) : rn(.5, .9)), life: rn(.6, 1.2), delay: rn(.05, .25), spin: rn(-3, 3) }, c));

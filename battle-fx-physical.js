@@ -691,7 +691,7 @@ void main() {
       q.quaternion.copy(kit.cam.quaternion).multiply(qz.setFromAxisAngle(Z, rot));
       const g = kit.EZ.out(Math.min(1, k / .12)), wob = 1 + Math.sin(k * 38) * .05 * (1 - k);
       q.scale.setScalar(size * (.2 + .8 * g) * wob);
-      q.material.opacity = .95 * (k < .65 ? 1 : (1 - k) / .35);
+      q.material.opacity = .9 * (k < .4 ? 1 : Math.pow((1 - k) / .6, 1.2));
     };
     place(m, 0);
     return kit.addFx(m, o.life || 1.3, place);
@@ -761,7 +761,7 @@ void main() {
         kit.shake(.1);
       } else if (t === 1) {
         const other = ctx.other;
-        web(kit, () => kit.center(other), { size: 1.25 * Math.max(.85, h) * z, life: 1.05 });
+        web(kit, () => kit.center(other), { size: .8 * Math.max(.85, h) * z, life: .9 });   // 大了会把对手整个挡住，竖屏里满屏都是网
         kit.impactStar(b, { col: '#ffffff', col2: BY, size: .9 * z, life: .24, spikes: 10 });
         kit.emit(16, () => ({ pos: b.clone(), vel: kit.sph(kit.rnd(1.5, 3)), col: '#ffffff', size: kit.rnd(.12, .2), life: .5, drag: 2, grav: -2, cover: .6 }));
         jolt(kit, other, ctx.dir, .06, 140);

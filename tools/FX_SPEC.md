@@ -304,7 +304,7 @@ kit.spikes(at, { geo: 'ice'|'rock'|'crystal'|'metal'|'bone'|'vine', n = 9（最�
 ```
 await kit.meteor(from, to, { col, col2, size = 1, ms = 620, trail = true, head: 'rock'|'ice'|'energy', smoke, smoke2, onStart: h => … }) → 落点      // 只管飞过去，落地的爆炸自己接
   例：const p = await kit.meteor(kit.V(-1.5, 6, -1), 'foe', { col: '#ff5a1a', size: .8 }); kit.boom(p, { tier: 2, r: 1.1 });
-kit.boom(at, { col, col2, r = 1, tier: 0|1|2, flip: 'boom'|'burst'|…, smoke: false | 颜色, smoke2, geo: false | 哪种碎块, chunkCol, dustCol, scar: false | 'scorch'|'frost'|'crack'|'poison'|…, ground, shake })
+kit.boom(at, { col, col2, r = 1, tier: 0|1|2, flip: 'boom'|'burst'|…, smoke: false | 颜色, smoke2, geo: false | 哪种碎块, chunkCol, dustCol, scar: false | 'scorch'|'frost'|'crack'|'poison'|…, ground, shake, star = 3（第一下那颗白星有几个 r 大；镜头贴得近、怪兽小的时候调小，不然满屏是白的） })
   例：kit.boom('foe', { tier: 1, r: .8, col: '#8a4dff', col2: '#f0b8ff', flip: 'burst', smoke: '#5d4a78', geo: 'crystal' });
   // 白芯 → 火球 → 球壳 + 放射线 → 贴地冲击波 → 火星碎块 → 烟；有 kit.light / distort / stage.shock / stage.scar 就一起用上。碎块默认是这块地的（雪地掉冰、木地板掉木头）
 kit.charge(side, { type, col, col2, life = .8, tier = 1, r, orb（光球多大，0 不要）, at（光球在哪；默认身前）, circle: false }) → { stop(秒) }
@@ -312,6 +312,7 @@ kit.charge(side, { type, col, col2, life = .8, tier = 1, r, orb（光球多大�
 await kit.rain(side | at, { name = 'fireball'|'shard1'|'crystal'|'star4'|'drop'|'slash2'|'scale'|…, n = 14, r = 1.5, h = 4.5, ms = 1200, fall = .42, size, col, col2, slant, stretch, hit: 翻页名 | null, onHit: (点, 第几个, 一共) => … })
   例：await kit.rain('foe', { name: 'shard1', n: 18, col: '#5cbcf2', col2: '#dff8ff', onHit: (p, i) => i % 4 === 0 && kit.debris(p, 4, { geo: 'ice' }) });
 kit.later(毫秒, fn)          // 核心自带；战斗结束了就不做
+kit.wide() → true / false     // 核心给的：露出来的那一块是横的。大招自己抬镜头时横屏要少抬、站远一点，不然怪兽掉到画面下面去
 kit.ambient(r, g, b | '#hex') // 烟、土、碎块受多少环境光（1 = 白天）；洞里、晚上、mood 变暗时由核心调
 ```
 

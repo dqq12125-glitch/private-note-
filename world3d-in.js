@@ -2447,6 +2447,7 @@
         for (const q of nearBy(o)) { const N = arena.begin(Object.assign({}, o, q)); if (N) { const p = N.toLocal(o.x, o.y); if (N.at.me) { N.at.me.x = p.x; N.at.me.z = p.z; } return N; } }   // 主角还是从自己站的地方走过去
         return null;
       },
+      lendBattle: () => (AR && !gl.lost && m ? arena.lend() : null),   // 第一次开打之前的预热用
       arenaCam: () => camera, arenaU: () => U, hiddenHero: () => !player.root.visible,   // 测试用
       spotAt: o => { if (!AR || !m) return null; const r = arena.probe(o); if (r && r.spot) return r; for (const q of nearBy(o)) { const n = arena.probe(Object.assign({}, o, q)); if (n && n.spot) return n; } return r; },   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots-in.js）
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,

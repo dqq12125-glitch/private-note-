@@ -2829,7 +2829,7 @@
       findM.forEach(f => { f.o.visible = false; });
       for (let i = 0; i < list.length; i++) {
         const q = list[i], fx = q.x + .5, fz = q.y + .5; let f = findM.get(q.u || q.id);
-        if (arena.k > .5 && inRing(fx, fz)) continue;   // 落在场地里的先收起来
+        const hid = arenaHide(fx, fz); if (hid >= 1) continue;   // 落在场地里、镜头跟前的先收起来（缩没，不是一下子不见）
         if (!f) {
           if (made) continue;   // 一帧只搭一样（搭一个几毫秒），刚进地图的头几帧里陆续出来
           const g = window.EchoProps3D && EchoProps3D.item(q.name, tier === 'high' ? .7 : .5); if (!g) continue; made = 1;
@@ -2840,7 +2840,8 @@
           const k = q.k, e = k * k; o.position.set(fx + (px - fx) * e, f.y + .18 + Math.sin(k * Math.PI) * .7 + (py + .75 - f.y) * e, fz + (pz - fz) * e);
           o.rotation.y = q.yaw + now / 900 + k * 9; o.scale.setScalar(f.s * (k < .25 ? 1 + k * 1.6 : 1.4 * (1 - (k - .25) / .75 * .85))); continue;
         }
-        const bob = Math.sin(now / 520 + q.x * 1.7 + q.y); o.position.set(fx, f.y + .18 + bob * .04, fz); o.rotation.y = q.yaw + now / 1500; o.scale.setScalar(f.s);
+        const bob = Math.sin(now / 520 + q.x * 1.7 + q.y); o.position.set(fx, f.y + .18 + bob * .04, fz); o.rotation.y = q.yaw + now / 1500; o.scale.setScalar(f.s * (1 - hid));
+        if (hid) continue;
         blobAt(fx, f.y, fz, .5, .34);
         if (n >= 8) continue;
         const d = Math.hypot(camera.position.x - fx, camera.position.z - fz), far = clamp((d - 5) / 11, 0, 1), tw = Math.pow((Math.sin(now / 480 + q.x * 2.3 + q.y * 1.1) + 1) / 2, 2);
@@ -3585,6 +3586,8 @@
     }) : { k: 0, on: () => false, live: () => false, hidden: () => false, isFoe: () => false, back: () => null, seg: () => 99, blk: () => 0, reset() {}, destroy() {}, base() {} };
     // 打起来以后，这一点（道具、小牌子）是不是落在场地里
     const inRing = (x, z) => arena.on() && arena.seg(x, z) < 2.3;
+    // 地上的小东西（捡的、道具）收起来几成：落在场地里的、离镜头三格以内的，一开战就缩没
+    const arenaHide = (x, z) => { const k = arena.k; if (k < .004 || !(inRing(x, z) || Math.hypot(arena.c.cx - x, arena.c.cz - z) < 6.5 || Math.hypot(camera.position.x - x, camera.position.z - z) < 4)) return 0; return clamp((k - .004) / .05, 0, 1); };
     function draw(now, V) {
       if (gl.lost) return;   // 画面丢了：等 world.js 重建
       // 画到一半抛了异常：画面其实已经丢了（事件还没到，见 glCheck）就记成丢了、不往外抛；别的错照原样交给 world.js（它记一笔，连着几帧都这样就重建）
@@ -3737,9 +3740,9 @@
       for (let i = 0; i < spriteList.length; i++) { const s = spriteList[i]; if (s.seen !== seenTick) { s.root.visible = false; if (s.inst && seenTick - (s.seen || 0) > 600) { dropMesh(s); s.key = ''; } } }   // 很久没露面的（剧情里走掉的、被藏起来的）：把 3D 小人收掉，回来再建
       // 地上的道具
       for (let i = 0; i < pickS.length; i++) {
-        const ps = pickS[i], on = V.picks.includes(ps.p) && !(bk > .5 && inRing(ps.p.x + .5, ps.p.y + .5));
+        const ps = pickS[i], hid = arenaHide(ps.p.x + .5, ps.p.y + .5), on = V.picks.includes(ps.p) && hid < 1;
         ps.o.visible = on;
-        if (on) { const gy = L.at(ps.p.x + .5, ps.p.y + .55); ps.o.position.y = gy + .03 + Math.sin(now / 320 + ps.p.x) * .04; ps.o.rotation.y = CAM.orb; blobAt(ps.p.x + .5, gy, ps.p.y + .55, .44, .26); }
+        if (on) { ps.o.scale.setScalar((ps.s0 || (ps.s0 = ps.o.scale.x)) * (1 - hid)); const gy = L.at(ps.p.x + .5, ps.p.y + .55); ps.o.position.y = gy + .03 + Math.sin(now / 320 + ps.p.x) * .04; ps.o.rotation.y = CAM.orb; blobAt(ps.p.x + .5, gy, ps.p.y + .55, .44, .26); }
       }
       drawFinds(V, now, px, py, pz);
       // A 键提示
@@ -3986,6 +3989,7 @@
       kind: '3d', canvas, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
       battle(o) { if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null; return arena.begin(o); },
+      lendBattle: () => (AR && !gl.lost && m ? arena.lend() : null),   // 第一次开打之前的预热用
       arenaCam: () => camera, arenaU: () => U, hiddenHero: () => !player.root.visible,   // 测试用
       spotAt: o => (AR && m ? arena.probe(o) : null),   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots.js）
       // 镜头现在朝哪边（弧度）：画面上「往里走」在地上是 (-sin, -cos)（x, z）。world.js 自由跑的时候摇杆按它算；不含说话时绕开的那一点
@@ -4083,7 +4087,7 @@
       // 转镜头只在新画风画的地图上有（户外、屋里都行）：老渲染器画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）
       // 在原地打：哪个渲染器在画就问哪个（老渲染器、屋里那个还没做的时候没有，返回 null = 走老办法）
       battle: o => (cur.battle ? cur.battle(o) : null),
-      spotAt: o => (cur.spotAt ? cur.spotAt(o) : null),
+      spotAt: o => (cur.spotAt ? cur.spotAt(o) : null), lendBattle: () => (cur.lendBattle ? cur.lendBattle() : null),
       arenaCam: () => (cur.arenaCam ? cur.arenaCam() : null), arenaU: () => (cur.arenaU ? cur.arenaU() : null), hiddenHero: () => !!(cur.hiddenHero && cur.hiddenHero()),   // 测试用
       orbit: (op, a, b) => (cur.orbit ? cur.orbit(op, a, b) : null),
       quarter: () => (cur.quarter ? cur.quarter() : 0),
