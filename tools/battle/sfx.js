@@ -19,13 +19,13 @@ for (let a = process.argv.slice(2), i = 0; i < a.length; i++) {
   else if (a[i].startsWith('--')) opt[a[i].slice(2)] = true; else opt.only.push(a[i]);
 }
 
-// 响度目标（K 加权、200 毫秒最大，dB）。参照：战斗配乐（中音量）约 -27，英语朗读约 -18～-20。一档比一档响 2.5 dB 上下（一下就听得出来）；
-// 大招命中、最后一击和朗读差不多响，念英语时总线再小 7 dB；界面上的小声音在配乐底下刚好听得见
+// 响度目标（K 加权、200 毫秒窗口里最响的那一下，dB）。参照（2026-12-17 用同一把尺子量的）：战斗配乐（音乐「中」）约 -26～-22，英语配音约 -23～-20.5。
+// 一档比一档响 2 dB 上下（一下就听得出来）；大招命中、最后一击比英语响一点，可是念英语时总线小 7 dB，一定在英语下面；界面上的小声音在配乐底下刚好听得见
 const TARGET = {
-  charge: [-30, -27.5, -25], launch: [-27, -24.5, -22], impact: [-24, -21.3, -18.6], support: -25, hit: [-26, -24, -22], crit: [-22.5, -21, -19.5],
-  cutin: -20.5, mood: -24, ready: -23, swing: -23.5, enter: -22.5, select: -31, number: -31,
-  dash: [-27, -25, -23], slash: [-26, -24, -22], knock: [-25.5, -23.5, -21.5], land: [-25.5, -23, -20.5], debris: [-29, -27, -25],
-  faint: -23.5, ko: -17.8, 'catch-open': -24, 'catch-wobble': -25, 'catch-done': -22.5,
+  charge: [-28, -26, -24], launch: [-25.5, -23.5, -21.5], impact: [-23, -20.8, -18.6], support: -24, hit: [-25, -23, -21], crit: [-21.8, -20.3, -18.7],
+  cutin: -19.8, mood: -23, ready: -22, swing: -22, enter: -21.5, select: -28, number: -28,
+  dash: [-26, -24, -22], slash: [-25, -23, -21], knock: [-24.5, -22.5, -20.5], land: [-24.5, -22.3, -20], debris: [-27.5, -25.5, -23.5],
+  faint: -22.5, ko: -17.5, 'catch-open': -23, 'catch-wobble': -24, 'catch-done': -21.5,
 };
 const at3 = (v, k) => (Array.isArray(v) ? v[k] : v);
 const LIM = 10;        // 校正最多 ±10 dB（差更多说明配方本身要改）
@@ -151,7 +151,7 @@ const lp = (s, n) => { s = String(s); let w = 0; for (const c of s) w += c.charC
     Object.keys(G).forEach(k => { const g = G[k], mn = f => Math.min(...g.map(f)), mx = f => Math.max(...g.map(f)), rg = (f, d) => mn(f).toFixed(d) + '~' + mx(f).toFixed(d); say(pad(k, 16) + lp(g.length, 5) + lp(mx(m => m.tp).toFixed(1), 10) + lp(rg(m => m.loud, 1), 14) + lp(rg(m => m.len, 2), 12) + lp(rg(m => m.cen, 0), 12) + lp(rg(m => m.lo, 0), 9) + lp(mx(m => m.n), 9)); });
   }
 
-  // ---------- 17 个属性像不像：先量「同一个配方换一组随机数」差多少（底线），别的属性至少要差出两倍 ----------
+  // ---------- 17 个属性像不像：先量「同一个配方换一组随机数」差多少（底线），别的属性至少要差出两倍半、并且不少于 6 dB ----------
   if (want('apart')) {
     const r = await pg.evaluate(async ([types, sr]) => {
       const res = [], fp = async (t, p, k, seed) => SfxLab.print(await BattleSFX.render(t, p, k, { sampleRate: sr, seed }));
@@ -163,7 +163,7 @@ const lp = (s, n) => { s = String(s); let w = 0; for (const c of s) w += c.charC
       return res;
     }, [I.types, opt.rate]);
     say('\n像不像（听得见的地方平均差几 dB；「自己」= 同一个配方换随机数）');
-    r.forEach(q => { const min = Math.max(6.5, q.self * 1.6), b = q.near.filter(x => x.d < min); if (b.length) fails++; say(pad('  ' + q.p + ' ' + q.k, 14) + '自己 ' + q.self.toFixed(1) + '  中位 ' + q.med.toFixed(1) + '  最像的 ' + q.near.map(x => x.a + '/' + x.b + ' ' + x.d.toFixed(1)).join('  ') + (b.length ? '  ✗ 太像' : '')); });
+    r.forEach(q => { const min = Math.max(6, q.self * 2.5), b = q.near.filter(x => x.d < min); if (b.length) fails++; say(pad('  ' + q.p + ' ' + q.k, 14) + '自己 ' + q.self.toFixed(1) + '  中位 ' + q.med.toFixed(1) + '  最像的 ' + q.near.map(x => x.a + '/' + x.b + ' ' + x.d.toFixed(1)).join('  ') + (b.length ? '  ✗ 太像' : '')); });
   }
 
   // ---------- 三个叠在一起 ----------

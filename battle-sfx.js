@@ -1,19 +1,24 @@
 // 回声岛 · 战斗音效第三版（window.BattleSFX）：WebAudio 现场合成，不用音频文件（APK 不变大、没网也能放、没有版权问题）
 // 老板 2026-12-17：「把对战环节重做一下……特效拉满」。声音跟着画面一起做大（合同 tools/battle/BATTLE.md；检查 node tools/battle/sfx.js）
 //
-// 【一记重击怎么搭】低频的「咚」（boom：一下子从高掉到低，再过一点饱和，手机小喇叭靠谐波也听得见）+ 中频的身子（body：噪音从亮扫到闷）
-//   + 十几毫秒的「啪」（crack）+ 碎块落地的尾巴（rubble：一小串随机的敲击去敲几个共鸣，石头 / 冰 / 木头 / 金属各有各的共鸣）+ 一点房间混响；
-//   中招有第二下，大招有第二记更低的「轰」和长尾巴。蓄力是越来越高、越来越快的「吸」；出招的「呼——」从出招的一边飞到另一边
+// 【一记重击怎么搭】（slam()）低频的「咚」（boom）+ 胸口那一下（punch：190 赫上下，手机小喇叭也放得出来）+ 中频的身子（body：噪音从亮扫到闷）
+//   + 十几毫秒的「啪」（crack）+ 碎块落地的尾巴（rubble：一小串随机的敲击去敲几个共鸣，石头 / 冰 / 木头 / 金属各有各的共鸣）+ 房间混响；
+//   头 50 毫秒另外顶出来一点（HIT）；中招、大招有第二下，隔多久每个属性不一样（t2）；大的声音再加一份「旷野」的长回声（HALL，只烤进去，不在手机上实时算）。
+//   蓄力是越来越高、越来越快的「吸」；出招的「呼——」从出招的一边飞到另一边
+//   【17 个属性怎么分得开】每个属性占自己的一段音域和一种节奏，垫底的那记重击都不大：一般 = 亮的铃和三和弦；火 = 中低的吼 + 噼啪；水 = 水珠往下掉；
+//   草 = 木琴和叶子；电 = 一跳一跳、中间有空；冰 = 玻璃；fight = 一拳、再一拳；毒 = 咕嘟和滋滋；地 = 只有低的，一截一截拱过去；飞行 = 哨音打着转；
+//   psychic = 悬在高处颤；虫 = 几只翅膀嗡嗡；岩石 = 敲木头一样的硬响 + 大石头弹几下；幽灵 = 拐着弯的哭声；龙 = 喉咙里的吼 + 五度；恶 = 两把锯子往下沉；钢 = 大锣。
+//   改了配方跑 node tools/battle/sfx.js apart（20 秒）看有没有两个变得太像
 //
 // 【怎么放】两条路，同一套配方：
 //   ① 烤好的：先用 OfflineAudioContext 在后台把声音算成一小段立体声（AudioBuffer），放的时候只有 4 个节点，层数再多也不占手机；
 //      warm() 先烤公用的；放「蓄力」的时候顺手把同一招的出招、命中烤好（蓄力有两三百毫秒，够了）；warm({ types: [...] }) 可以开战时把这一场要用的属性先烤了
 //   ② 还没烤好就要放：当场搭一份简化的（排在前面的几层，最多 LITE 个节点），不会没声音
-//   烤的时候搭节点分几步做（一步一个声音），每步之间让出主线程；烤好的最多留 CACHE_MB 兆，久没用的先扔
+//   烤的时候搭节点分好几步做（一步大约 SLICE_MS 毫秒，慢手机上乘几倍），每步之间让出主线程；烤好的最多留 CACHE_MB 兆，久没用的先扔
 //
-// 【总线】每个声音 → 总线 + 混响 → 低切 45 Hz → 高切 10.5 kHz → 柔和压缩（3:1）→ 朗读时压低 → 音量 → 软削波（输出峰值一定不超过 -3.3 dBFS）→ 闸门
-//   各声音按「K 加权、200 毫秒窗口的响度」对齐到目标（检查工具里的 TARGET，校正写在 LEVELS）：战斗配乐（中音量）大约 -27、英语朗读大约 -18～-20，
-//   大招命中 -18.5（朗读的时候再小 7 dB），小招命中 -24；一档比一档响 2.5～3 dB
+// 【总线】每个声音 → 总线 + 混响 → 低切 45 Hz → 高切 10.5 kHz → 柔和压缩（2.5:1）→ 朗读时压低 → 音量 → 软削波（输出峰值一定不超过 -3.3 dBFS）→ 闸门
+//   各声音按「K 加权、200 毫秒窗口里最响的那一下」对齐到目标（检查工具里的 TARGET，校正写在 LEVELS）。同一把尺子量别的（2026-12-17）：
+//   战斗配乐（音乐「中」）大约 -26～-22、英语配音大约 -23～-20.5；大招命中 -18.6（朗读的时候再小 7 dB，比英语小 4 dB 左右），小招命中 -23；一档比一档响 2 dB 上下
 //
 // 【不抢说话】朗读中（EchoMusic.duck）总线小 7 dB，念完自己回来；麦克风一打开（EchoMusic.hold）当场掐掉全部声音和混响的尾巴，
 //   关上之前一声不出（game.js 的 recognize()、录音自评、和岛民聊天都会调 hold；这里第一次用的时候把 hold / duck 包了一层，另有 60 毫秒一次的核对兜底）。
@@ -28,14 +33,16 @@
 //       opts.side 'me' | 'foe'：谁在出招（不是谁挨打）。'me' 在左边：蓄力在左、「呼——」从左飞到右、命中在右。不给就放正中间
 //       opts.ms   出招到命中大约多少毫秒：「呼——」按这个时间飞过去（不给按档：300 / 520 / 900）
 //   play(name, opts?)                对战里别的声音（CUES）。opts.side = 发生在哪一边；opts.tier 0–2 多重；opts.gain 再加减几 dB；opts.delay 晚几毫秒
+//       'swing' 镜头甩进战场、战斗开始（约 1.4 秒）
 //       'select' 选中招式 / 按钮    'number' 跳伤害数字（opts.n 第几个，越后越高）   'mood' 场地暗下来（opts.type）   'ready' 大招攒满了（opts.type）
 //       'enter' 怪兽出场落地        'dash' 冲过去        'slash' 刀光        'knock' 被打飞擦着地      'land' 落地      'debris' 碎块（opts.geo）
 //       'crit' 暴击（side = 挨打的一边）    'faint' 倒下    'ko' 最后一击
 //       'catch-open' 海螺打开、往里吸    'catch-wobble' 传出一声回声（opts.n 0 / 1，第二声高一点）    'catch-done' 收服好了
-//       dash / knock / land / enter 可以给 opts.surface（BattleStage 的 surface.name：grass sand snow rock tile wood ash water；不给用 BattleSFX.surface，再没有当草地）
+//       dash / knock / land / enter 可以给 opts.surface（BattleStage 的 surface.name：grass sand snow rock tile wood ash ice water seabed；不给用 BattleSFX.surface，再没有当草地）
 //       debris 的 opts.geo：rock ice wood metal crystal shard dirt
 //   hush(on)      当场掐掉全部（25 毫秒淡出，混响尾巴也掐）。hush() 掐一次；hush(true) 掐掉并且一直不出声，到 hush(false) 为止
 //   warm(opts?)   建好 AudioContext、烤公用的声音；opts.types = 这一场用得到的属性，opts.surface = 场地
+//   SURFACES / GEOS / CUES   认得的地面、碎块、声音名字（写错了当草地 / 石头，不会报错）
 //   render(type, phase, tier, opts) / render(name, opts) / render([{ a: [参数…], at: 秒 }…], opts)
 //       → Promise<AudioBuffer>（离线，和 play 同一套合成、同一条总线，查电平用；opts.gain 代替 LEVELS 的校正，opts.lite 听当场搭的那份）
 (function () {
@@ -51,7 +58,7 @@
   const PI3 = { charge: 0, launch: 1, impact: 2 };
   // 最长几秒（含尾音；到点统一淡出，配方写长了也不会超）：按档的写三个
   const MAXLEN = {
-    charge: [0.4, 0.64, 1.36], launch: [0.5, 0.8, 1.5], impact: [0.85, 1.5, 2.6], support: 1.75, cutin: 1.75, crit: [0.9, 1.1, 1.35], hit: [0.32, 0.45, 0.6],
+    charge: [0.4, 0.64, 1.36], launch: [0.5, 0.8, 1.5], impact: [0.85, 1.5, 2.6], support: 1.75, cutin: 1.75, crit: [0.9, 1.1, 1.35], hit: [0.3, 0.48, 0.64],
     swing: 1.75, select: 0.16, number: 0.22, mood: 1.95, ready: 1.6, enter: 1.25, dash: [0.4, 0.52, 0.72], slash: [0.42, 0.58, 0.78], knock: [0.5, 0.72, 1.05], land: [0.42, 0.72, 1.25],
     debris: [0.6, 0.98, 1.5], faint: 1.5, ko: 3, 'catch-open': 1.05, 'catch-wobble': 1.1, 'catch-done': 1.7,
   };
@@ -86,42 +93,42 @@
   // 键 = 缓存用的名字（属性/阶段/档、名字/档……见 norm()）
   // BEGIN LEVELS
   const LEVELS = {
-    'bug/charge': [4, 4.9, 5.3], 'bug/impact': [2.8, 3.1, 1.8], 'bug/launch': [3.5, 3.2, 7.8], 'bug/support': 5.4,
-    'catch-done': -0.3,
-    'catch-open': -1.6,
-    'catch-wobble/0': 1.9, 'catch-wobble/1': 2.5,
-    crit: [2.4, 2.8, 3.4],
-    'cutin/bug': 2.4, 'cutin/dark': 2.4, 'cutin/dragon': 2.3, 'cutin/fight': 2.3, 'cutin/fire': 2.3, 'cutin/flying': 2.2, 'cutin/ghost': 2.3, 'cutin/grass': 2.2, 'cutin/ground': 2.2, 'cutin/ice': 2.1, 'cutin/normal': 2.2, 'cutin/poison': 2.4, 'cutin/psychic': 2.3, 'cutin/rock': 2.6, 'cutin/spark': 2.2, 'cutin/steel': 2.2, 'cutin/water': 2.3,
-    'dark/charge': [-5.8, -4.6, -1.8], 'dark/impact': [-2.9, -3.4, -2.4], 'dark/launch': [2, 0.6, 1], 'dark/support': 0.2,
-    'dash/grass': [-4, -4.6, -4.6], 'dash/ice': [-4.4, -4.7, -4.7], 'dash/rock': [-4.1, -4.5, -4.8], 'dash/sand': [-4.4, -4.6, -4.6], 'dash/seabed': [-4.3, -4.6, -4.9], 'dash/snow': [-4, -4.7, -4.8], 'dash/water': [-4, -4.7, -4.8], 'dash/wood': [-4, -4.5, -4.6],
-    'debris/crystal': [2, 1.2, -1.1], 'debris/dirt': [4.1, 4.9, 4.9], 'debris/ice': [0, -0.7, -2.5], 'debris/metal': [3.2, 1.5, 0.3], 'debris/rock': [5.3, 4.5, 3.6], 'debris/shard': [1.2, -2.9, -2.1], 'debris/wood': [4.4, 2.8, 3.2],
-    'dragon/charge': [-6.2, -5.5, -4.7], 'dragon/impact': [-6.3, -4.7, -4.1], 'dragon/launch': [-2.3, -5.4, -2.9], 'dragon/support': -2.8,
-    'enter/grass': -0.7, 'enter/ice': -1.2, 'enter/rock': -0.9, 'enter/sand': -0.5, 'enter/seabed': -0.7, 'enter/snow': -0.4, 'enter/water': -0.9, 'enter/wood': -0.9,
-    faint: 1.4,
-    'fight/charge': [-3.7, -4.5, -3], 'fight/impact': [1.7, -1.1, -0.2], 'fight/launch': [-2.3, -2.7, -3], 'fight/support': -3.2,
-    'fire/charge': [-7.1, -0.2, -2.1], 'fire/impact': [-2.8, -3.5, -4.3], 'fire/launch': [0.4, 0.4, 0.3], 'fire/support': -0.7,
-    'flying/charge': [-3.1, -3.7, -2.1], 'flying/impact': [-2.1, -1.7, -2.6], 'flying/launch': [-4.1, -1.4, -3.3], 'flying/support': -4.3,
-    'ghost/charge': [-0.7, -1.2, 0], 'ghost/impact': [-0.5, -0.7, -0.8], 'ghost/launch': [-1, -1.8, -0.5], 'ghost/support': -2.7,
-    'grass/charge': [0.9, 2.2, 3.5], 'grass/impact': [0, 0, -0.8], 'grass/launch': [1.6, -1.8, 7.6], 'grass/support': 0.8,
-    'ground/charge': [4.4, 0.5, 2], 'ground/impact': [0.7, -1.6, -1.9], 'ground/launch': [5.5, 4.6, 5.9], 'ground/support': 1.1,
-    hit: [3, -1.6, -2.8],
-    'ice/charge': [0.7, 0.5, -0.8], 'ice/impact': [-0.3, 0, -1.1], 'ice/launch': [-0.5, -0.1, 0.7], 'ice/support': -3,
-    'knock/grass': [0, 3.1, 3], 'knock/ice': [-0.2, 1.6, 1.8], 'knock/rock': [0.1, 2.6, 3.1], 'knock/sand': [0.2, 3.3, 3.2], 'knock/seabed': [1.4, 2.2, 3.7], 'knock/snow': [0.5, 3.6, 3.3], 'knock/water': [1, 1.7, 2.3], 'knock/wood': [1.3, 3.2, 3.7],
-    ko: -4.2,
-    'land/grass': [3.3, 4, -0.3], 'land/ice': [3, 2.5, -0.7], 'land/rock': [3.5, 3.7, -0.2], 'land/sand': [4.6, 3.9, -0.1], 'land/seabed': [3.9, 3.7, -0.2], 'land/snow': [4.8, 4.3, 0], 'land/water': [4.3, 3.4, -0.3], 'land/wood': [4.9, 4, 0],
-    'mood/bug': -2.3, 'mood/dark': -2, 'mood/dragon': -2, 'mood/fight': -1.9, 'mood/fire': -2, 'mood/flying': -2.2, 'mood/ghost': -2.2, 'mood/grass': -2.2, 'mood/ground': -1.9, 'mood/ice': -2.1, 'mood/normal': -2.2, 'mood/poison': -2.2, 'mood/psychic': -2.1, 'mood/rock': -2.1, 'mood/spark': -2, 'mood/steel': -2.3, 'mood/water': -2.1,
-    'normal/charge': [-2.9, -3.1, -2.5], 'normal/impact': [-1, -0.8, -1.2], 'normal/launch': [-1.2, -1.5, -0.2], 'normal/support': -0.8,
-    'number/0': 4.6, 'number/2': 3.9, 'number/4': 3,
-    'poison/charge': [-2.6, -2.3, -1.1], 'poison/impact': [-5, -3.9, -4.4], 'poison/launch': [4, -5.6, -4.1], 'poison/support': 0.9,
-    'psychic/charge': [-0.6, -1, 0], 'psychic/impact': [4.7, 2.9, 1.9], 'psychic/launch': [0.9, -0.6, 0], 'psychic/support': -0.9,
-    'ready/bug': 3, 'ready/dark': 3, 'ready/dragon': 2.7, 'ready/fight': 2.7, 'ready/fire': 3.1, 'ready/flying': 1.8, 'ready/ghost': 2.7, 'ready/grass': 2.9, 'ready/ground': 2.4, 'ready/ice': 1.6, 'ready/normal': 1.5, 'ready/poison': 3, 'ready/psychic': 2, 'ready/rock': 3.1, 'ready/spark': 2.2, 'ready/steel': 3, 'ready/water': 2.6,
-    'rock/charge': [-1, 0.3, -0.4], 'rock/impact': [-1.7, -2.3, -1.5], 'rock/launch': [2.2, 4.3, 0], 'rock/support': -2.2,
-    select: 5.7,
-    slash: [2.4, 1.9, -0.4],
-    'spark/charge': [-0.5, -0.4, 0], 'spark/impact': [-4.9, -6.2, -2.5], 'spark/launch': [-0.3, 0.7, 1.7], 'spark/support': 6.2,
-    'steel/charge': [-3.5, -0.8, 0.5], 'steel/impact': [-2.4, -1.7, -3.1], 'steel/launch': [-1.3, 3.1, 3.8], 'steel/support': -1.2,
-    swing: -3,
-    'water/charge': [3.2, -0.7, -2.8], 'water/impact': [0.6, 2.4, 1.1], 'water/launch': [-0.3, -3.7, -3.2], 'water/support': -2.9,
+    'bug/charge': [6, 6.4, 6.3], 'bug/impact': [3, 3.2, 1.1], 'bug/launch': [5.2, 4.2, 8.4], 'bug/support': 6.6,
+    'catch-done': 0.7,
+    'catch-open': -0.6,
+    'catch-wobble/0': 2.9, 'catch-wobble/1': 3.5,
+    crit: [3.2, 3.6, 4.4],
+    'cutin/bug': 3.2, 'cutin/dark': 3.2, 'cutin/dragon': 3.2, 'cutin/fight': 3.1, 'cutin/fire': 3.1, 'cutin/flying': 3, 'cutin/ghost': 3.1, 'cutin/grass': 3, 'cutin/ground': 3, 'cutin/ice': 2.8, 'cutin/normal': 3, 'cutin/poison': 3.2, 'cutin/psychic': 3.1, 'cutin/rock': 3.4, 'cutin/spark': 3, 'cutin/steel': 3, 'cutin/water': 3.2,
+    'dark/charge': [-3.8, -3.1, -0.6], 'dark/impact': [-2.2, -2.8, -2.9], 'dark/launch': [3.7, 1.8, 1.6], 'dark/support': 1.2,
+    'dash/grass': [-3, -3.6, -3.5], 'dash/ice': [-3.4, -3.7, -3.6], 'dash/rock': [-3.1, -3.5, -3.7], 'dash/sand': [-3.4, -3.6, -3.5], 'dash/seabed': [-3.3, -3.5, -3.8], 'dash/snow': [-3, -3.6, -3.8], 'dash/water': [-3, -3.6, -3.7], 'dash/wood': [-3, -3.5, -3.5],
+    'debris/crystal': [3.5, 2.7, 0.4], 'debris/dirt': [5.8, 6.7, 6.6], 'debris/ice': [1.4, 0.8, -1], 'debris/metal': [4.7, 3.2, 1.8], 'debris/rock': [6.9, 6.2, 5.3], 'debris/shard': [2.7, -1.3, -0.6], 'debris/wood': [6, 4.5, 4.8],
+    'dragon/charge': [-4.2, -4, -3.7], 'dragon/impact': [-5.5, -4, -4.4], 'dragon/launch': [-0.4, -4.2, -2.1], 'dragon/support': -1.7,
+    'enter/grass': 0.4, 'enter/ice': 0, 'enter/rock': 0.3, 'enter/sand': 0.7, 'enter/seabed': 0.4, 'enter/snow': 0.7, 'enter/water': 0.3, 'enter/wood': 0.3,
+    faint: 2.4,
+    'fight/charge': [-1.7, -2.9, -1.9], 'fight/impact': [2.3, -0.6, -0.8], 'fight/launch': [-0.8, -1.5, -2.5], 'fight/support': -2.2,
+    'fire/charge': [-5, 1.3, -1.1], 'fire/impact': [-2.1, -3, -4.9], 'fire/launch': [1.9, 1.5, 0.8], 'fire/support': 0.3,
+    'flying/charge': [-1.1, -2.1, -1.1], 'flying/impact': [-3.5, -3.3, -4.7], 'flying/launch': [-2.6, -0.4, -2.8], 'flying/support': -3.3,
+    'ghost/charge': [1.3, 0.3, 1], 'ghost/impact': [0, -0.2, -1.3], 'ghost/launch': [0.5, -0.8, 0], 'ghost/support': -1.7,
+    'grass/charge': [2.9, 3.7, 4.6], 'grass/impact': [0.4, 0.4, -1.4], 'grass/launch': [3.1, -0.5, 8.2], 'grass/support': 1.8,
+    'ground/charge': [6.4, 2, 3], 'ground/impact': [1.3, -1.1, -2.1], 'ground/launch': [7.3, 5.8, 6.4], 'ground/support': 2.1,
+    hit: [4.5, -1.3, -2.5],
+    'ice/charge': [2.7, 2, 0.2], 'ice/impact': [0.3, 0.3, -1.7], 'ice/launch': [1, 0.9, 1.2], 'ice/support': -2,
+    'knock/grass': [1, 4.5, 4.3], 'knock/ice': [0.8, 2.9, 3.2], 'knock/rock': [1.3, 4, 4.4], 'knock/sand': [1.4, 4.6, 4.5], 'knock/seabed': [2.5, 3.6, 5], 'knock/snow': [1.7, 4.9, 4.6], 'knock/water': [2.2, 3, 3.7], 'knock/wood': [2.4, 4.5, 5],
+    ko: -3.7,
+    'land/grass': [4.7, 5, 0.2], 'land/ice': [4.2, 3.6, 0], 'land/rock': [4.8, 4.7, 0.3], 'land/sand': [5.9, 4.9, 0.4], 'land/seabed': [5.3, 4.6, 0.3], 'land/snow': [6, 5.3, 0.4], 'land/water': [5.6, 4.3, 0.2], 'land/wood': [6.2, 4.9, 0.4],
+    'mood/bug': -1.3, 'mood/dark': -1, 'mood/dragon': -1, 'mood/fight': -0.9, 'mood/fire': -1, 'mood/flying': -1.2, 'mood/ghost': -1.2, 'mood/grass': -1.2, 'mood/ground': -0.9, 'mood/ice': -1.1, 'mood/normal': -1.2, 'mood/poison': -1.2, 'mood/psychic': -1.1, 'mood/rock': -1.1, 'mood/spark': -1, 'mood/steel': -1.3, 'mood/water': -1.1,
+    'normal/charge': [-0.9, -1.6, -1.5], 'normal/impact': [-0.3, -0.3, -1.7], 'normal/launch': [0.3, -0.5, 0.3], 'normal/support': 0.2,
+    'number/0': 7.7, 'number/2': 6.9, 'number/4': 6,
+    'poison/charge': [-0.6, -0.8, 0], 'poison/impact': [-4.6, -3.5, -5.1], 'poison/launch': [5.7, -4.5, -3.5], 'poison/support': 1.9,
+    'psychic/charge': [1.4, 0.5, 1], 'psychic/impact': [2.8, 1.7, 0], 'psychic/launch': [2.4, 0.4, 0.4], 'psychic/support': 0,
+    'ready/bug': 4.1, 'ready/dark': 4.1, 'ready/dragon': 3.9, 'ready/fight': 3.8, 'ready/fire': 4.2, 'ready/flying': 2.8, 'ready/ghost': 3.8, 'ready/grass': 4.1, 'ready/ground': 3.4, 'ready/ice': 2.6, 'ready/normal': 2.5, 'ready/poison': 4.1, 'ready/psychic': 3.1, 'ready/rock': 4.3, 'ready/spark': 3.3, 'ready/steel': 4.1, 'ready/water': 3.7,
+    'rock/charge': [1, 1.8, 0.6], 'rock/impact': [-0.7, -1.8, -2.5], 'rock/launch': [3.7, 5.5, 0.5], 'rock/support': -1.1,
+    select: 8.9,
+    slash: [3.5, 3.2, 0.6],
+    'spark/charge': [1.5, 1.1, 1], 'spark/impact': [-4.1, -5.7, -3], 'spark/launch': [1.2, 1.7, 2.2], 'spark/support': 7.2,
+    'steel/charge': [-1.5, 0.7, 1.5], 'steel/impact': [-2.9, -2.3, -4.4], 'steel/launch': [0.2, 4.1, 4.3], 'steel/support': -0.2,
+    swing: -1.5,
+    'water/charge': [5.2, 0.8, -1.7], 'water/impact': [2, 3, 0.4], 'water/launch': [1.2, -2.7, -2.6], 'water/support': -1.9,
   };
   // END LEVELS
 
@@ -213,8 +220,7 @@
   function kitOf(c) {
     let K = KITS.get(c);
     if (K) return K;
-    const N = noiseOf(c);
-    K = { w: {}, white: N.white, brown: N.brown, alive: 0, nodes: 0 };   // alive：节点还没断开的声音；nodes：它们一共几个节点
+    K = { w: {}, get white() { return noiseOf(c).white; }, get brown() { return noiseOf(c).brown; }, alive: 0, nodes: 0 };   // alive：节点还没断开的声音；nodes：它们一共几个节点
     KITS.set(c, K);
     return K;
   }
@@ -280,7 +286,7 @@
     comp.threshold.value = -18; comp.knee.value = 10; comp.ratio.value = 2.5; comp.attack.value = 0.006; comp.release.value = 0.16;   // 起音慢一点：「啪」先过去，再压后面的
     clip.curve = CLIP;
     room.normalize = false;
-    if (later) setTimeout(() => { try { room.buffer = roomOf(c); } catch (e) { warn(e); } }, 0); else room.buffer = roomOf(c);   // 算混响、装卷积要十几毫秒，开战时放到下一拍
+    if (later) setTimeout(() => { try { noiseOf(c); } catch (e) { warn(e); } setTimeout(() => { try { room.buffer = roomOf(c); } catch (e) { warn(e); } }, 12); }, 0); else room.buffer = roomOf(c);   // 算噪音、算混响各要一二十毫秒（慢手机），开战时一拍做一样
     send.connect(room); room.connect(wet); wet.connect(bus);
     bus.connect(hp); hp.connect(lp); lp.connect(comp); comp.connect(duck); duck.connect(vol); vol.connect(clip); clip.connect(gate); gate.connect(dest || c.destination);
     return { bus, send, wet, hp, lp, comp, duck, vol, clip, gate, room, n: 11 };
@@ -675,8 +681,8 @@
       const d = IM[k];
       slam(V, k, { t2: 0.17, f: 56, p: 165, pv: 0.5, body: [2600, 260], bv: 0.62, bl: 1.05, crk: [1500, 0.42, 2], s: 0.3, drv: 3, rum: 0.5 });
       noise(V, { t: 0.01, ft: 'lowpass', f: [420, 1150, 340], d: d * 0.95, a: 0.05 + k * 0.02, v: 0.75, q: 2.4, two: [0.3, 0.45], fl: [12, 0.85], wide: 0.5 });   // 火团鼓起来、翻滚
-      crackle(V, { t: 0.06, d: d * 0.96, rate: 30 + k * 10, f: 2000, v: 0.8, h: 0.3, fall: 1, pan: -0.35 });
-      if (k) crackle(V, { t: 0.1, d: d * 0.92, rate: 20, f: 3600, v: 0.34, h: 0.3, fall: 0.9, pan: 0.4 });
+      crackle(V, { t: 0.06, d: d * 0.96, rate: 30 + k * 6, f: 1800, v: 0.8, h: 0.3, fall: 1, pan: -0.35 });
+      if (k) crackle(V, { t: 0.1, d: d * 0.92, rate: 20, f: 2900, v: 0.24, h: 0.3, fall: 0.9, pan: 0.4 });
       if (k === 2) {
         growl(V, { t: 0.1, f: [92, 58], d: d * 0.7, a: 0.05, v: 0.18, lp: 620, rate: 13, depth: 220 });
         noise(V, { t: 0.2, f: [500, 1100, 360], q: 0.8, d: d * 0.8, a: 0.25, v: 0.26, fl: [9, 0.9], wide: 0.85 });
@@ -715,7 +721,7 @@
       slam(V, k, { t2: 0.15, f: 72, p: 230, pv: 0.4, body: [2400, 420], bv: 0.1, bq: 2, crk: [1700, 1, 2], cd: 0.05, s: 0.2, rum: 0.6 });
       noise(V, { f: [3000, 4000, 1300], gt: d * 0.5, d: d * 0.62, a: 0.003, v: 0.46, q: 0.6, two: [0.14, 0.3], fl: [45, 0.35], wide: 0.65 });   // 水花
       blips(V, { t: 0.05, n: 6 + k * 8, gap: 0.055, len: 0.036, f: [1000, 2800], bend: 0.6, v: 0.7, fall: 0.96, pan: -0.45 });   // 水珠落下来
-      noise(V, { t: 0.06 + k * 0.05, ft: 'lowpass', f: [2200, 500], d: d * 0.85, a: 0.06 + k * 0.08, v: 0.15 + k * 0.03, q: 3, lfo: [4, 320], two: [0.4, 0.45] });   // 水往回落
+      noise(V, { t: 0.06 + k * 0.05, ft: 'lowpass', f: [2200, 500], d: d * 0.85, a: 0.06 + k * 0.08, v: 0.12 + k * 0.02, q: 3, lfo: [4, 320], two: [0.4, 0.45] });   // 水往回落
       if (k) blips(V, { t: 0.11, n: 5 + k * 6, gap: 0.08, len: 0.05, f: [420, 1300], bend: 1.7, v: 0.44, fall: 0.95, pan: 0.45 });
       if (k === 2) noise(V, { t: 0.5, f: [900, 2400, 700], q: 0.6, d: 1.5, a: 0.5, v: 0.2, fl: [26, 0.5], wide: 0.85 });   // 浪退回去
     },
@@ -786,11 +792,11 @@
       zap(V, { d: 0.26 + k * 0.2, f: 1500, spread: 0.9, rate: 46, v: 0.75, lp: 5600, fl: [26, 0.95] });
       crackle(V, { t: 0.02, d: d * 0.5, rate: 46, f: 4200, q: 0.8, v: 0.6, h: 0.2, fall: 1.6, pan: 0.25 });
       [0.11, 0.2, 0.33, 0.52].slice(0, k * 2).forEach((t, i) => { crack(V, { t, f: 3400 - i * 300, v: 1.1 - i * 0.14, d: 0.02, n: 2, q: 0.5 }); zap(V, { t, d: 0.1, f: 1700 - i * 150, spread: 0.8, rate: 60, v: 0.8, lp: 8000, pan: i % 2 ? 0.5 : -0.5 }); });   // 又跳几下
-      if (k) tone(V, { t: 0.02, w: 'p25', f: 100, d: d * 0.6, a: 0.004, v: 0.4, lp: 3400, am: [25, 0.95] });
+      tone(V, { t: 0.02, w: 'p25', f: 100, d: d * 0.6, a: 0.004, v: 0.5, lp: 3800, am: [25, 0.98] });   // 嗞、嗞、嗞
       if (k === 2) {   // 雷：一团一团滚过去
-        boom(V, { t: 0.2, f: 56, up: 2.4, d: 1.1, v: 0.3 }); boom(V, { t: 0.62, f: 48, up: 1.8, d: 1, v: 0.2 });
-        crackle(V, { t: 0.16, d: d * 0.95, rate: 11, ft: 'lowpass', f: 900, q: 0.5, v: 0.55, a: 0.02, h: 0.3, fall: 0.7, pan: -0.5 });
-        crackle(V, { t: 0.3, d: d * 0.9, rate: 8, ft: 'lowpass', f: 600, q: 0.5, v: 0.6, a: 0.02, h: 0.3, fall: 0.7, pan: 0.5 });
+        boom(V, { t: 0.2, f: 56, up: 2.4, d: 1.1, v: 0.4 }); boom(V, { t: 0.62, f: 48, up: 1.8, d: 1, v: 0.2 });
+        crackle(V, { t: 0.16, d: d * 0.95, rate: 11, ft: 'lowpass', f: 900, q: 0.5, v: 0.36, a: 0.02, h: 0.3, fall: 0.7, pan: -0.5 });
+        crackle(V, { t: 0.3, d: d * 0.9, rate: 8, ft: 'lowpass', f: 600, q: 0.5, v: 0.4, a: 0.02, h: 0.3, fall: 0.7, pan: 0.5 });
       }
     },
   };
@@ -933,9 +939,9 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0.19, f: 50, p: 135, pv: 0.7, body: [1000, 170], bv: 0.6, bl: 1.2, crk: [620, 0.5, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 1.8, top: 2600, drv: 2.8 });
-      rubble(V, { mat: 'dirt', t: 0.04, d: d * 0.98, v: 0.55, f: 0.55, fall: 1.1, rate: 1.1 });
-      noise(V, { t: 0.02, kind: 'brown', ft: 'lowpass', f: [700, 200], d: d * 0.98, a: 0.02, v: 0.46, two: [0.35, 0.45], fl: [9, 0.9] });
+      slam(V, k, { t2: 0.19, f: 50, p: 135, pv: 0.85, body: [850, 160], bv: 0.6, bl: 1.2, crk: [620, 0.8, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 1.2, top: 2600, drv: 2.8 });
+      rubble(V, { mat: 'dirt', t: 0.04, d: d * 0.98, v: 0.55, f: 0.5, fall: 1.1, rate: 1 });
+      noise(V, { t: 0.02, kind: 'brown', ft: 'lowpass', f: [700, 200], d: d * 0.98, a: 0.004, v: 0.42, two: [0.25, 0.4], fl: [9, 0.9] });
       if (k === 2) rubble(V, { mat: 'rock', t: 0.12, d: d * 0.85, v: 0.26, f: 0.5, fall: 1.1 });
       if (k === 2) noise(V, { t: 0.3, f: [2400, 1500], q: 0.6, d: 1.6, a: 0.3, v: 0.07, fl: [30, 0.6], wide: 0.85 });   // 尘土落下来
     },
@@ -970,9 +976,9 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0, f: 84, p: 230, pv: 0.4, body: [2200, 900], bv: 0.1, bl: 0.35, crk: [1000, 1.8, 1], cd: 0.06, s: 0.1, rum: 0 });
-      noise(V, { f: [3300, 800], d: d * 0.8, a: 0.004, v: 0.6, q: 10, two: [0.25, 0.4], pan: [-0.6, 0.6] });
-      noise(V, { t: 0.04, f: [900, 1900, 600], d: d * 0.95, a: 0.04, v: k ? 1.4 : 0.9, q: 20, lfo: [5, 420, 2.5], am: [k === 2 ? 6 : 9, 0.95, 3.5], pan: [0.7, -0.7] });
+      slam(V, k, { t2: 0, f: 84, p: 230, pv: 0.4, body: [2200, 900], bv: 0.1, bl: 0.35, crk: [1000, 0.9, 1], cd: 0.06, s: 0.1, rum: 0 });
+      noise(V, { f: [2500, 600], d: d * 0.7, a: 0.002, v: 1.2, q: 12, two: [0.25, 0.4], pan: [-0.2, 0.7] });
+      noise(V, { t: 0.04, f: [680, 1450, 480], d: d * 0.95, a: 0.04, v: k ? 1.2 : 0.8, q: 20, lfo: [5, 420, 2.5], am: k === 1 ? 0 : [6, 0.95, 3.5], pan: [0.7, -0.4] });
       noise(V, { t: 0.04, f: [3800, 2800], d: d * 0.4, a: 0.02, v: 0.04, q: 1.4, fl: [30, 0.98], wide: 0.7 });   // 羽毛
       if (k === 2) noise(V, { t: 0.1, f: [600, 1700, 420], d: d * 0.95, a: 0.25, v: 0.5, q: 9, lfo: [2.2, 340], am: [4, 0.95, 2.5], wide: 0.7 });
     },
@@ -999,10 +1005,10 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0, f: 78, p: 240, pv: 0.36, body: [1600, 500], bv: 0.06, s: 0.12, low: 0.7, rum: 0 });
-      tone(V, { w: 'sin2', f: [1661, 1245, 415], gt: d * 0.8, d: d * 0.85, a: 0.003, v: 0.4, vib: [13, 70, 5], am: [13, 0.8, 5], pan: -0.4 });
-      tone(V, { w: 'sin2', f: [1690, 1270, 426], gt: d * 0.8, d: d * 0.85, a: 0.003, v: 0.34, vib: [11, 70, 4], am: [11, 0.8, 4], pan: 0.4 });
-      modal(V, { t: 0.01, m: 'glass', f: 2217, d: 0.45 + k * 0.3, v: 0.16 });
+      slam(V, k, { t2: 0, f: 78, p: 330, pv: 0.36, body: [1600, 500], bv: 0.02, s: 0.12, low: 0.7, rum: 0 });
+      tone(V, { w: 'sin2', f: [1661, 1397, 831], gt: d * 0.8, d: d * 0.85, a: 0.003, v: 0.4, vib: [13, 70, 5], am: [13, 0.8, 5], pan: -0.4 });
+      tone(V, { w: 'sin2', f: [1690, 1425, 850], gt: d * 0.8, d: d * 0.85, a: 0.003, v: 0.34, vib: [11, 70, 4], am: [11, 0.8, 4], pan: 0.4 });
+      modal(V, { t: 0.01, m: 'glass', f: 2217, d: 0.45 + k * 0.3, v: 0.3 });
       if (k) chord(V, { t: 0.04, f: KEY.psychic * 2, iv: [0, 4, 8, 12], d: d * 0.95, a: 0.02, v: 0.22, am: [7, 0.7, 3], w: 'triangle', spread: 0.8 });
       if (k === 2) {
         tone(V, { t: 0.12, w: 'sin2', f: [233, 117, 208], d: d * 0.95, a: 0.06, v: 0.2, vib: [4, 110] });
@@ -1038,11 +1044,11 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0.065, f: 84, p: 440, pv: 0.4, pl: 0.7, body: [3000, 900], bv: 0.06, bl: 0.3, crk: [3300, 1.2, 3], s: 0.06, low: 0.6, rum: 0 });
+      slam(V, k, { t2: 0.065, f: 84, p: 440, pv: 0.4, pl: 0.7, body: [3000, 900], bv: 0.06, bl: 0.3, crk: [3300, 1.2, 3], s: 0.04, low: 0.5, rum: 0 });
       modal(V, { m: 'wood', f: 1760, d: 0.1, v: 0.3 });   // 甲壳
       [0, 0.05, 0.1, 0.16, 0.21].slice(0, 2 + k).forEach((t, i) => tone(V, { t: t + 0.01, w: 'p25', f: [1700 - i * 140, 520], d: 0.055, a: 0.002, v: 0.5, lp: 4200, pan: i * 0.35 - 0.6 }));
       crackle(V, { t: 0.04, d: d * 0.85, rate: 46, f: 2600, q: 9, v: 0.14, h: 0.3, fall: 0.9 });
-      tone(V, { w: 'sawtooth', t: 0.05, f: [349, 220], d: d * 0.9, a: 0.03, v: 0.85, lp: 2800, q: 3, am: [41, 0.98, 27], pan: 0.4 });
+      tone(V, { w: 'sawtooth', t: 0.05, f: [349, 220], d: d * 0.9, a: 0.03, v: 1, lp: 2800, q: 3, am: [41, 0.98, 27], pan: 0.4 });
       if (k === 2) {
         tone(V, { w: 'sawtooth', t: 0.1, f: [262, 165], d: d * 0.9, a: 0.06, v: 0.75, lp: 2600, q: 3, am: [35, 0.98, 22], pan: -0.5 });
         chirps(V, 0.7, 5, 0.17, 2900, 0.12, 0.5);
@@ -1076,9 +1082,9 @@
       if (k === 2) { tone(V, { w: 'triangle', f: [1100, 260], d, a: 0.08, h: 0.2, v: 0.2 }); noise(V, { f: [380, 1200], d, rise: 1, v: 0.4, q: 1.2 }); }
     },
     impact(V, k) {
-      const d = IM[k], dr = slam(V, k, { t2: 0.14, f: 66, p: 200, pv: 0.8, body: [2600, 600], bv: 0.2, bl: 0.3, crk: [1500, 1.1, 3], cd: 0.035, cq: 1.5, s: 0.16, rum: 0.2, top: 5000, drv: 3 });
-      modal(V, { m: 'wood', f: [390, 330, 262][k], d: 0.2 + k * 0.08, v: 0.8, to: dr }); modal(V, { t: 0.05 + k * 0.02, m: 'wood', f: [520, 466, 392][k], d: 0.16, v: 0.5, pan: 0.3 });
-      rubble(V, { mat: 'rock', t: 0.04, d: d * 0.95, v: 0.95, fall: 1.4, rate: 1.4 });
+      const d = IM[k], dr = slam(V, k, { t2: 0.14, f: 66, p: 200, pv: 0.8, body: [2600, 600], bv: 0.2, bl: 0.3, crk: [1500, 1.4, 3], cd: 0.035, cq: 1.5, s: 0.12, rum: 0.1, top: 5000, drv: 3 });
+      modal(V, { m: 'wood', f: [390, 330, 262][k], d: 0.2 + k * 0.08, v: 0.8, to: dr }); if (k) modal(V, { t: 0.05 + k * 0.02, m: 'wood', f: [520, 466, 392][k], d: 0.16, v: 0.5, pan: 0.3 });
+      rubble(V, { mat: 'rock', t: 0.04, d: d * 0.95, v: k ? 0.95 : 0.7, fall: 1.4, rate: 1.4 });
       if (k) rubble(V, { mat: 'rock', t: 0.16, d: d * 0.85, v: 0.5, f: 0.8, rate: 0.6, fall: 1 });
       if (k === 2) [0.5, 0.82, 1.06, 1.22].forEach((t, i) => { punch(V, { t, f: 150 + i * 14, d: 0.16, v: 0.7 - i * 0.14 }); crack(V, { t, f: 1200, v: 0.5 - i * 0.1, d: 0.03, q: 1.5 }); });   // 大石头弹几下
     },
@@ -1132,9 +1138,9 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0, f: 54, p: 150, pv: 0.6, body: [3000, 320], bv: 0.28, bl: 0.7, crk: [1500, 0.6, 2], s: 0.3, rum: 0.5, drv: 3 });
+      slam(V, k, { t2: 0, f: 54, p: 150, pv: 0.6, body: [3000, 320], bv: 0.2, bl: 0.7, crk: [1500, 0.6, 2], s: 0.3, rum: 0.5, drv: 3 });
       growl(V, { t: 0.01, f: k ? [123, 165, 87] : [131, 98], d: d * 0.9, a: 0.02, v: 0.85, lp: 1600, rate: 24, rate2: 12, depth: 560, mouth: [[500, 1050, 420], [1300, 2400, 1100]], two: [0.45, 0.55] });
-      if (k) noise(V, { t: 0.03, f: [1200, 520], d: d * 0.8, a: 0.04, v: 0.26, q: 0.7, fl: [24, 0.7], wide: 0.6 });
+      if (k) noise(V, { t: 0.03, f: [1200, 520], d: d * 0.8, a: 0.04, v: 0.14, q: 0.7, fl: [24, 0.7], wide: 0.6 });
       if (k === 2) chord(V, { t: 0.12, f: KEY.dragon / 2, iv: [0, 7, 12], d: 1.8, a: 0.03, two: [0.3, 0.5], v: 0.15, w: 'sawtooth', lp: [2600, 600], spread: 0.6 });
     },
   };
@@ -1194,8 +1200,8 @@
     },
     impact(V, k) {
       const d = IM[k], f = [620, 523, 392][k];
-      slam(V, k, { t2: 0, f: 64, p: 190, pv: 0.6, body: [4600, 900], bv: 0.26, bl: 0.45, crk: [3300, 1, 2], s: 0.2, low: 0.8, rum: 0.12, drv: 3 });
-      modal(V, { m: 'gong', f, d: 0.8 + k * 0.7, v: 0.48, pan: -0.15 });
+      slam(V, k, { t2: 0, f: 64, p: 190, pv: 0.6, body: [4600, 900], bv: 0.16, bl: 0.45, crk: [3300, 1, 2], s: 0.16, low: 0.7, rum: 0.05, drv: 3 });
+      modal(V, { m: 'gong', f, d: 0.8 + k * 0.7, v: 0.6, pan: -0.15 });
       modal(V, { t: 0.004, m: 'bar', f: f * 1.012, d: 0.6 + k * 0.5, v: 0.26, pan: 0.25 });   // 差一点点：「铛嗡嗡嗡嗡」
       if (k) rubble(V, { mat: 'metal', t: 0.08, d: d * 0.9, v: 0.4, fall: 1.3 });
       if (k === 2) { modal(V, { t: 0.13, m: 'gong', f: 220, d: 2.2, v: 0.26 }); crackle(V, { t: 0.03, d: 0.9, rate: 52, f: 4400, q: 0.8, v: 0.3, fall: 1.1 }); }
@@ -1285,7 +1291,7 @@
       const dr = drive(V, 3 + k * 0.4, 0.6, 4200);
       crack(V, { f: 1500, v: 0.34 + k * 0.1, d: 0.026, q: 1.2, to: dr });
       punch(V, { f: 205 - k * 22, d: 0.13 + k * 0.035, v: 0.85, to: dr });
-      noise(V, { ft: 'lowpass', f: [2600, 420], d: [0.12, 0.36, 0.5][k], a: 0.0015, v: 0.5, two: [0.18, 0.45], to: dr });
+      noise(V, { ft: 'lowpass', f: [2600, 420], d: [0.11, 0.42, 0.6][k], a: 0.0015, v: 0.5, two: [0.18, 0.45], to: dr });
       if (k) boom(V, { f: 72, d: 0.24 + k * 0.14, v: 0.12 + k * 0.05 });
       if (k === 2) punch(V, { t: 0.07, f: 140, d: 0.2, v: 0.4, to: dr });
     },
@@ -1454,7 +1460,7 @@
   }
   const lvl = n => { const q = LEVELS[n.base]; return q == null ? 0 : at3(q, n.k) || 0; };
   const lenOf = n => at3(MAXLEN[n.name], n.k);
-  const HIT = { impact: [1.35, 1.4, 1.9], hit: [1.1, 1.15, 1.3], land: [1, 1.1, 1.4], knock: [1, 1.1, 1.25], ko: 1.9 };
+  const HIT = { impact: [1.5, 1.45, 2.1], hit: [1.1, 1.15, 1.3], land: [1, 1.1, 1.4], knock: [1, 1.1, 1.25], ko: 1.9 };
   const LITE_UP = { impact: [1.5, 1.6, 2.3], ko: 1.8, hit: 1.8, 'fight/charge': [1, 1.5, 2.4], 'ghost/impact': [0.85, 1.3, 1.9], 'flying/impact': [1.2, 1.2, 1.3], 'bug/impact': [2.3, 1.9, 2.6] };   // 当场搭的那份少了垫底的层，大的那几种补一点音量
   // 在这个 AudioContext 里把配方搭出来：dest 接到哪，t0 什么时候开始，vol 音量（倍数），lite 最多几个节点（0 = 不限，完整的配方）；
   // slow：先只记下有哪些层（V.jobs），由调的人用 some() 分几次搭
@@ -1644,6 +1650,7 @@
   function pump() {
     if (baking || !queue.length || bakeOff) return;
     if (hid()) { bakeT = setTimeout(pump, 1000); return; }
+    if (!NOISE && ctx) { noiseOf(ctx); bakeT = setTimeout(pump, 12); return; }
     const hot = queue.hot > 0;
     if (hot) queue.hot--;
     const set = []; let secs = 0.02;

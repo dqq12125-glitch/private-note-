@@ -13,7 +13,11 @@ async function open(br, file, slow) {
 }
 
 // ---------- 手机速度：CPU 降 4 倍 ----------
+// 量时间的会被别的程序干扰（只会变慢）：不合格就再量，最多三次，有一次合格就算
 async function cpu(br, file, say) {
+  for (let i = 1; ; i++) { const n = await cpu1(br, file, say); if (!n || i === 3) return n; say('  （可能是别的程序占着处理器，再量一次）'); await new Promise(r => setTimeout(r, 4000)); }
+}
+async function cpu1(br, file, say) {
   const { pg, errs } = await open(br, file, 4), F = [];
   const r = await pg.evaluate(async () => {
     const S = BattleSFX, D = S._debug(), T = S.TYPES, out = {}, tm = f => { const t = performance.now(); f(); return performance.now() - t; };
