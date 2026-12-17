@@ -173,9 +173,12 @@
       }
       const spread = hi - lo;
       if (spread > (loose ? .62 : .34)) return null;
-      // 上面是按半格一个点查的；两只怪兽脚下再照准确的位置查一遍，边上蹭到墙、踩到水边都不行
-      for (let e = -1; e <= 1; e += 2) for (let j = 0; j < 5; j++) { const al = (e * STAND + (j === 1 ? .42 : j === 2 ? -.42 : 0)) * s, la = (j === 3 ? .42 : j === 4 ? -.42 : 0) * s, x = cx + ax * al - az * la, z = cz + az * al + ax * la; if (D.cls(x, z) === 2 && (!loose || D.wet(x, z) !== !!o.wet)) return null; }
       return pen + Math.max(0, spread - .1) * 3.2;
+    }
+    // 上面是按半格一个点查的；两只怪兽脚下再照准确的位置查一遍，边上蹭到墙、踩到水边都不行（只有眼看要选中的才查）
+    function exact(cx, cz, ax, az, s, loose) {
+      for (let e = -1; e <= 1; e += 2) for (let j = 0; j < 5; j++) { const al = (e * STAND + (j === 1 ? .42 : j === 2 ? -.42 : 0)) * s, la = (j === 3 ? .42 : j === 4 ? -.42 : 0) * s, x = cx + ax * al - az * la, z = cz + az * al + ax * la; if (D.cls(x, z) === 2 && (!loose || D.wet(x, z) !== !!o.wet)) return false; }
+      return true;
     }
     // 看得见看不见、好不好看
     function soft(cx, cz, yaw, s, det) {
@@ -199,7 +202,7 @@
       for (let i = -2; i <= 2; i++) {
         const a = yaw + PI + i * .3, sa = Math.sin(a), ca = Math.cos(a); let cut = 99;
         for (let d = 1.4 * s; d < 14; d += .75) {
-          const k = at(cx + sa * d, cz + ca * d); if (k < 0) break;
+          const x = cx + sa * d, z = cz + ca * d, k = d > 3.5 ? at(Math.round(x), Math.round(z)) : at(x, z); if (k < 0) break;   // 远处一格看一个点就够
           const h = Math.max(gt[k], gy[k]) - gy0;
           if (cut === 99 && h > .8 + d * .17) cut = d;
           if (d > 3.2 && d < cut + 2) { if (gf[k] & 2) water++; if (gf[k] & 1) green++; if (gt[k] > gy0 + 1 && cut >= 4) build++; }
@@ -217,30 +220,34 @@
     }
     const cosF = (ax, az) => ax * fd[0] + az * fd[1];
     function rate(cx, cz, yaw, s, loose, det) {
-      const ax = Math.cos(yaw), az = -Math.sin(yaw), pen = hard(cx, cz, ax, az, s, loose); if (pen == null) return -1e9;
-      let v = 10 - pen;
+      const ax = Math.cos(yaw), az = -Math.sin(yaw), need = bar + cost - BEST_SOFT; let v = 10;
       // 离主角近、主角差不多就在自己那只怪兽身后；训练师 → 自己指向 TA
       const hx = o.x - cx, hz = o.z - cz, hd = Math.hypot(hx, hz), k = at(cx, cz);
       v -= Math.max(0, hd - 1.6) * .34 + Math.max(0, hd - 4) * .5 + Math.max(0, far[k] * SG - hd * 1.45) * .25;
       v += cosF(ax, az) * (o.foe ? 1.5 : .55);
-      if (o.foe) { const fx = o.foe.x - cx, fz = o.foe.z - cz; v -= Math.max(0, Math.hypot(fx, fz) - 3.2) * .3; if (fx * ax + fz * az < 0) v -= .5; }
+      if (o.foe) { const fx = o.foe.x - cx, fz = o.foe.z - cz; v -= Math.max(0, Math.hypot(fx, fz) - 3.2) * .3; if (fx * ax + fz * az < 0) v -= .5; v -= Math.hypot((hx + fx) / 2, (hz + fz) / 2) * .12; }   // 分差不多的时候，场地摆在两个人中间
       if (hx * ax + hz * az > .8 * s) v -= .4;
       // 镜头少转一点；太阳在镜头这一边（脸是亮的）好看
       const turn = Math.abs(wrapA(yaw - o.orb)); v -= Math.max(0, turn - .5) * .26;
       if (o.sun) v += (Math.sin(yaw) * o.sun[0] + Math.cos(yaw) * o.sun[1]) * .42;
       // 场地里的人越少越好（会藏起来）
       for (let i = 0; i < D.people.length; i++) { const p = D.people[i], dx = p.x - cx, dz = p.z - cz, al = dx * ax + dz * az, la = -dx * az + dz * ax; if (o.foe && Math.abs(p.x - o.foe.x) + Math.abs(p.z - o.foe.z) < .1) continue; if (Math.abs(al) < 2.4 * s && Math.abs(la) < 1.1 * s) v -= .5; else { const cd = dx * Math.sin(yaw) + dz * Math.cos(yaw); if (cd > 0 && cd < dist * s && Math.abs(al) < 2.2 * s) v -= .18; else if (cd < 0 && cd > -3.4 * s && Math.abs(al) < 2.6 * s) v -= .3; } }
+      // 便宜的先算：就算风景拿满分也比不过现在最好的，就不往下看了（开战那一下要在一两帧里找完）
+      if (v <= need) return -1e9;
+      const pen = hard(cx, cz, ax, az, s, loose); if (pen == null) return -1e9;
+      v -= pen; if (v <= need) return -1e9;
       if (det) det.push('pen ' + pen.toFixed(2) + ' hd ' + hd.toFixed(1) + ' turn ' + turn.toFixed(2) + ' cos ' + cosF(ax, az).toFixed(2));
-      // 便宜的先算，明显不行的就不往下看了
-      if (v < bar - 3.2) return v - 6;
-      return v + soft(cx, cz, yaw, s, det);
+      v += soft(cx, cz, yaw, s, det);
+      return v > bar + cost && !exact(cx, cz, ax, az, s, loose) ? -1e9 : v;
     }
-    let best = null, bar = -1e9, tried = 0;
+    const BEST_SOFT = 2.01;   // soft() 最多给多少分：远处空旷 .8 + 水 .55 + 树 .3 + 房子 .35
+    let best = null, bar = -1e9, cost = 0, tried = 0;
     const side = Math.atan2(-fd[1], fd[0]);   // 自己 → 对手正好是主角面朝的方向时的 yaw
-    const pass = (s, loose, cost) => {
-      const R = free ? SR - 8 : Math.min(maxR, SR - 8);
-      for (let dz = -R; dz <= R; dz += 1) for (let dx = -R; dx <= R; dx += 1) {
-        if (dx * dx + dz * dz > R * R) continue;
+    // 从近到远一格一格看（近的分高，先看近的，远的大多一眼就能跳过）
+    const ring = R => { const a = []; for (let dz = -R; dz <= R; dz += 1) for (let dx = -R; dx <= R; dx += 1) { const d = dx * dx + dz * dz; if (d <= R * R) a.push([dx, dz, d]); } return a.sort((p, q) => p[2] - q[2]); };
+    const pass = (s, loose, c) => {
+      cost = c;
+      for (const [dx, dz] of ring(free ? SR - 8 : Math.min(maxR, SR - 8))) {
         const cx = o.x + dx, cz = o.z + dz, k = at(cx, cz); if (k < 0 || (far[k] < 0 && !free)) continue;
         for (let a = 0; a < 18; a++) {
           const yaw = a < 16 ? a / 16 * PI * 2 : side + (a === 17 ? PI : 0), v = rate(cx, cz, yaw, s, loose) - cost; tried++;
@@ -255,9 +262,9 @@
     if (!best && !o.strict) { free = true; pass(1, false, 5); if (!best) pass(.7, false, 6); }
     if (!best) return null;
     // 在最好的那个附近再细细挪一挪
-    const B0 = best, c0 = B0.s === 1 ? 0 : B0.s === .85 ? .7 : 1.5;
-    for (let it = 0; it < 2; it++) { const b = best, st = it ? .25 : .5, sa = it ? .07 : .16; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let a = -2; a <= 2; a++) { const x = b.x + dx * st, z = b.z + dz * st, yaw = b.yaw + a * sa, v = rate(x, z, yaw, b.s, b.loose) - c0; if (v > best.v + .01) best = { x, z, yaw, s: b.s, v, loose: b.loose }; } }
-    if (o.det) { rate(best.x, best.z, best.yaw, best.s, best.loose, why); why.push('tried ' + tried); }
+    const B0 = best; cost = B0.s === 1 ? 0 : B0.s === .85 ? .7 : 1.5; bar = B0.v;
+    for (let it = 0; it < 2; it++) { const b = best, st = it ? .25 : .5, sa = it ? .07 : .16; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let a = -2; a <= 2; a++) { const x = b.x + dx * st, z = b.z + dz * st, yaw = b.yaw + a * sa, v = rate(x, z, yaw, b.s, b.loose) - cost; if (v > best.v + .01) { best = { x, z, yaw, s: b.s, v, loose: b.loose }; bar = v; } } }
+    if (o.det) { bar = -1e9; rate(best.x, best.z, best.yaw, best.s, best.loose, why); why.push('tried ' + tried); }
     return { x: best.x, z: best.z, yaw: wrapA(best.yaw), s: best.s, score: best.v, loose: !!best.loose, why: why.join(' | ') };
   }
 
