@@ -749,10 +749,19 @@ float dn3(vec3 p) {
       const a = sideExt('me', XT)[1], al = XT[0], b = -sideExt('foe', XT)[0], br = XT[1], x = clamp((a + b + LAY.gap) / 2, .86, 1.75);
       GOAL.me.set(-x, 0, LAY.z); GOAL.foe.set(x, 0, -LAY.z);
       if (snap) { POS.me.copy(GOAL.me); POS.foe.copy(GOAL.foe); }
-      const t = LAY.k === 't';
-      TPOS.me.set(-x - (t ? clamp(-al * .6, .36, .7) : clamp(-al * .85, .6, .95)), 0, LAY.z - (t ? 1.6 : 1.5)); TPOS.foe.set(x + (t ? clamp(br * .6, .36, .7) : clamp(br * .85, .6, .95)), 0, -LAY.z - (t ? 1.3 : 1.4));
-      SIDES.forEach(sd => { if (TR[sd] && !TR[sd].run) TR[sd].go = true; });
+      TW.me = -al; TW.foe = br; TW.c = 99; placeTr();
       SW.dirty = true;
+    }
+    // 训练师站哪儿：照镜头平常的方位（SW.c）算，从画面上看总在自己怪兽的外侧、后面一步，露出大半个人
+    const TW = { me: .6, foe: .6, c: 99 };
+    function placeTr() {
+      if (Math.abs(SW.c - TW.c) < .07) return;
+      TW.c = SW.c; const c = Math.cos(SW.c), s = Math.sin(SW.c), t = LAY.k === 't';
+      SIDES.forEach((sd, i) => {
+        const o = (i ? 1 : -1) * (t ? clamp(TW[sd] * .5 + .26, .5, .86) : clamp(TW[sd] * .6 + .34, .7, 1.1)), d = i ? 1.15 : 1.05;
+        TPOS[sd].set(GOAL[sd].x + c * o - s * d, 0, GOAL[sd].z - s * o - c * d);
+        if (TR[sd] && !TR[sd].run) TR[sd].go = true;
+      });
     }
     function stepPos(dt) { const k = 1 - Math.exp(-dt * 5); for (let i = 0; i < 2; i++) { const p = POS[SIDES[i]], q = GOAL[SIDES[i]]; if (p.distanceToSquared(q) > 1e-6) p.lerp(q, k); } }
     // 朝向：总是侧身朝左右（我方朝右、对手朝左），再由 TURN 往镜头这边转一点露出 3/4 正脸。
@@ -2220,19 +2229,26 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         i = j;
       }
       if (best) { SW.c = best.c; SW.amp = best.amp; } else { SW.c = 0; SW.amp = 5 * RAD; }
+      placeTr();
     }
     // 默认机位：从方位 az（0 = 正侧面）、俯角 el 看，两只怪兽正好占满露出来的那一块。fov 也跟着露出来多宽定：窄的地方用广角，镜头不用退太远
-    const HP = { d: 6.4, l: V(0, .6, 0), dir: V(0, 0, 1), r: V(1, 0, 0), u: V(0, 1, 0), p: V(0, 0, 0) };
+    const HP = { d: 6.4, l: V(0, .6, 0), dir: V(0, 0, 1), r: V(1, 0, 0), u: V(0, 1, 0), p: V(0, 0, 0) }, PAIRS = { d: 4, l: V(0, .6, 0) };
     const PADX = () => CAMK.pad || .90;
     function homePose(az, el, out) {
       const fw = freeW(), fh = freeH(), fov = CAMK.fov || clamp(2 * Math.atan(view.h / 2 / (fw / 2 / Math.tan(15 * RAD))) / RAD, 34, 57), f = focal(fov);
-      const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+      fit(az, el, f, false, PADX(), LAY.k === 't' ? .62 : .72, CAMK.v == null ? .075 : CAMK.v, HP);
+      out.look.copy(HP.l); out.pos.copy(HP.l).addScaledVector(HP.dir, HP.d * SW.dz); out.fov = fov;
+      return out;
+    }
+    // 取景：从 (az, el) 看，两只（live = 它们现在跑到哪儿了；不然是站的位置，带训练师）占满露出来那一块的 px × py。S = { d, l } 记着上一帧的结果，接着往下算，画面不跳
+    function fit(az, el, f, live, px, py, vy, S) {
+      const fw = freeW(), fh = freeH(), ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
       HP.dir.set(sa * ce, se, ca * ce); HP.r.set(ca, 0, -sa); HP.u.set(-sa * se, ce, -ca * se);
-      let d = HP.d; const L = HP.l;
+      let d = S.d; const L = S.l;
       for (let n = 0; n < 5; n++) {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         for (let s = 0; s < 2; s++) {
-          const sd = SIDES[s], m = M[sd], P = POS[sd], h = m ? m.hgt : 1.15, E = m && m.ext, a = m ? m.yaw + TURN[sd] + az * .5 : 0, cy = Math.cos(a), sy = Math.sin(a), g = gy(P.x, P.z), tr = TR[sd];
+          const sd = SIDES[s], m = M[sd], P = live && m ? m.R.root.position : POS[sd], h = m ? m.hgt : 1.15, E = m && m.ext, a = m ? m.yaw + (live ? m.turn || 0 : TURN[sd] + az * .5) : 0, cy = Math.cos(a), sy = Math.sin(a), g = live && m ? P.y : gy(P.x, P.z), tr = !live && TR[sd];
           for (let c = 0; c < (tr ? 10 : 8); c++) {
             if (c > 7) HP.p.set(TPOS[sd].x + (s ? .04 : -.04), g + (c & 1) * .9, TPOS[sd].z);   // 人：至少一大半要在画面里
             else if (E) { const ex = E[c & 1], ez = E[2 + (c >> 1 & 1)]; HP.p.set(P.x + ex * cy + ez * sy, g + (c & 4 ? h : 0), P.z - ex * sy + ez * cy); }
@@ -2242,11 +2258,16 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
           }
         }
-        const k = Math.max((x1 - x0) / (fw * PADX()), (y1 - y0) / (fh * (LAY.k === 't' ? .62 : .72))), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + fh * (CAMK.v == null ? .075 : CAMK.v);   // 怪兽在那一块里偏下一点：头上留出天
-        d = clamp(d * mix(1, k, .92), 2.2, 16); L.addScaledVector(HP.r, cx / f * d * .9).addScaledVector(HP.u, cy / f * d * .9);
+        const k = Math.max((x1 - x0) / (fw * px), (y1 - y0) / (fh * py)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + fh * vy;   // 怪兽在那一块里偏下一点：头上留出天
+        d = clamp(d * mix(1, k, .92), 1.8, 16); L.addScaledVector(HP.r, cx / f * d * .9).addScaledVector(HP.u, cy / f * d * .9);
       }
-      HP.d = d;
-      out.look.copy(L); out.pos.copy(L).addScaledVector(HP.dir, d * SW.dz); out.fov = fov;
+      S.d = d;
+    }
+    // 两只都在画面里、跟着它们现在的位置走的机位：sw = 从正侧面往出招那一方背后转多少度（负的 = 往挨打的那边转），el 俯角，px / py 占几成
+    function pair(side, sw, el, px, py, fov, out) {
+      const P = POS.me, Q0 = POS.foe, b = Math.atan2(-(Q0.z - P.z), Q0.x - P.x), f = focal(fov);   // b：两只的连线歪了多少，转过去以后还是正侧面
+      fit(b + (side === 'me' ? -1 : 1) * sw * RAD, el * RAD, f, true, px, py, .06, PAIRS);
+      out.look.copy(PAIRS.l); out.pos.copy(PAIRS.l).addScaledVector(HP.dir, PAIRS.d); out.fov = fov;
       return out;
     }
     // 两个机位之间：看的点走直线，镜头绕着它转过去（方位、俯角、远近各走各的），不会从怪兽身上穿过去
@@ -2290,10 +2311,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       home: () => HOME,
       // 主角特写：低机位、正脸斜一点，慢慢推近
       hero: s => (t, o) => around(s, 46 - t * 7, 1 + t * 2, (tall() ? .40 : .60) + Math.min(.08, t * .07), .52, .12, 40, o),
-      // 跟着冲：在出招的一方侧后面，看着对手，它一冲镜头就跟上
-      rush: s => (t, o) => { around(s, 118 - Math.min(26, t * 34), 12, tall() ? .26 : .40, .62, .5, 52, o); centerTo(other(s), SB); o.look.lerp(SB, .35); return o; },
+      // 跟着冲：低低地在出招一方的斜后面，两只都在画面里；它一冲、两只挨近了，镜头自己就压上去，同时往侧面绕
+      rush: s => { PAIRS.d = cur.pos.distanceTo(cur.look); PAIRS.l.copy(cur.look); return (t, o) => pair(s, (tall() ? 40 : 34) - Math.min(30, t * 44), 5 + t * 3, tall() ? .98 : .80, .74, tall() ? 54 : 44, o); },
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
-      impact: s => (t, o) => around(s, 52 + t * 9, 5, tall() ? .34 : .52, .5, .22, 44, o),
+      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .36 : .54, .5, .16, 42, o),
       // 退开看全场：两只都在，天也在
       wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, 1.34); o.pos.y += 1 + t * .12; o.look.y += .42; o.fov = Math.min(62, CAM.fov + 5); return o; },
       // 从上往下看
@@ -2635,7 +2656,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       m.talk = 1;
       tween(240, k => { if (live()) m.turn = from + (TURN_ATK - from) * EZ.out(k); });
       sfx(ctx.type, 'charge', t);
-      if (t) kshot('hero', { side: ctx.side, ms: t === 2 ? 360 : 300, ease: EZ.out }); else kshot('rush', { side: ctx.side, ms: 420, ease: EZ.io });
+      if (t) kshot('hero', { side: ctx.side, ms: t === 2 ? 360 : 280, ease: EZ.out }); else kshot('rush', { side: ctx.side, ms: 420, ease: EZ.io });
+      if (t === 1) later(CH_MS[1] - 170, () => { if (live()) kshot('rush', { side: ctx.side, ms: 260, ease: EZ.io }); });   // 冲出去以前镜头先退开、把对手放进来
       if (!noGen(def, 'mood')) { const c = MOOD_COL[ctx.type] || MOOD_COL.normal; mood([.22, .48, .78][t], { col: c[0], sky: c[1], ms: [200, 260, 420][t] }); }
       // 蹲：身子压低、往后仰一点，蓄到最后绷住发抖；放出去那一下弹起来（spring）
       const dep = [.10, .14, .17][t] * (RM ? .4 : 1);
@@ -2670,7 +2692,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const m = M[ctx.side], t = ctx.tier, phys = isPhysical(ctx, def), L = def ? def.lunge : phys;
       spring(m);
       if (t === 2) await ultMove(ctx, def, st);
-      else if (L) { kshot('rush', { side: ctx.side, ms: 150, ease: EZ.out }); await lunge(ctx.side, Object.assign({ to: .88, ms: 190, col: ctx.cols[1], stay: 160 }, typeof L === 'object' ? L : null)); ctx.a.copy(center(ctx.side)); }
+      else if (L) { await lunge(ctx.side, Object.assign({ to: .88, ms: 190, col: ctx.cols[1], stay: 160 }, typeof L === 'object' ? L : null)); ctx.a.copy(center(ctx.side)); }
       else { lunge(ctx.side, { to: phys ? .12 : .16, ms: 130, stay: 120, back: 320, ghosts: false }); await sleep(st.rigAtk ? LEAD[t] - 30 : 110); }
       m.talk = 0;
     }

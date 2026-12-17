@@ -112,24 +112,25 @@ float gn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
       t.position.set(x, hill(x, z) - .05, z); t.scale.setScalar(k); t.rotation.y = rnd(0, 6); t.castShadow = true; t.receiveShadow = true; t.userData = { k, v: 1 }; scene.add(t); trees.push(t);
     }
     const rg = new T3.IcosahedronGeometry(.5, 1), rm = soft(new T3.MeshLambertMaterial({ color: '#a3a0a8', flatShading: true }), true);
-    for (let i = 0; i < 18; i++) { const a = rnd(0, 6.28), d = rnd(3.8, 24), x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, r = new T3.Mesh(rg, rm); r.position.set(x, hill(x, z) + .05, z); r.scale.set(rnd(.6, 1.5), rnd(.5, 1), rnd(.6, 1.3)); r.rotation.y = rnd(0, 6); r.castShadow = r.receiveShadow = true; scene.add(r); }
+    for (let i = 0; i < 18; i++) { const a = rnd(0, 6.28), d = rnd(3.8, 24), x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, r = new T3.Mesh(rg, rm); r.position.set(x, hill(x, z) + .05, z); r.scale.set(rnd(.6, 1.5), rnd(.5, 1), rnd(.6, 1.3)); r.rotation.y = rnd(0, 6); r.castShadow = r.receiveShadow = true; r.userData = { k: 1, v: 1, rock: r.scale.clone() }; scene.add(r); trees.push(r); }
     // ---- 草：一片片叶子，场地里矮、外面高；冲击波一圈圈推倒再弹回来 ----
     let grass = null;
     if (S.grass && tier !== 'low') {
-      const n = tier === 'high' ? 26000 : 10000, g = new T3.BufferGeometry();
-      g.setAttribute('position', new T3.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, -.3, .55, 0, .3, .55, 0, 0, 1, 0]), 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]);
+      const n = tier === 'high' ? 34000 : 12000, g = new T3.BufferGeometry();
+      const TUFT = new Float32Array([-.5, 0, 0, .1, 0, .2, -1.1, .8, .3, -.2, 0, -.3, .4, 0, -.2, .3, 1, -.5, .1, 0, .3, .6, 0, .1, 1.5, .7, .6, -.5, 0, .5, 0, 0, .7, -.2, .6, 1.5]);   // 一小簇：四片细叶子往四边歪
+      g.setAttribute('position', new T3.BufferAttribute(TUFT, 3)); g.setAttribute('normal', new T3.BufferAttribute(new Float32Array(TUFT.length).map((v, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
       const m = new T3.MeshLambertMaterial({ color: '#ffffff', side: T3.DoubleSide }); grass = new T3.InstancedMesh(g, soft(m, false, {
         vp: 'uniform vec4 uSh; uniform vec2 uShR; uniform float uT; uniform vec3 uWind; varying float vGy; varying float vGr;',
         v: `vec3 ro = instanceMatrix[3].xyz; vGy = position.y; vGr = fract(ro.x * 7.31 + ro.z * 3.17); float q2 = position.y * position.y, hgt = length(instanceMatrix[1].xyz);
 vec2 bd = vec2(sin(uT * 1.6 + ro.x * .9 + ro.z * .5), cos(uT * 1.3 + ro.z * .8)) * (.10 + .25 * uWind.z) + uWind.xy * uWind.z * (.6 + .4 * sin(uT * 9. + ro.x * 2.));
 vec2 sd = ro.xz - uSh.xy; float sr = length(sd), w = exp(-pow((sr - uSh.z) / .7, 2.)) * uSh.w; bd += sd / max(sr, .01) * w * 1.5;
 transformed.x += dot(instanceMatrix[0].xz, bd) / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 1e-5) * q2 * hgt; transformed.z += dot(instanceMatrix[2].xz, bd) * q2 * hgt; transformed.y *= 1. - min(.65, length(bd) * .35 * q2);`,
-        fp: 'varying float vGy; varying float vGr;', f: `diffuseColor.rgb = mix(vec3(${new T3.Color(S.grass[0]).toArray().map(x => x.toFixed(3)).join(',')}), vec3(${new T3.Color(S.grass[1]).toArray().map(x => x.toFixed(3)).join(',')}), smoothstep(0., 1., vGy)) * (.86 + .28 * vGr);`,
+        fp: 'varying float vGy; varying float vGr;', f: `diffuseColor.rgb = mix(vec3(${new T3.Color(S.grass[0]).lerp(new T3.Color(S.top[0]), .6).toArray().map(x => x.toFixed(3)).join(',')}), vec3(${new T3.Color(S.grass[1]).toArray().map(x => x.toFixed(3)).join(',')}), smoothstep(0., 1., vGy)) * (.86 + .28 * vGr);`,
       }), n);
       const M4 = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler();
       for (let i = 0; i < n; i++) {
-        const a = rnd(0, 6.28), d = Math.sqrt(rnd(0, 1)) * 19, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, k = mix(.07, .34, ss(2.2 * s, 5.2 * s, d)) * rnd(.7, 1.3);
-        E.set(0, rnd(0, 6.28), 0); Q.setFromEuler(E); M4.compose(V(x, hill(x, z) - .01, z), Q, V(.055 + k * .05, k, 1)); grass.setMatrixAt(i, M4);
+        const a = rnd(0, 6.28), d = Math.pow(rnd(0, 1), .72) * 19, x = C.x + Math.cos(a) * d, z = C.z + Math.sin(a) * d, k = mix(.07, .34, ss(2.2 * s, 5.2 * s, d)) * rnd(.7, 1.3);
+        E.set(0, rnd(0, 6.28), 0); Q.setFromEuler(E); M4.compose(V(x, hill(x, z) - .01, z), Q, V(.035 + k * .07, k, .035 + k * .07)); grass.setMatrixAt(i, M4);
       }
       grass.receiveShadow = true; grass.frustumCulled = false; scene.add(grass);
     }
@@ -194,8 +195,8 @@ void main() {
       // 场地里的、挡在镜头和场地中间的树收掉
       trees.forEach(t => {
         let v = 1;
-        if (BT) { const dx = t.position.x - C.x, dz = t.position.z - C.z, d = Math.hypot(dx, dz); if (d < 4.4) v = 0; AP.copy(wcam.position).sub(C).setY(0); const L = AP.length() || 1; AP.multiplyScalar(1 / L); const a = dx * AP.x + dz * AP.z, b = Math.abs(dx * AP.z - dz * AP.x); if (a > 0 && a < L + 1.2 && b < 1.2 + (L - a) * .3) v = 0; }
-        t.userData.v += (v - t.userData.v) * Math.min(1, dt * 6); t.visible = t.userData.v > .02; t.scale.setScalar(t.userData.k * Math.max(.01, t.userData.v));
+        if (BT) { const dx = t.position.x - C.x, dz = t.position.z - C.z, d = Math.hypot(dx, dz); if (d < 4.4) v = 0; AP.copy(wcam.position).sub(C).setY(0); const L = AP.length() || 1; AP.multiplyScalar(1 / L); const a = dx * AP.x + dz * AP.z, b = Math.abs(dx * AP.z - dz * AP.x); if (a > 0 && a < L + 2.6 && b < (t.userData.rock ? .8 : 1.9 * t.userData.k) + (L - a) * .34) v = 0; }
+        t.userData.v += (v - t.userData.v) * Math.min(1, dt * 9); t.visible = t.userData.v > .02; if (t.userData.rock) t.scale.copy(t.userData.rock).multiplyScalar(Math.max(.01, t.userData.v)); else t.scale.setScalar(t.userData.k * Math.max(.01, t.userData.v));
       });
       const F = H && BT ? H.fx : null;
       for (let i = 0; i < 3; i++) { const l = F && F.lights && F.lights[i]; if (l && l.k > 0) { const w = toWorld(l); LU.uL.value[i].set(w.x, w.y, w.z, l.r * s); CC.set(l.col); LU.uLC.value[i].set(CC.r, CC.g, CC.b, l.k); } else LU.uLC.value[i].w = 0; }
