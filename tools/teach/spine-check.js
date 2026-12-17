@@ -62,6 +62,7 @@ const known = (id, at) => C[id] && ORDER[id].at <= at;
 // 教到第 at 课，哪些数听得懂
 const NUM = {}; Object.values(C).filter(c => c.num).forEach(c => c.num.split(',').forEach(p => { const [a, b] = p.split('-').map(Number); for (let v = a; v <= (b || a); v++) NUM[v] = Math.min(NUM[v] == null ? 99 : NUM[v], ORDER[c.id].at); }));
 const canNum = (v, at) => v < 100 || v % 100 === 0 ? NUM[v] <= at : NUM[v - v % 100] <= at && NUM[v % 100] <= at;
+const z1cast = z => (SPINE.units[z + 1] || {}).cast || {};
 const token = (t, at, cast) => {   // 换着说的卡：概念编号，或 own: name: n: t: d: wd: isle:
   const [k, ...r] = t.split(':'), v = r.join(':');
   if (!r.length) return known(t, at) && !C[t].local;
@@ -143,6 +144,7 @@ SPINE.units.forEach((u, z) => {
   Object.entries(u.cast).forEach(([k, c]) => {
     const m = EM.get(c.map), a = m && m.npcs.find(x => x.id === c.npc), W = `${U} ${k}（${c.map}/${c.npc}）`;
     if (!ok(a, W + ' 地图上没有这个人')) return; ok(m.isle === z, W + ' 不在这座岛'); ok(c.is, W + ' 没写是谁');
+    if (c.opening) { c.steps = 5; return; }   // 公开版的开场里才站出来的人（teach/opening.js），老剧情里一开始藏着
     const L = a.role === 'leader' && !a.name ? LEADER[z].split('/') : a.role === 'clerk' ? ['Clerk Tom', 'clerk'] : [a.name, a.look && typeof a.look === 'object' ? PE.modelOf(a.look) : a.look];
     ok(c.name === L[0] && c.look === L[1] && c.g === (a.g || 'm'), `${W} 写的是 ${c.name}/${c.look}/${c.g}，地图上是 ${L[0]}/${L[1]}/${a.g || 'm'}`);
     ok(PE.LOOKS[c.look], W + ' 没有这种样子：' + c.look);
@@ -205,7 +207,8 @@ SPINE.units.forEach((u, z) => {
     // 去用掉
     const e = l.errand, W = L + ' 去用掉'; if (ok(u.cast[e.who], W + ' 没有这个人：' + e.who)) {
       ids(e.say, at, W); ok(e.say.length >= 2 && e.say.length <= 4 && e.say.some(id => ORDER[id] && ORDER[id].at === at), W + ' 要 2–4 句，至少一句是今天的'); e.say.forEach(id => { note(id, L); asked.add(id); });
-      ok(e.need && e.change.info, W + ' 没写要什么 / 看得见什么'); ok(e.change.in === 'bag' ? BAG.has(e.change.thing) : e.change.in === 'world' && PROPS.has(e.change.thing), `${W} 没有这样东西：${e.change.in}/${e.change.thing}`);
+      ok(e.need && e.change.info, W + ' 没写要什么 / 看得见什么'); ok(e.change.in === 'bag' ? BAG.has(e.change.thing) : e.change.in === 'road' ? !!EM.get(e.change.thing) : e.change.in === 'partner' ? e.change.thing === 'starter' : e.change.in === 'world' && PROPS.has(e.change.thing), `${W} 没有这样东西：${e.change.in}/${e.change.thing}`);
+      if (u.z < 2) ok(e.next && e.next.info && (u.cast[e.next.who] || z1cast(u.z)[e.next.who]), `${W} 没写最后谁问下一节的那一句（next）`);
       ok(e.plot in PLOTS, `${W} 没有这一种：${e.plot}`); (plots[e.plot] = plots[e.plot] || []).push(L);
       ok(!/\b(your|her|his) (name|number)\b|\b(written|writes|letters|lettering|words?|sign says|turns?|moves?|waves?|claps?|walks?|runs?|rings?|flies|fly|dances?|eats?)\b/.test(e.change.info), `${W} 出现的东西上不写字、也不会动：${e.change.info}`);
       if (e.pick) { ok(e.pick.of.length === 3 && (new Set(e.pick.of).size === 3 || e.pick.of.every(t => /^own:/.test(t))) && e.pick.of.every(t => token(t, at, u.cast)), `${W} 听了再选要 3 张学过的卡`); info(e.pick.info, at, W + ' 听了再选'); e.pick.of.forEach(t => note(t, L)); }
