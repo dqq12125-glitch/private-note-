@@ -65,7 +65,7 @@
       // 别的语言的课（tools/course/ENGINE.md）：写着「英语」的几句换成这门语言（i18n.js 的 variant，{lang} 是语言名）
       'b.menu.c': '念对{lang}，<b>{name}</b> 就出招！', 'b.t.word.c': '🗣 说出图上的{lang}，发动 <b>{mv}</b>', 'b.talk.p.c': '每天用{lang}和它说一句，它会越来越喜欢你。亲密度 {h}',
       'b.home.new.p.c': '你刚搬到回声群岛最南边的你好岛。这里的怪兽听得懂{lang}——话说得越清楚，怪兽就越强。<br>回声博士好像遇到麻烦了……',
-      'b.mv.strong': '克制', 'b.mv.low': '不太管用', 'b.mv.lock': '攒满 3 格能量',
+      'b.mv.strong': '克制', 'b.mv.low': '较弱', 'b.mv.lock': '攒满 3 格能量',
       'b.catch': '🔮 收服', 'b.catch.weak': ' · 先打虚弱', 'b.switch': '🔄 换怪兽', 'b.bag': '🎒 背包',
       'b.wake.slp': '<b>{name}</b> 睡着了💤！大声喊它，念得越准越容易叫醒。', 'b.wake.frz': '<b>{name}</b> 被冻住了🧊！大声喊它，念得越准越容易化开。',
       'b.use': '用', 'b.back': '返回', 'b.close': '关闭', 'b.ok': '好了', 'b.okay': '好的',
@@ -109,7 +109,7 @@
       'b.rule.words': '📖 单词擂主的规则：你的小招伤害 ×1.5', 'b.rule.listen': '👂 听力擂主的规则：防御只有 8 秒，要听得快！',
       'b.rule.clear': '🗣️ 口语擂主的规则：念得很准伤害 ×1.6，一般只有 ×0.8', 'b.rule.talk': '💬 对话擂主的规则：一上场就有 3 格能量，可以直接放大招！',
       'b.used': '<b>{name}</b> 使用了 <b>{mv}</b>！', 'b.supFail': '咒语{why}，<b>{mv}</b> 失败了！',
-      'b.crit': '暴击！', 'b.lbl.mem': '🔥 凭记忆', 'b.lbl.block': '挡住了',
+      'b.crit': '暴击！', 'b.fx.perfect': '完美！', 'b.fx.good': '说得好！', 'b.fx.combo': '{n} 连击', 'b.nocrit': '不能暴击', 'b.hint.s': '提示', 'b.opts.s': '看选项', 'b.lbl.mem': '🔥 凭记忆', 'b.lbl.block': '挡住了',
       'b.hit.critBlind': '不看字也念得超准，<b>暴击</b>！', 'b.hit.crit': '发音超准，<b>暴击</b>！', 'b.hit.blind': '🔥 不看字也念对了，威力 ×1.5！', 'b.hit.graze': '咒语有点含糊，只擦伤了它。', 'b.hit.ok': '打中了！',
       'b.hit.weak': '属性克制，打中弱点！', 'b.hit.low': '属性不太对，不太管用。', 'b.miss': '咒语{why}，攻击落空了！',
       'b.wk.slp': '<b>{name}</b> 被你叫醒了！下一回合可以出招。', 'b.wk.frz': '<b>{name}</b> 身上的冰化开了！下一回合可以出招。',
@@ -194,7 +194,7 @@
       'b.md.line': '📖 This area: {n}/{m} caught', 'b.md.line.left': '📖 This area: {n}/{m} caught, {k} to go', 'b.md.line.done': '📖 This area: {n}/{m} caught. All done! Go and claim your reward',
       'b.md.reward.t': '📖 Area complete!', 'b.md.reward.coins': '🪙 +{n} coins',
       'b.zhName': ' ({zh})', 'b.q': '?', 'b.sep.list': ', ', 'b.sep.comma': ', ', 'b.sep.semi': '; ',
-      'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer a question'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
+      'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer it'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
       'b.eff.weak': 'Weak spot!', 'b.eff.barely': 'Barely works', 'b.eff.low': 'Not so good',
       'b.sup.roar': 'Their ATK↓', 'b.sup.guard': 'Your DEF↑↑', 'b.sup.power': 'Your ATK↑↑', 'b.sup.speed': 'Your SPD↑↑', 'b.sup.chill': 'Their SPD↓↓', 'b.sup.spooky': 'Their DEF↓↓',
       'b.sup.sleep': 'Puts them to sleep', 'b.sup.poison': 'Poisons them', 'b.sup.para': 'Makes them numb', 'b.sup.burn': 'Burns them', 'b.sup.confuse': 'Makes them dizzy', 'b.sup.heal': 'Heals half HP',
@@ -230,7 +230,7 @@
       'b.selfWake': '{icon}{name} is fine again!', 'b.menu': 'Say the English right, and <b>{name}</b> makes a move!',
       'b.menu.c': 'Say the {lang} right, and <b>{name}</b> makes a move!', 'b.t.word.c': '🗣 Say the {lang} for the picture to use <b>{mv}</b>', 'b.talk.p.c': 'Say one {lang} sentence to it every day, and it will like you more and more. Friendship {h}',
       'b.home.new.p.c': 'You just moved to Hello Island, at the south end of the Echo Islands. The monsters here understand {lang}: the more clearly you speak, the stronger they are.<br>Professor Echo seems to need help…',
-      'b.mv.strong': 'Strong', 'b.mv.low': 'Not great', 'b.mv.lock': 'Fill 3 energy first',
+      'b.mv.strong': 'Strong', 'b.mv.low': 'Weak', 'b.mv.lock': 'Fill 3 energy',
       'b.catch': '🔮 Catch', 'b.catch.weak': ' · weaken it first', 'b.switch': '🔄 Switch', 'b.bag': '🎒 Bag',
       'b.wake.slp': '<b>{name}</b> is asleep💤! Call it loudly. The clearer you say it, the easier it wakes up.', 'b.wake.frz': '<b>{name}</b> is frozen🧊! Call it loudly. The clearer you say it, the faster the ice melts.',
       'b.use': 'Use', 'b.back': 'Back', 'b.close': 'Close', 'b.ok': 'OK', 'b.okay': 'OK',
@@ -271,7 +271,7 @@
       'b.rule.words': '📖 Word Master rule: your small moves do ×1.5 damage', 'b.rule.listen': '👂 Listening Master rule: you have only 8 seconds to defend. Listen fast!',
       'b.rule.clear': '🗣️ Speaking Master rule: very clear speech does ×1.6 damage, OK speech only ×0.8', 'b.rule.talk': '💬 Talk Master rule: you start with 3 energy, so you can use a big move right away!',
       'b.used': '<b>{name}</b> used <b>{mv}</b>!', 'b.supFail': 'The spell was {why}, so <b>{mv}</b> failed!',
-      'b.crit': 'Power hit!', 'b.lbl.mem': '🔥 From memory', 'b.lbl.block': 'Blocked',
+      'b.crit': 'Power hit!', 'b.fx.perfect': 'Perfect!', 'b.fx.good': 'Well said!', 'b.fx.combo': '{n} in a row', 'b.nocrit': 'no power hit', 'b.hint.s': 'Hint', 'b.opts.s': 'See answers', 'b.lbl.mem': '🔥 From memory', 'b.lbl.block': 'Blocked',
       'b.hit.critBlind': 'Perfect without looking: <b>power hit</b>! ', 'b.hit.crit': 'Perfect speaking: <b>power hit</b>! ', 'b.hit.blind': '🔥 Right without looking: ×1.5 power! ', 'b.hit.graze': 'The spell was a bit unclear. It only scratched it. ', 'b.hit.ok': 'Hit! ',
       'b.hit.weak': 'A weak spot!', 'b.hit.low': 'It did not work well.', 'b.miss': 'The spell was {why}. The attack missed!',
       'b.wk.slp': '<b>{name}</b> woke up! It can move next turn.', 'b.wk.frz': 'The ice on <b>{name}</b> melted! It can move next turn.',
@@ -573,17 +573,12 @@
       if (B.rig3[side] === undefined || (!B.rig3[side] && Mon3D.hasModel(sp) && Mon3D.isLoaded(sp))) { B3.setMon(side, sp, true); B.rig3[side] = !!Mon3D.isLoaded(sp); }
     });
   }
-  // 战斗背景：天空、云、远山、草地（雪地小镇换成白色）
-  function arenaBG(z) {
-    const w = E.W[z], snow = z === 11;
-    let stripes = '';
-    for (let i = 0; i < 6; i++) stripes += '<path d="M0 ' + (188 + i * 20) + ' H400" stroke="' + (snow ? '#e3ecf2' : '#a9da8b') + '" stroke-width="3"/>';
-    return '<svg class="arena-bg" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (snow ? '#c3d8e8' : '#9ed8ff') + '"/><stop offset="1" stop-color="#f3fbff"/></linearGradient></defs>' +
-      '<rect width="400" height="300" fill="url(#bsky)"/>' +
-      '<g fill="#fff" opacity=".92"><ellipse cx="70" cy="42" rx="34" ry="11"/><ellipse cx="94" cy="35" rx="21" ry="12"/><ellipse cx="305" cy="62" rx="30" ry="9"/><ellipse cx="326" cy="56" rx="17" ry="10"/></g>' +
-      '<path d="M0 150 Q60 108 130 136 T260 124 T400 132 V300 H0Z" fill="' + w.color + '" opacity=".32"/>' +
-      '<path d="M0 172 Q90 138 190 162 T400 152 V300 H0Z" fill="' + (snow ? '#e9f1f6' : '#97d276') + '"/>' +
-      '<rect y="176" width="400" height="124" fill="' + (snow ? '#f5f9fb' : '#b5e399') + '"/>' + stripes + '</svg>';
+  // 2D 画面的背景：这座岛的远景画（和 3D 的老布景是同一张）+ 往下铺到底的地面；没有画的（海底、自己写颜色的）只有天和地。
+  // 地平线在哪（--hz）由 frameSync() 按露出来的那一块算，面板收走时跟着往下走
+  function arenaBG() {
+    const t = B.theme || {}, g = t.ground || '#b5e399';
+    return '<div class="arena-bg" aria-hidden="true" style="--s1:' + (t.sky1 || '#9ed8ff') + ';--s2:' + (t.sky2 || '#f3fbff') + ';--gd:' + g + ';--hl:' + (t.hill || g) + ';--fl:' + (t.bdFloor || .66) + '">' +
+      (t.backdrop ? '<div class="a2-pic" style="background-image:url(' + (window.ECHO_BASE || '') + t.backdrop + ')"></div>' : '<div class="a2-hill"></div>') + '<div class="a2-gnd"></div></div>';
   }
   // 命中特效：火花 / 泡泡 / 叶子 / 闪电
   function burst(id, type, big) {
@@ -937,7 +932,8 @@
     const ti = team.findIndex(u => curHp(byUid(u)) > 0);
     B = {
       kind, z, foes, fi: 0, team, ti, hp: {}, energy: 0, fen: 0, turn: 'intro', over: false, used: new Set([team[ti]]), task: null, tries: 0, usedQ: new Set(),   // usedQ：这一场出过的英语题（不重复）
-      onEnd: opts.onEnd, trainer: opts.trainer, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
+      onEnd: opts.onEnd, trainer: opts.trainer, look: opts.look || null, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
+      theme: arenaTheme(z, opts.hab, opts.arena, opts.rules), combo: 0, x0: {},   // theme：2D 背景用；combo：连着说对几次；x0：开战时的等级和经验（结算的经验条从这里长出来）
       stg: { me: newStages(), foe: newStages() }, conf: { me: 0, foe: 0 },
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
       rules: opts.rules || null,
@@ -945,7 +941,7 @@
     };
     if (rule('talk')) B.energy = 3;
     if (B.rules) setTimeout(() => { if (B && B.rules) E.toast(ruleText(ruleNow()), 'gold'); }, 1500);
-    team.forEach(u => { B.hp[u] = curHp(byUid(u)); });
+    team.forEach(u => { const x = byUid(u); B.hp[u] = curHp(x); B.x0[u] = { lv: x.lv, p: Math.min(1, x.xp / xpNeed(x.lv)) }; });
     B.foeHp = stats(foes[0]).hp;
     B.enter = 'both';
     B.pre = prep(foes.concat(team.map(byUid)).map(spOf));
@@ -956,18 +952,27 @@
     // 3D 战斗画面：设置里选了 2D 流畅或者手机不支持就用原来的 2D 画面
     if (window.Battle3D && (E.S.settings.gfx || 'auto') !== '2d' && E.S.settings.gfxAuto !== '2d') {
       // 画质和大地图同一档：精美最多按 2 倍像素比画（评估第 15 条：3 倍太烫）
+      // 毛玻璃（backdrop-filter）只在精美档开
       let tier = (E.S.settings.gfx === 'auto' ? E.S.settings.gfxAuto : E.S.settings.gfx) || 'mid';
       try { if (window.EchoWorld && EchoWorld.gfxTier) tier = EchoWorld.gfxTier(); } catch (e) { /* 大地图还没初始化就按设置 */ }
+      // world：大地图开好的战场（world3d-battle.js 的 H）——有它就在原地打，3D 画在大地图那块画布上；没有就是自己的画布 + 老的 theme 布景
       // quality：特效的粒子上限、点光源、发光后期按画质缩减；sfx：设置里关了音效就不放招式音效
-      try { B3 = Battle3D.create(document.createElement('div'), { theme: arenaTheme(z, opts.hab, opts.arena, opts.rules), shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
+      B.host = document.createElement('div'); B.host.className = 'b3-host';   // 3D 那边要加的小东西（睡觉的 Z、大招横幅）放在这里面，renderBattle 把它放进战场
+      try { B3 = Battle3D.create(B.host, { theme: B.theme, world: opts.world || null, kind, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
+      B.hi = tier === 'high';
     } else if (window.Battle3D && Battle3D.release) Battle3D.release();   // 这一场用 2D 流畅画面：上一场留着没用的 3D 画面彻底释放（见 battle3d.js 的 park）
     renderBattle();
+    if (!isLive()) splash();   // 在原地打：镜头自己甩过去，不放过场
     intro(B);
     return true;
   }
+  // 是不是在大地图的世界里打（战场就是大地图那块画布，#battle 透明地浮在上面）
+  const isLive = () => !!(B3 && B3.live);
   function stopBattle() {
     if (RO) { RO.disconnect(); RO = null; }
+    if (isLive()) $('battle').classList.add('b-out');   // 世界还在动：界面自己淡掉，镜头飞回主角背后（world.js 的 H.end）
     if (B3) { B3.destroy(); B3 = null; }
+    document.querySelectorAll('#battle .b-open, #battle .b-ghost, #battle .b-shout, #battle .b-pop').forEach(x => x.remove());
     if (!B) return;
     B.over = true;
     clearTimeout(B.defTimer);
@@ -982,15 +987,189 @@
     const c = p > .5 ? mix(Y, G, (p - .5) / .15) : p > .25 ? Y : mix(R, Y, (p - .1) / .15);
     return 'hsl(' + c[0].toFixed(0) + ' ' + c[1].toFixed(0) + '% ' + c[2].toFixed(0) + '%)';
   }
-  // 顶上一整条状态栏（2026-10-08 按评审改）：左边是自己、右边是对手，两边对称；不放「HP」小标签，经验条挪到结算画面
-  // 每一边：名字（✨稀有色）+ 等级、血条（掉血时后面留一截浅色慢慢缩）、属性 / 异常状态 / 能力升降一行
+  // ================= 对战的界面（第三版，2026-12-17；分工和接口在 tools/battle/BATTLE.md） =================
+  // 战场 #b-arena 铺满整个屏幕（安全区也画），别的都浮在上面：两块名牌 .b-hud、左上角的离开和标题 .p-top、说明条 #b-msg、
+  // 操作面板 #b-panel（竖屏从下面升上来，横屏在右边）。面板里有东西 = 在选、在答题；panel('') = 在出招：面板滑走，
+  // 整个屏幕都是招式（B3.show），打完有新内容再滑回来。名牌和面板盖住了哪些边由 frameSync() 随时告诉 3D 画面（B3.frame），
+  // 2D 画面和说明条用同一组 CSS 变量（--ft 上 / --fr 右 / --fb 下 / --fl 左）让开
+  // 每种属性的第二个颜色（亮的那个）：卡片的渐变、名牌和面板的描边光
+  const T2 = { normal: '#ece6ff', fire: '#ffc93d', water: '#6fe6ff', grass: '#c2f05a', spark: '#fff27a', ice: '#e8fcff', fight: '#ff9d5c', poison: '#f29bff', ground: '#f9dd90', flying: '#dcf2ff', psychic: '#ffbfe8', bug: '#e8f774', rock: '#f4e2a8', ghost: '#cdb0ff', dragon: '#86d4ff', dark: '#bb8cff', steel: '#e4f3ff' };
+  const tcs = ty => '--tc:' + (ty === 'normal' ? '#8a86a8' : TYPES[ty].color) + ';--t2:' + (T2[ty] || '#fff');
+  const LANDQ = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 600px)') : { matches: false };
+  const UICO = {
+    ball: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.3 2.4a9 9 0 0 1 9.1 9.1c0 5.6-4.2 9.9-9.8 9.9H3.2c1.8-1.5 2.3-3 2.4-4.6a9 9 0 0 1 6.7-14.4z"/><path d="M8.2 13.6a4.7 4.7 0 1 1 8.7-1.5 3.1 3.1 0 0 1-5.6 1.4 1.8 1.8 0 0 1 2.2-2.6" fill="none" stroke="rgba(8,14,34,.7)" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 3.2 3 7.8l5 4.6V9.3h10.2a1.5 1.5 0 0 0 0-3H8V3.2zm8 8.4v3.1H5.8a1.5 1.5 0 0 0 0 3H16v3.1l5-4.6-5-4.6z"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M8.4 5.2a3.6 3.6 0 0 1 7.2 0c2.4.9 3.9 3.2 3.9 6.1v7.4a2.4 2.4 0 0 1-2.4 2.4H6.9a2.4 2.4 0 0 1-2.4-2.4v-7.4c0-2.9 1.5-5.2 3.9-6.1zm2-.4h3.2a1.6 1.6 0 0 0-3.2 0zM7.4 13v4.8h9.2V13h-3v1.7h-3.2V13h-3z"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 5 7.6 12l7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11m0-11-11 11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.8 10V7.7a5.2 5.2 0 0 1 10.4 0V10h.6a1.7 1.7 0 0 1 1.7 1.7v6.8a1.7 1.7 0 0 1-1.7 1.7H6.2a1.7 1.7 0 0 1-1.7-1.7v-6.8A1.7 1.7 0 0 1 6.2 10h.6zm2.5 0h5.4V7.7a2.7 2.7 0 0 0-5.4 0V10z"/></svg>',
+    gem: '<svg viewBox="0 0 24 28" aria-hidden="true"><path class="g0" d="M12 1 22 8v12l-10 7L2 20V8z"/><path class="g1" d="M12 1 22 8l-10 5L2 8z"/><path class="g2" d="M12 13v14L2 20V8z"/><path class="gz" d="M13.6 6.6 7.6 15h3.7l-1 6.4 6.1-8.6h-3.8z"/></svg>',
+    cup: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 13H6c0 12 4 18 13 19M50 13h8c0 12-4 18-13 19" fill="none" stroke="#f0a81c" stroke-width="5" stroke-linecap="round"/><path d="M14 7h36c0 20-5 31-14 34v8h-8v-8C19 38 14 27 14 7z" fill="#ffc93c"/><path d="M20 7h9c-1 15 0 25 3 33-8-3-12-14-12-33z" fill="#fff1b0"/><path d="M19 57c0-5 5-8 13-8s13 3 13 8z" fill="#f0a81c"/><path d="m32 13 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="#fff"/></svg>',
+    medal: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 3h12l8 22-11 4zM47 3H35l-8 22 11 4z" fill="#4c7df0"/><path d="M17 3h6l8 22-5 4zM47 3h-6l-8 22 5 4z" fill="#86acff"/><circle cx="32" cy="41" r="20" fill="#f0a81c"/><circle cx="32" cy="41" r="15.5" fill="#ffd24d"/><path d="M21 36a15.5 15.5 0 0 1 19-8L25 53a15.5 15.5 0 0 1-4-17z" fill="#fff1b0" opacity=".8"/><path d="m32 30 3.3 6.8 7.4 1-5.4 5.2 1.3 7.4-6.6-3.5-6.6 3.5 1.3-7.4-5.4-5.2 7.4-1z" fill="#fff"/></svg>',
+    moon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M41 6a27 27 0 1 0 17 37A24 24 0 0 1 41 6z" fill="#9db4ff"/><path d="M41 6a27 27 0 0 0-24 47C13 34 22 14 41 6z" fill="#dbe4ff"/><path d="M42 20h11L43 32h11M33 33h8l-7 9h8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  // 名牌：怪兽的头像 + 名字（✨稀有色）+ 等级、血条（掉血时后面留一截浅色慢慢缩）、属性 / 异常状态；
+  // 下面挂着一排：自己的是三颗能量水晶，训练师 / 岛主的是还剩几只，后面跟着能力升降
   function plate(side, mon, name, extra) {
     const mine = side === 'me', max = stats(mon).hp, p = Math.max(0, mine ? B.hp[mon.uid] : B.foeHp) / max, w = (p * 100) + '%';
-    const id = mine ? 'my' : 'foe', t0 = SPECIES[mon.sp].types[0];
-    return '<div class="hpcard ' + side + (B.enter === 'both' || B.enter === side ? ' enter' : '') + '" style="--tc:' + TYPES[t0].color + '">' +
-      '<div class="hp-top"><b>' + (mon.shiny ? '<span class="shiny" title="' + hx('b.shiny') + '">✨</span>' : '') + name + '</b><span class="hp-lv"><small>Lv</small>' + mon.lv + '</span></div>' +
+    const id = mine ? 'my' : 'foe', ty = SPECIES[mon.sp].types;
+    return '<div class="hpcard ' + side + (B.enter === 'both' || B.enter === side ? ' enter' : '') + '" style="' + tcs(ty[0]) + '">' +
+      '<span class="hp-pic" aria-hidden="true">' + svgMon(mon) + '</span>' +
+      '<div class="hp-in"><div class="hp-top"><b>' + (mon.shiny ? '<span class="shiny" title="' + hx('b.shiny') + '">✨</span>' : '') + name + '</b><span class="hp-lv"><small>Lv</small>' + mon.lv + '</span></div>' +
       '<div class="hpbar" title="' + hx('b.hp') + '"><span class="hp-ghost" id="b-' + id + 'ghost" style="width:' + w + '"></span><i id="b-' + id + 'hp" style="width:' + w + ';background-color:' + hpColor(p) + '"></i></div>' +
-      '<div class="hp-foot">' + (extra || '') + '<div class="chips">' + chips(mon.sp) + '<span class="st-chip" id="b-' + id + 'st"></span><span class="stg" id="b-' + id + 'stg"></span></div></div></div>';
+      '<div class="hp-foot"><div class="chips">' + chips(mon.sp) + '<span class="st-chip" id="b-' + id + 'st"></span></div>' + (mine ? '<span class="hp-n" id="b-myhpn"></span>' : '') + '</div></div>' +
+      '<div class="hp-sub">' + (extra || '') + '<span class="stg" id="b-' + id + 'stg"></span></div></div>';
+  }
+  // 放不下就把字缩小一点（名字不省略成「Nightpan…」），最小 min
+  function fitText(el, min) {
+    if (!el) return;
+    el.style.fontSize = el.style.letterSpacing = '';
+    let s = parseFloat(getComputedStyle(el).fontSize) || 16;
+    const over = () => el.scrollWidth > el.clientWidth + .5;
+    for (let i = 0; i < 16 && s > min && over(); i++) { s -= .5; el.style.fontSize = s + 'px'; }
+    if (over()) el.style.letterSpacing = '-.06em';   // 最小了还差一点（日语名字七八个假名）：字距收紧
+    return !over();
+  }
+  // 属性牌子放不下（英语界面双属性、又中了毒）：只留图标
+  function fitPlates() {
+    document.querySelectorAll('#b-arena .hpcard').forEach(c => {
+      fitText(c.querySelector('.hp-top b'), 10.5);
+      const ch = c.querySelector('.chips'); if (!ch) return;
+      ch.classList.remove('tight');
+      if (ch.scrollWidth > ch.clientWidth + 1) ch.classList.add('tight');
+    });
+  }
+  // ---------- 场边的人（3D 的 B3.setTrainer；2D 画面用立绘） ----------
+  const heroLook = () => { const P = window.EchoPeople; return P && P.LOOKS ? (E.S.player && E.S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy) : null; };
+  // 岛主长什么样：地图上写了造型的照写的；没写的按岛的先后（和 world.js 的 LEADER_LOOK 一样；那边给了 EchoWorld.leaderLook 就用那边的）
+  const LEADER_ID = ['leader', 'strong', 'grannyT', '', 'octo', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
+  function foeLook(b) {
+    const P = window.EchoPeople; if (!P || !P.LOOKS || !b || b.kind === 'wild') return null;
+    const by = k => (P.MODELS && P.MODELS[k]) || P.LOOKS[k] || null;
+    const own = (b.trainer && b.trainer.look) || b.look;   // 大地图给了造型（opts.trainer.look / opts.look）就用它
+    if (own) return typeof own === 'string' ? by(own) : own;
+    if (b.kind === 'trainer') { const m = /people2d\/([\w-]+)_p\.webp/.exec((b.trainer && b.trainer.img) || ''); return m ? by(m[1]) : null; }   // 只给了头像：按文件名认出是谁
+    try {
+      if (window.EchoWorld && EchoWorld.leaderLook) return EchoWorld.leaderLook(b.z);
+      const g = window.EchoMaps && EchoMaps.get('i' + b.z + 'G'), n = g && g.npcs && g.npcs.find(q => q.role === 'leader');
+      if (n && n.look) return typeof n.look === 'string' ? by(n.look) : n.look;
+    } catch (e) { /* 地图读不到就按编号 */ }
+    return by(LEADER_ID[b.z]) || by('leader');
+  }
+  // 训练师的动作：'command' 指挥 / 'cheer' 高兴 / 'sad' 难过 / 'throw' 扔
+  const cue = (side, k) => { if (B3 && B3.cue) { try { B3.cue(side, k); } catch (e) { /* 没有模型就算了 */ } } };
+  function dressTrainers() {
+    if (!B3 || !B3.setTrainer) return;
+    try { B3.setTrainer('me', heroLook()); B3.setTrainer('foe', foeLook(B)); } catch (e) { /* 忽略 */ }
+  }
+  // 2D 画面：人的立绘站在自己怪兽后面
+  const stand2D = (side, look) => { const P = window.EchoPeople; return look && P && P.standing ? '<img class="p2d ' + side + '" src="' + P.standing(look) + '" alt="" aria-hidden="true">' : ''; };
+  // ---------- 界面盖住了哪几边 ----------
+  let FRAME = null, MINE = null;   // 上一次告诉 3D 画面的数；MINE：在盯着界面大小的 ResizeObserver 盯的是哪一场
+  function frameNow() {
+    const ar = $('b-arena'), p = $('b-panel'), hud = ar && ar.querySelector('.b-hud');
+    if (!ar || !p || !hud) return null;
+    const W = ar.clientWidth, H = ar.clientHeight, land = LANDQ.matches, f = { top: 0, right: 0, bottom: 0, left: 0 };
+    const pic = hud.querySelector('.hp-pic');   // 横屏：名牌在两个角上，下面那排水晶只占左右两小块，不算盖住
+    f.top = Math.round(hud.offsetTop + (land && pic ? pic.offsetHeight + 8 : hud.offsetHeight));
+    if (p.childElementCount) { if (land) f.right = Math.round(W - p.offsetLeft); else f.bottom = Math.round(H - p.offsetTop); }
+    return { f, W, H, land };
+  }
+  // 大小一变就对一次：CSS 变量（2D 画面、说明条、跳出来的字）+ 3D 画面的镜头
+  function frameSync(force) {
+    const n = B && frameNow(); if (!n) return;
+    const s = $('battle').style, { f, W, H, land } = n, m = $('b-msg');
+    s.setProperty('--ft', f.top + 'px'); s.setProperty('--fr', f.right + 'px'); s.setProperty('--fb', f.bottom + 'px');
+    // 竖屏面板开着时，说明条在面板上面：也算盖住的
+    const rib = !land && f.bottom && m && m.offsetHeight ? m.offsetHeight + 8 : 0, bot = f.bottom + rib;
+    const free = Math.max(120, H - f.top - bot), hz = f.top + free * (land ? .5 : .44), gr = H - bot - hz;   // 2D：地平线、脚踩在哪
+    s.setProperty('--hz', hz.toFixed(0) + 'px');
+    s.setProperty('--ym', (hz + gr * (land ? .74 : .86)).toFixed(0) + 'px'); s.setProperty('--yf', (hz + gr * (land ? .66 : .34)).toFixed(0) + 'px');
+    s.setProperty('--ms', Math.min((W - f.right) * (land ? .34 : .46), free * (land ? .74 : .56), 320).toFixed(0) + 'px');
+    if (!B3 || !B3.frame || B.away) { if (B.away) FRAME = null; return; }
+    const g = { top: f.top, right: f.right, bottom: bot, left: f.left }, q = FRAME;
+    if (!force && q && ['top', 'right', 'bottom', 'left'].every(k => Math.abs(q[k] - g[k]) < 3)) return;
+    FRAME = g;
+    try { B3.frame(g, B.turn === 'intro' ? 0 : 260); } catch (e) { /* 忽略 */ }
+  }
+  // 出招：面板滑走（on = true）/ 回来选招、答题（false）
+  function away(on) {
+    if (!B || B.away === on) return;
+    B.away = on; B.quick = false;
+    const el = $('battle'); el.classList.toggle('b-away', on); el.classList.remove('b-quick');
+    if (B3 && B3.show) { try { B3.show(on); } catch (e) { /* 忽略 */ } }
+  }
+  // 出招的时候点一下屏幕：这一招剩下的快进（3D 的 B3.hurry；「多看一会儿」的停顿也跟着快三倍）
+  function hurry(e) {
+    if (!B || !B.away || B.over || B.turn === 'done' || (e && e.target && e.target.closest && e.target.closest('button, a'))) return;
+    B.quick = true; $('battle').classList.add('b-quick');
+    if (B3 && B3.hurry) { try { B3.hurry(true); } catch (e2) { /* 忽略 */ } }
+  }
+  // 只是「给人看一会儿」的停顿（打中以后、状态变化）：快进时三倍速过去。答题、打分的时间不走这里
+  function rest(ms) {
+    return new Promise(done => {
+      let left = ms, t = Date.now();
+      const step = () => { const n = Date.now(); left -= (n - t) * (B && B.quick ? 3 : 1); t = n; if (left <= 0 || !B) done(); else setTimeout(step, Math.min(left, 50)); };
+      setTimeout(step, Math.min(ms, 50));
+    });
+  }
+  // ---------- 开战的过场 ----------
+  // 两块斜的色板从两边合上（自己的、对手的，各站着自己的人 / 怪兽），模型备好、对手出场的那一刻沿着斜边划开。只动一次，不闪
+  function splash() {
+    if (E.reduced || !B) return;
+    const m = me(), f = foe(), P = window.EchoPeople, wild = B.kind === 'wild', hl = wild ? null : heroLook(), fl = wild ? null : foeLook(B);
+    const d = document.createElement('div'), man = look => look && P && P.standing;
+    const half = (side, look, mon, name) => {
+      const ty = SPECIES[mon.sp].types[0];
+      return '<div class="bo-h ' + side + '" style="' + tcs(ty) + '"><i class="bo-rays"></i><i class="bo-dots"></i><span class="bo-wm">' + TICON[ty] + '</span>' +
+        '<span class="bo-p' + (man(look) ? ' man' : '') + '">' + (man(look) ? '<img src="' + P.standing(look) + '" alt="">' : svgMon(mon)) + '</span>' + (name ? '<b class="bo-n">' + name + '</b>' : '') + '</div>';
+    };
+    d.className = 'b-open o-' + B.kind; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trN(B.trainer.name))) + half('me', hl, m, E.esc(man(hl) ? (E.S.player && E.S.player.name) || '' : nm(m))) +
+      '<div class="bo-cut"></div>' + (wild ? '<b class="bo-vs one"><u>!</u></b>' : '<b class="bo-vs"><u>V</u><u>S</u></b>');
+    $('battle').appendChild(d);
+    B.openT = Date.now();
+  }
+  async function openDone(b) {
+    const d = document.querySelector('#battle .b-open'); if (!d) return;
+    await sleep(Math.max(0, 850 - (Date.now() - b.openT)));
+    d.classList.add('out'); setTimeout(() => d.remove(), 560);
+    await sleep(120);
+  }
+  // ---------- 念得好：「完美！」+ 几连击 ----------
+  // perfect：AI 打分 85 以上而且没看提示（和暴击同一条线）；good：55 以上；别的不出，连击断掉
+  function shout(t, score, measured) {
+    if (!B || !t || t.shouted) return;
+    t.shouted = true;
+    if (score < 55 || t.listen) { B.combo = 0; return; }
+    B.combo++;
+    const perfect = measured && score >= 85 && !B.hinted, d = document.createElement('div');
+    d.className = 'b-shout ' + (perfect ? 'perfect' : 'good'); d.setAttribute('aria-hidden', 'true');
+    const txt = tx(perfect ? 'b.fx.perfect' : 'b.fx.good');
+    d.innerHTML = (perfect ? '<span class="sh-rays"></span><span class="sh-ring"></span>' : '') + '<b data-t="' + E.esc(txt) + '">' + E.esc(txt) + '</b>' + (B.combo > 1 ? '<em>' + hx('b.fx.combo', { n: B.combo }) + '</em>' : '');
+    $('battle').appendChild(d);
+    setTimeout(() => d.remove(), 1300);
+  }
+  // 3D 画面坐进战场：自己的画布挂在战场最底下；在世界里打就没有自己的画布（画在大地图那块上），#battle 变透明
+  function seat() {
+    const ar = $('b-arena'), lv = isLive(); if (!ar || !B3) return;
+    ar.classList.add('is3d'); $('battle').classList.toggle('b-live', lv);
+    if (B.host && B.host.parentNode !== ar) ar.prepend(B.host);
+    if (!lv && B3.canvas && !ar.contains(B3.canvas)) B3.mount(ar);
+  }
+  // 大地图的渲染器重建过（3D 画面丢了又回来）：换到新的世界上接着打，面板、血量都不动。H 是空的 = 世界开不出来了，3D 那边自己开画布；那也不行就用 2D 画面打完
+  function rehost(H) {
+    if (!B || !B3) return false;
+    try { if (B3.rehost) B3.rehost(H || null); } catch (e) { /* 下面按结果处理 */ }
+    const ar = $('b-arena'); if (!ar) return false;
+    if (!isLive() && !B3.canvas) {
+      try { B3.destroy(); } catch (e) { /* 忽略 */ }
+      B3 = null; ar.classList.remove('is3d'); if (B.host) B.host.remove();
+      const el = $('battle'); el.classList.remove('b-live', 'b-3d'); el.classList.add('b-2d');
+      ar.insertAdjacentHTML('afterbegin', arenaBG() + stand2D('me', heroLook()) + stand2D('foe', foeLook(B)));
+    } else seat();
+    frameSync(true);
+    return true;
   }
   // 转屏（竖屏 ⇄ 横屏）后战斗画面跟着重新算大小
   // 对战画面跟着屏幕变大小。转屏以后隔一会儿再对两次：iPhone 上 resize 事件来的时候版面还没排完（和大地图一样，见 world.js）
@@ -998,31 +1177,57 @@
   window.addEventListener('resize', () => { b3Fit(); setTimeout(b3Fit, 250); setTimeout(b3Fit, 700); });
   window.addEventListener('orientationchange', () => { setTimeout(b3Fit, 250); setTimeout(b3Fit, 700); });
   function renderBattle() {
-    const w = E.W[B.z], f = foe(), m = me(), sf = SPECIES[f.sp], sm = SPECIES[m.sp];
-    $('battle').innerHTML =
-      '<div class="p-top"><button class="x" data-act="bFlee" aria-label="' + hx('b.leave') + '">✕</button><div class="th-title"><b>' + (B.tag && B.tag.title ? B.tag.title : B.kind === 'wild' ? hx('b.title.wild') : B.kind === 'trainer' ? hx('b.title.trainer', { name: trN(B.trainer.name) }) : hx('b.title.leader', { name: bossName(B.z) })) + '</b><small>' + (B.tag && B.tag.sub ? E.esc(B.tag.sub) : hx('b.title.zone', { n: B.z + 1, isle: isleName(B.z) })) + '</small></div><span class="b-energy" id="b-energy" title="' + hx('b.energy') + '"></span></div>' +
-      '<div class="arena" id="b-arena" style="--wc:' + w.color + '">' + arenaBG(B.z) +
-      // 2D 画面：两只怪兽侧面对站在同一条地平线上，脚下是属性色的一圈圈水波（3D 画面在 battle3d.js 里同样处理）
-      '<div class="pad me" style="--rc:' + TYPES[sm.types[0]].color + '"></div><div class="mon me' + (B.enter === 'both' || B.enter === 'me' ? ' enter' : '') + '" id="b-me">' + svgMon(m) + '</div>' +
-      '<div class="pad foe" style="--rc:' + TYPES[sf.types[0]].color + '"></div><div class="mon foe' + (B.enter === 'both' || B.enter === 'foe' ? ' enter' : '') + '" id="b-foe">' + svgMon(f) + '</div>' +
-      '<div class="b-hud">' + plate('me', m, E.lang ? (m.nick ? E.esc(m.nick) : spH(SPECIES[m.sp])) : nm(m)) +
-      '<span class="b-vs">' + (B.kind !== 'wild' ? '<span class="trainer">' + (B.kind === 'trainer' && B.trainer.img ? '<img src="' + B.trainer.img + '" alt="">' : '<span>' + w.boss.emoji + '</span>') + '</span>' : 'VS') + '</span>' +
-      plate('foe', f, E.lang ? spH(sf) : sf.en, (B.kind !== 'wild' ? '<div class="balls" title="' + hx('b.foeLeft') + '">' + B.foes.map((x, i) => '<span class="' + (i < B.fi ? 'down' : '') + '"></span>').join('') + '</div>' : '')) + '</div>' +
-      '</div><div class="b-msg" id="b-msg"></div><div class="b-panel" id="b-panel"></div>';
+    const w = E.W[B.z], f = foe(), m = me(), sf = SPECIES[f.sp], sm = SPECIES[m.sp], both = B.enter === 'both', root = $('battle');
+    const en = s => both || B.enter === s;
+    // 2D 画面：两只怪兽侧面对站，脚下一块软影子带一点属性色；人的立绘站在后面
+    const mon2D = s => { const x = s === 'me' ? m : f, sp = s === 'me' ? sm : sf; return '<div class="pad ' + s + '" style="--rc:' + TYPES[sp.types[0]].color + '"></div><div class="mon ' + s + (en(s) ? ' enter' : '') + '" id="b-' + s + '">' + svgMon(x) + '</div>'; };
+    const energy = '<span class="b-energy" id="b-energy" title="' + hx('b.energy') + '">' + [0, 1, 2].map(() => '<span class="off">' + UICO.gem + '</span>').join('') + '</span>';
+    const balls = B.kind !== 'wild' ? '<div class="balls" title="' + hx('b.foeLeft') + '">' + B.foes.map((x, i) => '<span class="' + (i < B.fi ? 'down' : i === B.fi ? 'now' : '') + '"></span>').join('') + '</div>' : '';
+    const cards = { me: () => plate('me', m, E.lang ? (m.nick ? E.esc(m.nick) : spH(SPECIES[m.sp])) : nm(m), energy), foe: () => plate('foe', f, E.lang ? spH(sf) : sf.en, balls) };
+    const old = $('b-arena');
+    if (both || !old) {
+      const face = B.kind === 'trainer' ? (B.trainer.img ? '<img src="' + B.trainer.img + '" alt="">' : '') : B.kind === 'leader' ? (() => { const l = foeLook(B), P = window.EchoPeople; return l && P.portrait ? '<img src="' + P.portrait(l) + '" alt="">' : '<span>' + w.boss.emoji + '</span>'; })() : '';
+      root.className = 'k-' + B.kind + (B3 ? ' b-3d' : ' b-2d') + (B.hi ? ' b-hi' : ''); root.dataset.p = '';   // 上一场的结算留下的记号也清掉
+      root.innerHTML =
+        '<div class="arena" id="b-arena" style="--wc:' + w.color + '">' + (B3 ? '' : arenaBG() + stand2D('me', heroLook()) + stand2D('foe', foeLook(B))) + '<div class="b-mons">' + mon2D('me') + mon2D('foe') + '</div><div class="b-hud">' + cards.me() + cards.foe() + '</div></div>' +
+        '<div class="p-top"><button class="x" data-act="bFlee" aria-label="' + hx('b.leave') + '">' + UICO.x + '</button>' + (face ? '<span class="trainer">' + face + '</span>' : '') + '<div class="th-title"><b>' + (B.tag && B.tag.title ? B.tag.title : B.kind === 'wild' ? hx('b.title.wild') : B.kind === 'trainer' ? hx('b.title.trainer', { name: trN(B.trainer.name) }) : hx('b.title.leader', { name: bossName(B.z) })) + '</b><small>' + (B.tag && B.tag.sub ? E.esc(B.tag.sub) : hx('b.title.zone', { n: B.z + 1, isle: isleName(B.z) })) + '</small></div></div>' +
+        '<div class="b-msg" id="b-msg" aria-live="polite"></div><div class="b-panel" id="b-panel"></div>';
+      const ar = $('b-arena');
+      if (!root._bt) { root._bt = true; root.addEventListener('pointerdown', hurry); }   // #battle 一直在页面上，只接一次
+      if (B3) { seat(); dressTrainers(); }
+      else ar.querySelectorAll('.p2d').forEach(i => { i.onerror = () => i.remove(); });
+      FRAME = null; B.away = undefined; away(true);
+      // 面板变高变矮、转屏、说明条变成两行：马上重新算露出来的那一块；战场大小变了 3D 画面跟着重新算
+      if (window.ResizeObserver) {
+        if (RO) RO.disconnect();
+        const aw = { w: 0, h: 0 };
+        RO = new ResizeObserver(() => {
+          if (!ar.isConnected || !B) return;
+          if (ar.clientWidth !== aw.w || ar.clientHeight !== aw.h) { aw.w = ar.clientWidth; aw.h = ar.clientHeight; if (B3) { try { B3.resize(); } catch (e) { /* 忽略 */ } } fitPlates(); }
+          frameSync();
+        });
+        [ar, $('b-panel'), $('b-msg'), ar.querySelector('.b-hud')].forEach(x => RO.observe(x));
+      }
+    } else {
+      // 换怪兽 / 对手下一只：只换那一边的名牌和怪兽，场地、面板都不动
+      ['me', 'foe'].filter(en).forEach(s => {
+        old.querySelector('.hpcard.' + s).outerHTML = cards[s]();
+        old.querySelectorAll('.b-mons > .' + s).forEach(x => x.remove());
+        old.querySelector('.b-mons').insertAdjacentHTML('beforeend', mon2D(s));
+      });
+      msg(''); panel('');
+    }
     if (B3) {
-      const ar = $('b-arena'); ar.classList.add('is3d'); B3.mount(ar);
-      // 战场是弹性高度（下面的面板变高变矮时跟着变）：尺寸一变就让 3D 画面重新算
-      if (window.ResizeObserver) { if (RO) RO.disconnect(); RO = new ResizeObserver(() => { if (B3 && ar.isConnected) { try { B3.resize(); } catch (e) { /* 忽略 */ } } }); RO.observe(ar); }
       B.rig3 = B.rig3 || {};
       // 刚开战、这只怪兽会动的模型还在下载（intro 里最多等 2.5 秒）：先不放程序拼的替身，等 upgrade3D() 再放——
       // 替身多半用不上，白建一遍、白编译一遍它的着色器，正好挤在开场最忙的那一秒
       const later = sp => B.turn === 'intro' && !!B.pre && !!(Mon3D.hasModel && Mon3D.isLoaded && Mon3D.hasModel(sp) && !Mon3D.isLoaded(sp));
       const put = (side, sp) => { if (later(sp)) { delete B.rig3[side]; return; } B3.setMon(side, sp, true); B.rig3[side] = !!(Mon3D.isLoaded && Mon3D.isLoaded(sp)); };
-      if (B.enter === 'both' || B.enter === 'foe') put('foe', spOf(f));
-      if (B.enter === 'both' || B.enter === 'me') put('me', spOf(m));
+      if (en('foe')) put('foe', spOf(f));
+      if (en('me')) put('me', spOf(m));
     }
     B.enter = '';
-    updHp();
+    updHp(); fitPlates(); frameSync(true);
   }
   // 战斗场地的样子：洞穴暗、雪地白，其余是草地
   // 各岛的战斗场地：沙滩、糖果色、农田、雪地、雾里的古迹……（ground 取自远景画里空地的颜色，bdFloor 是画里空地从多高开始）
@@ -1066,33 +1271,64 @@
     // 战斗中升级：名牌上的等级跟着变
     [['me', m], ['foe', f]].forEach(([side, mon]) => { const lv = document.querySelector('#b-arena .hpcard.' + side + ' .hp-lv'); if (lv) lv.innerHTML = '<small>Lv</small>' + mon.lv; });
     const n = $('b-myhpn'); if (n) n.textContent = Math.round(mh) + ' / ' + mmax;
-    const en = $('b-energy'); if (en) en.innerHTML = [0, 1, 2].map(k => '<span class="' + (k < B.energy ? 'on' : 'off') + '">' + TICON.spark + '</span>').join('');
+    // 能量水晶：一颗一颗亮（刚亮的那颗鼓一下），三颗都满了整排发光——大招能放了
+    const en = $('b-energy');
+    if (en) { [...en.children].forEach((x, k) => { const on = k < B.energy, was = x.classList.contains('on'); x.className = on ? (was ? x.className : 'on new') : 'off'; }); en.classList.toggle('full', B.energy >= 3); }
     [['me', 'b-myst', 'b-mystg'], ['foe', 'b-foest', 'b-foestg']].forEach(([side, sid, gid]) => {
       const mon = monOf(side), st = mon.st, e1 = $(sid), e2 = $(gid);
       if (e1) { e1.textContent = st ? label(STATUS[st]) : B.conf[side] ? label(STATUS.conf) : ''; e1.style.setProperty('--sc', st ? STATUS[st].color : '#ec407a'); e1.hidden = !st && !B.conf[side]; }
       if (e2) e2.innerHTML = Object.entries(B.stg[side]).filter(([, v]) => v).map(([k, v]) => '<span class="' + (v > 0 ? 'up' : 'down') + '">' + E.esc(STAT_ZH(k)) + (v > 0 ? '↑' : '↓') + Math.abs(v) + '</span>').join('');
     });
+    fitPlates();
   }
-  const msg = t => { const e = $('b-msg'); if (e) e.innerHTML = t; };
-  const panel = h => { const e = $('b-panel'); if (e) e.innerHTML = h; };
+  // 说明条：每换一句重新滑进来一下
+  const msg = t => { const e = $('b-msg'); if (e) e.innerHTML = t ? '<span class="bm">' + t + '</span>' : ''; };
+  // 面板：'' = 收走（出招）。收走时原来的内容留一份影子滑出去（没有 id 和按钮），#b-panel 自己当场就空了
+  // kind：menu 选招 / task 说 / def 防守 / res 结算（样式按它分；横屏宽度、要不要说明条也按它）
+  function panel(h, kind) {
+    const e = $('b-panel'); if (!e || !B) return;
+    $('battle').dataset.p = h ? kind || 'task' : '';
+    if (!h) {
+      if (e.childElementCount && !E.reduced) {
+        const g = e.cloneNode(true);
+        g.removeAttribute('id'); g.className = 'b-panel b-ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+        g.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); g.querySelectorAll('[data-act]').forEach(x => { x.removeAttribute('data-act'); x.tabIndex = -1; });
+        e.after(g); setTimeout(() => g.remove(), 320);
+      }
+      e.innerHTML = ''; e.className = 'b-panel';
+      away(true);
+    } else {
+      const fresh = B.away !== false;
+      e.innerHTML = h;
+      e.className = 'b-panel' + (fresh ? ' rise' : '');
+      away(false);
+    }
+    frameSync();
+  }
 
   async function intro(b) {
-    if (B3 && b.pre) { await b.pre; if (!live(b)) return; upgrade3D(); }
-    const f = foe(), sf = SPECIES[f.sp], w = E.W[b.z];
+    const f = foe(), sf = SPECIES[f.sp], wild = b.kind === 'wild';
+    // 模型要下载（最多等 2.5 秒）。在原地打：镜头已经在往侧面绕了，先说话，怪兽下好了再跳进来；自己的画布：过场盖着，划开时对手正好出场
+    const ready = async () => { if (B3 && b.pre) { await b.pre; if (live(b)) upgrade3D(); } await openDone(b); };
+    const hello = () => {
+      if (wild) {
+        msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) }));
+        if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
+        return E.say('Look out! Here comes ' + sf.en + '!');
+      }
+      msg(hx('b.in.foe', { who: b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z), name: spN(sf) }));
+      return E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
+    };
+    let said = null;
+    if (isLive()) said = hello();
+    await ready(); if (!live(b)) return;
     $('b-foe').classList.add('appear');
-    if (b.kind === 'wild') {
-      msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) }));
-      if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
-      if (B3) B3.enter('foe', false);
-      await E.say('Look out! Here comes ' + sf.en + '!');
-    } else {
-      const who = b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z);
-      msg(hx('b.in.foe', { who, name: spN(sf) }));
-      if (B3) B3.enter('foe', true);
-      await E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
-    }
+    if (!wild) cue('foe', 'throw');
+    if (B3) B3.enter('foe', !wild);
+    await (said || hello());
     if (!live(b)) return;
     msg(hx('b.go', { name: nm(me()) }));
+    cue('me', 'throw');
     if (B3) B3.enter('me', true);
     await E.say(nm(me()) + ', your turn!');
     if (!live(b)) return;
@@ -1116,16 +1352,29 @@
     msg(hx('b.menu', { name: nm(m) }));
     panel('<div class="moves">' + movesOf(m).map((mv, i) => {
       const lock = mv.tier === 2 && B.energy < 3, nm = mvName(mv), e = mv.sup ? 1 : eff(mv.type, f.sp);
-      const tag = mv.sup ? E.esc(mv.sup.desc) : (e > 1 ? '<em class="mv-eff">' + hx('b.mv.strong') + '</em>' : e < 1 ? hx('b.mv.low') : E.esc(label(TYPES[mv.type])));
-      // 小字：招式的中文名（中文界面才有）· 克制 / 属性 / 辅助说明 · 要做什么
-      const small = [E.esc(zhL({ zh: nm[1], en: nm[0], c: 'move' }) || ''), tag, lock ? hx('b.mv.lock') : E.esc(TASK(mv.sup ? 1 : mv.tier))].filter(Boolean).join(' · ');
-      return '<button class="move' + (mv.tier === 2 ? ' ult' : '') + (mv.sup ? ' sup' : '') + (LIGHT[mv.type] ? ' lt' : '') + '" style="--tc:' + TYPES[mv.type].color + '" data-act="bMove" data-i="' + i + '"' + (lock ? ' disabled' : '') + '><span class="mv-top"><span class="mv-ico">' + TICON[mv.type] + '</span><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b><span class="mv-pow">' + (mv.sup ? '✦' : DOTS[mv.tier]) + '</span></span><small>' + small + '</small></button>';
+      // 技能卡：属性图标 | 招式名（大）、中文名 · 属性 / 辅助说明、要做什么 | 威力点；角上的牌子：克制 / 较弱；大招金边，没攒够能量是锁着的
+      const what = mv.sup ? mv.sup.desc : label(TYPES[mv.type]);
+      const small = [zhL({ zh: nm[1], en: nm[0], c: 'move' }) || '', what].filter(Boolean).map(x => E.esc(x)).join(' · ');
+      const mark = e > 1 ? '<em class="mv-eff up">' + hx('b.mv.strong') + '</em>' : e < 1 ? '<em class="mv-eff low">' + hx('b.mv.low') + '</em>' : '';
+      return '<button class="move' + (mv.tier === 2 ? ' ult' : '') + (mv.sup ? ' sup' : '') + (lock ? ' lock' : '') + (LIGHT[mv.type] ? ' lt' : '') + (mark ? ' eff' : '') + '" style="' + tcs(mv.type) + ';--i:' + i + (lock ? ';--en:' + (B.energy / 3).toFixed(2) : '') + '" data-act="bMove" data-i="' + i + '"' + (lock ? ' disabled' : '') + '>' +
+        '<span class="mv-bg" aria-hidden="true">' + TICON[mv.type] + '</span><span class="mv-ico">' + TICON[mv.type] + '</span>' +
+        '<span class="mv-tx"><span class="mv-top"><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + small + '</small><small class="mv-do">' + (lock ? UICO.lock + '<span>' + hx('b.mv.lock') + '</span>' : doHTML(TASK(mv.sup ? 1 : mv.tier))) + '</small></span>' +
+        (mv.sup ? '' : '<span class="mv-pow" aria-hidden="true">' + [0, 1, 2].map(k => '<i' + (k <= mv.tier ? ' class="on"' : '') + '></i>').join('') + '</span>') + mark + '</button>';
     }).join('') + '</div>' +
       '<div class="b-items">' +
-      (B.kind === 'wild' && !B.noCatch ? '<button class="btn small ' + (canCatch ? 'sun' : 'ghost') + '" data-act="bCatch"' + (canCatch ? '' : ' disabled') + '>' + hx('b.catch') + (canCatch ? '' : hx('b.catch.weak')) + '</button>' : '') +
-      '<button class="btn small ghost" data-act="bSwitch"' + (others ? '' : ' disabled') + '>' + hx('b.switch') + '</button>' +
-      '<button class="btn small ghost" data-act="bBag">' + hx('b.bag') + '</button></div>');
+      (B.kind === 'wild' && !B.noCatch ? '<button class="bi catch' + (canCatch ? ' go' : '') + '" data-act="bCatch"' + (canCatch ? '' : ' disabled') + '>' + UICO.ball + '<span>' + noEmo(hx('b.catch')) + (canCatch ? '' : '<small>' + hx('b.catch.weak').replace(/^[\s·]+/, '') + '</small>') + '</span></button>' : '') +
+      '<button class="bi" data-act="bSwitch"' + (others ? '' : ' disabled') + '>' + UICO.swap + '<span>' + noEmo(hx('b.switch')) + '</span></button>' +
+      '<button class="bi" data-act="bBag">' + UICO.bag + '<span>' + noEmo(hx('b.bag')) + '</span></button></div>', 'menu');
+    document.querySelectorAll('#b-panel .move').forEach(c => {
+      fitText(c.querySelector('.mv-top b'), 11);
+      const w = c.querySelector('small:not(.mv-do)'); if (w) { w.classList.remove('two'); if (!fitText(w, 10)) { w.style.fontSize = w.style.letterSpacing = ''; w.classList.add('two'); } }   // 说明一行放不下就两行
+      const d = c.querySelector('.mv-do'); if (!d) return;   // 「要做什么」只占一行：放不下先拿掉前面的小图，再缩一点字
+      d.classList.toggle('tight', d.scrollWidth > d.clientWidth + .5); fitText(d, 10);
+    });
   }
+  const doHTML = s => { const t = noEmo(s), i = s.indexOf(t); return (i > 0 ? '<i aria-hidden="true">' + E.esc(s.slice(0, i).trim()) + '</i>' : '') + '<span>' + E.esc(t) + '</span>'; };
+  // 字表里的话前面带着表情的，换成自己画的图标：把表情拿掉
+  const noEmo = s => String(s).replace(/^[^\p{L}\p{N}<“"(（]+/u, '');
   // 叫醒睡着 / 冻住的怪兽：大声喊它的名字
   function wakeTask() {
     const m = me(), sm = SPECIES[m.sp], slp = m.st === 'slp';
@@ -1168,6 +1417,7 @@
     B.turn = 'busy';
     round(b, Object.assign(async () => {
       const old = SPECIES[me().sp];
+      cue('me', 'command');
       msg(hx('b.rest', { name: spN(old) }));
       E.say(old.en + ', take a rest!');
       await Promise.all([sleep(700), prep([spOf(byUid(B.team[k]))])]);
@@ -1177,6 +1427,7 @@
       const n = SPECIES[me().sp];
       msg(hx('b.go', { name: spN(n) }));
       $('b-me').classList.add('appear');
+      cue('me', 'throw');
       if (B3) B3.enter('me', true);
       await E.say(n.en + ', your turn!');
     }, { priority: true }));
@@ -1279,10 +1530,18 @@
     listenIfDown(B.task);
     taskPanel();
   }
+  // 面板的样子（从上到下）：做什么 .task-h → 图 + 词 / 句子 + 意思 .t-main → 一排三个圆按钮 .t-ctl（换个技能 | 话筒 | 听示范 / 提示）→ 提示 .mic-hint、听到的 .heard
+  // .t-main 放不下时自己滚（最后的办法），话筒那一排一直在
+  const capBtn = (cls, act, ico, cap, aria, extra) => '<button class="t-btn ' + cls + '" data-act="' + act + '"' + (extra || '') + (aria ? ' aria-label="' + aria + '" title="' + aria + '"' : '') + '><i>' + ico + '</i><span>' + cap + '</span></button>';
+  const noTag = s => String(s).replace(/<[^>]+>/g, '');
   function taskPanel() {
     // rb：显示要学的那句话（别的课标读音；英语课就是 esc）
     const t = B.task, sr = E.speakMode() === 'sr', mv = B.mv ? mvName(B.mv) : ['', ''], esc = E.esc, rb = s => (E.lang ? E.ruby(s) : esc(s));
-    let head, body = '';
+    const tint = ' style="' + (B.mv && t.kind !== 'catch' && t.kind !== 'wake' ? tcs(B.mv.type) : t.kind === 'wake' ? tcs('psychic') : '--tc:#7a52d8;--t2:#ffe08a') + '"';   // 面板染上这一招的属性色
+    const wm = '<span class="t-wm" aria-hidden="true">' + (t.kind === 'catch' ? UICO.ball : TICON[B.mv && t.kind !== 'wake' ? B.mv.type : 'psychic']) + '</span>';   // 面板底纹：这一招的属性图标
+    const back = t.kind === 'wake' ? '<span class="t-gap"></span>' : capBtn('back', 'bBack', UICO.back, hx('b.back.move'));
+    const hear = (act, k) => capBtn('hear', act, E.SPK, hx(k), hx(k));
+    let head, body = '', side = '', cols = '';   // cols：横屏分两栏（左边选项、右边话筒）
     if (t.listen) {   // AI 打分用不了：听音选招（不能暴击）
       const ult = t.kind === 'ult';
       const I = window.EchoI18n;
@@ -1290,58 +1549,67 @@
         : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
         : hx('b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
-        '<div class="say-row"><button class="spk mini" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="say-zh">' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '</span></div>' +
         '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt en" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
-      panel('<div class="task"><div class="task-h">' + head + '</div>' + body + '<div class="task-foot"><div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div>' +
-        (t.kind === 'wake' ? '' : '<button class="link" data-act="bBack">' + hx('b.back.move') + '</button>') + '</div>');
+      panel('<div class="task t-listen cols"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
+        '<button class="spk" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '">' + E.SPK + '</button><span class="t-gap"></span></div>' +
+        '<div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div></div>', 'task');
       if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.l.catch', { name: spN(SPECIES[foe().sp]) }) : hx('b.l.hit'));
       if (ult) E.say(t.prompt, undefined, 'm'); else E.say(t.target, 0.9);
       return;
     }
     // 英文下面的中文意思（中文界面才有；英语界面英文本身就是要学的内容）。别的课：t.mean 是课程内容在界面语言里的意思（英语界面也有）
     const zhLine = () => { const g = t.mean !== undefined ? t.mean : gloss({ zh: t.zh }); return g ? '<div class="say-zh">' + esc(g) + '</div>' : ''; };
+    const sayT = h => '<div class="say-text" id="b-say">' + h + '</div>', full = () => sayT(E.wordsHTML(t.target));
+    const mask = s => '<div class="say-text mask" id="b-say">' + esc(s) + '</div>';
+    const pic = t.em && t.kind === 'word' ? '<div class="say-emoji">' + t.em + '</div>' : '';
+    // 提示（看 / 听一下答案，这次就不能暴击了）：整句话在按钮的说明里，按钮下面写短的
+    const hint = k => capBtn('hint', 'bHint', '💡', hx('b.hint.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx(k))));
     // 新手照顾：这一题整句 / 整个词亮着（没学过、刚学的）——先自动念一遍，跟着念
     let teach = false;
     if (t.kind === 'word' && t.fade < 2) {
       const lv = B.hinted ? 0 : t.fade;
       teach = !lv;
       head = hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
-      body = '<div class="say-emoji">' + t.em + '</div>' + (lv
-        ? zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.cueText(t.target, 1)) + '</div><button class="link" data-act="bHint">' + hx('b.hint.hear') + '</button>'
-        : '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + zhLine() + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>');
+      body = pic + (lv ? zhLine() + mask(E.cueText(t.target, 1)) : full() + zhLine());
+      side = lv ? hint('b.hint.hear') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'word') {
       head = hx('b.t.word', { mv: mv[0] });
-      body = '<div class="say-emoji">' + t.em + '</div>' + zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_')) + '</div>' +
-        '<button class="link" data-act="bHint">' + hx('b.hint.hear') + '</button>';
+      body = pic + zhLine() + mask(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_'));
+      side = hint('b.hint.hear');
     } else if (t.kind === 'sent') {
       const lv = B.hinted ? 0 : B.blind ? 2 : t.fade || 0;
-      const blindBtn = canBlind() && !B.blind && !B.hinted ? '<button class="link" data-act="bBlind">' + hx('b.blind') + '</button>' : '';
+      const blindBtn = canBlind() && !B.blind && !B.hinted ? '<button class="t-chip" data-act="bBlind">' + hx('b.blind') + '</button>' : '';
       teach = (!!t.g || !!t.nw) && !lv;
       head = hx(lv >= 2 ? 'b.t.mem' : lv === 1 ? 'b.t.cue' : t.nw && teach ? 'b.n.sent' : 'b.t.sent', { mv: mv[0] }) + (B.blind ? hx('b.t.blindOn') : '');
-      body = lv
-        ? zhLine() + '<div class="say-text mask" id="b-say">' + esc(E.cueText(t.target, lv)) + '</div>' + blindBtn +
-          '<button class="link" data-act="bHint">' + hx('b.hint.see') + '</button>'
-        : '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + zhLine() + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>' + blindBtn;
+      body = (lv ? zhLine() + mask(E.cueText(t.target, lv)) : full() + zhLine()) + blindBtn;
+      side = lv ? hint('b.hint.see') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'ult') {
       const hid = t.hid && sr && !t.shown;   // 自评模式要点选项：不藏
       head = hx(hid ? 'b.t.ult.mem' : sr ? 'b.t.ult.sr' : 'b.t.ult.self', { mv: mv[0] });
-      body = '<div class="say-row"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line blur" id="b-q">' + rb(t.prompt) + '</span></div>' +
-        '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>' +
-        (hid ? '<button class="link" data-act="bShowOpts" id="b-show">' + hx('b.showOpts') + '</button>' : sr ? '<small class="tip">' + hx('b.optHear') + '</small>' : '');
+      body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line blur" id="b-q">' + rb(t.prompt) + '</span></div>' +
+        '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
+      cols = hid ? '' : ' cols';
+      side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : sr ? '<small class="tip t-gap">' + hx('b.optHear') + '</small>' : '<span class="t-gap"></span>';
     } else if (t.kind === 'wake') {
       head = hx('b.t.wake');
-      body = '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + zhLine() + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>';
+      body = full() + zhLine();
+      side = hear('bHear', 'b.hearModel');
     } else {
       head = hx('b.t.catch');
-      body = '<div class="say-text" id="b-say">' + E.wordsHTML(t.target) + '</div>' + (t.mean ? zhLine() : '') + '<div class="say-row"><button class="spk mini" data-act="bHear" aria-label="' + hx('b.hearModel') + '">' + E.SPK + '</button></div>';
+      body = full() + (t.mean ? zhLine() : '');
+      side = hear('bHear', 'b.hearModel');
     }
     if (t.g && (t.kind === 'catch' || t.kind === 'wake')) teach = true;
     const rate = '<div class="rate"><button class="btn coral" data-act="bRate" data-v="0">' + hx('b.rate.0') + '</button><button class="btn sun" data-act="bRate" data-v="1">' + hx('b.rate.1') + '</button><button class="btn leaf" data-act="bRate" data-v="2">' + hx('b.rate.2') + '</button></div>';
-    // 话筒 / 提示 / 打分按钮放在一起（task-foot）：横屏时贴在面板底部，题目再长也看得见
-    panel('<div class="task"><div class="task-h">' + head + '</div>' + body + '<div class="task-foot">' +
-      (sr ? '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button><div class="mic-hint" id="b-hint">' + hx(teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
-        : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div>') +
-      '</div>' + (t.kind === 'wake' ? '' : '<button class="link" data-act="bBack">' + hx('b.back.move') + '</button>') + '</div>');
+    // 字越长越小一号（句子要在小手机上一眼看完）；日文、中文一个字算两个字母宽
+    const n = t.kind === 'ult' ? 0 : [...t.target].reduce((a, c) => a + (c > '\u2e80' ? 1.9 : 1), 0), len = n > 60 ? ' xl' : n > 34 ? ' lg' : n > 16 ? ' md' : '';
+    // 话筒 / 提示 / 打分按钮放在一起（task-foot）：题目再长也看得见
+    panel('<div class="task t-' + t.kind + (teach ? ' teach' : '') + len + cols + '"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot">' +
+      (sr ? '<div class="t-ctl">' + back + '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button>' + side + '</div><div class="mic-hint" id="b-hint">' + hx(teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
+        : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div><div class="t-ctl two">' + back + side + '</div>') +
+      '</div></div>', 'task');
+    const mk = t.kind === 'word' && document.querySelector('#b-panel .say-text.mask');   // 单词的空格横线尽量排在一行里
+    if (mk) { mk.classList.add('one'); if (!fitText(mk, 13)) { mk.classList.remove('one'); mk.style.fontSize = '18px'; mk.style.letterSpacing = ''; } }
     if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.tip.catch', { name: spN(SPECIES[foe().sp]) }) : B.mv && B.mv.sup ? hx('b.tip.sup') : hx('b.tip.hit'));
     if (t.kind === 'ult') E.say(t.prompt, undefined, 'm');
     // 新手照顾：亮着教的那一题先念一遍示范（只念一次，面板重画不再念；一点话筒朗读就停，recognize 管）
@@ -1417,6 +1685,7 @@
   async function reveal(score, target, done) {
     const b = B, t = B.task, h = $('b-hint'), t0 = Date.now();
     B.turn = 'show';
+    shout(t, score, E.speakMode() === 'sr');
     document.querySelectorAll('#b-panel [data-act=bHint], #b-panel [data-act=bBack], #b-panel [data-act=bBlind], #b-panel [data-act=bShowOpts]').forEach(x => { x.style.visibility = 'hidden'; });
     if (h) h.textContent = tx(score >= 85 ? 'b.rev.good' : 'b.rev.hear');
     if (score < 85 && target) { await Promise.race([E.say(target), sleep(5000)]); await sleep(400); }
@@ -1434,6 +1703,7 @@
     if (s) s.remove();
     if (!o || !o.hidden) return false;
     o.hidden = false;
+    const k = o.closest('.task'); if (k) k.classList.add('cols');
     if (early && B && B.task) B.task.shown = true;
     return true;
   }
@@ -1465,6 +1735,7 @@
   function finishTask(score, measured, why) {
     const t = B.task, b = B;
     B.turn = 'busy';
+    shout(t, score, measured);
     // 新手照顾：这一条答对了记一次（下次少给一点提示）；没对、或者是念不准才改成听的，退回「刚学」（下次整个亮着重新教）
     if ((t.g || t.mt) && t.q && E.metMark && (t.kind === 'word' || t.kind === 'sent')) E.metMark(t.q, score >= 55 && !t.fb);
     // 先教再考：这一场新学的词记下来，结算页再亮一遍
@@ -1494,7 +1765,8 @@
   function spdOf(side) { const mon = monOf(side); let v = stats(mon).spd * stageMul(B.stg[side].spd); if (mon.st === 'par') v /= 2; return v; }
   async function round(b, mine) {
     const foeFirst = !(mine && mine.priority) && spdOf('foe') > spdOf('me');
-    if (foeFirst) { msg(hx('b.faster', { name: spN(SPECIES[foe().sp]) })); await sleep(800); }
+    panel('');   // 说完了：面板收走，整个屏幕给战斗
+    if (foeFirst) { msg(hx('b.faster', { name: spN(SPECIES[foe().sp]) })); await rest(800); }
     for (const who of foeFirst ? ['foe', 'me'] : ['me', 'foe']) {
       if (!live(b)) return;
       if (who === 'me') { if (mine) { const r = await mine(); if (r === 'end') return; } }
@@ -1517,25 +1789,25 @@
       else if (Math.random() < .25) mon.st = null;
       updHp();
       msg(hx(mon.st ? (mon.st === 'slp' ? 'b.ca.slp' : 'b.ca.frz') : 'b.ca.woke', { name }));
-      await sleep(900);
+      await rest(900);
       if (mon.st) return false;
     }
-    if (mon.st === 'par' && Math.random() < .25) { msg(hx('b.ca.par', { name })); if (B3) B3.status(side, 'par'); await sleep(1000); return false; }
+    if (mon.st === 'par' && Math.random() < .25) { msg(hx('b.ca.par', { name })); if (B3) B3.status(side, 'par'); await rest(1000); return false; }
     if (B.conf[side] > 0) {
       B.conf[side]--;
-      if (!B.conf[side]) { msg(hx('b.ca.confEnd', { name })); updHp(); await sleep(700); }
+      if (!B.conf[side]) { msg(hx('b.ca.confEnd', { name })); updHp(); await rest(700); }
       else if (Math.random() < .33) {
         const s = stats(mon), dmg = Math.max(1, Math.round(s.atk * .5 * Math.sqrt((s.atk + 20) / (s.def + 20))));
         msg(hx('b.ca.confHit', { name }));
         if (B3) B3.status(side, 'conf');
         addHp(side, -dmg); pop(side === 'me' ? 'b-me' : 'b-foe', '-' + dmg, 'dmg'); updHp();
-        await sleep(1000);
+        await rest(1000);
         return false;
       }
     }
     if (side === 'me') {
       const cap = 20 + 10 * Object.keys(M().badges).length;
-      if (mon.lv > cap && Math.random() < .3) { msg(hx('b.ca.obey', { name })); await sleep(1200); return false; }
+      if (mon.lv > cap && Math.random() < .3) { msg(hx('b.ca.obey', { name })); await rest(1200); return false; }
     }
     return live(b);
   }
@@ -1550,7 +1822,7 @@
       if (B3) B3.status(side, mon.st);
       pop(side === 'me' ? 'b-me' : 'b-foe', '-' + dmg, 'dmg');
       updHp();
-      await sleep(900);
+      await rest(900);
       if (!live(b)) return;
     }
   }
@@ -1586,35 +1858,35 @@
     if (B3) B3.status(side, kind);
     msg(hx('b.got', { name, got: STATUS[kind].got }));
     E.SFX.bad();
-    await sleep(1000);
+    await rest(1000);
     return true;
   }
   // 能力升降
   async function stage(side, stat, n) {
     const cur = B.stg[side][stat], nv = Math.max(-6, Math.min(6, cur + n)), name = nm(monOf(side));
     const sl = tx('b.stat.' + stat + 'L');   // 攻击 / 防御 / 速度
-    if (nv === cur) { msg(hx(n > 0 ? 'b.stg.maxUp' : 'b.stg.maxDown', { name, stat: sl })); await sleep(800); return; }
+    if (nv === cur) { msg(hx(n > 0 ? 'b.stg.maxUp' : 'b.stg.maxDown', { name, stat: sl })); await rest(800); return; }
     B.stg[side][stat] = nv;
     updHp();
     if (B3) B3.buff(side, n > 0);
     msg(hx(n > 0 ? (n > 1 ? 'b.stg.up2' : 'b.stg.up1') : (n < -1 ? 'b.stg.down2' : 'b.stg.down1'), { name, stat: sl }));
-    await sleep(900);
+    await rest(900);
   }
   // 辅助招式的效果
   async function supEffect(att, def, sup) {
-    if (sup.status) { if (!(await inflict(def, sup.status))) { msg(hx('b.noEffect')); await sleep(800); } }
+    if (sup.status) { if (!(await inflict(def, sup.status))) { msg(hx('b.noEffect')); await rest(800); } }
     if (sup.fx) {
       for (const [stat, n] of Object.entries(sup.fx.self || {})) await stage(att, stat, n);
       for (const [stat, n] of Object.entries(sup.fx.foe || {})) await stage(def, stat, n);
     }
     if (sup.heal) {
       const mon = monOf(att), max = stats(mon).hp, v = Math.round(max * sup.heal);
-      if (hpOf(att) >= max) { msg(hx('b.hpFull')); await sleep(800); return; }
+      if (hpOf(att) >= max) { msg(hx('b.hpFull')); await rest(800); return; }
       addHp(att, v); updHp();
       if (B3) B3.heal(att);
-      pop(att === 'me' ? 'b-me' : 'b-foe', '+' + v, 'lbl');
+      pop(att === 'me' ? 'b-me' : 'b-foe', '+' + v, 'heal');
       msg(hx('b.healed', { name: nm(mon) }));
-      await sleep(900);
+      await rest(900);
     }
   }
 
@@ -1636,28 +1908,48 @@
     await sleep(E.reduced ? 50 : 460);
     p.remove();
   }
-  function pop(id, text, cls) {
-    const arena = $('b-arena'); if (!arena || !$(id)) return;
-    const [x, y] = center(id);
-    const s = document.createElement('span');
-    s.className = 'b-pop ' + (cls || ''); s.textContent = text;
-    s.style.left = x + 'px'; s.style.top = (y - 30) + 'px';
+  // 跳出来的数字和牌子。cls：dmg 掉血 / crit 暴击 / weak 打中弱点 / low 不太管用 / block 挡住了 / heal 回血 / miss 没打中 / lbl 牌子（k：从数字往上第几块）
+  // 数字一个一个蹦出来；描边是后面垫的一层（data-t），老 WebView 也有
+  // at：从哪冒出来（不写 = 那只怪兽现在的位置）；同一下打出来的数字和牌子用同一个点，怪兽被打飞了也不散开
+  function pop(id, text, cls, k, at) {
+    const arena = $('b-arena'), hud = arena && arena.querySelector('.b-hud'); if (!arena || !$(id)) return;
+    let [x, y] = at || center(id);
+    const s = document.createElement('span'), num = /^[-+]\d+$/.test(text), W = arena.clientWidth, H = arena.clientHeight;
+    const fr = B && !B.away && LANDQ.matches ? W - $('b-panel').offsetLeft : 0, top = hud ? hud.offsetTop + hud.offsetHeight : 0;
+    s.className = 'b-pop ' + (cls || '') + (num ? ' num' : ' tag');
+    s.innerHTML = (cls && /crit/.test(cls) && num ? '<span class="pop-star"></span>' : '') + (num ? [...text].map((c, i) => '<u data-t="' + c + '" style="--i:' + i + '">' + c + '</u>').join('') : '<u data-t="' + E.esc(text) + '">' + E.esc(text) + '</u>');
+    const half = num ? 34 + text.length * 12 : 60;
+    x = Math.max(half, Math.min(W - fr - half, x));
+    y = Math.max(top + 104, Math.min(H - 90, y - 40)) - (num ? 0 : 50 + (k || 0) * 32);   // 牌子从数字往上摞，最上面那块也不压到名牌
+    s.style.left = x.toFixed(0) + 'px'; s.style.top = y.toFixed(0) + 'px';
     arena.appendChild(s);
     setTimeout(() => s.remove(), 1200);
   }
+  // 打中那一下：数字的样子跟着结果走（暴击 > 挡住了 > 打中弱点 > 不太管用），牌子一块一块往上摞
+  function popHit(id, dmg, labels) {
+    const has = key => labels.includes(tx(key)), kind = l => (l === tx('b.crit') ? ' crit' : l === tx('b.eff.weak') ? ' weak' : l === tx('b.lbl.block') ? ' block' : l === tx('b.lbl.mem') ? ' mem' : ' low');
+    if (!(dmg > 0)) { pop(id, 'MISS', 'miss'); return; }
+    const b = B, at = $(id) ? center(id) : null;
+    pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''), 0, at);
+    if (at) at[1] -= has('b.crit') ? 16 : has('b.eff.weak') ? 8 : 0;   // 数字越大，牌子让得越高
+    labels.forEach((l, k) => setTimeout(() => { if (live(b)) pop(id, l, 'lbl' + kind(l), k, at); }, 160 + k * 160));
+  }
   // info = { name, zh, sp }：招式英文名、中文名、出招的物种（3D 战斗的大招过场 / 中招横幅显示）
   async function strike(fromId, toId, type, dmg, labels, tier, info) {
+    const crit = labels.includes(tx('b.crit')), to = toId === 'b-me' ? 'me' : 'foe', from = to === 'me' ? 'foe' : 'me';
+    const jolt = () => { const c = document.querySelector('#b-arena .hpcard.' + to); if (c) { c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); } };   // 挨打的那块名牌抖一下
+    cue(from, 'command');
     if (B3) {
-      const from = fromId === 'b-me' ? 'me' : 'foe', to = from === 'me' ? 'foe' : 'me';
       await B3.attack(from, type, tier || 0, false, info);
+      if (!B || !$(toId)) return;
       if (dmg > 0) {
         // 受击音效：有战斗合成音效（battle-sfx.js，带儿童安全的滤波和限幅）就用它的「hit」，不再叠一层老的方波 / 锯齿波音效
         if (window.BattleSFX && BattleSFX.enabled) { if (E.S.settings.sfx !== false) BattleSFX.play(type, 'hit', tier || 0); } else E.SFX.hit();
-        B3.hit(to, { crit: labels.includes(tx('b.crit')) });
-        pop(toId, '-' + dmg, 'dmg');
-        labels.forEach((l, k) => setTimeout(() => pop(toId, l, 'lbl'), 250 + k * 250));
-      } else pop(toId, 'MISS', 'lbl');
-      await sleep(dmg > 0 ? (labels.includes(tx('b.crit')) ? 1300 : 1100) : 600);   // 挨打的画面多留一会儿
+        B3.hit(to, { crit });
+        jolt();
+      }
+      popHit(toId, dmg, labels);
+      await rest(dmg > 0 ? (crit ? 1300 : 1100) : 600);   // 挨打的画面多留一会儿
       return;
     }
     const f = $(fromId);
@@ -1666,17 +1958,16 @@
     f.classList.remove('lunge');
     await projectile(fromId, toId, type);
     f.classList.remove('attack');
-    const t = $(toId);
+    const t = $(toId); if (!t) return;
     if (dmg > 0) {
       t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit');
       E.SFX.hit();
-      const crit = labels.includes(tx('b.crit'));
       burst(toId, type, crit);
       if (crit) { const ar = $('b-arena'); ar.classList.remove('shake'); void ar.offsetWidth; ar.classList.add('shake'); }
-      pop(toId, '-' + dmg, 'dmg');
-      labels.forEach((l, k) => setTimeout(() => pop(toId, l, 'lbl'), 250 + k * 250));
-    } else pop(toId, 'MISS', 'lbl');
-    await sleep(650);
+      jolt();
+    }
+    popHit(toId, dmg, labels);
+    await rest(650);
   }
 
   // ---------- 英语冠军赛的特殊规则 ----------
@@ -1705,8 +1996,9 @@
     msg(hx('b.used', { name: nm(m), mv: mvN(mv) }));
     E.say(nm(m) + ', use ' + mv[0] + '!');
     if (mvo.sup) {
-      if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mv[0] })); await sleep(1000); return; }
+      if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mv[0] })); await rest(1000); return; }
       B.energy = Math.min(3, B.energy + 1);
+      cue('me', 'command');
       if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1] }) || '', sp: spOf(m) });
       await supEffect('me', 'foe', mvo.sup);
       return;
@@ -1723,7 +2015,7 @@
     if (dmg && foe().st === 'frz' && mvo.type === 'fire') { foe().st = null; }
     updHp();
     msg(dmg ? hx(crit ? (blind ? 'b.hit.critBlind' : 'b.hit.crit') : blind ? 'b.hit.blind' : mult < 1 ? 'b.hit.graze' : 'b.hit.ok') + (e > 1 ? hx('b.hit.weak') : e < 1 ? hx('b.hit.low') : '') : hx('b.miss', { why: why || tx('b.why.miss') }));
-    await sleep(900);
+    await rest(900);
     if (dmg) await sideEffect('me', 'foe', mvo);
   }
   // 叫醒自己的怪兽
@@ -1735,7 +2027,7 @@
       msg(hx(slp ? 'b.wk.slp' : 'b.wk.frz', { name }));
       E.SFX.ok(2);
     } else msg(hx(slp ? 'b.wk.no.slp' : 'b.wk.no.frz', { name, tip: tx(score < 55 ? 'b.wk.tip.clear' : 'b.wk.tip.next') }));
-    await sleep(1100);
+    await rest(1100);
   }
 
   // ---------- 对手出手：听懂它的咒语来防御 ----------
@@ -1756,10 +2048,10 @@
       const v = Math.round(stats(f).hp * .5);
       addHp('foe', v); updHp();
       if (B3) B3.heal('foe');
-      pop('b-foe', '+' + v, 'lbl');
+      pop('b-foe', '+' + v, 'heal');
       msg(hx('b.foePotion', { who: B.kind === 'leader' ? bossName(B.z) : trN(B.trainer.name), name: spN(sf) }));
       E.say('Here, take this potion!', undefined, 'm');
-      await sleep(1300);
+      await rest(1300);
       return;
     }
     if (!(await canAct('foe', b))) return;
@@ -1796,10 +2088,9 @@
     d.mv = mv; d.mvo = mvo; d.type = mvo.type; d.g = G; d.teach = teach; d.em = teach && pre ? pre.it[2] || '' : ''; B.def = d;
     const nm = mvName(mvo);
     msg(hx(mvo.tier === 2 ? 'b.def.msgUlt' : 'b.def.msg', { name: spN(sf), mv: mvN(nm), zh: zhOfL({ zh: nm[1], en: nm[0], c: 'move' }) }));
-    panel('<div class="task def' + (teach ? ' teach' : '') + '"><div class="task-h">' + hx(teach ? ((E.lang ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</div><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div>' +
-      (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
-      '<div class="say-row"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button></div>' +
-      '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang && d.byEn ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div>');   // 选项是意思时不标读音（中文意思「家」碰巧也是日语词，以前被标上了 いえ）
+    panel('<div class="task def' + (teach ? ' teach' : '') + (mv === 0 ? ' d-word' : '') + '"><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div><div class="task-h"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span>' + hx(teach ? ((E.lang ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</span></div>' +
+      '<div class="t-main">' + (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
+      '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang && d.byEn ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div></div>', 'def');   // 选项是意思时不标读音（中文意思「家」碰巧也是日语词，以前被标上了 いえ）
     $('b-foe').classList.add('attack');
     await E.say(d.spell, undefined, 'm');
     if (!live(b) || B.def !== d || d.done) return;
@@ -1835,6 +2126,7 @@
     panel('');
     const fo = foe(), fn = mvName(d.mvo), fi = fo ? { name: mvN(fn), zh: zhL({ zh: fn[1], en: fn[0], c: 'move' }) || '', sp: spOf(fo) } : null;   // 给 3D 战斗的招式名（中文名中文界面才有）和物种
     if (d.mvo.sup) {
+      cue('foe', 'command');
       if (B3) await B3.attack('foe', d.type, 0, true, fi);
       if (!ok) await supEffect('foe', 'me', d.mvo.sup);
       return finish();
@@ -1847,10 +2139,10 @@
     await strike('b-foe', 'b-me', d.type, dmg, ok ? [tx('b.lbl.block')] : effLabel(e) ? [effLabel(e)] : [], d.mvo.tier, fi);
     if (!live(b)) return finish();
     addHp('me', -dmg);
-    if (hold) { msg(hx('b.hold', { name: nm(me()) })); E.say(nm(me()) + ' did not give up!'); await sleep(1300); }
+    if (hold) { msg(hx('b.hold', { name: nm(me()) })); E.say(nm(me()) + ' did not give up!'); await rest(1300); }
     if (me().st === 'frz' && d.type === 'fire') me().st = null;
     updHp();
-    await sleep(500);
+    await rest(500);
     if (!ok && live(b)) await sideEffect('foe', 'me', d.mvo);
     finish();
   }
@@ -1940,6 +2232,7 @@
     const f = foe(), sf = SPECIES[f.sp];
     $('b-foe').classList.add('faint');
     if (B3) B3.faint('foe');
+    cue('foe', 'sad'); cue('me', 'cheer');
     msg(hx('b.tired', { name: spN(sf) }));
     E.say(sf.en + ' is too tired to go on.');
     shareXp(10 + f.lv * 8);
@@ -1959,6 +2252,7 @@
       const n = SPECIES[foe().sp];
       msg(hx('b.in.next', { who: B.kind === 'trainer' ? trN(B.trainer.name) : bossName(B.z), name: spN(n) }));
       $('b-foe').classList.add('appear');
+      cue('foe', 'throw');
       if (B3) B3.enter('foe', true);
       await E.say(n.en + ', your turn!', undefined, 'm');
       if (!live(b)) return;
@@ -1974,6 +2268,7 @@
     const m = me();
     $('b-me').classList.add('faint');
     if (B3) B3.faint('me');
+    cue('me', 'sad'); cue('foe', 'cheer');
     msg(hx('b.down', { name: nm(m) }));
     m.st = null;
     await sleep(1300);
@@ -1987,6 +2282,7 @@
       renderBattle();
       msg(hx('b.go', { name: nm(me()) }));
       $('b-me').classList.add('appear');
+      cue('me', 'throw');
       if (B3) B3.enter('me', true);
       await E.say(nm(me()) + ', your turn!');
       if (!live(b)) return;
@@ -2004,6 +2300,7 @@
     ball.className = 'proj ball';
     const arena = $('b-arena'), [x1, y1] = center('b-me'), [x2, y2] = center('b-foe');
     ball.style.left = x1 + 'px'; ball.style.top = y1 + 'px';
+    cue('me', 'throw');
     arena.appendChild(ball); void ball.offsetWidth;
     ball.style.left = x2 + 'px'; ball.style.top = (y2 + 20) + 'px';
     if (B3) await B3.catchThrow(sup); else await sleep(500);
@@ -2045,8 +2342,9 @@
     if (B3) B3.breakOut();
     E.SFX.bad();
     msg(hx('b.free', { name: spN(sf) }) + hx(score < 55 ? 'b.free.say' : 'b.free.weak'));
+    cue('me', 'sad');
     E.save();
-    await sleep(1200);
+    await rest(1200);
   }
 
   // ---------- 结算 ----------
@@ -2081,15 +2379,30 @@
     E.save(); E.renderTop();
     if (!caught) { E.jingle(badge ? 'badge' : 'win', E.SFX.win); E.confetti(B.kind === 'leader' ? 200 : 90); }
     E.music('victory');   // 号角放完接着放结算画面的音乐
-    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : hx('b.win'));
-    // 经验条只在结算画面出现（对战时的状态栏不放）
-    const xm = me(), xpBar = xm ? '<div class="res-exp"><span>' + E.esc(nm(xm)) + ' <small>Lv ' + xm.lv + '</small></span><div class="xpbar" title="' + hx('b.xp') + '"><i style="width:' + Math.min(100, xm.xp / xpNeed(xm.lv) * 100) + '%"></i></div></div>' : '';
-    panel('<div class="b-result"><div class="big">' + (caught ? '🔮' : B.kind === 'leader' ? '🏅' : '🏆') + '</div><b>' + hx(caught ? 'b.res.caught' : B.kind === 'leader' ? 'b.res.leader' : 'b.win') + '</b><p>' + lines.join('<br>') + '</p>' + newWordsHTML() + xpBar +
-      '<div class="say-row">' + (B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.res.go') + '</button>'
-        : (B.kind === 'wild' ? '<button class="btn" data-act="mWild" data-z="' + z + '">' + hx('b.res.again') + '</button>' : '') + '<button class="btn ghost" data-act="bHome">' + hx('b.res.home') + '</button>') + '</div></div>');
+    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
+    cue('me', 'cheer'); cue('foe', 'sad');
+    panel(resHTML(caught ? 'caught' : B.kind === 'leader' ? 'leader' : 'win', hx(caught ? 'b.res.caught' : B.kind === 'leader' ? 'b.res.leader' : 'b.win'), lines,
+      B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.res.go') + '</button>'
+        : (B.kind === 'wild' ? '<button class="btn" data-act="mWild" data-z="' + z + '">' + hx('b.res.again') + '</button>' : '') + '<button class="btn ghost" data-act="bHome">' + hx('b.res.home') + '</button>'), 'res');
+    growXp();
     if (newDay) setTimeout(() => E.toast(tx('b.streak', { n: E.S.streak }), 'gold'), 900);
     setTimeout(() => { E.checkAch(); afterBattleQueue(); }, 1300);
   }
+  // 结算：奖杯（收服了就是那只怪兽）+ 大字 → 得到了什么，一行一样 → 这一场新学的词 → 出过场的怪兽的经验条（从开战时的样子长到现在）→ 按钮
+  // 中间放不下自己滚，按钮一直在最下面
+  function resHTML(k, title, lines, btns) {
+    const art = k === 'caught' ? svgMon(foe()) : k === 'leader' ? UICO.medal : k === 'lose' ? UICO.moon : UICO.cup;
+    const row = (l, i) => { const m = /^([^\p{L}\p{N}<“"(（+＋]+)([\s\S]*)$/u.exec(l); return '<li style="--i:' + i + '">' + (m ? '<i>' + m[1].trim() + '</i> ' : '') + '<span>' + (m ? m[2] : l) + '</span></li>'; };
+    // 经验条：出过场的（最多 3 只，现在这只排最前）
+    const used = [me()].concat([...B.used].map(byUid)).filter((m, i, a) => m && a.indexOf(m) === i).slice(0, 3);
+    const xp = k === 'lose' ? '' : '<div class="res-exps">' + used.map(m => {
+      const x = B.x0[m.uid] || { lv: m.lv, p: 0 }, up = m.lv > x.lv, p = Math.min(100, m.xp / xpNeed(m.lv) * 100);
+      return '<div class="res-exp' + (up ? ' up' : '') + '"><span class="re-pic" aria-hidden="true">' + svgMon(m) + '</span><div><span>' + E.esc(nm(m)) + ' <small>Lv ' + m.lv + '</small>' + (up ? '<em>▲</em>' : '') + '</span><div class="xpbar" title="' + hx('b.xp') + '"><i data-p="' + p.toFixed(1) + '" style="width:' + (E.reduced ? p : up ? 0 : x.p * 100).toFixed(1) + '%"></i></div></div></div>';
+    }).join('') + '</div>';
+    return '<div class="b-result r-' + k + '"><div class="res-top"><span class="res-rays" aria-hidden="true"></span><div class="big" aria-hidden="true">' + art + '</div><b>' + title + '</b></div>' +
+      '<div class="res-mid"><ul class="res-rows">' + lines.map(row).join('') + '</ul>' + newWordsHTML() + xp + '</div><div class="say-row">' + btns + '</div></div>';
+  }
+  function growXp() { setTimeout(() => document.querySelectorAll('#b-panel .res-exp .xpbar i').forEach(i => { i.style.width = i.dataset.p + '%'; }), 420); }
   // 先教再考：这一场新学的词在结算页再亮一遍（最多 4 个；点一下再听，走 game.js 的 sayText）
   function newWordsHTML() {
     const L = ((B && B.newW) || []).slice(0, 4);
@@ -2102,8 +2415,8 @@
     writeBack();
     E.jingle('lose'); E.music(null);
     msg(hx('b.lose'));
-    panel('<div class="b-result"><div class="big">💤</div><b>' + hx('b.lose.t') + '</b><p>' + hx('b.lose.p') + '</p>' + newWordsHTML() + '<div class="say-row">' +
-      (B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.lose.go') + '</button>' : '<button class="btn" data-act="bHome">' + hx('b.res.home') + '</button>') + '</div></div>');
+    cue('me', 'sad'); cue('foe', 'cheer');
+    panel(resHTML('lose', hx('b.lose.t'), [hx('b.lose.p')], B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.lose.go') + '</button>' : '<button class="btn" data-act="bHome">' + hx('b.res.home') + '</button>'), 'res');
   }
   // 战斗里用道具：回复体力或治异常状态，用掉这一回合
   function usePotion(id) {
@@ -2120,12 +2433,12 @@
         const heal = Math.max(20, Math.round(max * it.heal));
         B.hp[m.uid] = Math.min(max, B.hp[m.uid] + heal);
         msg(hx('b.potion.hp', { item: label(it), name: nm(m) }));
-        pop('b-me', '+' + heal, 'lbl');
+        pop('b-me', '+' + heal, 'heal');
       } else { m.st = null; msg(hx('b.potion.st', { item: label(it), name: nm(m) })); }
       E.SFX.coin();
       if (B3) B3.heal('me');
       updHp(); E.save();
-      await sleep(1100);
+      await rest(1100);
     }, { priority: true }));
   }
   // 进化排队保存在存档里：就算中途离开战斗，回到基地也会补上进化动画
@@ -2612,7 +2925,7 @@
     bOpt: t => onOpt(num(t, 'i')),
     bLOpt: t => listenPick(num(t, 'i')),
     bRate: t => onRate(num(t, 'v')),
-    bHint: () => { if (!B || B.turn !== 'task') return; B.hinted = true; const s = $('b-say'); if (s) { s.classList.remove('mask'); s.innerHTML = E.wordsHTML(B.task.target); } const bl = document.querySelector('#b-panel [data-act=bBlind]'); if (bl) bl.remove(); E.say(B.task.target); },
+    bHint: () => { if (!B || B.turn !== 'task') return; B.hinted = true; const s = $('b-say'); if (s) { s.classList.remove('mask'); s.innerHTML = E.wordsHTML(B.task.target); } const bl = document.querySelector('#b-panel [data-act=bBlind]'); if (bl) bl.remove(); const hb = document.querySelector('#b-panel [data-act=bHint]'); if (hb) hb.outerHTML = capBtn('hear', 'bHear', E.SPK, hx('b.hearModel'), hx('b.hearModel')); E.say(B.task.target); },
     // 🔥 不看字念：把咒语藏起来，念对伤害 ×1.5、可以暴击
     bBlind: () => { if (!B || B.turn !== 'task' || !B.task || B.task.kind !== 'sent' || !canBlind() || B.hinted) return; B.blind = true; taskPanel(); },
     // 大招：自己先看选项（这次就不能暴击了）
@@ -2671,6 +2984,7 @@
     homeHTML, homeParts,
     stop: () => { writeBack(); stopBattle(); },
     battle: startBattle,
+    rehost,   // 大地图的 3D 画面重建以后接着打（world.js 叫，见 tools/battle/BATTLE.md §3.4）
     _b: () => B,   // 测试用：当前战斗
     _b3: () => B3,   // 测试用：3D 战斗画面（画面丢了能不能重建，tests/apk.test.js）
     trainerFoes,
