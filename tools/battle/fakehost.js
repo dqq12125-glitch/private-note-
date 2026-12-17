@@ -137,6 +137,7 @@ transformed.x += dot(instanceMatrix[0].xz, bd) / max(dot(instanceMatrix[0].xyz, 
     // ---- 后期 ----
     const QS = new T3.Scene(), QC = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), null); quad.frustumCulled = false; QS.add(quad);
     const mk = (fs, u, x) => new T3.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POST_VS, fragmentShader: fs, depthTest: false, depthWrite: false }, x || {}));
+    let dimOK = 0;   // 调暗那一层先空画一次：不然第一招的第一帧才编译它
     const dim = mk('varying vec2 vUv; uniform vec3 c, t; uniform float k; void main() { gl_FragColor = vec4(mix(c, t, smoothstep(.45, 1., vUv.y)), k); \n#include <colorspace_fragment>\n}', { c: { value: new T3.Color() }, t: { value: new T3.Color() }, k: { value: 0 } },
       { transparent: true, blending: 5, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 201 });
     const P = window.Battle3D && Battle3D.POST, U = P ? P.uniforms() : null, RTS = {};
@@ -205,7 +206,7 @@ void main() {
       renderer.setRenderTarget(rt); renderer.autoClear = true; renderer.render(scene, wcam);
       const c0 = renderer.info.render.calls;
       renderer.autoClear = false;
-      if (F && F.mood && F.mood.k > .002) { dim.uniforms.k.value = F.mood.k * .82; CC.set(F.mood.col); dim.uniforms.c.value.copy(CC); CC.set(F.mood.sky || F.mood.col); dim.uniforms.t.value.copy(CC); pass(dim, rt); }
+      if (F && F.mood && (F.mood.k > .002 || !dimOK)) { dimOK = 1; dim.uniforms.k.value = F.mood.k * .82; CC.set(F.mood.col); dim.uniforms.c.value.copy(CC); CC.set(F.mood.sky || F.mood.col); dim.uniforms.t.value.copy(CC); pass(dim, rt); }
       if (BT) { renderer.setRenderTarget(rt); BT.render(renderer); }
       ms.bcalls = renderer.info.render.calls - c0;
       renderer.autoClear = true;

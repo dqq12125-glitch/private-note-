@@ -2757,8 +2757,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       // 大招的上色淡一点（.25）：主角特写离得近，身上泛一层属性色就够了，再多就看不出它本来的颜色
       // 点缀色是饱和色、又带 cover，不会把怪兽冲白：强度只打 .75 折（不是浅色的 .45）
       aura(side, Object.assign({ col: acc ? acc[0] : cols[0], col2: acc ? acc[1] : cols[1], life, strength: [.5, .65, .72][t] * (acc ? .75 : pale), tint: pale === 1 && (t === 2 ? .25 : .4), size: t ? 1 : .86 }, acc ? { cover: .7 } : null));
-      groundCircle(side, { col: cols[0], col2: cols[1], r: [.8, 1, 1.25][t], life: t === 2 ? 2.2 : life + .1, runes: t === 2, spin: t === 2 ? 1.3 : .8 });
-      if (t) shockwave(feet(side).setY(.12), { col: cols[0], col2: cols[1], r0: .3, r1: t === 2 ? 1.9 : 1.3, life: .4, thick: .1 });
+      soon(() => { if (alive && M[side] === m) groundCircle(side, { col: cols[0], col2: cols[1], r: [.8, 1, 1.25][t], life: t === 2 ? 2.2 : life + .1, runes: t === 2, spin: t === 2 ? 1.3 : .8 }); });
+      if (t) soon(() => { if (alive && M[side] === m) shockwave(feet(side).setY(.12), { col: cols[0], col2: cols[1], r0: .3, r1: t === 2 ? 1.9 : 1.3, life: .4, thick: .1 }); });
       // 吸进来的光点分几波（每波从外圈出发、到蓄力结束前收进中心）
       const waves = [1, 2, 4][t], per = [10, 11, 10][t], T = CH_MS[t] / 1000;
       const wave = w => {
