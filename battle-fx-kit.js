@@ -361,7 +361,7 @@ void main() {
   float f = 1. - abs(dot(normalize(vN), normalize(vV))), h = vU.y;
   float n = texture2D(uN, vec2(vU.x * 5. * uP.x, h * .5 - uT * .9 + uS)).g * .6 + texture2D(uN, vec2(vU.x * 11. * uP.x + h, h * .35 - uT * 1.5)).g * .4;
   float body = n - h * 1.15 - uK * .35 + .12, b0 = bd(0., body, .02), b1 = bd(.16, body, .02), b2 = bd(.34, body, .02);
-  float base = 1. - smoothstep(.02, .075, h), rim = bd(.82, f + (n - .5) * .18, .03) * (1. - uK) * (1. - smoothstep(.55, .95, h) * .4);
+  float base = 1. - smoothstep(.008, .04, h), rim = bd(.82, f + (n - .5) * .18, .03) * (1. - uK) * (1. - smoothstep(.55, .95, h) * .4);
   vec3 c = mix(deep(uC) * 1.5, uC, b1); c = mix(c, uC2, max(b2, rim)); c = mix(c, uH, base);
   float a = max(max(b0 * .55 + b1 * .25 + b2 * .2, rim * .6), base) * (gl_FrontFacing ? 1. : .55) * (1. - smoothstep(.55, 1., uK));
   fxOut(c, a * uOp, uCv);
@@ -394,9 +394,10 @@ void main() {
   if (inn > .5) { c = mix(uC2, uH, bd(.34, b, .05)); if (sty > .5) b0 *= .85; }
   float a = b0 * mix(.62 + .38 * b2, .92, inn) * (vL < .5 ? .7 : 1.);
   if (sty < .5) {   // 光：边上最浓、中间透（看得见里面的怪兽），一道道竖着的光丝
-    float ed = smoothstep(.95, .2, fc), th = bd(.5, m, .05); c = mix(uC, uC2, th * .6); c = mix(c, uH, bd(.7, m, .05) * .8); if (inn > .5) c = mix(uC, uC2, th);
-    a = (inn > .5 ? .16 + .3 * th : .1 + .5 * ed + .34 * th) * (vL < .5 ? .6 : 1.) * smoothstep(1., .3, y) * smoothstep(1., .8, uK); a = max(a, (1. - smoothstep(0., .05, y)) * .9 * (1. - inn)) ;
+    float ed = smoothstep(.95, .2, fc), th = bd(.5, m, .05); c = mix(mix(uC, deep(uC) * 2.2, ed * .55 * (1. - th)), uC2, th * .55); c = mix(c, uH, bd(.7, m, .05) * .75); if (inn > .5) c = mix(uC, uC2, th);
+    a = (inn > .5 ? .1 + .26 * th : .07 + .72 * ed + .36 * th * mix(.55, 1., ed)) * (vL < .5 ? .75 : 1.) * smoothstep(1., .3, y) * smoothstep(1., .8, uK); a = max(a, (1. - smoothstep(0., .05, y)) * .9 * (1. - inn)) ;
   }
+  if (vL > .5) a *= 1. - uF.x * smoothstep(.15, .75, fc) * (inn > .5 ? .95 : .82) * smoothstep(1., .55, y);   // uF.x：前面这层让开多少（中间先开，看得见里面的怪兽）
   a *= smoothstep(0., .02, y);
   fxOut(c, a * uOp, uCv);
 }`,
@@ -469,7 +470,7 @@ void main() {
     float q = uv.x, an = q * 7.4 + i * 2.1 - uT * 7., r = w * uP.w * (.62 + .25 * sin(q * 3.14159)) * on, pz = clamp(pu + (q - .5) * .34, 0., uQ.x); vD = sin(an);
     W = uF + ab * pz + (sd * cos(an) + up * sin(an)) * r + ax * w * on * position.y * .5 * sin(q * 3.14159); pu = pu * 0.;
   } else {
-    float s = (aL < 8.5 ? 2.6 : uQ.w) * w; vec3 P = aL < 8.5 ? mix(uF, uE, uQ.z) : uF + ab * uQ.x; vec3 t2 = normalize(cameraPosition - P), r2 = normalize(cross(vec3(0., 1., 0.), t2)), u2 = cross(t2, r2);
+    float s = (aL < 8.5 ? 1.7 : uQ.w) * w; vec3 P = aL < 8.5 ? mix(uF, uE, uQ.z) : uF + ab * uQ.x; vec3 t2 = normalize(cameraPosition - P), r2 = normalize(cross(vec3(0., 1., 0.), t2)), u2 = cross(t2, r2);
     W = P + t2 * w * 1.1 + (r2 * position.x + u2 * position.y) * s; vU = uv * 2. - 1.;
   }
   gl_Position = projectionMatrix * viewMatrix * vec4(W, 1.);
@@ -529,8 +530,8 @@ void main() {
     float sw = smoothstep(op, op - .04, r), hot = smoothstep(op - .16, op - .02, r) * sw * (1. - step(1.1, op)), k = max(k0, k1);
     k = clamp(k * 1.9, 0., 1.); float hl = clamp(max(texture2D(uTex, cell(vP, uQ.y, 1., uP.xy), 2.4).a, texture2D(uTex, cell(vP, uQ.z, .66, uP.zw), 2.4).a * in1 * uE.x) * 2.2, 0., 1.);   // hl = 线条糊开一圈：描深边，远了、斜了也看得清
     float gl = smoothstep(1., .5, r) * (.2 + .06 * sin(uT * 5.)) + exp(-r * r * 5.) * .2;
-    c = mix(uC, uC2, smoothstep(.45, .9, k)); c = mix(c, uH, max(hot, smoothstep(.85, 1., k) * .6)); c = mix(mix(deep(uC) * 2., uC, .35), c, clamp(smoothstep(.1, .5, k) + hot, 0., 1.));
-    a = max(max(k, hl * .72), gl * step(r, .98)) * sw; a = max(a, hot * .5);
+    c = mix(uC, uC2, smoothstep(.6, .98, k) * .8); c = mix(c, uH, max(hot, smoothstep(.9, 1., k) * .35)); c = mix(mix(deep(uC) * 1.7, uC, .25), c, clamp(smoothstep(.1, .5, k) + hot, 0., 1.));
+    a = max(max(k, hl * .84), gl * 1.25 * step(r, .98)) * sw; a = max(a, hot * .5);
   }
   fxOut(c, a * uOp, uCv);
 }`,
@@ -576,9 +577,9 @@ void main() {
   for (int k = -1; k <= 1; k++) {
     float j = mod(i + float(k), N), a = h1(j), b = h1(j + 33.), px = (x - float(k) - (b - .5) * .55) / N * 6.28318 * r;
     float t = clamp(uK * 1.35 - a * .3, 0., 1.), o = 1. - pow(1. - t, 3.), hd = mix(uP.y, mix(1. - uP.w, .98, a), o), tl = mix(uP.y, hd, smoothstep(.1, 1., t)), L = max(hd - tl, .001), v = (r - tl) / L;
-    float w = uP.z * mix(.5, 1.5, b) * min(v * 5., 1.) * max(0., 1. - v) * step(0., v) * (1. - t * .6); e = max(e, w > 0. ? 1. - abs(px) / w : -1.);
+    float w = uP.z * 1.3 * mix(.5, 1.5, b) * min(v * 5., 1.) * max(0., 1. - v) * step(0., v) * (1. - t * .6); e = max(e, w > 0. ? 1. - abs(px) / w : -1.);
   }
-  if (e <= 0.) discard; vec3 c = mix(mix(deep(uC) * 1.5, uC, .5), uC, bd(.2, e, .05)); c = mix(c, uC2, bd(.42, e, .06)); c = mix(c, uH, bd(.68, e, .08)); fxOut(c, smoothstep(0., .1, e) * uOp, uCv);
+  if (e <= 0.) discard; vec3 c = mix(mix(deep(uC) * 1.5, uC, .5), uC, bd(.16, e, .05)); c = mix(c, uC2, bd(.55, e, .06)); c = mix(c, uH, bd(.78, e, .08)); fxOut(c, smoothstep(0., .1, e) * uOp, uCv);
 }`,
     },
     // ---- 巨浪：一道卷起来往前推的墙（水 / 沙 / 火） ---- uP = 宽、高、风格、卷多少；uQ.x = 起来几成；uF 往前、uE 往右
@@ -708,10 +709,16 @@ void main() {
     const cnt = n => (n <= 4 ? n : Math.max(4, Math.round(n * PM * (calm() ? .6 : 1))));
     // 地有多高（世界里的地不平）；没有 stage 的老战场就是 0
     const gy = (x, z) => { const s = K.stage; if (s && s.y) { try { const y = s.y(x, z); if (y === y && y != null) return y; } catch (e) { /* 忽略 */ } } return 0; };
-    const P = at => (typeof at === 'string' ? K.center(at).clone() : Array.isArray(at) ? V(at[0], at[1], at[2]) : V(at.x, at.y, at.z));
-    const G = at => { const p = typeof at === 'string' ? K.feet(at).clone() : P(at); p.y = gy(p.x, p.z); return p; };   // 同一个地方、落到地上
+    const who = (f, at) => { try { return K[f](at).clone(); } catch (e) { return V(at === 'me' ? -1.2 : 1.2, .5, 0); } };   // 那一边没有怪兽（还没上场、已经收场）：不报错，放在它该站的地方
+    const P = at => (typeof at === 'string' ? who('center', at) : Array.isArray(at) ? V(at[0], at[1], at[2]) : V(at.x, at.y, at.z));
+    const G = at => { const p = typeof at === 'string' ? who('feet', at) : P(at); p.y = gy(p.x, p.z); return p; };   // 同一个地方、落到地上
     const tall = side => { try { const m = K.mon && K.mon(side); return m && m.height ? m.height : 1; } catch (e) { return 1; } };
     const safe = (name, ...a) => { try { const f = K[name]; return typeof f === 'function' ? f.apply(K, a) : null; } catch (e) { return null; } };   // 核心那边可能还没有的：有就用
+    // 这块地的土是什么颜色（[暗, 亮]）、蹦出来的是什么碎块；核心没给就用 def
+    const dust = def => { try { const d = K.stage && K.stage.dust; if (Array.isArray(d) && d.length) return [d[0], d[1] || d[0]]; if (typeof d === 'string') return [d, brighterHex(d)]; } catch (e) { /* 忽略 */ } return def; };
+    const brighterHex = c => brighter(rgb(c));
+    const CHUNK = { snow: 'ice', ice: 'ice', wood: 'wood' };
+    const chunk = () => { let n = '', c = null; try { n = K.stage ? K.stage.name : ''; c = K.stage ? K.stage.chunk : null; } catch (e) { /* 忽略 */ } return { geo: CHUNK[n] || 'rock', col: c || undefined }; };
     const stage = (name, ...a) => { try { const s = K.stage; return s && typeof s[name] === 'function' ? s[name](...a) : null; } catch (e) { return null; } };
 
     // ---------- 颜色：hex → 线性 [r, g, b]（记着，不用每次现算） ----------
@@ -834,6 +841,7 @@ void main() {
     }
     function flip(name, at, o) {
       o = o || {}; const D = FDEF[name] || FDEF.burst, b = batch(FDEF[name] ? name : 'burst'), ground = D.ay > 0, p = ground && typeof at === 'string' ? G(at) : P(at);
+      if (name === 'dust' && !o.col) { const d = dust(null); if (d) o = Object.assign({}, o, { col: d[0], col2: d[1] }); }
       if (o.push == null) o = Object.assign({}, o, { push: (o.size || 1) * (ground ? .7 : .5) });
       const sz = o.size || 1, gl = o.flat ? -99 : gy(p.x, p.z);
       if (o.flat) p.y += .04; else if (!ground && o.ground !== false && p.y - sz * .4 < gl) { p.y = Math.max(p.y, gl + sz * .3); o = Object.assign({}, o, { soft: gl || .0001 }); }   // 挨着地的爆炸：往上抬一点，底边烂开，不是一刀切平
@@ -892,8 +900,9 @@ void main() {
     const pillar = (at, o) => {
       o = o || {}; const p = G(at), sty = STY[o.style] || 0, r = o.r || .5, h = o.h || 3, life = o.life || 1, rise = o.rise || .16;
       return play('pillar', o, life, (u, k, t, dt, m) => {
-        if (!t) { if (!sty && o.cover == null) u.uCv.value = .62; m.position.copy(p).y -= .02; u.uP.value.set(r, h, o.spin == null ? (sty ? 2.4 : .7) : o.spin, sty === 0 ? .9 : sty === 1 ? .22 : .6); }
+        if (!t) { if (!sty && o.cover == null) u.uCv.value = .78; m.position.copy(p).y -= .02; u.uP.value.set(r, h, o.spin == null ? (sty ? 2.4 : .7) : o.spin, sty === 0 ? .9 : sty === 1 ? .22 : .6); }
         if (o.follow) { const q = o.follow(); if (q) m.position.set(q.x, gy(q.x, q.z) - .02, q.z); }
+        u.uF.value.x = o.reveal === false ? 0 : sm(.28, .5, k);   // 烧一会儿就从中间让开，看清里面是谁
         u.uQ.value.set(Math.max(.02, eo(t / rise)), (.55 + .45 * eo(t / .12)) * (1 - .85 * sm(.78, 1, k)), sty === 2 ? .8 : sty === 1 ? .22 : .4, sty);
       });
     };
@@ -903,7 +912,7 @@ void main() {
         if (!t) { m.position.copy(p); u.uP.value.set(r, h, o.spin == null ? 6 : o.spin, o.foot || .2); }
         if (to) { m.position.lerpVectors(p, to, sm(.1, .85, k)); m.position.y = gy(m.position.x, m.position.z); }
         u.uQ.value.set(Math.max(.03, eo(t / .3)), sm(.75, 1, k) * .7, 0, o.lit ? 1 : 0);
-        if (o.dust !== false && t - last > .07 && k < .85) { last = t; const q = m.position, dc = o.dust || '#c9b28a'; sprites(['dust1', 'puff1', 'puff3'], 3, () => ({ at: V(q.x, q.y + .1, q.z), orbit: [r * rn(.25, .6), rn(0, 6.3), rn(.2, .9), rn(4, 7), 2.6], size: r * rn(.4, .75), grow: 1.7, life: rn(.5, .9), fadeIn: .15, col: dc, spin: 1 })); }
+        if (o.dust !== false && t - last > .07 && k < .85) { last = t; const q = m.position, dc = o.dust || dust(['#c9b28a'])[0]; sprites(['dust1', 'puff1', 'puff3'], 3, () => ({ at: V(q.x, q.y + .1, q.z), orbit: [r * rn(.25, .6), rn(0, 6.3), rn(.2, .9), rn(4, 7), 2.6], size: r * rn(.4, .75), grow: 1.7, life: rn(.5, .9), fadeIn: .15, col: dc, spin: 1 })); }
       });
       H.pos = () => H.obj.position; return H;
     };
@@ -914,7 +923,7 @@ void main() {
         if (!t) {
           m.position.copy(p); const f = V().subVectors(K.cam.position, p).normalize(), r = V(0, 1, 0).cross(f).normalize(), up = f.clone().cross(r), c = Math.cos(rot), s = Math.sin(rot), a = Math.cos(tilt * 1.35), b = Math.sin(tilt * 1.35);
           const x = r.clone().multiplyScalar(c).addScaledVector(up, s), y = up.clone().multiplyScalar(c).addScaledVector(r, -s); y.multiplyScalar(a).addScaledVector(f, b);
-          u.uF.value.copy(x); u.uE.value.copy(y); u.uP.value.set(R, cl((o.width || R * .9) / R, .05, .95), arc, dir);
+          u.uF.value.copy(x); u.uE.value.copy(y); u.uP.value.set(R, cl((o.width || R * 1.05) / R, .05, 1.05), arc, dir);
         }
         if (vel) m.position.addScaledVector(vel, dt);
         u.uQ.value.set(lerp(-.02, 1.16, eo(k / .5)), lerp(-.55, 1.1, sm(.16, 1, k)), o.push == null ? R : o.push, sm(.4, .6, k));
@@ -927,7 +936,7 @@ void main() {
       return play('beam2', o, life, (u, k, t) => {
         const p = A(), q = B(); if (p) u.uF.value.copy(p); if (q) u.uE.value.copy(q);
         if (!t) u.uP.value.set(o.width || .5, calm() ? 0 : o.wobble == null ? .35 : o.wobble, Math.min(6, o.rings == null ? 4 : +o.rings), o.ringSize || 1.5);
-        const hd = eo(t / grow), thin = 1 - sm(.82, 1, k); u.uQ.value.set(Math.max(.001, hd), (.7 + .3 * hd) * (1 + .35 * Math.exp(-Math.pow((t - grow) / .06, 2))) * (.04 + .96 * thin), 0, hd >= .98 ? (o.hit == null ? 5 : o.hit) : 2.2);
+        const hd = eo(t / grow), thin = 1 - sm(.82, 1, k); u.uQ.value.set(Math.max(.001, hd), (.7 + .3 * hd) * (1 + .35 * Math.exp(-Math.pow((t - grow) / .06, 2))) * (.04 + .96 * thin), 0, hd >= .98 ? (o.hit == null ? 3.1 : o.hit) : 1.9);
       });
     };
     // 光带：一串点（平滑地连起来）或者 t 0–1 → 点；live: true 每帧重新问（跟着会动的东西）
@@ -992,7 +1001,7 @@ void main() {
     const WST = { water: 0, sand: 1, fire: 2 }, WCOL = { water: ['#1f86e0', '#8fe0ff'], sand: ['#c99a5a', '#f2dca8'], fire: ['#ff5a1f', '#ffc83a'] };
     const wave = (from, to, o) => {
       o = Object.assign({}, o); const st = o.style || 'water', dc = WCOL[st]; if (!o.col) { o.col = dc[0]; o.col2 = o.col2 || dc[1]; }
-      const a = G(from), b = G(to), f = V(b.x - a.x, 0, b.z - a.z).normalize(), r = V(-f.z, 0, f.x), w = o.w || 3, h = o.h || 1.6, T = (o.ms || 900) / 1000, life = T + (o.out || .35), c = V(); let last = -1;
+      const a = G(from), b = G(to), f = V(b.x - a.x, 0, b.z - a.z).normalize(), r = V(-f.z, 0, f.x), w = o.w || 3, h = o.h || 1.6, T = (o.ms || 900) / 1000, life = T + (o.out || .35), c = V(); let last = -1, n9 = 0;
       const H = play('wave', o, life, (u, k, t, dt, m) => {
         const kk = cl(t / T, 0, 1); c.lerpVectors(a, b, o.ease === false ? kk : kk * (.55 + .45 * kk)); c.y = gy(c.x, c.z); m.position.set(c.x, 0, c.z);
         if (!t) { u.uF.value.copy(f); u.uE.value.copy(r); u.uP.value.set(w, h, WST[st], o.curl == null ? (st === 'water' ? 1 : st === 'sand' ? .45 : .3) : o.curl); }
@@ -1000,9 +1009,12 @@ void main() {
         u.uQ.value.set(eo(t / .28) * (1 - sm(T, life, t)), 0, 0, 0);
         if (t - last > .07 && t < T) {
           last = t; const N = Math.round(w * 2.2);
-          if (st === 'water') sprites(['foam', 'foam', 'drop'], N, i => { const q = (i / (N - 1) - .5) * w * .92, hi = i % 3; return { at: V(c.x + r.x * q + f.x * h * (hi ? .5 : .4), gy(c.x + r.x * q, c.z + r.z * q) + (hi ? h * rn(.6, .85) * (1 - Math.pow(Math.abs(i / (N - 1) * 2 - 1), 3)) : .1), c.z + r.z * q + f.z * h * (hi ? .5 : .4)), vel: V(f.x * rn(1, 2.4), rn(.6, 2.2), f.z * rn(1, 2.4)), grav: -6, size: hi === 2 ? rn(.08, .16) : rn(.3, .55), life: rn(.35, .6), col: o.col, col2: '#e8fbff', rot: rn(-.5, .5), layer: 'main' }; });
+          if (st === 'water') {
+            sprites(['drop', 'drop', 'foam'], N * 2, i => { const q = rn(-.46, .46) * w, e = 1 - Math.pow(Math.abs(q / w * 2), 3), fo = i % 3 === 2; return { at: V(c.x + r.x * q + f.x * h * .55, gy(c.x + r.x * q, c.z + r.z * q) + h * rn(.7, .95) * e, c.z + r.z * q + f.z * h * .55), vel: V(f.x * rn(1.4, 3.4), rn(.4, 2.4), f.z * rn(1.4, 3.4)), grav: -8, size: fo ? rn(.14, .26) : rn(.1, .2), stretch: fo ? 0 : .05, life: rn(.3, .55), col: o.col, col2: '#e8fbff', layer: 'main' }; });
+            if (n9++ % 2 === 0) for (let i = 0; i < 3; i++) { const q = ((i + rn(.2, .8)) / 3 - .5) * w * .84, x = c.x + r.x * q + f.x * h * .62, z = c.z + r.z * q + f.z * h * .62; flip('splash', V(x, gy(x, z), z), { size: h * rn(.55, .85), life: .55, col: o.col, col2: o.col2, push: .2 }); }
+          }
           else if (st === 'sand') sprites(['puff1', 'dust1', 'puff3'], N, i => { const q = (i / (N - 1) - .5) * w; return { at: V(c.x + r.x * q + f.x * h * .3, gy(c.x + r.x * q, c.z + r.z * q) + rn(.1, h * .7), c.z + r.z * q + f.z * h * .3), vel: V(f.x * rn(.5, 1.8), rn(.2, 1), f.z * rn(.5, 1.8)), drag: 1.5, size: rn(.5, .95), grow: 1.7, life: rn(.5, .85), col: o.col, col2: o.col2, spin: rn(-1, 1) }; });
-          else sprites(['flame1', 'flame2', 'flame3'], N, i => { const q = (i / (N - 1) - .5) * w * .95; return { at: V(c.x + r.x * q + f.x * h * .25, gy(c.x + r.x * q, c.z + r.z * q) + rn(.1, h * .6), c.z + r.z * q + f.z * h * .25), vel: V(f.x * rn(0, 1), rn(.6, 1.6), f.z * rn(0, 1)), size: rn(.4, .8), grow: .5, life: rn(.28, .5), col: o.col, col2: o.col2, anchor: .3 }; });
+          else sprites(['flame1', 'flame2', 'flame3', 'embers'], Math.round(N * .8), i => { const q = rn(-.46, .46) * w, e = 1 - Math.pow(Math.abs(q / w * 2), 3), em = i % 4 === 3, fw = rn(.1, .5); return { at: V(c.x + r.x * q + f.x * h * fw, gy(c.x + r.x * q, c.z + r.z * q) + h * rn(.3, .75) * e, c.z + r.z * q + f.z * h * fw), vel: V(-f.x * rn(.6, 1.8), rn(1.2, 2.6), -f.z * rn(.6, 1.8)), size: h * rn(.6, 1.15), grow: em ? 1.2 : .45, life: rn(.26, .46), col: o.col, col2: o.col2, anchor: em ? 0 : .3, stretch: em ? 0 : .04, layer: 'main' }; });
         }
       });
       H.pos = () => H.obj.position; H.at = c; return H;
@@ -1013,7 +1025,7 @@ void main() {
       o = o || {}; const isS = typeof side === 'string', h = o.h || (isS ? tall(side) : 1.2), w = o.w || h * .62, st = XST[o.style] || 0, tc = K.TYPE_COL && K.TYPE_COL[o.type]; if (tc && !o.col) o = Object.assign({}, o, { col: tc[0], col2: o.col2 || tc[1] });
       const life = o.life || 1.2, fp = V(); let last = 0;
       return play('wrap', o, life, (u, k, t, dt, m) => {
-        const p = isS ? K.feet(side) : P(side); fp.copy(p); if (isS) fp.y = gy(p.x, p.z); m.position.set(fp.x, fp.y + (isS ? h * .5 : 0), fp.z);
+        const p = isS ? who('feet', side) : P(side); fp.copy(p); if (isS) fp.y = gy(p.x, p.z); m.position.set(fp.x, fp.y + (isS ? h * .5 : 0), fp.z);
         if (!t) u.uP.value.set(w, h * .56, st ? .06 : o.pull == null ? .9 : o.pull, st);
         u.uQ.value.set(eo(t / .25) * (1 - sm(.78, 1, k)), 0, 0, 0);
         if (o.motes !== false && t - last > .06 && k < .8) { last = t; sprites(st === 2 ? ['flake', 'star4'] : ['embers', 'star4', 'spark'], 2, () => { const a = rn(0, TAU); return { at: V(fp.x + Math.cos(a) * w * rn(.7, 1.1), fp.y + rn(0, h * .6), fp.z + Math.sin(a) * w * rn(.7, 1.1)), vel: V(0, rn(.8, 1.8), 0), size: rn(.1, .3), life: rn(.4, .8), col: o.col || '#ffffff', col2: o.col2, layer: 'top' }; }); }
@@ -1069,7 +1081,7 @@ void main() {
       }
       Q.needsUpdate = Z.needsUpdate = true; m.geometry.instanceCount = n; u.uT.value = 0; u.uQ.value.set(o.rise || .16, o.shatter ? 99 : life - .26, 0, 0);
       if (o.crack !== false && !d) sprite('crack', V(p0.x, p0.y + .05, p0.z), { flat: true, size: r * 3.1, life: life + .25, fadeIn: .05, fadeOut: .8, rot: rn(0, 6), opacity: .8, delay: o.delay || 0 });
-      let t = 0, k0 = 0; const dustC = o.dust === undefined ? (kind === 'ice' ? ['#bfe9ff', '#ffffff'] : kind === 'crystal' ? ['#c9a8ff', '#ffffff'] : ['#b79f7d', '#efe0bf']) : o.dust;
+      let t = 0, k0 = 0; const dustC = o.dust === undefined ? (kind === 'ice' ? ['#bfe9ff', '#ffffff'] : kind === 'crystal' ? ['#c9a8ff', '#ffffff'] : dust(['#b79f7d', '#efe0bf'])) : o.dust;
       K.addFx(m, 1e9, (obj, k, dt) => {
         t += dt; const tt = t - (o.delay || 0); u.uT.value = t;
         if (dustC) while (k0 < n && tt >= pts[k0][4]) { const q = pts[k0++]; if (k0 % 2 || n < 8) sprites(['dust1', 'puff1'], 2, () => ({ at: V(q[0] + rn(-.12, .12), q[1] + .08, q[2] + rn(-.12, .12)), vel: V(rn(-.7, .7), rn(.5, 1.3), rn(-.7, .7)), drag: 3, size: q[3] * rn(.35, .6), grow: 1.7, life: rn(.35, .6), col: dustC[0], col2: dustC[1] })); }
@@ -1092,11 +1104,11 @@ void main() {
       if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: r, reveal: true }, c)); } }
       if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: .55, opacity: .85 }, c));
       burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .22 }, c));
-      if (low) { if (T > 0) dome(p, { col: o.dustCol || o.col, col2: o.col2, r: r * (2 + T * .4), life: .5, h: .38 }); sprite('ring', V(p.x, g + .06, p.z), Object.assign({ flat: true, size: r * 1.2, grow: 4.2, life: .42, layer: 'main' }, c)); }
+      if (low) { if (T > 0) dome(p, { col: o.dustCol || o.col, col2: o.col2, r: r * (2 + T * .4), life: .5, h: .38, opacity: .8 }); sprite('ring', V(p.x, g + .06, p.z), Object.assign({ flat: true, size: r * 1.2, grow: 4.2, life: .42, layer: 'main' }, c)); }
       sprites(['streak'], 10 + T * 7, i => { const a = rn(0, TAU), e = rn(-.15, 1.2), s = r * rn(2.6, 5.4); return Object.assign({ at: p, vel: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 1, Math.sin(a) * Math.cos(e) * s), grav: -7, drag: 1.4, size: r * rn(.16, .3), stretch: .34, life: rn(.4, .8), layer: 'top', aspect: .8 }, c); });
       sprites(['embers', 'spark', 'star4'], 8 + T * 6, i => Object.assign({ at: V(p.x + rn(-.5, .5) * r, p.y + rn(-.3, .4) * r, p.z + rn(-.5, .5) * r), vel: V(rn(-1, 1), rn(.8, 2.6), rn(-1, 1)), drag: 1, size: r * (i % 3 ? rn(.08, .16) : rn(.5, .9)), life: rn(.6, 1.2), delay: rn(.05, .25), spin: rn(-3, 3) }, c));
       if (o.smoke !== false) { const s1 = o.smoke || '#9d8f88', s2 = o.smoke2 || '#e6dcd0'; const n = 5 + T * 4; sprites(['puff1', 'puff2', 'puff3'], n, i => { const a = i / n * TAU, d = r * rn(.3, 1); return { at: V(p.x + Math.cos(a) * d, p.y + rn(-.2, .4) * r, p.z + Math.sin(a) * d), vel: V(Math.cos(a) * r * rn(.5, 1.5), rn(.5, 1.5) * r, Math.sin(a) * r * rn(.5, 1.5)), drag: 2.2, grav: .5, size: r * rn(.7, 1.2), grow: 1.75, life: rn(.8, 1.35), delay: rn(.12, .28), fadeIn: .12, col: s1, col2: s2, spin: rn(-.6, .6), push: -.9 }; }); if (T > 1) flip('smoke', V(p.x, p.y + r * .2, p.z), { size: r * 2.5, life: 1.3, opacity: .94, delay: .26, grow: 1.45, vel: V(0, r * 1.2, 0), drag: 1, col: s1, col2: s2, push: -1.2, fadeOut: .5, anchor: 0 }); }
-      if (o.geo !== false) debris(V(p.x, Math.max(p.y, g + .15), p.z), 7 + T * 7, { geo: o.geo || (K.stage && K.stage.chunk) || 'rock', col: o.chunkCol, speed: r * 2.6, up: 3 + r * 1.3, size: .1 + r * .09, life: 1.35 });
+      const ck = chunk(); if (o.geo !== false) debris(V(p.x, Math.max(p.y, g + .15), p.z), 7 + T * 7, { geo: o.geo || ck.geo, col: o.chunkCol || (o.geo ? undefined : ck.col), speed: r * 2.6, up: 3 + r * 1.3, size: .1 + r * .09, life: 1.35 });
       safe('light', p, { col: o.col, r: r * 4, k: 1, intensity: 10, life: .5 }); safe('distort', p, { r: r * 2, amt: .5 + T * .25, life: .45, ring: true });
       if (low) { stage('shock', p, { r: r * 3, amt: .4 + T * .3 }); if (o.scar !== false && T > 0) stage('scar', p, { kind: o.scar || 'scorch', r: r * 1.15, col: o.col }); }
       if (o.shake !== false && !calm()) safe('shake', .05 + T * .05 + r * .03);
@@ -1104,7 +1116,7 @@ void main() {
     // 蓄力：四周的光丝往里吸、脚下法阵亮起来、身前的光球越长越大、往上飘的光点；返回 { stop }（出招那一刻调 stop 就收）
     const charge = (side, o) => {
       o = Object.assign({}, o); const tc = K.TYPE_COL && K.TYPE_COL[o.type]; if (!o.col) { o.col = tc ? tc[0] : '#9be7ff'; o.col2 = o.col2 || (tc ? tc[1] : '#ffffff'); }
-      const isS = typeof side === 'string', T = o.life || .8, tier = o.tier == null ? 1 : o.tier, h = isS ? tall(side) : 1, R = o.r || .9 + h * .5, fwd = isS ? V().subVectors(K.center(side === 'me' ? 'foe' : 'me'), K.center(side)).setY(0).normalize().multiplyScalar(.3 + h * .3) : V(), c = { col: o.col, col2: o.col2 }, at = typeof o.at === 'function' ? o.at : () => (o.at ? P(o.at) : P(side).add(fwd)), p = at(), g = G(side), hs = []; let off = false;
+      const isS = typeof side === 'string', T = o.life || .8, tier = o.tier == null ? 1 : o.tier, h = isS ? tall(side) : 1, R = o.r || .9 + h * .5, fwd = isS ? V().subVectors(P(side === 'me' ? 'foe' : 'me'), P(side)).setY(0).normalize().multiplyScalar(.3 + h * .3) : V(), c = { col: o.col, col2: o.col2 }, at = typeof o.at === 'function' ? o.at : () => (o.at ? P(o.at) : P(side).add(fwd)), p = at(), g = G(side), hs = []; let off = false;
       const orb = o.orb == null ? .34 + tier * .14 : o.orb;
       if (orb) hs.push(sprite('glow', p, Object.assign({ size: orb * .6, grow: 5.5, life: T, fadeOut: .93, push: .5, opacity: .8 }, c)), sprite('swirl', p, Object.assign({ size: orb * .5, grow: 4, life: T, spin: -9, fadeIn: .1, fadeOut: .93, push: .5 }, c)), sprite('orb', p, Object.assign({ size: orb * .3, grow: 4.2, life: T, fadeOut: .95, push: .55 }, c)));
       if (tier > 0 && o.circle !== false) hs.push(circle(side, Object.assign({ type: o.type, r: R * .95, life: T + .25, wall: .35 + tier * .2 }, c)));
@@ -1133,7 +1145,7 @@ void main() {
           if (hk) flip(hk, V(p.x, p.y + (FDEF[hk].ay ? 0 : size * .35), p.z), Object.assign({ size: size * rn(1.3, 1.9), life: FDEF[hk].life * .6, reveal: !FDEF[hk].ay, rot: FDEF[hk].ay ? 0 : rn(0, 6) }, hk === 'boom' || hk === 'burst' || o.col ? col : {}));
           sprite('ring', p, Object.assign({ flat: true, size: size * .5, grow: 4, life: .3, opacity: .9 }, col));
           sprites(['streak'], 4, () => Object.assign({ at: p, vel: V(rn(-2.4, 2.4), rn(1.4, 3.6), rn(-2.4, 2.4)), grav: -9, size: size * .22, stretch: .3, aspect: .5, life: rn(.25, .45) }, col));
-          if (big && D.geo) debris(p, 4, { speed: 1.6, up: 2.4, size: .12, life: .8 });
+          if (big && D.geo) debris(p, 4, { geo: chunk().geo, col: chunk().col, speed: 1.6, up: 2.4, size: .12, life: .8 });
           if (o.onHit) { try { o.onHit(p, j - 1, hits.length); } catch (e) { /* 忽略 */ } }
         }
         if (j >= hits.length) { fin(); return true; }
@@ -1164,7 +1176,7 @@ void main() {
     const fxDispose = () => { gone.v = true; alive.v = false; own.splice(0).forEach(x => { try { x.dispose && x.dispose(); } catch (e) { /* 忽略 */ } }); };
     const fxInfo = () => ({ real: Object.keys(TX).filter(n => TX[n].real), batches: Object.keys(BT).map(k => [k, BT[k].hi, BT[k].live]), made: Object.assign({}, COUNT), own: own.length });
 
-    return { sprite, sprites, flip, shell, dome, pillar, twister, slash, beam2, ribbon, debris, meteor, circle, spikes, boom, charge, burstLines, rain, wave, wrap, ambient, later: after, fxWarm, fxDispose, fxInfo };
+    return { sprite, sprites, flip, shell, dome, pillar, twister, slash, beam2, ribbon, debris, meteor, circle, spikes, boom, charge, burstLines, rain, wave, wrap, ambient, fxWarm, fxDispose, fxInfo, ...(K.later ? null : { later: (ms, fn) => after(ms / 1000, fn) }) };   // later(毫秒, 做什么)：新核心自己有，用它的
   };
   // 预热：一步做一样（核心按顺序叫，kit 上没有 fxWarm 的老核心就跳过）
   for (let i = 0; i < 4 + 1 + FLIPS.length + Object.keys(KIND).length + Object.keys(DEB).length + Object.keys(SPK).length; i++) BFX.warm.push(kit => (kit.fxWarm && kit.fxWarm[i] ? kit.fxWarm[i]() : null));

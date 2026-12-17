@@ -76,7 +76,7 @@ function testGround() {
   const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(14, 14);
   const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: t })); m.receiveShadow = true; m.renderOrder = -1;
   const env = k.scene.children.find(o => o.isGroup && o.children.some(q => q.geometry && q.receiveShadow)) || k.scene; env.add(m);
-  k.stage = { test: true, name: GN, dust: g[2], chunk: 'rock', y, shock() {}, wind() {}, scar() {} };
+  k.stage = { test: true, name: GN, dust: [g[3], g[2]], chunk: g[3], y, shock() {}, wind() {}, scar() {} };
   if (k.ambient) { if (GN === 'cave') k.ambient(.42, .4, .58); else k.ambient(1, 1, 1); }
 }
 function make() {
@@ -118,16 +118,16 @@ const DEMO = {
   dome: k => { k.dome('foe', { col: '#ff9a2e', col2: '#fff0b0', r: 2.3, life: .9 }); k.dome('me', { col: '#8a5cff', col2: '#e6d4ff', r: 1.6, life: .9, h: .7 }); },
   pillar: k => { k.pillar('foe', { col: '#ff5a1a', col2: '#ffc93a', r: .6, h: 3.4, life: 1.5, style: 'fire' }); k.pillar('me', { col: '#ffb41f', col2: '#fff2b0', r: .5, h: 3.6, life: 1.5 }); k.pillar(k.V(0, 0, -.8), { col: '#1f8fef', col2: '#aeeaff', r: .42, h: 2.4, life: 1.5, style: 'water' }); },
   twister: k => { k.twister('foe', { col: '#7fa9c9', col2: '#eaf7ff', r: 1, h: 2.8, life: 1.8 }); k.twister(k.V(-2.2, 0, -.3), { col: '#c08a48', col2: '#f3dca6', r: .7, h: 2, life: 1.8, to: k.V(-.4, 0, -.3), lit: true }); },
-  slash: k => { k.slash('foe', { col: '#ff4a4a', col2: '#ffd9b0', len: 2.4, rot: -.5, life: .5 }); k.slash('me', { col: '#2fb4ff', col2: '#e4f9ff', len: 2, rot: .6, dir: -1, tilt: .8, life: .5 }); k.later(.22, () => k.slash('foe', { col: '#ffb02e', col2: '#fff4c0', len: 2.6, rot: .7, dir: -1, life: .5, width: .7 })); },
+  slash: k => { k.slash('foe', { col: '#ff4a4a', col2: '#ffd9b0', len: 2.4, rot: -.5, life: .5 }); k.slash('me', { col: '#2fb4ff', col2: '#e4f9ff', len: 2, rot: .6, dir: -1, tilt: .8, life: .5 }); k.later(220, () => k.slash('foe', { col: '#ffb02e', col2: '#fff4c0', len: 2.6, rot: .7, dir: -1, life: .5, width: .7 })); },
   beam2: k => { k.beam2('me', 'foe', { col: '#2f6bff', col2: '#a6e4ff', width: .6, life: 1.5 }); },
   ribbon: k => { const c = k.center('foe'); for (let i = 0; i < 3; i++) k.ribbon(t => { const a = t * 9 + i * 2.1; return k.V(c.x + Math.cos(a) * (1.1 - t * .5), .1 + t * 2.1, c.z + Math.sin(a) * (1.1 - t * .5)); }, { col: ['#ff5ea8', '#ffb02e', '#8a5cff'][i], width: .2, life: 1.2 }); k.ribbon([k.center('me'), k.V(-.8, 2, .5), k.V(.6, .5, .8), c], { col: '#27b36a', col2: '#d8ffb0', width: .3, life: .9 }); },
   debris: k => { ['rock', 'ice', 'wood', 'metal', 'crystal', 'shard'].forEach((geo, i) => k.debris(k.V(-2.3 + i * .92, .4, i % 2 ? .4 : -.4), 12, { geo, size: .3, speed: 1, up: 4.2, life: 1.8 })); },
-  meteor: k => { k.meteor(k.V(-2.6, 4.4, -1.4), 'foe', { size: 1, ms: 700 }).then(p => k.boom(p, { r: .9, tier: 1 })); k.meteor(k.V(1.4, 4.6, -.6), 'me', { size: .7, ms: 900, head: 'ice', col: '#2f9bf0', col2: '#c9f1ff' }).then(p => k.flip('frost', k.feet('me'), { size: 2 })); },
+  meteor: k => { k.meteor(k.V(-2.6, 4.4, -1.4), 'foe', { size: 1, ms: 700 }).then(p => k.boom(p, { r: .9, tier: 1 })); k.meteor(k.V(1.4, 4.6, -.6), 'me', { size: .7, ms: 900, head: 'ice', col: '#2f9bf0', col2: '#c9f1ff' }).then(p => k.flip('frost', 'me', { size: 2 })); },
   circle: k => { k.circle('foe', { type: 'fire', life: 1.8 }); k.circle('me', { type: 'psychic', life: 1.8 }); k.circle(k.V(0, 0, .9), { type: 'water', r: .7, layers: 1, life: 1.8 }); },
   spikes: k => { k.spikes('foe', { geo: 'ice', n: 10, r: .9, h: 1.5, life: 1.6, shatter: true }); k.spikes(k.V(-2.9, 0, .7), { geo: 'rock', n: 9, dir: k.V(1, 0, -.1), len: 2.9, h: .95, life: 1.5 }); },
   spikes2: k => { ['crystal', 'vine', 'bone', 'metal'].forEach((geo, i) => k.spikes(k.V(-2.1 + i * 1.4, 0, i % 2 ? .6 : -.4), { geo, n: 6, r: .42, h: 1.25, life: 1.7 })); },
   boom: k => { k.boom('foe', { r: 1.05, tier: 2 }); },
-  boom0: k => { k.boom('foe', { r: .6, tier: 0 }); k.later(.3, () => k.boom('me', { r: .8, tier: 1, col: '#8a4dff', col2: '#f0b8ff', flip: 'burst', smoke: '#5d4a78', smoke2: '#b9a4d8', geo: 'crystal' })); },
+  boom0: k => { k.boom('foe', { r: .6, tier: 0 }); k.later(300, () => k.boom('me', { r: .8, tier: 1, col: '#8a4dff', col2: '#f0b8ff', flip: 'burst', smoke: '#5d4a78', smoke2: '#b9a4d8', geo: 'crystal' })); },
   charge: k => { k.charge('me', { type: 'fire', tier: 2, life: 1.3 }); },
   burstLines: k => { k.burstLines('foe', { col: '#ff6a1a', r: 1.9, life: .7 }); k.burstLines('me', { col: '#2f8fff', r: 1.4, flat: true, life: .7, n: 18 }); },
   rain: k => { k.rain('foe', { n: 16, r: 1.3, ms: 1500 }); },
@@ -137,7 +137,12 @@ const DEMO = {
   wrap: k => { k.wrap('foe', { col: '#8a3dff', col2: '#f0b0ff', life: 1.6 }); k.wrap('me', { col: '#1f8fef', col2: '#c9f4ff', life: 1.6, style: 'shield' }); },
 };
 window.FXT = {
-  draws(reset) { let kit = 0; if (window.B3) B3.kit.scene.traverse(o => { if (o.visible && o.material && o.material.userData && o.material.userData.pool === 'bfk') kit++; }); const r = { now: DC.now, max: DC.max, count: DC.count, kit };   // kit = 现在场上工具箱的东西有几次（一个网格一次；发光、影子那几遍不算） if (reset) DC.max = 0; return r; },
+  // kit = 现在场上工具箱的东西要画几次（一个网格一次；发光、影子那几遍不算）
+  draws(reset) {
+    let kit = 0;
+    if (B3) B3.kit.scene.traverse(o => { if (o.visible && o.material && o.material.userData && o.material.userData.pool === 'bfk' && !(o.geometry.isInstancedBufferGeometry && !o.geometry.instanceCount)) kit++; });
+    const r = { now: DC.now, max: DC.max, count: DC.count, kit }; if (reset) DC.max = 0; return r;
+  },
   get B3() { return B3; },
   // 放一招，命中时 resolve（和 monsters.js 一样接着调 hit）；opt = { support, side }
   async play(type, tier, opt) {

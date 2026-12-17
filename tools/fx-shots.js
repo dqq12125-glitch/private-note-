@@ -90,8 +90,12 @@ async function perf(browser, base, qs) {
   await page.clock.install();
   await page.goto(base + '/tools/fx.html?' + qs);
   await page.waitForFunction(() => document.body.dataset.ready === '1', null, { timeout: 30000 });
+  // 图集里每一格叫什么，工具箱（CELLS）和图集自带的单子（atlas.json）要一模一样，不然图会张冠李戴
+  { const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/fx/atlas.json'), 'utf8')), L = await page.evaluate(() => (window.BattleFX && BattleFX.SPRITES) || []);
+    const bad = L.filter((n, i) => !J[n] || J[n][0] !== i % 8 || J[n][1] !== i >> 3).concat(Object.keys(J).filter(n => !L.includes(n)));
+    if (bad.length) { console.log('FAIL 图集的格子对不上：' + bad.join(' ')); process.exitCode = 1; } }
   // 停住时钟：之后只有我们往前拨，时间才会走
-  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 50);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 600);   // 机器忙的时候两句话之间会过去几百毫秒，留够
   await page.clock.runFor(300);   // 先画几帧
   // 等开场预热做完（battle3d.js 的 warm：着色器在后台编译、几何体分帧建好），不然第一招的显存 / 着色器数字里混着预热的
   for (let i = 0; i < 400 && await page.evaluate(() => !!FXT.state().warm); i++) await page.clock.runFor(50);
