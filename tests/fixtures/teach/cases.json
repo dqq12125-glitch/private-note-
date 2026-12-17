@@ -1,0 +1,180 @@
+{
+"en": {
+ "yes": [
+  ["en.hi", ["hi", "High", "Hello", "hey", "Hello."]],
+  ["en.im_x", ["I'm Joao", "I am Muller", "My name is Nguyen", "im Jo Al", "I'm John Smith", "I'm Win", "I'm Mary Jane Watson", "I'm Will", "my name's Xiaoyu", "um I'm Joao", "I'm I'm Joao"]],
+  ["en.whats_name", ["What's your name", "whats your name", "What is your name?"]],
+  ["en.nice_meet", ["Nice to meet you", "Nice to meet you too", "nice to meat you"]],
+  ["en.and_you", ["And you", "and you?", "What about you", "how about you"]],
+  ["en.sorry", ["Sorry", "sorry what", "pardon"]],
+  ["en.where_from", ["Where are you from", "where are you from?", "where do you come from", "so where are you from"]],
+  ["en.im_from_x", ["I'm from Brazil", "I am from the United States", "I'm from the Philippines", "I'm from US", "im from germany", "I'm from the U.S.", "I come from Viet Nam", "I'm from England"]],
+  ["en.are_from_x", ["Are you from Vietnam", "do you come from Japan"]],
+  ["en.yes_i_am", ["Yes I am", "yes", "yeah"]],
+  ["en.no_im_not", ["No I'm not", "know im not", "no"]],
+  ["en.me_too", ["Me too", "me to", "Me 2"]],
+  ["en.how_are", ["how are you", "How are you doing?"]],
+  ["en.im_good", ["I'm good thanks", "I'm fine", "im good thank you", "I'm great"]],
+  ["en.im_tired", ["I'm tired", "I am very tired", "I'm a bit tired"]],
+  ["en.what_langs", ["what languages do you speak", "What languages do you speak?"]],
+  ["en.i_speak_x", ["I speak Portuguese", "I can speak Chinese", "I speak a little Japanese", "I speak Mandarin"]],
+  ["en.speak_x", ["do you speak English"]],
+  ["en.slowly", ["slowly please", "more slowly please", "can you speak more slowly"]],
+  ["en.notget", ["I don't understand", "I do not understand", "sorry I dont understand"]],
+  ["en.this_is_x", ["this is Ben", "this is my friend Joao"]],
+  ["en.thanks", ["thank you", "thanks"]],
+  ["en.want_x", ["an apple please", "I'd like a tea please", "can I have an ice cream please", "a water please"]],
+  ["en.want_n", ["2 apples please", "two teas please", "I'd like 3 coffees please"]],
+  ["en.price", ["it's 12 dollars", "it's $12", "It's twelve dollars"]]
+ ],
+ "near": [["en.im_x", ["Joao", "Mary Jane", "hi Joao"]], ["en.nice_meet", ["It's nice to meet you"]]],
+ "open": [["en.im_from_x", ["I'm from Narnia", "I'm from Sao Paulo", "I come from Kazakhstan"]], ["en.i_speak_x", ["I speak Swahili"]]],
+ "two": [
+  ["en.im_x", "Hi I'm Joao and you", ["en.hi", "en.and_you"]], ["en.im_x", "I'm Joao nice to meet you", ["en.nice_meet"]], ["en.im_x", "Hello, my name is Minh. What's your name?", ["en.hi", "en.whats_name"]],
+  ["en.im_from_x", "I'm from Brazil and you", ["en.and_you"]], ["en.im_from_x", "I'm Minh I'm from Vietnam where are you from", ["en.im_x", "en.where_from"]], ["en.im_good", "I'm good thanks and you", ["en.and_you"]],
+  ["en.no_im_not", "no I'm not I'm from Brazil", ["en.im_from_x"]], ["en.i_speak_x", "I speak Portuguese do you speak English", ["en.speak_x"]], ["en.nice_meet", "nice to meet you too Leo", []]
+ ],
+ "long": [["en.im_from_x", "I'm from Brazil and I work in a big hotel near the beach"], ["en.im_x", "My name is Joao, I have two brothers and a dog"], ["en.i_speak_x", "I speak Portuguese, because my mother was born in Lisbon"], ["en.im_tired", "I'm very tired because I worked all night"]],
+ "no": {
+  "question": [["en.im_from_x", ["are you from Brazil", "where are you from", "is he from Brazil"]], ["en.are_from_x", ["I'm from Vietnam", "where are you from"]], ["en.i_speak_x", ["do you speak Portuguese", "what languages do you speak"]], ["en.im_x", ["what's your name", "who are you"]], ["en.im_good", ["how are you"]]],
+  "person": [["en.im_x", ["you're Joao", "he is Joao", "your name is Joao"]], ["en.im_from_x", ["you are from Brazil", "he's from Brazil"]], ["en.i_speak_x", ["you speak Portuguese"]], ["en.im_tired", ["are you tired", "you are tired"]], ["en.whats_name", ["what's my name", "what's his name"]]],
+  "turned": [["en.im_tired", ["I'm not tired"]], ["en.yes_i_am", ["no I'm not", "no"]], ["en.no_im_not", ["yes I am"]], ["en.im_good", ["I'm not good"]], ["en.i_speak_x", ["I don't speak Portuguese"]]],
+  "word": [["en.want_n", ["two please", "apples please", "I'd like it"]], ["en.price", ["it's dollars", "it's expensive"]], ["en.im_from_x", ["I'm hungry", "I'm fine", "I'm from"]], ["en.want_x", ["please"]]],
+  "name": [["en.im_x", ["I'm hungry", "I'm fine", "I don't know", "what", "yes", "I'm from Brazil", "I'm Brazilian", "I'm very tired", "sorry", "I'm lost"]], ["en.im_from_x", ["Joao", "I'm Joao"]], ["en.this_is_x", ["what is this", "who's this"]]],
+  "chat": [["en.hi", ["the weather is nice today", "do you like football"]], ["en.im_good", ["I have two brothers and a dog"]], ["en.where_from", ["what time does the bus leave"]]]
+ }
+},
+"es": {
+ "yes": [
+  ["es.hola", ["hola", "Ola", "buenas"]],
+  ["es.me_llamo_x", ["me llamo João", "me llamo Juan", "Me llamo Müller", "me llamo Win", "soy Joao", "mi nombre es Nguyen", "yo me llamo Ana María", "eh me llamo Joao"]],
+  ["es.como_te_llamas", ["cómo te llamas", "como te llamas", "¿Cómo te llamas tú?"]],
+  ["es.mucho_gusto", ["mucho gusto", "encantada", "Encantado", "igualmente"]],
+  ["es.y_tu", ["y tú", "y tu", "¿Y tú?", "y usted"]],
+  ["es.perdon", ["perdón", "perdon", "cómo"]],
+  ["es.de_donde_eres", ["de dónde eres", "de donde eres", "¿De dónde es usted?"]],
+  ["es.soy_de_x", ["soy de Brasil", "Soy del Reino Unido", "soy de los Estados Unidos", "soy de Estados Unidos", "soy de Japon", "Soy de EE UU", "Soy de EEUU", "soy del Perú", "yo soy de Mexico", "vengo de Corea del Sur", "soy de la India"]],
+  ["es.eres_de_x", ["eres de México", "es de Japon"]],
+  ["es.si", ["sí", "si", "sí claro"]],
+  ["es.no", ["no"]],
+  ["es.yo_tambien", ["yo también", "yo tambien"]],
+  ["es.como_estas", ["cómo estás", "como estas", "qué tal"]],
+  ["es.bien_gracias", ["bien gracias", "estoy bien", "muy bien gracias"]],
+  ["es.estoy_cansado", ["estoy cansado", "estoy cansada", "estoy un poco cansada"]],
+  ["es.que_idiomas", ["qué idiomas hablas", "que idiomas habla"]],
+  ["es.hablo_x", ["hablo portugués", "hablo portugues", "hablo un poco de inglés", "hablo mandarín"]],
+  ["es.hablas_x", ["hablas español", "hablas ingles"]],
+  ["es.mas_despacio", ["más despacio por favor", "mas despacio por favor", "despacio por favor"]],
+  ["es.este_es_x", ["este es Leo", "esta es Ana", "este es mi amigo Joao"]],
+  ["es.no_entiendo", ["no entiendo", "perdón no entiendo"]],
+  ["es.gracias", ["gracias", "muchas gracias"]],
+  ["es.quiero_x", ["quiero una manzana", "quiero 1 manzana", "un té por favor", "quiero un café por favor", "quiero un helado"]],
+  ["es.quiero_n", ["quiero 2 manzanas", "quiero dos tés", "3 cafés por favor"]],
+  ["es.son", ["son 12 pesos", "son $12", "son doce pesos"]]
+ ],
+ "near": [["es.me_llamo_x", ["Joao", "Ana María", "hola Joao"]]],
+ "open": [["es.soy_de_x", ["soy de Narnia", "soy de Kazajistán", "soy de São Paulo"]], ["es.hablo_x", ["hablo suajili"]]],
+ "two": [
+  ["es.me_llamo_x", "hola me llamo Joao y tú", ["es.hola", "es.y_tu"]], ["es.me_llamo_x", "soy Joao mucho gusto", ["es.mucho_gusto"]], ["es.me_llamo_x", "Me llamo Minh. ¿Cómo te llamas?", ["es.como_te_llamas"]],
+  ["es.soy_de_x", "soy de Brasil y tú", ["es.y_tu"]], ["es.soy_de_x", "me llamo Minh soy de Vietnam de dónde eres", ["es.me_llamo_x", "es.de_donde_eres"]], ["es.bien_gracias", "bien gracias y tú", ["es.y_tu"]],
+  ["es.no", "no soy de Brasil", null], ["es.hablo_x", "hablo portugués hablas inglés", ["es.hablas_x"]], ["es.mucho_gusto", "mucho gusto Leo", []]
+ ],
+ "long": [["es.soy_de_x", "soy de Brasil y trabajo en un hotel cerca de la playa"], ["es.me_llamo_x", "Me llamo Joao, tengo dos hermanos y un perro"], ["es.hablo_x", "hablo portugués porque mi madre nació en Lisboa"], ["es.estoy_cansado", "estoy muy cansada porque trabajé toda la noche"]],
+ "no": {
+  "question": [["es.soy_de_x", ["eres de Brasil", "de dónde eres"]], ["es.eres_de_x", ["soy de México", "de dónde eres"]], ["es.hablo_x", ["hablas portugués", "qué idiomas hablas"]], ["es.me_llamo_x", ["cómo te llamas", "quién eres"]], ["es.bien_gracias", ["cómo estás"]]],
+  "person": [["es.me_llamo_x", ["te llamas Joao", "se llama Joao", "eres Joao"]], ["es.soy_de_x", ["eres de Brasil"]], ["es.hablo_x", ["habla portugués", "hablas portugués"]], ["es.estoy_cansado", ["estás cansado"]], ["es.como_te_llamas", ["cómo me llamo"]]],
+  "turned": [["es.estoy_cansado", ["no estoy cansado"]], ["es.si", ["no"]], ["es.no", ["sí"]], ["es.bien_gracias", ["no estoy bien"]], ["es.hablo_x", ["no hablo portugués"]]],
+  "word": [["es.quiero_n", ["quiero dos", "quiero manzanas"]], ["es.son", ["son pesos", "es caro"]], ["es.soy_de_x", ["tengo hambre", "soy de", "estoy bien"]], ["es.quiero_x", ["por favor"]]],
+  "name": [["es.me_llamo_x", ["tengo hambre", "estoy bien", "no sé", "qué", "sí", "soy de Brasil", "estoy muy cansado", "perdón", "estoy perdido", "soy estudiante"]], ["es.soy_de_x", ["Joao", "soy Joao"]], ["es.este_es_x", ["qué es esto", "quién es"]]],
+  "chat": [["es.hola", ["hoy hace buen tiempo", "te gusta el fútbol"]], ["es.bien_gracias", ["tengo dos hermanos y un perro"]], ["es.de_donde_eres", ["a qué hora sale el autobús"]]]
+ }
+},
+"ja": {
+ "yes": [
+  ["ja.konnichiwa", ["こんにちは", "今日は", "こんにちわ"]],
+  ["ja.x_desu", ["ジョアンです", "助案です", "ミュラーです", "グエンです", "グエン です", "ジュアンです", "わたしはジョアンです", "私はミュラーです", "僕はマリアです", "ジョン・スミスです", "マリアといいます", "マリアと言います", "えっと、ジョアンです"]],
+  ["ja.onamae", ["お名前は", "お名前は何ですか", "おなまえは", "お名前はなんですか"]],
+  ["ja.hajime", ["はじめまして", "初めまして", "始めまして"]],
+  ["ja.yoroshiku", ["よろしくお願いします", "宜しくお願いします", "よろしくおねがいします", "よろしくお願い致します", "どうぞよろしくお願いします"]],
+  ["ja.mouichido", ["もう一度お願いします", "もう1度お願いします", "もういちどお願いします"]],
+  ["ja.dokokara", ["どこから来ましたか", "何処からきましたか", "どこからきましたか"]],
+  ["ja.x_kara", ["ブラジルから来ました", "日本から来ました", "にほんからきました", "アメリカから来ました", "ヴェトナムから来ました", "ベトナム人です", "私は韓国から来ました", "ブラジル から 来ました"]],
+  ["ja.x_desuka", ["ブラジルですか", "日本ですか", "中国人ですか"]],
+  ["ja.hai_sou", ["はいそうです", "はい", "そうです"]],
+  ["ja.iie_chigau", ["いいえ違います", "いえ違います", "いいえちがいます", "いいえ"]],
+  ["ja.x_sanwa", ["レオさんは", "れおさんは", "レオ さんは"]],
+  ["ja.ogenki", ["お元気ですか", "おげんきですか", "元気ですか"]],
+  ["ja.genki_desu", ["はい元気です", "元気です", "げんきです"]],
+  ["ja.tsukare", ["疲れました", "少し疲れました", "つかれました"]],
+  ["ja.nanigo", ["何語を話しますか", "なにごをはなしますか"]],
+  ["ja.x_wo_hanasu", ["ポルトガル語を話します", "英語を話します", "中国語が話せます"]],
+  ["ja.yukkuri", ["ゆっくりお願いします", "もっとゆっくりお願いします", "ゆっくり話してください"]],
+  ["ja.kochira_x", ["こちらはジョアンです", "友達のアナです"]],
+  ["ja.wakarimasen", ["わかりません", "分かりません", "すみません分かりません"]],
+  ["ja.arigatou", ["ありがとうございます", "有難うございます", "ありがとう"]],
+  ["ja.x_kudasai", ["りんごをください", "リンゴを下さい", "林檎をください", "お茶をお願いします", "お水をください", "コーヒーをください"]],
+  ["ja.x_n_kudasai", ["りんごを2つください", "リンゴを二つ下さい", "りんごをふたつください", "お茶を2杯ください", "お茶を二杯お願いします", "コーヒーを3杯ください"]],
+  ["ja.en", ["3ドルです", "三ドルです", "10ドルです"]]
+ ],
+ "near": [["ja.x_desu", ["ジョアン", "マリア", "ジョン・スミス"]]],
+ "open": [["ja.x_kara", ["サンパウロから来ました", "カザフスタンから来ました"]], ["ja.x_wo_hanasu", ["スワヒリ語を話します"]]],
+ "two": [
+  ["ja.x_desu", "こんにちはジョアンですお名前は", ["ja.konnichiwa", "ja.onamae"]], ["ja.x_desu", "私はジョアンですよろしくお願いします", ["ja.yoroshiku"]], ["ja.x_desu", "はじめまして、グエンです。", ["ja.hajime"]],
+  ["ja.x_kara", "ブラジルから来ましたレオさんは", ["ja.x_sanwa"]], ["ja.x_kara", "グエンですベトナムから来ましたどこから来ましたか", ["ja.x_desu", "ja.dokokara"]], ["ja.genki_desu", "元気です、レオさんは", ["ja.x_sanwa"]],
+  ["ja.iie_chigau", "いいえ違いますブラジルから来ました", ["ja.x_kara"]], ["ja.x_wo_hanasu", "ポルトガル語を話します何語を話しますか", ["ja.nanigo"]], ["ja.hajime", "はじめましてレオさん", []]
+ ],
+ "long": [["ja.x_kara", "ブラジルから来ました。今はホテルで働いています"], ["ja.x_desu", "わたしはジョアンです。兄が二人と犬がいます"], ["ja.x_wo_hanasu", "ポルトガル語を話します。母がリスボンで生まれましたから"], ["ja.tsukare", "とても疲れました。昨日は夜中まで仕事でした"]],
+ "no": {
+  "question": [["ja.x_kara", ["ブラジルから来ましたか", "どこから来ましたか", "ブラジルですか"]], ["ja.x_desuka", ["ベトナムから来ました", "どこから来ましたか"]], ["ja.x_wo_hanasu", ["ポルトガル語を話しますか", "何語を話しますか"]], ["ja.x_desu", ["お名前は何ですか", "だれですか"]], ["ja.genki_desu", ["お元気ですか"]]],
+  "person": [["ja.x_desu", ["あなたはジョアンです"]], ["ja.x_kara", ["あなたはブラジルから来ました"]]],
+  "turned": [["ja.hai_sou", ["いいえ違います", "いいえ"]], ["ja.iie_chigau", ["はいそうです", "はい"]], ["ja.genki_desu", ["元気じゃないです"]], ["ja.x_wo_hanasu", ["ポルトガル語を話しません"]], ["ja.wakarimasen", ["わかりました"]]],
+  "word": [["ja.x_n_kudasai", ["二つください"]], ["ja.x_kara", ["お腹がすきました", "来ました", "元気です"]], ["ja.en", ["ドルです", "高いです"]], ["ja.x_kudasai", ["ください"]]],
+  "name": [["ja.x_desu", ["お腹がすきました", "元気です", "わかりません", "何", "はい", "ブラジルから来ました", "疲れました", "学生です", "大丈夫です", "もう一度お願いします"]], ["ja.x_kara", ["ジョアンです", "ジョアン"]], ["ja.kochira_x", ["これは何ですか"]]],
+  "chat": [["ja.konnichiwa", ["今日はいい天気ですね", "サッカーが好きですか"]], ["ja.genki_desu", ["兄が二人と犬がいます"]], ["ja.dokokara", ["バスは何時に出ますか"]]]
+ }
+},
+"zh": {
+ "yes": [
+  ["zh.nihao", ["你好", "您好", "你好啊"]],
+  ["zh.wo_jiao_x", ["我叫若昂", "我叫乔安", "我叫米勒", "我是阮", "我叫弱安", "我叫Joao", "我叫亚历山大", "我叫李奥", "我叫王小明", "我的名字是若昂", "我叫约翰史密斯", "嗯我叫若昂", "我叫陈小雨"]],
+  ["zh.jiao_shenme", ["你叫什么名字", "你叫什么", "您叫什么名字"]],
+  ["zh.gaoxing", ["很高兴认识你", "很高兴认识您", "我也很高兴认识你"]],
+  ["zh.ni_ne", ["你呢", "您呢", "你呐"]],
+  ["zh.zai_shuo", ["请再说一遍", "请在说一遍", "请再说1遍"]],
+  ["zh.na_guo_ren", ["你是哪国人", "你是那国人", "你是哪里人"]],
+  ["zh.wo_shi_x_ren", ["我是巴西人", "我是印度尼西亚人", "我来自越南", "我从美国来", "我是菲律宾人", "我是韩国人"]],
+  ["zh.ni_shi_x_ren_ma", ["你是日本人吗", "你是中国人吗"]],
+  ["zh.shide", ["是的", "对", "是"]],
+  ["zh.bushi", ["不是", "不 是"]],
+  ["zh.wo_ye_shi", ["我也是", "我也事"]],
+  ["zh.ni_hao_ma", ["你好吗", "你还好吗"]],
+  ["zh.hen_hao", ["我很好谢谢", "我很好", "很好谢谢"]],
+  ["zh.lei_le", ["我累了", "我很累", "我有点累", "我有点儿累"]],
+  ["zh.hui_shenme", ["你会说什么话", "你会说什么语言"]],
+  ["zh.wo_hui_x", ["我会说葡萄牙语", "我说英语", "我会说英文", "我会说普通话"]],
+  ["zh.man_yidian", ["请慢一点", "请慢一点儿", "请说慢一点", "慢一点"]],
+  ["zh.zhe_shi_x", ["这是若昂", "这是我的朋友安娜"]],
+  ["zh.bu_dong", ["我听不懂", "听不懂"]],
+  ["zh.xiexie", ["谢谢", "谢谢你"]],
+  ["zh.wo_yao_x", ["我要一杯茶", "我要1杯咖啡", "请给我一个苹果", "我要一个冰激凌", "我要一本书"]],
+  ["zh.yao_n_x", ["我要2杯茶", "我要两杯茶", "我要3个苹果", "请给我两个钱包"]],
+  ["zh.kuai", ["3块钱", "三块钱", "两块", "10块钱"]]
+ ],
+ "near": [["zh.wo_jiao_x", ["若昂", "王小明"]], ["zh.yao_n_x", ["我要二杯茶"]]],
+ "open": [["zh.wo_shi_x_ren", ["我是哈萨克斯坦人", "我来自圣保罗"]], ["zh.wo_hui_x", ["我会说斯瓦希里语"]]],
+ "two": [
+  ["zh.wo_jiao_x", "你好我叫若昂你呢", ["zh.nihao", "zh.ni_ne"]], ["zh.wo_jiao_x", "我是若昂很高兴认识你", ["zh.gaoxing"]], ["zh.wo_jiao_x", "我叫明，你叫什么名字？", ["zh.jiao_shenme"]],
+  ["zh.wo_shi_x_ren", "我是巴西人你呢", ["zh.ni_ne"]], ["zh.wo_shi_x_ren", "我叫明我是越南人你是哪国人", ["zh.wo_jiao_x", "zh.na_guo_ren"]], ["zh.hen_hao", "我很好你呢", ["zh.ni_ne"]],
+  ["zh.bushi", "不是我是巴西人", ["zh.wo_shi_x_ren"]], ["zh.wo_hui_x", "我会说葡萄牙语你会说什么语言", ["zh.hui_shenme"]], ["zh.gaoxing", "很高兴认识你里奥", []]
+ ],
+ "long": [["zh.wo_shi_x_ren", "我是巴西人，现在在一家酒店工作"], ["zh.wo_jiao_x", "我叫若昂，我有两个哥哥和一只狗"], ["zh.wo_hui_x", "我会说葡萄牙语因为我妈妈在里斯本出生"], ["zh.lei_le", "我很累，昨天晚上一直在上班"]],
+ "no": {
+  "question": [["zh.wo_shi_x_ren", ["你是巴西人吗", "你是哪国人"]], ["zh.ni_shi_x_ren_ma", ["我是越南人", "你是哪国人"]], ["zh.wo_hui_x", ["你会说葡萄牙语吗", "你会说什么话"]], ["zh.wo_jiao_x", ["你叫什么名字", "你是谁"]], ["zh.hen_hao", ["你好吗"]]],
+  "person": [["zh.wo_jiao_x", ["你叫若昂", "他叫若昂"]], ["zh.wo_shi_x_ren", ["你是巴西人", "他是巴西人"]], ["zh.wo_hui_x", ["你会说葡萄牙语"]], ["zh.lei_le", ["你累了吗", "你很累"]], ["zh.jiao_shenme", ["我叫什么名字"]]],
+  "turned": [["zh.shide", ["不是"]], ["zh.bushi", ["是的"]], ["zh.lei_le", ["我不累"]], ["zh.hen_hao", ["我不好"]], ["zh.wo_hui_x", ["我不会说葡萄牙语"]]],
+  "word": [["zh.yao_n_x", ["我要两杯", "我要茶"]], ["zh.wo_shi_x_ren", ["我饿了", "我是人", "我很好"]], ["zh.kuai", ["很贵"]]],
+  "name": [["zh.wo_jiao_x", ["我饿了", "我很好", "不知道", "什么", "是的", "我是巴西人", "我累了", "我是学生", "没关系", "请再说一遍"]], ["zh.wo_shi_x_ren", ["我叫若昂", "若昂"]], ["zh.zhe_shi_x", ["这是什么", "这是谁"]]],
+  "chat": [["zh.nihao", ["今天天气很好", "你喜欢足球吗"]], ["zh.hen_hao", ["我有两个哥哥和一只狗"]], ["zh.na_guo_ren", ["公共汽车几点开"]]]
+ }
+}
+}

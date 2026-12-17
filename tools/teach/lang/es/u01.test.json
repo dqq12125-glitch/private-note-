@@ -1,0 +1,125 @@
+{
+ "es.que_es_esto": {
+  "yes": ["que es esto", "qué es esto", "y esto qué es", "perdón qué es esto", "qué es"],
+  "no": ["dónde está esto"]
+ },
+ "es.es_un_x": {
+  "yes": ["es un libro", "es una taza", "es un boligrafo", "esto es una cámara", "es una pluma", "es agua"],
+  "no": ["no es un libro", "un"]
+ },
+ "es.un_boligrafo": {
+  "yes": ["un boligrafo", "un bolígrafo", "una pluma", "un lapicero", "bolígrafo"],
+  "no": ["un libro", "una bolsa"]
+ },
+ "es.una_bolsa": {
+  "yes": ["una bolsa", "una Bolsa", "un bolso", "bolsa"],
+  "no": ["una bola", "una rosa", "un bolígrafo"]
+ },
+ "es.como_se_dice_esto": {
+  "yes": ["como se dice esto", "cómo se dice", "cómo se dice esto en español", "cómo se llama esto"],
+  "no": ["cómo te llamas", "qué es esto"]
+ },
+ "es.y_que_es_eso": {
+  "yes": ["y que es eso", "qué es eso", "y eso", "y eso qué es"],
+  "no": ["y tú", "eso es todo"]
+ },
+ "es.cuanto_cuesta": {
+  "yes": ["cuanto cuesta", "cuánto cuesta", "cuánto cuesta esto", "cuánto vale", "perdón cuánto cuesta"],
+  "no": ["cuesta", "cuántas quieres", "cuánto"]
+ },
+ "es.uno_a_cinco": {
+  "yes": ["1 2 3 4 5", "uno dos tres cuatro cinco", "12345", "3", "cuatro"],
+  "no": ["seis", "diez"]
+ },
+ "es.cuesta_x": {
+  "yes": ["cuesta 4 monedas", "cuesta cuatro monedas", "cuesta 10", "son 8 monedas", "16 monedas", "cuesta dieciséis monedas"],
+  "no": ["cuánto cuesta", "cuesta monedas", "no cuesta 4 monedas"]
+ },
+ "es.seis_a_diez": {
+  "yes": ["6 7 8 9 10", "seis siete ocho nueve diez", "8", "nueve"],
+  "no": ["dos", "dieciséis"]
+ },
+ "es.tienes_x": {
+  "yes": ["tienes bolsas", "tienes agua", "tiene bolígrafos", "hay libros", "tienes un libro", "perdón tienes manzanas"],
+  "no": ["tengo bolsas", "no tienes bolsas", "tienes"]
+ },
+ "es.no_hay": {
+  "yes": ["no hay", "no tengo", "ya no hay", "perdón no hay"],
+  "no": ["hay", "no", "sí hay"]
+ },
+ "es.un_x_por_favor": {
+  "yes": ["una bolsa por favor", "agua por favor", "un agua por favor", "quiero un café por favor", "quisiera una sopa por favor", "bolsas por favor", "me das un jugo por favor", "un té por favor"],
+  "no": ["por favor", "una bolsa no"]
+ },
+ "es.aqui_tienes": {
+  "yes": ["aqui tienes", "aquí tiene", "toma", "aquí tienes rosa"],
+  "no": ["tienes", "aquí no"]
+ },
+ "es.agua": {
+  "yes": ["agua", "un agua", "agua por favor"],
+  "no": ["jugo"]
+ },
+ "es.cuantas": {
+  "yes": ["cuantas", "cuántos", "cuántas quieres", "cuántos quieres"],
+  "no": ["cuánto cuesta", "cuándo"]
+ },
+ "es.n_por_favor": {
+  "yes": ["2 por favor", "dos por favor", "una por favor", "quiero tres por favor", "quiero 3"],
+  "no": ["por favor", "dos no"]
+ },
+ "es.de_nada": {
+  "yes": ["de nada", "con gusto", "no hay de qué", "de nada leo"],
+  "no": ["nada", "no hay", "mucho gusto"]
+ },
+ "es.rojo": {
+  "yes": ["rojo", "roja", "es rojo"],
+  "no": ["ojo", "azul", "verde"]
+ },
+ "es.azul": {
+  "yes": ["azul", "Azul"],
+  "no": ["rojo", "a su"]
+ },
+ "es.el_color": {
+  "yes": ["el rojo", "el rojo por favor", "la roja", "la azul por favor", "quiero el verde", "quiero la amarilla"],
+  "no": ["el", "el libro", "no el rojo no"]
+ },
+ "es.cual_quieres": {
+  "yes": ["cual quieres", "cuál quieres", "cuál", "cuál prefieres"],
+  "no": ["qué quieres comer", "quieres", "cuántas quieres"]
+ },
+ "es.amarillo": {
+  "yes": ["amarillo", "amarilla"],
+  "no": ["rojo", "a mi amigo"]
+ },
+ "es.verde": {
+  "yes": ["verde", "es verde"],
+  "no": ["azul", "ver"]
+ },
+ "es.once_a_quince": {
+  "yes": ["11 12 13 14 15", "once doce trece catorce quince", "12", "trece"],
+  "no": ["dos", "3", "dieciséis"]
+ },
+ "es.dieciseis_a_veinte": {
+  "yes": ["16 17 18 19 20", "dieciséis diecisiete dieciocho diecinueve veinte", "18", "dieciseis", "veinte"],
+  "no": ["seis", "12", "treinta"]
+ },
+ "es.con_tarjeta": {
+  "yes": ["puedo pagar con tarjeta", "con tarjeta", "aceptan tarjeta", "tarjeta por favor", "perdón puedo pagar con tarjeta"],
+  "no": ["puedo pagar", "tarjeta de qué", "puedo pagar con monedas"]
+ },
+ "es.eso_es_todo": {
+  "yes": ["eso es todo", "es todo gracias", "nada más", "eso es todo gracias"],
+  "no": ["qué es eso", "todo", "eso no es todo"]
+ },
+ "es.cuanto_es": {
+  "yes": ["cuanto es en total", "cuánto es", "cuánto es todo", "cuánto te debo"],
+  "no": ["cuánto cuesta", "en total"]
+ },
+ "es.es_mucho": {
+  "yes": ["es mucho", "qué caro", "es muy caro", "eso es mucho"],
+  "no": ["no es mucho", "mucho gusto", "es todo"]
+ },
+ "both": {
+  "es.uno_a_cinco": ["es.1.2.f", "es.1.2.j", "es.1.2.l", "es.1.3.d", "es.1.3.e", "es.1.3.f", "es.1.3.g", "es.1.3.h", "es.1.3.j", "es.1.3.q", "es.1.3.r", "es.n_por_favor"]
+ }
+}

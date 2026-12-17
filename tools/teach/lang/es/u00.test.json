@@ -1,0 +1,130 @@
+{
+ "es.hola": {
+  "yes": ["hola", "Hola.", "hola hola", "buenas"],
+  "no": ["ola ke", "adiós"]
+ },
+ "es.me_llamo_x": {
+  "yes": ["me llamo leo", "Me llamo Müller", "me llamo João", "me yamo ana", "soy ana", "mi nombre es Mei Ling", "yo me llamo ravi", "hola me llamo Yuki"],
+  "no": ["te llamas leo", "cómo te llamas", "me llamo", "soy de china"]
+ },
+ "es.como_te_llamas": {
+  "yes": ["como te llamas", "Cómo te llamas", "cómo te llamas tú", "cómo se llama usted", "cual es tu nombre"],
+  "no": ["cómo estás", "me llamo ana", "cómo se dice"]
+ },
+ "es.mucho_gusto": {
+  "yes": ["mucho gusto", "encantado", "mucho gusto en conocerte", "mucho gusto leo"],
+  "no": ["mucho", "me gusta", "gracias"]
+ },
+ "es.perdon": {
+  "yes": ["perdon", "perdón", "cómo", "cómo dices", "otra vez por favor", "puede repetir"],
+  "no": ["perro", "gracias"]
+ },
+ "es.igualmente": {
+  "yes": ["igualmente", "igualmente mucho gusto"],
+  "no": ["gracias", "igual"]
+ },
+ "es.0.1.e": {
+  "yes": ["hola me llamo leo cómo te llamas"],
+  "no": ["hola cómo te llamas"]
+ },
+ "es.soy_de_x": {
+  "yes": ["soy de brasil", "soy de mexico", "soy del Reino Unido", "soy de los Estados Unidos", "soy de EE. UU.", "soy de la india", "vengo de corea del sur", "soy de japon"],
+  "no": ["eres de brasil", "es de brasil", "soy de"]
+ },
+ "es.de_donde_eres": {
+  "yes": ["de donde eres", "de dónde eres tú", "De dónde es usted", "y tú de dónde eres"],
+  "no": ["dónde estás", "cómo estás", "soy de perú"]
+ },
+ "es.y_tu": {
+  "yes": ["y tu", "y tú", "y usted", "i tú"],
+  "no": ["tú", "y yo"]
+ },
+ "es.si": {
+  "yes": ["sí", "si", "sí sí", "claro"],
+  "no": ["no"]
+ },
+ "es.no": {
+  "yes": ["no", "no no", "No."],
+  "no": ["sí", "no entiendo"]
+ },
+ "es.eres_de_x": {
+  "yes": ["eres de argentina", "eres de mexico", "eres del reino unido", "tú eres de perú"],
+  "no": ["soy de argentina", "es de argentina"]
+ },
+ "es.0.2.f": {
+  "yes": ["no soy de corea y tú"],
+  "no": ["sí soy de corea y tú"]
+ },
+ "es.buenos_dias": {
+  "yes": ["buenos dias", "buen día", "buenos días rosa"],
+  "no": ["buenas tardes", "adiós"]
+ },
+ "es.como_estas": {
+  "yes": ["como estas", "cómo estás", "qué tal", "cómo está usted", "hola cómo estás"],
+  "no": ["cómo te llamas", "dónde estás"]
+ },
+ "es.estoy_bien": {
+  "yes": ["estoy bien", "bien gracias", "muy bien", "estoy muy bien gracias"],
+  "no": ["no estoy bien", "estoy cansado"]
+ },
+ "es.buenas_tardes": {
+  "yes": ["buenas tardes", "buenas noches", "buenas tardes sam"],
+  "no": ["buenos días", "buenas"]
+ },
+ "es.gracias": {
+  "yes": ["gracias", "muchas gracias", "gracias rosa"],
+  "no": ["de nada", "grande"]
+ },
+ "es.estoy_cansado": {
+  "yes": ["estoy cansado", "estoy cansada", "estoy muy cansada", "estoy un poco cansado"],
+  "no": ["estoy casado", "estoy bien", "no estoy cansado"]
+ },
+ "es.hablo_x": {
+  "yes": ["hablo ingles", "yo hablo español", "hablo mandarín", "hablo portugues", "hablo suajili"],
+  "no": ["hablas inglés", "no hablo inglés", "hablo"]
+ },
+ "es.hablas_x": {
+  "yes": ["hablas ingles", "hablas chino", "usted habla español", "tú hablas japonés"],
+  "no": ["hablo inglés", "hablas"]
+ },
+ "es.mas_despacio": {
+  "yes": ["mas despacio por favor", "despacio por favor", "puedes hablar más despacio", "más lento por favor"],
+  "no": ["más", "por favor"]
+ },
+ "es.no_entiendo": {
+  "yes": ["no entiendo", "no te entiendo", "no entendí", "perdón no entiendo"],
+  "no": ["entiendo", "sí entiendo", "no"]
+ },
+ "es.un_poco": {
+  "yes": ["un poco", "un poquito", "sí un poco"],
+  "no": ["un pollo", "mucho"]
+ },
+ "es.que_es_x": {
+  "yes": ["qué es caracol", "que es caracol", "qué es un caracol", "qué significa caracol", "qué quiere decir caracol"],
+  "no": ["es caracol", "quién es"]
+ },
+ "es.este_es_x": {
+  "yes": ["este es leo", "esta es ana", "este es João", "esta es Mei Ling", "te presento a ravi", "ella es ana"],
+  "no": ["soy leo", "me llamo leo", "este es"]
+ },
+ "es.es_mi_amigo": {
+  "yes": ["es mi amigo", "es mi amiga", "mi amigo", "ella es mi amiga"],
+  "no": ["no es mi amigo", "es mi abrigo"]
+ },
+ "es.es_de_x": {
+  "yes": ["es de brasil", "ella es de mexico", "es del reino unido", "viene de japón"],
+  "no": ["soy de brasil", "eres de brasil"]
+ },
+ "es.yo_tambien": {
+  "yes": ["yo tambien", "yo también", "y yo también"],
+  "no": ["yo tampoco", "tú también", "yo"]
+ },
+ "es.adios": {
+  "yes": ["adios", "adiós adiós", "chao", "adiós costa", "gracias adiós"],
+  "no": ["hola", "buenos días"]
+ },
+ "es.hasta_luego": {
+  "yes": ["hasta luego", "hasta mañana", "nos vemos", "adiós hasta luego"],
+  "no": ["hasta", "luego"]
+ }
+}

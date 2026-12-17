@@ -173,11 +173,11 @@ iPhone 模拟器的自动检查没有服务器地址，所以那里默认是关�
 - 上课的画面：上面四成是这座岛的画、岛民的立绘、自己的怪兽（说对了会动）；下面六成是题。
 
 **时间**：表里加起来 418 秒，不算等识别、不算答错重来。按现在的等待时间估，一般人约 9 分钟，慢的人 13 分钟（估的，没在真手机上量过）。所以 8 分钟是排课的预算，不是说明：
-- 上课时看着表。到 6 分半还没到「说下来」，先丢「耳朵 / 文字」，再丢第二句新拼的句子，直接去「说下来」。「说下来」永远不丢。
+- 上课时看着表。到 6 分半还没到「说下来」，先丢「耳朵 / 文字」，再丢第二句新拼的句子，直接去「说下来」。「说下来」永远不丢。只上一半的：上半节 3 分半、下半节 5 分钟。
 - 按钮上写「约 10 分钟」，上满三节以后写这个人自己最近三节的中间数。
 - 每一步用了几秒、等识别等了几秒，记在手机上，第一次给人试的时候收回来看。
 
-**热身**：平常 6 个，到期的多就加到 10 个。昨天新学的先问，能出声的都要说。
+**热身**：平常 6 个，到期的多就加到 10 个。昨天新学的先问，能出声的都要说。别的每三题有一题是听，也会放一整句（选这句的意思），一句里用到的回声都算一次，到期的才清得完。
 
 **半节（只有 4 分钟）** = 热身 3、见 ×3、说 ×3、换一换、**说两句的小对话**。今天要用的那句话一定在上半节，所以半节上完也能「去用一下」，也能打开今天的东西。6–12 岁默认就是这个。下半节是明天的，或者接着上。
 
@@ -288,9 +288,9 @@ iPhone 模拟器的自动检查没有服务器地址，所以那里默认是关�
 ```
 tools/teach/spine.json                 计划：每节的「能做到的事」、概念、谁、在哪、wants（「你想说什么」，每个概念一句英语）；没有目标语言的字
 tools/teach/lang/<en|es|ja|zh>/        u00.json … u12.json、uNN.test.json、own.json、glue.json、ears.json、script.json
-tools/teach/mean/<意思语言>/spine.json、own.json、ui 之外的共用意思（wants、人名、国家、语言、东西）：一门意思语言只写一次
+tools/teach/mean/<意思语言>/spine.json、own.json   共用的意思，一门意思语言只写一次：spine.json 的编号是 want.<概念>、title.<节或岛>、can.<节或岛>；own.json 是国家、人名、东西（中英西日直接用 lang/<语言>/own.json 的写法，不用再写）
 tools/teach/mean/<意思语言>/<目标语言>/   u00.json …、glue.json：{ 编号: 意思 }
-tools/teach/check.js  build.js         查、打包
+tools/teach/check.js  build.js  lib/   查、打包；AUTHORS.md 是给作者的一页（写哪些文件、怎么查）。check.js <语言> 0 --plan 印出这座岛要写什么，--mean pt --todo 印出还缺的意思
 teach/data/<语言>.js                    window.TEACH_DATA['en'] = {…}（按需插 <script>，file:// 也能用）
 teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = { 编号: 意思 }
 ```
@@ -304,7 +304,7 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 
 **空格。** 写成 `{类}` 或 `{类:形}`，名字固定这几种，以后要加先改这里：
 - `{NAME}` 学的人的名字，什么字都行；`{WHO}` 这段对话里的岛民；`{COUNTRY}` `{LANG}` `{THING}` `{JOB}` `{N}`… 是单子，值在 `own.json`，键是小写的类名。同一类要两个，第二个写 `{LANG2}`。
-- `:形` 取这个词的某一个样子：西语 `un / el / pl`，英语 `un / pl`，中文 `m`（量词加名词，数字用 `{N:m}`，二变成两），日语 `{N:THING}`（数的说法由东西的 `cnt` 决定）。一个类用到某个形，这个类的每个词都要有，少一个就不过。
+- `:形` 取这个词的某一个样子：西语 `un / el / pl`，英语 `un / pl`，中文 `m`（量词加名词，数字用 `{N:m}`，二变成两），日语 `{N:THING}`（数的说法由东西的 `cnt` 决定）。一个类用到某个形，这个类的每个词都要有，少一个就不过（数的 `m` 和 `t` 一样时可以不写；日语的 `cnt` 只要 1–10）。
 - 前面的小词会和它合起来的写 `fuse`：`de` + `el Reino Unido` = `del Reino Unido`。
 - 两个空格互相牵着变的（颜色跟着东西变）、动词跟着变的（cuesta / cuestan、gusta / gustan）：**不做空格，写成整句，或者分成两个句型。**
 - 句子以空格开头时，英语、西语由脚本把第一个字母变大写。
@@ -334,7 +334,7 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 | 键 | 说明 |
 |---|---|
 | `say` | 岛民说的，1–2 条 `{ id, t, p, g, v?, if?, ifnot? }`；可以空着，等学的人先开口。一条以上挑第一条条件对得上的 |
-| `want` | 概念。屏幕上「你想说什么」用 `spine.wants[want]`，所以不在这里写字 |
+| `want` | **一个**概念。屏幕上「你想说什么」用 `spine.wants[want]`，所以不在这里写字。计划里一句要说两件事的（给名字、再问他的名字）写成两步：第二步 `say` 空着；他一口气说完，靠 `also` 两步一起过（§9） |
 | `take` | 收哪些概念：这些概念里已经教过的回声，`t`、`ok`、`alt` 全算对 |
 | `plus` | 只有这里才对的说法（可以不写） |
 | `you` | 学的人这一步的样子（`items` 或 `lines` 的编号）：「目标」那步放它、对照意思用它 |
@@ -342,7 +342,7 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 | `react` | 岛民对内容的反应，写法同 `say`，挑第一条对得上的；可以没有 |
 | `next` | 一列；两个以上随机挑，或者按 `if` |
 
-`say`、`react` 里的 `id` 在这段对话里不重复，全名是 `对话编号.id`，意思和声音都按全名找。条件写自己的词的编号：`"ifnot": { "COUNTRY": "c.jp" }`。带 `{NAME}` 的必写 `v`：声音真正念的字（「Hi, {NAME}!」念「Hi!」；「{NAME}さん、」连 さん 一起去掉）。`{COUNTRY}` 在岛民嘴里只能单独成一句（「Brazil! Wow!」），接两段声音，不放在句子中间。岛民的话不用分男女的称呼。
+`say`、`react` 里的 `id` 在这段对话里不重复，全名是 `对话编号.id`，意思和声音都按全名找。条件写自己的词的编号：`"ifnot": { "COUNTRY": "country.japan" }`。带 `{NAME}` 的必写 `v`：声音真正念的字（「Hi, {NAME}!」念「Hi!」；「{NAME}さん、」连 さん 一起去掉）。`{COUNTRY}` 在岛民嘴里只能单独成一句（「Brazil! Wow!」），接两段声音，不放在句子中间。岛民的话不用分男女的称呼。
 
 完整的一份（日语；`ex`、`next` 里指到的别的句子这里省了）：
 ```json
@@ -353,14 +353,14 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
       "ok": ["わたしは{NAME}です。", "{NAME}といいます。"], "g": "I'm {NAME}.", "ex": "ja.0.1.a" } ],
   "lines": [
     { "id": "ja.0.1.a", "lesson": 1, "role": "swap", "t": "アナです。",
-      "p": [["アナ","nm.ana","アナ"], ["です。","ja.g.desu","です"]], "uses": ["ja.x_desu"], "g": "I'm Ana." },
+      "p": [["アナ","name.ana","アナ"], ["です。","ja.g.desu","です"]], "uses": ["ja.x_desu"], "g": "I'm Ana." },
     { "id": "ja.0.1.b", "lesson": 1, "role": "swap", "t": "レオです。",
-      "p": [["レオ","nm.leo","レオ"], ["です。","ja.g.desu","です"]], "uses": ["ja.x_desu"], "g": "I'm Leo." } ],
+      "p": [["レオ","name.leo","レオ"], ["です。","ja.g.desu","です"]], "uses": ["ja.x_desu"], "g": "I'm Leo." } ],
   "look": [
     { "id": "ja.0.1.look", "lesson": 1, "ex": ["ja.0.1.a","ja.0.1.b","ja.0.1.c"], "mark": ["です"],
       "ask": "ja.0.1.d", "wrong": ["ですはると。"], "g": "です goes after the name. You do not need a word for \"I\"." } ],
   "talks": [
-    { "id": "ja.0.1.talk", "lesson": 1, "kind": "lesson", "who": "grace", "start": "a", "short": ["a","b"],
+    { "id": "ja.0.1.talk", "lesson": 1, "kind": "lesson", "who": "sam", "start": "a", "short": ["a","b"],
       "nodes": {
         "b": { "say": [ { "id": "b1", "t": "お名前は？",
                           "p": [["お","ja.g.o","お"], ["名前","ja.g.namae","なまえ"], ["は？","ja.g.wa","は"]], "g": "What's your name?" } ],
@@ -372,19 +372,19 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 ```
 英语：
 ```json
-{ "id": "en.im_from_x", "c": "tell.origin", "kind": "frame", "lesson": 2, "n": 2, "t": "I'm from {COUNTRY}.",
+{ "id": "en.im_from_x", "c": "tell.from", "kind": "frame", "lesson": 2, "n": 1, "t": "I'm from {COUNTRY}.",
   "p": [["I'm","en.g.im"], ["from","en.g.from"], ["{COUNTRY}.","{COUNTRY}"]],
   "ok": ["I come from {COUNTRY}.", "{COUNTRY}."], "g": "how a person says where home is", "ex": "en.0.2.a" }
 ```
 西语：
 ```json
-{ "id": "es.estoy_cansado", "c": "tell.tired", "kind": "phrase", "lesson": 3, "n": 3, "t": "Estoy cansado.",
+{ "id": "es.estoy_cansado", "c": "feel.tired", "kind": "phrase", "lesson": 3, "n": 6, "t": "Estoy cansado.",
   "p": [["Estoy","es.g.estoy"], ["cansado.","es.g.cansado"]], "ok": ["Estoy muy cansado."], "g": "I'm tired.",
   "self": "m", "alt": { "f": { "t": "Estoy cansada.", "p": [["Estoy","es.g.estoy"], ["cansada.","es.g.cansado"]], "ok": ["Estoy muy cansada."] } } }
 ```
 中文：
 ```json
-{ "id": "zh.yao_n_x", "c": "ask.n.thing", "kind": "frame", "lesson": 3, "n": 2, "t": "我要{N:m}{THING:m}。",
+{ "id": "zh.yao_n_x", "c": "want.n", "kind": "frame", "lesson": 3, "n": 5, "t": "我要{N:m}{THING:m}。",
   "p": [["我","zh.g.wo","wǒ"], ["要","zh.g.yao","yào"], ["{N:m}","{N}"], ["{THING:m}。","{THING}"]],
   "ok": ["请给我{N:m}{THING:m}。"], "g": "I'd like {N} {THING}.", "ex": "zh.1.3.a" }
 ```
@@ -398,22 +398,23 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 ```
 `own.json`（四门语言用同一套编号，所以意思只翻一次）。西语：
 ```json
-{ "country": { "c.gb": { "t": "el Reino Unido", "fuse": { "de": "del Reino Unido" }, "ok": ["Reino Unido"] },
-               "c.us": { "t": "Estados Unidos", "ok": ["los Estados Unidos", "EE UU", "EEUU"] } },
-  "thing":   { "th.apple": { "t": "manzana", "f": { "un": "una manzana", "el": "la manzana", "pl": "manzanas" } } } }
+{ "country": { "country.uk": { "t": "el Reino Unido", "fuse": { "de": "del Reino Unido" }, "ok": ["Reino Unido"] },
+               "country.usa": { "t": "Estados Unidos", "ok": ["los Estados Unidos", "EE UU", "EEUU"] } },
+  "food":    { "food.apple": { "t": "manzana", "f": { "un": "una manzana", "el": "la manzana", "pl": "manzanas" } } } }
 ```
 中文、日语的形写成 `[写法, 读音]`：
 ```json
-{ "thing": { "th.tea": { "t": "茶", "r": "chá", "f": { "m": ["杯茶", "bēi chá"] } } },
+{ "drink": { "drink.tea": { "t": "茶", "r": "chá", "f": { "m": ["杯茶", "bēi chá"] } } },
   "n":     { "n.2":    { "t": "二", "r": "èr", "f": { "m": ["两", "liǎng"] } } } }
 ```
 ```json
-{ "thing": { "th.tea": { "t": "お茶", "r": "おちゃ", "cnt": "hai" }, "th.apple": { "t": "りんご", "r": "りんご", "cnt": "tsu" } },
+{ "drink": { "drink.tea": { "t": "お茶", "r": "おちゃ", "cnt": "hai" } },
+  "food":  { "food.apple": { "t": "りんご", "r": "りんご", "cnt": "tsu" } },
   "n":     { "n.2": { "t": "二", "r": "に", "f": { "tsu": ["ふたつ", "ふたつ"], "hai": ["二杯", "にはい"] } } } }
 ```
 
 写内容的人还要知道：
-- 每节 6 个回声。计划里的概念这门语言没有自然的说法，就在这节写 `"skip": { "ask.back": "为什么" }`，用 `local.…` 的补满（日语第 1 节没有「And you?」，换成 よろしくおねがいします；{WHO}さんは？ 放第 2 节）。
+- 每节 6 个回声。计划里的概念这门语言没有自然的说法，就在单元最外面写 `"skip": { "ask.back": "为什么" }`，空出来的位置用 `local.…` 的补满（日语第 1 节的 `meet.reply` 是 よろしくおねがいします）。计划里 `local: true` 的位置可以照写那个概念编号，也可以换成自己的 `local.…`（那就在 `skip` 里写一笔）。
 - 说法的客气程度一门课里不换：日语全用 です／ます，普通体只收不教；中文教「你」，`ok` 里收「您」；西语用 tú，`ok` 里收 usted 的说法。
 - 意思的底稿 `g`：西语、日语、中文课是自然的英语。英语课的 `g` 是「一句更简单的英语解释」，**不许出现原句里的实词**（不然对着字就能选对）；别的语言翻英语课时照 `t` 和 `note` 翻，不照 `g`。
 - **编号不重用、不改意思。** 改字不改编号。
@@ -431,19 +432,35 @@ teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = 
 写一个单元的先后：这门语言的作者（照计划、自然地写）→ 脚本 → 另一个人只看目标语言的字、倒着说意思，和计划比 → 再一个人读「会不会有人这么说」→ 一个不看答案的学习者把题做一遍 → 意思（每门语言一个人写，另一个只看意思挑句子）→ 配音 → 本机识别把每段听写一遍，写出来的字加进 `yes`，对不上的重做。**没请过母语的人看过**，这一点在交付里照实写。
 
 第二版加的几样：
-- **`talks.kind` 有四种**：`lesson`、`island`、`again`（大聊天隔天的 4 句）、`use`（「去用一下」那 4 句，每节一段，照计划的 `errand` 写：有一处没料到的；最后一步可以带 `openq`：下一节的人问的那一句，`{ id, t, p, g, who }`，**允许没教过**，显示意思、不要他答）。`use` 里可以有一步 `pick`：`{ "cards": ["n.2","n.3","n.5"], "right": "n.3" }`，听了在三张卡里挑一张，挑错了岛民照错的做、能马上改。
+- **`talks.kind` 有四种**：`lesson`、`island`、`again`（大聊天隔天的 4 句）、`use`（「去用一下」那 4 句，每节一段，照计划的 `errand` 写：有一处没料到的；最后一步可以带 `openq`：下一节的人问的那一句，`{ id, t, p, g, who }`，**允许没教过**，显示意思、不要他答）。`use` 里可以有一步 `pick`：`{ "cards": ["n.2","n.3","n.5"], "right": "n.3" }`，听了在三张卡里挑一张，挑错了岛民照错的做、能马上改。这一步只写 `say`（里面一定说到 `right` 那个词）、`pick`、`react`、`next`，不写 `want take you show`，不算开口。
 - **成串的回声**：`"set": ["n.1","n.2",…]`（自己的词 / 数的编号），`t` 写整串念出来的样子，`say` 这一节要说的前几个。
 - **`hear`**：单元里一列 `{ id, lesson, t, p, g, reply: [回声编号] }`。
-- **编号的前缀**：数 `n.2`，人名 `nm.ana`（例句里的人；岛民的名字用 `spine.json` 的 `cast`），国家 `c.`，别的照 `spine.json` 的 `own`。例句用的人名四门语言同一套，写在 `own.json` 的 `name` 里。
-- `same` 的概念写 `"same": { "a": "b" }`，对话照样用 `a`，程序自己去找 `b`。
+- **自己的词的编号 = `小写的类名.计划里的编号`**：`country.brazil`、`lang.english`、`thing.book`、`food.apple`、`drink.tea`。`own.json` 最外面一层的键也是小写的类名。一个词都不许自己起编号，单子在 `spine.json` 的 `own`。另外几类：
+  - 数 `n.0`–`n.100`、`n.200`…：类名 `n`，教到哪儿由计划里的 `num` 定。
+  - 例句里的人 `name.…`，四门语言同一套 14 个：`ana emma sofia sara mei yuki aisha`（女）`leo lucas marco david omar ken ravi`（男）。
+  - 岛民 `who.<cast 的键>`（`who.sam`、`who.rosa`），每门语言写自己的写法；`{WHO}` 取的就是它。
+  - 岛 `isle.0`–`isle.12`，放在 `country` 里，`"no": "learner"`（岛民说「我就是这座岛上的人」用，不给学的人挑）。
+  - 只听一次、不算学过的词 `word.…`（`{WORD}` 用）：`word.shell`（0.4）、`word.crayon`（1.1）。
+- **能放进空格的概念词**（计划里有 `in` 的：`thing.pen`、`thing.bag`、`drink.water`、`colour.red`…）在 `own.json` 里也要有一条，编号就是概念编号，写它的形（`un bolígrafo`）；`own.json` 里的类名照 `in`。`p` 里写概念编号或者回声编号都行，`uses` 里写回声编号。
+- **一个空格收几类**：`{THING}` 收 `thing` + `drink` + `food`；`{DRINK}` `{FOOD}` 只收自己；别的空格一类。用到某个形，这几类的每个词都要有这个形。
+- **对话的编号**：`en.0.1.talk`、`en.0.1.use`、`en.0.big`（kind `island`）、`en.0.again`；后两个 `lesson` 写 5。`hear` 的编号 `en.1.3.hear1`。
+- `skip`、`same` 都写在单元最外面。`same` 的概念写 `"same": { "a": "b" }`，对话照样用 `a`，程序自己去找 `b`。
+- `uNN.test.json` 里另有一个 `"both": { "回声编号": ["拿来答也真的对的编号", …] }`。
 
 ## 8. 一份记忆（`teach/know.js`）
 
 存在 `S.teach`：
 ```
-S.teach = { v: 1, k: { "<回声 id>": [s, d, n, l, e, ed, v, vd, y, x] }, at: {u, l, half}, done: {…}, talks: {…}, own: {…}, who, ear: {…}, ch: {…}, owe: [id…] }
+S.teach = { v: 1, k: { "<回声 id>": [s, d, n, l, e, ed, v, vd, y, x, et, vt] }, at: {l, half, d, run}, done: {…}, talks: {…}, own: {…}, who: 'adult'|'teen'|'kid'|'small', ear: {…}, ch: {…}, owe: [id…],
+            ln, sets, rest, last, days, away,          // TeachKnow 自己用
+            did, fresh, hook, nouse, backOn, log }     // TeachPlan 自己用
 ```
-`s` 多少天以后大约还记得九成；`d` 上次答的那天；`n` 次数；`l` 忘过几次；`e / ed` 听：最高一格 0–3、几个不同的日子；`v / vd` 说：0–4、几个日子；`y` 读；`x` 在哪儿碰到过（位）。
+`s` 多少天以后大约还记得九成；`d` 上次答的那天；`n` 次数；`l` 忘过几次；`e / ed` 听：最高一格 0–3、几个不同的日子；`v / vd` 说：0–4、几个日子；`y` 读；`x` 在哪儿碰到过（位）；`et / vt` 上一次算进 `ed / vd` 的是第几分钟（只记第几天，分不出「昨晚 23:50 和今早 4:30」）。
+
+别的文件只读这几格：`who`（small 6–8、kid 9–12、teen 13–17、adult）、`own`、`owe`；要写的只有 `who`、`own`。其余都走 `K` 和 `P`：
+- `done`：`{ '0.1': { a 上半节哪天上完, b 整节哪天上完, u 哪天去用过, s 找起点跳过的 }, '0.big': { p 哪天过的, f 哪天还差几句, miss, g 哪天盖章, tap } }`。`talks`：`{ '0.1' 或 '0.big': [出声说下来过几个日子, 第几分钟, 第几天] }`，第一个数到 2 = 「能说下来的对话」。
+- `at.run`：上了一半的那一次，整个存着，关掉再开接得上；中间去做大聊天、捡回来、差的那几句，它收在 `at.run.hold` 里，做完放回来。
+- `rest`：捡回来以后剩下的，一天放回来 8 个。`log`：每一步几秒、等识别几秒（最近 200 步），只在手机上。
 
 - 说的格子：1 跟着说、2 看首字母说、3 看意思说、4 有人问时答出来。听：1 两个里选、2 三个里选没有字、3 对话里正常速度。
 - 到期 = 离上次 ≥ `s` 天。对了：`s = s × (1 + g × min(1.5, 隔了几天 / s))`，g：没提示说 1.6、听懂 1.0、带提示 .4；同一天里再答几乎不动。错了：`s = max(1, .35 × s)`，这一次里再来。**说错但听得对，不算忘**（口音、吵）。
@@ -453,12 +470,12 @@ S.teach = { v: 1, k: { "<回声 id>": [s, d, n, l, e, ed, v, vd, y, x] }, at: {u
 
 接口（都不碰 DOM，Node 里能跑）：
 ```
-TeachKnow.create(store, { day }) → K          store = () => E.S.teach（每次现取，不留引用）
+TeachKnow.create(store, { now }) → K          store = () => E.S.teach（每次现取，不留引用）
 K.mark(id, { skill:'hear'|'say'|'read', rung, ok, help:0|1|2, where:'lesson'|'back'|'battle'|'world'|'talk', mini })
 K.line(line, mark)   一句话说对了，uses 里每个回声都记一次（格子照这句，最高到 3）
 K.state(id) → 'new'|'met'|'hear'|'say'      K.rusty(id)      K.help(id) → 0|1|2
 K.due(ids) → 按过期多久排      K.pick({ want:'hear'|'say'|'reply', n, pool, avoid, recent, mix }) → [id]
-K.claim(ids, days)  找起点跳过的      K.stats() → { say, hear, rusty, met, back }      K.importOld(S, course) → 个数
+K.claim(ids, days)  找起点跳过的      K.stats() → { say, hear, rusty, met, back }      K.importOld(S, course, WX) → 个数（WX 是老课程的表，复习本里只有 w / i）
 ```
 - `fresh()` 只在 `EchoTeach.on` 时带 `teach`。`S` 在读档、清空、导入时会整个换掉：`TeachKnow` 每次从 `E.S.teach` 读，不留引用。
 - 「清空进度」：留下 `who / own / 在学的语言`，别的清掉，回首页、第 1 节准备好，不再走第一次打开。
@@ -470,7 +487,7 @@ K.claim(ids, days)  找起点跳过的      K.stats() → { say, hear, rusty, me
 - 到期超过 30 个才上半节。只复习的日子只在离开 7 天以上回来时有，一次。
 - 「生疏」是写在「能说的」里面的一个小数，不从总数里减。
 - 照实告诉老板和试的人：一周学 5 天，13 座岛大约要 5 个月；不是 65 天。
-- `own` = `{ name: 他自己写的名字（什么字母都行，原样显示）, form: 'm'|'f'|''（第一次碰到分男女的回声时问，可以不选）, COUNTRY: 'c.br', LANG: ['l.pt','l.en'], … }`，值一律存 `own.json` 的编号，所以四门课共用一份。
+- `own` = `{ name: 他自己写的名字（什么字母都行，原样显示）, form: 'm'|'f'|''（第一次碰到分男女的回声时问，可以不选）, COUNTRY: 'country.brazil', LANG: ['lang.portuguese','lang.english'], … }`，值一律存 `own.json` 的编号，所以四门课共用一份。
 
 ## 9. 说话：从一个词到随便聊
 
@@ -478,10 +495,12 @@ K.claim(ids, days)  找起点跳过的      K.stats() → { say, hear, rusty, me
 
 剧本对话（`teach/dialog.js` + `teach/match.js`，不联网、不要 AI）：岛民说一句（没有字）→ 学的人随便答 → 识别写下听到的 → 和这一步收的说法比 → 岛民对内容作反应。没对上一次：「Sorry?」慢慢再说；两次：亮出 `show` 里教过的 1–3 种说法，念或者点；没有第三次失败。「Sorry?」「Slowly, please.」第 0 座岛就教，什么时候说都管用：岛民慢一点重说，不算错，也不算这一步答了。
 ```
-TeachMatch.judge(alts, accepts, { lang, lex, own, who, rivals }) → { band:'clear'|'near'|'no', score, i, slots, also, rival, heard, marks }
-TeachMatch.accepts(node, { course, upTo }) → [说法]          take 里教过的回声的 t + ok + alt，再加 plus
-TeachDialog.create(talk, { course, know, rng, own, short }) → D
-D.turn() → { say, wish, n, of } | null      D.hear(alts) → { ok, react, again, show }      D.pick(i)      D.result() → { turns, alone, ids }
+TeachMatch.judge(alts, accepts, { lang, lex, own 单子, me 他自己的, who, rivals, taught }) → { band:'clear'|'near'|'other'|'no', score, i, id, slots, also, rival, heard, marks, rude }
+TeachMatch.accepts(node, { course, upTo, draw }) → [{ t, id, … }]   take 里教过的回声的 t + ok + alt，再加 plus；draw = 成串的这一题抽到哪个
+TeachMatch.options(course, { upTo, who, me }) → judge 要的那一包   .live(accepts, o) 说话当中能不能停   .ask(alts, o) → 'again'|'slow'|''   .typed(字, accepts, o) 打字
+TeachDialog.create(talk, { course, know, rng, own, short, nodes }) → D          nodes = 只走这几步（TeachPlan 排好的）
+D.turn() → { node, kind:'say'|'pick'|'rest', say, wish, n, of, … } | null      D.hear(alts) / D.type(字) / D.pick(i) → { ok, band, react:[一两句], ask, again, slow, show, openq, … }
+D.show() 亮出来      D.cards() 三句里挑一句      D.again(slow)      D.go()      D.result() → { turns, n, alone, pass, left, ids, slots }      turns 就是 TeachPlan 的 done() 要的
 ```
 
 **怎么判**（打分还是用现在四门语言的模块，一个字不改；下面是外面包的一层）：

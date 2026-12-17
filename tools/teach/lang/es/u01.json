@@ -1,0 +1,3341 @@
+{
+ "unit": 1,
+ "lang": "es",
+ "items": [
+  {
+   "id": "es.que_es_esto",
+   "c": "ask.this",
+   "lesson": 1,
+   "n": 1,
+   "kind": "phrase",
+   "t": "¿Qué es esto?",
+   "p": [["¿Qué", "es.g.que"], ["es", "es.g.es"], ["esto?", "es.g.esto"]],
+   "g": "What is this?",
+   "ok": ["¿Esto qué es?", "¿Y esto?", "¿Y esto qué es?", "¿Qué es?"],
+   "note": "a thing one holds or touches"
+  },
+  {
+   "id": "es.es_un_x",
+   "c": "tell.this",
+   "lesson": 1,
+   "n": 2,
+   "kind": "frame",
+   "t": "Es {THING:un}.",
+   "p": [["Es", "es.g.es"], ["{THING:un}.", "{THING}"]],
+   "g": "It's {THING}.",
+   "ok": ["Esto es {THING:un}.", "Eso es {THING:un}."],
+   "ex": "es.1.1.a"
+  },
+  {
+   "id": "es.un_boligrafo",
+   "c": "thing.pen",
+   "lesson": 1,
+   "n": 3,
+   "kind": "word",
+   "t": "Un bolígrafo.",
+   "p": [["Un bolígrafo.", "es.un_boligrafo"]],
+   "g": "A pen.",
+   "ok": ["Una pluma.", "Un lapicero.", "Una lapicera.", "Un esfero.", "Una birome.", "Bolígrafo."],
+   "note": "understood everywhere; every country has its own word too"
+  },
+  {
+   "id": "es.una_bolsa",
+   "c": "thing.bag",
+   "lesson": 1,
+   "n": 4,
+   "kind": "word",
+   "t": "Una bolsa.",
+   "p": [["Una bolsa.", "es.una_bolsa"]],
+   "g": "A bag.",
+   "ok": ["Un bolso.", "Bolsa."],
+   "note": "a shopping bag"
+  },
+  {
+   "id": "es.como_se_dice_esto",
+   "c": "fix.howsay",
+   "lesson": 1,
+   "n": 5,
+   "kind": "phrase",
+   "t": "¿Cómo se dice esto?",
+   "p": [["¿Cómo", "es.g.como"], ["se dice", "es.g.se_dice"], ["esto?", "es.g.esto"]],
+   "g": "How do you say this?",
+   "ok": ["¿Cómo se dice?", "¿Cómo se dice eso?", "¿Cómo se llama esto?", "¿Esto cómo se dice?", "¿Cómo se dice esto en español?", "¿Cómo se llama eso?"]
+  },
+  {
+   "id": "es.y_que_es_eso",
+   "c": "ask.that",
+   "lesson": 1,
+   "n": 6,
+   "kind": "phrase",
+   "t": "¿Y qué es eso?",
+   "p": [["¿Y", "es.g.y"], ["qué", "es.g.que"], ["es", "es.g.es"], ["eso?", "es.g.eso"]],
+   "g": "And what is that over there?",
+   "ok": ["¿Qué es eso?", "¿Y eso?", "¿Y eso qué es?", "¿Qué es aquello?", "¿Y aquello?"],
+   "note": "a thing out of reach"
+  },
+  {
+   "id": "es.cuanto_cuesta",
+   "c": "ask.price",
+   "lesson": 2,
+   "n": 1,
+   "kind": "phrase",
+   "t": "¿Cuánto cuesta?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta?", "es.g.cuesta"]],
+   "g": "How much is it?",
+   "ok": ["¿Cuánto vale?", "¿Cuánto cuesta esto?", "¿Qué precio tiene?", "¿Cuánto cuestan?"],
+   "note": "the price of one thing"
+  },
+  {
+   "id": "es.uno_a_cinco",
+   "c": "num.1-5",
+   "lesson": 2,
+   "n": 2,
+   "kind": "phrase",
+   "t": "Uno, dos, tres, cuatro, cinco.",
+   "p": [["Uno,", "n.1"], ["dos,", "n.2"], ["tres,", "n.3"], ["cuatro,", "n.4"], ["cinco.", "n.5"]],
+   "g": "One, two, three, four, five.",
+   "ok": [],
+   "set": ["n.1", "n.2", "n.3", "n.4", "n.5"]
+  },
+  {
+   "id": "es.cuesta_x",
+   "c": "tell.price",
+   "lesson": 2,
+   "n": 3,
+   "kind": "frame",
+   "t": "Cuesta {N} monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["{N}", "{N}"], ["monedas.", "es.g.monedas"]],
+   "g": "It costs {N} coins.",
+   "ok": ["Cuesta {N}.", "{N} monedas.", "Son {N} monedas.", "Vale {N} monedas."],
+   "ex": "es.1.2.b"
+  },
+  {
+   "id": "es.seis_a_diez",
+   "c": "num.6-10",
+   "lesson": 2,
+   "n": 4,
+   "kind": "phrase",
+   "t": "Seis, siete, ocho, nueve, diez.",
+   "p": [["Seis,", "n.6"], ["siete,", "n.7"], ["ocho,", "n.8"], ["nueve,", "n.9"], ["diez.", "n.10"]],
+   "g": "Six, seven, eight, nine, ten.",
+   "ok": [],
+   "set": ["n.6", "n.7", "n.8", "n.9", "n.10"]
+  },
+  {
+   "id": "es.tienes_x",
+   "c": "ask.have",
+   "lesson": 2,
+   "n": 5,
+   "kind": "frame",
+   "t": "¿Tienes {THING:pl}?",
+   "p": [["¿Tienes", "es.g.tienes"], ["{THING:pl}?", "{THING}"]],
+   "g": "Do you have {THING}?",
+   "ok": ["¿Tiene {THING:pl}?", "¿Tienes {THING:un}?", "¿Hay {THING:pl}?", "¿Tienen {THING:pl}?"],
+   "ex": "es.1.2.o",
+   "note": "in a shop"
+  },
+  {
+   "id": "es.no_hay",
+   "c": "there.isnt",
+   "lesson": 2,
+   "n": 6,
+   "kind": "phrase",
+   "t": "No hay.",
+   "p": [["No hay.", "es.no_hay"]],
+   "g": "There aren't any.",
+   "ok": ["No tengo.", "No quedan.", "No queda.", "Ya no hay.", "No hay más."],
+   "note": "the hook or the shelf is empty"
+  },
+  {
+   "id": "es.un_x_por_favor",
+   "c": "want.x",
+   "lesson": 3,
+   "n": 1,
+   "kind": "frame",
+   "t": "{THING:un}, por favor.",
+   "p": [["{THING:un},", "{THING}"], ["por favor.", "es.g.por_favor"]],
+   "g": "I would like {THING}, please.",
+   "ok": ["Quiero {THING:un}, por favor.", "Quisiera {THING:un}, por favor.", "¿Me das {THING:un}, por favor?", "{THING:pl}, por favor.", "Quiero {THING:un}.", "Quiero {THING:pl}, por favor."],
+   "ex": "es.1.3.a",
+   "note": "asking for a thing at a counter: just the thing and please"
+  },
+  {
+   "id": "es.aqui_tienes",
+   "c": "here.you",
+   "lesson": 3,
+   "n": 2,
+   "kind": "phrase",
+   "t": "Aquí tienes.",
+   "p": [["Aquí tienes.", "es.aqui_tienes"]],
+   "g": "Here you are.",
+   "ok": ["Aquí tiene.", "Toma.", "Ten.", "Tome.", "Aquí está."],
+   "note": "while handing something over"
+  },
+  {
+   "id": "es.agua",
+   "c": "drink.water",
+   "lesson": 3,
+   "n": 3,
+   "kind": "word",
+   "t": "Agua.",
+   "p": [["Agua.", "es.agua"]],
+   "g": "Water.",
+   "ok": ["Un agua.", "Agua, por favor."]
+  },
+  {
+   "id": "es.cuantas",
+   "c": "ask.howmany",
+   "lesson": 3,
+   "n": 4,
+   "kind": "word",
+   "t": "¿Cuántas?",
+   "p": [["¿Cuántas?", "es.cuantas"]],
+   "g": "How many?",
+   "ok": ["¿Cuántos?", "¿Cuántas quieres?", "¿Cuántos quieres?", "¿Cuántas quiere?", "¿Cuántos quiere?"],
+   "note": "¿Cuántas? for bolsas, ¿Cuántos? for bolígrafos"
+  },
+  {
+   "id": "es.n_por_favor",
+   "c": "want.n",
+   "lesson": 3,
+   "n": 5,
+   "kind": "frame",
+   "t": "{N}, por favor.",
+   "p": [["{N},", "{N}"], ["por favor.", "es.g.por_favor"]],
+   "g": "{N} of them, please.",
+   "ok": ["Quiero {N}.", "Quiero {N}, por favor.", "Solo {N}.", "Solo {N}, por favor."],
+   "ex": "es.1.3.q"
+  },
+  {
+   "id": "es.de_nada",
+   "c": "say.welcome",
+   "lesson": 3,
+   "n": 6,
+   "kind": "phrase",
+   "t": "De nada.",
+   "p": [["De nada.", "es.de_nada"]],
+   "g": "You're welcome.",
+   "ok": ["No hay de qué.", "Con gusto.", "Con mucho gusto.", "Por nada.", "A la orden."]
+  },
+  {
+   "id": "es.rojo",
+   "c": "colour.red",
+   "lesson": 4,
+   "n": 1,
+   "kind": "word",
+   "t": "Rojo.",
+   "p": [["Rojo.", "es.rojo"]],
+   "g": "Red.",
+   "ok": ["Roja.", "Es rojo.", "Es roja."]
+  },
+  {
+   "id": "es.azul",
+   "c": "colour.blue",
+   "lesson": 4,
+   "n": 2,
+   "kind": "word",
+   "t": "Azul.",
+   "p": [["Azul.", "es.azul"]],
+   "g": "Blue.",
+   "ok": ["Es azul."]
+  },
+  {
+   "id": "es.el_color",
+   "c": "want.colour",
+   "lesson": 4,
+   "n": 3,
+   "kind": "frame",
+   "t": "El {COLOUR}.",
+   "p": [["El", "es.g.el"], ["{COLOUR}.", "{COLOUR}"]],
+   "g": "The {COLOUR} one.",
+   "ok": ["El {COLOUR}, por favor.", "La {COLOUR:f}.", "La {COLOUR:f}, por favor.", "Quiero el {COLOUR}.", "Quiero la {COLOUR:f}."],
+   "ex": "es.1.4.a",
+   "note": "El rojo when it is un bolígrafo, La roja when it is una bolsa"
+  },
+  {
+   "id": "es.cual_quieres",
+   "c": "ask.which",
+   "lesson": 4,
+   "n": 4,
+   "kind": "phrase",
+   "t": "¿Cuál quieres?",
+   "p": [["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"]],
+   "g": "Which one do you want?",
+   "ok": ["¿Cuál?", "¿Cuál quiere?", "¿Cuál prefieres?", "¿Cuál de los dos?"]
+  },
+  {
+   "id": "es.amarillo",
+   "c": "colour.yellow",
+   "lesson": 4,
+   "n": 5,
+   "kind": "word",
+   "t": "Amarillo.",
+   "p": [["Amarillo.", "es.amarillo"]],
+   "g": "Yellow.",
+   "ok": ["Amarilla.", "Es amarillo.", "Es amarilla."]
+  },
+  {
+   "id": "es.verde",
+   "c": "colour.green",
+   "lesson": 4,
+   "n": 6,
+   "kind": "word",
+   "t": "Verde.",
+   "p": [["Verde.", "es.verde"]],
+   "g": "Green.",
+   "ok": ["Es verde."],
+   "note": "like azul it stays the same with la: el verde, la verde"
+  },
+  {
+   "id": "es.once_a_quince",
+   "c": "num.11-15",
+   "lesson": 5,
+   "n": 1,
+   "kind": "phrase",
+   "t": "Once, doce, trece, catorce, quince.",
+   "p": [["Once,", "n.11"], ["doce,", "n.12"], ["trece,", "n.13"], ["catorce,", "n.14"], ["quince.", "n.15"]],
+   "g": "Eleven, twelve, thirteen, fourteen, fifteen.",
+   "ok": [],
+   "set": ["n.11", "n.12", "n.13", "n.14", "n.15"]
+  },
+  {
+   "id": "es.dieciseis_a_veinte",
+   "c": "num.16-20",
+   "lesson": 5,
+   "n": 2,
+   "kind": "phrase",
+   "t": "Dieciséis, diecisiete, dieciocho, diecinueve, veinte.",
+   "p": [["Dieciséis,", "n.16"], ["diecisiete,", "n.17"], ["dieciocho,", "n.18"], ["diecinueve,", "n.19"], ["veinte.", "n.20"]],
+   "g": "Sixteen, seventeen, eighteen, nineteen, twenty.",
+   "ok": [],
+   "set": ["n.16", "n.17", "n.18", "n.19", "n.20"]
+  },
+  {
+   "id": "es.con_tarjeta",
+   "c": "pay.card",
+   "lesson": 5,
+   "n": 3,
+   "kind": "phrase",
+   "t": "¿Puedo pagar con tarjeta?",
+   "p": [["¿Puedo", "es.g.puedo"], ["pagar", "es.g.pagar"], ["con", "es.g.con"], ["tarjeta?", "es.g.tarjeta"]],
+   "g": "Can I pay by card?",
+   "ok": ["¿Aceptan tarjeta?", "Con tarjeta, por favor.", "Con tarjeta.", "¿Se puede pagar con tarjeta?", "Tarjeta, por favor."]
+  },
+  {
+   "id": "es.eso_es_todo",
+   "c": "that.all",
+   "lesson": 5,
+   "n": 4,
+   "kind": "phrase",
+   "t": "Eso es todo.",
+   "p": [["Eso", "es.g.eso"], ["es", "es.g.es"], ["todo.", "es.g.todo"]],
+   "g": "That's all.",
+   "ok": ["Es todo.", "Es todo, gracias.", "Eso es todo, gracias.", "Nada más.", "Nada más, gracias.", "Solo eso."],
+   "note": "one needs nothing else"
+  },
+  {
+   "id": "es.cuanto_es",
+   "c": "ask.total",
+   "lesson": 5,
+   "n": 5,
+   "kind": "phrase",
+   "t": "¿Cuánto es en total?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total?", "es.g.total"]],
+   "g": "How much is it all together?",
+   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?"],
+   "note": "the whole bill; ¿Cuánto cuesta? asks about one thing"
+  },
+  {
+   "id": "es.es_mucho",
+   "c": "price.high",
+   "lesson": 5,
+   "n": 6,
+   "kind": "phrase",
+   "t": "¡Es mucho!",
+   "p": [["¡Es", "es.g.es"], ["mucho!", "es.g.mucho"]],
+   "g": "That's a lot!",
+   "ok": ["¡Qué caro!", "¡Es muy caro!", "¡Es mucho dinero!", "¡Eso es mucho!"],
+   "note": "surprised and friendly"
+  }
+ ],
+ "lines": [
+  {
+   "id": "es.1.1.a",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Es un libro.",
+   "p": [["Es", "es.g.es"], ["un libro.", "thing.book"]],
+   "uses": ["es.es_un_x"],
+   "g": "It's a book."
+  },
+  {
+   "id": "es.1.1.b",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Es una taza.",
+   "p": [["Es", "es.g.es"], ["una taza.", "thing.cup"]],
+   "uses": ["es.es_un_x"],
+   "g": "It's a cup."
+  },
+  {
+   "id": "es.1.1.c",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Es un bolígrafo.",
+   "p": [["Es", "es.g.es"], ["un bolígrafo.", "es.un_boligrafo"]],
+   "uses": ["es.es_un_x", "es.un_boligrafo"],
+   "g": "It's a pen.",
+   "ok": ["Es una pluma.", "Es un lapicero."]
+  },
+  {
+   "id": "es.1.1.d",
+   "lesson": 1,
+   "role": "look",
+   "t": "Es una cámara.",
+   "p": [["Es", "es.g.es"], ["una cámara.", "thing.camera"]],
+   "uses": ["es.es_un_x"],
+   "g": "It's a camera."
+  },
+  {
+   "id": "es.1.1.e",
+   "lesson": 1,
+   "role": "new",
+   "t": "No, no es una bolsa. Es un bolígrafo.",
+   "p": [["No,", "es.no"], ["no", "es.no"], ["es", "es.g.es"], ["una bolsa.", "es.una_bolsa"], ["Es", "es.g.es"], ["un bolígrafo.", "es.un_boligrafo"]],
+   "uses": ["es.no", "es.es_un_x", "es.una_bolsa", "es.un_boligrafo"],
+   "g": "No, it's not a bag. It's a pen.",
+   "ok": ["No, no es una bolsa. Es una pluma.", "No, no es una bolsa. Es un lapicero.", "No, no es una bolsa. Es un esfero."]
+  },
+  {
+   "id": "es.1.1.f",
+   "lesson": 1,
+   "role": "new",
+   "t": "Buenos días. ¿Cómo se dice esto?",
+   "p": [["Buenos días.", "es.buenos_dias"], ["¿Cómo", "es.g.como"], ["se dice", "es.g.se_dice"], ["esto?", "es.g.esto"]],
+   "uses": ["es.buenos_dias", "es.como_se_dice_esto"],
+   "g": "Good morning. How do you say this?",
+   "ok": ["Buenos días. ¿Cómo se llama esto?"]
+  },
+  {
+   "id": "es.1.1.g",
+   "lesson": 1,
+   "role": "new",
+   "t": "¿Y eso? ¿Cómo se dice?",
+   "p": [["¿Y", "es.g.y"], ["eso?", "es.g.eso"], ["¿Cómo", "es.g.como"], ["se dice?", "es.g.se_dice"]],
+   "uses": ["es.y_que_es_eso", "es.como_se_dice_esto"],
+   "g": "And that? How do you say it?"
+  },
+  {
+   "id": "es.1.1.h",
+   "lesson": 1,
+   "role": "new",
+   "t": "¿Qué es esto? ¿Una bolsa?",
+   "p": [["¿Qué", "es.g.que"], ["es", "es.g.es"], ["esto?", "es.g.esto"], ["¿Una bolsa?", "es.una_bolsa"]],
+   "uses": ["es.que_es_esto", "es.una_bolsa"],
+   "g": "What is this? A bag?",
+   "ok": ["¿Esto qué es? ¿Una bolsa?"]
+  },
+  {
+   "id": "es.1.1.i",
+   "lesson": 1,
+   "role": "new",
+   "t": "Es un libro. ¿Y qué es eso?",
+   "p": [["Es", "es.g.es"], ["un libro.", "thing.book"], ["¿Y", "es.g.y"], ["qué", "es.g.que"], ["es", "es.g.es"], ["eso?", "es.g.eso"]],
+   "uses": ["es.es_un_x", "es.y_que_es_eso"],
+   "g": "It's a book. And what is that?",
+   "ok": ["Es un libro. ¿Y eso?"]
+  },
+  {
+   "id": "es.1.1.j",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Es una bolsa.",
+   "p": [["Es", "es.g.es"], ["una bolsa.", "es.una_bolsa"]],
+   "uses": ["es.es_un_x", "es.una_bolsa"],
+   "g": "It's a bag."
+  },
+  {
+   "id": "es.1.1.k",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Perdón, ¿qué es esto?",
+   "p": [["Perdón,", "es.perdon"], ["¿qué", "es.g.que"], ["es", "es.g.es"], ["esto?", "es.g.esto"]],
+   "uses": ["es.perdon", "es.que_es_esto"],
+   "g": "Excuse me, what is this?",
+   "ok": ["Disculpa, ¿qué es esto?", "Perdón, ¿esto qué es?", "Disculpa, ¿esto qué es?"]
+  },
+  {
+   "id": "es.1.1.l",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¿Cómo se dice esto en español?",
+   "p": [["¿Cómo", "es.g.como"], ["se dice", "es.g.se_dice"], ["esto", "es.g.esto"], ["en", "es.g.en"], ["español?", "lang.spanish"]],
+   "uses": ["es.como_se_dice_esto"],
+   "g": "How do you say this in Spanish?",
+   "ok": ["¿Cómo se llama esto en español?"]
+  },
+  {
+   "id": "es.1.1.m",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Un bolígrafo y una bolsa.",
+   "p": [["Un bolígrafo", "es.un_boligrafo"], ["y", "es.g.y"], ["una bolsa.", "es.una_bolsa"]],
+   "uses": ["es.un_boligrafo", "es.una_bolsa"],
+   "g": "A pen and a bag.",
+   "ok": ["Una pluma y una bolsa.", "Un lapicero y una bolsa.", "Un esfero y una bolsa."]
+  },
+  {
+   "id": "es.1.1.n",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¿Qué es eso, Rick?",
+   "p": [["¿Qué", "es.g.que"], ["es", "es.g.es"], ["eso,", "es.g.eso"], ["Rick?", "who.rick"]],
+   "uses": ["es.y_que_es_eso"],
+   "g": "What is that, Rick?"
+  },
+  {
+   "id": "es.1.1.o",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¿Esto es un bolígrafo?",
+   "p": [["¿Esto", "es.g.esto"], ["es", "es.g.es"], ["un bolígrafo?", "es.un_boligrafo"]],
+   "uses": ["es.es_un_x", "es.un_boligrafo"],
+   "g": "Is this a pen?",
+   "ok": ["¿Esto es una pluma?", "¿Esto es un lapicero?", "¿Esto es un esfero?"]
+  },
+  {
+   "id": "es.1.1.p",
+   "lesson": 1,
+   "role": "extra",
+   "t": "No entiendo. ¿Qué es eso?",
+   "p": [["No entiendo.", "es.no_entiendo"], ["¿Qué", "es.g.que"], ["es", "es.g.es"], ["eso?", "es.g.eso"]],
+   "uses": ["es.no_entiendo", "es.y_que_es_eso"],
+   "g": "I don't understand. What is that?",
+   "ok": ["No entendí. ¿Qué es eso?", "No comprendo. ¿Qué es eso?"]
+  },
+  {
+   "id": "es.1.1.t1",
+   "lesson": 1,
+   "role": "talk",
+   "t": "No, es un libro.",
+   "p": [["No,", "es.no"], ["es", "es.g.es"], ["un libro.", "thing.book"]],
+   "uses": ["es.no", "es.es_un_x"],
+   "g": "No, it's a book."
+  },
+  {
+   "id": "es.1.2.a",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Cuesta dos monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["dos", "n.2"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs two coins.",
+   "ok": ["Son dos monedas.", "Dos monedas."]
+  },
+  {
+   "id": "es.1.2.b",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Cuesta cuatro monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["cuatro", "n.4"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs four coins.",
+   "ok": ["Son cuatro monedas.", "Cuatro monedas."]
+  },
+  {
+   "id": "es.1.2.c",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Cuesta cinco monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["cinco", "n.5"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs five coins.",
+   "ok": ["Son cinco monedas.", "Cinco monedas."]
+  },
+  {
+   "id": "es.1.2.d",
+   "lesson": 2,
+   "role": "look",
+   "t": "Cuesta tres monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["tres", "n.3"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs three coins.",
+   "ok": ["Son tres monedas.", "Tres monedas."]
+  },
+  {
+   "id": "es.1.2.e",
+   "lesson": 2,
+   "role": "new",
+   "t": "¿Tienes bolsas? ¿Cuánto cuestan?",
+   "p": [["¿Tienes", "es.g.tienes"], ["bolsas?", "thing.bag"], ["¿Cuánto", "es.g.cuanto"], ["cuestan?", "es.g.cuesta"]],
+   "uses": ["es.tienes_x", "es.una_bolsa", "es.cuanto_cuesta"],
+   "g": "Do you have bags? How much are they?",
+   "note": "cuesta for one thing, cuestan for several",
+   "ok": ["¿Hay bolsas? ¿Cuánto cuestan?"]
+  },
+  {
+   "id": "es.1.2.f",
+   "lesson": 2,
+   "role": "new",
+   "t": "¿Cinco monedas? No, cuatro.",
+   "p": [["¿Cinco", "n.5"], ["monedas?", "es.g.monedas"], ["No,", "es.no"], ["cuatro.", "n.4"]],
+   "uses": ["es.cuesta_x", "es.no"],
+   "g": "Five coins? No, four.",
+   "note": "reading the price card a second time"
+  },
+  {
+   "id": "es.1.2.g",
+   "lesson": 2,
+   "role": "new",
+   "t": "Uno, dos, tres, cuatro, cinco. ¡Gracias!",
+   "p": [["Uno,", "n.1"], ["dos,", "n.2"], ["tres,", "n.3"], ["cuatro,", "n.4"], ["cinco.", "n.5"], ["¡Gracias!", "es.gracias"]],
+   "uses": ["es.uno_a_cinco", "es.gracias"],
+   "g": "One, two, three, four, five. Thank you!",
+   "note": "counting the coins one gets"
+  },
+  {
+   "id": "es.1.2.h",
+   "lesson": 2,
+   "role": "new",
+   "t": "Seis, siete, ocho, nueve, diez. ¡Diez monedas!",
+   "p": [["Seis,", "n.6"], ["siete,", "n.7"], ["ocho,", "n.8"], ["nueve,", "n.9"], ["diez.", "n.10"], ["¡Diez", "n.10"], ["monedas!", "es.g.monedas"]],
+   "uses": ["es.seis_a_diez", "es.cuesta_x"],
+   "g": "Six, seven, eight, nine, ten. Ten coins!",
+   "note": "counting coins into somebody's hand"
+  },
+  {
+   "id": "es.1.2.i",
+   "lesson": 2,
+   "role": "new",
+   "t": "Perdón, no hay bolsas.",
+   "p": [["Perdón,", "es.perdon"], ["no hay", "es.no_hay"], ["bolsas.", "thing.bag"]],
+   "uses": ["es.perdon", "es.no_hay", "es.una_bolsa"],
+   "g": "Sorry, there aren't any bags."
+  },
+  {
+   "id": "es.1.2.j",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Cuánto cuesta? ¿Tres monedas?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta?", "es.g.cuesta"], ["¿Tres", "n.3"], ["monedas?", "es.g.monedas"]],
+   "uses": ["es.cuanto_cuesta", "es.cuesta_x"],
+   "g": "How much is it? Three coins?",
+   "ok": ["¿Cuánto es? ¿Tres monedas?"]
+  },
+  {
+   "id": "es.1.2.k",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Cuánto cuesta esta bolsa?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta", "es.g.cuesta"], ["esta", "es.g.este"], ["bolsa?", "thing.bag"]],
+   "uses": ["es.cuanto_cuesta", "es.una_bolsa"],
+   "g": "How much is this bag?"
+  },
+  {
+   "id": "es.1.2.l",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Dos monedas? ¡Gracias!",
+   "p": [["¿Dos", "n.2"], ["monedas?", "es.g.monedas"], ["¡Gracias!", "es.gracias"]],
+   "uses": ["es.cuesta_x", "es.gracias"],
+   "g": "Two coins? Thank you!",
+   "note": "glad that it is so cheap"
+  },
+  {
+   "id": "es.1.2.m",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿No hay bolígrafos?",
+   "p": [["¿No hay", "es.no_hay"], ["bolígrafos?", "thing.pen"]],
+   "uses": ["es.no_hay", "es.un_boligrafo"],
+   "g": "Aren't there any pens?"
+  },
+  {
+   "id": "es.1.2.n",
+   "lesson": 2,
+   "role": "extra",
+   "t": "Buenos días. ¿Tienes libros?",
+   "p": [["Buenos días.", "es.buenos_dias"], ["¿Tienes", "es.g.tienes"], ["libros?", "thing.book"]],
+   "uses": ["es.buenos_dias", "es.tienes_x"],
+   "g": "Good morning. Do you have books?",
+   "ok": ["Buen día. ¿Tiene libros?", "Buenos días. ¿Hay libros?"]
+  },
+  {
+   "id": "es.1.2.o",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Tienes bolsas?",
+   "p": [["¿Tienes", "es.g.tienes"], ["bolsas?", "thing.bag"]],
+   "uses": ["es.tienes_x", "es.una_bolsa"],
+   "g": "Do you have bags?",
+   "ok": ["¿Tiene bolsas?", "¿Hay bolsas?"]
+  },
+  {
+   "id": "es.1.2.p",
+   "lesson": 2,
+   "role": "extra",
+   "t": "No, no hay.",
+   "p": [["No,", "es.no"], ["no hay.", "es.no_hay"]],
+   "uses": ["es.no", "es.no_hay"],
+   "g": "No, there aren't any."
+  },
+  {
+   "id": "es.1.2.q",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Tienes cuadernos?",
+   "p": [["¿Tienes", "es.g.tienes"], ["cuadernos?", "thing.notebook"]],
+   "uses": ["es.tienes_x"],
+   "g": "Do you have notebooks?",
+   "ok": ["¿Tiene cuadernos?", "¿Hay cuadernos?"]
+  },
+  {
+   "id": "es.1.3.a",
+   "lesson": 3,
+   "role": "swap",
+   "t": "Una bolsa, por favor.",
+   "p": [["Una bolsa,", "es.una_bolsa"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.una_bolsa"],
+   "g": "A bag, please.",
+   "ok": ["Quiero una bolsa, por favor.", "Quisiera una bolsa, por favor."]
+  },
+  {
+   "id": "es.1.3.b",
+   "lesson": 3,
+   "role": "swap",
+   "t": "Agua, por favor.",
+   "p": [["Agua,", "es.agua"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.agua"],
+   "g": "Water, please.",
+   "ok": ["Quiero agua, por favor.", "Quisiera agua, por favor."]
+  },
+  {
+   "id": "es.1.3.c",
+   "lesson": 3,
+   "role": "swap",
+   "t": "Un café, por favor.",
+   "p": [["Un café,", "drink.coffee"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor"],
+   "g": "A coffee, please."
+  },
+  {
+   "id": "es.1.3.e",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Dos bolsas, por favor.",
+   "p": [["Dos", "n.2"], ["bolsas,", "thing.bag"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.n_por_favor", "es.una_bolsa"],
+   "g": "Two bags, please."
+  },
+  {
+   "id": "es.1.3.f",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Tres libros, por favor.",
+   "p": [["Tres", "n.3"], ["libros,", "thing.book"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.n_por_favor"],
+   "g": "Three books, please."
+  },
+  {
+   "id": "es.1.3.g",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Cuatro refrescos, por favor.",
+   "p": [["Cuatro", "n.4"], ["refrescos,", "drink.cola"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.n_por_favor"],
+   "g": "Four soft drinks, please."
+  },
+  {
+   "id": "es.1.3.d",
+   "lesson": 3,
+   "role": "look",
+   "t": "Cinco manzanas, por favor.",
+   "p": [["Cinco", "n.5"], ["manzanas,", "food.apple"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.n_por_favor"],
+   "g": "Five apples, please."
+  },
+  {
+   "id": "es.1.3.h",
+   "lesson": 3,
+   "role": "new",
+   "t": "¿Tienes bolsas? Dos, por favor.",
+   "p": [["¿Tienes", "es.g.tienes"], ["bolsas?", "thing.bag"], ["Dos,", "n.2"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.tienes_x", "es.una_bolsa", "es.n_por_favor"],
+   "g": "Do you have bags? Two, please.",
+   "ok": ["¿Hay bolsas? Dos, por favor."]
+  },
+  {
+   "id": "es.1.3.i",
+   "lesson": 3,
+   "role": "new",
+   "t": "¿Tienes agua? ¿Cuánto cuesta?",
+   "p": [["¿Tienes", "es.g.tienes"], ["agua?", "es.agua"], ["¿Cuánto", "es.g.cuanto"], ["cuesta?", "es.g.cuesta"]],
+   "uses": ["es.tienes_x", "es.agua", "es.cuanto_cuesta"],
+   "g": "Do you have water? How much is it?",
+   "ok": ["¿Tienes agua? ¿Cuánto es?", "¿Hay agua? ¿Cuánto cuesta?"]
+  },
+  {
+   "id": "es.1.3.j",
+   "lesson": 3,
+   "role": "new",
+   "t": "¿Cuántas? ¿Cinco? Aquí tienes.",
+   "p": [["¿Cuántas?", "es.cuantas"], ["¿Cinco?", "n.5"], ["Aquí tienes.", "es.aqui_tienes"]],
+   "uses": ["es.cuantas", "es.aqui_tienes"],
+   "g": "How many? Five? Here you are.",
+   "ok": ["¿Cuántas? ¿Cinco? Aquí está.", "¿Cuántas? ¿Cinco? Toma."]
+  },
+  {
+   "id": "es.1.3.k",
+   "lesson": 3,
+   "role": "new",
+   "t": "De nada. ¡Hasta luego!",
+   "p": [["De nada.", "es.de_nada"], ["¡Hasta luego!", "es.hasta_luego"]],
+   "uses": ["es.de_nada", "es.hasta_luego"],
+   "g": "You're welcome. See you later!",
+   "ok": ["De nada. ¡Nos vemos!", "Con gusto. ¡Hasta luego!", "Con gusto. ¡Nos vemos!", "De nada. ¡Hasta pronto!", "No hay de qué. ¡Hasta luego!"]
+  },
+  {
+   "id": "es.1.3.l",
+   "lesson": 3,
+   "role": "new",
+   "t": "Aquí tienes. Seis monedas, por favor.",
+   "p": [["Aquí tienes.", "es.aqui_tienes"], ["Seis", "n.6"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.aqui_tienes", "es.cuesta_x"],
+   "g": "Here you are. Six coins, please.",
+   "ok": ["Aquí está. Seis monedas, por favor.", "Toma. Seis monedas, por favor."]
+  },
+  {
+   "id": "es.1.3.m",
+   "lesson": 3,
+   "role": "extra",
+   "t": "¿Cuántas bolsas?",
+   "p": [["¿Cuántas", "es.cuantas"], ["bolsas?", "thing.bag"]],
+   "uses": ["es.cuantas", "es.una_bolsa"],
+   "g": "How many bags?"
+  },
+  {
+   "id": "es.1.3.n",
+   "lesson": 3,
+   "role": "extra",
+   "t": "De nada, Leo.",
+   "p": [["De nada,", "es.de_nada"], ["Leo.", "name.leo"]],
+   "uses": ["es.de_nada"],
+   "g": "You're welcome, Leo.",
+   "ok": ["Con gusto, Leo.", "No hay de qué, Leo."]
+  },
+  {
+   "id": "es.1.3.o",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Otra bolsa, por favor.",
+   "p": [["Otra", "es.g.otro"], ["bolsa,", "thing.bag"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.una_bolsa"],
+   "g": "Another bag, please."
+  },
+  {
+   "id": "es.1.3.p",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Aquí tienes, Rosa.",
+   "p": [["Aquí tienes,", "es.aqui_tienes"], ["Rosa.", "who.rosa"]],
+   "uses": ["es.aqui_tienes"],
+   "g": "Here you are, Rosa.",
+   "ok": ["Aquí está, Rosa.", "Toma, Rosa."]
+  },
+  {
+   "id": "es.1.3.q",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Dos, por favor.",
+   "p": [["Dos,", "n.2"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.n_por_favor"],
+   "g": "Two, please.",
+   "ok": ["Quiero dos, por favor."]
+  },
+  {
+   "id": "es.1.3.r",
+   "lesson": 3,
+   "role": "extra",
+   "t": "¿Cuántas? ¿Dos?",
+   "p": [["¿Cuántas?", "es.cuantas"], ["¿Dos?", "n.2"]],
+   "uses": ["es.cuantas"],
+   "g": "How many? Two?"
+  },
+  {
+   "id": "es.1.3.s",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Un bolígrafo, por favor.",
+   "p": [["Un bolígrafo,", "es.un_boligrafo"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.un_boligrafo"],
+   "g": "A pen, please.",
+   "ok": ["Una pluma, por favor.", "Un lapicero, por favor.", "Un esfero, por favor."]
+  },
+  {
+   "id": "es.1.3.u",
+   "lesson": 3,
+   "role": "extra",
+   "t": "De nada. ¡Adiós, Sam!",
+   "p": [["De nada.", "es.de_nada"], ["¡Adiós,", "es.adios"], ["Sam!", "who.sam"]],
+   "uses": ["es.de_nada", "es.adios"],
+   "g": "You're welcome. Goodbye, Sam!",
+   "ok": ["De nada. ¡Chao, Sam!", "Con gusto. ¡Adiós, Sam!", "Con gusto. ¡Chao, Sam!", "No hay de qué. ¡Adiós, Sam!"]
+  },
+  {
+   "id": "es.1.3.t1",
+   "lesson": 3,
+   "role": "talk",
+   "t": "Bolsas, por favor.",
+   "p": [["Bolsas,", "thing.bag"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_x_por_favor", "es.una_bolsa"],
+   "g": "Bags, please."
+  },
+  {
+   "id": "es.1.3.t2",
+   "lesson": 3,
+   "role": "talk",
+   "t": "Dos bolsas. ¡Gracias!",
+   "p": [["Dos", "n.2"], ["bolsas.", "thing.bag"], ["¡Gracias!", "es.gracias"]],
+   "uses": ["es.una_bolsa", "es.gracias"],
+   "g": "Two bags. Thank you!"
+  },
+  {
+   "id": "es.1.4.a",
+   "lesson": 4,
+   "role": "swap",
+   "t": "El rojo, por favor.",
+   "p": [["El", "es.g.el"], ["rojo,", "es.rojo"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.rojo"],
+   "g": "The red one, please.",
+   "ok": ["Quiero el rojo, por favor.", "El rojo."]
+  },
+  {
+   "id": "es.1.4.b",
+   "lesson": 4,
+   "role": "swap",
+   "t": "El azul, por favor.",
+   "p": [["El", "es.g.el"], ["azul,", "es.azul"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.azul"],
+   "g": "The blue one, please.",
+   "ok": ["Quiero el azul, por favor.", "El azul."]
+  },
+  {
+   "id": "es.1.4.c",
+   "lesson": 4,
+   "role": "swap",
+   "t": "El amarillo, por favor.",
+   "p": [["El", "es.g.el"], ["amarillo,", "es.amarillo"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.amarillo"],
+   "g": "The yellow one, please.",
+   "ok": ["Quiero el amarillo, por favor.", "El amarillo."]
+  },
+  {
+   "id": "es.1.4.d",
+   "lesson": 4,
+   "role": "look",
+   "t": "El verde, por favor.",
+   "p": [["El", "es.g.el"], ["verde,", "es.verde"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.verde"],
+   "g": "The green one, please.",
+   "ok": ["Quiero el verde, por favor.", "El verde."]
+  },
+  {
+   "id": "es.1.4.e",
+   "lesson": 4,
+   "role": "new",
+   "t": "¿Cuánto cuesta el azul?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta", "es.g.cuesta"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+   "uses": ["es.cuanto_cuesta", "es.el_color", "es.azul"],
+   "g": "How much is the blue one?"
+  },
+  {
+   "id": "es.1.4.f",
+   "lesson": 4,
+   "role": "new",
+   "t": "Dos, por favor. Los rojos.",
+   "p": [["Dos,", "n.2"], ["por favor.", "es.g.por_favor"], ["Los", "es.g.el"], ["rojos.", "colour.red"]],
+   "uses": ["es.n_por_favor", "es.el_color", "es.rojo"],
+   "g": "Two, please. The red ones."
+  },
+  {
+   "id": "es.1.4.g",
+   "lesson": 4,
+   "role": "new",
+   "t": "¿Cuál quieres? ¿El verde?",
+   "p": [["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"], ["¿El", "es.g.el"], ["verde?", "es.verde"]],
+   "uses": ["es.cual_quieres", "es.el_color", "es.verde"],
+   "g": "Which one do you want? The green one?",
+   "ok": ["¿Cuál? ¿El verde?"]
+  },
+  {
+   "id": "es.1.4.h",
+   "lesson": 4,
+   "role": "new",
+   "t": "No, el verde no. El amarillo.",
+   "p": [["No,", "es.no"], ["el", "es.g.el"], ["verde", "es.verde"], ["no.", "es.no"], ["El", "es.g.el"], ["amarillo.", "es.amarillo"]],
+   "uses": ["es.no", "es.el_color", "es.verde", "es.amarillo"],
+   "g": "No, not the green one. The yellow one."
+  },
+  {
+   "id": "es.1.4.i",
+   "lesson": 4,
+   "role": "new",
+   "t": "¿Cuál quieres, el rojo o el azul?",
+   "p": [["¿Cuál", "es.g.cual"], ["quieres,", "es.g.quieres"], ["el", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+   "uses": ["es.cual_quieres", "es.el_color", "es.rojo", "es.azul"],
+   "g": "Which one do you want, the red one or the blue one?"
+  },
+  {
+   "id": "es.1.4.j",
+   "lesson": 4,
+   "role": "extra",
+   "t": "La bolsa roja, por favor.",
+   "p": [["La", "es.g.el"], ["bolsa", "thing.bag"], ["roja,", "es.rojo"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.una_bolsa", "es.rojo"],
+   "g": "The red bag, please."
+  },
+  {
+   "id": "es.1.4.k",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Es verde y amarillo.",
+   "p": [["Es", "es.g.es"], ["verde", "es.verde"], ["y", "es.g.y"], ["amarillo.", "es.amarillo"]],
+   "uses": ["es.verde", "es.amarillo"],
+   "g": "It's green and yellow."
+  },
+  {
+   "id": "es.1.4.l",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Quiero el verde, por favor.",
+   "p": [["Quiero", "es.g.quiero"], ["el", "es.g.el"], ["verde,", "es.verde"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.verde"],
+   "g": "I want the green one, please."
+  },
+  {
+   "id": "es.1.4.m",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿El amarillo? Aquí tienes.",
+   "p": [["¿El", "es.g.el"], ["amarillo?", "es.amarillo"], ["Aquí tienes.", "es.aqui_tienes"]],
+   "uses": ["es.el_color", "es.amarillo", "es.aqui_tienes"],
+   "g": "The yellow one? Here you are.",
+   "ok": ["¿El amarillo? Aquí está.", "¿El amarillo? Toma."]
+  },
+  {
+   "id": "es.1.4.n",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿Cuál quieres, Rick?",
+   "p": [["¿Cuál", "es.g.cual"], ["quieres,", "es.g.quieres"], ["Rick?", "who.rick"]],
+   "uses": ["es.cual_quieres"],
+   "g": "Which one do you want, Rick?"
+  },
+  {
+   "id": "es.1.4.o",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿Tienes bolsas rojas?",
+   "p": [["¿Tienes", "es.g.tienes"], ["bolsas", "thing.bag"], ["rojas?", "colour.red"]],
+   "uses": ["es.tienes_x", "es.una_bolsa", "es.rojo"],
+   "g": "Do you have red bags?",
+   "ok": ["¿Hay bolsas rojas?"]
+  },
+  {
+   "id": "es.1.4.p",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿Es rojo o azul?",
+   "p": [["¿Es", "es.g.es"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["azul?", "es.azul"]],
+   "uses": ["es.rojo", "es.azul"],
+   "g": "Is it red or blue?"
+  },
+  {
+   "id": "es.1.4.t1",
+   "lesson": 4,
+   "role": "talk",
+   "t": "Y el amarillo, por favor.",
+   "p": [["Y", "es.g.y"], ["el", "es.g.el"], ["amarillo,", "es.amarillo"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.el_color", "es.amarillo"],
+   "g": "And the yellow one, please."
+  },
+  {
+   "id": "es.1.4.t2",
+   "lesson": 4,
+   "role": "talk",
+   "t": "No, el amarillo.",
+   "p": [["No,", "es.no"], ["el", "es.g.el"], ["amarillo.", "es.amarillo"]],
+   "uses": ["es.no", "es.el_color", "es.amarillo"],
+   "g": "No, the yellow one."
+  },
+  {
+   "id": "es.1.4.t3",
+   "lesson": 4,
+   "role": "talk",
+   "t": "¿El rojo o el azul?",
+   "p": [["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+   "uses": ["es.el_color", "es.rojo", "es.azul"],
+   "g": "The red one or the blue one?"
+  },
+  {
+   "id": "es.1.5.a",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Cuesta doce monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["doce", "n.12"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs twelve coins.",
+   "ok": ["Son doce monedas.", "Doce monedas."]
+  },
+  {
+   "id": "es.1.5.b",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Cuesta quince monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["quince", "n.15"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs fifteen coins.",
+   "ok": ["Son quince monedas.", "Quince monedas."]
+  },
+  {
+   "id": "es.1.5.c",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Cuesta veinte monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["veinte", "n.20"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs twenty coins.",
+   "ok": ["Son veinte monedas.", "Veinte monedas."]
+  },
+  {
+   "id": "es.1.5.e",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Dieciséis monedas, por favor.",
+   "p": [["Dieciséis", "n.16"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.cuesta_x"],
+   "g": "Sixteen coins, please."
+  },
+  {
+   "id": "es.1.5.f",
+   "lesson": 5,
+   "role": "extra",
+   "t": "¿Dieciocho monedas?",
+   "p": [["¿Dieciocho", "n.18"], ["monedas?", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "Eighteen coins?"
+  },
+  {
+   "id": "es.1.5.g",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Diecinueve monedas. ¡Gracias!",
+   "p": [["Diecinueve", "n.19"], ["monedas.", "es.g.monedas"], ["¡Gracias!", "es.gracias"]],
+   "uses": ["es.cuesta_x", "es.gracias"],
+   "g": "Nineteen coins. Thank you!"
+  },
+  {
+   "id": "es.1.5.d",
+   "lesson": 5,
+   "role": "look",
+   "t": "Cuesta diecisiete monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["diecisiete", "n.17"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.cuesta_x"],
+   "g": "It costs seventeen coins.",
+   "ok": ["Son diecisiete monedas.", "Diecisiete monedas."]
+  },
+  {
+   "id": "es.1.5.h",
+   "lesson": 5,
+   "role": "new",
+   "t": "¿Cuánto cuesta la bolsa roja?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta", "es.g.cuesta"], ["la", "es.g.el"], ["bolsa", "thing.bag"], ["roja?", "es.rojo"]],
+   "uses": ["es.cuanto_cuesta", "es.el_color", "es.una_bolsa", "es.rojo"],
+   "g": "How much is the red bag?"
+  },
+  {
+   "id": "es.1.5.i",
+   "lesson": 5,
+   "role": "new",
+   "t": "Eso es todo. ¿Cuánto es en total?",
+   "p": [["Eso", "es.g.eso"], ["es", "es.g.es"], ["todo.", "es.g.todo"], ["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total?", "es.g.total"]],
+   "uses": ["es.eso_es_todo", "es.cuanto_es"],
+   "g": "That's all. How much is it all together?",
+   "ok": ["Eso es todo. ¿Cuánto es?", "Nada más. ¿Cuánto es en total?"]
+  },
+  {
+   "id": "es.1.5.j",
+   "lesson": 5,
+   "role": "new",
+   "t": "¿Veinte monedas? ¡Es mucho!",
+   "p": [["¿Veinte", "n.20"], ["monedas?", "es.g.monedas"], ["¡Es", "es.g.es"], ["mucho!", "es.g.mucho"]],
+   "uses": ["es.cuesta_x", "es.es_mucho"],
+   "g": "Twenty coins? That's a lot!",
+   "ok": ["¿Veinte monedas? ¡Es muy caro!"]
+  },
+  {
+   "id": "es.1.5.k",
+   "lesson": 5,
+   "role": "new",
+   "t": "Es todo, gracias. ¿Puedo pagar con tarjeta?",
+   "p": [["Es", "es.g.es"], ["todo,", "es.g.todo"], ["gracias.", "es.gracias"], ["¿Puedo", "es.g.puedo"], ["pagar", "es.g.pagar"], ["con", "es.g.con"], ["tarjeta?", "es.g.tarjeta"]],
+   "uses": ["es.eso_es_todo", "es.gracias", "es.con_tarjeta"],
+   "g": "That's all, thank you. Can I pay by card?",
+   "ok": ["Es todo, gracias. Con tarjeta, por favor."]
+  },
+  {
+   "id": "es.1.5.l",
+   "lesson": 5,
+   "role": "new",
+   "t": "Once, doce, trece, catorce, quince. ¡Gracias!",
+   "p": [["Once,", "n.11"], ["doce,", "n.12"], ["trece,", "n.13"], ["catorce,", "n.14"], ["quince.", "n.15"], ["¡Gracias!", "es.gracias"]],
+   "uses": ["es.once_a_quince", "es.gracias"],
+   "g": "Eleven, twelve, thirteen, fourteen, fifteen. Thank you!",
+   "note": "counting the change"
+  },
+  {
+   "id": "es.1.5.m",
+   "lesson": 5,
+   "role": "new",
+   "t": "Dieciséis, diecisiete, dieciocho, diecinueve, veinte. ¡Aquí tienes!",
+   "p": [["Dieciséis,", "n.16"], ["diecisiete,", "n.17"], ["dieciocho,", "n.18"], ["diecinueve,", "n.19"], ["veinte.", "n.20"], ["¡Aquí tienes!", "es.aqui_tienes"]],
+   "uses": ["es.dieciseis_a_veinte", "es.aqui_tienes"],
+   "g": "Sixteen, seventeen, eighteen, nineteen, twenty. Here you are!",
+   "note": "counting coins onto the counter",
+   "ok": ["Dieciséis, diecisiete, dieciocho, diecinueve, veinte. ¡Toma!"]
+  },
+  {
+   "id": "es.1.5.n",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Eso es todo, gracias. ¡Adiós!",
+   "p": [["Eso", "es.g.eso"], ["es", "es.g.es"], ["todo,", "es.g.todo"], ["gracias.", "es.gracias"], ["¡Adiós!", "es.adios"]],
+   "uses": ["es.eso_es_todo", "es.gracias", "es.adios"],
+   "g": "That's all, thank you. Goodbye!",
+   "ok": ["Eso es todo, gracias. ¡Chao!", "Es todo, gracias. ¡Adiós!", "Es todo, gracias. ¡Chao!", "Nada más, gracias. ¡Adiós!"]
+  },
+  {
+   "id": "es.1.5.o",
+   "lesson": 5,
+   "role": "extra",
+   "t": "No, no es mucho.",
+   "p": [["No,", "es.no"], ["no", "es.no"], ["es", "es.g.es"], ["mucho.", "es.g.mucho"]],
+   "uses": ["es.no", "es.es_mucho"],
+   "g": "No, that's not a lot."
+  },
+  {
+   "id": "es.1.5.p",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Con tarjeta, por favor.",
+   "p": [["Con", "es.g.con"], ["tarjeta,", "es.g.tarjeta"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.con_tarjeta"],
+   "g": "By card, please."
+  },
+  {
+   "id": "es.1.5.u",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Perdón, ¿puedo pagar con tarjeta?",
+   "p": [["Perdón,", "es.perdon"], ["¿puedo", "es.g.puedo"], ["pagar", "es.g.pagar"], ["con", "es.g.con"], ["tarjeta?", "es.g.tarjeta"]],
+   "uses": ["es.perdon", "es.con_tarjeta"],
+   "g": "Excuse me, can I pay by card?",
+   "ok": ["Disculpa, ¿puedo pagar con tarjeta?", "Perdón, ¿se puede pagar con tarjeta?", "Disculpa, ¿se puede pagar con tarjeta?", "Perdón, con tarjeta, por favor."]
+  },
+  {
+   "id": "es.1.5.r",
+   "lesson": 5,
+   "role": "extra",
+   "t": "¡Es mucho! No, gracias.",
+   "p": [["¡Es", "es.g.es"], ["mucho!", "es.g.mucho"], ["No,", "es.no"], ["gracias.", "es.gracias"]],
+   "uses": ["es.es_mucho", "es.no", "es.gracias"],
+   "g": "That's a lot! No, thank you.",
+   "ok": ["¡Es muy caro! No, gracias.", "¡Qué caro! No, gracias."]
+  },
+  {
+   "id": "es.1.5.s",
+   "lesson": 5,
+   "role": "extra",
+   "t": "¿Cuánto es en total, Tom?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total,", "es.g.total"], ["Tom?", "who.clerk"]],
+   "uses": ["es.cuanto_es"],
+   "g": "How much is it all together, Tom?"
+  },
+  {
+   "id": "es.1.5.t1",
+   "lesson": 5,
+   "role": "talk",
+   "t": "¿Cuánto cuesta el bolígrafo rojo?",
+   "p": [["¿Cuánto", "es.g.cuanto"], ["cuesta", "es.g.cuesta"], ["el", "es.g.el"], ["bolígrafo", "thing.pen"], ["rojo?", "es.rojo"]],
+   "uses": ["es.cuanto_cuesta", "es.el_color", "es.un_boligrafo", "es.rojo"],
+   "g": "How much is the red pen?"
+  },
+  {
+   "id": "es.1.5.t2",
+   "lesson": 5,
+   "role": "talk",
+   "t": "No, doce monedas.",
+   "p": [["No,", "es.no"], ["doce", "n.12"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.no", "es.cuesta_x"],
+   "g": "No, twelve coins."
+  },
+  {
+   "id": "es.1.5.t3",
+   "lesson": 5,
+   "role": "talk",
+   "t": "No, dieciséis monedas.",
+   "p": [["No,", "es.no"], ["dieciséis", "n.16"], ["monedas.", "es.g.monedas"]],
+   "uses": ["es.no", "es.cuesta_x"],
+   "g": "No, sixteen coins."
+  }
+ ],
+ "look": [
+  {
+   "id": "es.1.1.look",
+   "lesson": 1,
+   "ex": ["es.1.1.a", "es.1.1.b", "es.1.1.c"],
+   "mark": ["Es una", "Es un"],
+   "ask": "es.1.1.d",
+   "wrong": ["Es un cámara."],
+   "g": "Most words that end in a go with una, most others with un: una taza, un libro."
+  },
+  {
+   "id": "es.1.2.look",
+   "lesson": 2,
+   "ex": ["es.1.2.a", "es.1.2.b", "es.1.2.c"],
+   "mark": ["dos monedas", "cuatro monedas", "cinco monedas"],
+   "ask": "es.1.2.d",
+   "wrong": ["Cuesta monedas tres.", "Tres cuesta monedas."],
+   "g": "Cuesta comes first, then the number, then monedas."
+  },
+  {
+   "id": "es.1.3.look",
+   "lesson": 3,
+   "ex": ["es.1.3.e", "es.1.3.f", "es.1.3.g"],
+   "mark": ["Dos bolsas", "Tres libros", "Cuatro refrescos"],
+   "ask": "es.1.3.d",
+   "wrong": ["Cinco manzana, por favor.", "Manzanas cinco, por favor."],
+   "g": "More than one: the number comes first, and the thing takes an s at the end."
+  },
+  {
+   "id": "es.1.4.look",
+   "lesson": 4,
+   "ex": ["es.1.4.a", "es.1.4.b", "es.1.4.c"],
+   "mark": ["El"],
+   "ask": "es.1.4.d",
+   "wrong": ["El uno verde, por favor.", "Verde el, por favor."],
+   "g": "El and the colour are enough; there is no word for one. For a bag: La roja."
+  },
+  {
+   "id": "es.1.5.look",
+   "lesson": 5,
+   "ex": ["es.1.5.e", "es.1.5.f", "es.1.5.g"],
+   "mark": ["Dieci", "dieci"],
+   "ask": "es.1.5.d",
+   "wrong": ["Cuesta siete diez monedas."],
+   "g": "From sixteen on you say ten and six, ten and seven, in one word: dieciséis, diecisiete."
+  }
+ ],
+ "talks": [
+  {
+   "id": "es.1.1.talk",
+   "lesson": 1,
+   "kind": "lesson",
+   "who": "rick",
+   "start": "a",
+   "short": ["a", "b"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿Qué es esto?",
+       "p": [["¡Hola!", "es.hola"], ["¿Qué", "es.g.que"], ["es", "es.g.es"], ["esto?", "es.g.esto"]],
+       "g": "Hello! What is this? (he holds up a thing out of his lost-and-found box)"
+      }
+     ],
+     "want": "thing.pen",
+     "take": ["thing.pen"],
+     "plus": ["Es un bolígrafo.", "Es una pluma.", "Es un lapicero.", "Es una lapicera.", "Es un esfero.", "Es una birome.", "Un boli.", "Es un boli.", "Esto es un bolígrafo."],
+     "you": "es.1.1.c",
+     "show": ["es.un_boligrafo"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.this",
+     "take": ["ask.this", "ask.that"],
+     "you": "es.que_es_esto",
+     "show": ["es.que_es_esto"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¿Esto? Es un bolígrafo.",
+       "p": [["¿Esto?", "es.g.esto"], ["Es", "es.g.es"], ["un bolígrafo.", "es.un_boligrafo"]],
+       "g": "This? It's a pen. (he holds the next thing upside down)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "say.no",
+     "take": ["say.no"],
+     "you": "es.no",
+     "show": ["es.no"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "thing.bag",
+     "take": ["thing.bag"],
+     "plus": ["Es una bolsa.", "Es un bolso.", "Esto es una bolsa."],
+     "you": "es.1.1.j",
+     "show": ["es.una_bolsa"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡Ah, sí! ¡Una bolsa! ¡Gracias!",
+       "p": [["¡Ah,", "es.g.ah"], ["sí!", "es.si"], ["¡Una bolsa!", "es.una_bolsa"], ["¡Gracias!", "es.gracias"]],
+       "g": "Oh yes! A bag! Thank you! (he turns it round)"
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [],
+     "want": "fix.howsay",
+     "take": ["fix.howsay", "ask.that"],
+     "you": "es.1.1.g",
+     "show": ["es.como_se_dice_esto", "es.y_que_es_eso"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¿Eso? ¡Ah! Es un crayón.",
+       "p": [["¿Eso?", "es.g.eso"], ["¡Ah!", "es.g.ah"], ["Es", "es.g.es"], ["un crayón.", "word.crayon"]],
+       "g": "That? Oh! It's a crayón. (a crayon as tall as a house, across the square)"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.1.use",
+   "lesson": 1,
+   "kind": "use",
+   "who": "lucy",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿Qué es esto?",
+       "p": [["¡Hola!", "es.hola"], ["¿Qué", "es.g.que"], ["es", "es.g.es"], ["esto?", "es.g.esto"]],
+       "g": "Hello! What is this? (she points at the first thing: a pen)"
+      }
+     ],
+     "want": "thing.pen",
+     "take": ["thing.pen"],
+     "plus": ["Es un bolígrafo.", "Es una pluma.", "Es un lapicero.", "Es una lapicera.", "Es un esfero.", "Es una birome.", "Un boli.", "Es un boli.", "Esto es un bolígrafo."],
+     "you": "es.1.1.c",
+     "show": ["es.un_boligrafo"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "¡Un bolígrafo! ¡Qué bien!",
+       "p": [["¡Un bolígrafo!", "es.un_boligrafo"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "A pen! How nice!"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿Y esto? ¿Un libro?",
+       "p": [["¿Y", "es.g.y"], ["esto?", "es.g.esto"], ["¿Un libro?", "thing.book"]],
+       "g": "And this? A book? (she holds up a bag)"
+      }
+     ],
+     "want": "say.no",
+     "take": ["say.no", "thing.bag"],
+     "plus": ["Es una bolsa.", "Es un bolso.", "No, es una bolsa.", "Esto es una bolsa."],
+     "you": "es.no",
+     "show": ["es.no", "es.una_bolsa"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Ah! ¡Una bolsa!",
+       "p": [["¡Ah!", "es.g.ah"], ["¡Una bolsa!", "es.una_bolsa"]],
+       "g": "Oh! A bag!"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿Y esto?",
+       "p": [["¿Y", "es.g.y"], ["esto?", "es.g.esto"]],
+       "g": "And this? (she has put a book on her head)"
+      }
+     ],
+     "want": "tell.this",
+     "take": ["tell.this"],
+     "plus": ["Un libro.", "Libro."],
+     "you": "es.1.1.a",
+     "show": ["es.es_un_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Ah! ¡Un libro! ¡Gracias, {NAME}!",
+       "p": [["¡Ah!", "es.g.ah"], ["¡Un libro!", "thing.book"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Oh! A book! Thank you, {NAME}! (now she can open her shop)",
+       "v": "¡Ah! ¡Un libro! ¡Gracias!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿Quieres un bolígrafo? ¡Dos monedas!",
+      "p": [["¿Quieres", "es.g.quieres"], ["un bolígrafo?", "es.un_boligrafo"], ["¡Dos", "n.2"], ["monedas!", "es.g.monedas"]],
+      "g": "Would you like a pen? Two coins! (a woman calls from her stall)",
+      "who": "pen"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.1.2.talk",
+   "lesson": 2,
+   "kind": "lesson",
+   "who": "pen",
+   "start": "a",
+   "short": ["a", "b"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenos días!",
+       "p": [["¡Buenos días!", "es.buenos_dias"]],
+       "g": "Good morning! (she is behind her stall, full of small things)"
+      }
+     ],
+     "want": "ask.this",
+     "take": ["ask.this", "ask.that"],
+     "you": "es.que_es_esto",
+     "show": ["es.que_es_esto"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "Es un bolígrafo.",
+       "p": [["Es", "es.g.es"], ["un bolígrafo.", "es.un_boligrafo"]],
+       "g": "It's a pen. (it does not look like one: it has a feather and a bell)"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.price",
+     "take": ["ask.price"],
+     "plus": ["¿Cuánto es?"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "Cuesta tres monedas.",
+       "p": [["Cuesta", "es.g.cuesta"], ["tres", "n.3"], ["monedas.", "es.g.monedas"]],
+       "g": "It costs three coins."
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "ask.have",
+     "take": ["ask.have"],
+     "plus": ["¿Y bolsas?"],
+     "you": "es.1.2.o",
+     "show": ["es.tienes_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¿Bolsas? ¡Ay! No hay.",
+       "p": [["¿Bolsas?", "thing.bag"], ["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"]],
+       "g": "Bags? Oh dear! There are none. (the hook is empty)"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "Este bolígrafo cuesta ocho monedas.",
+       "p": [["Este", "es.g.este"], ["bolígrafo", "thing.pen"], ["cuesta", "es.g.cuesta"], ["ocho", "n.8"], ["monedas.", "es.g.monedas"]],
+       "g": "This pen costs eight coins. (she mumbles it, with a pen between her teeth)"
+      }
+     ],
+     "want": "fix.again",
+     "take": ["fix.again", "fix.slow", "fix.notget"],
+     "plus": ["¿Cuánto?"],
+     "you": "es.perdon",
+     "show": ["es.perdon"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "Seis, siete, ocho. ¡Ocho monedas!",
+       "p": [["Seis,", "n.6"], ["siete,", "n.7"], ["ocho.", "n.8"], ["¡Ocho", "n.8"], ["monedas!", "es.g.monedas"]],
+       "g": "Six, seven, eight. Eight coins! (she counts it up on her fingers)"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "plus": ["No, gracias."],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Gracias a ti, {NAME}! ¡Hasta luego!",
+       "p": [["¡Gracias a ti,", "es.gracias"], ["{NAME}!", "{NAME}"], ["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "Thank YOU, {NAME}! See you later!",
+       "v": "¡Gracias a ti! ¡Hasta luego!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.2.use",
+   "lesson": 2,
+   "kind": "use",
+   "who": "pen",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Mira, {NAME}! ¡Un libro!",
+       "p": [["¡Mira,", "es.g.mira"], ["{NAME}!", "{NAME}"], ["¡Un libro!", "thing.book"]],
+       "g": "Look, {NAME}! A book! (the price card next to it is empty)",
+       "v": "¡Mira! ¡Un libro!"
+      }
+     ],
+     "want": "ask.price",
+     "take": ["ask.price"],
+     "plus": ["¿Cuánto es?"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "Cuesta cuatro monedas.",
+       "p": [["Cuesta", "es.g.cuesta"], ["cuatro", "n.4"], ["monedas.", "es.g.monedas"]],
+       "g": "It costs four coins. (her hands are full: say it back and write it on the card)"
+      }
+     ],
+     "want": "tell.price",
+     "take": ["tell.price"],
+     "plus": ["{N}.", "Son {N}.", "Es {N}.", "¿{N}?"],
+     "you": "es.1.2.b",
+     "show": ["es.cuesta_x"],
+     "react": [
+      {
+       "id": "b8",
+       "t": "¡No, no! ¡Cuatro!",
+       "p": [["¡No,", "es.no"], ["no!", "es.no"], ["¡Cuatro!", "n.4"]],
+       "g": "No, no! Four!",
+       "if": {
+        "N": ["n.1", "n.2", "n.3", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      },
+      {
+       "id": "b7",
+       "t": "¡Sí, cuatro! ¡Gracias!",
+       "p": [["¡Sí,", "es.si"], ["cuatro!", "n.4"], ["¡Gracias!", "es.gracias"]],
+       "g": "Yes, four! Thank you!",
+       "if": {
+        "N": "n.4"
+       }
+      },
+      {
+       "id": "b9",
+       "t": "¡Cuatro! ¡Gracias!",
+       "p": [["¡Cuatro!", "n.4"], ["¡Gracias!", "es.gracias"]],
+       "g": "Four! Thank you!"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Mira! ¡Una cámara!",
+       "p": [["¡Mira!", "es.g.mira"], ["¡Una cámara!", "thing.camera"]],
+       "g": "Look! A camera! (no price on this one either)"
+      }
+     ],
+     "want": "ask.price",
+     "take": ["ask.price"],
+     "plus": ["¿Cuánto es?"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "Cuesta seis monedas. ¡No, cinco!",
+       "p": [["Cuesta", "es.g.cuesta"], ["seis", "n.6"], ["monedas.", "es.g.monedas"], ["¡No,", "es.no"], ["cinco!", "n.5"]],
+       "g": "It costs six coins. No, five! (she changes her mind)"
+      }
+     ],
+     "want": "tell.price",
+     "take": ["tell.price"],
+     "plus": ["{N}.", "Son {N}.", "Es {N}.", "No, {N}."],
+     "you": "es.1.2.c",
+     "show": ["es.cuesta_x"],
+     "react": [
+      {
+       "id": "d8",
+       "t": "¡No, no! ¡Cinco! ¡Gracias, {NAME}!",
+       "p": [["¡No,", "es.no"], ["no!", "es.no"], ["¡Cinco!", "n.5"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡No, no! ¡Cinco! ¡Gracias!",
+       "g": "No, no! Five! Thank you, {NAME}!",
+       "if": {
+        "N": ["n.1", "n.2", "n.3", "n.4", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      },
+      {
+       "id": "d9",
+       "t": "¡Cinco monedas! ¡Gracias, {NAME}!",
+       "p": [["¡Cinco", "n.5"], ["monedas!", "es.g.monedas"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Cinco monedas! ¡Gracias!",
+       "g": "Five coins! Thank you, {NAME}! (a second stall opens next to hers)"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿Cuántos quieres?",
+      "p": [["¿Cuántos", "es.cuantas"], ["quieres?", "es.g.quieres"]],
+      "g": "How many do you want? (somebody asks, very quietly)",
+      "who": "rick"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.1.3.talk",
+   "lesson": 3,
+   "kind": "lesson",
+   "who": "pen",
+   "start": "a",
+   "short": ["a", "b"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenas tardes, {NAME}!",
+       "p": [["¡Buenas tardes,", "es.buenas_tardes"], ["{NAME}!", "{NAME}"]],
+       "g": "Good afternoon, {NAME}! (it is hot, and she has bottles in a bucket of ice)",
+       "v": "¡Buenas tardes!"
+      }
+     ],
+     "want": "want.x",
+     "take": ["want.x", "drink.water"],
+     "plus": ["¿Tienes agua?", "Una botella de agua, por favor."],
+     "you": "es.1.3.b",
+     "show": ["es.agua"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "want.x",
+     "take": ["want.x", "thing.bag"],
+     "plus": ["Bolsas, por favor.", "Y bolsas, por favor.", "Quiero bolsas, por favor.", "{N} bolsas, por favor.", "Y {N} bolsas, por favor.", "Quiero {N} bolsas, por favor.", "{N} bolsas.", "¿Tienes bolsas?", "¿Tienes una bolsa?", "{N} bolsa, por favor.", "{N} bolsa."],
+     "you": "es.1.3.t1",
+     "show": ["es.una_bolsa"],
+     "next": ["d", "d2"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¿Una? ¿Dos? ¿Cuántas?",
+       "p": [["¿Una?", "n.1"], ["¿Dos?", "n.2"], ["¿Cuántas?", "es.cuantas"]],
+       "g": "One? Two? How many?",
+       "ifnot": {
+        "N": ["n.1", "n.2", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas.", "{N} bolsa, por favor.", "{N} bolsa."],
+     "you": "es.1.3.q",
+     "show": ["es.n_por_favor"],
+     "next": ["e"]
+    },
+    "d2": {
+     "say": [
+      {
+       "id": "d2a",
+       "t": "¿Una bolsa?",
+       "p": [["¿Una bolsa?", "es.una_bolsa"]],
+       "g": "One bag? (she has heard it already)",
+       "if": {
+        "N": "n.1"
+       }
+      },
+      {
+       "id": "d2b",
+       "t": "¿Dos bolsas?",
+       "p": [["¿Dos", "n.2"], ["bolsas?", "thing.bag"]],
+       "g": "Two bags?",
+       "if": {
+        "N": "n.2"
+       }
+      },
+      {
+       "id": "d2c",
+       "t": "¿Tres bolsas?",
+       "p": [["¿Tres", "n.3"], ["bolsas?", "thing.bag"]],
+       "g": "Three bags?",
+       "if": {
+        "N": "n.3"
+       }
+      },
+      {
+       "id": "d2d",
+       "t": "¿Cuatro bolsas?",
+       "p": [["¿Cuatro", "n.4"], ["bolsas?", "thing.bag"]],
+       "g": "Four bags?",
+       "if": {
+        "N": "n.4"
+       }
+      },
+      {
+       "id": "d2e",
+       "t": "¿Cinco bolsas?",
+       "p": [["¿Cinco", "n.5"], ["bolsas?", "thing.bag"]],
+       "g": "Five bags?",
+       "if": {
+        "N": "n.5"
+       }
+      },
+      {
+       "id": "d2f",
+       "t": "¡Ay! ¿Cuántas?",
+       "p": [["¡Ay!", "es.g.ay"], ["¿Cuántas?", "es.cuantas"]],
+       "g": "Oh dear! How many? (so many!)",
+       "if": {
+        "N": ["n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "say.yes",
+     "take": ["say.yes", "want.n"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas.", "No, {N}.", "{N} bolsa."],
+     "you": "es.si",
+     "show": ["es.si", "es.n_por_favor"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "Aquí tienes. Tres monedas, por favor.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"], ["Tres", "n.3"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+       "g": "Here you are. Three coins, please.",
+       "if": {
+        "N": "n.1"
+       }
+      },
+      {
+       "id": "e2",
+       "t": "Aquí tienes. Nueve monedas, por favor.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"], ["Nueve", "n.9"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+       "g": "Here you are. Nine coins, please.",
+       "if": {
+        "N": "n.3"
+       }
+      },
+      {
+       "id": "e3",
+       "t": "Aquí tienes. Diez monedas, por favor.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"], ["Diez", "n.10"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+       "g": "Here you are. Ten coins, please. (never more than ten, for you)",
+       "if": {
+        "N": ["n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      },
+      {
+       "id": "e4",
+       "t": "Aquí tienes. Seis monedas, por favor.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"], ["Seis", "n.6"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+       "g": "Here you are. Six coins, please."
+      }
+     ],
+     "want": "here.you",
+     "take": ["here.you", "say.thanks"],
+     "plus": ["{N} monedas.", "Aquí tienes, {N} monedas."],
+     "you": "es.aqui_tienes",
+     "show": ["es.aqui_tienes"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Muchas gracias, {NAME}!",
+       "p": [["¡Muchas gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Thank you very much, {NAME}!",
+       "v": "¡Muchas gracias!"
+      }
+     ],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [],
+     "want": "say.welcome",
+     "take": ["say.welcome"],
+     "plus": ["Gracias a ti.", "A ti.", "¡Adiós!", "¡Hasta luego!"],
+     "you": "es.de_nada",
+     "show": ["es.de_nada"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "¡Hasta luego!",
+       "p": [["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "See you later!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.3.use",
+   "lesson": 3,
+   "kind": "use",
+   "who": "pen",
+   "start": "p",
+   "nodes": {
+    "p": {
+     "say": [
+      {
+       "id": "p1",
+       "t": "Bolsas, por favor. Dos.",
+       "p": [["Bolsas,", "thing.bag"], ["por favor.", "es.g.por_favor"], ["Dos.", "n.2"]],
+       "g": "Bags, please. Two. (he whispers it in your ear: he is too shy to ask)",
+       "who": "rick"
+      }
+     ],
+     "pick": {
+      "cards": ["n.2", "n.3", "n.5"],
+      "right": "n.2"
+     },
+     "react": [
+      {
+       "id": "p9",
+       "t": "¡Sí! ¡Gracias!",
+       "p": [["¡Sí!", "es.si"], ["¡Gracias!", "es.gracias"]],
+       "g": "Yes! Thank you!",
+       "who": "rick"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¡Buenos días, {NAME}!",
+       "p": [["¡Buenos días,", "es.buenos_dias"], ["{NAME}!", "{NAME}"]],
+       "g": "Good morning, {NAME}! (Ms Pen looks up; the student hides behind you)",
+       "v": "¡Buenos días!"
+      }
+     ],
+     "want": "want.x",
+     "take": ["want.x", "thing.bag"],
+     "plus": ["Bolsas, por favor.", "Y bolsas, por favor.", "Quiero bolsas, por favor.", "{N} bolsas, por favor.", "¿Tienes bolsas?"],
+     "you": "es.1.3.t1",
+     "show": ["es.una_bolsa"],
+     "next": ["c", "c2"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Bolsas! ¿Cuántas?",
+       "p": [["¡Bolsas!", "thing.bag"], ["¿Cuántas?", "es.cuantas"]],
+       "g": "Bags! How many?",
+       "ifnot": {
+        "N": ["n.1", "n.2", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
+     "you": "es.1.3.t2",
+     "show": ["es.n_por_favor"],
+     "react": [
+      {
+       "id": "c8",
+       "t": "¡No, no! ¡Dos!",
+       "p": [["¡No,", "es.no"], ["no!", "es.no"], ["¡Dos!", "n.2"]],
+       "g": "No, no! Two!",
+       "who": "rick",
+       "if": {
+        "N": ["n.1", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      },
+      {
+       "id": "c9",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["d"]
+    },
+    "c2": {
+     "say": [
+      {
+       "id": "c2a",
+       "t": "¿Dos bolsas?",
+       "p": [["¿Dos", "n.2"], ["bolsas?", "thing.bag"]],
+       "g": "Two bags?",
+       "if": {
+        "N": "n.2"
+       }
+      },
+      {
+       "id": "c2b",
+       "t": "¡No, no! ¡Dos!",
+       "p": [["¡No,", "es.no"], ["no!", "es.no"], ["¡Dos!", "n.2"]],
+       "g": "No, no! Two! (he pulls at your sleeve)",
+       "who": "rick",
+       "if": {
+        "N": ["n.1", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n", "say.yes"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
+     "you": "es.1.3.t2",
+     "show": ["es.n_por_favor"],
+     "react": [
+      {
+       "id": "c28",
+       "t": "¡No, no! ¡Dos!",
+       "p": [["¡No,", "es.no"], ["no!", "es.no"], ["¡Dos!", "n.2"]],
+       "g": "No, no! Two!",
+       "who": "rick",
+       "if": {
+        "N": ["n.1", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      },
+      {
+       "id": "c29",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¡Perdón! ¿Y un bolígrafo?",
+       "p": [["¡Perdón!", "es.perdon"], ["¿Y", "es.g.y"], ["un bolígrafo?", "es.un_boligrafo"]],
+       "g": "Sorry! And a pen? (he pulls at your sleeve)",
+       "who": "rick"
+      }
+     ],
+     "want": "want.x",
+     "take": ["want.x", "thing.pen"],
+     "plus": ["Y un bolígrafo, por favor."],
+     "you": "es.1.3.s",
+     "show": ["es.un_boligrafo"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡Un bolígrafo! Aquí tienes.",
+       "p": [["¡Un bolígrafo!", "es.un_boligrafo"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "A pen! Here you are."
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¡Muchas gracias, {NAME}! ¡Mira!",
+       "p": [["¡Muchas gracias,", "es.gracias"], ["{NAME}!", "{NAME}"], ["¡Mira!", "es.g.mira"]],
+       "v": "¡Muchas gracias! ¡Mira!",
+       "g": "Thank you very much, {NAME}! Look! (he says it out loud, for once, and puts a few coins into your hand)",
+       "who": "rick"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks", "say.welcome"],
+     "plus": ["Gracias, Rick.", "De nada, Rick."],
+     "you": "es.gracias",
+     "show": ["es.gracias", "es.de_nada"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Adiós, {NAME}! ¡Adiós!",
+       "p": [["¡Adiós,", "es.adios"], ["{NAME}!", "{NAME}"], ["¡Adiós!", "es.adios"]],
+       "v": "¡Adiós! ¡Adiós!",
+       "g": "Goodbye, {NAME}! Goodbye! (he runs off with his bags)",
+       "who": "rick"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿Cuál quieres? ¿El rojo o el azul?",
+      "p": [["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"], ["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+      "g": "Which one do you want? The red one or the blue one? (a painter calls from his studio)",
+      "who": "brush"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.1.4.talk",
+   "lesson": 4,
+   "kind": "lesson",
+   "who": "brush",
+   "start": "a",
+   "short": ["a", "b", "b5"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola, {NAME}!",
+       "p": [["¡Hola,", "es.hola"], ["{NAME}!", "{NAME}"]],
+       "g": "Hello, {NAME}! (three jars of pens with their lids on; everything in his studio is grey)",
+       "v": "¡Hola!"
+      }
+     ],
+     "want": "want.x",
+     "take": ["want.x", "thing.pen"],
+     "plus": ["Quiero un bolígrafo, por favor.", "Un bolígrafo {COLOUR}, por favor.", "Quiero un bolígrafo {COLOUR}, por favor.", "El bolígrafo {COLOUR}, por favor.", "El {COLOUR}, por favor."],
+     "you": "es.1.3.s",
+     "show": ["es.un_boligrafo"],
+     "next": ["b", "b5"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿El rojo o el azul?",
+       "p": [["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+       "g": "The red one or the blue one? (he cannot tell them apart himself)",
+       "ifnot": {
+        "COLOUR": ["colour.red", "colour.blue"]
+       }
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.a",
+     "show": ["es.el_color"],
+     "react": [
+      {
+       "id": "b8",
+       "t": "¡El azul! Aquí tienes.",
+       "p": [["¡El", "es.g.el"], ["azul!", "es.azul"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "The blue one! Here you are. (he opens a jar: it is blue again)",
+       "if": {
+        "COLOUR": "colour.blue"
+       }
+      },
+      {
+       "id": "b9",
+       "t": "¡El rojo! Aquí tienes.",
+       "p": [["¡El", "es.g.el"], ["rojo!", "es.rojo"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "The red one! Here you are. (he opens a jar: it is red again)",
+       "if": {
+        "COLOUR": "colour.red"
+       }
+      },
+      {
+       "id": "b10",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are. (he opens a jar, and that colour is back too)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "b5": {
+     "say": [
+      {
+       "id": "b5s1",
+       "t": "¿El rojo?",
+       "p": [["¿El", "es.g.el"], ["rojo?", "es.rojo"]],
+       "g": "The red one?",
+       "if": {
+        "COLOUR": "colour.red"
+       }
+      },
+      {
+       "id": "b5s2",
+       "t": "¿El azul?",
+       "p": [["¿El", "es.g.el"], ["azul?", "es.azul"]],
+       "g": "The blue one?",
+       "if": {
+        "COLOUR": "colour.blue"
+       }
+      }
+     ],
+     "want": "say.yes",
+     "take": ["say.yes", "want.colour"],
+     "plus": ["Sí, por favor.", "Sí, el {COLOUR}.", "Sí, el {COLOUR}, por favor.", "{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.si",
+     "show": ["es.si", "es.el_color"],
+     "react": [
+      {
+       "id": "b5r1",
+       "t": "¡El azul! Aquí tienes.",
+       "p": [["¡El", "es.g.el"], ["azul!", "es.azul"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "The blue one! Here you are. (he opens a jar: it is blue again)",
+       "if": {
+        "COLOUR": "colour.blue"
+       }
+      },
+      {
+       "id": "b5r2",
+       "t": "¡El rojo! Aquí tienes.",
+       "p": [["¡El", "es.g.el"], ["rojo!", "es.rojo"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "The red one! Here you are. (he opens a jar: it is red again)",
+       "if": {
+        "COLOUR": "colour.red"
+       }
+      },
+      {
+       "id": "b5r3",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are. (he opens a jar, and that colour is back too)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "colour.yellow",
+     "take": ["colour.yellow"],
+     "plus": ["El amarillo.", "El amarillo, por favor.", "Y el amarillo.", "Y el amarillo, por favor."],
+     "you": "es.1.4.t1",
+     "show": ["es.amarillo"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¿Cuál quieres? ¿El azul?",
+       "p": [["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"], ["¿El", "es.g.el"], ["azul?", "es.azul"]],
+       "g": "Which one do you want? The blue one? (he holds up the wrong jar)"
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour", "colour.yellow"],
+     "plus": ["No, el {COLOUR}.", "No, el {COLOUR}, por favor.", "No, el azul no. El {COLOUR}.", "No, {COLOUR}."],
+     "you": "es.1.4.t2",
+     "show": ["es.amarillo"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡Rojo! ¡Azul! ¡Amarillo! ¡Gracias, {NAME}!",
+       "p": [["¡Rojo!", "es.rojo"], ["¡Azul!", "es.azul"], ["¡Amarillo!", "es.amarillo"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Red! Blue! Yellow! Thank you, {NAME}! (the colours are back in his studio)",
+       "v": "¡Rojo! ¡Azul! ¡Amarillo! ¡Gracias!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.4.use",
+   "lesson": 4,
+   "kind": "use",
+   "who": "brush",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Ay, {NAME}! ¡Mira!",
+       "p": [["¡Ay,", "es.g.ay"], ["{NAME}!", "{NAME}"], ["¡Mira!", "es.g.mira"]],
+       "g": "Oh no, {NAME}! Look! (he has paint on both hands and needs one of his three pots)",
+       "v": "¡Ay! ¡Mira!"
+      }
+     ],
+     "want": "ask.which",
+     "take": ["ask.which", "want.colour", "colour.red", "colour.blue"],
+     "plus": ["¿El {COLOUR} o el {COLOUR2}?", "¿{COLOUR} o {COLOUR2}?", "¿Qué color quieres?", "¿Qué color?"],
+     "you": "es.1.4.t3",
+     "show": ["es.el_color", "es.cual_quieres"],
+     "next": ["p"]
+    },
+    "p": {
+     "say": [
+      {
+       "id": "p1",
+       "t": "El azul, por favor.",
+       "p": [["El", "es.g.el"], ["azul,", "es.azul"], ["por favor.", "es.g.por_favor"]],
+       "g": "The blue one, please."
+      }
+     ],
+     "pick": {
+      "cards": ["colour.red", "colour.blue", "colour.yellow"],
+      "right": "colour.blue"
+     },
+     "react": [
+      {
+       "id": "p9",
+       "t": "¡Sí, el azul!",
+       "p": [["¡Sí,", "es.si"], ["el", "es.g.el"], ["azul!", "es.azul"]],
+       "g": "Yes, the blue one!"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "here.you",
+     "take": ["here.you"],
+     "plus": ["El azul.", "Azul."],
+     "you": "es.aqui_tienes",
+     "show": ["es.aqui_tienes"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Gracias! ¡Azul! ¡Qué bien!",
+       "p": [["¡Gracias!", "es.gracias"], ["¡Azul!", "es.azul"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "Thank you! Blue! How nice! (he throws it at the wall: the sea is back)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿Y tú? ¿Cuál quieres?",
+       "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"], ["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"]],
+       "g": "And you? Which one do you want? (now you may paint)"
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.a",
+     "show": ["es.el_color"],
+     "react": [
+      {
+       "id": "c4",
+       "t": "¡El rojo! ¡Qué bien!",
+       "p": [["¡El", "es.g.el"], ["rojo!", "es.rojo"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "The red one! How nice!",
+       "if": {
+        "COLOUR": "colour.red"
+       }
+      },
+      {
+       "id": "c5",
+       "t": "¡El azul! ¡Qué bien!",
+       "p": [["¡El", "es.g.el"], ["azul!", "es.azul"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "The blue one! How nice!",
+       "if": {
+        "COLOUR": "colour.blue"
+       }
+      },
+      {
+       "id": "c6",
+       "t": "¡El amarillo! ¡Qué bien!",
+       "p": [["¡El", "es.g.el"], ["amarillo!", "es.amarillo"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "The yellow one! How nice!",
+       "if": {
+        "COLOUR": "colour.yellow"
+       }
+      },
+      {
+       "id": "c7",
+       "t": "¡El verde! ¡Qué bien!",
+       "p": [["¡El", "es.g.el"], ["verde!", "es.verde"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "The green one! How nice!",
+       "if": {
+        "COLOUR": "colour.green"
+       }
+      },
+      {
+       "id": "c8",
+       "t": "¡Qué bien!",
+       "p": [["¡Qué bien!", "es.g.que_bien"]],
+       "g": "How nice!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿Efectivo o tarjeta?",
+      "p": [["¿Efectivo", "new"], ["o", "es.g.o"], ["tarjeta?", "es.g.tarjeta"]],
+      "g": "Cash or card? (the man behind the shop counter)",
+      "who": "clerk"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.1.5.talk",
+   "lesson": 5,
+   "kind": "lesson",
+   "who": "clerk",
+   "start": "a",
+   "short": ["a", "b", "c"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¡Buenos días!",
+       "p": [["¡Hola!", "es.hola"], ["¡Buenos días!", "es.buenos_dias"]],
+       "g": "Hello! Good morning! (a red pen and a blue one lie on the counter)"
+      }
+     ],
+     "want": "ask.price",
+     "take": ["ask.price"],
+     "plus": ["¿Cuánto cuesta el bolígrafo {COLOUR}?", "¿Cuánto cuesta el {COLOUR}?", "El bolígrafo {COLOUR}, ¿cuánto cuesta?", "¿Cuánto es?"],
+     "you": "es.1.5.t1",
+     "show": ["es.cuanto_cuesta"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "El rojo, dieciséis monedas. El azul, doce.",
+       "p": [["El", "es.g.el"], ["rojo,", "es.rojo"], ["dieciséis", "n.16"], ["monedas.", "es.g.monedas"], ["El", "es.g.el"], ["azul,", "es.azul"], ["doce.", "n.12"]],
+       "g": "The red one, sixteen coins. The blue one, twelve."
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour", "colour.blue"],
+     "plus": ["Quiero el {COLOUR}, por favor.", "{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.b",
+     "show": ["es.azul"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "pay.card",
+     "take": ["pay.card"],
+     "plus": ["¿Puedo pagar con el celular?", "¿Puedo pagar con monedas?", "Con monedas, por favor."],
+     "you": "es.con_tarjeta",
+     "show": ["es.con_tarjeta"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Claro!",
+       "p": [["¡Claro!", "es.g.claro"]],
+       "g": "Of course!"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "that.all",
+     "take": ["that.all"],
+     "you": "es.eso_es_todo",
+     "show": ["es.eso_es_todo"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [],
+     "want": "ask.total",
+     "take": ["ask.total", "ask.price"],
+     "you": "es.cuanto_es",
+     "show": ["es.cuanto_es"],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [
+      {
+       "id": "f1",
+       "t": "¡Veinte monedas!",
+       "p": [["¡Veinte", "n.20"], ["monedas!", "es.g.monedas"]],
+       "g": "Twenty coins! (he holds the price card upside down)"
+      }
+     ],
+     "want": "price.high",
+     "take": ["price.high", "say.no"],
+     "plus": ["No, {N}.", "No, {N} monedas.", "No, son {N}.", "¡Es demasiado!", "{N} no.", "No, {N} no."],
+     "you": "es.es_mucho",
+     "show": ["es.es_mucho"],
+     "react": [
+      {
+       "id": "f7",
+       "t": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Dieciséis,", "n.16"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias!",
+       "g": "Oh dear, sorry! Yes, sixteen! Thank you, {NAME}!",
+       "if": {
+        "N": "n.16"
+       }
+      },
+      {
+       "id": "f8",
+       "t": "¡Ay, perdón! ¡Doce, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Doce,", "n.12"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Oh dear, sorry! Yes, twelve! Thank you, {NAME}!",
+       "v": "¡Ay, perdón! ¡Doce, sí! ¡Gracias!",
+       "if": {
+        "N": "n.12"
+       }
+      }
+     ],
+     "next": ["g", "g5"]
+    },
+    "g": {
+     "say": [
+      {
+       "id": "g1",
+       "t": "¿Veinte no? ¿Cuánto es?",
+       "p": [["¿Veinte", "n.20"], ["no?", "es.no"], ["¿Cuánto es?", "es.cuanto_es"]],
+       "g": "Not twenty? How much is it? (he turns the card round and round)",
+       "ifnot": {
+        "COLOUR": "colour.red",
+        "N": ["n.12", "n.16"]
+       }
+      }
+     ],
+     "want": "tell.price",
+     "take": ["tell.price"],
+     "plus": ["No, {N} monedas.", "No, {N}.", "{N} monedas.", "{N}.", "No, son {N} monedas.", "No, son {N}.", "Son {N} monedas."],
+     "you": "es.1.5.t2",
+     "show": ["es.cuesta_x"],
+     "react": [
+      {
+       "id": "g7",
+       "t": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Dieciséis,", "n.16"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias!",
+       "g": "Oh dear, sorry! Yes, sixteen! Thank you, {NAME}!",
+       "if": {
+        "N": "n.16"
+       }
+      },
+      {
+       "id": "g8",
+       "t": "¡Ay, perdón! ¡Doce, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Doce,", "n.12"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Oh dear, sorry! Yes, twelve! Thank you, {NAME}!",
+       "v": "¡Ay, perdón! ¡Doce, sí! ¡Gracias!",
+       "if": {
+        "N": "n.12"
+       }
+      },
+      {
+       "id": "g9",
+       "t": "¡Ay, perdón! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Ay, perdón! ¡Gracias!",
+       "g": "Oh dear, sorry! Thank you, {NAME}!"
+      }
+     ],
+     "next": []
+    },
+    "g5": {
+     "say": [
+      {
+       "id": "g5s1",
+       "t": "¿Veinte no? ¿Cuánto es?",
+       "p": [["¿Veinte", "n.20"], ["no?", "es.no"], ["¿Cuánto es?", "es.cuanto_es"]],
+       "g": "Not twenty? How much is it? (he turns the card round and round)",
+       "ifnot": {
+        "N": ["n.12", "n.16"]
+       },
+       "if": {
+        "COLOUR": "colour.red"
+       }
+      }
+     ],
+     "want": "tell.price",
+     "take": ["tell.price"],
+     "plus": ["No, {N} monedas.", "No, {N}.", "{N} monedas.", "{N}.", "No, son {N} monedas.", "No, son {N}.", "Son {N} monedas."],
+     "you": "es.1.5.t3",
+     "show": ["es.cuesta_x"],
+     "react": [
+      {
+       "id": "g5r1",
+       "t": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Dieciséis,", "n.16"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Ay, perdón! ¡Dieciséis, sí! ¡Gracias!",
+       "g": "Oh dear, sorry! Yes, sixteen! Thank you, {NAME}!",
+       "if": {
+        "N": "n.16"
+       }
+      },
+      {
+       "id": "g5r2",
+       "t": "¡Ay, perdón! ¡Doce, sí! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Doce,", "n.12"], ["sí!", "es.si"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Oh dear, sorry! Yes, twelve! Thank you, {NAME}!",
+       "v": "¡Ay, perdón! ¡Doce, sí! ¡Gracias!",
+       "if": {
+        "N": "n.12"
+       }
+      },
+      {
+       "id": "g5r3",
+       "t": "¡Ay, perdón! ¡Gracias, {NAME}!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "v": "¡Ay, perdón! ¡Gracias!",
+       "g": "Oh dear, sorry! Thank you, {NAME}!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.5.use",
+   "lesson": 5,
+   "kind": "use",
+   "who": "clerk",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola, {NAME}! ¿Eso es todo?",
+       "p": [["¡Hola,", "es.hola"], ["{NAME}!", "{NAME}"], ["¿Eso", "es.g.eso"], ["es", "es.g.es"], ["todo?", "es.g.todo"]],
+       "g": "Hello, {NAME}! Is that all? (a potion stands on the counter)",
+       "v": "¡Hola! ¿Eso es todo?"
+      }
+     ],
+     "want": "that.all",
+     "take": ["that.all", "say.yes"],
+     "plus": ["Sí, eso es todo.", "Sí, es todo."],
+     "you": "es.si",
+     "show": ["es.si", "es.eso_es_todo"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "pay.card",
+     "take": ["pay.card"],
+     "plus": ["¿Puedo pagar con el celular?", "Con el celular, por favor."],
+     "you": "es.con_tarjeta",
+     "show": ["es.con_tarjeta"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Ay! No, perdón. Con monedas.",
+       "p": [["¡Ay!", "es.g.ay"], ["No,", "es.no"], ["perdón.", "es.perdon"], ["Con", "es.g.con"], ["monedas.", "es.g.monedas"]],
+       "g": "Oh dear! No, sorry. With coins. (the card machine is asleep; he lends you a few coins)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "ask.total",
+     "take": ["ask.total", "ask.price"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta", "es.cuanto_es"],
+     "next": ["p"]
+    },
+    "p": {
+     "say": [
+      {
+       "id": "p1",
+       "t": "¡Dieciséis monedas!",
+       "p": [["¡Dieciséis", "n.16"], ["monedas!", "es.g.monedas"]],
+       "g": "Sixteen coins! (he says it once, and quickly: put down the right amount)"
+      }
+     ],
+     "pick": {
+      "cards": ["n.12", "n.20", "n.16"],
+      "right": "n.16"
+     },
+     "react": [
+      {
+       "id": "p9",
+       "t": "¡Perfecto!",
+       "p": [["¡Perfecto!", "es.g.perfecto"]],
+       "g": "Perfect!"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "Aquí tienes, {NAME}.",
+       "p": [["Aquí tienes,", "es.aqui_tienes"], ["{NAME}.", "{NAME}"]],
+       "g": "Here you are, {NAME}. (he gives you the potion)",
+       "v": "Aquí tienes."
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡De nada! ¡Hasta luego!",
+       "p": [["¡De nada!", "es.de_nada"], ["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "You're welcome! See you later!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¡Buenos días! ¿Qué quieres hoy?",
+      "p": [["¡Buenos días!", "es.buenos_dias"], ["¿Qué", "es.g.que"], ["quieres", "es.g.quieres"], ["hoy?", "new"]],
+      "g": "Good morning! What would you like today? (Ms Pen calls: it is market day)",
+      "who": "pen"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.1.big",
+   "lesson": 5,
+   "kind": "island",
+   "who": "pen",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenos días, {NAME}!",
+       "p": [["¡Buenos días,", "es.buenos_dias"], ["{NAME}!", "{NAME}"]],
+       "g": "Good morning, {NAME}! (market day; your list says: bags, a pen, water)",
+       "v": "¡Buenos días!"
+      }
+     ],
+     "want": "greet.morning",
+     "take": ["greet.morning", "greet.hello"],
+     "you": "es.buenos_dias",
+     "show": ["es.buenos_dias"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.have",
+     "take": ["ask.have"],
+     "plus": ["Bolsas, por favor.", "Quiero bolsas, por favor.", "{N} bolsas, por favor.", "Quiero {N} bolsas, por favor."],
+     "you": "es.1.2.o",
+     "show": ["es.tienes_x"],
+     "next": ["c", "c2"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Sí! ¿Cuántas?",
+       "p": [["¡Sí!", "es.si"], ["¿Cuántas?", "es.cuantas"]],
+       "g": "Yes! How many?",
+       "ifnot": {
+        "N": ["n.1", "n.2", "n.3", "n.4", "n.5", "n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
+     "you": "es.1.3.q",
+     "show": ["es.n_por_favor"],
+     "next": ["d"]
+    },
+    "c2": {
+     "say": [
+      {
+       "id": "c2a",
+       "t": "¿Una bolsa?",
+       "p": [["¿Una bolsa?", "es.una_bolsa"]],
+       "g": "One bag? (she has heard it already)",
+       "if": {
+        "N": "n.1"
+       }
+      },
+      {
+       "id": "c2b",
+       "t": "¿Dos bolsas?",
+       "p": [["¿Dos", "n.2"], ["bolsas?", "thing.bag"]],
+       "g": "Two bags?",
+       "if": {
+        "N": "n.2"
+       }
+      },
+      {
+       "id": "c2c",
+       "t": "¿Tres bolsas?",
+       "p": [["¿Tres", "n.3"], ["bolsas?", "thing.bag"]],
+       "g": "Three bags?",
+       "if": {
+        "N": "n.3"
+       }
+      },
+      {
+       "id": "c2d",
+       "t": "¿Cuatro bolsas?",
+       "p": [["¿Cuatro", "n.4"], ["bolsas?", "thing.bag"]],
+       "g": "Four bags?",
+       "if": {
+        "N": "n.4"
+       }
+      },
+      {
+       "id": "c2e",
+       "t": "¿Cinco bolsas?",
+       "p": [["¿Cinco", "n.5"], ["bolsas?", "thing.bag"]],
+       "g": "Five bags?",
+       "if": {
+        "N": "n.5"
+       }
+      },
+      {
+       "id": "c2f",
+       "t": "¡Ay! ¿Cuántas?",
+       "p": [["¡Ay!", "es.g.ay"], ["¿Cuántas?", "es.cuantas"]],
+       "g": "Oh dear! How many? (so many!)",
+       "if": {
+        "N": ["n.6", "n.7", "n.8", "n.9", "n.10", "n.11", "n.12", "n.13", "n.14", "n.15", "n.16", "n.17", "n.18", "n.19", "n.20"]
+       }
+      }
+     ],
+     "want": "say.yes",
+     "take": ["say.yes", "want.n"],
+     "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
+     "you": "es.si",
+     "show": ["es.si", "es.n_por_favor"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "want.x",
+     "take": ["want.x", "thing.pen"],
+     "plus": ["Quiero un bolígrafo, por favor.", "Y un bolígrafo, por favor.", "¿Tienes bolígrafos?", "¿Tienes un bolígrafo?", "Y un bolígrafo.", "Un bolígrafo {COLOUR}, por favor.", "Quiero un bolígrafo {COLOUR}, por favor.", "El bolígrafo {COLOUR}, por favor.", "El {COLOUR}, por favor."],
+     "you": "es.1.3.s",
+     "show": ["es.un_boligrafo"],
+     "next": ["e", "f5", "f6"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¿Cuál quieres?",
+       "p": [["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"]],
+       "g": "Which one do you want? (red, blue, yellow)",
+       "ifnot": {
+        "COLOUR": ["colour.red", "colour.blue", "colour.yellow", "colour.green"]
+       }
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.a",
+     "show": ["es.el_color"],
+     "next": ["f", "f6"]
+    },
+    "f": {
+     "say": [
+      {
+       "id": "f2",
+       "t": "¡Ay! No hay. ¿El rojo o el azul?",
+       "p": [["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"], ["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+       "g": "Oh dear! There are none. The red one or the blue one? (she holds them up)",
+       "if": {
+        "COLOUR": ["colour.yellow", "colour.green"]
+       }
+      },
+      {
+       "id": "f3",
+       "t": "¡Ay! No hay. ¿El azul o el amarillo?",
+       "p": [["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"], ["¿El", "es.g.el"], ["azul", "es.azul"], ["o", "es.g.o"], ["el", "es.g.el"], ["amarillo?", "es.amarillo"]],
+       "g": "Oh dear! There are none. The blue one or the yellow one? (she holds them up)",
+       "ifnot": {
+        "COLOUR": "colour.blue"
+       }
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour", "colour.blue", "colour.yellow"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.b",
+     "show": ["es.azul", "es.amarillo"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["g", "h2"]
+    },
+    "f5": {
+     "say": [
+      {
+       "id": "f5s1",
+       "t": "¡Ay! No hay. ¿El rojo o el azul?",
+       "p": [["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"], ["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["azul?", "es.azul"]],
+       "g": "Oh dear! There are none. The red one or the blue one? (she holds them up)",
+       "if": {
+        "COLOUR": ["colour.yellow", "colour.green"]
+       }
+      },
+      {
+       "id": "f5s2",
+       "t": "¡Ay! No hay. ¿El azul o el amarillo?",
+       "p": [["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"], ["¿El", "es.g.el"], ["azul", "es.azul"], ["o", "es.g.o"], ["el", "es.g.el"], ["amarillo?", "es.amarillo"]],
+       "g": "Oh dear! There are none. The blue one or the yellow one? (she holds them up)",
+       "if": {
+        "COLOUR": ["colour.red"]
+       }
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour", "colour.blue", "colour.yellow"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.b",
+     "show": ["es.azul", "es.amarillo"],
+     "react": [
+      {
+       "id": "f5r1",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["g", "h2"]
+    },
+    "f6": {
+     "say": [
+      {
+       "id": "f6s1",
+       "t": "¡Ay! No hay. ¿El rojo o el amarillo?",
+       "p": [["¡Ay!", "es.g.ay"], ["No hay.", "es.no_hay"], ["¿El", "es.g.el"], ["rojo", "es.rojo"], ["o", "es.g.o"], ["el", "es.g.el"], ["amarillo?", "es.amarillo"]],
+       "g": "Oh dear! There are none. The red one or the yellow one? (she holds them up)",
+       "if": {
+        "COLOUR": "colour.blue"
+       }
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour", "colour.blue", "colour.yellow"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.a",
+     "show": ["es.azul", "es.amarillo"],
+     "react": [
+      {
+       "id": "f6r1",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "next": ["g", "h2"]
+    },
+    "g": {
+     "say": [],
+     "want": "ask.price",
+     "take": ["ask.price"],
+     "plus": ["¿Cuánto es?"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "react": [
+      {
+       "id": "g8",
+       "t": "Ocho monedas.",
+       "p": [["Ocho", "n.8"], ["monedas.", "es.g.monedas"]],
+       "g": "Eight coins."
+      }
+     ],
+     "next": ["h"]
+    },
+    "h": {
+     "say": [],
+     "want": "want.x",
+     "take": ["want.x", "drink.water"],
+     "plus": ["Y agua, por favor.", "¿Tienes agua?", "Una botella de agua, por favor."],
+     "you": "es.1.3.b",
+     "show": ["es.agua"],
+     "next": ["i"]
+    },
+    "h2": {
+     "say": [],
+     "want": "want.x",
+     "take": ["want.x", "drink.water"],
+     "plus": ["Y agua, por favor.", "¿Tienes agua?", "Una botella de agua, por favor."],
+     "you": "es.1.3.b",
+     "show": ["es.agua"],
+     "next": ["g2"]
+    },
+    "g2": {
+     "say": [],
+     "want": "ask.price",
+     "take": ["ask.price", "ask.total"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "react": [
+      {
+       "id": "g9",
+       "t": "¿El agua? Dos monedas.",
+       "p": [["¿El", "es.g.el"], ["agua?", "es.agua"], ["Dos", "n.2"], ["monedas.", "es.g.monedas"]],
+       "g": "The water? Two coins."
+      }
+     ],
+     "next": ["i"]
+    },
+    "i": {
+     "say": [],
+     "want": "that.all",
+     "take": ["that.all"],
+     "you": "es.eso_es_todo",
+     "show": ["es.eso_es_todo"],
+     "next": ["j"]
+    },
+    "j": {
+     "say": [],
+     "want": "ask.total",
+     "take": ["ask.total", "ask.price"],
+     "you": "es.cuanto_es",
+     "show": ["es.cuanto_es"],
+     "next": ["k", "k2"]
+    },
+    "k": {
+     "say": [
+      {
+       "id": "k1",
+       "t": "¡Doce monedas!",
+       "p": [["¡Doce", "n.12"], ["monedas!", "es.g.monedas"]],
+       "g": "Twelve coins! (a drum starts right next to you: two or twelve?)"
+      }
+     ],
+     "want": "fix.again",
+     "take": ["fix.again", "fix.slow", "fix.notget"],
+     "plus": ["¿{N}?", "¿{N} monedas?", "¿{N} o {N2}?"],
+     "you": "es.perdon",
+     "show": ["es.perdon"],
+     "react": [
+      {
+       "id": "k9",
+       "t": "Doce. Diez y dos.",
+       "p": [["Doce.", "n.12"], ["Diez", "n.10"], ["y", "es.g.y"], ["dos.", "n.2"]],
+       "g": "Twelve. Ten and two."
+      }
+     ],
+     "next": ["l"]
+    },
+    "k2": {
+     "say": [
+      {
+       "id": "k3",
+       "t": "¡Dieciséis monedas!",
+       "p": [["¡Dieciséis", "n.16"], ["monedas!", "es.g.monedas"]],
+       "g": "Sixteen coins! (a drum starts right next to you: six or sixteen?)"
+      }
+     ],
+     "want": "fix.again",
+     "take": ["fix.again", "fix.slow", "fix.notget"],
+     "plus": ["¿{N}?", "¿{N} monedas?", "¿{N} o {N2}?"],
+     "you": "es.perdon",
+     "show": ["es.perdon"],
+     "react": [
+      {
+       "id": "k8",
+       "t": "Dieciséis. Diez y seis.",
+       "p": [["Dieciséis.", "n.16"], ["Diez", "n.10"], ["y", "es.g.y"], ["seis.", "n.6"]],
+       "g": "Sixteen. Ten and six."
+      }
+     ],
+     "next": ["l"]
+    },
+    "l": {
+     "say": [],
+     "want": "pay.card",
+     "take": ["pay.card", "here.you"],
+     "plus": ["¿Puedo pagar con el celular?", "¿Puedo pagar con monedas?", "Con monedas, por favor."],
+     "you": "es.con_tarjeta",
+     "show": ["es.con_tarjeta"],
+     "next": ["m"]
+    },
+    "m": {
+     "say": [],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "react": [
+      {
+       "id": "m9",
+       "t": "¡Claro! ¡Gracias a ti, {NAME}! ¡Hasta luego!",
+       "p": [["¡Claro!", "es.g.claro"], ["¡Gracias a ti,", "es.gracias"], ["{NAME}!", "{NAME}"], ["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "Of course! Thank YOU, {NAME}! See you later!",
+       "v": "¡Claro! ¡Gracias a ti! ¡Hasta luego!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.1.again",
+   "lesson": 5,
+   "kind": "again",
+   "who": "pen",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿Cuál quieres?",
+       "p": [["¡Hola!", "es.hola"], ["¿Cuál", "es.g.cual"], ["quieres?", "es.g.quieres"]],
+       "g": "Hello! Which one do you want? (new pens, in four colours)"
+      }
+     ],
+     "want": "want.colour",
+     "take": ["want.colour"],
+     "plus": ["{COLOUR}.", "{COLOUR}, por favor."],
+     "you": "es.1.4.c",
+     "show": ["es.el_color"],
+     "next": ["b", "c2"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿Cuántos?",
+       "p": [["¿Cuántos?", "es.cuantas"]],
+       "g": "How many?"
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n"],
+     "plus": ["{N}."],
+     "you": "es.1.3.q",
+     "show": ["es.n_por_favor"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "Aquí tienes.",
+       "p": [["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Here you are."
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "next": ["c3"]
+    },
+    "c3": {
+     "say": [],
+     "want": "ask.price",
+     "take": ["ask.price", "ask.total"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "next": ["d"]
+    },
+    "c2": {
+     "say": [
+      {
+       "id": "c4",
+       "t": "¡Mira! Aquí tienes.",
+       "p": [["¡Mira!", "es.g.mira"], ["Aquí tienes.", "es.aqui_tienes"]],
+       "g": "Look! Here you are. (you may try it on her paper first)"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "next": ["c5"]
+    },
+    "c5": {
+     "say": [],
+     "want": "ask.price",
+     "take": ["ask.price", "ask.total"],
+     "you": "es.cuanto_cuesta",
+     "show": ["es.cuanto_cuesta"],
+     "next": ["b2"]
+    },
+    "b2": {
+     "say": [
+      {
+       "id": "b3",
+       "t": "Tres monedas. ¿Cuántos quieres?",
+       "p": [["Tres", "n.3"], ["monedas.", "es.g.monedas"], ["¿Cuántos", "es.cuantas"], ["quieres?", "es.g.quieres"]],
+       "g": "Three coins. How many do you want?"
+      }
+     ],
+     "want": "want.n",
+     "take": ["want.n"],
+     "plus": ["{N}."],
+     "you": "es.1.3.q",
+     "show": ["es.n_por_favor"],
+     "next": ["d2"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "Diez monedas, por favor.",
+       "p": [["Diez", "n.10"], ["monedas,", "es.g.monedas"], ["por favor.", "es.g.por_favor"]],
+       "g": "Ten coins, please."
+      }
+     ],
+     "want": "that.all",
+     "take": ["that.all"],
+     "you": "es.eso_es_todo",
+     "show": ["es.eso_es_todo"],
+     "next": ["d3"]
+    },
+    "d3": {
+     "say": [],
+     "want": "pay.card",
+     "take": ["pay.card", "here.you"],
+     "plus": ["¿Puedo pagar con el celular?", "¿Puedo pagar con monedas?", "Con monedas, por favor."],
+     "you": "es.con_tarjeta",
+     "show": ["es.con_tarjeta"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡Claro! ¡Gracias!",
+       "p": [["¡Claro!", "es.g.claro"], ["¡Gracias!", "es.gracias"]],
+       "g": "Of course! Thank you!"
+      }
+     ],
+     "next": []
+    },
+    "d2": {
+     "say": [
+      {
+       "id": "d4",
+       "t": "¿Eso es todo?",
+       "p": [["¿Eso", "es.g.eso"], ["es", "es.g.es"], ["todo?", "es.g.todo"]],
+       "g": "Is that all?"
+      }
+     ],
+     "want": "that.all",
+     "take": ["that.all", "say.yes"],
+     "plus": ["Sí, eso es todo.", "Sí, es todo."],
+     "you": "es.eso_es_todo",
+     "show": ["es.eso_es_todo"],
+     "next": ["d5"]
+    },
+    "d5": {
+     "say": [],
+     "want": "pay.card",
+     "take": ["pay.card", "here.you"],
+     "plus": ["¿Puedo pagar con el celular?", "¿Puedo pagar con monedas?", "Con monedas, por favor."],
+     "you": "es.con_tarjeta",
+     "show": ["es.con_tarjeta"],
+     "react": [
+      {
+       "id": "d8",
+       "t": "¡Claro! ¡Hasta luego, {NAME}!",
+       "p": [["¡Claro!", "es.g.claro"], ["¡Hasta luego,", "es.hasta_luego"], ["{NAME}!", "{NAME}"]],
+       "g": "Of course! See you later, {NAME}!",
+       "v": "¡Claro! ¡Hasta luego!"
+      }
+     ],
+     "next": []
+    }
+   }
+  }
+ ],
+ "hear": [
+  {
+   "id": "es.1.3.hear1",
+   "lesson": 3,
+   "t": "¿Algo más?",
+   "p": [["¿Algo", "new"], ["más?", "es.g.mas"]],
+   "g": "Anything else?",
+   "reply": ["es.no", "es.gracias"],
+   "note": "asked at every counter"
+  },
+  {
+   "id": "es.1.5.hear1",
+   "lesson": 5,
+   "t": "¿Necesitas una bolsa?",
+   "p": [["¿Necesitas", "new"], ["una bolsa?", "es.una_bolsa"]],
+   "g": "Do you need a bag?",
+   "reply": ["es.no", "es.gracias"],
+   "note": "at the till, while packing"
+  },
+  {
+   "id": "es.1.5.hear2",
+   "lesson": 5,
+   "t": "¿Efectivo o tarjeta?",
+   "p": [["¿Efectivo", "new"], ["o", "es.g.o"], ["tarjeta?", "es.g.tarjeta"]],
+   "g": "Cash or card?",
+   "reply": ["es.con_tarjeta"],
+   "note": "one word is enough as an answer"
+  }
+ ],
+ "probe": [["es.1.1.e", "es.1.1.j", "es.como_se_dice_esto"], ["es.1.2.e", "es.cuanto_cuesta", "es.1.2.b"], ["es.1.3.h", "es.1.3.b", "es.de_nada"], ["es.1.4.i", "es.1.4.a", "es.cual_quieres"], ["es.1.5.i", "es.con_tarjeta", "es.eso_es_todo"], ["es.1.5.j", "es.cuanto_es", "es.1.3.q"]]
+}

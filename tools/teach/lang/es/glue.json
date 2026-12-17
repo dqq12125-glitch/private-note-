@@ -1,0 +1,286 @@
+{
+ "es.g.me_llamo": {
+  "t": "Me llamo",
+  "g": "my name is",
+  "from": "0.1"
+ },
+ "es.g.como": {
+  "t": "Cómo",
+  "g": "how",
+  "from": "0.1"
+ },
+ "es.g.te_llamas": {
+  "t": "te llamas",
+  "g": "you are called",
+  "from": "0.1"
+ },
+ "es.g.te": {
+  "t": "te",
+  "g": "you (the rest is lost in the noise)",
+  "from": "0.1",
+  "only": "islander"
+ },
+ "es.g.ah": {
+  "t": "Ah",
+  "g": "ah, oh",
+  "from": "0.1",
+  "only": "islander"
+ },
+ "es.g.mira": {
+  "t": "Mira",
+  "g": "look!",
+  "from": "0.1",
+  "only": "islander"
+ },
+ "es.g.de_donde": {
+  "t": "De dónde",
+  "g": "from where",
+  "from": "0.2"
+ },
+ "es.g.eres": {
+  "t": "eres",
+  "g": "you are (where from, who)",
+  "from": "0.2"
+ },
+ "es.g.soy": {
+  "t": "Soy",
+  "g": "I am (where from, who)",
+  "from": "0.2"
+ },
+ "es.g.de": {
+  "t": "de",
+  "g": "from, of",
+  "from": "0.2"
+ },
+ "es.g.y": {
+  "t": "Y",
+  "g": "and",
+  "from": "0.2",
+  "as": ["e"]
+ },
+ "es.g.tu": {
+  "t": "tú",
+  "g": "you",
+  "from": "0.2"
+ },
+ "es.g.perfecto": {
+  "t": "Perfecto",
+  "g": "perfect",
+  "from": "0.2",
+  "only": "islander"
+ },
+ "es.g.estas": {
+  "t": "estás",
+  "g": "you are (how you feel)",
+  "from": "0.3"
+ },
+ "es.g.estoy": {
+  "t": "Estoy",
+  "g": "I am (how I feel)",
+  "from": "0.3"
+ },
+ "es.g.bien": {
+  "t": "bien",
+  "g": "well, fine",
+  "from": "0.3"
+ },
+ "es.g.cansado": {
+  "t": "cansado",
+  "g": "tired",
+  "from": "0.3",
+  "as": ["cansada"]
+ },
+ "es.g.muy": {
+  "t": "muy",
+  "g": "very",
+  "from": "0.3"
+ },
+ "es.g.ay": {
+  "t": "Ay",
+  "g": "oh dear",
+  "from": "0.3",
+  "only": "islander"
+ },
+ "es.g.que_bien": {
+  "t": "Qué bien",
+  "g": "how nice",
+  "from": "0.3",
+  "only": "islander"
+ },
+ "es.g.hablo": {
+  "t": "Hablo",
+  "g": "I speak",
+  "from": "0.4"
+ },
+ "es.g.hablas": {
+  "t": "Hablas",
+  "g": "you speak",
+  "from": "0.4"
+ },
+ "es.g.mas": {
+  "t": "Más",
+  "g": "more",
+  "from": "0.4"
+ },
+ "es.g.despacio": {
+  "t": "despacio",
+  "g": "slowly",
+  "from": "0.4"
+ },
+ "es.g.por_favor": {
+  "t": "por favor",
+  "g": "please",
+  "from": "0.4"
+ },
+ "es.g.que": {
+  "t": "Qué",
+  "g": "what",
+  "from": "0.4"
+ },
+ "es.g.es": {
+  "t": "es",
+  "g": "is",
+  "from": "0.4"
+ },
+ "es.g.este": {
+  "t": "Este",
+  "g": "this (esta for a girl, a woman, a bag)",
+  "from": "0.5",
+  "as": ["Esta"]
+ },
+ "es.g.mi": {
+  "t": "mi",
+  "g": "my",
+  "from": "0.5"
+ },
+ "es.g.amigo": {
+  "t": "amigo",
+  "g": "friend (amiga for a girl or a woman)",
+  "from": "0.5",
+  "as": ["amiga"]
+ },
+ "es.g.yo": {
+  "t": "Yo",
+  "g": "I",
+  "from": "0.5"
+ },
+ "es.g.tambien": {
+  "t": "también",
+  "g": "too, also",
+  "from": "0.5"
+ },
+ "es.g.esto": {
+  "t": "esto",
+  "g": "this (here)",
+  "from": "1.1"
+ },
+ "es.g.eso": {
+  "t": "eso",
+  "g": "that (over there)",
+  "from": "1.1"
+ },
+ "es.g.se_dice": {
+  "t": "se dice",
+  "g": "one says",
+  "from": "1.1"
+ },
+ "es.g.en": {
+  "t": "en",
+  "g": "in",
+  "from": "1.1"
+ },
+ "es.g.cuanto": {
+  "t": "Cuánto",
+  "g": "how much",
+  "from": "1.2"
+ },
+ "es.g.cuesta": {
+  "t": "cuesta",
+  "g": "costs",
+  "from": "1.2",
+  "as": ["cuestan"]
+ },
+ "es.g.monedas": {
+  "t": "monedas",
+  "g": "coins",
+  "from": "1.2"
+ },
+ "es.g.tienes": {
+  "t": "Tienes",
+  "g": "you have",
+  "from": "1.2"
+ },
+ "es.g.otro": {
+  "t": "otro",
+  "g": "another",
+  "from": "1.3",
+  "as": ["otra"]
+ },
+ "es.g.el": {
+  "t": "El",
+  "g": "the (la for a bag, los and las for several)",
+  "from": "1.4",
+  "as": ["La", "Los", "Las"]
+ },
+ "es.g.o": {
+  "t": "o",
+  "g": "or",
+  "from": "1.4"
+ },
+ "es.g.cual": {
+  "t": "Cuál",
+  "g": "which",
+  "from": "1.4"
+ },
+ "es.g.quieres": {
+  "t": "quieres",
+  "g": "you want",
+  "from": "1.4"
+ },
+ "es.g.quiero": {
+  "t": "Quiero",
+  "g": "I want",
+  "from": "1.4"
+ },
+ "es.g.puedo": {
+  "t": "Puedo",
+  "g": "can I",
+  "from": "1.5"
+ },
+ "es.g.pagar": {
+  "t": "pagar",
+  "g": "to pay",
+  "from": "1.5"
+ },
+ "es.g.con": {
+  "t": "con",
+  "g": "with",
+  "from": "1.5"
+ },
+ "es.g.tarjeta": {
+  "t": "tarjeta",
+  "g": "card",
+  "from": "1.5"
+ },
+ "es.g.todo": {
+  "t": "todo",
+  "g": "all, everything",
+  "from": "1.5"
+ },
+ "es.g.total": {
+  "t": "total",
+  "g": "total",
+  "from": "1.5"
+ },
+ "es.g.mucho": {
+  "t": "mucho",
+  "g": "a lot",
+  "from": "1.5"
+ },
+ "es.g.claro": {
+  "t": "Claro",
+  "g": "of course",
+  "from": "1.5",
+  "only": "islander"
+ }
+}

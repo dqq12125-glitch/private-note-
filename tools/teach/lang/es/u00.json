@@ -1,0 +1,2833 @@
+{
+ "unit": 0,
+ "lang": "es",
+ "items": [
+  {
+   "id": "es.hola",
+   "c": "greet.hello",
+   "lesson": 1,
+   "n": 1,
+   "kind": "word",
+   "t": "¡Hola!",
+   "p": [["¡Hola!", "es.hola"]],
+   "g": "Hello!",
+   "ok": ["¡Buenas!"],
+   "note": "to anyone, at any time of day"
+  },
+  {
+   "id": "es.me_llamo_x",
+   "c": "tell.name",
+   "lesson": 1,
+   "n": 2,
+   "kind": "frame",
+   "t": "Me llamo {NAME}.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["{NAME}.", "{NAME}"]],
+   "g": "My name is {NAME}.",
+   "ok": ["Soy {NAME}.", "Mi nombre es {NAME}.", "Yo me llamo {NAME}.", "Yo soy {NAME}."],
+   "ex": "es.0.1.a"
+  },
+  {
+   "id": "es.como_te_llamas",
+   "c": "ask.name",
+   "lesson": 1,
+   "n": 3,
+   "kind": "phrase",
+   "t": "¿Cómo te llamas?",
+   "p": [["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "g": "What's your name?",
+   "ok": ["¿Cuál es tu nombre?", "¿Cómo se llama?", "¿Cómo se llama usted?", "¿Cuál es su nombre?"],
+   "note": "among people who talk to each other as friends do; ¿Cómo se llama usted? is the formal way"
+  },
+  {
+   "id": "es.mucho_gusto",
+   "c": "meet.nice",
+   "lesson": 1,
+   "n": 4,
+   "kind": "phrase",
+   "t": "Mucho gusto.",
+   "p": [["Mucho gusto.", "es.mucho_gusto"]],
+   "g": "Nice to meet you.",
+   "ok": ["Encantado.", "Encantada.", "Un gusto.", "Un gusto conocerte.", "Mucho gusto en conocerte.", "Es un placer."],
+   "note": "only the first time you meet"
+  },
+  {
+   "id": "es.perdon",
+   "c": "fix.again",
+   "lesson": 1,
+   "n": 5,
+   "kind": "word",
+   "t": "¿Perdón?",
+   "p": [["¿Perdón?", "es.perdon"]],
+   "g": "Sorry? Can you say that again?",
+   "ok": ["¿Cómo?", "¿Cómo dices?", "¿Puedes repetir?", "Otra vez, por favor.", "No te oí.", "¿Puede repetir?"],
+   "note": "the voice goes up: you did not hear it"
+  },
+  {
+   "id": "es.igualmente",
+   "c": "meet.reply",
+   "lesson": 1,
+   "n": 6,
+   "kind": "word",
+   "t": "Igualmente.",
+   "p": [["Igualmente.", "es.igualmente"]],
+   "g": "You too!",
+   "ok": ["El gusto es mío.", "Igualmente, mucho gusto."],
+   "note": "the answer to Mucho gusto"
+  },
+  {
+   "id": "es.soy_de_x",
+   "c": "tell.from",
+   "lesson": 2,
+   "n": 1,
+   "kind": "frame",
+   "t": "Soy de {COUNTRY}.",
+   "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["{COUNTRY}.", "{COUNTRY}"]],
+   "g": "I'm from {COUNTRY}.",
+   "ok": ["Yo soy de {COUNTRY}.", "Vengo de {COUNTRY}.", "De {COUNTRY}."],
+   "ex": "es.0.2.b"
+  },
+  {
+   "id": "es.de_donde_eres",
+   "c": "ask.from",
+   "lesson": 2,
+   "n": 2,
+   "kind": "phrase",
+   "t": "¿De dónde eres?",
+   "p": [["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+   "g": "Where are you from?",
+   "ok": ["¿De dónde es?", "¿De dónde es usted?", "¿Tú de dónde eres?", "Y tú, ¿de dónde eres?"]
+  },
+  {
+   "id": "es.y_tu",
+   "c": "ask.back",
+   "lesson": 2,
+   "n": 3,
+   "kind": "phrase",
+   "t": "¿Y tú?",
+   "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "g": "And you?",
+   "ok": ["¿Y usted?", "¿Y vos?"],
+   "note": "gives any question back"
+  },
+  {
+   "id": "es.si",
+   "c": "say.yes",
+   "lesson": 2,
+   "n": 4,
+   "kind": "word",
+   "t": "Sí.",
+   "p": [["Sí.", "es.si"]],
+   "g": "Yes.",
+   "ok": ["Claro.", "Claro que sí.", "Así es."]
+  },
+  {
+   "id": "es.no",
+   "c": "say.no",
+   "lesson": 2,
+   "n": 5,
+   "kind": "word",
+   "t": "No.",
+   "p": [["No.", "es.no"]],
+   "g": "No.",
+   "ok": []
+  },
+  {
+   "id": "es.eres_de_x",
+   "c": "ask.isfrom",
+   "lesson": 2,
+   "n": 6,
+   "kind": "frame",
+   "t": "¿Eres de {COUNTRY}?",
+   "p": [["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["{COUNTRY}?", "{COUNTRY}"]],
+   "g": "Are you from {COUNTRY}?",
+   "ok": ["¿Tú eres de {COUNTRY}?", "¿Usted es de {COUNTRY}?"],
+   "ex": "es.0.2.l"
+  },
+  {
+   "id": "es.buenos_dias",
+   "c": "greet.morning",
+   "lesson": 3,
+   "n": 1,
+   "kind": "phrase",
+   "t": "Buenos días.",
+   "p": [["Buenos días.", "es.buenos_dias"]],
+   "g": "Good morning.",
+   "ok": ["Buen día.", "Muy buenos días."]
+  },
+  {
+   "id": "es.como_estas",
+   "c": "ask.how",
+   "lesson": 3,
+   "n": 2,
+   "kind": "phrase",
+   "t": "¿Cómo estás?",
+   "p": [["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+   "g": "How are you?",
+   "ok": ["¿Qué tal?", "¿Cómo está?", "¿Cómo está usted?", "¿Cómo te va?", "¿Cómo andas?", "¿Todo bien?"]
+  },
+  {
+   "id": "es.estoy_bien",
+   "c": "feel.good",
+   "lesson": 3,
+   "n": 3,
+   "kind": "phrase",
+   "t": "Estoy bien.",
+   "p": [["Estoy", "es.g.estoy"], ["bien.", "es.g.bien"]],
+   "g": "I'm fine.",
+   "ok": ["Bien.", "Muy bien.", "Estoy muy bien.", "Todo bien."]
+  },
+  {
+   "id": "es.buenas_tardes",
+   "c": "greet.evening",
+   "lesson": 3,
+   "n": 4,
+   "kind": "phrase",
+   "t": "Buenas tardes.",
+   "p": [["Buenas tardes.", "es.buenas_tardes"]],
+   "g": "Good afternoon.",
+   "ok": ["Buenas noches.", "Muy buenas tardes."],
+   "note": "from midday until it gets dark; once it is dark: Buenas noches"
+  },
+  {
+   "id": "es.gracias",
+   "c": "say.thanks",
+   "lesson": 3,
+   "n": 5,
+   "kind": "word",
+   "t": "Gracias.",
+   "p": [["Gracias.", "es.gracias"]],
+   "g": "Thank you.",
+   "ok": ["Muchas gracias.", "Mil gracias.", "Gracias a ti.", "Muchísimas gracias."]
+  },
+  {
+   "id": "es.estoy_cansado",
+   "c": "feel.tired",
+   "lesson": 3,
+   "n": 6,
+   "kind": "phrase",
+   "t": "Estoy cansado.",
+   "p": [["Estoy", "es.g.estoy"], ["cansado.", "es.g.cansado"]],
+   "g": "I'm tired.",
+   "ok": ["Estoy un poco cansado.", "Estoy muy cansado.", "Un poco cansado."],
+   "alt": {
+    "f": {
+     "t": "Estoy cansada.",
+     "p": [["Estoy", "es.g.estoy"], ["cansada.", "es.g.cansado"]],
+     "ok": ["Estoy un poco cansada.", "Estoy muy cansada.", "Un poco cansada."]
+    }
+   },
+   "self": "m"
+  },
+  {
+   "id": "es.hablo_x",
+   "c": "tell.speak",
+   "lesson": 4,
+   "n": 1,
+   "kind": "frame",
+   "t": "Hablo {LANG}.",
+   "p": [["Hablo", "es.g.hablo"], ["{LANG}.", "{LANG}"]],
+   "g": "I speak {LANG}.",
+   "ok": ["Yo hablo {LANG}."],
+   "ex": "es.0.4.a"
+  },
+  {
+   "id": "es.hablas_x",
+   "c": "ask.speak",
+   "lesson": 4,
+   "n": 2,
+   "kind": "frame",
+   "t": "¿Hablas {LANG}?",
+   "p": [["¿Hablas", "es.g.hablas"], ["{LANG}?", "{LANG}"]],
+   "g": "Do you speak {LANG}?",
+   "ok": ["¿Habla {LANG}?", "¿Usted habla {LANG}?", "¿Tú hablas {LANG}?"],
+   "ex": "es.0.4.j"
+  },
+  {
+   "id": "es.mas_despacio",
+   "c": "fix.slow",
+   "lesson": 4,
+   "n": 3,
+   "kind": "phrase",
+   "t": "Más despacio, por favor.",
+   "p": [["Más", "es.g.mas"], ["despacio,", "es.g.despacio"], ["por favor.", "es.g.por_favor"]],
+   "g": "More slowly, please.",
+   "ok": ["Despacio, por favor.", "¿Puedes hablar más despacio?", "Habla más despacio, por favor.", "Más lento, por favor.", "¿Puede hablar más despacio?"]
+  },
+  {
+   "id": "es.no_entiendo",
+   "c": "fix.notget",
+   "lesson": 4,
+   "n": 4,
+   "kind": "phrase",
+   "t": "No entiendo.",
+   "p": [["No entiendo.", "es.no_entiendo"]],
+   "g": "I don't understand.",
+   "ok": ["No te entiendo.", "No entendí.", "No comprendo.", "Yo no entiendo."]
+  },
+  {
+   "id": "es.un_poco",
+   "c": "say.little",
+   "lesson": 4,
+   "n": 5,
+   "kind": "phrase",
+   "t": "Un poco.",
+   "p": [["Un poco.", "es.un_poco"]],
+   "g": "A little.",
+   "ok": ["Un poquito.", "Solo un poco.", "Muy poco."],
+   "note": "how well one speaks a language"
+  },
+  {
+   "id": "es.que_es_x",
+   "c": "fix.what",
+   "lesson": 4,
+   "n": 6,
+   "kind": "frame",
+   "t": "¿Qué es {WORD}?",
+   "p": [["¿Qué", "es.g.que"], ["es", "es.g.es"], ["{WORD}?", "{WORD}"]],
+   "g": "What does {WORD} mean?",
+   "ok": ["¿Qué es un {WORD}?", "¿Qué es una {WORD}?", "¿Qué significa {WORD}?", "¿Qué quiere decir {WORD}?"],
+   "ex": "es.0.4.o",
+   "note": "asking about a word one does not know (What is ___?)"
+  },
+  {
+   "id": "es.este_es_x",
+   "c": "this.is",
+   "lesson": 5,
+   "n": 1,
+   "kind": "frame",
+   "t": "Este es {NAME}.",
+   "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["{NAME}.", "{NAME}"]],
+   "g": "This is {NAME}.",
+   "ok": ["Esta es {NAME}.", "Ella es {NAME}.", "Es {NAME}.", "Te presento a {NAME}."],
+   "ex": "es.0.5.a",
+   "note": "introducing a person; Este for a boy or a man, Esta for a girl or a woman"
+  },
+  {
+   "id": "es.es_mi_amigo",
+   "c": "my.friend",
+   "lesson": 5,
+   "n": 2,
+   "kind": "phrase",
+   "t": "Es mi amigo.",
+   "p": [["Es", "es.g.es"], ["mi", "es.g.mi"], ["amigo.", "es.g.amigo"]],
+   "g": "He's my friend.",
+   "ok": ["Es mi amiga.", "Mi amigo.", "Mi amiga.", "Ella es mi amiga."],
+   "note": "amigo for a boy or a man, amiga for a girl or a woman"
+  },
+  {
+   "id": "es.es_de_x",
+   "c": "he.from",
+   "lesson": 5,
+   "n": 3,
+   "kind": "frame",
+   "t": "Es de {COUNTRY}.",
+   "p": [["Es", "es.g.es"], ["de", "es.g.de"], ["{COUNTRY}.", "{COUNTRY}"]],
+   "g": "He's from {COUNTRY}.",
+   "ok": ["Ella es de {COUNTRY}.", "Viene de {COUNTRY}."],
+   "ex": "es.0.5.e",
+   "note": "the same for he and she"
+  },
+  {
+   "id": "es.yo_tambien",
+   "c": "me.too",
+   "lesson": 5,
+   "n": 4,
+   "kind": "phrase",
+   "t": "Yo también.",
+   "p": [["Yo", "es.g.yo"], ["también.", "es.g.tambien"]],
+   "g": "Me too.",
+   "ok": ["Yo igual.", "Y yo también."]
+  },
+  {
+   "id": "es.adios",
+   "c": "greet.bye",
+   "lesson": 5,
+   "n": 5,
+   "kind": "word",
+   "t": "¡Adiós!",
+   "p": [["¡Adiós!", "es.adios"]],
+   "g": "Goodbye!",
+   "ok": ["¡Chao!", "¡Chau!", "¡Bye!"]
+  },
+  {
+   "id": "es.hasta_luego",
+   "c": "leave.later",
+   "lesson": 5,
+   "n": 6,
+   "kind": "phrase",
+   "t": "¡Hasta luego!",
+   "p": [["¡Hasta luego!", "es.hasta_luego"]],
+   "g": "See you later!",
+   "ok": ["Nos vemos.", "Hasta pronto.", "Hasta mañana.", "Cuídate.", "Hasta la próxima."]
+  }
+ ],
+ "lines": [
+  {
+   "id": "es.0.1.a",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Me llamo Ana.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["Ana.", "name.ana"]],
+   "uses": ["es.me_llamo_x"],
+   "g": "My name is Ana.",
+   "ok": ["Soy Ana.", "Mi nombre es Ana."]
+  },
+  {
+   "id": "es.0.1.b",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Me llamo Leo.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["Leo.", "name.leo"]],
+   "uses": ["es.me_llamo_x"],
+   "g": "My name is Leo.",
+   "ok": ["Soy Leo.", "Mi nombre es Leo."]
+  },
+  {
+   "id": "es.0.1.c",
+   "lesson": 1,
+   "role": "swap",
+   "t": "Me llamo Sofía.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["Sofía.", "name.sofia"]],
+   "uses": ["es.me_llamo_x"],
+   "g": "My name is Sofía.",
+   "ok": ["Soy Sofía.", "Mi nombre es Sofía."]
+  },
+  {
+   "id": "es.0.1.d",
+   "lesson": 1,
+   "role": "look",
+   "t": "Me llamo Marco.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["Marco.", "name.marco"]],
+   "uses": ["es.me_llamo_x"],
+   "g": "My name is Marco.",
+   "ok": ["Soy Marco.", "Mi nombre es Marco."]
+  },
+  {
+   "id": "es.0.1.e",
+   "lesson": 1,
+   "role": "new",
+   "t": "¡Hola! Me llamo Leo. ¿Cómo te llamas?",
+   "p": [["¡Hola!", "es.hola"], ["Me llamo", "es.g.me_llamo"], ["Leo.", "name.leo"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "uses": ["es.hola", "es.me_llamo_x", "es.como_te_llamas"],
+   "g": "Hello! I'm Leo. What's your name?",
+   "ok": ["¡Hola! Soy Leo. ¿Cómo te llamas?", "¡Hola! Me llamo Leo. ¿Cuál es tu nombre?", "¡Hola! Soy Leo. ¿Cuál es tu nombre?"]
+  },
+  {
+   "id": "es.0.1.f",
+   "lesson": 1,
+   "role": "new",
+   "t": "¿Perdón? ¿Cómo te llamas?",
+   "p": [["¿Perdón?", "es.perdon"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "uses": ["es.perdon", "es.como_te_llamas"],
+   "g": "Sorry? What's your name?",
+   "ok": ["¿Perdón? ¿Cuál es tu nombre?", "¿Cómo? ¿Cómo te llamas?", "¿Cómo? ¿Cuál es tu nombre?", "¿Perdón? ¿Cómo se llama?", "¿Puedes repetir? ¿Cómo te llamas?"]
+  },
+  {
+   "id": "es.0.1.g",
+   "lesson": 1,
+   "role": "new",
+   "t": "¡Hola, Ana! Mucho gusto.",
+   "p": [["¡Hola,", "es.hola"], ["Ana!", "name.ana"], ["Mucho gusto.", "es.mucho_gusto"]],
+   "uses": ["es.hola", "es.mucho_gusto"],
+   "g": "Hello, Ana! Nice to meet you.",
+   "ok": ["¡Hola, Ana! Encantado.", "¡Hola, Ana! Un gusto."]
+  },
+  {
+   "id": "es.0.1.h",
+   "lesson": 1,
+   "role": "new",
+   "t": "Igualmente. Me llamo Emma.",
+   "p": [["Igualmente.", "es.igualmente"], ["Me llamo", "es.g.me_llamo"], ["Emma.", "name.emma"]],
+   "uses": ["es.igualmente", "es.me_llamo_x"],
+   "g": "You too! I'm Emma.",
+   "ok": ["Igualmente. Soy Emma.", "Igualmente. Mi nombre es Emma."]
+  },
+  {
+   "id": "es.0.1.i",
+   "lesson": 1,
+   "role": "new",
+   "t": "Mucho gusto. ¿Cómo te llamas?",
+   "p": [["Mucho gusto.", "es.mucho_gusto"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "uses": ["es.mucho_gusto", "es.como_te_llamas"],
+   "g": "Nice to meet you. What's your name?",
+   "ok": ["Mucho gusto. ¿Cuál es tu nombre?", "Encantado. ¿Cómo te llamas?", "Encantado. ¿Cuál es tu nombre?", "Mucho gusto. ¿Cómo se llama?", "Encantada. ¿Cómo te llamas?"]
+  },
+  {
+   "id": "es.0.1.j",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¡Hola, Sam!",
+   "p": [["¡Hola,", "es.hola"], ["Sam!", "who.sam"]],
+   "uses": ["es.hola"],
+   "g": "Hello, Sam!"
+  },
+  {
+   "id": "es.0.1.k",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Mucho gusto, Sofía.",
+   "p": [["Mucho gusto,", "es.mucho_gusto"], ["Sofía.", "name.sofia"]],
+   "uses": ["es.mucho_gusto"],
+   "g": "Nice to meet you, Sofía.",
+   "ok": ["Encantado, Sofía.", "Un gusto, Sofía."]
+  },
+  {
+   "id": "es.0.1.l",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Igualmente, Omar.",
+   "p": [["Igualmente,", "es.igualmente"], ["Omar.", "name.omar"]],
+   "uses": ["es.igualmente"],
+   "g": "You too, Omar!"
+  },
+  {
+   "id": "es.0.1.m",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¿Perdón? ¿Marco?",
+   "p": [["¿Perdón?", "es.perdon"], ["¿Marco?", "name.marco"]],
+   "uses": ["es.perdon"],
+   "g": "Sorry? Marco?",
+   "note": "checking a name one has not heard well",
+   "ok": ["¿Cómo? ¿Marco?", "¿Puedes repetir? ¿Marco?"]
+  },
+  {
+   "id": "es.0.1.n",
+   "lesson": 1,
+   "role": "extra",
+   "t": "¡Hola! ¿Cómo te llamas?",
+   "p": [["¡Hola!", "es.hola"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "uses": ["es.hola", "es.como_te_llamas"],
+   "g": "Hello! What's your name?",
+   "ok": ["¡Hola! ¿Cuál es tu nombre?", "¡Hola! ¿Cómo se llama?"]
+  },
+  {
+   "id": "es.0.1.o",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Igualmente. ¿Cómo te llamas?",
+   "p": [["Igualmente.", "es.igualmente"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+   "uses": ["es.igualmente", "es.como_te_llamas"],
+   "g": "You too! What's your name?",
+   "ok": ["Igualmente. ¿Cuál es tu nombre?", "Igualmente. ¿Cómo se llama?"]
+  },
+  {
+   "id": "es.0.1.p",
+   "lesson": 1,
+   "role": "extra",
+   "t": "Perdón, me llamo David.",
+   "p": [["Perdón,", "es.perdon"], ["me llamo", "es.g.me_llamo"], ["David.", "name.david"]],
+   "uses": ["es.perdon", "es.me_llamo_x"],
+   "g": "Sorry, my name is David.",
+   "note": "they have called him by a wrong name",
+   "ok": ["Perdón, soy David.", "Perdón, mi nombre es David."]
+  },
+  {
+   "id": "es.0.2.a",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Soy de México.",
+   "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["México.", "country.mexico"]],
+   "uses": ["es.soy_de_x"],
+   "g": "I'm from Mexico."
+  },
+  {
+   "id": "es.0.2.b",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Soy de Brasil.",
+   "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Brasil.", "country.brazil"]],
+   "uses": ["es.soy_de_x"],
+   "g": "I'm from Brazil."
+  },
+  {
+   "id": "es.0.2.c",
+   "lesson": 2,
+   "role": "swap",
+   "t": "Soy de China.",
+   "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["China.", "country.china"]],
+   "uses": ["es.soy_de_x"],
+   "g": "I'm from China."
+  },
+  {
+   "id": "es.0.2.d",
+   "lesson": 2,
+   "role": "look",
+   "t": "Soy de Japón.",
+   "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Japón.", "country.japan"]],
+   "uses": ["es.soy_de_x"],
+   "g": "I'm from Japan."
+  },
+  {
+   "id": "es.0.2.e",
+   "lesson": 2,
+   "role": "new",
+   "t": "Me llamo Yuki. Soy de Japón.",
+   "p": [["Me llamo", "es.g.me_llamo"], ["Yuki.", "name.yuki"], ["Soy", "es.g.soy"], ["de", "es.g.de"], ["Japón.", "country.japan"]],
+   "uses": ["es.me_llamo_x", "es.soy_de_x"],
+   "g": "I'm Yuki. I'm from Japan.",
+   "ok": ["Soy Yuki. Soy de Japón."]
+  },
+  {
+   "id": "es.0.2.f",
+   "lesson": 2,
+   "role": "new",
+   "t": "No, soy de Corea. ¿Y tú?",
+   "p": [["No,", "es.no"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["Corea.", "country.korea"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.no", "es.soy_de_x", "es.y_tu"],
+   "g": "No, I'm from Korea. And you?"
+  },
+  {
+   "id": "es.0.2.g",
+   "lesson": 2,
+   "role": "new",
+   "t": "Sí. Y tú, ¿de dónde eres?",
+   "p": [["Sí.", "es.si"], ["Y", "es.g.y"], ["tú,", "es.g.tu"], ["¿de dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+   "uses": ["es.si", "es.y_tu", "es.de_donde_eres"],
+   "g": "Yes. And you, where are you from?"
+  },
+  {
+   "id": "es.0.2.h",
+   "lesson": 2,
+   "role": "new",
+   "t": "¿Perdón? ¿Eres de Nepal?",
+   "p": [["¿Perdón?", "es.perdon"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Nepal?", "country.nepal"]],
+   "uses": ["es.perdon", "es.eres_de_x"],
+   "g": "Sorry? Are you from Nepal?",
+   "ok": ["¿Cómo? ¿Eres de Nepal?", "¿Puedes repetir? ¿Eres de Nepal?"]
+  },
+  {
+   "id": "es.0.2.i",
+   "lesson": 2,
+   "role": "new",
+   "t": "Mucho gusto, Mei. ¿Eres de China?",
+   "p": [["Mucho gusto,", "es.mucho_gusto"], ["Mei.", "name.mei"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["China?", "country.china"]],
+   "uses": ["es.mucho_gusto", "es.eres_de_x"],
+   "g": "Nice to meet you, Mei. Are you from China?",
+   "ok": ["Encantado, Mei. ¿Eres de China?"]
+  },
+  {
+   "id": "es.0.2.j",
+   "lesson": 2,
+   "role": "extra",
+   "t": "No, no soy de España.",
+   "p": [["No,", "es.no"], ["no", "es.no"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["España.", "country.spain"]],
+   "uses": ["es.no", "es.soy_de_x"],
+   "g": "No, I'm not from Spain."
+  },
+  {
+   "id": "es.0.2.k",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¡Hola! ¿De dónde eres?",
+   "p": [["¡Hola!", "es.hola"], ["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+   "uses": ["es.hola", "es.de_donde_eres"],
+   "g": "Hello! Where are you from?",
+   "ok": ["¡Hola! ¿De dónde es?"]
+  },
+  {
+   "id": "es.0.2.l",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿Eres de Argentina?",
+   "p": [["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Argentina?", "country.argentina"]],
+   "uses": ["es.eres_de_x"],
+   "g": "Are you from Argentina?"
+  },
+  {
+   "id": "es.0.2.m",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¡Sí! Soy de Vietnam.",
+   "p": [["¡Sí!", "es.si"], ["Soy", "es.g.soy"], ["de", "es.g.de"], ["Vietnam.", "country.vietnam"]],
+   "uses": ["es.si", "es.soy_de_x"],
+   "g": "Yes! I'm from Vietnam."
+  },
+  {
+   "id": "es.0.2.n",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¡Sí! ¿Y tú?",
+   "p": [["¡Sí!", "es.si"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.si", "es.y_tu"],
+   "g": "Yes! And you?",
+   "ok": ["¡Sí! ¿Y usted?"]
+  },
+  {
+   "id": "es.0.2.o",
+   "lesson": 2,
+   "role": "extra",
+   "t": "No. ¿Y tú?",
+   "p": [["No.", "es.no"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.no", "es.y_tu"],
+   "g": "No. And you?"
+  },
+  {
+   "id": "es.0.2.p",
+   "lesson": 2,
+   "role": "extra",
+   "t": "¿De dónde eres, Ravi?",
+   "p": [["¿De dónde", "es.g.de_donde"], ["eres,", "es.g.eres"], ["Ravi?", "name.ravi"]],
+   "uses": ["es.de_donde_eres"],
+   "g": "Where are you from, Ravi?"
+  },
+  {
+   "id": "es.0.2.t1",
+   "lesson": 2,
+   "role": "talk",
+   "t": "No, soy de {COUNTRY}.",
+   "p": [["No,", "es.no"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["{COUNTRY}.", "{COUNTRY}"]],
+   "uses": ["es.no", "es.soy_de_x"],
+   "g": "No, I'm from {COUNTRY}."
+  },
+  {
+   "id": "es.0.2.t2",
+   "lesson": 2,
+   "role": "talk",
+   "t": "Sí, soy de {COUNTRY}.",
+   "p": [["Sí,", "es.si"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["{COUNTRY}.", "{COUNTRY}"]],
+   "uses": ["es.si", "es.soy_de_x"],
+   "g": "Yes, I'm from {COUNTRY}."
+  },
+  {
+   "id": "es.0.3.a",
+   "lesson": 3,
+   "role": "swap",
+   "t": "Buenos días. ¿Cómo estás?",
+   "p": [["Buenos días.", "es.buenos_dias"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+   "uses": ["es.como_estas", "es.buenos_dias"],
+   "g": "Good morning. How are you?",
+   "ok": ["Buen día. ¿Cómo está?", "Buenos días. ¿Qué tal?"]
+  },
+  {
+   "id": "es.0.3.b",
+   "lesson": 3,
+   "role": "swap",
+   "t": "¡Hola! ¿Cómo estás?",
+   "p": [["¡Hola!", "es.hola"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+   "uses": ["es.como_estas", "es.hola"],
+   "g": "Hello! How are you?",
+   "ok": ["¡Hola! ¿Qué tal?"]
+  },
+  {
+   "id": "es.0.3.c",
+   "lesson": 3,
+   "role": "swap",
+   "t": "¿Cómo estás, Rosa?",
+   "p": [["¿Cómo", "es.g.como"], ["estás,", "es.g.estas"], ["Rosa?", "who.rosa"]],
+   "uses": ["es.como_estas"],
+   "g": "How are you, Rosa?",
+   "ok": ["¿Qué tal, Rosa?"]
+  },
+  {
+   "id": "es.0.3.e",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Estoy bien. ¿Y tú?",
+   "p": [["Estoy", "es.g.estoy"], ["bien.", "es.g.bien"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.estoy_bien", "es.y_tu"],
+   "g": "I'm fine. And you?",
+   "ok": ["Muy bien. ¿Y usted?", "Bien. ¿Y tú?"]
+  },
+  {
+   "id": "es.0.3.f",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Estoy bien, Ana.",
+   "p": [["Estoy bien,", "es.estoy_bien"], ["Ana.", "name.ana"]],
+   "uses": ["es.estoy_bien"],
+   "g": "I'm fine, Ana.",
+   "ok": ["Muy bien, Ana."]
+  },
+  {
+   "id": "es.0.3.g",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Sí, sí, estoy bien.",
+   "p": [["Sí,", "es.si"], ["sí,", "es.si"], ["estoy bien.", "es.estoy_bien"]],
+   "uses": ["es.si", "es.estoy_bien"],
+   "g": "Yes, yes, I'm fine."
+  },
+  {
+   "id": "es.0.3.d",
+   "lesson": 3,
+   "role": "look",
+   "t": "Estoy muy bien, Rosa.",
+   "p": [["Estoy", "es.g.estoy"], ["muy", "es.g.muy"], ["bien,", "es.g.bien"], ["Rosa.", "who.rosa"]],
+   "uses": ["es.estoy_bien"],
+   "g": "I'm very well, Rosa."
+  },
+  {
+   "id": "es.0.3.h",
+   "lesson": 3,
+   "role": "new",
+   "t": "Buenas tardes. Estoy bien, ¿y tú?",
+   "p": [["Buenas tardes.", "es.buenas_tardes"], ["Estoy", "es.g.estoy"], ["bien,", "es.g.bien"], ["¿y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.buenas_tardes", "es.estoy_bien", "es.y_tu"],
+   "g": "Good afternoon. I'm fine, and you?",
+   "ok": ["Buenas noches. Estoy bien, ¿y tú?"]
+  },
+  {
+   "id": "es.0.3.i",
+   "lesson": 3,
+   "role": "new",
+   "t": "No, no estoy bien. Estoy cansado.",
+   "p": [["No,", "es.no"], ["no", "es.no"], ["estoy", "es.g.estoy"], ["bien.", "es.g.bien"], ["Estoy", "es.g.estoy"], ["cansado.", "es.g.cansado"]],
+   "uses": ["es.no", "es.estoy_bien", "es.estoy_cansado"],
+   "g": "No, I'm not well. I'm tired.",
+   "alt": {
+    "f": {
+     "t": "No, no estoy bien. Estoy cansada.",
+     "p": [["No,", "es.no"], ["no", "es.no"], ["estoy", "es.g.estoy"], ["bien.", "es.g.bien"], ["Estoy", "es.g.estoy"], ["cansada.", "es.g.cansado"]],
+     "ok": []
+    }
+   }
+  },
+  {
+   "id": "es.0.3.j",
+   "lesson": 3,
+   "role": "new",
+   "t": "Bien, gracias. ¿Y tú?",
+   "p": [["Bien,", "es.g.bien"], ["gracias.", "es.gracias"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.estoy_bien", "es.gracias", "es.y_tu"],
+   "g": "Fine, thank you. And you?"
+  },
+  {
+   "id": "es.0.3.k",
+   "lesson": 3,
+   "role": "new",
+   "t": "Buenas tardes, Sam. ¿Cómo estás?",
+   "p": [["Buenas tardes,", "es.buenas_tardes"], ["Sam.", "who.sam"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+   "uses": ["es.buenas_tardes", "es.como_estas"],
+   "g": "Good afternoon, Sam. How are you?",
+   "ok": ["Buenas noches, Sam. ¿Cómo estás?", "Buenas tardes, Sam. ¿Qué tal?"]
+  },
+  {
+   "id": "es.0.3.l",
+   "lesson": 3,
+   "role": "new",
+   "t": "Gracias, Rosa. Estoy muy cansado.",
+   "p": [["Gracias,", "es.gracias"], ["Rosa.", "who.rosa"], ["Estoy", "es.g.estoy"], ["muy", "es.g.muy"], ["cansado.", "es.g.cansado"]],
+   "uses": ["es.gracias", "es.estoy_cansado"],
+   "g": "Thank you, Rosa. I'm very tired.",
+   "note": "she has offered a chair",
+   "alt": {
+    "f": {
+     "t": "Gracias, Rosa. Estoy muy cansada.",
+     "p": [["Gracias,", "es.gracias"], ["Rosa.", "who.rosa"], ["Estoy", "es.g.estoy"], ["muy", "es.g.muy"], ["cansada.", "es.g.cansado"]],
+     "ok": []
+    }
+   }
+  },
+  {
+   "id": "es.0.3.m",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Buenas tardes, Costa.",
+   "p": [["Buenas tardes,", "es.buenas_tardes"], ["Costa.", "who.costa"]],
+   "uses": ["es.buenas_tardes"],
+   "g": "Good afternoon, Mr Costa.",
+   "ok": ["Buenas noches, Costa."]
+  },
+  {
+   "id": "es.0.3.n",
+   "lesson": 3,
+   "role": "extra",
+   "t": "¡Muchas gracias, Mei!",
+   "p": [["¡Muchas gracias,", "es.gracias"], ["Mei!", "name.mei"]],
+   "uses": ["es.gracias"],
+   "g": "Thank you very much, Mei!",
+   "ok": ["¡Gracias, Mei!"]
+  },
+  {
+   "id": "es.0.3.o",
+   "lesson": 3,
+   "role": "extra",
+   "t": "Estoy cansado. ¿Y tú?",
+   "p": [["Estoy", "es.g.estoy"], ["cansado.", "es.g.cansado"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.estoy_cansado", "es.y_tu"],
+   "g": "I'm tired. And you?",
+   "alt": {
+    "f": {
+     "t": "Estoy cansada. ¿Y tú?",
+     "p": [["Estoy", "es.g.estoy"], ["cansada.", "es.g.cansado"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+     "ok": []
+    }
+   },
+   "ok": ["Estoy muy cansado. ¿Y usted?", "Estoy muy cansada. ¿Y tú?"]
+  },
+  {
+   "id": "es.0.3.p",
+   "lesson": 3,
+   "role": "extra",
+   "t": "¡Gracias! ¡Buenas tardes!",
+   "p": [["¡Gracias!", "es.gracias"], ["¡Buenas tardes!", "es.buenas_tardes"]],
+   "uses": ["es.gracias", "es.buenas_tardes"],
+   "g": "Thank you! Have a good afternoon!",
+   "note": "what one says when leaving a shop late in the day",
+   "ok": ["¡Gracias! ¡Buenas noches!"]
+  },
+  {
+   "id": "es.0.4.a",
+   "lesson": 4,
+   "role": "swap",
+   "t": "Hablo inglés.",
+   "p": [["Hablo", "es.g.hablo"], ["inglés.", "lang.english"]],
+   "uses": ["es.hablo_x"],
+   "g": "I speak English."
+  },
+  {
+   "id": "es.0.4.b",
+   "lesson": 4,
+   "role": "swap",
+   "t": "Hablo chino.",
+   "p": [["Hablo", "es.g.hablo"], ["chino.", "lang.chinese"]],
+   "uses": ["es.hablo_x"],
+   "g": "I speak Chinese."
+  },
+  {
+   "id": "es.0.4.c",
+   "lesson": 4,
+   "role": "swap",
+   "t": "Hablo portugués.",
+   "p": [["Hablo", "es.g.hablo"], ["portugués.", "lang.portuguese"]],
+   "uses": ["es.hablo_x"],
+   "g": "I speak Portuguese."
+  },
+  {
+   "id": "es.0.4.d",
+   "lesson": 4,
+   "role": "look",
+   "t": "Hablo japonés.",
+   "p": [["Hablo", "es.g.hablo"], ["japonés.", "lang.japanese"]],
+   "uses": ["es.hablo_x"],
+   "g": "I speak Japanese."
+  },
+  {
+   "id": "es.0.4.e",
+   "lesson": 4,
+   "role": "new",
+   "t": "Hablo francés y un poco de español.",
+   "p": [["Hablo", "es.g.hablo"], ["francés", "lang.french"], ["y", "es.g.y"], ["un poco", "es.un_poco"], ["de", "es.g.de"], ["español.", "lang.spanish"]],
+   "uses": ["es.hablo_x", "es.un_poco"],
+   "g": "I speak French and a little Spanish.",
+   "ok": ["Hablo francés y un poquito de español."]
+  },
+  {
+   "id": "es.0.4.f",
+   "lesson": 4,
+   "role": "new",
+   "t": "No entiendo. ¿Hablas inglés?",
+   "p": [["No entiendo.", "es.no_entiendo"], ["¿Hablas", "es.g.hablas"], ["inglés?", "lang.english"]],
+   "uses": ["es.no_entiendo", "es.hablas_x"],
+   "g": "I don't understand. Do you speak English?",
+   "ok": ["No te entiendo. ¿Habla inglés?", "No entendí. ¿Hablas inglés?", "No comprendo. ¿Hablas inglés?"]
+  },
+  {
+   "id": "es.0.4.g",
+   "lesson": 4,
+   "role": "new",
+   "t": "Perdón, no entiendo. Más despacio, por favor.",
+   "p": [["Perdón,", "es.perdon"], ["no entiendo.", "es.no_entiendo"], ["Más", "es.g.mas"], ["despacio,", "es.g.despacio"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.perdon", "es.no_entiendo", "es.mas_despacio"],
+   "g": "Sorry, I don't understand. More slowly, please.",
+   "ok": ["Perdón, no entiendo. Despacio, por favor.", "Perdón, no entiendo. Más lento, por favor."]
+  },
+  {
+   "id": "es.0.4.h",
+   "lesson": 4,
+   "role": "new",
+   "t": "Sí, un poco. ¿Y tú?",
+   "p": [["Sí,", "es.si"], ["un poco.", "es.un_poco"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+   "uses": ["es.si", "es.un_poco", "es.y_tu"],
+   "g": "Yes, a little. And you?",
+   "ok": ["Sí, un poquito. ¿Y tú?"]
+  },
+  {
+   "id": "es.0.4.i",
+   "lesson": 4,
+   "role": "new",
+   "t": "No entiendo. ¿Qué es un caracol?",
+   "p": [["No entiendo.", "es.no_entiendo"], ["¿Qué", "es.g.que"], ["es", "es.g.es"], ["un caracol?", "word.shell"]],
+   "uses": ["es.no_entiendo", "es.que_es_x"],
+   "g": "I don't understand. What does caracol mean?",
+   "ok": ["No entendí. ¿Qué es un caracol?", "No comprendo. ¿Qué es un caracol?"]
+  },
+  {
+   "id": "es.0.4.q",
+   "lesson": 4,
+   "role": "new",
+   "t": "Un poco. Más despacio, por favor.",
+   "p": [["Un poco.", "es.un_poco"], ["Más", "es.g.mas"], ["despacio,", "es.g.despacio"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.un_poco", "es.mas_despacio"],
+   "g": "A little. More slowly, please.",
+   "note": "the answer to: do you speak Spanish?",
+   "ok": ["Un poquito. Más despacio, por favor.", "Un poco. Despacio, por favor.", "Un poquito. Despacio, por favor.", "Un poco. Más lento, por favor.", "Un poco. ¿Puede hablar más despacio?"]
+  },
+  {
+   "id": "es.0.4.j",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿Hablas árabe?",
+   "p": [["¿Hablas", "es.g.hablas"], ["árabe?", "lang.arabic"]],
+   "uses": ["es.hablas_x"],
+   "g": "Do you speak Arabic?",
+   "ok": ["¿Habla árabe?", "¿Tú hablas árabe?"]
+  },
+  {
+   "id": "es.0.4.k",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Hablo coreano e inglés.",
+   "p": [["Hablo", "es.g.hablo"], ["coreano", "lang.korean"], ["e", "es.g.y"], ["inglés.", "lang.english"]],
+   "uses": ["es.hablo_x"],
+   "g": "I speak Korean and English."
+  },
+  {
+   "id": "es.0.4.l",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Tom, más despacio, por favor.",
+   "p": [["Tom,", "who.tom"], ["más", "es.g.mas"], ["despacio,", "es.g.despacio"], ["por favor.", "es.g.por_favor"]],
+   "uses": ["es.mas_despacio"],
+   "g": "Tom, more slowly, please."
+  },
+  {
+   "id": "es.0.4.m",
+   "lesson": 4,
+   "role": "extra",
+   "t": "No, no hablo alemán.",
+   "p": [["No,", "es.no"], ["no", "es.no"], ["hablo", "es.g.hablo"], ["alemán.", "lang.german"]],
+   "uses": ["es.no", "es.hablo_x"],
+   "g": "No, I don't speak German."
+  },
+  {
+   "id": "es.0.4.n",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Hablo un poco de chino.",
+   "p": [["Hablo", "es.g.hablo"], ["un poco", "es.un_poco"], ["de", "es.g.de"], ["chino.", "lang.chinese"]],
+   "uses": ["es.hablo_x", "es.un_poco"],
+   "g": "I speak a little Chinese.",
+   "ok": ["Hablo un poquito de chino."]
+  },
+  {
+   "id": "es.0.4.o",
+   "lesson": 4,
+   "role": "extra",
+   "t": "¿Qué es un caracol?",
+   "p": [["¿Qué", "es.g.que"], ["es", "es.g.es"], ["un caracol?", "word.shell"]],
+   "uses": ["es.que_es_x"],
+   "g": "What does caracol mean?",
+   "ok": ["¿Qué significa caracol?"]
+  },
+  {
+   "id": "es.0.4.p",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Perdón, ¿hablas italiano?",
+   "p": [["Perdón,", "es.perdon"], ["¿hablas", "es.g.hablas"], ["italiano?", "lang.italian"]],
+   "uses": ["es.perdon", "es.hablas_x"],
+   "g": "Excuse me, do you speak Italian?",
+   "ok": ["Disculpa, ¿hablas italiano?", "Perdón, ¿tú hablas italiano?"]
+  },
+  {
+   "id": "es.0.4.r",
+   "lesson": 4,
+   "role": "extra",
+   "t": "Perdón, ¿qué es un caracol?",
+   "p": [["Perdón,", "es.perdon"], ["¿qué", "es.g.que"], ["es", "es.g.es"], ["un caracol?", "word.shell"]],
+   "uses": ["es.perdon", "es.que_es_x"],
+   "g": "Sorry, what does caracol mean?",
+   "ok": ["Disculpa, ¿qué significa caracol?"]
+  },
+  {
+   "id": "es.0.5.a",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Este es Leo.",
+   "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["Leo.", "name.leo"]],
+   "uses": ["es.este_es_x"],
+   "g": "This is Leo.",
+   "ok": ["Es Leo.", "Te presento a Leo."]
+  },
+  {
+   "id": "es.0.5.b",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Este es Sam.",
+   "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["Sam.", "who.sam"]],
+   "uses": ["es.este_es_x"],
+   "g": "This is Sam.",
+   "ok": ["Es Sam.", "Te presento a Sam."]
+  },
+  {
+   "id": "es.0.5.c",
+   "lesson": 5,
+   "role": "swap",
+   "t": "Esta es Ana.",
+   "p": [["Esta", "es.g.este"], ["es", "es.g.es"], ["Ana.", "name.ana"]],
+   "uses": ["es.este_es_x"],
+   "g": "This is Ana.",
+   "ok": ["Es Ana.", "Te presento a Ana."]
+  },
+  {
+   "id": "es.0.5.e",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Leo es de Brasil.",
+   "p": [["Leo", "name.leo"], ["es", "es.g.es"], ["de", "es.g.de"], ["Brasil.", "country.brazil"]],
+   "uses": ["es.es_de_x"],
+   "g": "Leo is from Brazil."
+  },
+  {
+   "id": "es.0.5.f",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Ana es de México.",
+   "p": [["Ana", "name.ana"], ["es", "es.g.es"], ["de", "es.g.de"], ["México.", "country.mexico"]],
+   "uses": ["es.es_de_x"],
+   "g": "Ana is from Mexico."
+  },
+  {
+   "id": "es.0.5.g",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Mei es de China.",
+   "p": [["Mei", "name.mei"], ["es", "es.g.es"], ["de", "es.g.de"], ["China.", "country.china"]],
+   "uses": ["es.es_de_x"],
+   "g": "Mei is from China."
+  },
+  {
+   "id": "es.0.5.d",
+   "lesson": 5,
+   "role": "look",
+   "t": "Omar es de Egipto.",
+   "p": [["Omar", "name.omar"], ["es", "es.g.es"], ["de", "es.g.de"], ["Egipto.", "country.egypt"]],
+   "uses": ["es.es_de_x"],
+   "g": "Omar is from Egypt."
+  },
+  {
+   "id": "es.0.5.h",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Es de Brasil.",
+   "p": [["Es", "es.g.es"], ["de", "es.g.de"], ["Brasil.", "country.brazil"]],
+   "uses": ["es.es_de_x"],
+   "g": "He's from Brazil."
+  },
+  {
+   "id": "es.0.5.i",
+   "lesson": 5,
+   "role": "new",
+   "t": "Este es mi amigo Leo. Es de Brasil.",
+   "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["mi", "es.g.mi"], ["amigo", "es.g.amigo"], ["Leo.", "name.leo"], ["Es", "es.g.es"], ["de", "es.g.de"], ["Brasil.", "country.brazil"]],
+   "uses": ["es.este_es_x", "es.es_mi_amigo", "es.es_de_x"],
+   "g": "This is my friend Leo. He's from Brazil."
+  },
+  {
+   "id": "es.0.5.j",
+   "lesson": 5,
+   "role": "new",
+   "t": "Yo también. ¡Gracias! ¡Adiós!",
+   "p": [["Yo", "es.g.yo"], ["también.", "es.g.tambien"], ["¡Gracias!", "es.gracias"], ["¡Adiós!", "es.adios"]],
+   "uses": ["es.yo_tambien", "es.gracias", "es.adios"],
+   "g": "Me too. Thank you! Goodbye!",
+   "ok": ["Yo también. ¡Gracias! ¡Chao!"]
+  },
+  {
+   "id": "es.0.5.k",
+   "lesson": 5,
+   "role": "new",
+   "t": "¡Adiós, Rosa! ¡Hasta luego!",
+   "p": [["¡Adiós,", "es.adios"], ["Rosa!", "who.rosa"], ["¡Hasta luego!", "es.hasta_luego"]],
+   "uses": ["es.adios", "es.hasta_luego"],
+   "g": "Goodbye, Rosa! See you later!",
+   "ok": ["¡Adiós, Rosa! ¡Nos vemos!", "¡Adiós, Rosa! ¡Hasta pronto!"]
+  },
+  {
+   "id": "es.0.5.l",
+   "lesson": 5,
+   "role": "new",
+   "t": "Es mi amiga Mei. Es de China.",
+   "p": [["Es", "es.g.es"], ["mi", "es.g.mi"], ["amiga", "es.g.amigo"], ["Mei.", "name.mei"], ["Es", "es.g.es"], ["de", "es.g.de"], ["China.", "country.china"]],
+   "uses": ["es.es_mi_amigo", "es.es_de_x"],
+   "g": "It's my friend Mei. She's from China."
+  },
+  {
+   "id": "es.0.5.m",
+   "lesson": 5,
+   "role": "new",
+   "t": "Yo también soy de Perú.",
+   "p": [["Yo", "es.g.yo"], ["también", "es.g.tambien"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["Perú.", "country.peru"]],
+   "uses": ["es.yo_tambien", "es.soy_de_x"],
+   "g": "I'm from Peru too."
+  },
+  {
+   "id": "es.0.5.n",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Es mi amigo Ravi.",
+   "p": [["Es", "es.g.es"], ["mi", "es.g.mi"], ["amigo", "es.g.amigo"], ["Ravi.", "name.ravi"]],
+   "uses": ["es.es_mi_amigo"],
+   "g": "It's my friend Ravi."
+  },
+  {
+   "id": "es.0.5.o",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Yo también hablo español.",
+   "p": [["Yo", "es.g.yo"], ["también", "es.g.tambien"], ["hablo", "es.g.hablo"], ["español.", "lang.spanish"]],
+   "uses": ["es.yo_tambien", "es.hablo_x"],
+   "g": "I speak Spanish too."
+  },
+  {
+   "id": "es.0.5.p",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Yo también estoy cansado.",
+   "p": [["Yo", "es.g.yo"], ["también", "es.g.tambien"], ["estoy", "es.g.estoy"], ["cansado.", "es.g.cansado"]],
+   "uses": ["es.yo_tambien", "es.estoy_cansado"],
+   "g": "I'm tired too.",
+   "alt": {
+    "f": {
+     "t": "Yo también estoy cansada.",
+     "p": [["Yo", "es.g.yo"], ["también", "es.g.tambien"], ["estoy", "es.g.estoy"], ["cansada.", "es.g.cansado"]],
+     "ok": []
+    }
+   }
+  },
+  {
+   "id": "es.0.5.q",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Gracias, Sam. ¡Hasta luego!",
+   "p": [["Gracias,", "es.gracias"], ["Sam.", "who.sam"], ["¡Hasta luego!", "es.hasta_luego"]],
+   "uses": ["es.gracias", "es.hasta_luego"],
+   "g": "Thank you, Sam. See you later!",
+   "ok": ["Gracias, Sam. ¡Nos vemos!", "Gracias, Sam. ¡Hasta pronto!"]
+  },
+  {
+   "id": "es.0.5.r",
+   "lesson": 5,
+   "role": "extra",
+   "t": "¡Adiós, Costa!",
+   "p": [["¡Adiós,", "es.adios"], ["Costa!", "who.costa"]],
+   "uses": ["es.adios"],
+   "g": "Goodbye, Mr Costa!",
+   "ok": ["¡Chao, Costa!"]
+  },
+  {
+   "id": "es.0.5.s",
+   "lesson": 5,
+   "role": "extra",
+   "t": "Buenas tardes. Este es Ken.",
+   "p": [["Buenas tardes.", "es.buenas_tardes"], ["Este", "es.g.este"], ["es", "es.g.es"], ["Ken.", "name.ken"]],
+   "uses": ["es.buenas_tardes", "es.este_es_x"],
+   "g": "Good afternoon. This is Ken.",
+   "ok": ["Buenas noches. Este es Ken.", "Buenas tardes. Te presento a Ken."]
+  },
+  {
+   "id": "es.0.5.t1",
+   "lesson": 5,
+   "role": "talk",
+   "t": "Este es mi amigo Leo.",
+   "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["mi", "es.g.mi"], ["amigo", "es.g.amigo"], ["Leo.", "name.leo"]],
+   "uses": ["es.este_es_x", "es.es_mi_amigo"],
+   "g": "This is my friend Leo.",
+   "ok": ["Es mi amigo Leo."]
+  }
+ ],
+ "look": [
+  {
+   "id": "es.0.1.look",
+   "lesson": 1,
+   "ex": ["es.0.1.a", "es.0.1.b", "es.0.1.c"],
+   "mark": ["Me llamo"],
+   "ask": "es.0.1.d",
+   "wrong": ["Marco me llamo.", "Me Marco llamo."],
+   "g": "Say Me llamo first, then your name. Nothing goes in between."
+  },
+  {
+   "id": "es.0.2.look",
+   "lesson": 2,
+   "ex": ["es.0.2.a", "es.0.2.b", "es.0.2.c"],
+   "mark": ["Soy de"],
+   "ask": "es.0.2.d",
+   "wrong": ["Soy Japón.", "De soy Japón."],
+   "g": "Say Soy de, then the country. You do not need a word for I."
+  },
+  {
+   "id": "es.0.3.look",
+   "lesson": 3,
+   "ex": ["es.0.3.e", "es.0.3.f", "es.0.3.g"],
+   "mark": ["Estoy"],
+   "ask": "es.0.3.d",
+   "wrong": ["Soy muy bien, Rosa."],
+   "g": "How you feel right now: Estoy. Where you are from: Soy."
+  },
+  {
+   "id": "es.0.4.look",
+   "lesson": 4,
+   "ex": ["es.0.4.a", "es.0.4.b", "es.0.4.c"],
+   "mark": ["Hablo"],
+   "ask": "es.0.4.d",
+   "wrong": ["Hablo Japón.", "Hablo de japonés."],
+   "g": "After Hablo comes the language, not the country, and no small word in between."
+  },
+  {
+   "id": "es.0.5.look",
+   "lesson": 5,
+   "ex": ["es.0.5.e", "es.0.5.f", "es.0.5.g"],
+   "mark": ["es de"],
+   "ask": "es.0.5.d",
+   "wrong": ["Omar soy de Egipto.", "Omar eres de Egipto."],
+   "g": "About yourself: Soy de. To a friend: Eres de. About somebody else: Es de."
+  }
+ ],
+ "talks": [
+  {
+   "id": "es.0.1.talk",
+   "lesson": 1,
+   "kind": "lesson",
+   "who": "sam",
+   "start": "a",
+   "short": ["a", "c", "d"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola, hola!",
+       "p": [["¡Hola,", "es.hola"], ["hola!", "es.hola"]],
+       "g": "Hello, hello! (a boy calls from the beach path)"
+      }
+     ],
+     "want": "greet.hello",
+     "take": ["greet.hello"],
+     "you": "es.hola",
+     "show": ["es.hola"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿Cómo te…?",
+       "p": [["¿Cómo", "es.g.como"], ["te…?", "es.g.te"]],
+       "g": "What's your…? (a wave crashes over the last word)"
+      }
+     ],
+     "want": "fix.again",
+     "take": ["fix.again"],
+     "you": "es.perdon",
+     "show": ["es.perdon"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿Cómo te llamas?",
+       "p": [["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+       "g": "What's your name?"
+      }
+     ],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "ask.name",
+     "take": ["ask.name"],
+     "plus": ["¿Y tú?"],
+     "you": "es.como_te_llamas",
+     "show": ["es.como_te_llamas"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "Me llamo Sam.",
+       "p": [["Me llamo", "es.g.me_llamo"], ["Sam.", "who.sam"]],
+       "g": "I'm Sam."
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¡Mucho gusto, {NAME}!",
+       "p": [["¡Mucho gusto,", "es.mucho_gusto"], ["{NAME}!", "{NAME}"]],
+       "g": "Nice to meet you, {NAME}!",
+       "v": "¡Mucho gusto!"
+      }
+     ],
+     "want": "meet.reply",
+     "take": ["meet.reply", "meet.nice"],
+     "you": "es.igualmente",
+     "show": ["es.igualmente", "es.mucho_gusto"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Rosa! ¡Rosa! ¡Mira!",
+       "p": [["¡Rosa!", "who.rosa"], ["¡Rosa!", "who.rosa"], ["¡Mira!", "es.g.mira"]],
+       "g": "Rosa! Rosa! Look! (he runs off to tell the neighbour who has moved in)"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.1.use",
+   "lesson": 1,
+   "kind": "use",
+   "who": "echo",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¡Hola!",
+       "p": [["¡Hola!", "es.hola"], ["¡Hola!", "es.hola"]],
+       "g": "Hello! Hello! (she calls out over the water and waits for the echo)"
+      }
+     ],
+     "want": "greet.hello",
+     "take": ["greet.hello"],
+     "you": "es.hola",
+     "show": ["es.hola"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "¡Ah! ¡Hola!",
+       "p": [["¡Ah!", "es.g.ah"], ["¡Hola!", "es.hola"]],
+       "g": "Oh! Hello! (she thought you were the echo)"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿Cómo te llamas?",
+       "p": [["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+       "g": "What's your name?"
+      }
+     ],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡{NAME}! ¡Mucho gusto!",
+       "p": [["¡{NAME}!", "{NAME}"], ["¡Mucho gusto!", "es.mucho_gusto"]],
+       "v": "¡Mucho gusto!",
+       "g": "{NAME}! Nice to meet you!"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "ask.name",
+     "take": ["ask.name", "meet.nice", "meet.reply"],
+     "plus": ["¿Y tú?", "¿Y tu nombre?"],
+     "you": "es.como_te_llamas",
+     "show": ["es.como_te_llamas"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Ah! Me llamo Echo.",
+       "p": [["¡Ah!", "es.g.ah"], ["Me llamo", "es.g.me_llamo"], ["Echo.", "who.echo"]],
+       "g": "Oh! I'm Echo. (nobody ever asks her)"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¡Mira! ¡Mira!",
+       "p": [["¡Mira!", "es.g.mira"], ["¡Mira!", "es.g.mira"]],
+       "g": "Look! Look! (three closed shells lie in the sand: she wants you to greet one)"
+      }
+     ],
+     "want": "greet.hello",
+     "take": ["greet.hello"],
+     "you": "es.hola",
+     "show": ["es.hola"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Hola! ¡Hola, {NAME}!",
+       "p": [["¡Hola!", "es.hola"], ["¡Hola,", "es.hola"], ["{NAME}!", "{NAME}"]],
+       "g": "Hello! Hello, {NAME}! (the shell says it back to you, and opens)",
+       "v": "¡Hola! ¡Hola!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿De dónde eres?",
+      "p": [["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+      "g": "Where are you from? (somebody shouts from far away)",
+      "who": "hugo"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.0.2.talk",
+   "lesson": 2,
+   "kind": "lesson",
+   "who": "costa",
+   "start": "a",
+   "short": ["a", "b"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! Me llamo Costa. ¿De dónde eres?",
+       "p": [["¡Hola!", "es.hola"], ["Me llamo", "es.g.me_llamo"], ["Costa.", "who.costa"], ["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "Hello! I'm Costa. Where are you from?"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.back",
+     "take": ["ask.back", "ask.from"],
+     "you": "es.y_tu",
+     "show": ["es.y_tu", "es.de_donde_eres"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "Soy de Isla Hola.",
+       "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola.", "isle.0"]],
+       "g": "I'm from Isla Hola. (this very island)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿Y tú? ¿Eres de Japón?",
+       "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Japón?", "country.japan"]],
+       "g": "And you? Are you from Japan? (he has forgotten it already)",
+       "ifnot": {
+        "COUNTRY": "country.japan"
+       }
+      },
+      {
+       "id": "c2",
+       "t": "¿Y tú? ¿Eres de México?",
+       "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["México?", "country.mexico"]],
+       "g": "And you? Are you from Mexico? (he has forgotten it already)"
+      }
+     ],
+     "want": "say.no",
+     "take": ["say.no"],
+     "you": "es.no",
+     "show": ["es.no"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¡Ah! ¿{COUNTRY}?",
+       "p": [["¡Ah!", "es.g.ah"], ["¿{COUNTRY}?", "{COUNTRY}"]],
+       "g": "Oh! {COUNTRY}? (he writes it down this time)",
+       "ifnot": {
+        "COUNTRY": ["isle.0", "country.japan", "country.mexico"]
+       }
+      },
+      {
+       "id": "e2",
+       "t": "¡Ah, perdón! ¡Mira! ¿Sí?",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"], ["¡Mira!", "es.g.mira"], ["¿Sí?", "es.si"]],
+       "g": "Oh, sorry! Look! Yes? (he writes it down this time and shows it to you)"
+      }
+     ],
+     "want": "say.yes",
+     "take": ["say.yes", "tell.from"],
+     "plus": ["Sí, soy de {COUNTRY}.", "Sí, de {COUNTRY}."],
+     "you": "es.0.2.t2",
+     "show": ["es.si", "es.soy_de_x"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Perfecto! ¡Mucho gusto, Marco!",
+       "p": [["¡Perfecto!", "es.g.perfecto"], ["¡Mucho gusto,", "es.mucho_gusto"], ["Marco!", "name.marco"]],
+       "g": "Perfect! Nice to meet you, Marco! (he forgets every name, too)"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.2.use",
+   "lesson": 2,
+   "kind": "use",
+   "who": "hugo",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿De dónde eres?",
+       "p": [["¡Hola!", "es.hola"], ["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "Hello! Where are you from? (he opens his book)"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¿Eres de Perú?",
+       "p": [["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Perú?", "country.peru"]],
+       "g": "Are you from Peru? (he has written it down wrong)",
+       "ifnot": {
+        "COUNTRY": "country.peru"
+       }
+      },
+      {
+       "id": "b2",
+       "t": "¿Eres de Nepal?",
+       "p": [["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Nepal?", "country.nepal"]],
+       "g": "Are you from Nepal? (he has written it down wrong)"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["say.no", "tell.from"],
+     "plus": ["No, soy de {COUNTRY}.", "No, no soy de {COUNTRY}.", "No, {COUNTRY}.", "No, de {COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Ah, perdón! ¡{COUNTRY}!",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"], ["¡{COUNTRY}!", "{COUNTRY}"]],
+       "g": "Oh, sorry! {COUNTRY}! (he crosses it out and writes it again)",
+       "ifnot": {
+        "COUNTRY": ["isle.0", "country.peru", "country.nepal"]
+       }
+      },
+      {
+       "id": "c2",
+       "t": "¡Ah, perdón! ¡Mira!",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"], ["¡Mira!", "es.g.mira"]],
+       "g": "Oh, sorry! Look! (he crosses it out, writes it again and shows it to you)"
+      }
+     ],
+     "want": "ask.back",
+     "take": ["ask.back", "ask.from", "say.yes", "tell.from"],
+     "plus": ["Sí, soy de {COUNTRY}.", "Sí, de {COUNTRY}."],
+     "you": "es.y_tu",
+     "show": ["es.y_tu", "es.de_donde_eres"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Soy de Isla Hola!",
+       "p": [["¡Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola!", "isle.0"]],
+       "g": "I'm from Isla Hola! (nobody has ever asked him)"
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "Me llamo Omar. Soy de Egipto.",
+       "p": [["Me llamo", "es.g.me_llamo"], ["Omar.", "name.omar"], ["Soy", "es.g.soy"], ["de", "es.g.de"], ["Egipto.", "country.egypt"]],
+       "g": "I'm Omar. I'm from Egypt. (he repeats what the last guest said: which country goes into the book?)"
+      }
+     ],
+     "pick": {
+      "cards": ["country.egypt", "country.turkey", "country.india"],
+      "right": "country.egypt"
+     },
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Perfecto!",
+       "p": [["¡Perfecto!", "es.g.perfecto"]],
+       "g": "Perfect! (he steps aside: the road is open)"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¡Buenos días! ¿Cómo estás?",
+      "p": [["¡Buenos días!", "es.buenos_dias"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+      "g": "Good morning! How are you? (a voice from a garden)",
+      "who": "rosa"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.0.3.talk",
+   "lesson": 3,
+   "kind": "lesson",
+   "who": "rosa",
+   "start": "a",
+   "short": ["a", "b", "c"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenos días!",
+       "p": [["¡Buenos días!", "es.buenos_dias"]],
+       "g": "Good morning! (the sun is just coming up and she is already out)"
+      }
+     ],
+     "want": "greet.morning",
+     "take": ["greet.morning", "greet.hello"],
+     "you": "es.buenos_dias",
+     "show": ["es.buenos_dias"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.how",
+     "take": ["ask.how"],
+     "you": "es.como_estas",
+     "show": ["es.como_estas"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Muy bien! ¿Y tú?",
+       "p": [["¡Muy", "es.g.muy"], ["bien!", "es.g.bien"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+       "g": "Very well! And you?"
+      }
+     ],
+     "want": "feel.good",
+     "take": ["feel.good", "feel.tired"],
+     "plus": ["Más o menos.", "Nada mal.", "Yo también.", "Yo también estoy bien."],
+     "you": "es.estoy_bien",
+     "show": ["es.estoy_bien"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¡Buenas tardes!",
+       "p": [["¡Buenas tardes!", "es.buenas_tardes"]],
+       "g": "Good afternoon! (the sun is going down and she is still out)"
+      }
+     ],
+     "want": "greet.evening",
+     "take": ["greet.evening", "greet.hello"],
+     "you": "es.buenas_tardes",
+     "show": ["es.buenas_tardes"],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [],
+     "want": "ask.how",
+     "take": ["ask.how"],
+     "you": "es.como_estas",
+     "show": ["es.como_estas"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "¡Ay! Estoy muy cansada. ¡Gracias, {NAME}!",
+       "p": [["¡Ay!", "es.g.ay"], ["Estoy", "es.g.estoy"], ["muy", "es.g.muy"], ["cansada.", "es.g.cansado"], ["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"]],
+       "g": "Oh dear! I'm very tired. Thank you, {NAME}! (it was a long day, and you asked)",
+       "v": "¡Ay! Estoy muy cansada. ¡Gracias!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.3.use",
+   "lesson": 3,
+   "kind": "use",
+   "who": "rosa",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Ay, ay, ay!",
+       "p": [["¡Ay,", "es.g.ay"], ["ay,", "es.g.ay"], ["ay!", "es.g.ay"]],
+       "g": "Oh dear, oh dear! (she sits on her bench, all alone, early in the morning)"
+      }
+     ],
+     "want": "greet.morning",
+     "take": ["greet.morning", "greet.hello"],
+     "you": "es.buenos_dias",
+     "show": ["es.buenos_dias"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "ask.how",
+     "take": ["ask.how"],
+     "plus": ["¿Estás bien?", "¿Qué pasa?"],
+     "you": "es.como_estas",
+     "show": ["es.como_estas"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Ah, gracias! Estoy cansada.",
+       "p": [["¡Ah,", "es.g.ah"], ["gracias!", "es.gracias"], ["Estoy", "es.g.estoy"], ["cansada.", "es.g.cansado"]],
+       "g": "Oh, thank you! I'm tired. (nobody has asked her today)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿Y tú, {NAME}? ¿Cómo estás?",
+       "p": [["¿Y", "es.g.y"], ["tú,", "es.g.tu"], ["{NAME}?", "{NAME}"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+       "g": "And you, {NAME}? How are you?",
+       "v": "¿Y tú? ¿Cómo estás?"
+      }
+     ],
+     "want": "feel.good",
+     "take": ["feel.good", "feel.tired"],
+     "plus": ["Bien, gracias.", "Muy bien, gracias.", "Estoy bien, gracias.", "Estoy muy bien, gracias.", "Más o menos.", "Nada mal."],
+     "you": "es.estoy_bien",
+     "show": ["es.estoy_bien", "es.estoy_cansado"],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¡{NAME}! ¿De dónde eres?",
+       "p": [["¡{NAME}!", "{NAME}"], ["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "v": "¿De dónde eres?",
+       "g": "{NAME}! Where are you from? (she wants to talk some more)"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "react": [
+      {
+       "id": "d8",
+       "t": "¡{COUNTRY}! ¡Qué bien! ¡Mira!",
+       "p": [["¡{COUNTRY}!", "{COUNTRY}"], ["¡Qué bien!", "es.g.que_bien"], ["¡Mira!", "es.g.mira"]],
+       "g": "{COUNTRY}! How nice! Look! (she holds out a cup of mint tea for your monster)"
+      },
+      {
+       "id": "d9",
+       "t": "¡Qué bien! ¡Mira!",
+       "p": [["¡Qué bien!", "es.g.que_bien"], ["¡Mira!", "es.g.mira"]],
+       "g": "How nice! Look! (she holds out a cup of mint tea for your monster)"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¡Eh! ¿Hablas español?",
+      "p": [["¡Eh!", "new"], ["¿Hablas", "es.g.hablas"], ["español?", "lang.spanish"]],
+      "g": "Hey! Do you speak Spanish? (a fisherman shouts it at double speed)",
+      "who": "tom"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.0.4.talk",
+   "lesson": 4,
+   "kind": "lesson",
+   "who": "tom",
+   "start": "a",
+   "short": ["a", "b", "c"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿Cómo te llamas? ¿De dónde eres?",
+       "p": [["¡Hola!", "es.hola"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"], ["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "Hello! What's your name? Where are you from? (all in one breath, at double speed)"
+      }
+     ],
+     "want": "fix.slow",
+     "take": ["fix.slow", "fix.again", "fix.notget"],
+     "plus": ["Muy rápido."],
+     "you": "es.mas_despacio",
+     "show": ["es.mas_despacio"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¡Ah, perdón! ¿Hablas español?",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"], ["¿Hablas", "es.g.hablas"], ["español?", "lang.spanish"]],
+       "g": "Oh, sorry! Do you speak Spanish? (he laughs, and tries to speak slowly)"
+      }
+     ],
+     "want": "tell.speak",
+     "take": ["tell.speak", "say.yes", "say.no", "say.little"],
+     "plus": ["Hablo un poco de {LANG}.", "Un poco de {LANG}."],
+     "you": "es.hablo_x",
+     "show": ["es.hablo_x"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [],
+     "want": "ask.speak",
+     "take": ["ask.speak"],
+     "you": "es.hablas_x",
+     "show": ["es.hablas_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Sí! Hablo español.",
+       "p": [["¡Sí!", "es.si"], ["Hablo", "es.g.hablo"], ["español.", "lang.spanish"]],
+       "g": "Yes! I speak Spanish.",
+       "if": {
+        "LANG": "lang.spanish"
+       }
+      },
+      {
+       "id": "c8",
+       "t": "No, no. Hablo español.",
+       "p": [["No,", "es.no"], ["no.", "es.no"], ["Hablo", "es.g.hablo"], ["español.", "lang.spanish"]],
+       "g": "No, no. I speak Spanish."
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¡Mira! ¡Un caracol!",
+       "p": [["¡Mira!", "es.g.mira"], ["¡Un caracol!", "word.shell"]],
+       "g": "Look! A caracol! (he holds something behind his back)"
+      }
+     ],
+     "want": "fix.notget",
+     "take": ["fix.notget", "fix.again", "fix.what"],
+     "plus": ["¿Un caracol?"],
+     "you": "es.no_entiendo",
+     "show": ["es.no_entiendo"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "Un caracol.",
+       "p": [["Un caracol.", "word.shell"]],
+       "g": "A caracol. (he says it again, slowly)"
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [],
+     "want": "fix.what",
+     "take": ["fix.what"],
+     "plus": ["¿Un caracol?"],
+     "you": "es.0.4.o",
+     "show": ["es.que_es_x"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Un caracol! ¡Mira!",
+       "p": [["¡Un caracol!", "word.shell"], ["¡Mira!", "es.g.mira"]],
+       "g": "A caracol! Look! (he opens his hand: a sea shell)"
+      }
+     ],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [
+      {
+       "id": "f1",
+       "t": "¡{NAME}! ¡Hablas español!",
+       "p": [["¡{NAME}!", "{NAME}"], ["¡Hablas", "es.g.hablas"], ["español!", "lang.spanish"]],
+       "g": "{NAME}! You speak Spanish!",
+       "v": "¡Hablas español!"
+      }
+     ],
+     "want": "say.little",
+     "take": ["say.little", "say.thanks"],
+     "plus": ["Hablo un poco de {LANG}.", "Un poco de {LANG}.", "No, un poco.", "No, solo un poco."],
+     "you": "es.un_poco",
+     "show": ["es.un_poco"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "¡Hablas muy bien!",
+       "p": [["¡Hablas", "es.g.hablas"], ["muy", "es.g.muy"], ["bien!", "es.g.bien"]],
+       "g": "You speak very well!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.4.use",
+   "lesson": 4,
+   "kind": "use",
+   "who": "tom",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenos días! ¡Mira, mira! ¡Un caracol!",
+       "p": [["¡Buenos días!", "es.buenos_dias"], ["¡Mira,", "es.g.mira"], ["mira!", "es.g.mira"], ["¡Un caracol!", "word.shell"]],
+       "g": "Good morning! Look, look! A caracol! (at full speed, and the gulls are screaming)"
+      }
+     ],
+     "want": "fix.slow",
+     "take": ["fix.slow", "fix.again", "fix.notget"],
+     "plus": ["Muy rápido."],
+     "you": "es.mas_despacio",
+     "show": ["es.mas_despacio"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "¡Ah, perdón!",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"]],
+       "g": "Oh, sorry!"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "Un caracol.",
+       "p": [["Un caracol.", "word.shell"]],
+       "g": "A caracol. (slowly this time)"
+      }
+     ],
+     "want": "fix.what",
+     "take": ["fix.what", "fix.notget", "fix.again"],
+     "plus": ["¿Un caracol?"],
+     "you": "es.perdon",
+     "show": ["es.perdon", "es.que_es_x"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Ay! ¡Un caracol!",
+       "p": [["¡Ay!", "es.g.ay"], ["¡Un caracol!", "word.shell"]],
+       "g": "Ouch! A caracol! (he shakes it out of his boot)"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡{NAME}! ¡Mira!",
+       "p": [["¡{NAME}!", "{NAME}"], ["¡Mira!", "es.g.mira"]],
+       "g": "{NAME}! Look! (he laughs and holds out his old fishing rod to you)",
+       "v": "¡Mira!"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Hablas muy bien!",
+       "p": [["¡Hablas", "es.g.hablas"], ["muy", "es.g.muy"], ["bien!", "es.g.bien"]],
+       "g": "You speak very well!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¿Quién es?",
+      "p": [["¿Quién", "new"], ["es?", "es.g.es"]],
+      "g": "Who is that? (a boy points at your monster)",
+      "who": "sam"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.0.5.talk",
+   "lesson": 5,
+   "kind": "lesson",
+   "who": "costa",
+   "start": "a",
+   "short": ["a", "b", "c"],
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenas tardes! ¿Cómo estás?",
+       "p": [["¡Buenas tardes!", "es.buenas_tardes"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+       "g": "Good afternoon! How are you? (he looks at the person next to you and wonders who it is)"
+      }
+     ],
+     "want": "feel.good",
+     "take": ["feel.good", "feel.tired"],
+     "plus": ["Más o menos.", "Nada mal."],
+     "you": "es.estoy_bien",
+     "show": ["es.estoy_bien"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "this.is",
+     "take": ["this.is", "my.friend"],
+     "plus": ["Este es mi amigo {NAME}.", "Esta es mi amiga {NAME}.", "Es mi amigo {NAME}.", "Es mi amiga {NAME}.", "Se llama {NAME}."],
+     "you": "es.0.5.t1",
+     "show": ["es.este_es_x", "es.es_mi_amigo"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Mucho gusto! ¿De dónde es?",
+       "p": [["¡Mucho gusto!", "es.mucho_gusto"], ["¿De dónde", "es.g.de_donde"], ["es?", "es.g.es"]],
+       "g": "Nice to meet you! Where is he from? (the second part is for you)"
+      }
+     ],
+     "want": "he.from",
+     "take": ["he.from"],
+     "plus": ["De {COUNTRY}.", "{COUNTRY}."],
+     "you": "es.0.5.h",
+     "show": ["es.es_de_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡{COUNTRY}! ¡Qué bien!",
+       "p": [["¡{COUNTRY}!", "{COUNTRY}"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "{COUNTRY}! How nice!"
+      },
+      {
+       "id": "c8",
+       "t": "¡Qué bien!",
+       "p": [["¡Qué bien!", "es.g.que_bien"]],
+       "g": "How nice!"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¡Hola! Hablo español. ¿Y tú?",
+       "p": [["¡Hola!", "es.hola"], ["Hablo", "es.g.hablo"], ["español.", "lang.spanish"], ["¿Y", "es.g.y"], ["tú?", "es.g.tu"]],
+       "g": "Hello! I speak Spanish. And you? (Sam has come running, proud of himself)",
+       "who": "sam"
+      }
+     ],
+     "want": "me.too",
+     "take": ["me.too", "tell.speak", "say.little"],
+     "you": "es.yo_tambien",
+     "show": ["es.yo_tambien"],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¡Adiós, Sam! ¡Adiós, Marco!",
+       "p": [["¡Adiós,", "es.adios"], ["Sam!", "who.sam"], ["¡Adiós,", "es.adios"], ["Marco!", "name.marco"]],
+       "g": "Goodbye, Sam! Goodbye, Marco! (he means you: he forgets every name)"
+      }
+     ],
+     "want": "greet.bye",
+     "take": ["greet.bye"],
+     "plus": ["¡Adiós, Sam!", "¡Adiós, Sam! ¡Adiós, Costa!", "¡Hasta luego!", "Nos vemos."],
+     "you": "es.adios",
+     "show": ["es.adios"],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [],
+     "want": "leave.later",
+     "take": ["leave.later"],
+     "plus": ["¡Adiós!", "¡Chao!"],
+     "you": "es.hasta_luego",
+     "show": ["es.hasta_luego"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "¡Ah! ¡{NAME}! ¡Hasta luego!",
+       "p": [["¡Ah!", "es.g.ah"], ["¡{NAME}!", "{NAME}"], ["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "Oh! {NAME}! See you later! (it has come back to him)",
+       "v": "¡Ah! ¡Hasta luego!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.5.use",
+   "lesson": 5,
+   "kind": "use",
+   "who": "sam",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Ay, ay! ¿Qué es?",
+       "p": [["¡Ay,", "es.g.ay"], ["ay!", "es.g.ay"], ["¿Qué", "es.g.que"], ["es?", "es.g.es"]],
+       "g": "Oh no, oh no! What is it? (he hides from your monster)"
+      }
+     ],
+     "want": "my.friend",
+     "take": ["my.friend"],
+     "plus": ["Este es mi amigo {NAME}.", "Esta es mi amiga {NAME}.", "Es mi amigo {NAME}.", "Es mi amiga {NAME}."],
+     "you": "es.es_mi_amigo",
+     "show": ["es.es_mi_amigo"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "¿Amigo? ¡Ah!",
+       "p": [["¿Amigo?", "es.g.amigo"], ["¡Ah!", "es.g.ah"]],
+       "g": "A friend? Oh!"
+      }
+     ],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "¡Hola, amigo! Me llamo Sam.",
+       "p": [["¡Hola,", "es.hola"], ["amigo!", "es.g.amigo"], ["Me llamo", "es.g.me_llamo"], ["Sam.", "who.sam"]],
+       "g": "Hello, friend! I'm Sam. (he holds out one finger)"
+      }
+     ],
+     "want": "this.is",
+     "take": ["this.is"],
+     "plus": ["Este es mi amigo {NAME}.", "Esta es mi amiga {NAME}.", "Es mi amigo {NAME}.", "Es mi amiga {NAME}.", "Se llama {NAME}."],
+     "you": "es.0.5.a",
+     "show": ["es.este_es_x"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Mucho gusto, amigo!",
+       "p": [["¡Mucho gusto,", "es.mucho_gusto"], ["amigo!", "es.g.amigo"]],
+       "g": "Nice to meet you, friend!"
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¡Mira! ¡Mira!",
+       "p": [["¡Mira!", "es.g.mira"], ["¡Mira!", "es.g.mira"]],
+       "g": "Look! Look! (he puts down a jar of honey for your monster)"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks", "greet.bye", "leave.later"],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡Adiós, amigo! ¡Adiós, {NAME}!",
+       "p": [["¡Adiós,", "es.adios"], ["amigo!", "es.g.amigo"], ["¡Adiós,", "es.adios"], ["{NAME}!", "{NAME}"]],
+       "g": "Goodbye, friend! Goodbye, {NAME}!",
+       "v": "¡Adiós, amigo! ¡Adiós!"
+      }
+     ],
+     "next": [],
+     "openq": {
+      "id": "q",
+      "t": "¡Buenas tardes! ¿Hablamos?",
+      "p": [["¡Buenas tardes!", "es.buenas_tardes"], ["¿Hablamos?", "new"]],
+      "g": "Good afternoon! Shall we talk? (Captain Polly calls from the door of the hall)",
+      "who": "polly"
+     }
+    }
+   }
+  },
+  {
+   "id": "es.0.big",
+   "lesson": 5,
+   "kind": "island",
+   "who": "polly",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Buenas tardes! Me llamo Polly.",
+       "p": [["¡Buenas tardes!", "es.buenas_tardes"], ["Me llamo", "es.g.me_llamo"], ["Polly.", "who.polly"]],
+       "g": "Good afternoon! I'm Polly. (the harbour book lies open at an empty page)"
+      }
+     ],
+     "want": "greet.evening",
+     "take": ["greet.evening", "greet.hello"],
+     "you": "es.buenas_tardes",
+     "show": ["es.buenas_tardes"],
+     "next": ["b"]
+    },
+    "b": {
+     "say": [],
+     "want": "meet.nice",
+     "take": ["meet.nice"],
+     "you": "es.mucho_gusto",
+     "show": ["es.mucho_gusto"],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "Igualmente. ¿Cómo te llamas?",
+       "p": [["Igualmente.", "es.igualmente"], ["¿Cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+       "g": "You too! What's your name?"
+      }
+     ],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡{NAME}! ¡Perfecto!",
+       "p": [["¡{NAME}!", "{NAME}"], ["¡Perfecto!", "es.g.perfecto"]],
+       "g": "{NAME}! Perfect! (it goes to the top of the page)",
+       "v": "¡Perfecto!"
+      }
+     ],
+     "next": ["d", "e2"]
+    },
+    "d": {
+     "say": [],
+     "want": "ask.how",
+     "take": ["ask.how"],
+     "you": "es.como_estas",
+     "show": ["es.como_estas"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "Muy bien, gracias.",
+       "p": [["Muy", "es.g.muy"], ["bien,", "es.g.bien"], ["gracias.", "es.gracias"]],
+       "g": "Very well, thank you."
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¿De dónde eres?",
+       "p": [["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "Where are you from?"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["f"]
+    },
+    "f": {
+     "say": [],
+     "want": "ask.from",
+     "take": ["ask.from", "ask.back"],
+     "you": "es.de_donde_eres",
+     "show": ["es.de_donde_eres", "es.y_tu"],
+     "react": [
+      {
+       "id": "f9",
+       "t": "Soy de Isla Hola.",
+       "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola.", "isle.0"]],
+       "g": "I'm from Isla Hola."
+      }
+     ],
+     "next": ["g"]
+    },
+    "g": {
+     "say": [
+      {
+       "id": "g1",
+       "t": "¿Y tú? ¿Eres de Japón?",
+       "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Japón?", "country.japan"]],
+       "g": "And you? Are you from Japan? (a finger is on the wrong line of the book)",
+       "ifnot": {
+        "COUNTRY": "country.japan"
+       }
+      },
+      {
+       "id": "g2",
+       "t": "¿Y tú? ¿Eres de Perú?",
+       "p": [["¿Y", "es.g.y"], ["tú?", "es.g.tu"], ["¿Eres", "es.g.eres"], ["de", "es.g.de"], ["Perú?", "country.peru"]],
+       "g": "And you? Are you from Peru? (a finger is on the wrong line of the book)"
+      }
+     ],
+     "want": "say.no",
+     "take": ["say.no", "tell.from"],
+     "plus": ["No, soy de {COUNTRY}.", "No, no soy de {COUNTRY}.", "No, {COUNTRY}.", "No, de {COUNTRY}."],
+     "you": "es.0.2.t1",
+     "show": ["es.no", "es.soy_de_x"],
+     "react": [
+      {
+       "id": "g9",
+       "t": "¡Ah, perdón!",
+       "p": [["¡Ah,", "es.g.ah"], ["perdón!", "es.perdon"]],
+       "g": "Oh, sorry!"
+      }
+     ],
+     "next": ["h"]
+    },
+    "e2": {
+     "say": [
+      {
+       "id": "e3",
+       "t": "Y tú, ¿de dónde eres?",
+       "p": [["Y", "es.g.y"], ["tú,", "es.g.tu"], ["¿de dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "And you, where are you from?"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "next": ["f2"]
+    },
+    "f2": {
+     "say": [],
+     "want": "ask.from",
+     "take": ["ask.from", "ask.back"],
+     "you": "es.de_donde_eres",
+     "show": ["es.de_donde_eres", "es.y_tu"],
+     "react": [
+      {
+       "id": "f8",
+       "t": "¡Yo soy de Isla Hola!",
+       "p": [["¡Yo", "es.g.yo"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola!", "isle.0"]],
+       "g": "Me? I am from Isla Hola!"
+      }
+     ],
+     "next": ["g2"]
+    },
+    "g2": {
+     "say": [
+      {
+       "id": "g3",
+       "t": "¡Ah! ¿Y tú eres de Egipto?",
+       "p": [["¡Ah!", "es.g.ah"], ["¿Y", "es.g.y"], ["tú", "es.g.tu"], ["eres", "es.g.eres"], ["de", "es.g.de"], ["Egipto?", "country.egypt"]],
+       "g": "Oh! And you are from Egypt? (the book is open at the wrong page)",
+       "ifnot": {
+        "COUNTRY": "country.egypt"
+       }
+      },
+      {
+       "id": "g4",
+       "t": "¡Ah! ¿Y tú eres de Chile?",
+       "p": [["¡Ah!", "es.g.ah"], ["¿Y", "es.g.y"], ["tú", "es.g.tu"], ["eres", "es.g.eres"], ["de", "es.g.de"], ["Chile?", "country.chile"]],
+       "g": "Oh! And you are from Chile? (the book is open at the wrong page)"
+      }
+     ],
+     "want": "say.no",
+     "take": ["say.no", "tell.from"],
+     "plus": ["No, soy de {COUNTRY}.", "No, no soy de {COUNTRY}.", "No, {COUNTRY}.", "No, de {COUNTRY}."],
+     "you": "es.0.2.t1",
+     "show": ["es.no", "es.soy_de_x"],
+     "react": [
+      {
+       "id": "g8",
+       "t": "¡Ay, perdón!",
+       "p": [["¡Ay,", "es.g.ay"], ["perdón!", "es.perdon"]],
+       "g": "Oh dear, sorry!"
+      }
+     ],
+     "next": ["d2"]
+    },
+    "d2": {
+     "say": [],
+     "want": "ask.how",
+     "take": ["ask.how"],
+     "you": "es.como_estas",
+     "show": ["es.como_estas"],
+     "react": [
+      {
+       "id": "d8",
+       "t": "Estoy bien. ¡Muchas gracias!",
+       "p": [["Estoy", "es.g.estoy"], ["bien.", "es.g.bien"], ["¡Muchas gracias!", "es.gracias"]],
+       "g": "I'm fine. Thank you very much!"
+      }
+     ],
+     "next": ["h"]
+    },
+    "h": {
+     "say": [
+      {
+       "id": "h1",
+       "t": "¿Hablas…?",
+       "p": [["¿Hablas…?", "es.g.hablas"]],
+       "g": "Do you speak…? (very fast, and the horn of the ferry drowns the rest)"
+      }
+     ],
+     "want": "fix.notget",
+     "take": ["fix.notget", "fix.again"],
+     "you": "es.no_entiendo",
+     "show": ["es.no_entiendo", "es.perdon"],
+     "next": ["i"]
+    },
+    "i": {
+     "say": [],
+     "want": "fix.slow",
+     "take": ["fix.slow", "fix.again"],
+     "you": "es.mas_despacio",
+     "show": ["es.mas_despacio"],
+     "react": [
+      {
+       "id": "i9",
+       "t": "¡Perdón!",
+       "p": [["¡Perdón!", "es.perdon"]],
+       "g": "Sorry!"
+      }
+     ],
+     "next": ["j"]
+    },
+    "j": {
+     "say": [
+      {
+       "id": "j1",
+       "t": "¿Hablas español?",
+       "p": [["¿Hablas", "es.g.hablas"], ["español?", "lang.spanish"]],
+       "g": "Do you speak Spanish? (slowly now)"
+      }
+     ],
+     "want": "say.little",
+     "take": ["say.little", "say.yes", "say.no"],
+     "plus": ["Hablo un poco de {LANG}.", "Un poco de {LANG}."],
+     "you": "es.un_poco",
+     "show": ["es.un_poco"],
+     "next": ["k"]
+    },
+    "k": {
+     "say": [],
+     "want": "tell.speak",
+     "take": ["tell.speak"],
+     "you": "es.hablo_x",
+     "show": ["es.hablo_x"],
+     "react": [
+      {
+       "id": "k9",
+       "t": "¡Qué bien!",
+       "p": [["¡Qué bien!", "es.g.que_bien"]],
+       "g": "How nice!"
+      }
+     ],
+     "next": ["z"]
+    },
+    "z": {
+     "say": [
+      {
+       "id": "z1",
+       "t": "¡Gracias, {NAME}! ¡Adiós!",
+       "p": [["¡Gracias,", "es.gracias"], ["{NAME}!", "{NAME}"], ["¡Adiós!", "es.adios"]],
+       "g": "Thank you, {NAME}! Goodbye! (the book is closed; your page is full)",
+       "v": "¡Gracias! ¡Adiós!"
+      }
+     ],
+     "want": "say.thanks",
+     "take": ["say.thanks"],
+     "plus": ["¡Adiós!", "¡Hasta luego!", "¡Chao!", "De nada."],
+     "you": "es.gracias",
+     "show": ["es.gracias"],
+     "next": ["y"]
+    },
+    "y": {
+     "say": [],
+     "want": "greet.bye",
+     "take": ["greet.bye", "leave.later"],
+     "you": "es.adios",
+     "show": ["es.adios", "es.hasta_luego"],
+     "react": [
+      {
+       "id": "y9",
+       "t": "¡Hasta luego!",
+       "p": [["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "See you later!"
+      }
+     ],
+     "next": []
+    }
+   }
+  },
+  {
+   "id": "es.0.again",
+   "lesson": 5,
+   "kind": "again",
+   "who": "costa",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": [
+      {
+       "id": "a1",
+       "t": "¡Hola! ¿Cómo estás?",
+       "p": [["¡Hola!", "es.hola"], ["¿Cómo", "es.g.como"], ["estás?", "es.g.estas"]],
+       "g": "Hello! How are you?"
+      }
+     ],
+     "want": "feel.good",
+     "take": ["feel.good", "feel.tired"],
+     "plus": ["Más o menos.", "Nada mal."],
+     "you": "es.estoy_bien",
+     "show": ["es.estoy_bien", "es.estoy_cansado"],
+     "next": ["a2"]
+    },
+    "a2": {
+     "say": [],
+     "want": "ask.back",
+     "take": ["ask.back", "ask.how"],
+     "you": "es.y_tu",
+     "show": ["es.y_tu", "es.como_estas"],
+     "react": [
+      {
+       "id": "a9",
+       "t": "¡Muy bien, gracias!",
+       "p": [["¡Muy", "es.g.muy"], ["bien,", "es.g.bien"], ["gracias!", "es.gracias"]],
+       "g": "Very well, thank you!"
+      }
+     ],
+     "next": ["b", "c2"]
+    },
+    "b": {
+     "say": [
+      {
+       "id": "b1",
+       "t": "Perdón, ¿cómo te llamas?",
+       "p": [["Perdón,", "es.perdon"], ["¿cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+       "g": "Sorry, what's your name? (he has forgotten it)"
+      }
+     ],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "next": ["b2"]
+    },
+    "b2": {
+     "say": [],
+     "want": "ask.name",
+     "take": ["ask.name", "ask.back"],
+     "you": "es.como_te_llamas",
+     "show": ["es.como_te_llamas", "es.y_tu"],
+     "react": [
+      {
+       "id": "b9",
+       "t": "¡Costa! Me llamo Costa.",
+       "p": [["¡Costa!", "who.costa"], ["Me llamo", "es.g.me_llamo"], ["Costa.", "who.costa"]],
+       "g": "Costa! I'm Costa."
+      }
+     ],
+     "next": ["c"]
+    },
+    "c": {
+     "say": [
+      {
+       "id": "c1",
+       "t": "¿De dónde eres?",
+       "p": [["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"]],
+       "g": "Where are you from?"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from"],
+     "plus": ["{COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "react": [
+      {
+       "id": "c9",
+       "t": "¡{COUNTRY}! ¡Qué bien!",
+       "p": [["¡{COUNTRY}!", "{COUNTRY}"], ["¡Qué bien!", "es.g.que_bien"]],
+       "g": "{COUNTRY}! How nice!"
+      },
+      {
+       "id": "c8",
+       "t": "¡Qué bien!",
+       "p": [["¡Qué bien!", "es.g.que_bien"]],
+       "g": "How nice!"
+      }
+     ],
+     "next": ["d"]
+    },
+    "c2": {
+     "say": [
+      {
+       "id": "c3",
+       "t": "¿De dónde eres? ¿De Perú?",
+       "p": [["¿De dónde", "es.g.de_donde"], ["eres?", "es.g.eres"], ["¿De", "es.g.de"], ["Perú?", "country.peru"]],
+       "g": "Where are you from? From Peru? (he is guessing)"
+      }
+     ],
+     "want": "tell.from",
+     "take": ["tell.from", "say.yes", "say.no"],
+     "plus": ["{COUNTRY}.", "No, soy de {COUNTRY}.", "No, no soy de {COUNTRY}.", "Sí, soy de {COUNTRY}.", "Sí, de {COUNTRY}.", "No, {COUNTRY}.", "No, de {COUNTRY}."],
+     "you": "es.soy_de_x",
+     "show": ["es.soy_de_x"],
+     "react": [
+      {
+       "id": "c7",
+       "t": "¡Ah, sí!",
+       "p": [["¡Ah,", "es.g.ah"], ["sí!", "es.si"]],
+       "g": "Oh yes!"
+      }
+     ],
+     "next": ["e"]
+    },
+    "e": {
+     "say": [
+      {
+       "id": "e1",
+       "t": "¿Y cómo te llamas?",
+       "p": [["¿Y", "es.g.y"], ["cómo", "es.g.como"], ["te llamas?", "es.g.te_llamas"]],
+       "g": "And what's your name? (he has forgotten that, too)"
+      }
+     ],
+     "want": "tell.name",
+     "take": ["tell.name"],
+     "you": "es.me_llamo_x",
+     "show": ["es.me_llamo_x"],
+     "next": ["e2"]
+    },
+    "e2": {
+     "say": [],
+     "want": "ask.name",
+     "take": ["ask.name", "ask.back"],
+     "you": "es.como_te_llamas",
+     "show": ["es.como_te_llamas", "es.y_tu"],
+     "react": [
+      {
+       "id": "e9",
+       "t": "¡Costa! ¡Mucho gusto!",
+       "p": [["¡Costa!", "who.costa"], ["¡Mucho gusto!", "es.mucho_gusto"]],
+       "g": "Costa! Nice to meet you! (for the third time)"
+      }
+     ],
+     "next": ["d"]
+    },
+    "d": {
+     "say": [
+      {
+       "id": "d1",
+       "t": "¿Hablas español?",
+       "p": [["¿Hablas", "es.g.hablas"], ["español?", "lang.spanish"]],
+       "g": "Do you speak Spanish?"
+      }
+     ],
+     "want": "say.little",
+     "take": ["say.little", "say.yes", "say.no"],
+     "plus": ["Hablo un poco de {LANG}.", "Un poco de {LANG}."],
+     "you": "es.un_poco",
+     "show": ["es.un_poco"],
+     "next": ["d2"]
+    },
+    "d2": {
+     "say": [],
+     "want": "tell.speak",
+     "take": ["tell.speak"],
+     "you": "es.hablo_x",
+     "show": ["es.hablo_x"],
+     "react": [
+      {
+       "id": "d9",
+       "t": "¡Hablas muy bien! ¡Hasta luego!",
+       "p": [["¡Hablas", "es.g.hablas"], ["muy", "es.g.muy"], ["bien!", "es.g.bien"], ["¡Hasta luego!", "es.hasta_luego"]],
+       "g": "You speak very well! See you later!"
+      }
+     ],
+     "next": []
+    }
+   }
+  }
+ ],
+ "hear": [],
+ "probe": [["es.0.1.e", "es.me_llamo_x", "es.como_te_llamas"], ["es.0.2.i", "es.soy_de_x", "es.y_tu"], ["es.0.3.k", "es.estoy_bien", "es.0.3.j"], ["es.0.4.f", "es.mas_despacio", "es.hablo_x"], ["es.0.5.i", "es.0.5.k", "es.yo_tambien"], ["es.0.4.e", "es.0.2.f", "es.un_poco"]]
+}

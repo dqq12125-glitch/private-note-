@@ -1,0 +1,105 @@
+{
+ "en": {
+  "yes": {
+   "en.im_x": ["I am Siddharth", "my name's Xiaoming", "i'm ana maria", "hello there I'm Paulo", "It's Fernanda", "I'm Agus and you", "my name is Nguyen Van An", "I'm Kenji nice to meet you", "Hey I'm Budi", "I'm Thiago", "my name is Yuki", "hello my name is Mehmet", "I am Pham Thi Hoa", "im kevin", "It's Lucía"],
+   "en.im_from_x": ["I'm from the United States", "I am from South Korea", "im from indonesia", "I come from Mexico", "from Brazil", "I'm from Taiwan and you", "hi I'm from Japan", "Vietnam", "I'm actually from Colombia", "I'm from China", "from Canada", "I'm from Peru and where are you from", "I'm from the UK", "well I'm from Thailand", "I am from Saudi Arabia"],
+   "en.i_speak_x": ["i speak chinese", "I speak Portuguese and English", "I speak a little English", "I can speak Japanese", "I speak Vietnamese", "I speak Spanish", "I speak Chinese and a little English"],
+   "en.this_is_x": ["this is my friend Ana", "This is Budi", "this is Keiko", "This is Mei", "this is my friend Carlos"],
+   "en.where_from": ["where are you from", "so where are you from", "where do you come from", "and where are you from", "Where are you from?", "where're you from", "ok where are you from"],
+   "en.im_good": ["I'm fine thank you", "I'm good", "good thanks", "i'm good thanks and you", "fine thanks"],
+   "en.nice_meet": ["nice to meet you too", "nice meeting you", "Nice to meet you Sam", "hi nice to meet you", "nice to meet you", "Nice to meet you, too!", "it's nice to meet you"],
+   "en.want_n": ["two coffees please", "3 apples please"],
+   "en.price": ["it's 10 dollars", "$5", "it's two dollars", "ten dollars"],
+   "en.whats_name": ["what is your name", "and what's your name", "Whats your name"],
+   "en.want_x": ["a coffee please", "one apple please", "I'd like a tea please"],
+   "en.slowly": ["slowly please", "more slowly please", "can you speak slowly"]
+  },
+  "no": {
+   "en.im_x": ["Where is my name", "what's my name", "your name is Ana", "he is Paulo", "Is this Paulo", "I'm lost", "I'm from Peru", "I don't have a name", "are you Ana", "nice to meet you", "I'm sorry", "banana", "thank you", "I don't know", "where are you from", "I'm from Japan", "yes I am", "my friend is Mei", "how do you say this", "what's that", "I'm fine", "I speak English", "what is the name"],
+   "en.im_from_x": ["are you from Korea", "I'm Ana", "She is from Peru", "I'm not from Peru", "from where", "I want to go to Japan", "I speak Spanish", "where is Japan", "you're from Mexico", "apple", "I'm Japanese food", "I'm not from Japan", "my friend is from Japan", "do you know Japan", "I'm Yuki", "Japan is nice"],
+   "en.where_from": ["where are you", "what are you from", "I'm from Peru", "who are you", "where is she from", "where is he from", "where do you work", "I'm from Spain", "what's your name"],
+   "en.im_good": ["I'm not good", "how are you", "are you good", "I'm tired", "you're good"],
+   "en.want_n": ["two please", "it's two dollars", "I have two apples", "two coffees are cold"],
+   "en.price": ["how much is it", "it's two", "ten", "I have ten dollars"],
+   "en.this_is_x": ["this is good", "what is this", "is this Mei", "I'm Mei", "this is a book"],
+   "en.want_x": ["I don't want coffee", "the coffee is cold", "do you have coffee", "how much is the coffee"]
+  },
+  "known": {"yes": ["fine thanks", "can you speak slowly"], "no": ["banana", "where are you"]}
+ },
+ "es": {
+  "yes": {
+   "es.me_llamo_x": ["me llamo Siddharth", "soy Paulo", "mi nombre es Xiao Ming", "hola soy Ana mucho gusto", "Me llamo Budi. ¿Y tú?", "yo me llamo Kenji", "buenos días me llamo Ana", "Me llamo Thiago", "me llamo Yuki y tú", "hola me llamo Mehmet", "mi nombre es Hoa", "soy Kevin", "buenas soy Lucía"],
+   "es.soy_de_x": ["soy de los Estados Unidos", "soy de Corea del Sur", "yo soy de Indonesia", "vengo de México", "de Brasil", "soy de Taiwan y tu", "hola soy de Japón", "soy de China", "de Canadá", "soy de Perú y tú", "soy del Reino Unido", "pues soy de Tailandia", "yo soy de Vietnam"],
+   "es.hablo_x": ["hablo chino", "yo hablo portugués e inglés", "hablo un poco de español", "hablo japonés", "hablo español", "hablo chino y un poco de español"],
+   "es.este_es_x": ["esta es Ana", "este es Budi", "este es mi amigo Kenji", "esta es mi amiga Ana", "este es Mei", "este es mi amigo Carlos"],
+   "es.de_donde_eres": ["de dónde eres", "de donde eres tu", "y de dónde eres", "de dónde es usted", "y tú de dónde eres", "hola de dónde eres"],
+   "es.bien_gracias": ["bien gracias", "muy bien gracias", "estoy bien", "bien y tú", "muy bien"],
+   "es.mucho_gusto": ["mucho gusto Sam", "encantado", "encantada", "mucho gusto en conocerte", "un gusto", "mucho gusto", "mucho gusto Leo", "hola mucho gusto"],
+   "es.quiero_n": ["quiero dos cafés", "quiero 3 manzanas por favor", "dos cafés por favor"],
+   "es.son": ["son 10 pesos", "son cinco pesos", "$5"],
+   "es.quiero_x": ["quiero un café", "quiero una manzana por favor", "un té por favor"],
+   "es.mas_despacio": ["más despacio por favor", "más despacio", "puedes hablar más despacio"]
+  },
+  "no": {
+   "es.me_llamo_x": ["cómo me llamo", "te llamas Ana", "se llama Paulo", "eres Paulo", "tengo hambre", "soy de Perú", "soy estudiante", "no sé", "mucho gusto", "lo siento", "manzana", "gracias", "no lo sé", "de dónde eres", "soy de Japón", "sí soy yo", "mi amigo se llama Mei", "cómo se dice esto", "qué es eso", "estoy bien", "hablo español", "cuál es el nombre"],
+   "es.soy_de_x": ["eres de Corea", "me llamo Ana", "ella es de Perú", "no soy de Perú", "de dónde", "quiero ir a Japón", "hablo español", "dónde está Japón", "no soy de Japón", "mi amigo es de Japón", "conoces Japón", "soy Yuki", "Japón es bonito", "eres de Japón"],
+   "es.de_donde_eres": ["dónde estás", "de qué eres", "soy de Perú", "quién eres", "de dónde es ella", "de dónde es él", "dónde trabajas", "soy de España", "cómo te llamas"],
+   "es.bien_gracias": ["no estoy bien", "cómo estás", "estás bien", "estoy mal", "estoy cansado"],
+   "es.quiero_n": ["dos por favor", "son dos pesos", "tengo dos manzanas"],
+   "es.son": ["cuánto es", "son dos", "diez", "tengo diez pesos"],
+   "es.este_es_x": ["este es bueno", "quién es este", "me llamo Mei", "este es un libro"],
+   "es.quiero_x": ["no quiero café", "el café está frío", "tienes café", "cuánto cuesta el café"]
+  },
+  "known": {"yes": [], "no": ["tengo diez pesos"]}
+ },
+ "ja": {
+  "yes": {
+   "ja.x_desu": ["私はパウロです", "シッダールタです", "わたしの名前はアナです", "パウロと言います", "はじめましてブディです", "グエンです", "僕はケンです", "田中です", "リンです。よろしくお願いします", "チアゴです", "ゆきです", "こんにちは、メフメットです", "名前はホアです", "わたしはケビンです", "佐藤です", "ルシアと言います"],
+   "ja.x_kara": ["アメリカから来ました", "韓国から来ました", "私はインドネシアから来ました", "メキシコから来ました", "台湾から来ましたアナさんは", "ブラジルから来ました", "中国からきました", "ベトナムです", "中国から来ました", "カナダから来ました", "ペルーから来ました", "わたしはタイから来ました", "えっとスペインから来ました"],
+   "ja.x_wo_hanasu": ["中国語を話します", "英語と日本語を話します", "日本語を少し話します", "ポルトガル語が話せます", "スペイン語を話します", "中国語と日本語を話します"],
+   "ja.kochira_x": ["こちらはアナさんです", "こちらはケンです", "こちらは友達のブディさんです", "こちらはメイです", "こちらはカルロスさんです"],
+   "ja.dokokara": ["どこから来ましたか", "どこからきましたか", "出身はどこですか", "レオさんはどこから来ましたか", "どちらから来ましたか", "すみませんどこから来ましたか"],
+   "ja.yoroshiku": ["よろしくお願いします", "よろしくおねがいします", "どうぞよろしく", "こちらこそよろしくお願いします", "よろしく", "よろしくお願いいたします"],
+   "ja.x_n_kudasai": ["コーヒーを二つください", "りんごを3つください", "お茶を二杯ください"],
+   "ja.en": ["10ドルです", "5ドルです", "二ドルです"],
+   "ja.x_kudasai": ["コーヒーをください", "りんごをください", "お茶お願いします"],
+   "ja.yukkuri": ["ゆっくりお願いします", "もっとゆっくりお願いします", "ゆっくり話してください"]
+  },
+  "no": {
+   "ja.x_desu": ["名前は何ですか", "お腹が空きました", "アナさんは", "寒いです", "学生です", "だれですか", "元気です", "わかりません", "ブラジル", "りんごです", "ごめんなさい", "それは本です", "知りません", "どこから来ましたか", "日本から来ました", "はいそうです", "これは何ですか", "大丈夫です", "日本語を話します", "名前は", "暑いです", "猫が好きです"],
+   "ja.x_kara": ["どこから来ましたか", "アナです", "ブラジルから来ましたか", "日本へ行きます", "日本語を話します", "ブラジルはどこですか", "韓国から来ませんでした", "ブラジルが好きです", "日本から来ませんでした", "友達は日本から来ました", "日本が好きです", "ゆきです", "日本から来ましたか"],
+   "ja.dokokara": ["どこですか", "日本から来ました", "だれですか", "いつ来ましたか", "どこで働いていますか", "スペインから来ました", "お名前は"],
+   "ja.x_n_kudasai": ["二つです", "コーヒーが好きです", "二ドルです"],
+   "ja.en": ["いくらですか", "二つください", "十です"],
+   "ja.kochira_x": ["これはいいです", "こちらはどこですか", "メイです", "これは本です"],
+   "ja.x_kudasai": ["コーヒーはいりません", "コーヒーが冷たいです", "コーヒーはありますか", "コーヒーはいくらですか"]
+  },
+  "known": {"yes": ["出身はどこですか", "どうぞよろしく", "名前はホアです"], "no": []}
+ },
+ "zh": {
+  "yes": {
+   "zh.wo_jiao_x": ["我叫保罗", "我的名字是安娜", "我是小明", "你好我叫布迪", "我叫健二你呢", "我叫阮文安", "我叫安娜很高兴认识你", "我叫蒂亚戈", "我叫由纪", "你好我叫穆罕默德", "我的名字是阿花", "我是凯文", "我叫王小明"],
+   "zh.wo_shi_x_ren": ["我是美国人", "我是韩国人", "我是印度尼西亚人", "我来自墨西哥", "我是中国人你呢", "你好我是日本人", "我从巴西来", "越南人", "我是加拿大人", "我是秘鲁人你呢", "我是英国人", "我是泰国人", "嗯我是越南人", "我来自西班牙"],
+   "zh.wo_hui_x": ["我会说中文", "我会说葡萄牙语和英语", "我会说一点中文", "我会日语", "我会说西班牙语", "我会说中文和一点英语"],
+   "zh.zhe_shi_x": ["这是安娜", "这是我的朋友布迪", "这是我朋友安娜", "这是小美", "这是我的朋友卡洛斯"],
+   "zh.na_guo_ren": ["你是哪国人", "你是哪个国家的人", "请问你是哪国人", "你从哪里来", "那你是哪国人", "你是哪里人"],
+   "zh.hen_hao": ["我很好", "很好谢谢", "我很好谢谢你呢", "挺好的"],
+   "zh.gaoxing": ["很高兴认识你", "认识你很高兴", "我也很高兴认识你", "很高兴见到你", "认识你我也很高兴"],
+   "zh.yao_n_x": ["我要两杯咖啡", "我要3个苹果", "两杯茶谢谢"],
+   "zh.kuai": ["10块钱", "五块钱", "五块"],
+   "zh.wo_yao_x": ["我要一杯咖啡", "我要一个苹果", "请给我一杯茶"],
+   "zh.man_yidian": ["请慢一点", "慢一点", "请说慢一点"]
+  },
+  "no": {
+   "zh.wo_jiao_x": ["我叫什么", "你叫安娜", "他叫保罗", "你是保罗吗", "我饿了", "我是巴西人", "我不知道", "你好吗", "对不起", "苹果", "谢谢", "名字", "你是哪国人", "我是日本人", "是的", "我朋友叫小美", "这个怎么说", "那是什么", "我很好", "我会说中文", "名字叫什么"],
+   "zh.wo_shi_x_ren": ["你是韩国人吗", "我叫安娜", "她是秘鲁人", "我不是韩国人", "哪国人", "我想去日本", "我会说日语", "日本在哪里", "我不是日本人", "我朋友是日本人", "你去过日本吗", "我叫由纪", "日本很好"],
+   "zh.na_guo_ren": ["你在哪", "我是秘鲁人", "你是谁", "她是哪国人", "他是哪国人", "你在哪里工作", "我是西班牙人", "你叫什么名字"],
+   "zh.hen_hao": ["我不好", "你好吗", "你很好", "我累了"],
+   "zh.yao_n_x": ["两个", "两块钱", "我有两个苹果"],
+   "zh.kuai": ["多少钱", "两个", "十", "我有十块钱"],
+   "zh.zhe_shi_x": ["这是好的", "这是什么", "这是小美吗", "我叫小美", "这是一本书"],
+   "zh.wo_yao_x": ["我不要咖啡", "咖啡是冷的", "你有咖啡吗", "咖啡多少钱"]
+  },
+  "known": {"yes": [], "no": []}
+ }
+}
