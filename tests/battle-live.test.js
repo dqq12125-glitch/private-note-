@@ -3,7 +3,8 @@
 //   B 浏览器：开关（自动化里默认关、?live=1 / __echoLive 打开、echo-live = off 关掉）；开战（画布不换、世界照画、主角和训练师藏起来、按键不动人）；
 //     借给战斗的那一份 H（坐标来回、地面平、两遍深度对得上、浪和光抄进着色器、不多编译着色器）；
 //     打赢 / 打输 / 剧情里打完的先后；训练师；水上；转屏；画面丢了重建接着打；打到一半回首页；连打 10 场显存不涨；省电档；减少动态；
-//     老画风、2D、屋里走老办法；file:// 打得开；游戏自己的对战（这一版的 monsters.js 认不认识 world 都要能打完）
+//     老画风、2D 走老办法；file:// 打得开；游戏自己的对战（这一版的 monsters.js 认不认识 world 都要能打完）
+//     屋里（world3d-in.js 的 R.battle）：挑战馆的岛主、洞穴、海底、小房子、基地、冠军赛各打一场，墙会退开 / 矮下去再回来、机关不动、雾和灯还原、来回换图不涨、丢了画面接着打
 // 战斗用 tools/battle/standin.js 的替身，不等别的文件。运行：node tests/battle-live.test.js [--data 只跑 A] [--only=一段,一段] [--gpu 真显卡]
 const path = require('path');
 const ROOT = path.join(__dirname, '..'), A = require('../world3d-battle.js');
@@ -154,6 +155,42 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
     // 头几场人物和怪兽的模型还在陆续下载，从第 5 场起看 10 场
     ok(rec[14].geo <= rec[4].geo && rec[14].tex <= rec[4].tex && rec[14].prog <= rec[4].prog, '连打 10 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[4]) + ' → ' + JSON.stringify(rec[14]) + '）', rec);
     ok(!t.errs.length, '没有报错', t.errs); await t.ctx.close();
+  }
+
+  if (want('indoor')) {
+    const t = await open({ q: 'live=1', gfx: 'mid' });
+    const U0 = () => t.E(() => { const U = EchoWorld._debug().R.arenaU(), P = EchoWorld._debug().R.probe(); return { btl: U.uBtl.value, wp: U.uWp.value.toArray(), fog: U.uFogP.value.toArray().map(v => +v.toFixed(2)), fc: U.uFogC.value.getHexString(), gates: P.gates, hemi: +P.light.hemi.toFixed(3) }; });
+    // 岛主：站在他面前开战；别的：挑一块空地
+    const begin = kind => t.E(kind => { window.__after = null; __fakeBattle({ calm: true }); const d = EchoWorld._debug(), M = d.M, W = EchoMaps.WALK, at = (x, y) => (M.grid[y] || [])[x] || '#', f = M.npcs.find(n => n.role === (kind === 'leader' ? 'leader' : 'trainer')); let x, y, dir = 'up', foe = null;
+      if (kind !== 'wild' && f) { const q = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(q => W.includes(at(f.x + q[0], f.y + q[1]))); x = f.x + q[0]; y = f.y + q[1]; dir = q[1] === 1 ? 'up' : q[1] === -1 ? 'down' : q[0] === 1 ? 'left' : 'right'; foe = f; }
+      else { const c = []; M.grid.forEach((r, j) => [...r].forEach((ch, i) => { if (M.kind === 'under' ? ch === ',' : '_.:'.includes(ch)) c.push([i, j]); })); c.sort((a, b) => Math.hypot(a[0] - M.W / 2, a[1] - M.H / 2) - Math.hypot(b[0] - M.W / 2, b[1] - M.H / 2)); [x, y] = c[0]; }
+      const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir]; Object.assign(d.PL, { x, y, fx: x, fy: y, dir, moving: false }); Object.assign(d.FL, { x: x - D[0], y: y - D[1], fx: x - D[0], fy: y - D[1] });
+      d.battle(foe ? kind : 'wild', { noWhiteout: true, foe: foe || undefined, hab: M.kind === 'under' ? 'water' : 'cave', after: r => { window.__after = r; } }); return !!foe; }, kind);
+    for (const [name, id, kind, surf] of [['挑战馆的岛主', 'i0G', 'leader'], ['后墙贴着岛主的挑战馆', 'i7G', 'leader'], ['黑漆漆的洞穴', 'c0', 'wild', 'rock'], ['海底', 'u7', 'wild', 'seabed'], ['小房子', 'i0H', 'wild'], ['基地', 'h8a', 'trainer'], ['冠军赛的擂台', 'i121', 'wild']]) {
+      await t.go(id); await t.W(500); const u0 = await U0(), m0 = await t.mem(), foe = await begin(kind);
+      if (!ok(await t.on(), name + '（' + id + '）：在原地打起来了')) continue;
+      await t.W(900);
+      const q = await t.E(KEYS => { const H = __H, M = EchoWorld._debug().M, R = EchoWorld._debug().R, bad = [], at = (x, z) => (M.grid[Math.floor(z)] || [])[Math.floor(x)] || 'X'; for (const s of [-1.75, 1.75]) for (const [a, b] of [[0, 0], [.4, 0], [-.4, 0]]) { const p = H.toWorld({ x: s + a, y: 0, z: b }), c = at(p.x, p.z); if ('XWRLO|Znbrk'.includes(c)) bad.push(s + c); }
+        let ym = 0; for (let x = -2.4; x <= 2.4; x += .3) for (let z = -1; z <= 1; z += .25) ym = Math.max(ym, Math.abs(H.y(x, z))); const a = H.toWorld({ x: 1.2, y: .4, z: -.7 }), lc = H.toLocal(a.x - .5, a.z - .5, a.y), r = H.rect, v = new THREE.Vector3(), c = R.arenaCam(), see = [-1.75, 1.75].map(x => { const p = H.toWorld({ x, y: .7, z: 0 }); v.set(p.x, p.y, p.z).project(c); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; });
+        return { miss: KEYS.filter(k => H[k] === undefined), bad, ym, rt: Math.abs(lc.x - 1.2) + Math.abs(lc.z + .7), surf: H.surface.name, foe: H.at.foe, me: H.at.me, r, cam0: H.cam0, see, low: H.lowCam, high: H.highCam, rim: H.light.rim, hid: R.hiddenHero(), in: [__sb.cam.position.x > r.x0, __sb.cam.position.x < r.x1, __sb.cam.position.z > r.z0, __sb.cam.position.z < r.z1].every(Boolean) }; }, KEYS);
+      ok(!q.miss.length && q.rt < 1e-6 && q.ym < .05 && !q.bad.length, '  H 齐了、坐标来回一样、地是平的、脚下没有墙和机关', q);
+      ok(q.see[0] && q.see[1] && q.in && q.hid && q.high > q.low, '  两只都在画面里，镜头在 H.rect 里面', q); if (surf) ok(q.surf === surf, '  地面是 ' + surf, q.surf);
+      if (foe) ok(q.foe && q.me && q.foe.x > q.me.x, '  对手的主人在他那一边', [q.foe, q.me]);
+      const u1 = await U0(), rm = id[0] === 'i', hall = id.endsWith('G'); ok(u1.btl > .9 && (!hall || u1.wp.some(v => v > .3)) && (rm || u1.wp.every(v => v === 0)), hall ? '  贴着场地的墙往外退了' : rm ? '  场地的光打开了' : '  不是屋子：墙不退', u1);
+      ok(JSON.stringify(u1.gates) === JSON.stringify(u0.gates), '  机关门没动', [u0.gates, u1.gates]);
+      await t.E(() => __sb.blast('#ffd27a')); await t.W(350); await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'battle-live-in-' + id + '.png') });
+      const m1 = await t.mem(); ok(m1.prog - m0.prog <= 8, '  世界的材质没有重新编译（' + m0.prog + ' → ' + m1.prog + '，多的是替身的）'); await t.E(() => __sb.cut('orbit')); await t.W(400);
+      await t.end('win'); ok(await t.done() && await t.E(() => __after === 'win' && !EchoWorld._debug().R.hiddenHero()), '  收得了摊，主角回来了'); await t.W(300);
+      const u2 = await U0(); ok(u2.btl === 0 && u2.wp.every(v => v === 0) && u2.fc === u0.fc && Math.abs(u2.hemi - u0.hemi) < .002 && u2.fog.every((v, i) => Math.abs(v - u0.fog[i]) < (id === 'c0' ? .6 : .02)), '  墙、雾、灯、底色都还原了', [u0, u2]);
+    }
+    // 来回换图、连打：不涨
+    const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); await t.on(); await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.mem()); }
+    ok(rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);
+    // 打到一半画面丢了
+    await t.go('i0G'); await begin('leader'); await t.on(); await t.E(() => { window.__H0 = __H; const c = EchoWorld._debug().R.canvas || document.querySelector('#w-view canvas'); (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); });
+    await t.p.waitForFunction(() => window.__H && __H !== __H0 && window.__sb && __sb.draws > 2, null, { timeout: 40000 }).catch(() => {}); ok(await t.E(() => __H !== __H0 && __sb.draws > 2 && __H.center.x === __H0.center.x && __H.yaw === __H0.yaw && EchoWorld._debug().R.arenaU().uBtl.value > .5), '屋里打到一半画面丢了：重建以后在原来的地方接着打'); await t.end('win'); ok(await t.done(), '重建以后收得了摊');
+    ok(!t.errs.length, '屋里：没有报错', t.errs); await t.ctx.close();
+    const z = await open({ q: 'live=1', gfx: 'low', calm: true }); await z.go('i0H'); await z.start('wild', { noWhiteout: true }); ok(await z.on() && await z.E(() => __H.tier === 'low'), '屋里 + 省电档 + 减少动态：打得起来'); await z.W(500); await z.end('win'); ok(await z.done() && !z.errs.length, '收得了摊，没有报错', z.errs); await z.ctx.close();
   }
 
   if (want('tiers')) {

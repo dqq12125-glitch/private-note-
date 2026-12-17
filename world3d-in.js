@@ -119,7 +119,7 @@
       uFogC: { value: C('#2a2c44') }, uFogP: { value: new T3.Vector3(50, 60, 0) },                          // 远处化进去的颜色；离主角多远开始、多远化完、最多化几成
       uLp: { value: Array.from({ length: NL }, () => new T3.Vector4(0, 0, 0, 1)) }, uLc: { value: Array.from({ length: NL }, () => new T3.Vector3()) },   // 灯：在哪、照多远；颜色 × 强弱。第 0 盏是主角身边的
       uNoise: { value: null }, uSunC: { value: C('#ffffff') }, uAO: { value: null }, uAOs: { value: new T3.Vector4(1, 1, 0, 0) },                        // 墙根、家具脚下暗一圈（一张小图）
-      uCaus: { value: 0 }, uFloorL: { value: .7 }, uBtl: { value: 0 },                                                          // 海底的水光；人物最暗暗到几成；打起来几成了（墙矮到底，别在怪兽前面留半截）
+      uCaus: { value: 0 }, uFloorL: { value: .7 }, uBtl: { value: 0 }, uWp: { value: new T3.Vector4() }, uRm: { value: new T3.Vector2(999, 999) },                                                          // 海底的水光；人物最暗暗到几成；打起来几成了（墙矮到底，别在怪兽前面留半截）
     };
     if (AR) Object.assign(U, AR.uniforms(T3));   // 打起来的时候改的那一组数（平常全是 0）：一开始就接进每种材质，开战时不重新编译
 
@@ -173,9 +173,13 @@
     //   有方向的是外墙：这面墙背后就是镜头（朝屋里的方向和「主角 → 镜头」相反）→ 矮到只剩墙根；方向长度是 2 的是挂在墙上的东西，跟着矮、再低一点点（缩进墙里看不见）
     //   没方向的是中间的墙、石头：这一格比主角离镜头近 → 矮下去（方向长 0.06 的是摆在它们顶上的东西，缩到里面去）；x < -900 的不动
     //   矮下去以后原来高的还是高一点点（0.04–0.05 × 原来的高度）：都压到一样平的话，柜子顶和里面的书、墙头和墙头的边会叠在一起闪。牌子、电脑、电视不矮（压扁了认不出来），挡住主角时靠圆窗
-    const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; uniform float uBtl; attribute vec4 aLow;\n' +
-      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(mix(0.1, 0.02, rk), mix(0.8, 0.4, rk), dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
-      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : mix(nn > 0.01 ? 0.2 + 0.04 * p.y : nn > 0.001 ? 0.12 : mix(0.24 + 0.05 * p.y, 0.3 + 0.12 * fract(p.y * 3.7), rk), mix(0.004, 0.1 + 0.08 * fract(p.y * 3.7), rk), uBtl), k); }\n';
+    const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; uniform float uBtl; uniform vec2 uRm; attribute vec4 aLow;\n' +
+      'float lowK(vec3 p, float rk) { float a0 = 0.0; if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw);' + (AR ? ' if (uArC.w > 0.0 && rk < 0.5 && nn < 0.5) { float ak = 1.75 * uArC.w - arSeg(aLow.xy); a0 = smoothstep(0.0, 0.3, ak); }' : '') + ' if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return max(a0, smoothstep(mix(0.1, 0.02, rk), mix(0.8, 0.4, rk), dot(q, bk) + uBtl * 0.95 * (1.0 - rk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x)))))); }\n' +
+      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : mix(nn > 0.01 ? 0.2 + 0.04 * p.y : nn > 0.001 ? 0.12 : mix(0.24 + 0.05 * p.y, 0.3 + 0.12 * fract(p.y * 3.7), rk), mix(nn < 0.01 && uRm.x < 900.0 ? -0.06 : 0.004, 0.1 + 0.08 * fract(p.y * 3.7), rk), uBtl), k); }\n';
+    // 打起来时屋子四面的墙往外退（uWp = 北、东、南、西各退几格，uRm = 屋子多大）：场地贴着墙也铺得开，背后还是这面墙，不是挖一个洞。
+    //   外墙和挂在上面的东西整面退，和它相接的两面墙、地板跟着拉长；靠墙那一排的家具跟着走。机关、牌子（不带 aLow，有的还是单独一个会动的物件）照它现在站在哪算
+    const WPUSH = 'uniform vec4 uWp;\nvec2 wEnd(vec2 p, float e) { return vec2((p.x > uRm.x - e ? uWp.y : 0.0) - (p.x < e ? uWp.w : 0.0), (p.y > uRm.y - e ? uWp.z : 0.0) - (p.y < e ? uWp.x : 0.0)); }\n';
+    const WPUSHL = WPUSH + 'vec2 wPush(vec2 p) { float nn = dot(aLow.zw, aLow.zw); if (nn < 0.5) return wEnd(aLow.x < -900.0 ? (modelMatrix * vec4(p.x, 0.0, p.y, 1.0)).xz : aLow.xy, 1.9); vec2 a = step(0.5, aLow.zw), b = step(0.5, -aLow.zw); vec2 r = vec2(b.x * uWp.y - a.x * uWp.w, b.y * uWp.z - a.y * uWp.x); if (nn < 1.5) r += wEnd(p, 1.3) * (a + b).yx; return r; }\n';
     const LAMPS = 'uniform vec4 uLp[' + NL + ']; uniform vec3 uLc[' + NL + '];\n' +
       'vec3 lampAt(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < ' + NL + '; i++) { vec3 d = uLp[i].xyz - p; float l = length(d); float a = clamp(1.0 - l / max(uLp[i].w, 0.01), 0.0, 1.0); s += uLc[i] * a * a * (0.3 + 0.7 * smoothstep(-0.15, 0.55, dot(n, d / max(l, 0.001)))); } return s; }\n';
     const CAUS = 'uniform float uCaus;\nfloat causAt(vec2 p) { vec2 q = p * 0.2; float a = texture2D(uNoise, q + vec2(uTime * 0.018, uTime * 0.011)).r, b = texture2D(uNoise, q * 1.3 - vec2(uTime * 0.014, -uTime * 0.017) + 0.37).g; return pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 7.0); }\n';
@@ -189,9 +193,12 @@
         if (o.stg) u.uDu = uDu;
         const v = ['#include <begin_vertex>'];
         if (o.low) v.push('float lk = lowK(position, ' + rk + '); transformed.y = min(transformed.y, lowL(lk, ' + rk + ', position));');
+        if (o.low && !o.rock) v.push('transformed.xz += wPush(position.xz);');
+        if (o.key === 'floor') v.push('{ vec2 wp = wEnd(position.xz, 1.3); transformed.xz += wp;', '#ifdef USE_MAP', 'vMapUv += wp * vec2(0.5, -0.5);', '#endif', '}');
         if (o.wall) v.push('#ifdef USE_MAP', 'vMapUv.y = min(transformed.y * ' + (1 / WTH).toFixed(5) + ', 0.95);', '#endif');
         if (o.ray) v.push('vColor.rgb *= 1.0 - lk;');
         if (o.rock) v.push('vNy = normal.y;');
+        if (o.key === 'glow') v.push('vColor.rgb *= 1.0 - 0.62 * uBtl * step(abs(dot(aLow.zw, aLow.zw) - 1.0), 0.1);');   // 打起来时屋里暗下来，门外那一大片白光跟着暗，不然从旁边看是一块白板（墙上的灯不变）
         // 洞里的石头往外鼓，会鼓进场地里：开打时把它们往外推一推，绕着场地让出一圈（不是挖一个洞）
         if (AR && o.rock) v.push('if (uArC.w > 0.0) { vec2 aq = transformed.xz - uArC.xz; vec2 an = aq - uArX.xy * clamp(dot(aq, uArX.xy), -uArX.z, uArX.z); float al = length(an) / uArX.w; if (al < 3.0) transformed.xz += an * (mix(1.75, 3.0, al / 3.0) - al) / max(al, 0.05) * uArC.w; }');
         if (o.sway) v.push('#ifdef USE_INSTANCING', 'float sph = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.9;', '#else', 'float sph = 0.0;', '#endif',
@@ -202,10 +209,10 @@
         if (o.low && !basic) vs = vs.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float k0 = lowK(position, ' + rk + '); if (position.y > lowL(k0, ' + rk + ', position)) objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), k0)); }');
         // 矮下去的石头、墙头不接影子：压平了的小东西还在原来的高度投影子，会留下一块没来由的黑影
         if (o.low && !basic) vs = vs.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n  vDirectionalShadowCoord[ 0 ].z -= lk;\n#endif');
-        sh.vertexShader = 'uniform highp float uTime; varying highp float vDep; varying highp vec3 vWp;\n' + (o.low ? LOWV : '') + (o.rock ? 'varying float vNy;\n' : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') + (AR && (o.sprite || o.sway || o.rock) ? AR.GLSL.vpars : '') +
+        sh.vertexShader = 'uniform highp float uTime; varying highp float vDep; varying highp vec3 vWp;\n' + (AR && (o.sprite || o.sway || o.low || o.rock) ? AR.GLSL.vpars : '') + (o.low ? LOWV : '') + (o.low && !o.rock ? WPUSHL : o.key === 'floor' ? 'uniform vec2 uRm;\n' + WPUSH : '') + (o.rock ? 'varying float vNy;\n' : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') +
           vs.replace('#include <begin_vertex>', v.join('\n')).replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
             'mvPosition = modelMatrix * mvPosition; vWp = mvPosition.xyz;' + (AR && o.sprite ? ' vPf = uArC.w > 0.0 ? arPerson((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz) : 0.0;' : ''), 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
-        let f = 'uniform highp float uTime; uniform vec3 uSunC; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise; uniform sampler2D uAO; uniform vec4 uAOs; uniform float uFloorL;\n' + 'uniform vec3 uHero; varying highp float vDep; varying highp vec3 vWp;\n' + BAYER + HOLE + LAMPS + CAUS + (o.ground ? 'uniform vec2 uBc; uniform float uBtl;\n' : '') + (AR ? AR.GLSL.fpars + (o.water ? AR.GLSL.waterPars : '') : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
+        let f = 'uniform highp float uTime; uniform vec3 uSunC; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise; uniform sampler2D uAO; uniform vec4 uAOs; uniform float uFloorL;\n' + 'uniform vec3 uHero; varying highp float vDep; varying highp vec3 vWp;\n' + BAYER + HOLE + LAMPS + CAUS + (o.ground ? 'uniform vec2 uBc; uniform float uBtl; uniform vec4 uWp; uniform vec2 uRm;\n' : '') + (AR ? AR.GLSL.fpars + (o.water ? AR.GLSL.waterPars : '') : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT);
         if (o.stg) f = 'uniform float uDu;\n' + f.replace('void main() {', 'void main() {\n  if (bayer4(gl_FragCoord.xy) >= uDu) discard;');   // 打起来时才有的布景：用网点显出来
         if (AR && (o.rock || o.wall || ARC.includes(o.key))) f = f.replace('void main() {', 'void main() {\n' + (o.rock || o.wall ? AR.GLSL.fcutRock : CUT('fcut')));
@@ -219,7 +226,8 @@
           '    float tk = smoothstep(0.55, 0.9, vNy); diffuseColor.rgb *= 1.0 + tk * (0.3 * (texture2D(uNoise, vWp.xz * 0.13).r - 0.5) + 0.22 * (texture2D(uNoise, vWp.xz * 0.9 + 0.3).g - 0.5)); }');
         if (o.ground) cf.push(   // 地面：深浅一块块地变一点点；墙根和家具脚下暗一圈
           '  { float g1 = texture2D(uNoise, vWp.xz * 0.07).a, g2 = texture2D(uNoise, vWp.xz * 0.5).g; diffuseColor.rgb *= 1.0 + ' + o.ground.toFixed(2) + ' * (0.6 * (g1 - 0.5) + 0.5 * (g2 - 0.5)); }',
-          '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, vWp.xz * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y)) * (1.0 - uBtl * smoothstep(0.2, 1.2, dot(vWp.xz - uHero.xz, uBc.yx)));');   // （打起来时靠镜头那边的家具、墙都缩没了，它们脚下那圈暗的也收掉）
+          '  vec2 aoP = vWp.xz; { vec2 a = uRm - 1.6; if (aoP.y < 1.6) aoP.y = min(1.6, aoP.y + uWp.x); if (aoP.x < 1.6) aoP.x = min(1.6, aoP.x + uWp.w); if (aoP.y > a.y) aoP.y = max(a.y, aoP.y - uWp.z); if (aoP.x > a.x) aoP.x = max(a.x, aoP.x - uWp.y); }',   // 墙退开了，墙根那圈暗的跟着走
+          '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, aoP * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y)) * (1.0 - uBtl * smoothstep(0.2, 1.2, dot(vWp.xz - uHero.xz, uBc.yx)));');   // （打起来时靠镜头那边的家具、墙都缩没了，它们脚下那圈暗的也收掉）
         if (o.wall) cf.push('  diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.55, vWp.y);');
         if (o.ice) cf.push('  { float w1 = texture2D(uNoise, vWp.xz * 0.21).r, w2 = texture2D(uNoise, vWp.xz * 0.9 + 0.4).g; float cr = smoothstep(0.02, 0.0, abs(texture2D(uNoise, vWp.xz * 0.07 + 0.7).g - 0.5)) ; diffuseColor.rgb = mix(diffuseColor.rgb * 0.9, vec3(0.82, 0.94, 1.0), smoothstep(0.25, 0.8, w1 * 0.8 + w2 * 0.2) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.99, 1.0), cr * 0.34);',
           '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.22, dot(vWp.xz, vd) * 0.03)).r; diffuseColor.rgb += 0.13 * smoothstep(0.5, 0.95, gl); }');
@@ -248,7 +256,7 @@
           (!AR ? '' : o.beam ? '' : o.add ? '\n  gl_FragColor.rgb *= 1.0 - 0.7 * uArM.w;' : basic ? '\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, arMood(gl_FragColor.rgb, 0.0), 0.5);' : '\n' + AR.GLSL.fend))
           .replace('#include <fog_fragment>', '');
         if (o.add && !Q.post) f = f.replace('#include <colorspace_fragment>', '');   // 省电档直接往画布上加光：画布里已经是 sRGB，照样转一遍再加会亮三四倍
-        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + ';');
+        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + (AR && flag > 0 ? ' * (1.0 - uArC.w * smoothstep(0.15, 0.7, smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z))' : '') + ';');   // 打起来时远处淡进雾里的东西，描边也跟着淡掉（不然雕像、鱼只剩一圈线）
         sh.fragmentShader = f;
       };
       mat.customProgramCacheKey = () => 'in:' + o.key;
@@ -449,10 +457,15 @@
     // ---------- 贴图：墙面、地板（按这张地图的颜色现画）、16 格小贴画 ----------
     const TX = Q.tex;
     const mix = (a, b, k) => '#' + _a.set(a).lerp(_b.set(b), k).getHexString();
-    const tileTex = (w, h, fn) => { const t = canvasTex(w, h, fn); t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = Q.aniso; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; own.push(t); return t; };
+    // 墙、地、洞里的地各留一张画布，换地图就在原来那张上重画：丢掉的贴图会被影子那一遍翻出来再传一次（three 记着上回的 map），来回走一趟漏一张
+    const tiles = {};
+    const tileTex = (k, w, h, fn) => {
+      let t = tiles[k]; if (t) { const c = t.image; c.width = w; fn(c.getContext('2d'), w, h); t.needsUpdate = true; return t; }   // 重设宽 = 擦干净、画笔也还原
+      t = tiles[k] = canvasTex(w, h, fn); t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = Q.aniso; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; keep.push(t); return t;
+    };
     const WTH = 2.6, WH = 2.6, WT = 4.6, PH = 1.2;   // 墙贴图一张多高（宽 2 格）；外墙到木线多高、木线上面再往上化进黑里到多高；中间的墙多高
     function wallTex(style, wc, tc, ac) {
-      return tileTex(TX, TX, (g, w, h) => {
+      return tileTex('wall', TX, TX, (g, w, h) => {
         const X = v => v * w / 2, Y = v => h - v * h / WTH, R = (c, x0, y0, x1, y1) => { g.fillStyle = c; g.fillRect(X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); };
         const ln = (c, lw, x0, y0, x1, y1) => { g.strokeStyle = c; g.lineWidth = lw * w / 512; g.beginPath(); g.moveTo(X(x0), Y(y0)); g.lineTo(X(x1), Y(y1)); g.stroke(); };
         const dk = k => A.shade(wc, k), r = (a, b) => hash2(a * 7 + 3, b * 13 + 5);
@@ -490,7 +503,7 @@
       });
     }
     function floorTex(style, c1, c2, ac) {
-      return tileTex(TX, TX, (g, w) => {
+      return tileTex('floor', TX, TX, (g, w) => {
         const X = v => v * w / 2, R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(X(x), X(y), X(a), X(b)); }, r = (a, b) => hash2(a * 11 + 1, b * 5 + 7), lw = w / 512;
         const grain = (x, y, a, b, n, sd, hor) => { g.save(); g.beginPath(); g.rect(X(x), X(y), X(a), X(b)); g.clip(); g.globalAlpha = .13; g.strokeStyle = '#5a3414'; g.lineWidth = 1.6 * lw; for (let i = 0; i < n; i++) { const q = r(i, sd); g.beginPath(); if (hor) { g.moveTo(X(x + a * r(i, sd + 3) * .7), X(y + b * q)); g.quadraticCurveTo(X(x + a * .5), X(y + b * q) + 5 * lw, X(x + a * (.4 + r(i, sd + 5) * .6)), X(y + b * q)); } else { g.moveTo(X(x + a * q), X(y)); g.lineTo(X(x + a * q) + 3 * lw, X(y + b)); } g.stroke(); } g.restore(); };
         R(c2, 0, 0, 2, 2);
@@ -1153,7 +1166,7 @@
     }
     // 地的细节：小石子、裂纹、深浅的块（白底，乘上地的颜色）
     function earthTex(kind, c1, c2) {
-      return tileTex(TX, TX, (g, w) => {
+      return tileTex('earth', TX, TX, (g, w) => {
         const r = (a, b) => hash2(a * 17 + 3, b * 11 + 5), k = w / 512, wrap = (x, y, R, fn) => { for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) if (x + dx > -R && x + dx < w + R && y + dy > -R && y + dy < w + R) { g.save(); g.translate(x + dx, y + dy); fn(); g.restore(); } };
         g.fillStyle = c1; g.fillRect(0, 0, w, w);
         for (let i = 0; i < 46; i++) { const R = (26 + r(i, 1) * 60) * k; wrap(r(i, 2) * w, r(i, 3) * w, R, () => { g.globalAlpha = .16; g.fillStyle = i % 2 ? c2 : A.shade(c1, 1.12); g.beginPath(); g.ellipse(0, 0, R, R * (.5 + r(i, 4) * .4), r(i, 5) * 3, 0, 7); g.fill(); }); }
@@ -1412,6 +1425,7 @@
       MOOD = MOODS[DARK ? 'dark' : lava ? 'lava' : ice ? 'ice' : KIND] || MOODS.room;
       hemi.color.set(MOOD[0]); hemi.groundColor.set(MOOD[1]); hemi.intensity = Math.PI * MOOD[2]; sun.color.set(MOOD[3]); sun.intensity = Math.PI * MOOD[4];
       if (SP.grand) { hemi.intensity *= .92; sun.intensity *= 1.05; }
+      STG.h0 = hemi.intensity; STG.s0 = sun.intensity;
       U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); U.uFloorL.value = MOOD[5]; U.uCaus.value = MOOD[6]; if (post) { const c = new T3.Color(MOOD[9] || '#ffffff'); post.comp.uniforms.uGlowC.value.set(c.r, c.g, c.b); }
       slots[0].c = C(MOOD[7][0]); INFO.mood = DARK ? 'dark' : lava ? 'lava' : ice ? 'ice' : KIND;
     }
@@ -1858,7 +1872,7 @@
       obstNow = lastV ? lastV.obst.map(b => ({ x: Math.round(b.x), y: Math.round(b.y) })) : [];
       const D = {
         cls: (x, z) => cellKind(x, z, wet),
-        ground: (x, z) => { const ix = Math.floor(x), iz = Math.floor(z); if (onWet(ix, iz)) return -.5; return KIND !== 'room' && solidAt(ix, iz) ? .42 : LAND.at(x, z); },   // 石头矮下去以后还有这么高：镜头别钻进去
+        ground: (x, z) => { const ix = Math.floor(x), iz = Math.floor(z); if (onWet(ix, iz)) return -.5; return KIND !== 'room' && solidAt(ix, iz) && !(arena.c && arena.seg(x, z) < 1.75) ? .42 : LAND.at(x, z); },   // 石头矮下去以后还有这么高：镜头别钻进去
         water: () => LAND.waterLevel(),
         y: (x, z) => (onWet(Math.floor(x), Math.floor(z)) ? LAND.waterLevel() : LAND.at(x, z)),
         top: (x, z) => (solidAt(Math.floor(x), Math.floor(z)) ? .4 : -99),
@@ -1890,7 +1904,7 @@
       keep.push(mt); return mt;
     }
     let stgMat = null;
-    const STG = { g: null, tr: null, gm: null, st: null, at: null, lit: false, rc: new T3.Vector4(), surf: null, fog0: new T3.Vector3(), fc0: new T3.Color() };
+    const STG = { g: null, tr: null, gm: null, st: null, at: null, lit: false, rc: new T3.Vector4(), surf: null, h0: 1, s0: 1, wp: new T3.Vector4(), fog0: new T3.Vector3(), fc0: new T3.Color() };
     function stageMats() {
       if (stgMat) return stgMat;
       return (stgMat = {
@@ -2094,14 +2108,20 @@
         if (STG.at !== a) {
           STG.at = a; gemPlace(a); g.matrix.makeRotationFromEuler(_eu.set(0, a.yaw, 0)).scale(_s3.set(a.s, a.s, a.s)).setPosition(a.cx, a.cy, a.cz); g.matrixWorldNeedsUpdate = true;
           // 背后的墙离场地多远：灯架、光柱、挂旗都摆在墙前面
-          let zb = 6; if (KIND === 'room') { const c = Math.cos(a.yaw) * a.s, n = Math.sin(a.yaw) * a.s; out: for (let z = 1.4; z < 6; z += .2) for (const x of [-2.6, -1.3, 0, 1.3, 2.6]) if (solidAt(Math.floor(a.cx + x * c - z * n), Math.floor(a.cz - z * c - x * n))) { zb = z; break out; } }
+          const wp = STG.wp; wp.set(0, 0, 0, 0); if (KIND === 'room') U.uRm.value.set(m.W, m.H); else U.uRm.value.set(999, 999);
+          if (KIND === 'room') {   // 四面墙各要退多少：平常两只怪兽连着训练师要 3 格左右、背后要 3 格多；朝着镜头那边的墙本来就矮下去了，不用退
+            const sx = Math.sin(a.yaw), cx = Math.cos(a.yaw), side = (ox, oz, d) => { const f = ox * sx + oz * cx, ax = Math.abs(ox * cx - oz * sx); return f > .35 ? 0 : clamp((Math.max(ax * 2.6 + Math.max(0, -f) * 2.2, Math.max(0, -f) * 3.2) + .55) * a.s - d, 0, 3.2); };
+            wp.set(side(0, -1, a.cz - 1), side(1, 0, m.W - 1 - a.cx), side(0, 1, m.H - 1 - a.cz), side(-1, 0, a.cx - 1));
+          }
+          const solidP = (x, z) => solidAt(Math.floor(x < 1 ? (x < 1 - wp.w ? .5 : 1.5) : x > m.W - 1 ? (x > m.W - 1 + wp.y ? m.W - .5 : m.W - 1.5) : x), Math.floor(z < 1 ? (z < 1 - wp.x ? .5 : 1.5) : z > m.H - 1 ? (z > m.H - 1 + wp.z ? m.H - .5 : m.H - 1.5) : z));
+          let zb = 6; if (KIND === 'room') { const c = Math.cos(a.yaw) * a.s, n = Math.sin(a.yaw) * a.s; out: for (let z = 1.4; z < 6; z += .2) for (const x of [-2.6, -1.3, 0, 1.3, 2.6]) if (solidP(a.cx + x * c - z * n, a.cz - z * c - x * n)) { zb = z; break out; } }
           uBz.value = -zb; STG.tr.matrix.makeTranslation(0, 0, KIND === 'room' && st.k !== 'house' ? Math.max(0, 4.5 - zb) : 0); STG.tr.matrixWorldNeedsUpdate = true;
           if (STG.surf) { STG.surf.matrix.makeTranslation(a.cx, KIND === 'sea' ? a.cy + 8 : KIND === 'room' ? -.2 : -.12, a.cz); STG.surf.matrixWorldNeedsUpdate = true; }
         }
         const e = sstep(.08, .8, bk); uDk.value = e * 1.02; uDu.value = e * (1 - sstep(4.1, 5.2, (camera.position.y - a.cy) / a.s)) * 1.02; uMv.value = calmQ && calmQ.matches ? 0 : 1; uPx.value = bufH / 2 / Math.tan(camera.fov * Math.PI / 360);
       } else STG.at = null;
-      STG.lit = on; const e = on ? bk : 0; U.uBtl.value = e;
-      hemi.intensity = Math.PI * MOOD[2] * lerp(1, st.hemi, e); sun.intensity = Math.PI * MOOD[4] * lerp(1, st.sun, e); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
+      STG.lit = on; const e = on ? bk : 0; U.uBtl.value = e; if (on) U.uWp.value.copy(STG.wp).multiplyScalar(sstep(.05, .9, bk)); else U.uWp.value.set(0, 0, 0, 0);
+      hemi.intensity = STG.h0 * lerp(1, st.hemi, e); sun.intensity = STG.s0 * lerp(1, st.sun, e); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
       if (!DARK) { const f = U.uFogP.value, f0 = STG.fog0; f.set(lerp(Math.min(f0.x, 30), st.fog[0], e), lerp(Math.min(f0.y, 40), st.fog[1], e), lerp(f0.z, st.fog[2], e)); if (!on) f.copy(f0); }
       if (on) { const c = U.uLc.value[0], p = U.uLp.value[0], L = st.lamp; _cs.set(L[0]).multiplyScalar(L[2]); c.x = lerp(c.x, _cs.r, bk); c.y = lerp(c.y, _cs.g, bk); c.z = lerp(c.z, _cs.b, bk); p.y = lerp(p.y, a.cy + L[3] * a.s, bk); p.w = lerp(p.w, L[1] * a.s, bk);
         const D2 = st.side; if (D2) for (let j = 0; j < 2 && j + 1 < NL; j++) { const c2 = U.uLc.value[j + 1], p2 = U.uLp.value[j + 1], n = Math.max(D2[5], uBz.value + .7), x = (j ? 1 : -1) * D2[4], C0 = Math.cos(a.yaw), S0 = Math.sin(a.yaw); _cs.set(D2[0]).multiplyScalar(D2[2] * bk); c2.set(_cs.r, _cs.g, _cs.b); p2.set(a.cx + (x * C0 + n * S0) * a.s, a.cy + D2[3] * a.s, a.cz + (n * C0 - x * S0) * a.s, D2[1] * a.s); }
