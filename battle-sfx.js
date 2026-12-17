@@ -58,7 +58,7 @@
   const PI3 = { charge: 0, launch: 1, impact: 2 };
   // 最长几秒（含尾音；到点统一淡出，配方写长了也不会超）：按档的写三个
   const MAXLEN = {
-    charge: [0.4, 0.64, 1.36], launch: [0.5, 0.8, 1.5], impact: [0.85, 1.5, 2.6], support: 1.75, cutin: 1.75, crit: [0.9, 1.1, 1.35], hit: [0.3, 0.48, 0.64],
+    charge: [0.4, 0.64, 1.36], launch: [0.5, 0.8, 1.5], impact: [0.85, 1.5, 2.6], support: 1.75, cutin: 1.75, crit: [0.9, 1.1, 1.35], hit: [0.28, 0.5, 0.66],
     swing: 1.75, select: 0.16, number: 0.22, mood: 1.95, ready: 1.6, enter: 1.25, dash: [0.4, 0.52, 0.72], slash: [0.42, 0.58, 0.78], knock: [0.5, 0.72, 1.05], land: [0.42, 0.72, 1.25],
     debris: [0.6, 0.98, 1.5], faint: 1.5, ko: 3, 'catch-open': 1.05, 'catch-wobble': 1.1, 'catch-done': 1.7,
   };
@@ -110,8 +110,8 @@
     'flying/charge': [-1.1, -2.1, -1.1], 'flying/impact': [-3.5, -3.3, -4.7], 'flying/launch': [-2.6, -0.4, -2.8], 'flying/support': -3.3,
     'ghost/charge': [1.3, 0.3, 1], 'ghost/impact': [0, -0.2, -1.3], 'ghost/launch': [0.5, -0.8, 0], 'ghost/support': -1.7,
     'grass/charge': [2.9, 3.7, 4.6], 'grass/impact': [0.4, 0.4, -1.4], 'grass/launch': [3.1, -0.5, 8.2], 'grass/support': 1.8,
-    'ground/charge': [6.4, 2, 3], 'ground/impact': [1.3, -1.1, -2.1], 'ground/launch': [7.3, 5.8, 6.4], 'ground/support': 2.1,
-    hit: [4.5, -1.3, -2.5],
+    'ground/charge': [6.4, 2, 3], 'ground/impact': [1.5, -1, -1.8], 'ground/launch': [7.3, 5.8, 6.4], 'ground/support': 2.1,
+    hit: [5, -1.9, -2.6],
     'ice/charge': [2.7, 2, 0.2], 'ice/impact': [0.3, 0.3, -1.7], 'ice/launch': [1, 0.9, 1.2], 'ice/support': -2,
     'knock/grass': [1, 4.5, 4.3], 'knock/ice': [0.8, 2.9, 3.2], 'knock/rock': [1.3, 4, 4.4], 'knock/sand': [1.4, 4.6, 4.5], 'knock/seabed': [2.5, 3.6, 5], 'knock/snow': [1.7, 4.9, 4.6], 'knock/water': [2.2, 3, 3.7], 'knock/wood': [2.4, 4.5, 5],
     ko: -3.7,
@@ -122,7 +122,7 @@
     'poison/charge': [-0.6, -0.8, 0], 'poison/impact': [-4.6, -3.5, -5.1], 'poison/launch': [5.7, -4.5, -3.5], 'poison/support': 1.9,
     'psychic/charge': [1.4, 0.5, 1], 'psychic/impact': [2.8, 1.7, 0], 'psychic/launch': [2.4, 0.4, 0.4], 'psychic/support': 0,
     'ready/bug': 4.1, 'ready/dark': 4.1, 'ready/dragon': 3.9, 'ready/fight': 3.8, 'ready/fire': 4.2, 'ready/flying': 2.8, 'ready/ghost': 3.8, 'ready/grass': 4.1, 'ready/ground': 3.4, 'ready/ice': 2.6, 'ready/normal': 2.5, 'ready/poison': 4.1, 'ready/psychic': 3.1, 'ready/rock': 4.3, 'ready/spark': 3.3, 'ready/steel': 4.1, 'ready/water': 3.7,
-    'rock/charge': [1, 1.8, 0.6], 'rock/impact': [-0.7, -1.8, -2.5], 'rock/launch': [3.7, 5.5, 0.5], 'rock/support': -1.1,
+    'rock/charge': [1, 1.8, 0.6], 'rock/impact': [0, -1.8, -2.5], 'rock/launch': [3.7, 5.5, 0.5], 'rock/support': -1.1,
     select: 8.9,
     slash: [3.5, 3.2, 0.6],
     'spark/charge': [1.5, 1.1, 1], 'spark/impact': [-4.1, -5.7, -3], 'spark/launch': [1.2, 1.7, 2.2], 'spark/support': 7.2,
@@ -610,14 +610,14 @@
     if (pv) punch(V, { f: p, d: [0.13, 0.17, 0.22][k] * (o.pl || 1), v: pv * w * 1.5, to: dr });
     if (o.body) noise(V, { ft: 'lowpass', f: [o.body[0], o.body[0] * 0.42, o.body[1]], gt: D * 0.36, d: D * [0.52, 0.48, 0.5][k] * (o.bl || 1), a: 0.0015, v: (o.bv || 0.4) * w * 1.25, q: o.bq, two: [0.14, 0.24], to: dr });
     if (s) boom(V, { f, d: D * [0.45, 0.45, 0.42][k] * (o.low || 1), v: s });
-    const t2 = o.t2 == null ? [0, 0.085, 0.12][k] : o.t2 * [0, 0.75, 1][k];
+    const v2 = o.v2 || 1, t2 = o.t2 == null ? [0, 0.085, 0.12][k] : o.t2 * [0, 0.75, 1][k];
     if (k === 1 && t2) { if (pv) punch(V, { t: t2, f: p * 0.8, d: 0.14, v: pv * 0.5, to: dr }); if (o.crk) crack(V, { t: t2, f: o.crk[0] * 0.8, v: o.crk[1] * 0.4, d: 0.024, q: o.cq }); }
     if (k === 2) {
       if (t2) {
-        if (pv) punch(V, { t: t2, f: p * 0.66, d: 0.3, v: pv * 0.75, to: dr });
+        if (pv) punch(V, { t: t2, f: p * 0.66, d: 0.3, v: pv * 0.75 * v2, to: dr });
         if (o.crk) crack(V, { t: t2, f: o.crk[0] * 0.7, v: o.crk[1] * 0.55, d: 0.04, q: o.cq, n: 2 });
-        if (o.body) noise(V, { t: t2 - 0.002, ft: 'lowpass', f: [o.body[0] * 0.7, o.body[1]], d: D * 0.45 * (o.bl || 1), a: 0.003, v: (o.bv || 0.4) * 0.45, q: o.bq, two: [0.14, 0.26], wide: 0.5 });
-        if (s) boom(V, { t: t2, f: f * 0.78, up: 2.2, d: D * 0.6 * (o.low || 1), v: s * 0.6, a: 0.004 });
+        if (o.body) noise(V, { t: t2 - 0.002, ft: 'lowpass', f: [o.body[0] * 0.7, o.body[1]], d: D * 0.45 * (o.bl || 1), a: 0.003, v: (o.bv || 0.4) * 0.45 * v2, q: o.bq, two: [0.14, 0.26], wide: 0.5 });
+        if (s) boom(V, { t: t2, f: f * 0.78, up: 2.2, d: D * 0.6 * (o.low || 1), v: s * 0.6 * v2, a: 0.004 });
       }
       if (o.rum !== 0) noise(V, { t: 0.14, kind: 'brown', ft: 'lowpass', f: [520, 170], d: D * 0.95, a: 0.05, v: 0.2 * (o.rum == null ? 1 : o.rum), two: [0.4, 0.4], fl: [11, 0.65], wide: 0.7 });
     }
@@ -939,10 +939,10 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { t2: 0.19, f: 50, p: 135, pv: 0.85, body: [850, 160], bv: 0.6, bl: 1.2, crk: [620, 0.8, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 1.2, top: 2600, drv: 2.8 });
-      rubble(V, { mat: 'dirt', t: 0.04, d: d * 0.98, v: 0.55, f: 0.5, fall: 1.1, rate: 1 });
-      noise(V, { t: 0.02, kind: 'brown', ft: 'lowpass', f: [700, 200], d: d * 0.98, a: 0.004, v: 0.42, two: [0.25, 0.4], fl: [9, 0.9] });
-      if (k === 2) rubble(V, { mat: 'rock', t: 0.12, d: d * 0.85, v: 0.26, f: 0.5, fall: 1.1 });
+      slam(V, k, { t2: 0.19, v2: 0.65, f: 50, p: k ? 135 : 112, pv: 0.85, body: [k ? 850 : 620, 160], bv: 0.6, bl: 1.2, crk: [620, 0.8, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 0.75, top: 2600, drv: 2.8 });
+      rubble(V, { mat: 'dirt', t: 0.04, d: d * 0.98, v: k ? 0.55 : 0.4, f: k ? 0.5 : 0.4, fall: 1.1, rate: 1 });
+      noise(V, { t: 0.02, kind: 'brown', ft: 'lowpass', f: [700, 200], d: d * 0.98, a: 0.004, v: k === 2 ? 0.27 : 0.42, two: [0.2, 0.35], fl: [9, k === 2 ? 0.7 : 0.9] });
+      if (k === 2) rubble(V, { mat: 'rock', t: 0.12, d: d * 0.85, v: 0.2, f: 0.5, fall: 1.1 });
       if (k === 2) noise(V, { t: 0.3, f: [2400, 1500], q: 0.6, d: 1.6, a: 0.3, v: 0.07, fl: [30, 0.6], wide: 0.85 });   // 尘土落下来
     },
   };
@@ -1083,7 +1083,7 @@
     },
     impact(V, k) {
       const d = IM[k], dr = slam(V, k, { t2: 0.14, f: 66, p: 200, pv: 0.8, body: [2600, 600], bv: 0.2, bl: 0.3, crk: [1500, 1.4, 3], cd: 0.035, cq: 1.5, s: 0.12, rum: 0.1, top: 5000, drv: 3 });
-      modal(V, { m: 'wood', f: [390, 330, 262][k], d: 0.2 + k * 0.08, v: 0.8, to: dr }); if (k) modal(V, { t: 0.05 + k * 0.02, m: 'wood', f: [520, 466, 392][k], d: 0.16, v: 0.5, pan: 0.3 });
+      modal(V, { m: 'wood', f: [540, 330, 262][k], d: 0.2 + k * 0.08, v: 0.8, to: dr }); modal(V, { t: k ? 0.05 + k * 0.02 : 0, m: 'wood', f: [810, 466, 392][k], d: 0.16, v: 0.5, pan: 0.3 });
       rubble(V, { mat: 'rock', t: 0.04, d: d * 0.95, v: k ? 0.95 : 0.7, fall: 1.4, rate: 1.4 });
       if (k) rubble(V, { mat: 'rock', t: 0.16, d: d * 0.85, v: 0.5, f: 0.8, rate: 0.6, fall: 1 });
       if (k === 2) [0.5, 0.82, 1.06, 1.22].forEach((t, i) => { punch(V, { t, f: 150 + i * 14, d: 0.16, v: 0.7 - i * 0.14 }); crack(V, { t, f: 1200, v: 0.5 - i * 0.1, d: 0.03, q: 1.5 }); });   // 大石头弹几下
@@ -1290,10 +1290,10 @@
     hit(V, k) {
       const dr = drive(V, 3 + k * 0.4, 0.6, 4200);
       crack(V, { f: 1500, v: 0.34 + k * 0.1, d: 0.026, q: 1.2, to: dr });
-      punch(V, { f: 205 - k * 22, d: 0.13 + k * 0.035, v: 0.85, to: dr });
+      punch(V, { f: 205 - k * 22, d: 0.12 + k * 0.05, v: 0.85, to: dr });
       noise(V, { ft: 'lowpass', f: [2600, 420], d: [0.11, 0.42, 0.6][k], a: 0.0015, v: 0.5, two: [0.18, 0.45], to: dr });
-      if (k) boom(V, { f: 72, d: 0.24 + k * 0.14, v: 0.12 + k * 0.05 });
-      if (k === 2) punch(V, { t: 0.07, f: 140, d: 0.2, v: 0.4, to: dr });
+      if (k) boom(V, { f: 72, d: 0.34 + k * 0.1, v: 0.14 + k * 0.05 });
+      if (k) punch(V, { t: 0.06 + k * 0.01, f: 172 - k * 16, d: 0.16 + k * 0.03, v: 0.28 + k * 0.06, to: dr });   // 中、重：再闷一下
     },
     // 镜头甩进战场：倒着吸一口气，一大股风从耳后绕到前面，停住时「咚——」，尾巴上一点亮
     swing(V) {
