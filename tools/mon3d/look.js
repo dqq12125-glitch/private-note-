@@ -3,6 +3,8 @@
 //   node tools/mon3d/look.js <id…> [--dir art/mon4] [--out <目录>] [--old-dir <目录>] [--art-dir <目录>] [--strict] [--json]
 //   node tools/mon3d/look.js --art <id…> [--art-dir <目录>] [--out <目录>]          原画加 0..1 比例网格（脚底 0 到头顶 1，x 从中线算）
 //   node tools/mon3d/look.js <id…> --turn [--dir art/mon4] [--out <目录>]           12 角度转盘（每 30° 一张）
+//   node tools/mon3d/look.js <id…> --show [--out <目录>]                           给人看的对比图（原画 + 四面 + 动作，一张 JPG）
+//   node tools/mon3d/look.js <id…> --shots "动作@进度@转角@俯角@放大@对着多高, …"     自选镜头（看脸：idle@0@30@5@2.4@0.75）
 //   node tools/mon3d/look.js <id…> --strip <动作名> [--frames 8] [--yaw -45]        动作胶片条
 // 退出码：0 全部检查通过；1 有任意检查失败（加 --strict 时告警也算失败）；2 参数错误
 'use strict';
@@ -21,6 +23,7 @@ function parseArgs(argv) {
   const opt = {
     ids: [], dir: null, out: null, oldDir: null, artDir: null,
     artOnly: false, turn: false, strip: null, frames: 8, yaw: null,
+    show: false, shots: null, act: null,
     strict: false, json: false, noCheck: false, quiet: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -31,6 +34,9 @@ function parseArgs(argv) {
     else if (a === '--art-dir' && i + 1 < argv.length) opt.artDir = argv[++i];
     else if (a === '--art') opt.artOnly = true;
     else if (a === '--turn') opt.turn = true;
+    else if (a === '--show') opt.show = true;
+    else if (a === '--act' && i + 1 < argv.length) opt.act = argv[++i];   // --show 里的三个动作格：动作@进度@转角, …
+    else if (a === '--shots' && i + 1 < argv.length) opt.shots = argv[++i];
     else if (a === '--strip' && i + 1 < argv.length) opt.strip = argv[++i];
     else if (a === '--frames' && i + 1 < argv.length) opt.frames = +argv[++i] || 8;
     else if (a === '--yaw' && i + 1 < argv.length) opt.yaw = +argv[++i];
@@ -576,6 +582,21 @@ async function main() {
         const outP = path.join(outDir, tk.id + '_turn.png');
         saveDataUrl(outP, r.dataUrl);
         console.log('✓ TURN', tk.id, '→', outP, '(' + ((Date.now() - t0) / 1000).toFixed(2) + 's)');
+        continue;
+      }
+      if (opt.show || opt.shots) {
+        const cut = (t, d) => t.split(',').map(x => { const p = x.trim().split('@'), n = k => p[k] === undefined || p[k] === '' ? undefined : +p[k]; return { clip: p[0], frac: n(1), yaw: n(2) === undefined ? d : n(2), pitch: n(3), zoom: n(4), cy: n(5) }; });
+        const ZH = { attack: '出招', happy: '高兴', walk: '走路', run: '跑', cast: '放招', hit: '挨打', faint: '倒下', idle: '待机' };
+        const req = opt.shots ? { shots: cut(opt.shots, 0), cols: 4, size: 480 } : {
+          clean: true, title: (tk.displayName || tk.id), bg: '#e4ecdc', artUrl: tk.artUrl, cols: 4, size: 395,
+          shots: [{ art: true, label: '原画' }, { yaw: opt.yaw == null ? 24 : opt.yaw, label: '新模型，同一个角度' }, { yaw: 0, label: '正面' }, { yaw: -90, label: '侧面' }, { yaw: 180, label: '背面' }]
+            .concat(cut(opt.act || 'attack@.5@40, happy@.45@20, walk@.2@50', 30).map(q => Object.assign(q, { label: ZH[q.clip] || q.clip }))),
+        };
+        const r = await page.evaluate(q => LOOK.renderShots(q), Object.assign({ id: tk.id }, req));
+        if (r.err) { console.error('✗', tk.id, r.err); anyFail = true; continue; }
+        const outP = path.join(outDir, tk.id + (opt.shots ? '_shots.png' : '_show.jpg'));
+        saveDataUrl(outP, r.dataUrl);
+        console.log('✓', tk.id, '→', outP);
         continue;
       }
       if (opt.strip) {

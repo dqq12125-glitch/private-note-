@@ -4,17 +4,13 @@
 #   export_mon(mon, out_dir=None, tex_size=None, anim=True, image_format='AUTO',
 #              save_blend=None, save_tex=None) -> dict（统计信息，同时写出 <out_dir>/<id>.glb 与 <id>.json）
 #
-# 与 kit/rig.py、kit/anim.py 的衔接约定（存在就优先调，还没写时自动用内置简版骨架与 8 个基础动作）：
-#   kit/rig.py : build_rig(mon, obj) -> arm   或 build_armature(mon) -> arm
-#   kit/anim.py: make_anims(arm, mon)        或 make_clips(arm, mon)
+# 骨架、权重来自 kit/rig.py 的 build_rig(mon, obj)，动作来自 kit/anim.py 的 make_anims(arm, mon)
 #
 # 导出的 GLB 严格符合 tools/blender/MONSTERS.md §3：
 #   - 单个蒙皮网格、一份材质、一张贴图（sRGB PNG/WebP）；脚底 z=0、身高约 1、脸朝 glTF +Z（Blender -Y）
 #   - 线性顶点色 COLOR_0：R = 发光（0..1），G = 描边粗细（0..1），B = 1
 #   - 每顶点最多 4 根骨骼、权重归一；保留黏土精确梯度法线与 sharp 锐边
 
-import importlib
-import importlib.util
 import json
 import math
 import os
@@ -583,314 +579,6 @@ def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_s
     return np.clip(tex, F32(0.0), F32(1.0))
 
 
-# ---------- 骨架与内置兜底动作（rig.py / anim.py 还没建好时接管） ----------
-
-def _load_sibling(mod_name):
-    pkg = __package__ or 'kit'
-    full = f'{pkg}.{mod_name}'
-    if importlib.util.find_spec(full) is None:
-        return None
-    return importlib.import_module(full)
-
-
-def _build_standin_armature(mon, bbox_min, bbox_max):
-    """按 Mon.bones 建 Blender 骨架（若没写骨头则自动给一对 body/head）"""
-    import bpy
-    ad = bpy.data.armatures.new('rig')
-    arm = bpy.data.objects.new('rig', ad)
-    bpy.context.scene.collection.objects.link(arm)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode='EDIT')
-
-    eb_root = ad.edit_bones.new('root')
-    eb_root.head = (0.0, 0.0, 0.0)
-    eb_root.tail = (0.0, 0.15, 0.0)
-    eb_root.use_deform = False
-
-    bones_spec = dict(mon.bones)
-    if not bones_spec:
-        h = max(float(bbox_max[2] - bbox_min[2]), 0.4)
-        cx, cy = float(0.5 * (bbox_min[0] + bbox_max[0])), float(0.5 * (bbox_min[1] + bbox_max[1]))
-        bones_spec['body'] = (None, (cx, cy, h * 0.12), (cx, cy, h * 0.55))
-        bones_spec['head'] = ('body', (cx, cy, h * 0.55), (cx, cy, h * 0.95))
-
-    for name, (parent, a, b) in bones_spec.items():
-        eb = ad.edit_bones.new(name)
-        ha = np.asarray(a, float)
-        hb = np.asarray(b, float)
-        if np.linalg.norm(hb - ha) < 1e-3:
-            hb = ha + np.array([0.0, 0.0, 0.08])
-        eb.head = tuple(ha.tolist())
-        eb.tail = tuple(hb.tolist())
-        p_name = parent if (parent and parent in ad.edit_bones) else 'root'
-        eb.parent = ad.edit_bones[p_name]
-        eb.use_connect = False
-        eb.use_deform = True
-
-    bpy.ops.object.mode_set(mode='OBJECT')
-    return arm
-
-
-def _assign_weights(obj, arm, parts_prep):
-    """写蒙皮权重（每点最多保留 4 根、自动归一；无权重顶点挂到最近形变骨头），返回无权重补救顶点数"""
-    valid_bones = {b.name for b in arm.data.bones if b.use_deform}
-    segs = [(b.name, np.array(b.head_local, float), np.array(b.tail_local, float))
-            for b in arm.data.bones if b.use_deform]
-
-    def nearest_bone(pt):
-        best_n, best_d = segs[0][0], 1e18
-        for bn, h, t in segs:
-            ab = t - h
-            l2 = float(np.dot(ab, ab))
-            k = float(np.clip(np.dot(pt - h, ab) / max(l2, 1e-9), 0.0, 1.0))
-            d = float(np.sum((pt - (h + ab * k)) ** 2))
-            if d < best_d:
-                best_d, best_n = d, bn
-        return best_n
-
-    vgroups = {}
-    def get_vg(bn):
-        vg = vgroups.get(bn)
-        if vg is None:
-            vg = obj.vertex_groups.new(name=bn)
-            vgroups[bn] = vg
-        return vg
-
-    v_off = 0
-    fallback_cnt = 0
-    for pinfo in parts_prep:
-        part = pinfo['part']
-        v = pinfo['v']
-        n = len(v)
-        if part.w:
-            # 过滤有效骨头并按每点最多 4 根截断归一
-            items = [(bn, np.asarray(arr, dtype=F32)) for bn, arr in part.w.items() if bn in valid_bones]
-            if items:
-                names = [x[0] for x in items]
-                W = np.stack([x[1] for x in items], axis=1)  # (n, B)
-                for vi in range(n):
-                    row = W[vi]
-                    nz = np.where(row > 1e-4)[0]
-                    if len(nz) == 0:
-                        bn = nearest_bone(v[vi])
-                        get_vg(bn).add([v_off + vi], 1.0, 'REPLACE')
-                        fallback_cnt += 1
-                    else:
-                        if len(nz) > 4:
-                            top = nz[np.argsort(row[nz])[-4:]]
-                        else:
-                            top = nz
-                        vals = row[top]
-                        s = float(np.sum(vals))
-                        for k_i, val in zip(top, vals):
-                            get_vg(names[int(k_i)]).add([v_off + vi], float(val) / s, 'REPLACE')
-            else:
-                for vi in range(n):
-                    get_vg(nearest_bone(v[vi])).add([v_off + vi], 1.0, 'REPLACE')
-                    fallback_cnt += 1
-        elif part.bone and part.bone in valid_bones:
-            vg = get_vg(part.bone)
-            vg.add(list(range(v_off, v_off + n)), 1.0, 'REPLACE')
-        else:
-            # 没写骨头或骨头名不在骨架里 → 按最近骨头绑定
-            for vi in range(n):
-                get_vg(nearest_bone(v[vi])).add([v_off + vi], 1.0, 'REPLACE')
-                fallback_cnt += 1
-        v_off += n
-
-    obj.parent = arm
-    mod = obj.modifiers.new('Armature', 'ARMATURE')
-    mod.object = arm
-    return fallback_cnt
-
-
-def _make_standin_anims(arm, mon, v_grounded=None):
-    """内置兜底 8 个标准动作（idle/walk/run/attack/cast/hit/faint/happy）；kit/anim.py 写好后会自动切换过去"""
-    import bpy
-    from mathutils import Quaternion, Vector
-
-    def local_rot(pb, axis, ang):
-        R = pb.bone.matrix_local.to_3x3()
-        a = (R.inverted() @ Vector(axis)).normalized()
-        return Quaternion(a, ang)
-
-    def local_vec(pb, v):
-        return pb.bone.matrix_local.to_3x3().inverted() @ Vector(v)
-
-    def side(name):
-        s = name.split('.')[-1].lower()
-        return 1 if s in ('l', 'fl', 'bl', 'ml') or s.endswith('l') else -1
-
-    def front(name):
-        s = name.split('.')[-1].lower()
-        return 1 if s.startswith('f') else (-1 if s.startswith('b') else 0)
-
-    def bones_of(prefix):
-        return sorted([b.name for b in arm.data.bones if b.name.startswith(prefix)])
-
-    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-    tails = bones_of('tail')
-    legs = bones_of('leg.')
-    arms_ = bones_of('arm.')
-    ears = bones_of('ear.')
-    wings = bones_of('wing.')
-    fins = bones_of('fin.')
-    lids = bones_of('lid.')
-    fly = mon.gait in ('fly', 'float', 'swim')
-    hover = float(mon.opt.get('hover', 0.08 if fly else 0.0))
-    sw, S = math.sin, math.radians
-
-    class _Clip:
-        def __init__(self, name, frames):
-            self.name = name
-            self.frames = frames
-            arm.animation_data_create()
-            self.act = bpy.data.actions.new(name)
-            arm.animation_data.action = self.act
-            for pb in arm.pose.bones:
-                pb.rotation_mode = 'QUATERNION'
-                pb.rotation_quaternion = (1, 0, 0, 0)
-                pb.location = (0, 0, 0)
-                pb.scale = (1, 1, 1)
-
-        def key(self, f, bone, rot=None, loc=None, scale=None):
-            pb = arm.pose.bones.get(bone)
-            if not pb:
-                return
-            q = Quaternion()
-            for axis, ang in (rot or []):
-                q = local_rot(pb, axis, ang) @ q
-            pb.rotation_quaternion = q
-            pb.location = local_vec(pb, loc) if loc else Vector()
-            pb.scale = (scale[1], scale[0], scale[1]) if scale else (1, 1, 1)
-            for p in ('rotation_quaternion', 'location', 'scale'):
-                pb.keyframe_insert(p, frame=f)
-
-        def done(self):
-            ad = arm.animation_data
-            tr = ad.nla_tracks.new(); tr.name = self.name
-            tr.strips.new(self.name, 1, self.act)
-            ad.action = None
-            return self.frames / 30.0
-
-    clips = {}
-
-    # 1. idle（2.0s 循环：呼吸体积守恒 + 摇尾 + 轻眨眼）
-    a = _Clip('idle', 60)
-    for f in range(0, 61, 5):
-        t = f / 60.0 * 2 * math.pi
-        a.key(f + 1, 'root', loc=(0, 0, hover + (0.03 * sw(t) if fly else 0)))
-        a.key(f + 1, 'body', scale=(1 + 0.025 * sw(t), 1 - 0.012 * sw(t)))
-        a.key(f + 1, 'head', rot=[(X, S(3) * sw(t + 1.0)), (Y, S(2.5) * sw(t * 0.5))])
-        for i, b in enumerate(tails):
-            a.key(f + 1, b, rot=[(Z, S(32 / max(1, len(tails))) * sw(t * 2 - i * 0.7))])
-        for b in ears:
-            a.key(f + 1, b, rot=[(Y, side(b) * S(6) * sw(t + 0.6))])
-        for b in wings:
-            a.key(f + 1, b, rot=[(Y, side(b) * S(24 if fly else 7) * sw(t * (3 if fly else 1)))])
-        for b in arms_:
-            a.key(f + 1, b, rot=[(X, S(5) * sw(t))])
-        for b in fins:
-            a.key(f + 1, b, rot=[(Z, side(b) * S(10) * sw(t * 2))])
-        blink = 1.0 if (40 <= f <= 45) else 0.02
-        for b in lids:
-            a.key(f + 1, b, scale=(blink, blink))
-    clips['idle'] = a.done()
-
-    # 2. walk（0.6s 循环）
-    a = _Clip('walk', 18)
-    hop_z = 0.09 if mon.gait == 'hop' else 0.045
-    for f in range(0, 19, 3):
-        t = f / 18.0 * 2 * math.pi
-        a.key(f + 1, 'root', loc=(0, 0, hover + hop_z * abs(sw(t))))
-        a.key(f + 1, 'body', rot=[(Y, S(4) * sw(t))])
-        a.key(f + 1, 'head', rot=[(X, S(4) * sw(t * 2))])
-        for b in legs:
-            ph = (0 if side(b) > 0 else math.pi) + (math.pi if front(b) < 0 else 0)
-            a.key(f + 1, b, rot=[(X, S(28) * sw(t + ph))])
-        for b in arms_:
-            a.key(f + 1, b, rot=[(X, S(20) * sw(t + (math.pi if side(b) > 0 else 0)))])
-        for i, b in enumerate(tails):
-            a.key(f + 1, b, rot=[(Z, S(42 / max(1, len(tails))) * sw(t * 2 - i * 0.8))])
-        for b in wings:
-            a.key(f + 1, b, rot=[(Y, side(b) * S(28 if fly else 10) * sw(t * 2))])
-        for b in ears:
-            a.key(f + 1, b, rot=[(X, S(8) * sw(t * 2))])
-    clips['walk'] = a.done()
-
-    # 3. run（0.4s 轻快奔跑循环）
-    a = _Clip('run', 12)
-    for f in range(0, 13, 2):
-        t = f / 12.0 * 2 * math.pi
-        a.key(f + 1, 'root', loc=(0, 0, hover + 0.07 * abs(sw(t))), rot=[(X, S(8))])
-        a.key(f + 1, 'body', rot=[(Y, S(6) * sw(t))])
-        for b in legs:
-            ph = (0 if side(b) > 0 else math.pi) + (math.pi if front(b) < 0 else 0)
-            a.key(f + 1, b, rot=[(X, S(38) * sw(t + ph))])
-        for b in arms_:
-            a.key(f + 1, b, rot=[(X, S(28) * sw(t + (math.pi if side(b) > 0 else 0)))])
-        for i, b in enumerate(tails):
-            a.key(f + 1, b, rot=[(Z, S(45 / max(1, len(tails))) * sw(t * 2 - i * 0.6))])
-    clips['run'] = a.done()
-
-    # 4. attack（0.9s：后撤蓄力 → 前扑命中 → 回位）
-    a = _Clip('attack', 27)
-    for f, back, lunge, lean, hn in [(1, 0, 0, 0, 0), (8, .06, 0, -12, -8), (13, 0, -.30, 16, 14), (18, 0, -.25, 12, 8), (27, 0, 0, 0, 0)]:
-        a.key(f, 'root', loc=(0, back + lunge, hover + (0.06 if 8 < f < 18 else 0)), rot=[(X, S(lean))])
-        a.key(f, 'head', rot=[(X, S(hn))])
-        for b in arms_: a.key(f, b, rot=[(X, S(lean * 2.5))])
-        for b in legs: a.key(f, b, rot=[(X, S(-lean * front(b) if front(b) else lean))])
-        for b in wings: a.key(f, b, rot=[(Y, side(b) * S(lean * 2.2))])
-    clips['attack'] = a.done()
-
-    # 5. cast（0.9s：原地压低蓄力 → 抬头释放）
-    a = _Clip('cast', 27)
-    for f, z_o, sc, hn in [(1, 0, 1.0, 0), (9, -0.02, 0.90, 14), (15, 0.08, 1.09, -18), (21, 0.04, 1.02, -8), (27, 0, 1.0, 0)]:
-        a.key(f, 'root', loc=(0, 0, hover + z_o))
-        a.key(f, 'body', scale=(sc, 1 + (1 - sc) * 0.55))
-        a.key(f, 'head', rot=[(X, S(hn))])
-        for b in arms_: a.key(f, b, rot=[(X, S(hn * 2.0))])
-        for b in wings: a.key(f, b, rot=[(Y, side(b) * S(-hn * 2.0))])
-    clips['cast'] = a.done()
-
-    # 6. hit（0.5s：受击后仰压缩）
-    a = _Clip('hit', 15)
-    for f, back, lean, sq in [(1, 0, 0, 1), (4, .14, -14, .88), (9, .08, -6, 1.04), (15, 0, 0, 1)]:
-        a.key(f, 'root', loc=(0, back, hover), rot=[(X, S(lean))])
-        a.key(f, 'body', scale=(sq, 1 + (1 - sq) * .5))
-        a.key(f, 'head', rot=[(X, S(-lean * .8))])
-        for b in ears: a.key(f, b, rot=[(X, S(lean * 1.5))])
-    clips['hit'] = a.done()
-
-    # 7. faint（1.2s：摇晃侧倒，按侧倒后的真实最低点抬高，保证躺稳在地不穿地）
-    def _lift_for_tilt(deg):
-        if v_grounded is None or len(v_grounded) == 0:
-            return 0.22
-        rad = math.radians(deg)
-        # 绕 Y 轴转 rad 后新高度 z' = -x*sin(rad) + z*cos(rad)
-        zr = -v_grounded[:, 0] * math.sin(rad) + v_grounded[:, 2] * math.cos(rad)
-        return max(0.0, float(-zr.min()) + 0.005)
-
-    a = _Clip('faint', 36)
-    l22, l28, l36 = _lift_for_tilt(72), _lift_for_tilt(86), _lift_for_tilt(84)
-    for f, tilt, lift, hd in [(1, 0, hover, 0), (8, -8, hover, 10), (22, 72, l22, 22), (28, 86, l28, 26), (36, 84, l36, 26)]:
-        a.key(f, 'root', loc=(0, 0, lift), rot=[(Y, S(tilt))])
-        a.key(f, 'head', rot=[(X, S(hd))])
-        for b in wings + ears: a.key(f, b, rot=[(Y, side(b) * S(-hd))])
-    clips['faint'] = a.done()
-
-    # 8. happy（0.8s：高兴原地蹦起歪头）
-    a = _Clip('happy', 24)
-    for f, z_o, sc, yaw in [(1, 0, 1.0, 0), (5, 0, 0.88, 0), (12, 0.22, 1.08, 14), (18, 0.05, 0.96, -8), (24, 0, 1.0, 0)]:
-        a.key(f, 'root', loc=(0, 0, hover + z_o))
-        a.key(f, 'body', scale=(sc, 1 + (1 - sc) * 0.5))
-        a.key(f, 'head', rot=[(Z, S(yaw)), (X, S(-10 if z_o > 0.1 else 0))])
-        for b in ears: a.key(f, b, rot=[(Y, side(b) * S(16 if z_o > 0.1 else 0))])
-    clips['happy'] = a.done()
-
-    return clips
-
-
 # ---------- 主导出入口 ----------
 
 def export_mon(mon, out_dir=None, tex_size=None, anim=True, image_format='AUTO',
@@ -1054,39 +742,16 @@ def _export_mon_inner(mon, out_dir, tex_sz, z_shift, anim, image_format, save_bl
         bsdf.inputs['Specular IOR Level'].default_value = 0.0
     me.materials.append(mat)
 
-    # 7. 骨架 + 权重 + 动作（优先用 kit/rig.py 和 kit/anim.py，没有则走内置兜底）
+    # 7. 骨架 + 权重（kit/rig.py）+ 动作（kit/anim.py）
     bmin = V_all.min(axis=0)
     bmax = V_all.max(axis=0)
-    rig_mod = _load_sibling('rig')
-    if rig_mod is not None and hasattr(rig_mod, 'build_rig'):
-        arm = rig_mod.build_rig(mon, obj)
-        unweighted = 0
-    elif rig_mod is not None and hasattr(rig_mod, 'build_armature'):
-        arm = rig_mod.build_armature(mon)
-        unweighted = _assign_weights(obj, arm, parts_prep)
-    else:
-        arm = _build_standin_armature(mon, bmin, bmax)
-        unweighted = _assign_weights(obj, arm, parts_prep)
-
+    from . import rig as rig_mod
+    arm = rig_mod.build_rig(mon, obj)
+    unweighted = 0
     clip_durs = {}
     if anim:
-        anim_mod = _load_sibling('anim')
-        if anim_mod is not None and hasattr(anim_mod, 'make_anims'):
-            res = anim_mod.make_anims(arm, mon)
-            if isinstance(res, dict):
-                clip_durs = res
-        elif anim_mod is not None and hasattr(anim_mod, 'make_clips'):
-            res = anim_mod.make_clips(arm, mon)
-            if isinstance(res, dict):
-                clip_durs = res
-        else:
-            v_g = [pi['v'] for pi in parts_prep if not pi['part'].loose]
-            v_grd = np.concatenate(v_g, axis=0) if v_g else V_all
-            clip_durs = _make_standin_anims(arm, mon, v_grounded=v_grd)
-        if not clip_durs:
-            for act in bpy.data.actions:
-                r0, r1 = act.frame_range
-                clip_durs[act.name] = round(max(0.0, (r1 - r0) / 30.0), 3)
+        from . import anim as anim_mod
+        clip_durs = anim_mod.make_anims(arm, mon)
 
     if save_blend:
         os.makedirs(os.path.dirname(os.path.abspath(save_blend)), exist_ok=True)
@@ -1198,6 +863,7 @@ def _export_mon_inner(mon, out_dir, tex_sz, z_shift, anim, image_format, save_bl
         'height': round(height, 4),
         'z_shift': round(z_shift, 5),
         'clips': {k: round(float(v), 3) for k, v in clip_durs.items()},
+        'stride': mon.opt.get('_stride'),
         'parts': parts_meta,
         'eyes': eyes_meta,
         'loose_parts': loose_parts,

@@ -58,7 +58,7 @@ __all__ = [
     'paint_mask', 'paint_glasses', 'paint_goggles',
     'paint_freckles', 'paint_whiskers', 'paint_tears',
     'face_ray_hit', 'project_patch', 'eye_dome', 'eye_socket_hint',
-    'face_eye', 'face_eyes', 'face_mouth', 'face_nose', 'face_cheek', 'face_brow',
+    'face_eye', 'face_eyes', 'face_draw', 'face_mouth', 'face_nose', 'face_cheek', 'face_brow',
     'face_mask', 'face_glasses', 'face_goggles',
     'face_freckles', 'face_whiskers', 'face_whisker_dots', 'face_tears',
     'face_lids', 'face_hit_patch', 'face_faint_patch',
@@ -445,7 +445,7 @@ def paint_eye(style='round', iris='#5c8f4a', pupil=_PUPIL, rim=_INK, sclera='#ff
               look=(0.0, 0.0), light=(-0.28, 0.28), side=1, aspect=1.0,
               lash=False, glyph='pill', size=128, aa=4):
     """画单只眼睛 RGBA 贴花（透明外边距 ≥12%，保证 export.py 发光无方框）。
-    - style: 'round' / 'shiny' / 'determined' / 'fierce' / 'sleepy' / 'happy' /
+    - style: 'bead'（原画标准眼，尺寸就是看见的大小）/ 'round' / 'shiny' / 'determined' / 'fierce' / 'sleepy' / 'happy' /
              'wink' / 'glow' / 'lash' / 'single' / 'robot'
     - side : +1 表示 .L（+X，观察者右侧，内眼角在 -x）；-1 表示 .R（-X，观察者左侧）；0 居中
     - look : (lx, ly) 视线偏移（范围约 -1..1）
@@ -651,6 +651,22 @@ def paint_eye(style='round', iris='#5c8f4a', pupil=_PUPIL, rim=_INK, sclera='#ff
         _draw_highlights(cv, ix, iy, ir, ir, light, highlight, big_r=0.29, small_r=0.12)
         cv.pop_clip()
         cv.stroke(sd_eye, rim, width=0.074)
+        return cv.render()
+
+    if st == 'bead':
+        # 岛上怪兽的标准眼睛（照原画量的）：深色竖椭圆占满贴片的 0.87，左上一块大白高光，底下一块彩色
+        r = 0.87
+        sd_eye = cv.sd_ellipse(0.0, 0.0, r, r)
+        cv.fill(sd_eye, pcol)
+        cv.push_clip(cv.sd_ellipse(0.0, 0.0, r * 0.88, r * 0.91))
+        cv.fill(cv.sd_ellipse(lx * 0.1 + 0.02, -0.56 * r, 0.56 * r, 0.33 * r), icol)
+        cv.fill(cv.sd_ellipse(lx * 0.1 + 0.02, -0.66 * r, 0.36 * r, 0.16 * r), _brighten(icol, 0.30), alpha=0.75, soft=0.05)
+        cv.pop_clip()
+        sx = -1.0 if float(light[0]) < 0 else 1.0
+        cv.fill(cv.sd_ellipse(sx * 0.27 * r, 0.42 * r, 0.37 * r, 0.325 * r), highlight)
+        cv.fill(cv.sd_ellipse(-sx * 0.40 * r, -0.06 * r, 0.13 * r, 0.10 * r), highlight, alpha=0.92)
+        if lash:
+            _draw_lashes(cv, 0.0, 0.0, r * 0.94, r * 0.94, side, rim, count=2, scale=0.5)
         return cv.render()
 
     if st in ('shiny', 'lash'):
@@ -1123,8 +1139,8 @@ def paint_lid(skin_col='#f5f2e6', line_col=_INK, style='closed', lash=False, sid
         pts = [(-0.56, -0.10), (-0.26, 0.18), (0.0, 0.25), (0.26, 0.18), (0.56, -0.10)]
     else:
         # 自然温和下弯闭眼线（眨眼最舒展耐看）
-        pts = [(-0.58, 0.08), (-0.26, -0.14), (0.0, -0.20), (0.26, -0.14), (0.58, 0.08)]
-    cv.stroke_curve(pts, line_col, w0=0.13, w1=0.13, taper=0.65, samples=30)
+        pts = [(-0.60, 0.05), (-0.32, -0.085), (0.0, -0.13), (0.32, -0.085), (0.60, 0.05)]
+    cv.stroke_curve([(x * 1.24, y * 1.35) for x, y in pts], line_col, w0=0.21, w1=0.21, taper=0.40, samples=30)
     if lash:
         s = 1.0 if side >= 0 else -1.0
         for dy in (-0.04, -0.14):
@@ -1147,7 +1163,7 @@ def paint_hit_eyes(skin_col='#f5f2e6', line_col=_INK, side=1, bg_rgb=None, size=
     s = 1.0 if side >= 0 else -1.0
     # 尖角朝向鼻梁（观察者左眼 >、右眼 <）
     pts = [(s * 0.48, 0.36), (s * 0.02, 0.14), (-s * 0.44, 0.0), (s * 0.02, -0.14), (s * 0.48, -0.36)]
-    cv.stroke_curve(pts, line_col, w0=0.14, w1=0.14, taper=0.45, samples=32)
+    cv.stroke_curve([(x * 1.3, y * 1.2) for x, y in pts], line_col, w0=0.22, w1=0.22, taper=0.35, samples=32)
     return cv.render()
 
 
@@ -1173,10 +1189,10 @@ def paint_faint_eyes(style='swirl', skin_col='#f5f2e6', line_col=_INK, side=1,
     else:
         # 经典清晰蚊香晕眼（2.4 圈紧致阿基米德螺线，收尾顺滑）
         s = 1.0 if side >= 0 else -1.0
-        ts = np.linspace(0.0, 2.35 * 2.0 * math.pi, 60)
-        rs = 0.04 + 0.56 * (ts / ts[-1])
+        ts = np.linspace(0.0, 1.75 * 2.0 * math.pi, 60)
+        rs = 0.05 + 0.67 * (ts / ts[-1])
         pts = [(float(s * r * math.cos(t)), float(r * math.sin(t))) for t, r in zip(ts, rs)]
-        cv.stroke_curve(pts, line_col, w0=0.065, w1=0.095, smooth=False, samples=60)
+        cv.stroke_curve(pts, line_col, w0=0.13, w1=0.15, smooth=False, samples=60)
     return cv.render()
 
 
@@ -1459,7 +1475,7 @@ def _find_surface_clay(surface, mon=None):
 def project_patch(surface, at, size=(0.12, 0.12), direction=(0.0, -1.0, 0.0),
                   tilt=0.0, nx=8, ny=8, offset=0.0032, up=(0.0, 0.0, 1.0),
                   wrap=True, disc=False, img=None, name='face_patch', skin=None, bone='head',
-                  glow=0.0, line=0.0, dense=2.6, keep=True, clay_ref=None, return_grid=False):
+                  glow=0.0, line=0.0, dense=2.6, keep=True, clay_ref=None, return_grid=False, level='shape'):
     """把一张 (nx×ny) 细分贴片严密贴合到弯曲表面（无穿模、无拉伸、法线顺滑、边界隐形）。
     - wrap=True 时按局部曲率弧角微收束射线（大宽面罩/圆润脸颊贴合更均匀）。
     - disc=True 时用无极点椭圆盘映射切掉四个尖角（眨眼/受击/晕眼片绝不擦到嘴角或鼻梁）。
@@ -1473,6 +1489,20 @@ def project_patch(surface, at, size=(0.12, 0.12), direction=(0.0, -1.0, 0.0),
     # 法线与主朝向做轻微稳态融合（防止局部小凹坑歪斜，同时贴合大曲面）
     d_in = unit(np.asarray(direction, float))
     N_ref = unit(N0 * 0.85 + d_in * 0.15) if float(np.dot(N0, d_in)) > 0.2 else N0
+    # 从正面看要端正：不然在圆圆的额头上，两只眼睛会往中间歪。转一个角度，让贴片投到正面以后不斜
+    tu, tv, n_axis = _surface_tangent_basis(N_ref, up=up)
+    if float(np.dot(N_ref, d_in)) > 0.35:
+        zu = np.asarray(up, float); xu = unit(np.cross(zu, d_in))
+        a = np.radians(np.linspace(-40, 40, 161))[:, None]
+        pu, pv = tu * np.cos(a) + tv * np.sin(a), tv * np.cos(a) - tu * np.sin(a)
+        skew = w * w * (pu @ xu) * (pu @ zu) + h * h * (pv @ xu) * (pv @ zu)
+        if level == 'line':                                        # 画的是横线（闭眼）：横线要平
+            flat = np.abs(pu @ zu)
+        elif abs(w / h - 1) > .03:
+            flat = np.where(np.abs(pv @ xu) < .5, np.abs(skew), 9)
+        else:
+            flat = np.abs(pv @ xu)
+        tilt = float(tilt) + float(np.degrees(a[int(np.argmin(flat)), 0]))
     tu, tv, n_axis = _surface_tangent_basis(N_ref, up=up, tilt=tilt)
 
     us = np.linspace(0.0, 1.0, int(nx) + 1)
@@ -1701,7 +1731,7 @@ def face_eye(surface, at, style='round', size=(0.11, 0.12), direction=(0.0, -1.0
     if float(dome) > 1e-5:
         return eye_dome(surface, at, size=(w, h), bulge=float(dome), direction=direction,
                         tilt=ang, img=img, name=name, bone=bone, glow=gv, line=0.0, dense=dense)
-    g_n = 12 if side == 0 else 10
+    g_n = 12 if side == 0 else 8
     return project_patch(surface, at, size=(w, h), direction=direction, tilt=ang,
                          nx=g_n, ny=g_n, offset=offset, img=img, name=name, skin=None,
                          bone=bone, glow=gv, line=0.0, dense=dense)
@@ -1760,6 +1790,35 @@ def face_nose(surface, at, style='dog', size=(0.06, 0.05), direction=(0.0, -1.0,
     return project_patch(surface, at, size=size, direction=direction, tilt=tilt,
                          nx=6, ny=6, offset=offset, img=img, name=name, skin=None,
                          bone=bone, glow=0.0, line=0.0, dense=2.4)
+
+
+def face_draw(surface, at, shapes, name='mouth', bone='head', direction=(0.0, -1.0, 0.0), tilt=0.0,
+              offset=0.0030, n=None, dense=2.6, px=1300):
+    """照着原画自己画线（嘴、鼻子、爪缝、皱纹）。尺寸都是身上的真实长度，原点在 at：
+    ('line', [(x, z), …], 粗细, 颜色[, 两头收尖 0..1])；('fill', [(x, z), …], 颜色)；('oval', (x, z, rx, rz), 颜色)"""
+    xy = np.concatenate([np.asarray(h[1], float).reshape(-1, 2) if h[0] != 'oval' else
+                         np.array([[h[1][0] - h[1][2], h[1][1] - h[1][3]], [h[1][0] + h[1][2], h[1][1] + h[1][3]]])
+                         for h in shapes])
+    pad = max([h[2] for h in shapes if h[0] == 'line'] + [0.004]) + 0.006
+    lo, hi = xy.min(0) - pad, xy.max(0) + pad
+    hi[0] = max(hi[0], -lo[0]); lo[0] = -hi[0]                    # 左右一样宽，中线落在正中
+    w, h_ = hi - lo
+    cx, cz = (lo + hi) / 2
+    cv, ar, k = _phys_canvas(w, h_, width_px=int(np.clip(w * px, 96, 320)))
+    f = lambda q: [((x - cx) * k, (z - cz) * k) for x, z in q]
+    for h in shapes:
+        if h[0] == 'line':
+            cv.stroke_curve(f(h[1]), h[3], w0=h[2] * k, taper=h[4] if len(h) > 4 else 0.35, samples=40)
+        elif h[0] == 'fill':
+            cv.fill(cv.sd_curved_poly(f(h[1]), samples_per_seg=8), h[2])
+        else:
+            (x, z), = f([h[1][:2]])
+            cv.fill(cv.sd_ellipse(x, z, h[1][2] * k, h[1][3] * k), h[2])
+    d = unit(np.asarray(direction, float))
+    tu, tv, _ = _surface_tangent_basis(d)
+    nx = n or int(np.clip(round(w / 0.022), 4, 10)); ny = n or int(np.clip(round(h_ / 0.022), 2, 8))
+    return project_patch(surface, np.asarray(at, float) + tu * cx + tv * cz, size=(w, h_), direction=direction, tilt=tilt,
+                         nx=nx, ny=ny, offset=offset, img=cv.render(), name=name, bone=bone, dense=dense)
 
 
 def face_cheek(surface, at, style='oval', size=(0.08, 0.055), gap=0.145,
@@ -2180,14 +2239,14 @@ def _build_popout_patch(surface, at, size, direction, tilt, offset, dome,
     else:
         part, Pg, Ng, P0, N0 = project_patch(
             surface, at, size=size, direction=direction, tilt=tilt,
-            nx=8, ny=8, offset=offset, disc=True, img=None, name=name, skin=None,
-            bone=bone_name, glow=0.0, line=0.0, dense=2.4, keep=True, return_grid=True,
+            nx=6, ny=6, offset=offset, disc=True, img=None, name=name, skin=None,
+            bone=bone_name, glow=0.0, line=0.0, dense=2.4, keep=True, return_grid=True, level='line',
         )
     # 采样底色需在完整矩形贴图空间采样（disc 贴片 img_uv 落在 [0,1]² 内接圆中，仍直接对应相同矩形贴图）
     _, Pg_rect, Ng_rect, _, _ = project_patch(
         surface, at, size=size, direction=direction, tilt=tilt,
         nx=8, ny=8, offset=offset, disc=False, img=None, name='_tmp_bg', skin=None,
-        bone=bone_name, glow=0.0, line=0.0, dense=2.0, keep=False, return_grid=True,
+        bone=bone_name, glow=0.0, line=0.0, dense=2.0, keep=False, return_grid=True, level='line',
     )
 
     bg_rgb = _sample_surface_bg(surface, Pg_rect, Ng_rect, res=tex_size, skin_override=head_skin)
@@ -2215,6 +2274,10 @@ def _build_popout_patch(surface, at, size, direction, tilt, offset, dome,
         img = np.empty_like(img)
         img[..., :3] = np.clip(np.round(im_f[..., :3] * F32(255.0)), 0, 255).astype(np.uint8)
         img[..., 3] = 255
+
+    # 边上一圈收下去贴住脸：从侧面看不会露出底下的眼睛
+    r = 2 * np.hypot(part.img_uv[:, 0] - .5, part.img_uv[:, 1] - .5)
+    part.v = part.v - part.n * ((float(offset) - 0.0033) * smoothstep(.84, 1.0, r))[:, None]
 
     part.img = img
     # 关键：必须显式传 shade=0.0 的 Skin（绝不留 skin=None），避免头内接触 AO 把眼皮压黑
@@ -2265,7 +2328,7 @@ def _tight_lid_size(w, h, gap, single, scale=0.96):
 
 def face_lids(m, surface, at, size=(0.11, 0.12), gap=0.095, direction=(0.0, -1.0, 0.0),
               tilt=0.0, parent='head', skin_col='#f5f2e6', head_skin=None, line_col=_INK,
-              style='closed', lash=False, single=False, dome=0.0, offset=0.0052,
+              style='closed', lash=False, single=False, dome=0.0, offset=0.0078,
               tuck=0.032, tex_size=128, aa=4, band_meta=None):
     """给怪兽加可眨眼眼皮（注册骨头 lid.L / lid.R，返回隐藏态 Part 列表并已就绪）。
     绑定态睁眼；动画将 lid.* 设 location=(0, bone.length, 0), scale=(2,2,2) 即严丝合缝闭眼。"""
@@ -2274,7 +2337,7 @@ def face_lids(m, surface, at, size=(0.11, 0.12), gap=0.095, direction=(0.0, -1.0
     else:
         w, h = float(size[0]), float(size[1])
     # 眼睛画在贴片内 74% 区域，0.94× 眼片即可 100% 严密遮住睁眼且绝不盖到嘴角
-    lid_sz = _tight_lid_size(w, h, gap, single, scale=0.94)
+    lid_sz = _tight_lid_size(w, h, gap, single, scale=1.02)
     c = np.asarray(at, float)
     d = unit(np.asarray(direction, float))
     tu, _, _ = _surface_tangent_basis(d)
@@ -2305,14 +2368,14 @@ def face_lids(m, surface, at, size=(0.11, 0.12), gap=0.095, direction=(0.0, -1.0
 
 def face_hit_patch(m, surface, at, size=(0.11, 0.12), gap=0.095, direction=(0.0, -1.0, 0.0),
                    tilt=0.0, parent='head', skin_col='#f5f2e6', head_skin=None, line_col=_INK,
-                   single=False, dome=0.0, offset=0.0056, tuck=0.036, tex_size=128, aa=4,
+                   single=False, dome=0.0, offset=0.0080, tuck=0.036, tex_size=128, aa=4,
                    band_meta=None):
     """受击挤眼覆盖片（注册单根骨头 prop.hit，零件名 face_hit.L/.R 不含 'eye' 子串）"""
     if np.ndim(size) == 0:
         w = h = float(size)
     else:
         w, h = float(size[0]), float(size[1])
-    sz = _tight_lid_size(w, h, gap, single, scale=0.96)
+    sz = _tight_lid_size(w, h, gap, single, scale=1.02)
     c = np.asarray(at, float)
     d = unit(np.asarray(direction, float))
     tu, _, _ = _surface_tangent_basis(d)
@@ -2346,14 +2409,14 @@ def face_hit_patch(m, surface, at, size=(0.11, 0.12), gap=0.095, direction=(0.0,
 def face_faint_patch(m, surface, at, style='swirl', size=(0.11, 0.12), gap=0.095,
                      direction=(0.0, -1.0, 0.0), tilt=0.0, parent='head',
                      skin_col='#f5f2e6', head_skin=None, line_col=_INK,
-                     single=False, dome=0.0, offset=0.0058, tuck=0.036, tex_size=128, aa=4,
+                     single=False, dome=0.0, offset=0.0080, tuck=0.036, tex_size=128, aa=4,
                      band_meta=None):
     """倒下晕眼覆盖片（注册单根骨头 prop.faint，零件名 face_faint.L/.R 不含 'eye' 子串）"""
     if np.ndim(size) == 0:
         w = h = float(size)
     else:
         w, h = float(size[0]), float(size[1])
-    sz = _tight_lid_size(w, h, gap, single, scale=0.96)
+    sz = _tight_lid_size(w, h, gap, single, scale=1.02)
     c = np.asarray(at, float)
     d = unit(np.asarray(direction, float))
     tu, _, _ = _surface_tangent_basis(d)
@@ -2441,7 +2504,7 @@ def face(m, surface, style='cute', at=(0.0, -0.20, 0.70), size=0.11, gap=None, t
     preset = _FACE_PRESETS.get(st_key, {})
 
     eye_st = eye if eye is not None else preset.get('eye', st_key if st_key in (
-        'round', 'shiny', 'determined', 'fierce', 'sleepy', 'happy', 'wink', 'glow', 'lash', 'single', 'robot'
+        'bead', 'round', 'shiny', 'determined', 'fierce', 'sleepy', 'happy', 'wink', 'glow', 'lash', 'single', 'robot'
     ) else 'round')
     mouth_st = preset.get('mouth', 'smile') if mouth is ... else mouth
     nose_st = preset.get('nose', None) if nose is ... else nose

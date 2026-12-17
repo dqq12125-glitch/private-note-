@@ -8,7 +8,7 @@
 #            wood, scutes, emblem, star, moon, leaf_mark, heart, bolt, diamond, ring,
 #            spiral, fur_strokes, tufts, prim_color, aa_mask
 #   export : export_mon
-# 并自动按需导出同目录下的 parts / parts2 / face / rig / anim（存在即导入）
+# 并自动按需导出同目录下的 puff / parts / parts2 / face / rig / anim（存在即导入）
 
 import importlib as _importlib
 import importlib.util as _imp_util
@@ -18,7 +18,7 @@ from .clay import *    # noqa: F401, F403
 from .paint import *   # noqa: F401, F403
 from .export import *  # noqa: F401, F403
 
-for _sub in ('parts', 'parts2', 'face', 'rig', 'anim'):
+for _sub in ('puff', 'limb', 'parts', 'parts2', 'face', 'rig', 'anim'):
     _full = f'{__name__}.{_sub}'
     if _imp_util.find_spec(_full) is not None:
         _mod = _importlib.import_module(_full)

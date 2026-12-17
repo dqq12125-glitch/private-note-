@@ -27,6 +27,7 @@ from .base import F32, Part, catmull, frames, mirror, swap, unit
 __all__ = ['Clay', 'ray_hit', 'on_surface', 'snap_to_surface']
 
 _MX = np.diag([-1.0, 1.0, 1.0]).astype(F32)
+_FINE = 6
 
 
 def _rot_mat(rot):
@@ -229,6 +230,7 @@ def _parse_rings(rings):
 
 
 def _make_bean(rings, axis=None, cap=0.55, samples=44):
+    samples = samples * _FINE                                      # 轮廓取得很密，表面的法线才顺（先粗找再细找，不会慢）
     R0 = _parse_rings(rings)
     if len(R0) < 2:
         raise ValueError('bean 至少需要 2 圈')
@@ -280,7 +282,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
     i_hi = len(s_in) - 2 if has_pole1 else len(s_in) - 1
 
     if i_lo < i_hi:
-        s_body = np.linspace(s_in[i_lo], s_in[i_hi], max(14, samples - 14))
+        s_body = np.linspace(s_in[i_lo], s_in[i_hi], max(14, samples - 14 * _FINE))
         ox_b = _pchip_eval(s_in[i_lo:i_hi + 1], ox_in[i_lo:i_hi + 1], s_body)
         oy_b = _pchip_eval(s_in[i_lo:i_hi + 1], oy_in[i_lo:i_hi + 1], s_body)
         rx_b = np.maximum(_pchip_eval(s_in[i_lo:i_hi + 1], rx_in[i_lo:i_hi + 1], s_body), 0.0)
@@ -294,7 +296,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
     # 底部圆帽：显式 r=0 极点用 [s0, s1] 椭圆穹顶；否则在首圈外按 cap 封圆帽
     if has_pole0:
         h0 = max(s_in[1] - s_in[0], 0.008)
-        th = np.linspace(0.0, math.pi * 0.5, 8)[:-1]
+        th = np.linspace(0.0, math.pi * 0.5, 7 * _FINE + 1)[:-1]
         s_list.append(s_in[1] - h0 * np.cos(th))
         rx_list.append(rx_b[0] * np.sin(th))
         ry_list.append(ry_b[0] * np.sin(th))
@@ -304,7 +306,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
         sq_list.append(np.full_like(th, sq_b[0]))
     elif rx_b[0] > 1e-4 or ry_b[0] > 1e-4:
         h0 = max(cap_f * min(rx_b[0], ry_b[0]), 0.008)
-        th = np.linspace(0.0, math.pi * 0.5, 7)[:-1]
+        th = np.linspace(0.0, math.pi * 0.5, 6 * _FINE + 1)[:-1]
         s_list.append(s_body[0] - h0 * np.cos(th))
         rx_list.append(rx_b[0] * np.sin(th))
         ry_list.append(ry_b[0] * np.sin(th))
@@ -316,7 +318,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
     # 顶部圆帽
     if has_pole1:
         h1 = max(s_in[-1] - s_in[-2], 0.008)
-        th = np.linspace(0.0, math.pi * 0.5, 8)[1:]
+        th = np.linspace(0.0, math.pi * 0.5, 7 * _FINE + 1)[1:]
         s_list.append(s_in[-2] + h1 * np.sin(th))
         rx_list.append(rx_b[-1] * np.cos(th))
         ry_list.append(ry_b[-1] * np.cos(th))
@@ -326,7 +328,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
         sq_list.append(np.full_like(th, sq_b[-1]))
     elif rx_b[-1] > 1e-4 or ry_b[-1] > 1e-4:
         h1 = max(cap_f * min(rx_b[-1], ry_b[-1]), 0.008)
-        th = np.linspace(0.0, math.pi * 0.5, 7)[1:]
+        th = np.linspace(0.0, math.pi * 0.5, 6 * _FINE + 1)[1:]
         s_list.append(s_body[-1] + h1 * np.sin(th))
         rx_list.append(rx_b[-1] * np.cos(th))
         ry_list.append(ry_b[-1] * np.cos(th))
@@ -352,10 +354,14 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
     seg_ds = ss[1:] - ss[:-1]
     seg_l2 = np.maximum(seg_dr * seg_dr + seg_ds * seg_ds, F32(1e-12))
     n_seg = len(seg_r0)
+    co = np.unique(np.append(np.arange(0, n_seg + 1, _FINE), n_seg))   # 粗轮廓：每 _FINE 个点取一个
+    c_r0, c_s0 = r_iso[co[:-1]], ss[co[:-1]]
+    c_dr, c_ds = r_iso[co[1:]] - c_r0, ss[co[1:]] - c_s0
+    c_l2 = np.maximum(c_dr * c_dr + c_ds * c_ds, F32(1e-12))
 
     # 准确包围盒
     corners_loc = []
-    for k in range(len(ss)):
+    for k in list(range(0, len(ss), 4)) + [len(ss) - 1]:
         cxk, cyk, sk, rxk, ryk = float(oxs[k]), float(oys[k]), float(ss[k]), float(rxs[k]), float(rys[k])
         for sx in (-1.0, 1.0):
             for sy in (-1.0, 1.0):
@@ -364,7 +370,7 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
     bbox = (wpts.min(axis=0).astype(F32), wpts.max(axis=0).astype(F32))
 
     # 预备均匀查表（比 np.interp 快约 3 倍）
-    TAB = 128
+    TAB = 1024
     s_tab = np.linspace(s_lo, s_hi, TAB).astype(F32)
     ox_tab = np.interp(s_tab, ss, oxs).astype(F32)
     oy_tab = np.interp(s_tab, ss, oys).astype(F32)
@@ -407,17 +413,30 @@ def _make_bean(rings, axis=None, cap=0.55, samples=44):
             rho = m * ((ax / m) ** sq + (ay / m) ** sq) ** (F32(1.0) / sq)
         # 计算 (rho, ls) 到 2D 轮廓折线的精确最短距离
         best2 = np.full_like(rho, F32(1e12))
-        for k in range(n_seg):
-            pr = rho - seg_r0[k]
-            ps = ls - seg_s0[k]
-            t = np.clip((pr * seg_dr[k] + ps * seg_ds[k]) / seg_l2[k], F32(0.0), F32(1.0))
-            er = pr - seg_dr[k] * t
-            es = ps - seg_ds[k] * t
+        near = np.zeros(rho.shape, np.int32)
+        for k in range(len(c_r0)):
+            pr = rho - c_r0[k]
+            ps = ls - c_s0[k]
+            t = np.clip((pr * c_dr[k] + ps * c_ds[k]) / c_l2[k], F32(0.0), F32(1.0))
+            er = pr - c_dr[k] * t
+            es = ps - c_ds[k] * t
             d2 = er * er + es * es
-            np.minimum(best2, d2, out=best2)
+            m = d2 < best2
+            best2 = np.where(m, d2, best2)
+            near = np.where(m, np.int32(co[k]), near)
+        # 在最近的那一小段附近细找；里外看在线的哪一边
+        best2 = np.full_like(rho, F32(1e12)); side = np.zeros_like(rho)
+        for j in range(-3, _FINE + 3):
+            i = np.clip(near + j, 0, n_seg - 1)
+            pr = rho - seg_r0[i]; ps = ls - seg_s0[i]; dr = seg_dr[i]; dz = seg_ds[i]
+            t = np.clip((pr * dr + ps * dz) / seg_l2[i], F32(0.0), F32(1.0))
+            er = pr - dr * t; es = ps - dz * t
+            d2 = er * er + es * es
+            m = d2 < best2
+            best2 = np.where(m, d2, best2)
+            side = np.where(m, pr * dz - ps * dr, side)
         dist = np.sqrt(best2)
-        inside = (ls > F32(s_lo)) & (ls < F32(s_hi)) & (rho < ri)
-        return np.where(inside, -dist, dist).astype(F32)
+        return np.where(side < 0, -dist, dist).astype(F32)
 
     def uv_fn(P):
         L = (P - O32) @ B32
@@ -464,7 +483,7 @@ def _make_tube(pts, r=None, ry=None, up=(0, 0, 1), samples=None):
         ry_in.append(max(ryv, 1e-4))
 
     ctrl = np.column_stack([np.asarray(pos_in, float), np.asarray(rx_in, float), np.asarray(ry_in, float)])
-    n_samp = int(samples) if samples is not None else max(10, min(36, (len(P0) - 1) * 7 + 1))
+    n_samp = int(samples) if samples is not None else max(16, min(64, (len(P0) - 1) * 14 + 1))
     C5 = catmull(ctrl, n_samp)
     C = C5[:, :3].astype(F32)
     RX = np.maximum(C5[:, 3], 1e-4).astype(F32)
@@ -1164,7 +1183,7 @@ class Clay:
 
     # ---------- 生成网格 Part ----------
 
-    def build(self, name='body', skin=None, tris=2400, voxel=0.011, smooth=1,
+    def build(self, name='body', skin=None, tris=2400, voxel=0.011, smooth=1, relax=4,
               face=None, face_w=0.85, curv_w=0.75, sym=True, dense=1.0,
               glow=None, line=1.0, sharp=None, loose=False, keep=False):
         """把黏土体素化成光滑四边面 → 精确投影 → 曲率与脸部加权减面 → 梯度法线 → 返回 Part"""
@@ -1199,6 +1218,12 @@ class Clay:
         cur_tris = len(Q) * 2
         ratio = min(1.0, float(tris) / max(cur_tris, 1)) if tris and tris > 0 else 1.0
         V_out, F_out = _decimate_safe(self, V, Q, collapse_w, ratio)
+
+        # 三角形摊匀一点（光影的边才顺），再
+        V_out, F_out = _relax(self, V_out, F_out, iters=int(relax), max_step=vox)
+        # 左右对称的形状：只留 +X 一半再翻过去，脸和身子的三角形两边一模一样
+        if sym and _is_symmetric(self, V_out):
+            V_out, F_out = _mirror_half(V_out, F_out, snap=vox * 0.6)
 
         # 4. 减面后的点轻推 1 步回精确表面（若某点移动会导致邻面翻转则跳过），再用场梯度算完美圆滑法线
         V_out = _safe_project(self, V_out, F_out, max_step=vox * 0.25)
@@ -1268,6 +1293,102 @@ def _face_mask(V, N, face):
     front = np.clip(-N[:, 1] * 1.4 - 0.15, 0.0, 1.0)
     upper = np.clip((zrel - 0.28) / 0.25, 0.0, 1.0)
     return (front * upper).astype(F32)
+
+
+def _relax(clay, V, F, iters=4, lam=0.5, max_step=0.011):
+    """沿着表面把点摊匀：每步往邻居中间挪（只走切线方向），再拉回表面；会翻面的不挪；最后把长条三角换一下对角线"""
+    if iters <= 0 or len(F) == 0: return V, F
+    F = np.asarray(F, np.int32)
+    for _ in range(iters):
+        F = _flip_edges(V, F, clay)
+        u = np.concatenate([F[:, 0], F[:, 1], F[:, 2], F[:, 1], F[:, 2], F[:, 0]])
+        v = np.concatenate([F[:, 1], F[:, 2], F[:, 0], F[:, 0], F[:, 1], F[:, 2]])
+        deg = np.maximum(np.bincount(u, minlength=len(V)), 1)[:, None]
+        acc = np.zeros_like(V); np.add.at(acc, u, V[v])
+        N = clay.grad(V)
+        # 弯得厉害的地方少挪，免得把尖和折痕抹平
+        flat = np.ones(len(V), F32) * 2; np.minimum.at(flat, u, np.sum(N[u] * N[v], 1))
+        d = (acc / deg - V) * np.clip((flat - .55) / .35, 0, 1)[:, None] * F32(lam)
+        d -= N * np.sum(d * N, 1, keepdims=True)
+        P, _ = clay.project(V + d, steps=2, max_step=max_step)
+        a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+        fn = np.cross(b - a, c - a)
+        bad = np.sum(fn * clay.grad((a + b + c) / 3), 1) < .5 * np.linalg.norm(fn, axis=1)
+        keep = np.unique(F[bad]); P[keep] = V[keep]
+        V = P.astype(F32)
+    return V, _flip_edges(V, F, clay)
+
+
+def _flip_edges(V, F, clay):
+    """两个三角拼成的四边形，换一条对角线更匀就换（三角里最小的角变大才换）"""
+    F = F.copy()
+    owner = {}
+    for t, (a, b, c) in enumerate(F.tolist()):
+        for e, o in (((a, b), c), ((b, c), a), ((c, a), b)): owner[e] = (t, o)
+    has = {(min(e), max(e)) for e in owner}
+    N = clay.grad(V)
+
+    def q(i, j, k):
+        a, b, c = V[i], V[j], V[k]
+        l = [np.dot(b - a, b - a), np.dot(c - b, c - b), np.dot(a - c, a - c)]
+        n = np.cross(b - a, c - a); s = math.sqrt(float(n @ n))
+        if s < 1e-12 or n @ (N[i] + N[j] + N[k]) < .8 * s: return -1.   # 法线歪了不要
+        return 2 * math.sqrt(3) * s / (l[0] + l[1] + l[2])
+    used = set()
+    for (a, b), (t, c) in list(owner.items()):
+        if a > b or (b, a) not in owner: continue
+        s, d = owner[(b, a)]
+        if t in used or s in used or (min(c, d), max(c, d)) in has: continue
+        if min(q(a, d, c), q(d, b, c)) > min(q(a, b, c), q(b, a, d)) + .05:
+            F[t] = (a, d, c); F[s] = (d, b, c)
+            used.update((t, s)); has.discard((a, b)); has.add((min(c, d), max(c, d)))
+    return F
+
+
+def _is_symmetric(clay, V, tol=2e-4):
+    """抽一些点看看场是不是左右一样"""
+    P = V[::max(1, len(V) // 1500)]
+    return float(np.abs(clay.eval(P * np.array([-1, 1, 1], F32)) - clay.eval(P)).max()) < tol
+
+
+def _mirror_half(V, F, snap=0.006):
+    """在 x=0 切开，留 +X 一半，再翻一份接上（中线上的点共用）"""
+    V = V.copy()
+    V[np.abs(V[:, 0]) < snap, 0] = 0
+    X = V[:, 0]
+    pts, faces, cut = [p for p in V], [], {}
+
+    def mid(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in cut:
+            t = X[a] / (X[a] - X[b])
+            p = V[a] + (V[b] - V[a]) * t
+            p[0] = 0
+            cut[key] = len(pts)
+            pts.append(p)
+        return cut[key]
+
+    for tri in F:
+        xs = X[tri]
+        if xs.max() <= 0: continue
+        if xs.min() >= 0:
+            faces.append([int(i) for i in tri]); continue
+        poly = []
+        for i in range(3):
+            a, b = int(tri[i]), int(tri[(i + 1) % 3])
+            if X[a] >= 0: poly.append(a)
+            if X[a] * X[b] < 0: poly.append(mid(a, b))
+        for i in range(1, len(poly) - 1):
+            faces.append([poly[0], poly[i], poly[i + 1]])
+    P = np.array(pts, F32); H = np.array(faces, np.int32)
+    used = np.unique(H)
+    remap = np.full(len(P), -1, np.int32); remap[used] = np.arange(len(used))
+    P = P[used]; H = remap[H]
+    on = P[:, 0] == 0
+    other = np.where(on, np.arange(len(P)), -1)
+    other[~on] = len(P) + np.arange(int((~on).sum()))
+    Q = P[~on] * np.array([-1, 1, 1], F32)
+    return np.vstack([P, Q]).astype(F32), np.vstack([H, other[H][:, ::-1]]).astype(np.int32)
 
 
 def _smooth_scalar(val, Q, n_v, iters=2):

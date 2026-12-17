@@ -445,7 +445,7 @@
     if (mode === 'blink') {
       if (R.acts.blink) return { clip: 'blink', frac: 0.5, hasLid: true };
       const lids = [];
-      R.root.traverse(o => { if (o.isBone && /^lid\b/i.test(o.name)) lids.push(o); });
+      R.root.traverse(o => { if (o.isBone && /^lid(\.|[LR]|_|$)/i.test(o.name)) lids.push(o); });
       if (!lids.length) return { clip: 'idle', frac: 0.72, hasLid: false };
       setPose(R, 'idle', 0);
       const baseSc = lids.map(b => b.scale.x + b.scale.y + b.scale.z);
@@ -509,6 +509,7 @@
     const pos = []; // 平铺的 [x,y,z,...]（原始 GLB 单位）
     const nrm = [];
     const tris = []; // 平铺的 [a,b,c,...]
+    const overlay = [];   // 跟着表情骨头的点
     let unweighted = 0, unnorm = 0, badJoint = 0, nanW = 0, totalVerts = 0, boneCount = 0;
 
     for (const o of ms) {
@@ -531,6 +532,7 @@
         else _v.fromBufferAttribute(pAttr, i);
         _v.applyMatrix4(wm).divideScalar(MODEL_SCALE);
         pos.push(_v.x, _v.y, _v.z);
+        overlay.push(!!(si && o.skeleton && /^(lid|prop\.?(hit|faint))/i.test((o.skeleton.bones[si.getX(i)] || { name: '' }).name)));
 
         if (nAttr) {
           _n.fromBufferAttribute(nAttr, i).transformDirection(wm);
@@ -793,6 +795,7 @@
     for (let i = 0; i < comps.length; i++) {
       if (mainSet.has(i)) continue;
       const cp = comps[i];
+      if (cp.verts.every(vi => overlay[vi])) { for (const vi of cp.verts) looseSkipMask[vi] = 1; continue; }   // 眨眼、挨打、晕倒的贴片平时藏在头里
       const ctr = [(cp.min[0] + cp.max[0]) * 0.5, (cp.min[1] + cp.max[1]) * 0.5, (cp.min[2] + cp.max[2]) * 0.5];
       const hit = markedLooseBoxes.find(lb =>
         ctr[0] >= lb.min[0] - 0.08 && ctr[0] <= lb.max[0] + 0.08 &&
@@ -1573,7 +1576,49 @@
     return { ok: true, dataUrl: c.toDataURL('image/png') };
   }
 
-  window.LOOK = { inspect, finalizeSheet, renderArtGrid, renderTurn, renderStrip };
+  // ---------- 5. 自选镜头（--shots）和给人看的对比图（--show） ----------
+  // shots: [{ art:true } 或 { clip, frac, yaw, pitch, zoom, cy, label }]；zoom 大于 1 拉近，cy = 镜头对着多高（0..1）
+  async function renderShots(req) {
+    await Mon3D.ready;
+    const sp = { id: req.id + (req.old ? '__old' : '__new'), stage: 2, sz: 1 };
+    await Mon3D.preload([sp]);
+    if (!Mon3D.isLoaded(sp)) return { err: '模型加载失败：' + req.id };
+    const R = Mon3D.build(sp, { unique: true });
+    applyBattleLook(R);
+    setPose(R, 'idle', 0);
+    const idle = poseBBox(R, 2);
+    const S = req.size || 396, COLS = req.cols || 4, ROWS = Math.ceil(req.shots.length / COLS), GAPS = req.clean ? 4 : GAP, HEAD = req.title ? 52 : 0;
+    const bg = req.bg || BG_BATTLE;
+    const c = document.createElement('canvas');
+    c.width = COLS * S + (COLS + 1) * GAPS; c.height = HEAD + ROWS * S + (ROWS + 1) * GAPS;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.fillStyle = req.clean ? '#ffffff' : '#0f172a'; g.fillRect(0, 0, c.width, c.height);
+    if (req.title) { g.fillStyle = '#24352a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'left'; g.fillText(req.title, 16, 36); }
+    const art = req.artUrl ? await loadImg(req.artUrl) : null;
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    for (let i = 0; i < req.shots.length; i++) {
+      const q = req.shots[i], x = GAPS + (i % COLS) * (S + GAPS), y = HEAD + GAPS + Math.floor(i / COLS) * (S + GAPS);
+      g.fillStyle = bg; g.fillRect(x, y, S, S);
+      if (q.art) {
+        if (art) g.drawImage(art, x + S * .05, y + S * .04, S * .9, S * .9 * art.height / art.width);
+      } else {
+        if (!setPose(R, q.clip || 'idle', q.frac || 0)) continue;
+        const pb = poseBBox(R, 3), box = { min: [], max: [] };
+        for (let k = 0; k < 3; k++) { box.min[k] = Math.min(idle.min[k], pb.min[k]); box.max[k] = Math.max(idle.max[k], pb.max[k]); }
+        box.size = box.max.map((v, k) => v - box.min[k]); box.center = box.max.map((v, k) => (v + box.min[k]) / 2);
+        placeCam(cam, q.clip && !q.zoom ? box : idle, q.pitch == null ? 8 : q.pitch, 1.16 / (q.zoom || 1), q.cy != null ? [0, q.cy, 0] : null);
+        renderView(renderer, scBattle, cam, R, q.yaw || 0, S * 2, S * 2, q.clip && !q.zoom ? gndBattle : null);
+        g.drawImage(renderer.domElement, x, y, S, S);
+      }
+      if (q.label) { g.fillStyle = 'rgba(30,50,36,.72)'; g.font = '18px sans-serif'; g.textAlign = 'left'; g.fillText(q.label, x + 12, y + S - 14); }
+    }
+    renderer.setSize(CELL, CELL, false);
+    Mon3D.dispose(R);
+    return { ok: true, dataUrl: req.clean ? c.toDataURL('image/jpeg', .92) : c.toDataURL('image/png') };
+  }
+
+  window.LOOK = { inspect, finalizeSheet, renderArtGrid, renderTurn, renderStrip, renderShots };
   document.body.appendChild(cvMain);
 })();
 </script>
