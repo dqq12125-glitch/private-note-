@@ -85,42 +85,42 @@
   // 键 = 缓存用的名字（属性/阶段/档、名字/档……见 norm()）
   // BEGIN LEVELS
   const LEVELS = {
-    'bug/charge': [3.9, 4.8, 5], 'bug/impact': [3.9, 5.4, 3.8], 'bug/launch': [3.5, 2.9, 6.6], 'bug/support': 5.3,
-    'catch-done': -0.5,
-    'catch-open': -1.9,
-    'catch-wobble/0': 1.2, 'catch-wobble/1': 3.2,
-    crit: [1.8, 1.8, 1.8],
-    'cutin/bug': 1.9, 'cutin/dark': 1.9, 'cutin/dragon': 1.9, 'cutin/fight': 1.8, 'cutin/fire': 1.8, 'cutin/flying': 1.6, 'cutin/ghost': 1.7, 'cutin/grass': 1.6, 'cutin/ground': 1.7, 'cutin/ice': 1.6, 'cutin/normal': 1.7, 'cutin/poison': 1.9, 'cutin/psychic': 1.8, 'cutin/rock': 2.1, 'cutin/spark': 1.8, 'cutin/steel': 1.5, 'cutin/water': 1.6,
-    'dark/charge': [-3.5, -2.1, 0.2], 'dark/impact': [1.4, -0.2, 0.2], 'dark/launch': [2.7, 1.5, -0.8], 'dark/support': 0.5,
-    'dash/grass': [-4.1, -4.8, -4.8], 'dash/ice': [-4.4, -4.9, -4.9], 'dash/rock': [-4.3, -4.7, -4.9], 'dash/sand': [-4.5, -4.8, -4.9], 'dash/seabed': [-4.4, -4.8, -5.1], 'dash/snow': [-4.2, -4.8, -5], 'dash/water': [-4.3, -4.9, -5], 'dash/wood': [-4.2, -4.7, -4.8],
-    'debris/crystal': [0.6, 0.8, -0.2], 'debris/dirt': [6.9, 5.2, 5.5], 'debris/ice': [-1, -1.4, -3.8], 'debris/metal': [1.3, 1.6, 4], 'debris/rock': [5, 4.5, 4.7], 'debris/shard': [0, -2, -1.5], 'debris/wood': [5.9, 4.3, 3.6],
-    'dragon/charge': [-4.6, -3.9, -3.5], 'dragon/impact': [-3.3, -2.8, -2.9], 'dragon/launch': [-2.4, -5.8, -3.7], 'dragon/support': -3.9,
-    'enter/grass': -1.1, 'enter/ice': -1.5, 'enter/rock': -1.1, 'enter/sand': -0.9, 'enter/seabed': -1.2, 'enter/snow': -1, 'enter/water': -1.1, 'enter/wood': -1.1,
-    faint: 1.1,
-    'fight/charge': [-3.7, -4.5, -3.7], 'fight/impact': [5.6, -1, -2.3], 'fight/launch': [-2.6, -3, -3.3], 'fight/support': -3.5,
-    'fire/charge': [-6.9, -0.3, -2.3], 'fire/impact': [-2.2, -4.9, -5.7], 'fire/launch': [-3.7, -4.7, -2.5], 'fire/support': -1.1,
-    'flying/charge': [-3.3, -3.9, -2.8], 'flying/impact': [0.2, 0, -0.3], 'flying/launch': [-4.3, -1.6, -3.4], 'flying/support': -4.7,
-    'ghost/charge': [-0.7, -1.4, -1.4], 'ghost/impact': [1.4, 1, 0], 'ghost/launch': [-1.2, -1.9, -0.3], 'ghost/support': -2.9,
-    'grass/charge': [0.9, 2.2, 3.3], 'grass/impact': [3.8, 1.9, 0.2], 'grass/launch': [1.4, -2.2, 7], 'grass/support': 0.5,
-    'ground/charge': [4.2, 0.4, 2.4], 'ground/impact': [1.9, -1.2, -2], 'ground/launch': [5.2, 6, 6.8], 'ground/support': 0.3,
-    hit: [4, 3.3, 0.3],
-    'ice/charge': [0.5, 0.3, -1.5], 'ice/impact': [2, 0.9, -0.3], 'ice/launch': [-0.7, -0.4, 0.2], 'ice/support': -2.7,
-    'knock/grass': [2.7, 4.3, 4.6], 'knock/ice': [-0.3, 2.7, 2.4], 'knock/rock': [-0.1, 3.2, 3.5], 'knock/sand': [0.4, 4.6, 4.3], 'knock/seabed': [1.6, 3.3, 4], 'knock/snow': [0.2, 4.8, 4.2], 'knock/water': [1.6, 3.1, 3.5], 'knock/wood': [1.4, 5, 5],
-    ko: -4.9,
-    'land/grass': [4.1, 4.8, 1.1], 'land/ice': [3.2, 3.8, 0.7], 'land/rock': [4.2, 5.1, 1], 'land/sand': [5.2, 5.1, 1.1], 'land/seabed': [4.5, 4.7, 1.3], 'land/snow': [5.4, 5.6, 1.2], 'land/water': [4.9, 4.3, 1.1], 'land/wood': [5.5, 5, 1.1],
-    'mood/bug': -2.8, 'mood/dark': -2.8, 'mood/dragon': -2.8, 'mood/fight': -2.6, 'mood/fire': -2.7, 'mood/flying': -2.7, 'mood/ghost': -3, 'mood/grass': -2.8, 'mood/ground': -2.6, 'mood/ice': -2.7, 'mood/normal': -2.8, 'mood/poison': -2.7, 'mood/psychic': -2.7, 'mood/rock': -2.7, 'mood/spark': -2.7, 'mood/steel': -2.8, 'mood/water': -2.6,
-    'normal/charge': [-2.9, -3.2, -3], 'normal/impact': [3.1, 0, -2.1], 'normal/launch': [-3.6, -3.6, -3.1], 'normal/support': -2.1,
-    'number/0': 4.4, 'number/2': 3.7, 'number/4': 2.9,
-    'poison/charge': [-6.7, -6.2, -6.2], 'poison/impact': [-3.2, -2.4, -2.8], 'poison/launch': [3.9, -5.9, -4.6], 'poison/support': 0.4,
-    'psychic/charge': [-0.6, -1, 0], 'psychic/impact': [6.1, 4.6, 2.8], 'psychic/launch': [0.8, -0.7, -0.6], 'psychic/support': -1.4,
-    'ready/bug': 2.3, 'ready/dark': 2.4, 'ready/dragon': 1.7, 'ready/fight': 1.9, 'ready/fire': 2.8, 'ready/flying': 1.3, 'ready/ghost': 1.6, 'ready/grass': 2.3, 'ready/ground': 1.5, 'ready/ice': 1.1, 'ready/normal': 1.3, 'ready/poison': 2.3, 'ready/psychic': 0.6, 'ready/rock': 1.7, 'ready/spark': 1.6, 'ready/steel': 1.8, 'ready/water': 1.9,
-    'rock/charge': [0.8, 1.2, 0], 'rock/impact': [1, -0.2, -0.2], 'rock/launch': [1, 4.6, -0.2], 'rock/support': -3.6,
+    'bug/charge': [4, 4.9, 5.3], 'bug/impact': [3.6, 4.7, 2.7], 'bug/launch': [3.5, 3.2, 6.9], 'bug/support': 5.4,
+    'catch-done': -0.3,
+    'catch-open': -1.6,
+    'catch-wobble/0': 1.9, 'catch-wobble/1': 2.5,
+    crit: [2.4, 2.8, 3.4],
+    'cutin/bug': 2.4, 'cutin/dark': 2.4, 'cutin/dragon': 2.3, 'cutin/fight': 2.3, 'cutin/fire': 2.3, 'cutin/flying': 2.2, 'cutin/ghost': 2.3, 'cutin/grass': 2.2, 'cutin/ground': 2.2, 'cutin/ice': 2.1, 'cutin/normal': 2.2, 'cutin/poison': 2.4, 'cutin/psychic': 2.3, 'cutin/rock': 2.6, 'cutin/spark': 2.2, 'cutin/steel': 2.2, 'cutin/water': 2.3,
+    'dark/charge': [-3.7, -2.9, -0.4], 'dark/impact': [-1, -2.6, -1.5], 'dark/launch': [2, 0.6, 1], 'dark/support': 0.2,
+    'dash/grass': [-4, -4.6, -4.6], 'dash/ice': [-4.4, -4.7, -4.7], 'dash/rock': [-4.1, -4.5, -4.8], 'dash/sand': [-4.4, -4.6, -4.6], 'dash/seabed': [-4.3, -4.6, -4.9], 'dash/snow': [-4, -4.7, -4.8], 'dash/water': [-4, -4.7, -4.8], 'dash/wood': [-4, -4.5, -4.6],
+    'debris/crystal': [2, 1.2, -1.1], 'debris/dirt': [4.1, 4.9, 4.9], 'debris/ice': [0, -0.7, -2.5], 'debris/metal': [3.2, 1.5, 0.3], 'debris/rock': [5.3, 4.5, 3.6], 'debris/shard': [1.2, -2.9, -2.1], 'debris/wood': [4.4, 2.8, 3.2],
+    'dragon/charge': [-4.6, -3.7, -2.5], 'dragon/impact': [-5.8, -4.5, -3.4], 'dragon/launch': [-2.3, -5.4, -2.8], 'dragon/support': -2.8,
+    'enter/grass': -0.7, 'enter/ice': -1.2, 'enter/rock': -0.9, 'enter/sand': -0.5, 'enter/seabed': -0.7, 'enter/snow': -0.4, 'enter/water': -0.9, 'enter/wood': -0.9,
+    faint: 1.4,
+    'fight/charge': [-3.7, -4.6, -3.2], 'fight/impact': [3.2, -1.1, 0], 'fight/launch': [-2.3, -2.7, -3.1], 'fight/support': -3.2,
+    'fire/charge': [-7.1, -0.2, -2.1], 'fire/impact': [-1.8, -4, -4.8], 'fire/launch': [0.4, -1.9, -0.2], 'fire/support': -0.7,
+    'flying/charge': [-3.1, -3.7, -2.1], 'flying/impact': [-1.5, -1.5, -1.2], 'flying/launch': [-4.1, -1.4, -3], 'flying/support': -4.3,
+    'ghost/charge': [-0.7, -1.2, -1], 'ghost/impact': [0.7, 0.5, 0.7], 'ghost/launch': [-1, -1.8, -0.4], 'ghost/support': -2.7,
+    'grass/charge': [0.9, 2.2, 3.5], 'grass/impact': [2.5, 1.7, 0.3], 'grass/launch': [1.6, -1.8, 7.6], 'grass/support': 0.8,
+    'ground/charge': [4.4, 0.5, 2.1], 'ground/impact': [1.6, -1.6, -1.9], 'ground/launch': [5.5, 7, 6.6], 'ground/support': 1.1,
+    hit: [2.8, 0.5, -1.5],
+    'ice/charge': [0.7, 0.5, -0.8], 'ice/impact': [0.5, 0.2, -0.5], 'ice/launch': [-0.5, -0.1, 0.7], 'ice/support': -3,
+    'knock/grass': [0, 3.1, 3], 'knock/ice': [-0.2, 1.6, 1.8], 'knock/rock': [0.1, 2.6, 3.1], 'knock/sand': [0.2, 3.3, 3.2], 'knock/seabed': [1.4, 2.2, 3.7], 'knock/snow': [0.5, 3.6, 3.3], 'knock/water': [1, 1.7, 2.3], 'knock/wood': [1.3, 3.2, 3.7],
+    ko: -4.2,
+    'land/grass': [3.3, 4, -0.3], 'land/ice': [3, 2.5, -0.7], 'land/rock': [3.5, 3.7, -0.2], 'land/sand': [4.6, 3.9, -0.1], 'land/seabed': [3.9, 3.7, -0.2], 'land/snow': [4.8, 4.3, 0], 'land/water': [4.3, 3.4, -0.3], 'land/wood': [4.9, 4, 0],
+    'mood/bug': -2.3, 'mood/dark': -2, 'mood/dragon': -2, 'mood/fight': -1.9, 'mood/fire': -2, 'mood/flying': -2.2, 'mood/ghost': -2.2, 'mood/grass': -2.2, 'mood/ground': -1.9, 'mood/ice': -2.1, 'mood/normal': -2.2, 'mood/poison': -2.2, 'mood/psychic': -2.1, 'mood/rock': -2.1, 'mood/spark': -2, 'mood/steel': -2.3, 'mood/water': -2.1,
+    'normal/charge': [-2.9, -3.1, -2.6], 'normal/impact': [1.5, -0.2, -1.6], 'normal/launch': [-2.2, -2.6, -1.6], 'normal/support': -0.8,
+    'number/0': 4.6, 'number/2': 3.9, 'number/4': 3,
+    'poison/charge': [-4.6, -4.3, -3.5], 'poison/impact': [-3.9, -3.8, -4.4], 'poison/launch': [4, -5.6, -4.3], 'poison/support': 0.9,
+    'psychic/charge': [-0.6, -1, 0], 'psychic/impact': [4.5, 3.3, 2.8], 'psychic/launch': [0.9, -0.6, 0], 'psychic/support': -0.9,
+    'ready/bug': 3, 'ready/dark': 3, 'ready/dragon': 2.7, 'ready/fight': 2.7, 'ready/fire': 3.1, 'ready/flying': 1.8, 'ready/ghost': 2.7, 'ready/grass': 2.9, 'ready/ground': 2.4, 'ready/ice': 1.6, 'ready/normal': 1.5, 'ready/poison': 3, 'ready/psychic': 2, 'ready/rock': 3.1, 'ready/spark': 2.2, 'ready/steel': 3, 'ready/water': 2.6,
+    'rock/charge': [-1, 0.3, -0.2], 'rock/impact': [0, -1.7, -0.8], 'rock/launch': [2.2, 4.3, 0], 'rock/support': -2.2,
     select: 5.7,
-    slash: [2.1, 1.6, -0.7],
-    'spark/charge': [-0.8, -0.9, -1.2], 'spark/impact': [2, -0.9, -2.7], 'spark/launch': [0.9, 1.6, 0.6], 'spark/support': 5.5,
-    'steel/charge': [-3.6, -0.9, 0.2], 'steel/impact': [-0.1, -0.4, -2.2], 'steel/launch': [-1.5, 2.8, 3.3], 'steel/support': -4.3,
-    swing: -3.6,
-    'water/charge': [-2, -3.4, -4.2], 'water/impact': [-0.9, -0.4, -0.6], 'water/launch': [-0.4, -3.8, -3.7], 'water/support': -3.4,
+    slash: [2.4, 1.9, -0.4],
+    'spark/charge': [-0.5, -0.4, 0], 'spark/impact': [-4, -3.4, -1.6], 'spark/launch': [1.2, 1.7, 0.8], 'spark/support': 6.2,
+    'steel/charge': [-3.5, -0.8, 0.5], 'steel/impact': [-1.4, -1.5, -2.3], 'steel/launch': [-1.3, 3.1, 3.8], 'steel/support': -1.2,
+    swing: -3,
+    'water/charge': [-2, -3.6, -3.8], 'water/impact': [1.6, 2.3, 0.9], 'water/launch': [-0.3, -3.6, -3.3], 'water/support': -2.9,
   };
   // END LEVELS
 
@@ -238,9 +238,9 @@
   function pops(rate, d, vr, fall) {
     return curveOf('p' + rate + '|' + Math.round(d * 50) + '|' + vr + '|' + (fall || 0), r => {
       const n = Math.max(6, Math.round(d * 500)), c = new Float32Array(n);
-      let i = Math.floor(r() * 5);
+      let i = fall > 0.1 ? 0 : Math.floor(r() * 5);   // 落地的碎块：第一下就砸实
       while (i < n - 1) {
-        const u = i / n, q = fall ? Math.pow(1 - u, fall) : 1, a = (0.35 + 0.65 * r()) * (fall ? 0.25 + 0.75 * q : 1), len = 2 + Math.floor(r() * 4);
+        const u = i / n, q = fall ? Math.pow(1 - u, fall) : 1, a = (i ? 0.35 + 0.65 * r() : 1) * (fall ? 0.25 + 0.75 * q : 1), len = 2 + Math.floor(r() * 4);
         for (let j = 0; j < len && i + j < n; j++) c[i + j] = Math.max(c[i + j], a * Math.pow(0.45, j));
         i += Math.max(2, Math.round(-Math.log(1 - r() * 0.999) * 500 / (rate * (fall ? 0.22 + 0.78 * q : 1))));
       }
@@ -595,20 +595,23 @@
   // ---------- 几个通用的骨架 ----------
   // 重击，从上到下四层：「啪」crk [频率, 多大, 几下]（1–4 kHz，两三十毫秒）+「打」p 频率、pv 多大（150–300 Hz）
   //   + 身子 body [亮, 闷]、bv、bl 长短（噪音从亮扫到闷）+「沉」f、s 多大（50–80 Hz）。前两层管「打没打到」，后两层管「多重」。
-  //   中招隔 85 毫秒有第二下；大招隔 120 毫秒再来一记更低的，底下隆隆滚过去（rum）。每个属性的比例不一样，再盖上自己的声音
+  //   中招隔 85 毫秒有第二下；大招隔 120 毫秒再来一记更低的（t2 改间隔，0 = 就一下：每个属性的节奏不一样），底下隆隆滚过去（rum）。每个属性的比例不一样，再盖上自己的声音
   function slam(V, k, o) {
     const D = IM[k], dr = drive(V, (o.drv || 2.2) + k * 0.4, 0.62, o.top || 6000), w = [0.85, 1, 1.1][k];
     const p = (o.p || 190) * [1.18, 1, 0.86][k], pv = (o.pv == null ? 0.6 : o.pv), f = (o.f || 60) * [1.2, 1.05, 0.9][k], s = (o.s == null ? 0.3 : o.s) * [0.7, 1, 1.2][k];
     if (o.crk) crack(V, { f: o.crk[0], v: o.crk[1] * [1.25, 1.55, 1.9][k], n: Math.min(o.crk[2] || 1, k + 1), d: o.cd || 0.026, q: o.cq });
     if (pv) punch(V, { f: p, d: [0.13, 0.17, 0.22][k] * (o.pl || 1), v: pv * w * 1.5, to: dr });
-    if (o.body) noise(V, { ft: 'lowpass', f: [o.body[0], o.body[0] * 0.42, o.body[1]], gt: D * 0.55, d: D * [0.6, 0.66, 0.74][k] * (o.bl || 1), a: 0.0015, v: (o.bv || 0.4) * w, q: o.bq, two: [0.12, 0.34], to: dr });
+    if (o.body) noise(V, { ft: 'lowpass', f: [o.body[0], o.body[0] * 0.42, o.body[1]], gt: D * 0.36, d: D * [0.52, 0.48, 0.5][k] * (o.bl || 1), a: 0.0015, v: (o.bv || 0.4) * w * 1.25, q: o.bq, two: [0.14, 0.24], to: dr });
     if (s) boom(V, { f, d: D * [0.45, 0.45, 0.42][k] * (o.low || 1), v: s });
-    if (k === 1) { if (pv) punch(V, { t: 0.085, f: p * 0.8, d: 0.14, v: pv * 0.5, to: dr }); if (o.crk) crack(V, { t: 0.085, f: o.crk[0] * 0.8, v: o.crk[1] * 0.4, d: 0.024, q: o.cq }); }
+    const t2 = o.t2 == null ? [0, 0.085, 0.12][k] : o.t2 * [0, 0.75, 1][k];
+    if (k === 1 && t2) { if (pv) punch(V, { t: t2, f: p * 0.8, d: 0.14, v: pv * 0.5, to: dr }); if (o.crk) crack(V, { t: t2, f: o.crk[0] * 0.8, v: o.crk[1] * 0.4, d: 0.024, q: o.cq }); }
     if (k === 2) {
-      if (pv) punch(V, { t: 0.12, f: p * 0.66, d: 0.3, v: pv * 0.8, to: dr });
-      if (o.crk) crack(V, { t: 0.12, f: o.crk[0] * 0.7, v: o.crk[1] * 0.55, d: 0.04, q: o.cq, n: 2 });
-      if (o.body) noise(V, { t: 0.118, ft: 'lowpass', f: [o.body[0] * 0.7, o.body[1]], d: D * 0.6 * (o.bl || 1), a: 0.003, v: (o.bv || 0.4) * 0.5, q: o.bq, two: [0.14, 0.36], wide: 0.5 });
-      if (s) boom(V, { t: 0.12, f: f * 0.78, up: 2.2, d: D * 0.62 * (o.low || 1), v: s * 0.9, a: 0.004 });
+      if (t2) {
+        if (pv) punch(V, { t: t2, f: p * 0.66, d: 0.3, v: pv * 0.75, to: dr });
+        if (o.crk) crack(V, { t: t2, f: o.crk[0] * 0.7, v: o.crk[1] * 0.55, d: 0.04, q: o.cq, n: 2 });
+        if (o.body) noise(V, { t: t2 - 0.002, ft: 'lowpass', f: [o.body[0] * 0.7, o.body[1]], d: D * 0.45 * (o.bl || 1), a: 0.003, v: (o.bv || 0.4) * 0.45, q: o.bq, two: [0.14, 0.26], wide: 0.5 });
+        if (s) boom(V, { t: t2, f: f * 0.78, up: 2.2, d: D * 0.6 * (o.low || 1), v: s * 0.6, a: 0.004 });
+      }
       if (o.rum !== 0) noise(V, { t: 0.14, kind: 'brown', ft: 'lowpass', f: [520, 170], d: D * 0.95, a: 0.05, v: 0.2 * (o.rum == null ? 1 : o.rum), two: [0.4, 0.4], fl: [11, 0.65], wide: 0.7 });
     }
     return dr;
@@ -636,17 +639,17 @@
     },
     launch(V, k) {
       const d = LA[k];
-      blips(V, { t: 0.01, n: [4, 6, 9][k], gap: [0.05, 0.062, 0.075][k], len: 0.05, seq: scl(1047, MAJ, 9), w: 'triangle', v: 0.26, fall: 0.94 });
-      whoosh(V, { d: d * [0.85, 0.85, 0.92][k], lo: 520, hi: 2500 + k * 300, v: 0.4, pk: 0.55 });
+      blips(V, { t: 0.01, n: [4, 6, 9][k], gap: [0.05, 0.062, 0.075][k], len: 0.05, seq: scl(1047, MAJ, 9), w: 'triangle', v: 0.6, fall: 0.95 });
+      whoosh(V, { d: d * [0.85, 0.85, 0.92][k], lo: 620, hi: 2300 + k * 300, q: 2.2, v: 0.36, pk: 0.5, low: k === 2 ? 0.3 : 0.12, air: 0.2 });
       tone(V, { w: 'triangle', f: [523, 1047 + k * 260], d: d * 0.8, a: d * 0.3, v: 0.16 });
       if (k === 2) tone(V, { w: 'sin2', f: [98, 175], d, rise: 1, v: 0.2 });
     },
     impact(V, k) {
-      slam(V, k, { f: 62, p: 200, body: [4200, 420], bv: 0.42, crk: [2500, 0.6, 3], s: 0.3 });
-      modal(V, { t: 0.006, f: [1568, 1319, 1047][k], d: 0.45 + k * 0.35, v: 0.2 });
-      blips(V, { t: 0.03, n: 2 + k * 3, gap: 0.07, len: 0.046, seq: [2093, 2637, 3136, 2349, 3520], w: 'triangle', v: 0.13, fall: 0.88, pan: 0.3 });
-      noise(V, { f: [5200, 3000], q: 0.8, d: 0.22 + k * 0.2, a: 0.001, v: 0.16, two: [0.15, 0.3], wide: 0.6 });
-      if (k === 2) chord(V, { t: 0.12, f: 523, iv: [0, 7, 12], d: 1.4, a: 0.004, two: [0.2, 0.35], v: 0.08, w: 'triangle', spread: 0.6 });
+      slam(V, k, { f: 62, p: 200, body: [4200, 420], bv: 0.36, crk: [2500, 0.7, 3], s: 0.3 });
+      modal(V, { t: 0.006, f: [1568, 1319, 1047][k], d: 0.45 + k * 0.35, v: 0.34 });
+      blips(V, { t: 0.03, n: 2 + k * 3, gap: 0.07, len: 0.046, seq: [2093, 2637, 3136, 2349, 3520], w: 'triangle', v: 0.3, fall: 0.92, pan: 0.3 });
+      noise(V, { f: [5200, 3000], q: 0.8, d: 0.18 + k * 0.1, a: 0.001, v: 0.14, two: [0.15, 0.3], wide: 0.6 });
+      if (k === 2) chord(V, { t: 0.12, f: 523, iv: [0, 7, 12], d: 1.4, a: 0.004, two: [0.2, 0.35], v: 0.15, w: 'triangle', spread: 0.6 });
     },
   };
   // 火：吸一口气「呼——」+ 火星噼啪；喷火，火苗没准头地抖；命中「轰」——火团鼓起来、翻滚、余烬噼啪半天
@@ -661,21 +664,21 @@
     },
     launch(V, k) {
       const d = LA[k];
-      noise(V, { f: [620, 1700, 520], d, a: d * 0.18, h: 0.25, v: 0.6, q: 0.6, fl: [26, 0.65], wide: 0.5 });
-      crackle(V, { d, rate: 34, f: 2500, v: 0.34, h: 0.6 });
-      noise(V, { ft: 'lowpass', f: [260, 760, 300], d, a: 0.04, h: 0.35, v: 0.42, fl: [15, 0.6] });
+      noise(V, { f: [480, 1250, 420], d, a: d * 0.18, h: 0.25, v: 0.6, q: 0.9, fl: [17, 0.85], wide: 0.5 });
+      crackle(V, { d, rate: 30, f: 2500, v: 0.5, h: 0.6 });
+      noise(V, { ft: 'lowpass', f: [260, 760, 300], d, a: 0.04, h: 0.35, v: 0.2, fl: [15, 0.6] });
       if (k) growl(V, { f: k === 2 ? [84, 124, 92] : [98, 120], d, a: 0.06, h: 0.35, v: 0.2, lp: 900, rate: 17, depth: 300 });
       if (k === 2) noise(V, { f: [1500, 3200, 1600], q: 0.7, d, a: d * 0.35, v: 0.24, fl: [31, 0.7], wide: 0.8 });
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 56, p: 165, pv: 0.5, body: [5200, 300], bv: 0.62, bl: 1.15, crk: [1900, 0.42, 2], s: 0.34, drv: 3 });
-      noise(V, { t: 0.01, f: [520, 1150, 380], d: d * 0.95, a: 0.05 + k * 0.02, v: 0.46, q: 0.6, two: [0.3, 0.4], fl: [20, 0.7], wide: 0.6 });   // 火团鼓起来、翻滚
-      crackle(V, { t: 0.06, d: d * 0.96, rate: 30 + k * 10, f: 2300, v: 0.46, h: 0.3, fall: 1, pan: -0.35 });
+      slam(V, k, { t2: 0.17, f: 56, p: 165, pv: 0.5, body: [4600, 300], bv: 0.6, bl: 1.05, crk: [1900, 0.42, 2], s: 0.34, drv: 3 });
+      noise(V, { t: 0.01, ft: 'lowpass', f: [380, 900, 300], d: d * 0.95, a: 0.05 + k * 0.02, v: 0.6, q: 1.6, two: [0.3, 0.45], fl: [12, 0.85], wide: 0.5 });   // 火团鼓起来、翻滚
+      crackle(V, { t: 0.06, d: d * 0.96, rate: 30 + k * 10, f: 2300, v: 0.62, h: 0.3, fall: 1, pan: -0.35 });
       if (k) crackle(V, { t: 0.1, d: d * 0.92, rate: 20, f: 3600, v: 0.34, h: 0.3, fall: 0.9, pan: 0.4 });
       if (k === 2) {
         growl(V, { t: 0.1, f: [92, 58], d: d * 0.7, a: 0.05, v: 0.18, lp: 620, rate: 13, depth: 220 });
-        noise(V, { t: 0.2, f: [900, 1700, 500], q: 0.7, d: d * 0.8, a: 0.25, v: 0.22, fl: [15, 0.75], wide: 0.85 });
+        noise(V, { t: 0.2, f: [500, 1100, 360], q: 0.8, d: d * 0.8, a: 0.25, v: 0.26, fl: [9, 0.9], wide: 0.85 });
       }
     },
   };
@@ -708,11 +711,11 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 72, p: 230, pv: 0.4, body: [2400, 420], bv: 0.26, bq: 2, crk: [1500, 0.5, 2], cd: 0.045, s: 0.2, rum: 0.6 });
-      noise(V, { f: [1500, 3400, 1100], gt: d * 0.5, d: d * 0.7, a: 0.008, v: 0.5, q: 0.5, two: [0.2, 0.35], fl: [45, 0.35], wide: 0.65 });   // 水花
-      blips(V, { t: 0.05, n: 6 + k * 8, gap: 0.055, len: 0.036, f: [1000, 2800], bend: 0.6, v: 0.3, fall: 0.95, pan: -0.45 });   // 水珠落下来
-      noise(V, { t: 0.06 + k * 0.05, ft: 'lowpass', f: [2200, 500], d: d * 0.85, a: 0.06 + k * 0.08, v: 0.26 + k * 0.06, q: 3, lfo: [4, 320], two: [0.4, 0.45] });   // 水往回落
-      if (k) blips(V, { t: 0.11, n: 5 + k * 6, gap: 0.08, len: 0.05, f: [420, 1300], bend: 1.7, v: 0.28, fall: 0.94, pan: 0.45 });
+      slam(V, k, { t2: 0.15, f: 72, p: 230, pv: 0.4, body: [2400, 420], bv: 0.16, bq: 2, crk: [1700, 1, 2], cd: 0.05, s: 0.2, rum: 0.6 });
+      noise(V, { f: [2600, 3400, 1100], gt: d * 0.5, d: d * 0.62, a: 0.003, v: 0.5, q: 0.6, two: [0.14, 0.3], fl: [45, 0.35], wide: 0.65 });   // 水花
+      blips(V, { t: 0.05, n: 6 + k * 8, gap: 0.055, len: 0.036, f: [1000, 2800], bend: 0.6, v: 0.5, fall: 0.96, pan: -0.45 });   // 水珠落下来
+      noise(V, { t: 0.06 + k * 0.05, ft: 'lowpass', f: [2200, 500], d: d * 0.85, a: 0.06 + k * 0.08, v: 0.15 + k * 0.03, q: 3, lfo: [4, 320], two: [0.4, 0.45] });   // 水往回落
+      if (k) blips(V, { t: 0.11, n: 5 + k * 6, gap: 0.08, len: 0.05, f: [420, 1300], bend: 1.7, v: 0.44, fall: 0.95, pan: 0.45 });
       if (k === 2) noise(V, { t: 0.5, f: [900, 2400, 700], q: 0.6, d: 1.5, a: 0.5, v: 0.2, fl: [26, 0.5], wide: 0.85 });   // 浪退回去
     },
   };
@@ -731,12 +734,12 @@
         rubble(V, { mat: 'leaf', d: 0.36, v: 0.2 });
         return;
       }
-      noise(V, { f: [2600, 4400, 3000], d, a: d * 0.4, v: 0.3, q: 1, fl: [34, 0.85], wide: 0.6 });
+      noise(V, { f: [2900, 4700, 3300], d, a: d * 0.4, v: k === 1 ? 0.16 : 0.3, q: 1.3, fl: [24, 0.95], wide: 0.6 });
       if (k === 1) {   // 藤蔓抽过去
-        tone(V, { w: 'triangle', f: [180, 700], d: 0.3, rise: 1, v: 0.26 });
-        crack(V, { t: 0.29, f: 2000, v: 0.7, d: 0.035, n: 2 });
-        modal(V, { t: 0.29, m: 'wood', f: 587, d: 0.26, v: 0.34 });
-        whoosh(V, { d: d * 0.9, lo: 420, hi: 2300, v: 0.3, low: 0.3 });
+        tone(V, { w: 'triangle', f: [180, 760], d: 0.3, rise: 1, v: 0.34 });
+        crack(V, { t: 0.29, f: 2000, v: 1.7, d: 0.04, n: 3 });
+        modal(V, { t: 0.29, m: 'wood', f: 587, d: 0.3, v: 0.6 });
+        whoosh(V, { d: 0.3, lo: 500, hi: 1900, q: 3, v: 0.24, pk: 0.9, low: 0, air: 0 });
         return;
       }
       chord(V, { f: [KEY.grass * 0.5, KEY.grass], iv: [0, 4, 7, 12], d, gt: d * 0.8, rise: 1, v: 0.15, w: 'triangle', spread: 0.6 });
@@ -744,7 +747,7 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 80, p: 240, pv: 0.42, body: [2600, 600], bv: 0.2, crk: [1900, 0.5, 2], s: 0.16, rum: 0.35 });
+      slam(V, k, { t2: 0, f: 80, p: 240, pv: 0.42, body: [2600, 600], bv: 0.2, crk: [1900, 0.5, 2], s: 0.16, rum: 0.35 });
       modal(V, { m: 'wood', f: [494, 415, 330][k], d: 0.34 + k * 0.16, v: 0.5 });
       rubble(V, { mat: 'leaf', t: 0.02, d: d * 0.95, v: 0.3, fall: 1 });
       noise(V, { t: 0.02, f: [4000, 2600], d: d * 0.85, a: 0.02, v: 0.26, q: 1, fl: [32, 0.85], wide: 0.7 });
@@ -778,13 +781,14 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 60, p: 215, pv: 0.5, body: [7500, 900], bv: 0.5, bl: 0.5, crk: [3600, 1, 4], cd: 0.02, cq: 0.5, s: 0.26, top: 9000, drv: 3.4 });
-      zap(V, { d: 0.2 + k * 0.16, f: 1250, spread: 0.9, rate: 58, v: 0.3, lp: 5200, fl: [30, 0.7] });
-      crackle(V, { t: 0.02, d: d * 0.75, rate: 46, f: 3300, q: 0.6, v: 0.5, h: 0.2, fall: 1.3, pan: 0.25 });
-      if (k) tone(V, { t: 0.02, w: 'p25', f: 100, d: d * 0.55, a: 0.004, v: 0.14, lp: 1800, am: [50, 0.8] });
+      slam(V, k, { t2: 0.06, f: 60, p: 215, pv: 0.5, body: [7500, 900], bv: 0.4, bl: 0.4, crk: [3600, 1.1, 4], cd: 0.02, cq: 0.5, s: 0.26, top: 9000, drv: 3.4 });
+      zap(V, { d: 0.26 + k * 0.2, f: 1150, spread: 0.9, rate: 46, v: 0.6, lp: 5200, fl: [26, 0.9] });
+      crackle(V, { t: 0.02, d: d * 0.75, rate: 46, f: 3600, q: 0.6, v: 0.8, h: 0.2, fall: 1.3, pan: 0.25 });
+      [0.11, 0.2, 0.33, 0.52].slice(0, k * 2).forEach((t, i) => { crack(V, { t, f: 3400 - i * 300, v: 0.8 - i * 0.12, d: 0.02, n: 2, q: 0.5 }); zap(V, { t, d: 0.09, f: 1500 - i * 150, spread: 0.8, rate: 60, v: 0.4, lp: 6000, pan: i % 2 ? 0.5 : -0.5 }); });   // 又跳几下
+      if (k) tone(V, { t: 0.02, w: 'p25', f: 100, d: d * 0.6, a: 0.004, v: 0.3, lp: 2600, am: [25, 0.9] });
       if (k === 2) {   // 雷：一团一团滚过去
-        crackle(V, { t: 0.16, d: d * 0.95, rate: 11, ft: 'lowpass', f: 900, q: 0.5, v: 1, a: 0.02, h: 0.3, fall: 0.7, pan: -0.5 });
-        crackle(V, { t: 0.3, d: d * 0.9, rate: 8, ft: 'lowpass', f: 600, q: 0.5, v: 1.2, a: 0.02, h: 0.3, fall: 0.7, pan: 0.5 });
+        crackle(V, { t: 0.16, d: d * 0.95, rate: 11, ft: 'lowpass', f: 900, q: 0.5, v: 0.55, a: 0.02, h: 0.3, fall: 0.7, pan: -0.5 });
+        crackle(V, { t: 0.3, d: d * 0.9, rate: 8, ft: 'lowpass', f: 600, q: 0.5, v: 0.6, a: 0.02, h: 0.3, fall: 0.7, pan: 0.5 });
       }
     },
   };
@@ -818,7 +822,7 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 74, p: 260, pv: 0.34, body: [6000, 1600], bv: 0.24, bl: 0.5, crk: [3700, 0.8, 4], cq: 0.9, s: 0.14, top: 9000, rum: 0.3 });
+      slam(V, k, { t2: 0, f: 74, p: 260, pv: 0.34, body: [6000, 1600], bv: 0.24, bl: 0.5, crk: [3700, 0.8, 4], cq: 0.9, s: 0.14, top: 9000, rum: 0.3 });
       modal(V, { m: 'glass', f: 1319, d: 0.5 + k * 0.4, v: 0.28, pan: -0.2 });
       rubble(V, { mat: 'ice', t: 0.03, d: d * 0.95, v: 0.55, fall: 1.2, rate: 1.2 + k * 0.3 });
       modal(V, { t: 0.022, m: 'glass', f: 1976, d: 0.4 + k * 0.3, v: 0.2, pan: 0.3 });
@@ -841,7 +845,7 @@
     launch(V, k) {
       // 拳风 + 衣服一抖
       const fist = (t, d, p, v) => {
-        noise(V, { t, f: [260, 950, 420], q: 1.6, d, a: d * 0.62, v, pan: p });
+        noise(V, { t, f: [210, 780, 330], q: 1.9, d, a: d * 0.62, v, pan: p });
         noise(V, { t: t + d * 0.45, f: [2600, 1500], q: 1.2, d: d * 0.4, a: 0.012, v: v * 0.4, fl: [60, 0.9] });
       };
       if (k === 0) { fist(0, 0.26, 0, 0.8); return; }
@@ -852,12 +856,12 @@
       tone(V, { w: 'sin2', f: [82, 147], d: LA[2], rise: 1, v: 0.18 });
     },
     impact(V, k) {
-      const dr = slam(V, k, { f: 70, p: 175, pv: 0.95, pl: 0.9, body: [1900, 420], bv: 0.34, bl: 0.35, crk: [1500, 0.8, 2], cd: 0.04, cq: 1.3, drv: 3.6, s: 0.34, rum: 0.3, top: 4200 });
+      const dr = slam(V, k, { t2: 0, f: 70, p: 175, pv: 0.95, pl: 0.9, body: [1900, 420], bv: 0.34, bl: 0.35, crk: [1500, 0.8, 2], cd: 0.04, cq: 1.3, drv: 3.6, s: 0.34, rum: 0.3, top: 4200 });
       noise(V, { f: 780, q: 1.8, d: 0.06, a: 0.001, v: 0.7, to: dr });   // 「啪」贴着肉
-      if (k) { punch(V, { t: 0.1, f: 205, d: 0.16, v: 0.8, to: dr }); crack(V, { t: 0.1, f: 1300, v: 0.5, d: 0.035, q: 1.3 }); }
+      if (k) { punch(V, { t: 0.1, f: 205, d: 0.16, v: 0.6, to: dr }); crack(V, { t: 0.1, f: 1300, v: 0.5, d: 0.035, q: 1.3 }); }
       if (k === 2) {
-        punch(V, { t: 0.26, f: 150, d: 0.34, v: 1.1, to: dr }); crack(V, { t: 0.26, f: 1500, v: 0.9, d: 0.05, n: 2, q: 1.1 });
-        boom(V, { t: 0.26, f: 58, d: 0.8, v: 0.4 });
+        punch(V, { t: 0.26, f: 150, d: 0.34, v: 0.85, to: dr }); crack(V, { t: 0.26, f: 1500, v: 0.7, d: 0.05, n: 2, q: 1.1 });
+        boom(V, { t: 0.26, f: 58, d: 0.8, v: 0.26 });
         noise(V, { t: 0.27, ft: 'lowpass', f: [3000, 260], d: 1, a: 0.003, v: 0.4, two: [0.1, 0.3], wide: 0.5 });
         rubble(V, { mat: 'dirt', t: 0.32, d: 1.1, v: 0.24 });
       }
@@ -867,9 +871,9 @@
   R.poison = {
     charge(V, k) {
       const d = CH[k], n = 4 + k * 4;
-      blips(V, { n, gap: d / (n + 0.5), len: 0.1, f: [150, 360], bend: 1.9, w: 'sin2', v: 0.55, grow: 1 });
-      noise(V, { ft: 'lowpass', f: [300, 900], d, rise: 1, v: 0.34, q: 9, lfo: [7, 260, 13] });
-      noise(V, { f: [4200, 5400], q: 1.4, d, rise: 1, v: 0.1 });
+      blips(V, { n, gap: d / (n + 0.5), len: 0.1, f: [150, 360], bend: 1.9, w: 'sin2', v: 0.75, grow: 1 });
+      noise(V, { ft: 'lowpass', f: [300, 900], d, rise: 1, v: 0.2, q: 12, lfo: [7, 260, 13] });
+      noise(V, { f: [4400, 5600], q: 1.6, d, rise: 1, v: 0.16 });
       if (k) tone(V, { w: 'sawtooth', f: [139, 147], d, rise: 1, v: 0.16, lp: 900, vib: [4, 90, 8], pan: -0.3 });
       if (k === 2) { tone(V, { w: 'sawtooth', f: [196, 208], d, rise: 1, v: 0.12, lp: 900, vib: [5, 90, 9], pan: 0.3 }); lift(V, d, 62, 0.1); }
     },
@@ -888,7 +892,7 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 66, p: 200, pv: 0.36, body: [1400, 300], bv: 0.16, bq: 4, crk: [900, 0.4, 1], cd: 0.05, s: 0.22, rum: 0.4 });
+      slam(V, k, { t2: 0, f: 66, p: 200, pv: 0.36, body: [1400, 300], bv: 0.16, bq: 4, crk: [900, 0.4, 1], cd: 0.05, s: 0.22, rum: 0.4 });
       noise(V, { ft: 'lowpass', f: [3600, 420], d: 0.3 + k * 0.12, a: 0.004, v: 0.6, q: 9, lfo: [27, 900, 12] });   // 「啪叽」
       tone(V, { w: 'sin2', f: [460, 110], d: 0.26 + k * 0.1, v: 0.5, vib: [19, 150] });
       crackle(V, { t: 0.06, d: d * 0.95, rate: 62, f: 4200, q: 0.9, v: 0.36, h: 0.35, fall: 0.6 });   // 滋滋
@@ -907,7 +911,7 @@
       rubble(V, { mat: 'dirt', d, v: 0.3, fall: 0.01, rate: 0.7 + k * 0.3 });
       if (k) tone(V, { w: 'sin2', f: [62, 98], d, rise: 1, v: 0.24, fl: [13, 0.5] });
       if (k === 2) {
-        rubble(V, { mat: 'rock', t: 0.35, d: 0.9, v: 0.26, f: 0.75, fall: 0.01 });
+        rubble(V, { mat: 'rock', t: 0.35, d: 0.9, v: 0.12, f: 0.6, fall: 0.01 });
         noise(V, { f: [500, 1400], q: 0.8, d, rise: 1, v: 0.2, fl: [19, 0.8], wide: 0.7 });
       }
     },
@@ -920,13 +924,13 @@
         return;
       }
       noise(V, { kind: 'brown', ft: 'lowpass', f: [240, 760, 300], d, a: d * 0.5, v: 0.62, fl: [13, 0.75], wide: 0.4 });
-      noise(V, { f: [2000, 3300, 1700], q: 0.6, d, a: d * 0.45, v: 0.26, fl: [40, 0.6], wide: 0.8 });   // 沙子
-      rubble(V, { mat: 'dirt', d, v: 0.34, fall: 0.01, rate: 1.2 });
+      noise(V, { f: [2300, 3400, 1900], q: 0.8, d, a: d * 0.45, v: 0.16, fl: [40, 0.6], wide: 0.8 });   // 沙子
+      rubble(V, { mat: 'dirt', d, v: 0.5, fall: 0.01, rate: 0.9 });
       if (k === 2) { rubble(V, { mat: 'rock', d, v: 0.3, fall: 0.01, f: 0.7 }); tone(V, { w: 'sin2', f: [58, 98], d, rise: 1, v: 0.24 }); }
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 50, p: 135, pv: 0.7, body: [1500, 190], bv: 0.5, bl: 1.2, crk: [800, 0.55, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 1.6, top: 3400, drv: 2.8 });
+      slam(V, k, { t2: 0.19, f: 50, p: 135, pv: 0.7, body: [1500, 190], bv: 0.5, bl: 1.2, crk: [800, 0.55, 2], cd: 0.05, s: 0.46, low: 1.25, rum: 1.6, top: 3400, drv: 2.8 });
       rubble(V, { mat: 'dirt', t: 0.04, d: d * 0.98, v: 0.62, fall: 1.1, rate: 1.3 });
       noise(V, { t: 0.02, kind: 'brown', ft: 'lowpass', f: [700, 200], d: d * 0.98, a: 0.02, v: 0.36, two: [0.35, 0.45], fl: [12, 0.8] });
       if (k) rubble(V, { mat: 'rock', t: 0.12, d: d * 0.85, v: 0.36, f: 0.7, fall: 1.1 });
@@ -963,10 +967,10 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 84, p: 300, pv: 0.4, body: [2200, 900], bv: 0.3, bl: 0.6, crk: [1300, 0.6, 1], cd: 0.06, s: 0.12, rum: 0.3 });
-      noise(V, { f: [3200, 900], d: d * 0.85, a: 0.01, v: 0.5, q: 4, two: [0.25, 0.4], pan: [-0.6, 0.6] });
-      noise(V, { t: 0.04, f: [1100, 2300, 700], d: d * 0.95, a: 0.08, v: 0.42 + k * 0.05, q: 8, lfo: [5, 420, 2.5], pan: [0.7, -0.7] });
-      noise(V, { t: 0.04, f: [3800, 2800], d: d * 0.75, a: 0.02, v: 0.22, q: 1.2, fl: [42, 0.95], wide: 0.7 });   // 羽毛
+      slam(V, k, { t2: 0, f: 84, p: 300, pv: 0.4, body: [2200, 900], bv: 0.16, bl: 0.45, crk: [1300, 0.9, 1], cd: 0.06, s: 0.12, rum: 0.2 });
+      noise(V, { f: [3800, 1100], d: d * 0.8, a: 0.004, v: 0.6, q: 10, two: [0.25, 0.4], pan: [-0.6, 0.6] });
+      noise(V, { t: 0.04, f: [1300, 2700, 900], d: d * 0.95, a: 0.08, v: 0.75 + k * 0.05, q: 16, lfo: [5, 520, 2.5], pan: [0.7, -0.7] });
+      noise(V, { t: 0.04, f: [3800, 2800], d: d * 0.75, a: 0.02, v: 0.16, q: 1.4, fl: [30, 0.98], wide: 0.7 });   // 羽毛
       if (k === 2) noise(V, { t: 0.1, f: [600, 1700, 420], d: d * 0.95, a: 0.25, v: 0.5, q: 9, lfo: [2.2, 340], wide: 0.7 });
     },
   };
@@ -992,7 +996,7 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 70, p: 240, pv: 0.36, body: [1600, 500], bv: 0.08, s: 0.2, rum: 0.15 });
+      slam(V, k, { t2: 0, f: 70, p: 240, pv: 0.36, body: [1600, 500], bv: 0.08, s: 0.2, rum: 0.15 });
       tone(V, { w: 'sin2', f: [1250, 260], gt: d * 0.45, d: d * 0.85, a: 0.003, v: 0.42, vib: [13, 120, 5], pan: -0.4 });
       tone(V, { w: 'sin2', f: [1275, 268], gt: d * 0.45, d: d * 0.85, a: 0.003, v: 0.34, vib: [11, 120, 4], pan: 0.4 });
       modal(V, { t: 0.01, m: 'glass', f: 1245, d: 0.45 + k * 0.3, v: 0.16 });
@@ -1025,19 +1029,19 @@
         tone(V, { w: 'sawtooth', f: [175, 220], d, a: 0.06, h: 0.3, v: 0.28, lp: 2000, am: [38, 0.9] });
         return;
       }
-      [[174, 33, -0.7], [196, 41, 0], [220, 37, 0.7], [262, 46, 0.3]].forEach(([f, r, p]) => tone(V, { w: 'sawtooth', f: [f, f * 1.25, f * 0.96], d, a: d * 0.35, h: 0.3, v: 0.24, lp: 2300, am: [r, 0.9, r * 1.3], pan: p }));
+      [[220, 33, -0.7], [247, 41, 0], [294, 37, 0.7], [349, 46, 0.3]].forEach(([f, r, p]) => tone(V, { w: 'sawtooth', f: [f, f * 1.25, f * 0.96], d, a: d * 0.35, h: 0.3, v: 0.24, lp: 3000, am: [r, 0.9, r * 1.3], pan: p }));
       chirps(V, 0.2, 5, 0.15, 3300, 0.14, 0.4);
       noise(V, { f: [3200, 4800, 3600], d, a: d * 0.4, v: 0.16, q: 1.2, am: [44, 0.95] });
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 84, p: 280, pv: 0.4, pl: 0.7, body: [3000, 900], bv: 0.14, bl: 0.4, crk: [3000, 0.7, 3], s: 0.12, rum: 0.2 });
+      slam(V, k, { t2: 0.065, f: 84, p: 280, pv: 0.4, pl: 0.7, body: [3000, 900], bv: 0.14, bl: 0.4, crk: [3000, 0.7, 3], s: 0.12, rum: 0.2 });
       modal(V, { m: 'wood', f: 1480, d: 0.14, v: 0.5 });   // 甲壳
       [0, 0.05, 0.1, 0.16, 0.21].slice(0, 2 + k).forEach((t, i) => tone(V, { t: t + 0.01, w: 'p25', f: [1700 - i * 140, 520], d: 0.055, a: 0.002, v: 0.34, lp: 4200, pan: i * 0.35 - 0.6 }));
-      crackle(V, { t: 0.04, d: d * 0.85, rate: 46, f: 2600, q: 5, v: 0.7, h: 0.3, fall: 0.9 });
-      tone(V, { w: 'sawtooth', t: 0.05, f: [262, 165], d: d * 0.8, a: 0.03, v: 0.24, lp: 2100, am: [41, 0.95, 27], pan: 0.4 });
+      crackle(V, { t: 0.04, d: d * 0.85, rate: 46, f: 2600, q: 5, v: 0.44, h: 0.3, fall: 0.9 });
+      tone(V, { w: 'sawtooth', t: 0.05, f: [294, 185], d: d * 0.8, a: 0.03, v: 0.42, lp: 2800, am: [41, 0.95, 27], pan: 0.4 });
       if (k === 2) {
-        tone(V, { w: 'sawtooth', t: 0.1, f: [208, 131], d: d * 0.85, a: 0.06, v: 0.24, lp: 1900, am: [35, 0.95, 22], pan: -0.5 });
+        tone(V, { w: 'sawtooth', t: 0.1, f: [220, 139], d: d * 0.85, a: 0.06, v: 0.4, lp: 2600, am: [35, 0.95, 22], pan: -0.5 });
         chirps(V, 0.7, 5, 0.17, 2900, 0.12, 0.5);
       }
     },
@@ -1047,7 +1051,7 @@
     charge(V, k) {
       const d = CH[k];
       rubble(V, { mat: 'rock', d, v: 0.4, fall: 0.01, rate: 0.9 + k * 0.4 });
-      noise(V, { f: [420, 760], d, rise: 1, v: 0.5, q: 5, fl: [24, 0.95] });   // 磨
+      noise(V, { f: [520, 980], d, rise: 1, v: 0.5, q: 6, fl: [24, 0.95] });   // 磨
       if (k) noise(V, { f: [900, 1500], d, rise: 1, v: 0.22, q: 6, fl: [33, 0.95], pan: 0.4 });
       if (k === 2) tone(V, { w: 'sawtooth', f: [73, 110], d, rise: 1, v: 0.16, lp: 500, fl: [12, 0.6] });
     },
@@ -1057,7 +1061,7 @@
         modal(V, { m: 'wood', f: 620, d: 0.13, v: 0.6, bend: 0.75 });
         modal(V, { t: 0.09, m: 'wood', f: 830, d: 0.11, v: 0.5, bend: 0.75, pan: 0.3 });
         modal(V, { t: 0.17, m: 'wood', f: 700, d: 0.11, v: 0.4, bend: 0.75, pan: -0.3 });
-        noise(V, { t: 0.02, f: [500, 1300, 600], d: 0.3, a: 0.14, v: 0.2, q: 1.2 });
+        noise(V, { t: 0.02, f: [600, 1500, 700], d: 0.3, a: 0.14, v: 0.09, q: 1.6 });
         return;
       }
       rubble(V, { mat: 'rock', d, v: 0.5, fall: 0.01, rate: 1.3 });
@@ -1069,11 +1073,11 @@
       if (k === 2) { tone(V, { w: 'triangle', f: [1100, 260], d, a: 0.08, h: 0.2, v: 0.2 }); noise(V, { f: [380, 1200], d, rise: 1, v: 0.4, q: 1.2 }); }
     },
     impact(V, k) {
-      const d = IM[k], dr = slam(V, k, { f: 58, p: 160, pv: 0.8, body: [2600, 480], bv: 0.4, bl: 0.5, crk: [1150, 1, 3], cd: 0.035, cq: 1.5, s: 0.4, rum: 0.8, top: 5000, drv: 3 });
-      modal(V, { m: 'wood', f: [390, 330, 262][k], d: 0.2 + k * 0.08, v: 0.6, to: dr });
+      const d = IM[k], dr = slam(V, k, { t2: 0.14, f: 58, p: 160, pv: 0.8, body: [2600, 480], bv: 0.3, bl: 0.4, crk: [1150, 1, 3], cd: 0.035, cq: 1.5, s: 0.36, rum: 0.5, top: 5000, drv: 3 });
+      modal(V, { m: 'wood', f: [390, 330, 262][k], d: 0.2 + k * 0.08, v: 0.8, to: dr });
       rubble(V, { mat: 'rock', t: 0.04, d: d * 0.95, v: 0.75, fall: 1.4, rate: 1.4 });
       if (k) rubble(V, { mat: 'rock', t: 0.16, d: d * 0.85, v: 0.5, f: 0.6, rate: 0.6, fall: 1 });
-      if (k === 2) [0.5, 0.82, 1.06, 1.22].forEach((t, i) => { punch(V, { t, f: 150 + i * 14, d: 0.16, v: 0.5 - i * 0.1 }); crack(V, { t, f: 1200, v: 0.34 - i * 0.07, d: 0.03, q: 1.5 }); });   // 大石头弹几下
+      if (k === 2) [0.5, 0.82, 1.06, 1.22].forEach((t, i) => { punch(V, { t, f: 150 + i * 14, d: 0.16, v: 0.7 - i * 0.14 }); crack(V, { t, f: 1200, v: 0.5 - i * 0.1, d: 0.03, q: 1.5 }); });   // 大石头弹几下
     },
   };
   // 幽灵：揉音的「呜——」（怪怪的但不吓人）；命中没有「啪」——闷闷地穿过去，呜咽飘散
@@ -1087,14 +1091,14 @@
     },
     launch(V, k) {
       const d = LA[k];
-      tone(V, { f: k ? [330, 740, 392] : [780, 330], d: d * 0.98, a: d * 0.3, h: 0.15, v: 0.5, vib: [7, 140], pan: [-0.4, 0.4] });
+      tone(V, { f: k ? [330, 740, 392] : [780, 330], d: d * 0.98, a: d * (k ? 0.5 : 0.3), h: 0.12, v: 0.5, vib: [7, 140], pan: [-0.4, 0.4] });
       noise(V, { f: [700, 1800, 800], d, a: d * 0.45, v: 0.4, q: 13, lfo: [5, 400], wide: 0.5 });
-      if (k) tone(V, { w: 'triangle', f: [247, 554, 294], d, a: d * 0.45, v: 0.2, vib: [5, 160], pan: 0.5 });
+      if (k) tone(V, { w: 'triangle', f: [247, 554, 294], d, a: d * 0.45, v: 0.2, vib: [5, 160] });
       if (k === 2) chord(V, { f: KEY.ghost, iv: DIM, d, a: d * 0.5, v: 0.1, w: 'triangle', am: [8, 0.8, 5], spread: 0.8 });
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 64, p: 150, pv: 0.5, body: [1000, 300], bv: 0.26, s: 0.26, rum: 0.4, top: 3000 });
+      slam(V, k, { t2: 0, f: 64, p: 150, pv: 0.5, body: [1000, 300], bv: 0.26, s: 0.26, rum: 0.4, top: 3000 });
       tone(V, { f: [880, 220], d: d * 0.95, a: 0.01, v: 0.5, vib: [7, 150, 4], pan: [-0.5, 0.4] });
       noise(V, { t: 0.03, f: [1900, 640], d: d * 0.95, a: 0.06, v: 0.5, q: 14, lfo: [4, 340, 2], pan: [0.5, -0.5] });
       if (k) tone(V, { t: 0.1, w: 'triangle', f: [1175, 311], d: d * 0.9, a: 0.05, v: 0.2, vib: [5, 160, 3], pan: [0.5, -0.2] });
@@ -1108,7 +1112,7 @@
   R.dragon = {
     charge(V, k) {
       const d = CH[k];
-      growl(V, { f: [78, 110 + k * 8], d, rise: 1, v: 0.6, lp: 900, rate: 13, rate2: 25, depth: 420, mouth: [[320, 700], [950, 1800]] });
+      growl(V, { f: [78, 110 + k * 8], d, rise: 1, v: 0.6, lp: 1000, rate: 13, rate2: 25, depth: 420, mouth: [[380, 820], [1150, 2300]] });
       noise(V, { f: [420, 900], d, rise: 1, v: 0.16, q: 1.4, fl: [25, 0.8] });   // 鼻息
       if (k) chord(V, { f: [KEY.dragon / 4, KEY.dragon / 2], iv: [0, 7], d, rise: 1, v: 0.12, w: 'sawtooth', lp: [500, 2400], spread: 0.5 });
     },
@@ -1125,8 +1129,8 @@
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 54, p: 150, pv: 0.6, body: [3000, 320], bv: 0.34, crk: [1500, 0.45, 2], s: 0.38, drv: 3 });
-      growl(V, { t: 0.01, f: k ? [123, 165, 87] : [131, 98], d: d * 0.9, a: 0.025, v: 0.62, lp: 1400, rate: 24, rate2: 12, depth: 560, mouth: [[500, 1050, 420], [1300, 2400, 1100]], two: [0.45, 0.55] });
+      slam(V, k, { t2: 0, f: 54, p: 150, pv: 0.6, body: [3000, 320], bv: 0.28, bl: 0.7, crk: [1500, 0.6, 2], s: 0.3, rum: 0.5, drv: 3 });
+      growl(V, { t: 0.01, f: k ? [123, 165, 87] : [131, 98], d: d * 0.9, a: 0.02, v: 0.85, lp: 1600, rate: 24, rate2: 12, depth: 560, mouth: [[500, 1050, 420], [1300, 2400, 1100]], two: [0.45, 0.55] });
       if (k) noise(V, { t: 0.03, f: [1200, 520], d: d * 0.8, a: 0.04, v: 0.26, q: 0.7, fl: [24, 0.7], wide: 0.6 });
       if (k === 2) chord(V, { t: 0.12, f: KEY.dragon / 2, iv: [0, 7, 12], d: 1.8, a: 0.03, two: [0.3, 0.5], v: 0.15, w: 'sawtooth', lp: [2600, 600], spread: 0.6 });
     },
@@ -1137,15 +1141,15 @@
       const d = CH[k], n = k + 2;
       for (let i = 0; i < n; i++) {   // 扑通、扑通
         const t = d * (1 - Math.pow(1 - i / n, 1.3)) * 0.95;
-        punch(V, { t, f: 98, up: 2, d: 0.14, v: 0.45 + 0.25 * i / n }); punch(V, { t: t + 0.09, f: 82, up: 1.8, d: 0.12, v: 0.3 + 0.2 * i / n });
+        punch(V, { t, f: 131, up: 2, d: 0.14, v: 0.42 + 0.25 * i / n }); punch(V, { t: t + 0.09, f: 104, up: 1.8, d: 0.12, v: 0.28 + 0.2 * i / n });
       }
-      tone(V, { w: 'sawtooth', f: [330, 156], d, rise: 1, v: 0.24, lp: [700, 1900], q: 3, pan: -0.4 });
-      tone(V, { w: 'sawtooth', f: [350, 165], d, rise: 1, v: 0.2, lp: [700, 1900], q: 3, pan: 0.4 });
+      tone(V, { w: 'sawtooth', f: [415, 185], d, rise: 1, v: 0.36, lp: [900, 2400], q: 3, pan: -0.4 });
+      tone(V, { w: 'sawtooth', f: [440, 196], d, rise: 1, v: 0.3, lp: [900, 2400], q: 3, pan: 0.4 });
       if (k) noise(V, { f: [2600, 700], q: 2, d, rise: 1, v: 0.2, wide: 0.6 });
     },
     launch(V, k) {
       const d = LA[k], cut = (t, p) => {
-        noise(V, { t, f: [2200, 5600, 2600], q: 2, d: 0.16, a: 0.05, v: 0.55, pan: p * 0.4 });
+        noise(V, { t, f: [2200, 5600, 2600], q: 2, d: 0.16, a: 0.05, v: 0.7, pan: p * 0.4 });
         bell(V, { t: t + 0.03, f: 1780 + p * 260, ratio: 2.41, idx: 1.8, d: 0.3, v: 0.22, pan: p * 0.5 });
       };
       cut(0, -1);
@@ -1154,15 +1158,15 @@
       if (k === 2) {
         cut(0.38, -1); cut(0.56, 1);
         tone(V, { w: 'sawtooth', f: [233, 78], d, a: 0.1, h: 0.3, v: 0.3, lp: 1100, q: 3 });
-        noise(V, { ft: 'lowpass', f: [400, 900, 260], d, a: d * 0.4, v: 0.3, q: 5 });
+        noise(V, { ft: 'lowpass', f: [400, 900, 260], d, a: d * 0.4, v: 0.12, q: 5 });
       }
     },
     impact(V, k) {
       const d = IM[k];
-      slam(V, k, { f: 46, p: 125, pv: 0.6, body: [1700, 220], bv: 0.2, crk: [3600, 0.7, 2], s: 0.48, low: 1.2, rum: 0.8 });
-      bell(V, { f: 1180, ratio: 2.41, idx: 3, d: 0.5 + k * 0.25, v: 0.34, pan: -0.35 });
+      slam(V, k, { t2: 0.2, f: 46, p: 125, pv: 0.6, body: [1700, 220], bv: 0.2, crk: [3600, 0.7, 2], s: 0.48, low: 1.2, rum: 0.8 });
+      bell(V, { f: 1180, ratio: 2.41, idx: 3, d: 0.5 + k * 0.25, v: 0.48, pan: -0.35 });
       noise(V, { f: [5600, 2000], q: 1.6, d: 0.16, a: 0.001, v: 0.5 });
-      tone(V, { t: 0.02, w: 'sawtooth', f: [392, 52], gt: d * 0.7, d: d * 0.95, a: 0.01, v: 0.36, lp: [1800, 260], q: 2 });   // 沉下去
+      tone(V, { t: 0.02, w: 'sawtooth', f: [392, 52], gt: d * 0.7, d: d * 0.95, a: 0.01, v: 0.5, lp: [2200, 300], q: 2 });   // 沉下去
       if (k) { bell(V, { t: 0.12, f: 940, ratio: 2.41, idx: 3, d: 0.7, v: 0.3, pan: 0.4 }); noise(V, { t: 0.12, f: [5600, 1800], q: 1.6, d: 0.17, a: 0.001, v: 0.42 }); }
       if (k === 2) chord(V, { t: 0.14, f: [156, 73], iv: [0, 1, 7], d: d * 0.95, a: 0.08, v: 0.15, w: 'sawtooth', lp: [1500, 260], spread: 0.8 });
     },
@@ -1187,11 +1191,11 @@
     },
     impact(V, k) {
       const d = IM[k], f = [620, 523, 392][k];
-      slam(V, k, { f: 64, p: 190, pv: 0.6, body: [4600, 900], bv: 0.26, bl: 0.45, crk: [3300, 0.7, 2], s: 0.28, rum: 0.35, drv: 3 });
-      modal(V, { m: 'gong', f, d: 0.8 + k * 0.7, v: 0.42, pan: -0.15 });
+      slam(V, k, { t2: 0, f: 64, p: 190, pv: 0.6, body: [4600, 900], bv: 0.26, bl: 0.45, crk: [3300, 0.7, 2], s: 0.28, rum: 0.35, drv: 3 });
+      modal(V, { m: 'gong', f, d: 0.8 + k * 0.7, v: 0.48, pan: -0.15 });
       modal(V, { t: 0.004, m: 'bar', f: f * 1.012, d: 0.6 + k * 0.5, v: 0.26, pan: 0.25 });   // 差一点点：「铛嗡嗡嗡嗡」
       if (k) rubble(V, { mat: 'metal', t: 0.08, d: d * 0.9, v: 0.4, fall: 1.3 });
-      if (k === 2) { modal(V, { t: 0.13, m: 'gong', f: 220, d: 2.2, v: 0.42 }); crackle(V, { t: 0.03, d: 0.9, rate: 52, f: 4400, q: 0.8, v: 0.3, fall: 1.1 }); }
+      if (k === 2) { modal(V, { t: 0.13, m: 'gong', f: 220, d: 2.2, v: 0.26 }); crackle(V, { t: 0.03, d: 0.9, rate: 52, f: 4400, q: 0.8, v: 0.3, fall: 1.1 }); }
     },
   };
 
@@ -1278,9 +1282,9 @@
       const dr = drive(V, 3 + k * 0.4, 0.6, 4200);
       crack(V, { f: 1500, v: 0.34 + k * 0.1, d: 0.026, q: 1.2, to: dr });
       punch(V, { f: 205 - k * 22, d: 0.13 + k * 0.035, v: 0.85, to: dr });
-      noise(V, { ft: 'lowpass', f: [2600, 420], d: 0.15 + k * 0.08, a: 0.0015, v: 0.5, two: [0.15, 0.35], to: dr });
-      if (k) boom(V, { f: 68, d: 0.2 + k * 0.08, v: 0.12 + k * 0.07 });
-      if (k === 2) punch(V, { t: 0.07, f: 130, d: 0.2, v: 0.5, to: dr });
+      noise(V, { ft: 'lowpass', f: [2600, 420], d: 0.16 + k * 0.15, a: 0.0015, v: 0.5, two: [0.15, 0.35], to: dr });
+      if (k) boom(V, { f: 72, d: 0.22 + k * 0.12, v: 0.1 + k * 0.04 });
+      if (k === 2) punch(V, { t: 0.07, f: 140, d: 0.2, v: 0.4, to: dr });
     },
     // 镜头甩进战场：倒着吸一口气，一大股风从耳后绕到前面，停住时「咚——」，尾巴上一点亮
     swing(V) {
@@ -1351,7 +1355,7 @@
     // 被打飞：身体擦着地滑出去
     knock(V, k, sf) {
       const S = SURF[sf] || SURF.grass, d = [0.36, 0.5, 0.74][k];
-      punch(V, { f: 160 - k * 14, d: 0.15, v: 0.55 });
+      punch(V, { f: 170 - k * 14, d: 0.15, v: 0.8 + k * 0.15 }); crack(V, { f: 1100, q: 1.2, v: 0.4 + k * 0.15, d: 0.03 });
       scuff(V, S, 0.02, d, 0.55, k);
       noise(V, { t: 0.02, ft: 'lowpass', f: [900, 320], d, a: 0.03, v: 0.3, fl: [22, 0.8] });   // 身子在地上蹭
       if (k === 2) { punch(V, { t: 0.2, f: 120, d: 0.14, v: 0.36 }); punch(V, { t: 0.36, f: 112, d: 0.13, v: 0.24 }); }   // 还弹了两下
@@ -1359,15 +1363,16 @@
     // 落地：越重越低、越久
     land(V, k, sf) {
       const S = SURF[sf] || SURF.grass, d = [0.26, 0.44, 0.8][k], dr = drive(V, 1.8 + k * 0.5, 0.6, 4200);
-      punch(V, { f: [190, 160, 130][k], d: [0.14, 0.2, 0.3][k], v: 0.8, to: dr });
+      punch(V, { f: [200, 175, 150][k], d: [0.14, 0.2, 0.28][k], v: 1, to: dr });
       if (S.hard > 0.3) crack(V, { f: S.mat === 'wood' ? 900 : 1400, v: 0.45 * S.hard + 0.1 * k, d: 0.03, n: k + 1 });
       scuff(V, S, 0.004, d, 0.4, k);
-      boom(V, { f: [76, 64, 52][k], d: d * 0.9, v: 0.14 + 0.12 * k });
-      if (k === 2) { punch(V, { t: 0.1, f: 92, d: 0.3, v: 0.5, to: dr }); noise(V, { t: 0.04, kind: 'brown', ft: 'lowpass', f: [480, 170], d: 1, a: 0.03, v: 0.22, fl: [11, 0.7], wide: 0.6 }); }
+      boom(V, { f: [80, 70, 58][k], d: d * 0.8, v: 0.12 + 0.05 * k });
+      if (k === 2) { punch(V, { t: 0.1, f: 115, d: 0.26, v: 0.5, to: dr }); noise(V, { t: 0.04, kind: 'brown', ft: 'lowpass', f: [480, 170], d: 1, a: 0.03, v: 0.22, fl: [11, 0.7], wide: 0.6 }); }
     },
     // 碎块：先哗啦一片，再零星几下
     debris(V, k, geo) {
       const d = [0.5, 0.85, 1.3][k];
+      crack(V, { f: { rock: 1000, dirt: 700, wood: 1400, ice: 3400, metal: 2400, crystal: 3600, shard: 3900 }[geo] || 1500, v: 0.8 + k * 0.4, q: 1.4, d: 0.035, n: k + 1 });   // 先「喀」地裂开
       rubble(V, { mat: geo, d, v: 0.6, rate: 1.1 + k * 0.4, fall: 1.4 });
       if (k) rubble(V, { mat: geo, t: 0.07, d: d * 0.93, v: 0.45, f: 0.72, rate: 0.7, fall: 1 });
       if (geo === 'rock' || geo === 'wood' || geo === 'dirt') for (let i = 0; i <= k; i++) punch(V, { t: 0.02 + i * 0.16, f: geo === 'wood' ? 230 : 160, d: 0.1, v: 0.34 - i * 0.08 });
@@ -1383,12 +1388,12 @@
     // 最后一击：全场最大的一声。啪 + 轰，停半拍，更低的一记，时间好像慢下来（往下拖的「呜——」），长长的回声散掉
     ko(V) {
       const dr = drive(V, 3.6, 0.62, 6500);
-      crack(V, { f: 2600, v: 1, n: 4, d: 0.03 });
-      punch(V, { f: 165, d: 0.26, v: 1, to: dr });
-      noise(V, { ft: 'lowpass', f: [7000, 2200, 260], d: 1.3, a: 0.0015, v: 0.75, two: [0.1, 0.32], to: dr });
+      crack(V, { f: 2600, v: 2, n: 4, d: 0.03 });
+      punch(V, { f: 165, d: 0.26, v: 1.6, to: dr });
+      noise(V, { ft: 'lowpass', f: [7000, 2200, 260], d: 1, a: 0.0015, v: 0.75, two: [0.1, 0.26], to: dr });
       boom(V, { f: 58, d: 0.8, v: 0.4 });
-      punch(V, { t: 0.2, f: 105, d: 0.42, v: 1, to: dr }); boom(V, { t: 0.2, f: 44, d: 1.5, v: 0.42 });
-      noise(V, { t: 0.2, ft: 'lowpass', f: [3600, 300], d: 1.5, a: 0.003, v: 0.55, two: [0.12, 0.36], wide: 0.6, to: dr });
+      punch(V, { t: 0.2, f: 110, d: 0.42, v: 0.8, to: dr }); boom(V, { t: 0.2, f: 44, d: 1.5, v: 0.32 });
+      noise(V, { t: 0.2, ft: 'lowpass', f: [3600, 300], d: 1.4, a: 0.003, v: 0.34, two: [0.12, 0.32], wide: 0.6 });
       tone(V, { t: 0.03, w: 'sawtooth', f: [523, 98], gt: 1.2, d: 1.9, a: 0.02, v: 0.2, lp: [2600, 260], q: 2, two: [0.35, 0.4] });   // 慢放的那一下
       modal(V, { t: 0.01, m: 'gong', f: 262, d: 2.2, v: 0.24 });
       noise(V, { t: 0.22, kind: 'brown', ft: 'lowpass', f: [700, 160], d: 2.4, a: 0.05, v: 0.3, fl: [10, 0.75], two: [0.4, 0.4], wide: 0.8 });
@@ -1410,7 +1415,7 @@
         tone(V, { t, f: [f * 0.92, f], gt: 0.05, d: 0.42, a: 0.008, two: [0.3, 0.4], v: 0.46 * a, pan: p });
         tone(V, { t, w: 'triangle', f: f * 2, d: 0.26, a: 0.005, v: 0.15 * a, pan: p });
       });
-      modal(V, { m: 'wood', f: f / 2, d: 0.14, v: 0.34 });   // 壳在地上磕一下
+      modal(V, { m: 'wood', f: f / 2, d: 0.14, v: 0.8 });   // 壳在地上磕一下
     },
     // 收服好了：咔嗒一扣，三个音，星星撒开
     'catch-done'(V) {
@@ -1446,7 +1451,8 @@
   }
   const lvl = n => { const q = LEVELS[n.base]; return q == null ? 0 : at3(q, n.k) || 0; };
   const lenOf = n => at3(MAXLEN[n.name], n.k);
-  const LITE_UP = {};   // 当场搭的那份少了垫底的层，大的那几种补一点音量
+  const HIT = { impact: [1.15, 1.35, 1.7], hit: [1.1, 1.15, 1.3], land: [1, 1.1, 1.4], knock: [1, 1.1, 1.25], ko: 1.9 };
+  const LITE_UP = { impact: [1.5, 1.6, 2.3], ko: 1.8, hit: 1.8 };   // 当场搭的那份少了垫底的层，大的那几种补一点音量
   // 在这个 AudioContext 里把配方搭出来：dest 接到哪，t0 什么时候开始，vol 音量（倍数），lite 最多几个节点（0 = 不限，完整的配方）；
   // slow：先只记下有哪些层（V.jobs），由调的人用 some() 分几次搭
   function make(c, dest, t0, rng, n, vol, lite, slow) {
@@ -1455,7 +1461,9 @@
     if (slow) V.jobs = [];
     if (own(PI3, n.name) || n.name === 'support') R[n.type][n.name](V, n.k); else X[n.name](V, n.k, n.v);
     // 到点统一淡出（配方写长了也不会「咔」一下断掉）
-    const g = V.out.gain, f = Math.min(0.06, max * 0.2);
+    const g = V.out.gain, f = Math.min(0.06, max * 0.2), hit = at3(HIT[n.name], n.k) || 1;
+    // 第一下顶出来：头 50 毫秒大一点，再落回来（重击的「打到了」全靠这一下）
+    if (hit > 1) { g.setValueAtTime(vol * hit, t0); g.setValueAtTime(vol * hit, t0 + 0.05); g.linearRampToValueAtTime(vol, t0 + 0.11); }
     g.setValueAtTime(vol, t0 + max - f);
     g.linearRampToValueAtTime(0, t0 + max);
     if (!V.left && !slow) cleanup(V);

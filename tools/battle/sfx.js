@@ -30,7 +30,7 @@ const TARGET = {
 const at3 = (v, k) => (Array.isArray(v) ? v[k] : v);
 const LIM = 10;        // 校正最多 ±10 dB（差更多说明配方本身要改）
 const SLOW = ['charge', 'mood', 'support', 'faint', 'ready', 'cutin', 'swing', 'enter', 'catch-open', 'catch-done', 'launch', 'dash', 'slash'];   // 起音可以慢的
-const HARD = { impact: -2.5, hit: -1.5, crit: -2, ko: -3, knock: -4, land: -2, debris: -6, select: -1, number: -1, 'catch-wobble': -1 };   // 第一下至少多硬（dB，比最响处）
+const HARD = { impact: -2.5, hit: -1.5, crit: -2, ko: -3, knock: -4, land: -2, debris: -8, select: -1, number: -1, 'catch-wobble': -1 };   // 第一下至少多硬（dB，比最响处）
 const pad = (s, n) => { s = String(s); let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 2 : 1; return s + ' '.repeat(Math.max(0, n - w)); };
 const lp = (s, n) => { s = String(s); let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 2 : 1; return ' '.repeat(Math.max(0, n - w)) + s; };
 
