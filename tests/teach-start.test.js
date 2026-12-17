@@ -1,0 +1,142 @@
+// 新教学的第一次打开（tools/teach/TEACH.md §2）：node tests/teach-start.test.js  （--only=zh,en 只跑几种界面语言）
+// 1. 七种界面语言各走一遍：选语言 → 谁来学 → 会多少 → 目标 → 第一次开口。量第一次开口以前：
+//    最多 5 次点击（话筒权限那个框算 1 次）、45 秒、界面文字 60 个词（中文 100 个字；日文假名多，按 150 个字）
+//    不算的：风筝上要学的话、纸牌上的意思、目标那段对话（都是课的内容），带头像的人名按钮
+// 2. 写进存档的字段；走到一半关掉再打开接着走；第一句只听有没有声音、不叫识别
+// 3. 学自己的语言先问一句、「没有我的语言」、会一点 → 先聊一段试试；以前的存档不清掉
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
+const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+let fails = 0;
+const check = (ok, what, extra) => { console.log((ok ? '✓ ' : '✗ ') + what + (!ok && extra !== undefined ? '\n    ' + JSON.stringify(extra).slice(0, 700) : '')); if (!ok) fails++; return ok; };
+// 界面语言、手机的语言、学哪门
+const ROWS = [['zh', 'zh-CN', 'en'], ['en', 'en-US', 'es'], ['es', 'es-MX', 'en'], ['pt', 'pt-BR', 'en'], ['ja', 'ja-JP', 'en'], ['zh-Hant', 'zh-TW', 'ja'], ['id', 'id-ID', 'zh']];
+
+(async () => {
+  const srv = http.createServer((q, r) => {
+    const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
+    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f).slice(1)] || 'application/octet-stream' }); r.end(b); });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const br = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
+
+  const open = async (loc, o) => {
+    o = o || {};
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: loc, hasTouch: true, permissions: ['microphone'] }), p = await ctx.newPage();
+    p.setDefaultTimeout(20000);
+    const errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    if (o.save) await p.addInitScript(s => { if (!localStorage.getItem('echo-island-v1')) localStorage.setItem('echo-island-v1', JSON.stringify(s)); }, o.save);
+    await p.goto(base + '/index.html?teach=1');
+    return { ctx, p, errs };
+  };
+  // 一屏的界面文字：风筝（要学的语言）、纸牌上的意思、目标那段对话（课的内容）不算，别的都算；一段一段地返回
+  const uiText = p => p.evaluate(() => {
+    const box = document.querySelector('#teach-start:not([hidden])') || document.querySelector('#teach'); if (!box) return '';
+    const out = [], w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const e = w.currentNode.parentElement; if (!e || !w.currentNode.data.trim() || e.closest('svg,style,script,[hidden],[aria-hidden=true]')) continue;
+      const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || c.visibility === 'hidden' || +c.opacity === 0 || r.bottom < 0 || r.top > innerHeight) continue;
+      if (e.closest('#teach') && e.closest('.te-kite,.te-tag,.te-strip,.te-lines,.te-chip.face-on')) continue;
+      if (e.closest('#teach-start') && e.closest('.te-kite') && !e.closest('.te-kite-sub')) continue;
+      out.push(w.currentNode.data.trim());
+    }
+    return out;
+  });
+  const han = ui => ui === 'zh' || ui === 'zh-Hant' || ui === 'ja';
+  const most = ui => (ui === 'ja' ? 150 : han(ui) ? 100 : 60);
+  const size = (s, ui) => (han(ui) ? (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9]+/gu) || []).length : s.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length);
+  const state = p => p.evaluate(() => { const T = window.TeachLesson && TeachLesson.T; return T && TeachLesson.busy ? T.state() : null; });
+
+  try {
+    for (const [ui, loc, course] of ROWS) {
+      if (only.length && !only.includes(ui)) continue;
+      console.log('\n—— ' + ui + ' 界面，学 ' + course + ' ——');
+      const t = await open(loc), p = t.p, t0 = Date.now(); let taps = 0, words = 0; const seen = [];
+      // 同一段字在下一屏还在（话筒下面的「跟着说」）只算一次
+      const add = async () => { for (const s of await uiText(p)) if (!seen.includes(s)) { seen.push(s); words += size(s, ui); } };
+      const tap = async sel => { await p.locator(sel).first().click(); taps++; };
+      await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => EchoTeach.ui) === ui, '界面语言跟着手机：' + ui, await p.evaluate(() => EchoTeach.ui));
+      check(await p.evaluate(() => [...document.querySelectorAll('#teach-start [data-lang]')].map(b => b.dataset.lang)).then(a => a.length === 4 && new Set(a).size === 4), '四只风筝，四门语言');
+      await add(); await tap('#teach-start [data-lang=' + course + ']');
+      await p.waitForSelector('#teach-start [data-who=adult]');
+      check(await p.evaluate(() => EchoTeach.lang) === course, '学的是 ' + course);
+      await p.waitForTimeout(300); await add(); await tap('[data-who=adult]');
+      await p.waitForSelector('[data-know=none]'); await p.waitForTimeout(300); await add();
+      const sr = await p.evaluate(() => { window.__sr = 0; if (window.EchoTalk) { const f = EchoTalk.listenOnce; EchoTalk.listenOnce = function () { window.__sr++; return f.apply(this, arguments); }; } TeachLesson.T.hear((say, step) => String(say || 'x')); return true; });
+      await tap('[data-know=none]');
+      // 目标那段让它自己放完（不点「直接开始」），量到第一句的话筒亮起来
+      let st = null; const kinds = [];
+      for (let i = 0; i < 400; i++) {
+        st = await state(p); if (st && kinds[kinds.length - 1] !== st.kind) kinds.push(st.kind);
+        if (st) await add();
+        if (st && st.kind === 'meet' && st.waiting === 'mic') break;
+        await p.waitForTimeout(150);
+      }
+      const sec = (Date.now() - t0) / 1000;
+      check(st && st.kind === 'meet' && st.waiting === 'mic', '目标放完自己到第一句，话筒等着', { st, kinds });
+      const note = await p.evaluate(() => { const e = [...document.querySelectorAll('#teach .te-note')].filter(x => !x.hidden && x.offsetHeight).pop(); return e ? e.innerText.trim() : ''; });
+      check(note && (han(ui) ? size(note, ui) <= 30 : size(note, ui) <= 15), '话筒上面先说一句「手机会问能不能用话筒」，不长：' + note, note);
+      taps++; // 点话筒
+      await p.evaluate(() => TeachLesson.T.tap('mic'));
+      taps++; // 系统那个框点「允许」
+      await p.waitForFunction(() => EchoTeach.T.counts.voice > 0, null, { timeout: 15000 }).catch(() => {});
+      const c = await p.evaluate(() => Object.assign({ sr: window.__sr }, EchoTeach.T.counts));
+      check(c.voice > 0, '第一次出声记上了', c);
+      check(c.sr === 0, '第一句只听有没有声音，没有叫识别', c);
+      check(taps <= 5, '点了 ' + taps + ' 下（最多 5 下）');
+      check(words <= most(ui), '界面文字 ' + words + (han(ui) ? ' 个字' : ' 个词') + '（最多 ' + most(ui) + '）', seen);
+      check(sec <= 45, '到第一次开口 ' + sec.toFixed(1) + ' 秒（最多 45 秒）');
+      const s = await p.evaluate(() => { const s = EchoTeach.S; return { who: s.teach.who, know: s.teach.know, step: s.teach.step, learner: s.settings.learner, track: s.settings.track, pw: s.place.who, seen: s.seenIntro, fam: s.settings.family, country: s.teach.own && s.teach.own.COUNTRY }; });
+      check(s.who === 'adult' && s.know === 'none' && s.step === 'lesson1' && s.learner === 'open' && s.track === 'level' && s.pw === 'adult' && s.seen === true && s.fam && s.fam.who === 'open' && !s.fam.consent, '存档里该写的都写了，没有替他写同意', s);
+      if (ui === 'es') check(s.country === 'country.mexico', '国家照手机猜：墨西哥', s);
+      check(!t.errs.length, '没有报错', t.errs);
+      await t.ctx.close();
+    }
+
+    if (!only.length || only.includes('more')) {
+      console.log('\n—— 关掉再打开、别的走法 ——');
+      let t = await open('en-US'), p = t.p;
+      await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+      await p.locator('#teach-start [data-lang=en]').click();
+      await p.waitForTimeout(500);
+      check(await p.evaluate(() =>  !!document.querySelector('.te-cover') && !document.querySelector('[data-who=adult]')), '学自己的语言：先多问一句，不直接往下走');
+      await t.ctx.close();
+
+      t = await open('en-US'); p = t.p;
+      await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+      await p.locator('[data-act=teUiNone]').click(); await p.waitForTimeout(500);
+      const best = await p.evaluate(() => { const s = document.querySelector('.te-cover'); return s ? s.innerText : ''; });
+      check(['中文', 'English', 'Español', 'Português', '日本語', '繁體中文', 'Bahasa Indonesia'].every(x => best.includes(x)), '「没有我的语言」：七种里挑一种看得最顺的', best);
+      await t.ctx.close();
+
+      t = await open('zh-CN'); p = t.p;
+      await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+      await p.locator('#teach-start [data-lang=en]').click(); await p.waitForSelector('[data-who=small]'); await p.locator('[data-who=small]').click();
+      await p.waitForSelector('[data-know=some]'); await p.waitForTimeout(200);
+      await p.reload(); await p.waitForSelector('[data-know=some]');
+      check(await p.evaluate(() => EchoTeach.S.teach.who === 'small' && EchoTeach.S.settings.learner === 'kid'), '走到一半关掉：再打开从「会多少」接着走，孩子照旧是孩子模式');
+      await p.locator('[data-know=some]').click(); await p.waitForTimeout(700);
+      const two = (await uiText(p)).join(' ');
+      check(/2/.test(two) && await p.evaluate(() => document.querySelectorAll('#teach-start button').length >= 2), '会一点：照实说现在有 2 座岛，给「先聊一段试试」和「从头学」', two);
+      check(!t.errs.length, '没有报错', t.errs);
+      await t.ctx.close();
+
+      const save = { seenIntro: true, xp: 900, coins: 321, settings: { tts: 'online', mode: 'self', gfx: '2d', sfx: false, gate: false, cards: false, learner: 'open', ui: 'zh' }, player: { gender: 'girl', name: 'Coco' }, stars: { '0-1': 3 }, place: { lv: 2, who: 'adult' }, mon: { v: 2, box: [{ uid: 'u0', sp: 'emberpup', lv: 12, xp: 0 }], team: ['u0'], dex: {}, balls: 5, potions: 5, bag: {}, badges: {} } };
+      t = await open('zh-CN', { save }); p = t.p;
+      await p.waitForFunction(() => window.EchoTeach && EchoTeach.S && EchoTeach.S.teach && EchoTeach.S.teach.step && document.querySelector('#teach-start button'));
+      const o = await p.evaluate(() => ({ t: EchoTeach.S.teach, coins: EchoTeach.S.coins, stars: EchoTeach.S.stars, box: EchoTeach.S.mon.box.length, lv: EchoTeach.S.place.lv, ask: !!document.querySelector('#teach-start [data-lang]') }));
+      check(o.t.old === 1 && o.t.who === 'adult' && o.t.step === 'find' && o.t.own.name === 'Coco' && !o.ask, '以前玩过的：语言和谁在学不再问，名字抄过来', o);
+      check(o.coins === 321 && o.box === 1 && o.lv === 2 && JSON.stringify(o.stars) === '{"0-1":3}', '以前的进度一样没少', o);
+      check(!t.errs.length, '没有报错', t.errs);
+      await t.ctx.close();
+    }
+  } finally { await br.close(); srv.close(); }
+  console.log(fails ? '\n' + fails + ' 项没过' : '\n全部通过');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('✗ 测试自己出错了：' + (e && e.stack || e)); process.exit(1); });

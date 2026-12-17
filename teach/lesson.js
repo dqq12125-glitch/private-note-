@@ -171,6 +171,8 @@
       faceBox: call('faceBox', null),
       sky: call('sky', null),
       dune: call('dune', 0),
+      avoid: call('avoid', null),
+      scene: call('scene', null),
       open: call('open', Promise.resolve()),
       close: call('close', null),
       ropePoints: call('ropePoints', null),
@@ -944,7 +946,21 @@
       if (sess.dead) return;
       const v = K.view();
       st.dune(v.dune.h);
+      st.avoid(skyRects());
       K.touch();
+    }
+    // 天上的风筝和牌子排在哪儿（按排版的位置算，不管正在飞的动画）；skyRoom = 等一下还要在最下面挂一张牌子，先留出来
+    let curScr = null, skyRoom = 0;
+    function skyRects() {
+      if (!curScr || !curScr.sky || !curScr.sky.isConnected) return [];
+      const at = n => { let x = 0, y = 0; for (let e = n; e && e !== el; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, w: n.offsetWidth, h: n.offsetHeight }; };
+      const list = [];
+      curScr.sky.querySelectorAll('.te-kite,.te-tag,.te-strip').forEach(n => { if (!n.hidden && n.offsetWidth) list.push(at(n)); });
+      if (skyRoom && list.length) {
+        const low = list.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+        low.h += Math.round(skyRoom * K.view().k);
+      }
+      return list;
     }
 
     function screen(so) {
@@ -954,8 +970,11 @@
         closeLabel: t('x'),
         onClose: () => quit(),
       }, so || {}));
+      curScr = scr;
+      skyRoom = (so && so.room) || 0;
+      st.scene();
       if (typeof ResizeObserver !== 'undefined') {
-        duneRO = new ResizeObserver(() => { if (!sess.dead) st.dune(K.view().dune.h); });
+        duneRO = new ResizeObserver(() => { if (!sess.dead) { st.dune(K.view().dune.h); st.avoid(skyRects()); } });
         duneRO.observe(scr.duneWrap);
       }
       requestAnimationFrame(() => syncDune());

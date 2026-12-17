@@ -184,7 +184,7 @@
 
   // ---------- 第 1 屏：选语言（四只风筝拴在沙滩线轮上）----------
   function renderLang() {
-    const scr = mountBase({ sand: true, grass: false, place: 'beach', globe: true });
+    const scr = mountBase({ sand: true, grass: false, place: 'sea', globe: true });
     const ui = M().ui;
     const ask = document.createElement('div');
     ask.className = 'te-sh-ask';

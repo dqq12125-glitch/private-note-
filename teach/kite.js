@@ -1190,7 +1190,7 @@
         } else {
           inner = raw.split(/([\s,.;:!?¡¿"()[\]]+)/).map(tok => {
             if (!tok) return '';
-            if (/^[\s,.;:!?¡¿"()[\]]+$/.test(tok)) return esc(tok);
+            if (/^[\s,.;:!?¡¿"()[\]]+$/.test(tok)) return esc(tok.replace(/\s+/g, '\u00a0')); // 排字的盒子会吞掉单独的空格（to meet → tomeet）
             return '<span class="gp"><s>' + esc(tok) + '</s></span>';
           }).join('');
         }
@@ -1225,7 +1225,8 @@
         } else {
           // 英语 / 西语：按词拆开，每词露第一个字母，标点保留
           inner = raw.split(/(\s+)/).map(tok => {
-            if (!tok || /^\s+$/.test(tok)) return tok;
+            if (!tok) return '';
+            if (/^\s+$/.test(tok)) return '\u00a0';
             const m = /^([¡¿"'(\[]*)([\p{L}\p{N}])([\p{L}\p{N}'’-]*)(.*)$/u.exec(tok);
             if (!m) return esc(tok);
             if (!m[3]) return esc(m[1]) + '<span class="gp"><s>' + esc(m[2]) + '</s></span>' + esc(m[4]);

@@ -3,8 +3,9 @@
 // 用法：
 //   node tools/teach/plates.js                     全部重拍（人物 + 地方 + 小道具）
 //   node tools/teach/plates.js people [hugo,costa] 只拍人物（可指定名单，不写则全拍 14 人）
-//   node tools/teach/plates.js places [gate,sea]   只拍地方（可指定名单，不写则全拍 12 处 + 傍晚）
+//   node tools/teach/plates.js places [gate,sea]   只拍地方（可指定名单，不写则全拍 11 处 + 傍晚）
 //   node tools/teach/plates.js props [shell,tea]   只拍小道具（任务里出现的东西）
+//   node tools/teach/plates.js meta                不拍，只把 plates-meta.json 写进 teach/stage.js
 'use strict';
 
 const http = require('http');
@@ -16,6 +17,7 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const { chromium } = require(path.join(ROOT, 'node_modules', 'playwright'));
 const OUT_PLATES = path.join(ROOT, 'assets', 'teach', 'plates');
 const OUT_PEOPLE = path.join(ROOT, 'assets', 'teach', 'people');
+const META_FN = path.join(__dirname, 'plates-meta.json');   // 每张人物图里嘴、手、脸在哪（拍的时候量的），抄一份进 teach/stage.js
 const MIME = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
   json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', jpg: 'image/jpeg',
@@ -77,7 +79,6 @@ const SKY_EVE = ['#6a8ad0', '#efba8c', '#ffe4b8'];
 // 每处镜头：map 地图名，cam 机位 [x, 高于地面, z]，look 看向 [x, 高于地面, z]，fov，indoor 室内
 // eve：是否同时拍傍晚版（首页状态 3「今天够了」及傍晚对话用）
 const PLACES = [
-  { id: 'lang',    map: 't0',  cam: [18.5, 2.4, 33.5], look: [16.5, 2.8, 13.0], fov: 44, abs: true,  eve: false },
   { id: 'beach',   map: 't0',  cam: [5.4,  1.25, 19.6], look: [20.5, 1.85, 22.0], fov: 48, abs: false, eve: true },
   { id: 'sea',     map: 't0',  cam: [5.8,  1.35, 17.5], look: [6.8,  1.65, 31.0], fov: 48, abs: false, eve: true },
   { id: 'gate',    map: 't0',  cam: [14.7, 1.38, 7.6],  look: [14.7, 1.85, -6.0], fov: 48, abs: false, eve: true, gate: true },
@@ -86,7 +87,7 @@ const PLACES = [
   { id: 'crayon',  map: 't1',  cam: [15.5, 1.42, 23.8], look: [15.5, 2.75, 4.0],  fov: 48, abs: false, eve: true },
   { id: 'market',  map: 't1',  cam: [10.8, 1.40, 21.8], look: [5.2,  2.55, 10.5], fov: 48, abs: false, eve: true },
   { id: 'cbeach',  map: 'r1w', cam: [12.5, 1.35, 6.8],  look: [12.5, 1.70, 21.0], fov: 48, abs: false, eve: false },
-  { id: 'hall',    map: 'i0G', cam: [6.5,  1.65, 15.6], look: [6.5,  1.95, 5.0],  fov: 50, indoor: true, wall: '#f6edd9', skyTop: '#dcebf7', eve: true },
+  { id: 'hall',    map: 'i0G', cam: [6.5,  2.15, 10.6], look: [6.5,  2.0, 1.0],  fov: 52, indoor: true, wall: '#f6edd9', skyTop: '#dcebf7', eve: true },
   { id: 'shop',    map: 'i1M', cam: [4.5,  1.50, 6.6],  look: [4.5,  1.75, 1.2],  fov: 52, indoor: true, wall: '#fdf2dc', skyTop: '#f5e2ba', eve: false },
   { id: 'studio',  map: 'i1A', cam: [6.5,  1.55, 7.8],  look: [6.5,  1.80, 1.2],  fov: 52, indoor: true, wall: '#f9f1e4', skyTop: '#e3ecf5', eve: false },
 ];
@@ -149,12 +150,12 @@ function patchWorldOpen(src) {
   return src;
 }
 
-function patchWorld3D(src) {
+// 屋里（新画风的 world3d-in.js）：画之前把镜头交给 __CAMIN，墙顶不化进黑里、化进亮的屋顶色
+function patchWorldIn(src) {
   src = src.replace(/\r\n/g, '\n');
-  const a = 'camera.lookAt(camT.x, 0, camT.z);';
-  if (!src.includes(a)) throw new Error('world3d.js 找不到镜头接入点');
-  src = src.replace(a, a + ' if (window.__CAM3D) window.__CAM3D({ camera, scene, world, player, fol, sprites, blobs, sun, hemi, T3, m, post, U });');
-  return src;
+  const a = "      if (post) {\n        const gw = MOOD[8] || 0";
+  if (!src.includes(a)) throw new Error('world3d-in.js 找不到镜头接入点');
+  return src.replace(a, '      if (window.__CAMIN) window.__CAMIN({ camera, scene, renderer, U, C, player, fol, spriteList, pickS, hintS, sun, hemi, post });\n' + a);
 }
 
 // -------------------- 人物和道具拍摄用的内联页面脚本 --------------------
@@ -579,8 +580,18 @@ window.PG = (async function () {
     g.rotation.y = name === 'stall' ? -0.32 : name === 'rod' ? 0.15 : 0.35;
     scene.add(g);
     scene.updateMatrixWorld(true);
-    const box = new T.Box3().setFromObject(g);
-    const cen = box.getCenter(V3()), sz = box.getSize(V3());
+    // 游戏带的 three 是裁剪过的，没有 Box3：自己逐个顶点量
+    const lo = V3(1e9, 1e9, 1e9), hi = V3(-1e9, -1e9, -1e9), pv = V3();
+    g.traverse(o => {
+      const at = o.geometry && o.geometry.attributes.position;
+      if (!at) return;
+      for (let i = 0; i < at.count; i++) {
+        pv.set(at.getX(i), at.getY(i), at.getZ(i)).applyMatrix4(o.matrixWorld);
+        lo.set(Math.min(lo.x, pv.x), Math.min(lo.y, pv.y), Math.min(lo.z, pv.z));
+        hi.set(Math.max(hi.x, pv.x), Math.max(hi.y, pv.y), Math.max(hi.z, pv.z));
+      }
+    });
+    const cen = V3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2), sz = V3(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z);
     const rad = Math.max(sz.x, sz.y, sz.z) * 0.64;
     const pcam = new T.PerspectiveCamera(24, 1, 0.05, 50);
     const dist = rad / Math.tan(pcam.fov * Math.PI / 360);
@@ -617,7 +628,7 @@ function startServer() {
       fs.readFile(f, (e, buf) => {
         if (e) { r.writeHead(404); return r.end(); }
         if (u.endsWith('/world3d-open.js')) buf = Buffer.from(patchWorldOpen(buf.toString('utf8')));
-        else if (u.endsWith('/world3d.js')) buf = Buffer.from(patchWorld3D(buf.toString('utf8')));
+        else if (u.endsWith('/world3d-in.js')) buf = Buffer.from(patchWorldIn(buf.toString('utf8')));
         r.writeHead(200, { 'Content-Type': MIME[path.extname(f).slice(1)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         r.end(buf);
       });
@@ -640,8 +651,7 @@ async function shootPeople(browser, base, filter) {
   await p.goto(base + '/__people.html');
   await p.evaluate(() => window.PG);
 
-  const metaPath = path.join(OUT_PEOPLE, 'meta.json');
-  const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf8')) : {};
+  const meta = fs.existsSync(META_FN) ? JSON.parse(fs.readFileSync(META_FN, 'utf8')) : {};
   const list = filter ? CAST_LIST.filter(c => filter.includes(c.who) || filter.includes(c.model)) : CAST_LIST;
 
   const NPC_POSES = [
@@ -705,7 +715,7 @@ async function shootPeople(browser, base, filter) {
     console.log('  [people]', item.who, '(' + item.model + ') ok');
   }
   encodeBatch(encJobs);
-  fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
+  fs.writeFileSync(META_FN, JSON.stringify(meta, null, 2));
   await ctx.close();
 }
 
@@ -800,7 +810,7 @@ async function shootPlaces(browser, base, filter) {
           const liftY = szTag === 'w' ? 0.15 : szTag === 't' ? 0.10 : 0.28;
 
           if (!pl.indoor) {
-            window.__CAM3D = null;
+            window.__CAMIN = null;
             window.__CAM = o => {
               const { camera, L } = o;
               const [cx, cy, cz] = pl.cam, [lx, ly, lz] = pl.look;
@@ -838,27 +848,22 @@ async function shootPlaces(browser, base, filter) {
               }
             };
           } else {
-            // 室内：world3d.js，加上明亮柔和的上方墙面与采光，去掉顶上黑底
+            // 室内：world3d-in.js。镜头放到屋里、和人一样高；墙顶化进亮的屋顶色（平常是化进黑里）；人、主角、道具、提示都不入镜
             window.__CAM = null; window.__PRE = null;
-            window.__CAM3D = o => {
-              const { camera, scene, player, fol, sprites, blobs, sun, hemi, T3, post } = o;
+            window.__CAMIN = o => {
+              const { camera, renderer, U, C, player, fol, spriteList, pickS, hintS, sun, hemi } = o;
               const [cx, cy, cz] = pl.cam, [lx, ly, lz] = pl.look;
               camera.position.set(cx, cy, cz);
-              camera.lookAt(lx, ly + liftY, lz);
-              if (camera.fov !== fovAdj) { camera.fov = fovAdj; camera.updateProjectionMatrix(); }
-              camera.updateMatrixWorld();
-              if (player && player.root) player.root.visible = false;
-              if (fol && fol.root) fol.root.visible = false;
-              if (blobs) blobs.visible = false;
-              if (sprites) sprites.forEach(sp => { if (sp.root) sp.root.visible = false; });
-              const bgHex = light === 'eve' ? '#efd5b8' : (pl.skyTop || '#f5ece0');
-              scene.background = new T3.Color(bgHex);
-              if (sun) { sun.color.set(light === 'eve' ? '#ffcb96' : '#fff7e8'); sun.intensity = 1.35; }
-              if (hemi) { hemi.color.set(light === 'eve' ? '#ffe0bf' : '#fffaf2'); hemi.groundColor.set('#ccb69a'); hemi.intensity = 2.1; }
-              if (post && post.mat && post.mat.uniforms) {
-                post.mat.uniforms.uBlur.value = 0;
-                post.mat.uniforms.uVig.value = 0.14;
-              }
+              camera.rotation.set(Math.atan2(ly + liftY - cy, Math.hypot(lx - cx, lz - cz)), Math.atan2(-(lx - cx), -(lz - cz)), 0);
+              camera.near = .15; camera.fov = fovAdj; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+              if (U.uHole) U.uHole.value.set(-9999, -9999, 1, 0);
+              const top = C(light === 'eve' ? '#e9c49c' : (pl.skyTop || '#f5ece0'));
+              renderer.setClearColor(top, 0); U.uFogC.value.copy(top); U.uFogP.value.set(60, 70, 0);
+              player.root.visible = false; fol.root.visible = false; hintS.visible = false;
+              spriteList.forEach(sp => { sp.root.visible = false; }); pickS.forEach(sp => { sp.o.visible = false; });
+              o.scene.traverse(x => { if (x.isInstancedMesh && x.renderOrder === 1 && x.instanceMatrix.count === 96) x.visible = false; });
+              if (sun) sun.color.set(light === 'eve' ? '#ffc080' : '#fff1d8');
+              if (hemi) hemi.color.set(light === 'eve' ? '#ffd9b0' : '#ffffff');
             };
           }
         }, [pl, light, sz.tag, SKY_DAY, SKY_EVE]);
@@ -877,14 +882,35 @@ async function shootPlaces(browser, base, filter) {
   encodeBatch(encJobs);
 }
 
+// -------------------- 4. 嘴和手的位置写进 teach/stage.js（一个人一行） --------------------
+function writeMeta() {
+  const meta = JSON.parse(fs.readFileSync(META_FN, 'utf8'));
+  const rows = Object.keys(meta).map(who => {
+    const rec = { model: meta[who].model };
+    for (const v of ['f', 'q', 'b']) {
+      const P = meta[who][v], k = Object.keys(P || {});
+      if (!k.length) continue;
+      const one = P.idle || P[k[0]];
+      rec[v] = { m: one.m, f: one.f, top: one.top, r: one.r, h: Object.fromEntries(k.map(p => [p, P[p].h.map(n => +n.toFixed(3))])) };
+    }
+    return '    ' + who + ': ' + JSON.stringify(rec) + ',';
+  });
+  const fn = path.join(ROOT, 'teach', 'stage.js'), src = fs.readFileSync(fn, 'utf8');
+  const re = /(\/\*__META_START__\*\/)[\s\S]*?(\/\*__META_END__\*\/)/;
+  if (!re.test(src)) throw new Error('teach/stage.js 找不到 META 的位置');
+  fs.writeFileSync(fn, src.replace(re, (m, a, b) => a + '\n  const META = {\n' + rows.join('\n') + '\n  };\n  ' + b));
+  console.log('teach/stage.js 的 META：' + rows.length + ' 个人');
+}
+
 // -------------------- 入口 --------------------
 (async () => {
   const mode = process.argv[2] || 'all';
+  if (mode === 'meta') return writeMeta();
   const filter = process.argv[3] ? process.argv[3].split(',').map(s => s.trim()).filter(Boolean) : null;
   const { s, base } = await startServer();
   const browser = await launchBrowser();
   try {
-    if (mode === 'all' || mode === 'people') await shootPeople(browser, base, filter);
+    if (mode === 'all' || mode === 'people') { await shootPeople(browser, base, filter); writeMeta(); }
     if (mode === 'all' || mode === 'props')  await shootProps(browser, base, filter);
     if (mode === 'all' || mode === 'places') await shootPlaces(browser, base, filter);
   } finally {

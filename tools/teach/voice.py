@@ -617,7 +617,8 @@ class Checker:
             want = kana(''.join(x[1] for x in spoken(r, t)))
             if not want: return True, 1.0, ''
             if self.ja_front is None: self.ja_front = Ja()
-            got = kana(self.ja_front.read(heard))
+            try: got = kana(self.ja_front.read(heard))
+            except AssertionError: got = kana(heard)   # 听写听出怪词（「ドゥハッシィ」）时 misaki 数拍子会断言失败：照字面比，不让整批停下
             if got == want: return True, 1.0, ''
             # 听写偶尔把 7 / 4 / 9 写成汉字，pyopenjtalk 反推时按常读算；原文一致也算对
             sim = difflib.SequenceMatcher(None, want, got).ratio()

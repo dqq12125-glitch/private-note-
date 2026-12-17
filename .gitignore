@@ -28,3 +28,6 @@ dist/
 # Python 编译出来的缓存
 __pycache__/
 *.pyc
+
+# 无头浏览器留下的日志
+debug.log

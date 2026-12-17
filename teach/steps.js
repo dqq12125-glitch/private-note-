@@ -94,7 +94,9 @@
     ids.forEach(id => {
       const info = x.cardInfo(id);
       if (!info) return;
-      const label = info.mean && info.mean !== info.t ? info.mean + ' · ' + info.t : info.t;
+      // 名字在两种语言里只差重音（Sofia · Sofía）就只写一个
+      const bare = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const label = info.mean && bare(info.mean) !== bare(info.t) ? info.mean + ' · ' + info.t : info.t;
       const ch = x.K.chip({
         t: label,
         icon: 'spk',
@@ -178,6 +180,14 @@
       const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
     }
     return out;
+  }
+
+  // 小喇叭挂在嘴边、脸的外面，不盖住脸
+  function mouthSpot(x, who) {
+    const vw = x.K.view(), m = x.st.mouthPoint(who), f = m && x.st.faceBox(who);
+    if (!m || !f) return { x: Math.round(vw.w * 0.72), y: Math.round(vw.h * 0.24) };
+    const right = (vw.wide ? vw.sky.x + vw.sky.w : vw.w) - 76;
+    return { x: Math.min(right, Math.round(f.x + f.w + 30)), y: m.y };
   }
 
   // 停在沙丘里的提示横幅（中文声调提示、听到的内容、没听清提示）
@@ -767,7 +777,8 @@
     }
 
     const linesEl = x.K.lines(items.slice(0, 6));
-    linesEl.style.maxHeight = '320px';
+    const lv = x.K.view();
+    linesEl.style.maxHeight = (lv.wide ? Math.max(150, Math.min(320, lv.h - 190)) : 320) + 'px';   // 横屏矮：「直接开始」不能要往下滑才看得到
     let skipped = false, resolveGoal = null;
     const doneP = new Promise(r => { resolveGoal = r; });
     const goBtn = x.K.go({
@@ -942,7 +953,7 @@
         } else {
           softTries++;
           hand.say(x.t('soft'));
-          if (softTries >= 2) {
+          if (softTries === 2) {
             const goBtn = x.K.go({ t: x.t('go'), onTap: () => finish({ ok: true, tapped: true }) });
             scr.dune.appendChild(goBtn);
             x.syncDune();
@@ -963,7 +974,7 @@
 
   /* ==================== 3. 听懂（ear） ==================== */
   async function ear(x, step) {
-    const scr = x.screen({ sand: true });
+    const scr = x.screen({ sand: true, room: 80 }); // 答完那张牌子要挂到风筝下面，先留出地方
     const who = x.lessonWho();
     x.st.place(x.placeOf(who));
     x.st.person(who, 'talk', { side: 'right' });
@@ -981,10 +992,12 @@
     const titleEl = x.K.title(x.t('ear'));
     scr.dune.appendChild(titleEl);
 
-    const optsData = (step.opts || []).map(id => {
+    // 放的是带别人名字的例句（「Me llamo Leo.」）时，对的那张牌子也写那一句的意思，不写成自己的名字
+    const exRight = step.show && step.opts && step.show !== step.opts[step.right] && /\{/.test((x.entry(step.opts[step.right]) || {}).t || '') ? x.mean.show(step.show, x.own) : '';
+    const optsData = (step.opts || []).map((id, i) => {
       const e = x.entry(id) || {};
       return {
-        t: x.mean.show(id, x.own) || e.g || id,
+        t: (i === step.right && exRight) || x.mean.show(id, x.own) || e.g || id,
         pic: step.pic ? picEl(e.pic) : null,
       };
     });
@@ -999,7 +1012,8 @@
           x.waiting('');
           // 答完以后亮出要学的字（TEACH.md §0 第 5 条）
           kite.set({ icon: null, t: kd.t, seg: kd.seg, r: kd.r, parts: kd.parts });
-          x.K.touch();
+          x.syncDune(); // 字出来以后风筝会变大，人跟着让开
+          titleEl.hidden = true;   // 风筝下面要挂牌子：小屏里问题收起来，别压在牌子上
           if (i === step.right) {
             x.view('right');
             x.st.monster(x.monId(), 'hop');
@@ -1448,9 +1462,8 @@
       scr.sky.appendChild(promptStrip);
     }
 
-    const mouthAt = () => x.st.mouthPoint(who) || { x: Math.round(x.K.view().w * 0.62), y: Math.round(x.K.view().h * 0.24) };
     const mouth = x.K.mouth({
-      at: mouthAt, label: x.t('again'),
+      at: () => mouthSpot(x, who), side: 'right', label: x.t('again'),
       onTap: () => { if (promptSay && !x.dead) x.say(promptSay, { mouth, who }); },
     });
     if (promptSay && !x.mode.deaf) x.K_root.appendChild(mouth);
@@ -1592,7 +1605,9 @@
               stEl.disabled = true;
               if (si === step.right) stEl.style.outline = '3px solid #47903f';
               else if (si === idx && !ok) stEl.style.opacity = '0.45';
+              else stEl.hidden = true;   // 别的收起来，给规矩和按钮让地方，沙丘不长高、不盖住风筝
             });
+            titleEl.hidden = true;
             if (ok) x.st.monster(x.monId(), 'hop');
             if (!x.mode.deaf && !x.fast) x.say({ id: step.show, t: askE.t || optText, v: askE.t || optText });
 
@@ -1819,9 +1834,8 @@
     x.K_root.appendChild(flock);
 
     let lastSayObj = null, mouthSlowNext = false;
-    const mouthAt = () => x.st.mouthPoint(who) || { x: Math.round(x.K.view().w * 0.64), y: Math.round(x.K.view().h * 0.24) };
     const mouth = x.K.mouth({
-      at: mouthAt, label: x.t('again'),
+      at: () => mouthSpot(x, who), side: 'right', label: x.t('again'),
       onTap: () => {
         if (!lastSayObj || x.dead) return;
         const slow = mouthSlowNext;
@@ -1879,12 +1893,21 @@
       }
     };
 
+    // 岛民说话的时候沙丘保持原来那么高，人不跟着上上下下
+    const holdDune = () => {
+      const vw = x.K.view(), h = scr.dune.offsetHeight;
+      scr.dune.innerHTML = '';
+      if (!vw.wide) scr.dune.style.minHeight = (h > 150 ? h : Math.round(Math.min(vw.h * 0.32, 290 * vw.k))) + 'px';
+      x.syncDune();
+    };
+    const freeDune = () => { scr.dune.style.minHeight = ''; };
+
     let autoOpen = false;
     while (turn && !x.dead) {
       turnsEl.at(Math.min(total - 1, Math.max(0, turn.n - 1)));
       mouthSlowNext = false;
       scr.sky.innerHTML = '';
-      scr.dune.innerHTML = '';
+      holdDune();
 
       if (turn.say) {
         if (x.mode.deaf || step.text) showDeafLine(turn.say);
@@ -1906,6 +1929,7 @@
 
       // 听了挑三张卡（use 对话里的 pick 步）
       if (turn.kind === 'pick') {
+        freeDune();
         scr.dune.appendChild(x.K.title(x.t('card')));
         const cards = (turn.pick && turn.pick.cards) || [];
         await new Promise(resolve => {
@@ -1955,6 +1979,7 @@
 
       // 不能说 / 自听模式：三句里挑一句
       if (step.by === 'tap' || x.mode.mute || x.mode.self) {
+        freeDune();
         const wishTxt = turn.wish ? (x.mean.of(turn.wish) || '') : '';
         if (wishTxt) scr.dune.appendChild(x.K.tag({ t: wishTxt, small: x.t('wish'), hole: 'left', big: true }));
         scr.dune.appendChild(x.K.title(x.t('choose')));
@@ -2011,6 +2036,7 @@
       const leftSide = x.K.side({ icon: 'hush', t: x.t('quiet'), onTap: () => x.quiet() });
       const rightSide = x.K.side({ icon: turn.open ? 'eye' : 'slow', t: turn.open ? x.t('hint') : x.t('slow') });
       const hand = x.K.hand({ left: leftSide, reel, right: rightSide, say: x.t('mic.turn') });
+      freeDune();
       scr.dune.append(banner, wishTag, modelsBox, hand);
       x.syncDune();
 
@@ -2217,8 +2243,11 @@
     const useWho = les && les.use && x.C.get(les.use) ? x.C.get(les.use).who : who;
 
     x.st.place(x.placeOf(useWho));
-    x.st.player(x.playerLook(), 'back', { state: 'happy' });
-    x.st.monster(x.monId(), 'hop', { side: 'right' });
+    // 去用一下：那个人高兴地看着你（风筝飞成一串，不挡脸）；别的收尾：自己的背影看着满天的风筝
+    const toUse = kind === 'use';
+    if (toUse) x.st.person(useWho, 'happy', { side: 'front' });
+    else x.st.player(x.playerLook(), 'back', { state: 'happy' });
+    x.st.monster(x.monId(), 'hop', { side: toUse ? 'left' : 'right' });
 
     // 收尾天上的风筝堆（最多 6 只）
     const ids = (sum.new && sum.new.length) ? sum.new : (sum.up && sum.up.length ? sum.up : (les ? les.items : x.C.order.slice(0, 4)));
@@ -2227,7 +2256,9 @@
       const lk = x.lookOf(id, i);
       return Object.assign(kd, { dye: lk.dye, pat: lk.pat, fill: 1, size: 'small' });
     });
-    if (stackList.length) {
+    if (stackList.length && toUse) {
+      x.K_root.appendChild(x.K.string(stackList.map(k => ({ dye: k.dye, pat: k.pat, on: true })), { from: [.08, .15], to: [.90, .09], size: 44, back: true }));
+    } else if (stackList.length) {
       const stEl = x.K.stack(stackList);
       scr.sky.appendChild(stEl);
     }

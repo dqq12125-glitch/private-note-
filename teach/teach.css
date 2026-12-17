@@ -218,6 +218,8 @@
 .te .te-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; width: 100%; }
 .te .te-row.even { flex-wrap: nowrap; }
 .te .te-row.even > * { flex: 1 1 0; min-width: 0; }
+/* 红线从沙丘上的字后面过：字底下垫一层淡沙色，不和线叠在一起 */
+.te .te-in > .te-title, .te .te-in > .te-note { background: linear-gradient(90deg, transparent, #f9eccd 12%, #f9eccd 88%, transparent); }
 .te .te-title { font-family: var(--te-ft); font-weight: 800; font-size: var(--fs-title); line-height: 1.28; text-align: center; text-wrap: balance; white-space: pre-line; }
 .te .te-note { font-size: var(--fs-note); line-height: 1.4; text-align: center; text-wrap: balance; white-space: pre-line; }
 .te .te-say { font-family: var(--te-ft); font-weight: 800; font-size: calc(20px * var(--z)); line-height: 1.25; text-align: center; min-height: 1.25em; text-wrap: balance; }
@@ -269,9 +271,10 @@
 .te .te-stack > .te-kite { position: absolute; left: 0; top: 0; }
 
 /* ---------- 目标那一页的几句话 ---------- */
-.te .te-lines { position: relative; list-style: none; width: 100%; display: grid; gap: 6px; padding-inline-start: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* 一句一行，行高跟着字走（用 grid 时窄的横屏里行会被压扁、字叠在一起） */
+.te .te-lines { position: relative; list-style: none; width: 100%; display: flex; flex-direction: column; gap: 6px; padding-inline-start: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .te .te-lines::-webkit-scrollbar { display: none; }
-.te .te-lines li { position: relative; display: grid; grid-template-columns: 16px 40px 1fr; gap: 10px; align-items: center; min-height: 66px; padding: 8px 12px 7px 0; z-index: 0; }
+.te .te-lines li { flex: none; position: relative; display: grid; grid-template-columns: 16px 40px 1fr; gap: 10px; align-items: center; min-height: 66px; padding: 8px 12px 7px 0; z-index: 0; }
 .te .te-lines li.noface { grid-template-columns: 16px 1fr; }
 .te .te-lines li::before { content: ""; position: absolute; inset-inline-start: 6px; top: -4px; bottom: -4px; width: 4px; background: var(--thread); border: solid #5f140d; border-width: 0 1px; z-index: -2; }
 .te .te-lines li:first-child::before { top: 50%; }

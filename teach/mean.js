@@ -24,7 +24,9 @@
     const show = (id, own) => {
       const s = of(id); if (s == null) return null;
       const e = C.get(id), self = !e || !e.c || e.c === 'tell.name';
-      return s.replace(/\{([A-Z]+)(\d?)(?::[A-Za-z]+)?\}/g, (_, c) => (c === 'NAME' && self && own && own.name ? own.name : '___'));
+      const out = s.replace(/\{([A-Z]+)(\d?)(?::[A-Za-z]+)?\}/g, (_, c) => (c === 'NAME' && self && own && own.name ? own.name : '___'));
+      // 中文里夹着字母写的名字，前后空一格（「我叫 Ana。」），和别的句子一样
+      return /^zh/.test(lang) && out !== s ? out.replace(/(\p{sc=Han})([A-Za-z])/gu, '$1 $2').replace(/([A-Za-z])(\p{sc=Han})/gu, '$1 $2') : out;
     };
     // 一块一块的意思：[{ t, r, id, g }]。英语配英语不出（解释不是一词对一词）；查不到的 g 是 null
     const words = id => {

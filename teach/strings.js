@@ -30,7 +30,7 @@
     ['lang.mean', '用哪门语言给你解释？', 'Which language should explain it?', '¿En qué idioma te lo explicamos?', 'Em que língua explicamos?', '説明はどの言葉がいいですか？', '用哪種語言為你解釋？', 'Mau dijelaskan dalam bahasa apa?'],
     ['lang.simple', '更简单的英语', 'Simpler English', 'Inglés más sencillo', 'Inglês mais simples', 'やさしい英語', '更簡單的英語', 'Bahasa Inggris sederhana'],
     ['lang.ui', '界面语言', 'App language', 'Idioma de la app', 'Idioma do app', '画面の言葉', '介面語言', 'Bahasa aplikasi'],
-    ['terms', '继续就是同意{a}和{b}', 'By continuing you agree to the {a} and {b}', 'Al continuar aceptas los {a} y el {b}', 'Ao continuar, você aceita os {a} e o {b}', '続けると{a}と{b}に同意したことになります', '繼續就是同意{a}和{b}', 'Dengan melanjutkan, kamu setuju dengan {a} dan {b}'],
+    ['terms', '继续就是同意{a}和{b}', 'By continuing you agree to the {a} and {b}', 'Al continuar aceptas los {a} y el {b}', 'Continuando, você aceita os {a} e o {b}', '続けると{a}と{b}に同意したことになります', '繼續就是同意{a}和{b}', 'Dengan melanjutkan, kamu setuju dengan {a} dan {b}'],
     ['terms.a', '条款', 'terms', 'términos', 'termos', '利用規約', '條款', 'ketentuan'],
     ['terms.b', '隐私说明', 'privacy notice', 'aviso de privacidad', 'aviso de privacidade', 'プライバシーの説明', '隱私說明', 'kebijakan privasi'],
 
@@ -38,7 +38,7 @@
     ['who.q', '谁来学？', 'Who is learning?', '¿Quién va a aprender?', 'Quem vai aprender?', 'だれが学びますか？', '誰來學？', 'Siapa yang belajar?'],
     ['who.adult', '大人', 'An adult', 'Un adulto', 'Um adulto', '大人', '大人', 'Orang dewasa'],
     ['who.age', '{a}–{b} 岁', 'Age {a}–{b}', '{a}–{b} años', '{a}–{b} anos', '{a}〜{b}歳', '{a}–{b} 歲', '{a}–{b} tahun'],
-    ['much.q', '会多少？', 'How much do you know?', '¿Cuánto sabes?', 'Quanto você já sabe?', 'どのくらい知っていますか？', '會多少？', 'Seberapa banyak yang kamu tahu?'],
+    ['much.q', '会多少？', 'How much do you know?', '¿Cuánto sabes?', 'Quanto você sabe?', 'どのくらい知っていますか？', '會多少？', 'Seberapa banyak yang kamu tahu?'],
     ['much.none', '一点不会', 'Nothing yet', 'Nada todavía', 'Nada ainda', 'まだ何も', '一點都不會', 'Belum sama sekali'],
     ['much.some', '会一点', 'A little', 'Un poco', 'Um pouco', '少しだけ', '會一點', 'Sedikit'],
     ['much.lots', '学过', 'I\'ve studied', 'Ya estudié', 'Já estudei', '勉強したことがある', '學過', 'Pernah belajar'],

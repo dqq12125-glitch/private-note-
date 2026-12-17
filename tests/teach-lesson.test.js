@@ -510,10 +510,12 @@ function check(ok, msg, detail) {
 
       // 5b: 在 0.big 岛上大聊天故意答错两次亮出示范再点过（< 70% alone）→ 绝不出「没过 / failed」，出「还差这 N 句」→ 点「练两分钟」→ 点「现在再聊」一次说对过关！
       const bigJob = { kind: 'island', unit: 0, lesson: '0.5', talk: 'en.0.big', who: 'polly', min: 5, miss: [], also: [] };
-      let phase = 'failBig', sawLeftNeverFailed = false, enteredFix = false, passedRetry = false;
+      // 每一句先两次听不懂 → 亮出示范 → 照着示范说出来（出声、带提示）；点示范条是「点着聊完」，另算（TEACH.md §10）
+      let phase = 'failBig', sawLeftNeverFailed = false, enteredFix = false, passedRetry = false, helped = false;
       let badCount = 0;
       TeachLesson.T.hear((exp, st) => {
-        if (phase === 'failBig') return 'zzzz unknown noise'; // 两次后亮出示范卡
+        if (phase === 'failBig' && !helped) return 'zzzz unknown noise';
+        helped = false;
         return window.goodLineFor(env.course, env.S.teach.own, exp, st);
       });
       const runBig = env.plan.run(bigJob, {});
@@ -528,6 +530,7 @@ function check(ok, msg, detail) {
         await window.tick();
         const st = TeachLesson.T.state();
         if (!st.busy) break;
+        if (st.kind === 'end' && st.view !== 'end') continue; // 收尾那一屏还没画出来
         if (st.kind === 'end') {
           const txt = el.textContent;
           if (phase === 'failBig') {
@@ -548,8 +551,9 @@ function check(ok, msg, detail) {
             continue;
           }
         }
-        if (st.kind === 'talk' && st.view === 'talk-models') {
-          TeachLesson.T.tap('opt:0'); // 点示范条往下走
+        if (st.kind === 'talk' && st.view === 'talk-models' && phase === 'failBig') {
+          helped = true;
+          TeachLesson.T.tap('mic'); // 看着示范说
           continue;
         }
         if (st.waiting) TeachLesson.T.tap('right!');

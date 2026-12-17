@@ -189,7 +189,10 @@
   function mountStageCast(st, job, hookWho) {
     if (!st) return;
     try {
-      const monId = (M().S && M().S.mon && M().S.mon.team && M().S.mon.team[0] && M().S.mon.team[0].id) || 'emberpup';
+      // 队伍里记的是编号（uid），怪兽本身在箱子里
+      const mo = M().S && M().S.mon, lead = mo && mo.team && mo.team[0];
+      const mine = lead && (mo.box || []).find(b => b.uid === lead);
+      const monId = (mine && mine.sp) || 'emberpup';
       if (job.kind === 'done' || job.kind === 'end') {
         st.person(job.who || 'hugo', 'wave', { side: 'left', size: 0.92 });
         if (hookWho && hookWho !== (job.who || 'hugo')) st.person(hookWho, 'idle', { side: 'right', size: 0.78 });

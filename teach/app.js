@@ -149,7 +149,7 @@
     '.te .te-sh-ask h1{font-family:var(--te-ft);font-weight:800;font-size:calc(27px * var(--z));line-height:1.18;color:var(--ink);text-wrap:balance}',
     '.te.te-s .te-sh-ask h1{font-size:calc(23px * var(--z))}',
     '.te.te-l .te-sh-ask h1{font-size:calc(36px * var(--z))}',
-    '.te .te-sh-four{position:relative;z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:12px 6px;width:100%;max-width:560px;padding:6px 4px 0;justify-items:center;align-items:start}',
+    '.te .te-sh-four{position:relative;z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:44px 6px;width:100%;max-width:560px;padding:6px 4px 0;justify-items:center;align-items:start}',
     '.te .te-sh-four .te-sh-k1{margin-top:20px}.te .te-sh-four .te-sh-k2{margin-top:2px}.te .te-sh-four .te-sh-k3{margin-top:14px}',
     '.te.te-s .te-sh-four{gap:6px 4px;padding-top:2px}.te.te-s .te-sh-four .te-sh-k1{margin-top:10px}.te.te-s .te-sh-four .te-sh-k2{margin-top:0}.te.te-s .te-sh-four .te-sh-k3{margin-top:8px}',
     '.te.te-l .te-sh-four{max-width:660px;gap:24px 18px;padding-top:20px}',
@@ -415,21 +415,24 @@
   // ---------- 挂 TeachStage（未就绪或少图时柔和退回渐变背景，不报错）----------
   function mountStage(el, K, opts) {
     opts = opts || {};
-    const bg = document.createElement('div');
-    bg.className = 'te-sh-bg' + (opts.place === 'gate' ? ' gate' : '') + (opts.light === 'eve' ? ' eve' : '');
-    el.insertBefore(bg, el.firstChild);
-    let st = null;
+    let st = null, bg = null;
     if (window.TeachStage && typeof TeachStage.create === 'function') {
       try {
         const dune = K && K.view ? K.view().dune.h : 0;
         st = TeachStage.create(el, Object.assign({ sand: false, dune }, opts));
       } catch (e) { st = null; }
     }
+    // 舞台自己有天空底色；只有舞台没起来时才垫一张渐变（两张一起放，这张会把舞台盖住）
+    if (!st) {
+      bg = document.createElement('div');
+      bg.className = 'te-sh-bg' + (opts.place === 'gate' ? ' gate' : '') + (opts.light === 'eve' ? ' eve' : '');
+      el.insertBefore(bg, el.firstChild);
+    }
     return {
       st,
       bg,
       sync: () => { if (st && st.dune && K && K.view) safe(() => st.dune(K.view().dune.h), 'stage'); },
-      destroy: () => { if (st && st.destroy) safe(() => st.destroy(), 'stage'); if (bg.parentNode) bg.remove(); },
+      destroy: () => { if (st && st.destroy) safe(() => st.destroy(), 'stage'); if (bg && bg.parentNode) bg.remove(); },
     };
   }
 

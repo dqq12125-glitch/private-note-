@@ -17,6 +17,8 @@
 //   st.faceBox(who)                          → { x, y, w, h }：脸的框，风筝不许盖住它
 //   st.sky({ bar })                          → { x, y, w, h, side: { x, y, w, h } }：能放风筝的空地方。上面那块在所有人头顶以上、bar（顶栏，默认 56）以下；side = 人旁边、头顶以下到沙丘以上那一条
 //   st.dune(height)                          沙丘现在多高（从底下量，像素）；人、怪兽、远景跟着挪。st.dune() → 现在多高。横屏时沙丘在右边，这个数不管用，看 st.box()
+//   st.avoid([{ x, y, w, h }])               天上的风筝和牌子在哪儿：人的脸让开（缩小、往边上挪，实在没地方这一屏就不站人）；给 [] = 没有了
+//   st.scene()                               换一屏了：上一屏的人先记着，新的一屏摆好沙丘（st.dune）时没再叫到的就请走
 //   st.box()                                 → { wide, scene: {x,y,w,h}, dune: {x,y,w,h} }：wide = 横屏（左边画面、右边沙丘）
 //   st.open(what, { instant })               东西打开了 → Promise（演完回来）。'road' 绳子吊起来、守卫让开 | 'shell' 贝壳打开 | 'hall' 门打开 |
 //                                            'tea' 'rod' 'honey' 'books' 'stall' 'coins' 'paints' 'potion' 东西出现在人旁边。也认计划里 change.thing 的名字（starter r0 antidote …）
@@ -36,7 +38,7 @@
     ? document.currentScript.src.replace(/teach\/[^/]*$/, '')
     : (typeof window !== 'undefined' && window.ECHO_BASE ? window.ECHO_BASE : '');
 
-  const PLACES = ['lang', 'beach', 'sea', 'gate', 'village', 'pier', 'hall', 'crayon', 'market', 'shop', 'studio', 'cbeach'];
+  const PLACES = ['beach', 'sea', 'gate', 'village', 'pier', 'hall', 'crayon', 'market', 'shop', 'studio', 'cbeach'];
   const EVE_PLACES = new Set(['beach', 'sea', 'gate', 'village', 'hall', 'crayon', 'market']);
   const PEOPLE = ['echo', 'hugo', 'rosa', 'tom', 'sam', 'costa', 'polly', 'rick', 'pen', 'lucy', 'clerk', 'brush'];
   const THINGS = ['road', 'shell', 'hall', 'tea', 'rod', 'honey', 'books', 'stall', 'coins', 'paints', 'potion'];
@@ -64,12 +66,28 @@
     paints: 'paints', paint: 'paints', potion: 'potion', flask: 'potion',
   };
 
-  // 默认锚点（由 plates.js 拍图后写入的精量数据会在下方 META 覆盖）
+  // 默认锚点。下面 META 里是拍图时量好的：m 嘴、f 脸的框、top 头顶、r 头的半径（同一个人同一个角度都一样），h 每个动作手在哪；都是占图的几成。
+  // META 由 node tools/teach/plates.js 写进来（只重写不重拍：node tools/teach/plates.js meta），不要手改
   const DEF_ANCHOR = { m: [0.50, 0.25], h: [0.34, 0.56], f: [0.36, 0.05, 0.28, 0.26], top: 0.05, r: 0.12 };
   const DEF_2D_ANCHOR = { m: [0.50, 0.24], h: [0.32, 0.56], f: [0.35, 0.04, 0.30, 0.25], top: 0.04, r: 0.12 };
 
   /*__META_START__*/
-  const META = {};
+  const META = {
+    echo: {"model":"prof","f":{"m":[0.499,0.2939],"f":[0.351,0.0455,0.3,0.3047],"top":0.0455,"r":0.1463,"h":{"idle":[0.306,0.916],"talk1":[0.192,0.491],"talk2":[0.117,0.551],"listen":[0.336,0.266],"wait":[0.508,0.831],"ask":[0.043,0.613],"wave":[0.152,0.315],"hold":[0.261,0.421],"happy":[0.224,0.355]}},"q":{"m":[0.4523,0.2941],"f":[0.359,0.0454,0.2856,0.3049],"top":0.0454,"r":0.1464,"h":{"idle":[0.306,0.913],"talk1":[0.15,0.491],"talk2":[0.086,0.55],"listen":[0.33,0.268],"wait":[0.442,0.83],"ask":[0.027,0.611],"wave":[0.128,0.318],"hold":[0.21,0.422],"happy":[0.189,0.356]}}},
+    hugo: {"model":"guard","f":{"m":[0.5008,0.2853],"f":[0.3579,0.0458,0.2818,0.2958],"top":0.0458,"r":0.142,"h":{"idle":[0.307,0.89],"talk1":[0.193,0.473],"talk2":[0.119,0.532],"listen":[0.35,0.265],"wait":[0.508,0.808],"ask":[0.046,0.593],"wave":[0.15,0.3],"hold":[0.261,0.404],"happy":[0.226,0.339]}},"q":{"m":[0.454,0.2855],"f":[0.3655,0.0458,0.2683,0.2959],"top":0.0458,"r":0.142,"h":{"idle":[0.324,0.887],"talk1":[0.152,0.473],"talk2":[0.088,0.531],"listen":[0.346,0.266],"wait":[0.442,0.807],"ask":[0.031,0.591],"wave":[0.127,0.303],"hold":[0.212,0.405],"happy":[0.191,0.341]}}},
+    rosa: {"model":"granny","f":{"m":[0.498,0.3078],"f":[0.3344,0.0453,0.3273,0.3187],"top":0.0453,"r":0.153,"h":{"idle":[0.305,0.94],"talk1":[0.191,0.516],"talk2":[0.116,0.575],"listen":[0.33,0.279],"wait":[0.508,0.854],"ask":[0.042,0.637],"wave":[0.15,0.34],"hold":[0.26,0.446],"happy":[0.223,0.379]}},"q":{"m":[0.4514,0.3081],"f":[0.3434,0.0453,0.3115,0.3189],"top":0.0453,"r":0.1531,"h":{"idle":[0.3,0.936],"talk1":[0.149,0.515],"talk2":[0.085,0.574],"listen":[0.327,0.281],"wait":[0.442,0.854],"ask":[0.027,0.634],"wave":[0.127,0.342],"hold":[0.209,0.446],"happy":[0.188,0.381]}}},
+    tom: {"model":"fisher","f":{"m":[0.5002,0.2607],"f":[0.3457,0.0455,0.309,0.2716],"top":0.0455,"r":0.1304,"h":{"idle":[0.25,0.892],"talk1":[0.134,0.472],"talk2":[0.059,0.531],"listen":[0.297,0.239],"wait":[0.508,0.808],"ask":[-0.015,0.593],"wave":[0.093,0.297],"hold":[0.202,0.402],"happy":[0.166,0.336]}},"q":{"m":[0.4535,0.2609],"f":[0.354,0.0455,0.2943,0.2717],"top":0.0455,"r":0.1304,"h":{"idle":[0.27,0.888],"talk1":[0.097,0.472],"talk2":[0.033,0.531],"listen":[0.296,0.241],"wait":[0.442,0.808],"ask":[-0.025,0.591],"wave":[0.074,0.3],"hold":[0.156,0.403],"happy":[0.135,0.338]}}},
+    sam: {"model":"kid","f":{"m":[0.5052,0.3403],"f":[0.3077,0.0457,0.3909,0.3507],"top":0.0457,"r":0.1683,"h":{"idle":[0.313,0.947],"talk1":[0.208,0.557],"talk2":[0.137,0.611],"listen":[0.302,0.317],"wait":[0.508,0.871],"ask":[0.068,0.669],"wave":[0.15,0.4],"hold":[0.272,0.495],"happy":[0.239,0.435]}},"q":{"m":[0.4582,0.3404],"f":[0.3184,0.0456,0.3722,0.3509],"top":0.0456,"r":0.1684,"h":{"idle":[0.321,0.944],"talk1":[0.171,0.556],"talk2":[0.11,0.61],"listen":[0.301,0.318],"wait":[0.442,0.87],"ask":[0.054,0.666],"wave":[0.127,0.401],"hold":[0.227,0.495],"happy":[0.207,0.436]}}},
+    costa: {"model":"grandpa","f":{"m":[0.4976,0.2602],"f":[0.33,0.0455,0.3273,0.2711],"top":0.0455,"r":0.1301,"h":{"idle":[0.194,0.918],"talk1":[0.069,0.479],"talk2":[-0.008,0.542],"listen":[0.244,0.228],"wait":[0.506,0.827],"ask":[-0.084,0.607],"wave":[0.04,0.293],"hold":[0.14,0.405],"happy":[0.103,0.335]}},"q":{"m":[0.451,0.2605],"f":[0.3393,0.0456,0.3114,0.2712],"top":0.0456,"r":0.1302,"h":{"idle":[0.218,0.913],"talk1":[0.034,0.48],"talk2":[-0.031,0.541],"listen":[0.247,0.23],"wait":[0.441,0.827],"ask":[-0.09,0.604],"wave":[0.026,0.297],"hold":[0.096,0.406],"happy":[0.074,0.338]}}},
+    polly: {"model":"leader","f":{"m":[0.501,0.2561],"f":[0.3581,0.046,0.2818,0.2665],"top":0.046,"r":0.1279,"h":{"idle":[0.209,0.875],"talk1":[0.087,0.439],"talk2":[0.01,0.501],"listen":[0.259,0.232],"wait":[0.508,0.788],"ask":[-0.065,0.565],"wave":[0.055,0.256],"hold":[0.157,0.366],"happy":[0.12,0.297]}},"q":{"m":[0.4542,0.2563],"f":[0.3657,0.0461,0.2683,0.2665],"top":0.0461,"r":0.1279,"h":{"idle":[0.229,0.871],"talk1":[0.051,0.44],"talk2":[-0.014,0.501],"listen":[0.261,0.234],"wait":[0.442,0.788],"ask":[-0.072,0.564],"wave":[0.039,0.261],"hold":[0.112,0.368],"happy":[0.091,0.3]}}},
+    rick: {"model":"student","f":{"m":[0.4996,0.298],"f":[0.3314,0.0458,0.3364,0.3084],"top":0.0458,"r":0.148,"h":{"idle":[0.31,0.896],"talk1":[0.2,0.491],"talk2":[0.128,0.548],"listen":[0.326,0.28],"wait":[0.508,0.816],"ask":[0.056,0.608],"wave":[0.151,0.325],"hold":[0.267,0.425],"happy":[0.232,0.362]}},"q":{"m":[0.4529,0.2982],"f":[0.3406,0.0458,0.3202,0.3085],"top":0.0458,"r":0.1481,"h":{"idle":[0.326,0.893],"talk1":[0.161,0.491],"talk2":[0.098,0.547],"listen":[0.324,0.281],"wait":[0.442,0.816],"ask":[0.042,0.606],"wave":[0.127,0.328],"hold":[0.219,0.426],"happy":[0.198,0.364]}}},
+    pen: {"model":"msli","f":{"m":[0.5004,0.2675],"f":[0.3413,0.0457,0.3182,0.2782],"top":0.0457,"r":0.1335,"h":{"idle":[0.304,0.835],"talk1":[0.187,0.405],"talk2":[0.111,0.466],"listen":[0.334,0.25],"wait":[0.508,0.749],"ask":[0.036,0.529],"wave":[0.15,0.225],"hold":[0.257,0.333],"happy":[0.22,0.265]}},"q":{"m":[0.4537,0.2677],"f":[0.3499,0.0457,0.3029,0.2783],"top":0.0457,"r":0.1336,"h":{"idle":[0.322,0.832],"talk1":[0.144,0.406],"talk2":[0.079,0.466],"listen":[0.331,0.252],"wait":[0.442,0.749],"ask":[0.02,0.528],"wave":[0.127,0.23],"hold":[0.205,0.334],"happy":[0.183,0.268]}}},
+    lucy: {"model":"kidF","f":{"m":[0.5004,0.3239],"f":[0.3186,0.0454,0.3636,0.3347],"top":0.0454,"r":0.1607,"h":{"idle":[0.315,0.927],"talk1":[0.21,0.538],"talk2":[0.139,0.592],"listen":[0.314,0.299],"wait":[0.508,0.85],"ask":[0.07,0.649],"wave":[0.151,0.381],"hold":[0.274,0.476],"happy":[0.241,0.416]}},"q":{"m":[0.4537,0.3241],"f":[0.3286,0.0454,0.3462,0.3348],"top":0.0454,"r":0.1607,"h":{"idle":[0.325,0.923],"talk1":[0.173,0.537],"talk2":[0.111,0.59],"listen":[0.312,0.301],"wait":[0.442,0.85],"ask":[0.056,0.647],"wave":[0.128,0.383],"hold":[0.229,0.476],"happy":[0.209,0.417]}}},
+    clerk: {"model":"clerk","f":{"m":[0.5016,0.2867],"f":[0.347,0.0455,0.3091,0.2975],"top":0.0455,"r":0.1428,"h":{"idle":[0.307,0.907],"talk1":[0.194,0.493],"talk2":[0.119,0.552],"listen":[0.338,0.27],"wait":[0.508,0.824],"ask":[0.046,0.613],"wave":[0.15,0.322],"hold":[0.261,0.425],"happy":[0.226,0.36]}},"q":{"m":[0.4548,0.2869],"f":[0.3553,0.0455,0.2943,0.2976],"top":0.0455,"r":0.1428,"h":{"idle":[0.329,0.904],"talk1":[0.153,0.494],"talk2":[0.089,0.551],"listen":[0.335,0.272],"wait":[0.443,0.823],"ask":[0.032,0.611],"wave":[0.126,0.324],"hold":[0.212,0.426],"happy":[0.191,0.362]}}},
+    brush: {"model":"teacher","f":{"m":[0.5028,0.2717],"f":[0.3508,0.0455,0.3,0.2825],"top":0.0455,"r":0.1356,"h":{"idle":[0.307,0.893],"talk1":[0.193,0.476],"talk2":[0.119,0.535],"listen":[0.342,0.247],"wait":[0.508,0.811],"ask":[0.046,0.596],"wave":[0.15,0.303],"hold":[0.261,0.407],"happy":[0.226,0.342]}},"q":{"m":[0.456,0.2719],"f":[0.3588,0.0454,0.2856,0.2828],"top":0.0454,"r":0.1357,"h":{"idle":[0.323,0.89],"talk1":[0.152,0.476],"talk2":[0.088,0.534],"listen":[0.339,0.249],"wait":[0.442,0.81],"ask":[0.031,0.594],"wave":[0.127,0.306],"hold":[0.212,0.408],"happy":[0.191,0.344]}}},
+    boy: {"model":"boy","f":{"m":[0.5,0.2888],"f":[0.3383,0.0456,0.3194,0.2995],"top":0.0456,"r":0.1438,"h":{"idle":[0.306,0.913],"hold":[0.256,0.411],"wave":[0.15,0.302],"happy":[0.218,0.343]}},"b":{"m":[0.5,0.2971],"f":[0.3423,0.0456,0.3194,0.3044],"top":0.0456,"r":0.1461,"h":{"idle":[0.695,0.916],"hold":[0.895,0.345],"wave":[0.837,0.31],"happy":[0.769,0.35]}}},
+    girl: {"model":"girl","f":{"m":[0.5022,0.3193],"f":[0.3405,0.0455,0.3194,0.3299],"top":0.0455,"r":0.1584,"h":{"idle":[0.322,0.911],"hold":[0.281,0.445],"wave":[0.162,0.347],"happy":[0.246,0.384]}},"b":{"m":[0.4979,0.3263],"f":[0.3401,0.0455,0.3194,0.3338],"top":0.0455,"r":0.1602,"h":{"idle":[0.676,0.907],"hold":[0.858,0.384],"wave":[0.825,0.353],"happy":[0.743,0.388]}}},
+  };
   /*__META_END__*/
 
   const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -105,7 +123,7 @@
   function anchorOf(who, view, pose) {
     const rec = META[who];
     const v = rec && rec[view];
-    if (v) return v[pose] || v.idle || DEF_ANCHOR;
+    if (v) return { m: v.m, f: v.f, top: v.top, r: v.r, h: v.h[pose] || v.h.idle || DEF_ANCHOR.h };
     return has(who) ? DEF_ANCHOR : DEF_2D_ANCHOR;
   }
 
@@ -172,6 +190,9 @@
       '.ts-actor{position:absolute;left:0;top:0;transform-origin:50% 100%;opacity:0;transition:opacity .28s ease,transform .45s cubic-bezier(.25,.9,.3,1);will-change:transform,opacity;}',
       '.ts-actor.on{opacity:1;}',
       '.ts-actor.cut{transition:none;}',
+      '.ts-actor.off{opacity:0;}',
+      '.ts.snap .ts-actor{transition:opacity .28s ease;}',
+      '.ts.snap .ts-mon{transition:opacity .26s ease;}',
       '.ts-sh{position:absolute;left:50%;bottom:4%;width:68%;height:12%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(44,32,22,.34) 0%,rgba(44,32,22,.16) 55%,rgba(44,32,22,0) 76%);}',
       '.ts-pbody{position:relative;width:100%;height:100%;transform-origin:50% 96%;animation:ts-breath 3.6s ease-in-out infinite;will-change:transform;}',
       '.ts-pbody.nod{animation:ts-nod .42s ease-in-out infinite;}',
@@ -181,6 +202,7 @@
       '.ts-pimg.flip{transform:scaleX(-1);}',
       '.ts-mon{position:absolute;left:0;top:0;transform-origin:50% 95%;opacity:0;transition:opacity .26s ease,transform .4s cubic-bezier(.22,.9,.3,1);will-change:transform,opacity;}',
       '.ts-mon.on{opacity:1;}',
+      '.ts-mon.on.off{opacity:0;}',
       '.ts-mbody{position:relative;width:100%;height:100%;transform-origin:50% 92%;animation:ts-mbreath 2.6s ease-in-out infinite;will-change:transform;}',
       '.ts-mbody.hop{animation:ts-mhop .78s cubic-bezier(.28,.84,.42,1) 1;}',
       '.ts-mbody.look{animation:ts-mlook 2.8s ease-in-out infinite;}',
@@ -376,19 +398,37 @@
             : clamp(sc.h * 0.54, 165, Math.min(sc.h * 0.66, sc.w * 0.72));
         }
         ph *= (p.size || 1);
-        const pw = ph * aspect;
-
         let fracX = 0.50;
         if (p.side === 'right') fracX = twoSide ? 0.76 : 0.73;
         else if (p.side === 'left') fracX = twoSide ? 0.24 : 0.27;
         const cx = sc.x + sc.w * fracX + (p.shiftX || 0) * sc.w;
         // 下沿略微探入草皮和沙丘边沿后方，避免人物悬空或露截断面
-        const sink = wide ? 16 : (isFront ? Math.min(44, ph * 0.12) : Math.min(36, ph * 0.11));
-        const bottomY = sc.y + sc.h + sink;
-        const left = Math.round(cx - pw / 2);
-        const top = Math.round(bottomY - ph);
+        const bottomOf = q => sc.y + sc.h + (wide ? 16 : (isFront ? Math.min(44, q * 0.12) : Math.min(36, q * 0.11)));
+        const boxAt = (q, dx) => ({ x: Math.round(cx + dx - q * aspect / 2), y: Math.round(bottomOf(q) - q), w: Math.round(q * aspect), h: Math.round(q) });
+        // 脸不许被风筝、牌子挡住：先缩小，再往外挪一点，还不行这一屏就不站人
+        let bx = boxAt(ph, 0), off = false;
+        if (avoidRects.length && p.baked) {
+          const a = anchorOf(p.who, isFront ? 'f' : 'q', p.curPose);
+          const flipped = p.side === 'left';
+          const hits = b0 => {
+            const fx = b0.x + b0.w * (flipped ? 1 - a.f[0] - a.f[2] : a.f[0]), fw = b0.w * a.f[2];
+            const y0 = b0.y + b0.h * a.top, y1 = b0.y + b0.h * (a.f[1] + a.f[3]);
+            return avoidRects.some(r => r.x < fx + fw + 4 && r.x + r.w > fx - 4 && r.y < y1 && r.y + r.h > y0 - 4);
+          };
+          const least = Math.max(wide ? 120 : 112, ph * 0.5), out = p.side === 'left' ? -1 : (p.side === 'right' ? 1 : 0);
+          search:
+          for (const dx of (out ? [0, 0.05, 0.1] : [0])) {
+            for (let q = ph; q >= least; q -= Math.max(4, ph * 0.03)) {
+              const t = boxAt(q, out * dx * sc.w);
+              if (!hits(t)) { bx = t; off = false; break search; }
+            }
+            off = true;
+          }
+        }
+        p.el.classList.toggle('off', off);
+        p.off = off;
 
-        p.box = { x: left, y: top, w: Math.round(pw), h: Math.round(ph) };
+        p.box = bx;
         p.el.style.width = p.box.w + 'px';
         p.el.style.height = p.box.h + 'px';
         p.el.style.transform = 'translate3d(' + p.box.x + 'px,' + p.box.y + 'px,0)';
@@ -400,6 +440,17 @@
         p.view = view;
         p.flip = flip;
       }
+    }
+
+    // 怪兽和主角也让开风筝：f = 脸（后脑勺）在图里的范围 [左, 宽, 上, 高]；缩小、往边上挪，都不行返回 null
+    function clearOf(boxAt, f, size, least, shifts) {
+      for (const dx of shifts) {
+        for (let q = size; q >= least; q -= Math.max(3, size * 0.04)) {
+          const t = boxAt(q, dx), x0 = t.x + t.w * f[0], x1 = x0 + t.w * f[1], y0 = t.y + t.h * f[2], y1 = y0 + t.h * f[3];
+          if (!avoidRects.some(r => r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0)) return t;
+        }
+      }
+      return null;
     }
 
     function layoutMonster() {
@@ -418,10 +469,12 @@
       const fracX = side === 'right' ? 0.80 : 0.20;
       const cx = sc.x + sc.w * fracX;
       const bottomY = sc.y + sc.h + (wide ? -6 : 16);
-      const left = Math.round(cx - mw / 2);
-      const top = Math.round(bottomY - mh);
+      const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q / 2), y: Math.round(bottomY - q), w: Math.round(q), h: Math.round(q) });
+      const out = side === 'right' ? 1 : -1;
+      const clear = avoidRects.length ? clearOf(boxAt, [0.14, 0.72, 0.04, 0.5], mh, Math.max(54, mh * 0.5), [0, out * 0.05, out * 0.09]) : boxAt(mw, 0);
 
-      monsterObj.box = { x: left, y: top, w: Math.round(mw), h: Math.round(mh) };
+      monsterObj.box = clear || boxAt(mw, 0);
+      monsterObj.el.classList.toggle('off', !clear);
       monsterObj.resolvedSide = side;
       monsterObj.el.style.width = monsterObj.box.w + 'px';
       monsterObj.el.style.height = monsterObj.box.h + 'px';
@@ -442,10 +495,8 @@
       const cx = sc.x + sc.w * (isBack ? 0.36 : 0.50);
       const sink = wide ? 14 : (isBack ? 32 : 38);
       const bottomY = sc.y + sc.h + sink;
-      const left = Math.round(cx - pw / 2);
-      const top = Math.round(bottomY - ph);
-
-      playerObj.box = { x: left, y: top, w: Math.round(pw), h: Math.round(ph) };
+      const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q * aspect / 2), y: Math.round(bottomY - q), w: Math.round(q * aspect), h: Math.round(q) });
+      playerObj.box = (avoidRects.length && clearOf(boxAt, [0.3, 0.4, 0.02, 0.26], ph, ph * 0.72, isBack ? [0, -0.06, -0.12] : [0])) || boxAt(ph, 0);
       playerObj.el.style.width = playerObj.box.w + 'px';
       playerObj.el.style.height = playerObj.box.h + 'px';
       playerObj.el.style.transform = 'translate3d(' + playerObj.box.x + 'px,' + playerObj.box.y + 'px,0)';
@@ -526,6 +577,39 @@
       hallState.el.style.height = dh + 'px';
       hallState.el.style.left = Math.round(sc.x + sc.w * 0.50) + 'px';
       hallState.el.style.top = Math.round(sc.y + sc.h * 0.68) + 'px';
+    }
+
+    // 这一屏天上有什么（风筝、牌子的框），人要让开
+    let avoidRects = [];
+    function avoid(list) {
+      const next = (list || []).filter(r => r && r.w > 0 && r.h > 0);
+      if (JSON.stringify(next) === JSON.stringify(avoidRects)) return;
+      avoidRects = next;
+      snap();
+      layoutPeople();
+      layoutMonster();
+      layoutPlayer();
+      layoutProps();
+    }
+    // 沙丘高度变了：人和怪兽当场跟过去，不慢慢滑（滑的时候裤脚的断面会露在草上面）
+    let snapTimer = 0;
+    function snap() {
+      stage.classList.add('snap');
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => stage.classList.remove('snap'), 60);
+    }
+    // 换一屏：上一屏站着的人先记下来，新的一屏没再叫到的，摆好沙丘时请走
+    let stale = null;
+    function scene() {
+      stale = new Set(people.keys());
+      if (playerObj) stale.add('player');
+      avoidRects = [];
+    }
+    function sweep() {
+      if (!stale) return;
+      const old = stale;
+      stale = null;
+      old.forEach(k => { if (k === 'player') player(null); else if (people.has(k)) person(k, null); });
     }
 
     function relayout() {
@@ -676,6 +760,7 @@
         if (o.size != null) p.size = o.size;
       }
       lastWho = w;
+      if (stale) stale.delete(w);
 
       // 如果有新人站到正中 front，把同在 front 的旧人请走
       if (p.side === 'front') {
@@ -760,6 +845,7 @@
         return;
       }
       o = o || {};
+      if (stale) stale.delete('player');
       const lk = look === 'girl' ? 'girl' : 'boy';
       const vw = view === 'front' ? 'front' : 'back';
       const stName = PLAYER_POSES.includes(o.state) ? o.state : 'idle';
@@ -1097,7 +1183,10 @@
     function dune(h) {
       if (h === undefined) return duneH;
       hasExplicitDune = true;
-      duneH = Math.max(0, +h || 0);
+      const next = Math.max(0, +h || 0);
+      if (next !== duneH) snap();
+      duneH = next;
+      sweep();
       relayout();
       return duneH;
     }
@@ -1141,6 +1230,8 @@
       faceBox,
       sky,
       dune,
+      avoid,
+      scene,
       box: getBox,
       open,
       close,
