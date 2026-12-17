@@ -1,93 +1,44 @@
-[1217/211625.667:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/211630.673:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/211640.686:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/211700.702:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212101.926:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212106.946:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212520.313:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212525.329:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212535.335:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/212555.349:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213319.149:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213324.159:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213334.166:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213354.181:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213601.265:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213606.276:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213616.295:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/213636.310:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/220721.678:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/220726.696:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/220736.704:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/220756.712:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221122.857:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221124.712:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221129.719:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221139.740:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221159.757:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221228.709:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221233.725:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221243.735:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221254.264:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221259.277:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/221309.291:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222113.608:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222118.627:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222124.759:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222129.767:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222139.774:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222159.788:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222705.420:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222710.433:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222720.446:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/222740.454:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223124.817:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223129.832:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223139.843:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223159.851:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223509.137:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223514.155:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223524.165:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223544.180:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223601.388:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223606.398:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223820.343:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223825.352:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/223835.358:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224117.304:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224117.322:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
-[1217/224117.503:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
-[1217/224122.316:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224124.907:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224129.928:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224139.938:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224145.634:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
-[1217/224145.634:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
-[1217/224145.634:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
-[1217/224145.634:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
-[1217/224159.949:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/224241.357:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
-[1217/225032.295:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225032.313:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
-[1217/225032.470:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
-[1217/225037.314:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225047.327:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225101.676:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225106.692:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225116.704:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225124.959:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225129.969:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225139.988:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225159.997:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225203.543:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:490] GPU state invalid after WaitForGetOffsetInRange.
-[1217/225203.545:ERROR:gpu\ipc\client\command_buffer_proxy_impl.cc:285] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.
-[1217/225623.034:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225623.053:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
-[1217/225623.217:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
-[1217/225628.044:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225638.054:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225658.061:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225923.807:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
-[1217/225923.823:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
-[1217/225924.001:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
-[1217/225928.818:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/014149.135:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1218/014149.170:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/014149.308:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1218/014154.177:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/014204.188:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/014218.429:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/014218.430:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/014218.431:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/014224.194:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/014243.534:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/015240.867:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1218/015240.900:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015241.060:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1218/015245.907:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015255.919:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015315.931:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015451.761:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: 管道正在被关闭。 (0xE8)
+[1218/015457.261:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: 管道正在被关闭。 (0xE8)
+[1218/015550.566:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015550.625:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1218/015550.846:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1218/015555.577:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015605.589:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015623.118:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/015625.600:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/015647.272:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: 管道正在被关闭。 (0xE8)
+[1218/015819.067:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/015956.944:WARNING:services\audio\sync_reader.cc:154] ASR: No room in socket buffer.: 管道正在被关闭。 (0xE8)
+[1218/020034.077:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/020107.326:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:254] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+[1218/020120.699:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020125.707:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020126.028:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020131.052:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020141.071:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020201.090:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020511.834:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020516.847:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020526.853:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020546.862:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020602.481:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020607.491:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020617.499:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1218/020637.508:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
