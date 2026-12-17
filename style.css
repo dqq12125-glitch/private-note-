@@ -2523,3 +2523,10 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
   .w-find { top: calc(env(safe-area-inset-top, 0px) + 64px); max-width: 44vw; }
   .w-find .fd-pic { width: 44px; height: 44px; }
 }
+
+/* ---------- 在原地打（对战第三版，tools/battle/BATTLE.md §3.4）：大地图照样画着，对战的血条、招式叠在上面；大地图自己的操作和提示先藏起来 ---------- */
+body.battle-live { overflow: hidden; }
+body.battle-live #world { display: flex !important; z-index: 13; pointer-events: none; }
+body.battle-live #world * { pointer-events: none !important; }
+body.battle-live #world > *:not(.w-view), body.battle-live #world .w-view > *:not(canvas) { visibility: hidden !important; opacity: 0 !important; }
+body.battle-live #world .w-view.fade::after { opacity: 0 !important; }
