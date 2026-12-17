@@ -881,6 +881,14 @@ void main() {
   async function sandTwister(kit, ctx) {
     const { dir, side, other } = ctx, { V, T3, rnd, EZ } = kit;
     const c0 = kit.feet(side).addScaledVector(dir, .6), c1 = kit.feet(other), c = c0.clone(), H = Math.max(1.5, kit.mon(other).height * 1.35);
+    // 有新工具箱：用体积沙龙卷 + 会弹跳的碎石，不再是一截硬边的半透明圆锥
+    if (kit.twister) {
+      kit.twister(c0, { to: c1, col: '#b88446', col2: '#f0d8a8', r: .76, h: H, foot: .34, life: .82, spin: 7, lit: true, dust: '#b88446' });
+      await wait(kit, 500);
+      if (kit.debris) kit.debris(c1.clone().setY(.5), 9, { geo: 'rock', col: '#8a6236', speed: 2.2, up: 3, size: .11, life: .8 });
+      if (kit.flip) kit.flip('dust', other, { size: 1.5, life: .6, col: '#b88446', col2: '#f0d8a8' });
+      return;
+    }
     const st = { R: .45, w: 7, op: 1 }, np = Math.max(3, QN(kit, 6)), rocks = [], pr = rate(kit, 220), gr = rate(kit, 30);
     // 沙子的漏斗（和水龙卷同一个流动着色器，换成沙色、没有白沫）
     const fun = waterMesh(kit, GEO.spout(kit), 1.4, { deep: '#6e5236', light: '#d2b484', foam: 2, swirl: 6, spin: 9, base: .5, top: .82 }, q => { q.position.copy(c); q.scale.set(st.R * 1.25, H, st.R * 1.25); fun.u.uOp.value = st.op; });

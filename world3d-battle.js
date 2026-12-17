@@ -538,7 +538,7 @@
       for (let i = -1; i <= 1; i += 2) { const x = S.cx + ax * STAND * s * i - c.x, z = S.cz + az * STAND * s * i - c.z, de = x * fx + z * fz; P.push([-x * fz + z * fx, de]); d = Math.min(d, de); }
       const dF = Math.max(.8, d - .6 * s); let lo = 1e9, hi = -1e9;
       P.forEach(([la, de]) => { const q = la * dF / Math.max(.4, de); lo = Math.min(lo, q); hi = Math.max(hi, q); });
-      const w = S.w = { lo: lo - 1.1 * s, hi: hi + 1.1 * s, d: dF, y: S.cy + .05, m: .7 * s };
+      const w = S.w = { lo: lo - 1.35 * s, hi: hi + 1.35 * s, d: dF, y: S.cy + .05, m: .7 * s };
       U.uArW.value.set(fx, fz, dF, .22); U.uArL.value.set(w.lo, w.hi, w.y, w.m);
     }
     // 和着色器里的 arBlk 同一个算法（淡房子用）

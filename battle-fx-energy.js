@@ -181,7 +181,7 @@
     return st;
   }
   T.spark = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    generic: { wave: false, flash: false },   // 脚下的冲击波自己画（groundWave）；大招里不和通用闪屏叠成一片白
     charge(kit, ctx) {
       const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .15;
       crawlMon(kit, side, [10, 16, 24][t], life, { width: .02 + t * .006 });
@@ -191,53 +191,51 @@
       const { a, b, tier: t } = ctx;
       if (t === 0) {
         // Spark Zap：手边先噼啪一下，一道细电弧、紧跟一道粗的
-        kit.glow(a, { col: SP.y, size: .5, grow: 1.6, life: .26, cover: .2 });
+        kit.glow(a, { col: SP.amb, size: .45, grow: 1.5, life: .24, cover: .25 });
         crawl(kit, () => a.clone(), .16, 30, .15, { width: .016 });
         await kit.sleep(70);
-        kit.lightning(a, b, { width: .035, branches: 1, life: .13, jag: .34, cover: .7 });
+        kit.lightning(a, b, { col: SP.amb, width: .032, branches: 1, life: .13, jag: .34, cover: .72 });
         await kit.sleep(80);
-        kit.lightning(a, b, { width: .065, branches: 3, life: .22, jag: .26, cover: .7 });
-        kit.glow(b, { col: SP.y, size: .9, life: .2, cover: .2 });
+        kit.lightning(a, b, { col: SP.amb, width: .058, branches: 3, life: .22, jag: .26, cover: .72 });
+        kit.glow(b, { col: SP.amb, size: .7, life: .18, cover: .22 });
         await kit.sleep(25);
       } else if (t === 1) {
-        // Bolt Beam：手前聚起一团电球，然后一根粗光束 + 两根缠着它的电弧
-        // 电球放在身前、偏上、往画面右边挪一点（过肩镜头里不被自己的身子挡住）
+        // Bolt Beam：手前聚起一团电球，然后一根粗光束 + 两根缠着它的电弧（外层用深金黄，不把对手糊成白球）
         const ball = a.clone().addScaledVector(ctx.dir, .3).add(kit.V(0, .15, 0)).addScaledVector(basis(kit, a).r, .3);
-        kit.glow(ball, { col: SP.y, size: .7, grow: 2.2, life: .3, cover: .45 });
-        crawl(kit, () => ball.clone(), .3, 40, .28, { width: .024 });
+        kit.glow(ball, { col: SP.amb, size: .6, grow: 2, life: .28, cover: .45 });
+        crawl(kit, () => ball.clone(), .3, 36, .28, { width: .022, col: SP.amb });
         inward(kit, ball, 1, 20, .24, [SP.y, SP.w], { tex: 'star', size: .22 });
         await kit.sleep(230);
-        kit.energyBeam(ball, b, { col: SP.y, col2: SP.w, width: .32, life: .48, grow: .13, noise: 1.3, cover: .78 });
-        for (let i = 0; i < 2; i++) kit.lightning(ball, b, { width: .036, branches: 2, life: .42, jag: .2, rate: .045, cover: .7 });
-        kit.glow(ball, { col: SP.w, size: 1.1, life: .25, cover: .1 });
-        kit.light(ball, { col: SP.y, intensity: 7, life: .35 });
+        kit.energyBeam(ball, b, { col: SP.amb, col2: '#fff4b8', width: .24, life: .44, grow: .13, noise: 1.3, cover: .68 });
+        for (let i = 0; i < 2; i++) kit.lightning(ball, b, { col: SP.amb, width: .028, branches: 2, life: .38, jag: .2, rate: .045, cover: .72 });
+        kit.glow(ball, { col: SP.y, size: .85, life: .22, cover: .15 });
+        kit.light(ball, { col: SP.amb, intensity: 6, life: .32 });
         kit.shake(.1);
         await kit.sleep(70);
       } else {
-        // Storm Strike：雷云（蓄力时已经聚好）→ 锁定圈 → 三道试探雷落在周围 → 一道巨雷劈在对手身上
+        // Storm Strike：雷云（蓄力时已经聚好）→ 锁定圈 → 三道试探雷落在周围 → 一道巨雷劈在对手身上（收住亮度，留住对手的轮廓）
         const st = ctx._storm || (ctx._storm = stormCloud(kit, ctx)), top = st.top, feet = kit.feet(ctx.other);
         camFrame(kit, ctx, { k: .12, kNear: .03, lk: .55, lookUp: .75, up: .15, fov: 44, ms: 420 });
-        kit.groundCircle(ctx.other, { col: SP.y, col2: SP.w, r: 1.05, life: 1.2, spin: 2.6 });
+        kit.groundCircle(ctx.other, { col: SP.amb, col2: SP.y, r: 1.05, life: 1.2, spin: 2.6 });
         const n = qn(kit, 3);
         for (let i = 0; i < n; i++) {
           const an = (i / n + Math.random() * .2) * 6.28, rr = kit.rnd(.85, 1.3), g = feet.clone().add(kit.V(Math.cos(an) * rr, .02, Math.sin(an) * rr));
-          kit.lightning(top.clone().add(kit.V(kit.rnd(-.7, .7), 0, kit.rnd(-.4, .4))), g, { width: .045, branches: 3, life: .2, jag: .2 });
-          kit.shockwave(g.clone().setY(.1), { col: SP.y, r0: .05, r1: .65, life: .28, thick: .1, cover: .45 });
+          kit.lightning(top.clone().add(kit.V(kit.rnd(-.7, .7), 0, kit.rnd(-.4, .4))), g, { col: SP.amb, width: .04, branches: 3, life: .2, jag: .2 });
+          kit.shockwave(g.clone().setY(.1), { col: SP.amb, r0: .05, r1: .65, life: .28, thick: .1, cover: .5 });
           sparks(kit, g.clone().setY(.15), 9, 3);
           kit.sfx('spark', 'impact', 0);
           kit.shake(.08);
           await kit.sleep(115);
         }
         await kit.sleep(70);
-        // 巨雷：两根粗的黄色闪电 + 一根白芯，云里亮一大团，落点一团黄光
+        // 巨雷：金黄外雷 + 细白芯，落点不再盖一整团白光，电劈下来对手的样子依然看得清
         st.boom();
         const nk = nearK(ctx);
-        kit.lightning(top, b, { width: .14 * nk, branches: 7, life: .4, jag: .2, rate: .05, cover: .7 });
-        kit.lightning(top.clone().add(kit.V(.25, 0, 0)), b, { width: .09 * nk, branches: 3, life: .32, jag: .26, rate: .07, cover: .7 });
-        kit.lightning(top, b, { col: SP.w, col2: SP.w, width: .045 * nk, branches: 1, life: .26, jag: .18, rate: .06, cover: .4 });
-        kit.glow(feet.clone().setY(.3), { col: SP.y, size: 1.5, life: .3, cover: .4 });
-        kit.flash('#fff6c8', { strength: .32, ms: 200 });
-        kit.light(b, { col: SP.y, intensity: 14, life: .45 });
+        kit.lightning(top, b, { col: SP.amb, col2: SP.y, width: .095 * nk, branches: 6, life: .36, jag: .2, rate: .05, cover: .78 });
+        kit.lightning(top.clone().add(kit.V(.24, 0, 0)), b, { col: SP.amb, col2: SP.y, width: .058 * nk, branches: 3, life: .28, jag: .26, rate: .07, cover: .76 });
+        kit.lightning(top, b, { col: SP.w, col2: SP.w, width: .026 * nk, branches: 1, life: .22, jag: .18, rate: .06, cover: .35 });
+        kit.flash('#ffe8a0', { strength: .2, ms: 170 });
+        kit.light(b, { col: SP.amb, intensity: 7, life: .38 });
         kit.shake(.35);
         await kit.sleep(35);
       }

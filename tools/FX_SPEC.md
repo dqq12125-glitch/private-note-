@@ -16,7 +16,7 @@
   - `battle-fx-elements.js`：fire water grass ice ground rock
   - `battle-fx-energy.js`：spark psychic dragon ghost dark poison
   - `battle-fx-physical.js`：normal fight flying bug steel + 17 个属性的**辅助招式**特效
-  - `battle-sfx.js`：合成音效（`window.BattleSFX`）
+  - `battle-sfx.js`：合成音效（`window.BattleSFX`；检查 `node tools/battle/sfx.js`，改配方后跑 `--levels` 重算音量校正）
   - 每个文件往 `window.BattleFX` 里登记：`BattleFX.types[type] = { charge?, release, impact?, after? }`、`BattleFX.support[type] = fn`。没登记的属性用 battle3d 里保底的老特效。
 - `index.html` 在 `battle3d.js` 后面依次加载这四个文件；`tools/fx.html` 也加载。
 

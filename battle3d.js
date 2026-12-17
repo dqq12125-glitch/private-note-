@@ -1037,9 +1037,10 @@ float dn3(vec3 p) {
     };
     // ---------- 灯光 ----------
     // LB 是这块场地原来的亮度、颜色；mood 变暗、染色时在它上面算（stepMood）
-    const LB = { hemi: 1.5, sun: 2.2, hs: C0(0xeaf6ff), hg: C0(0x9fcf7a), sc: C0(0xfff1d8), rim: C0(0xfff0cf), rk: .55, sh: C0('#ffffff'), li: C0('#ffffff') };
+    const LB = { hemi: 1.5, sun: 2.2, amb: 1, hs: C0(0xeaf6ff), hg: C0(0x9fcf7a), sc: C0(0xfff1d8), rim: C0(0xfff0cf), rk: .55, sh: C0('#ffffff'), li: C0('#ffffff') };
     function setLight(L) {
       const l = L || {}, h = l.hemi || [0xeaf6ff, 0x9fcf7a, 1.5], s = l.sun || [0xfff1d8, 2.2, [-3, 7, 4]], r = l.rim || [0xfff0cf, .55], amb = l.amb == null ? 1 : clamp(l.amb, 0, 1);
+      LB.amb = amb;
       LB.hs.set(h[0]); LB.hg.set(h[1]); LB.hemi = h[2] == null ? 1.5 : h[2];
       LB.sc.set(s[0]); LB.sun = s[1] == null ? 2.2 : s[1];
       if (s[2]) { AV0.set(s[2][0], s[2][1], s[2][2]).normalize(); if (AV0.y < .34) { AV0.y = .34; AV0.normalize(); } sun.position.copy(AV0).multiplyScalar(11); }   // 太阳太低影子会拖得太长
@@ -1086,8 +1087,8 @@ float dn3(vec3 p) {
       LK.uLi.value.copy(LB.li).multiplyScalar(1 - .17 * k); LK.uSh.value.copy(LB.sh).multiplyScalar(1 - .34 * k);
       LK.uRimC.value.copy(LB.rim); LK.uRimK.value = LB.rk * (1 - .3 * k);
       MDV.copy(MD.col1); const m = Math.max(MDV.r, MDV.g, MDV.b, .02); LK.uGlC.value.copy(MDV).multiplyScalar(1 / m).multiplyScalar(.85 * k);
-      // 工具箱里的烟、石头跟着暗（发光的不变）
-      if (kit && kit.ambient) { const a = 1 - .55 * k, q = k * .22; try { kit.ambient(a * (1 - q) + MD.col.r * q, a * (1 - q) + MD.col.g * q, a * (1 - q) + MD.col.b * q); } catch (e) { /* 忽略 */ } }
+      // 工具箱里的烟、石头跟着环境光和变暗一起暗（发光的不变）
+      if (kit && kit.ambient) { const a = (.45 + .55 * LB.amb) * (1 - .55 * k), q = k * .22; try { kit.ambient(a * (1 - q) + MD.col.r * q, a * (1 - q) + MD.col.g * q, a * (1 - q) + MD.col.b * q); } catch (e) { /* 忽略 */ } }
       if (!H) {
         scene.backgroundIntensity = 1 - .72 * k;
         if (bdCur) { bdCur.mat.color.setRGB(1, 1, 1).lerp(MD.sky, k * .8); }
@@ -2155,15 +2156,24 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (BB) { const k = (vnow() - BB.t0) / BB.ms; if (k >= 1) BB = null; else v = 1 + (BB.s - .5) * Math.min(1, k * 8) * Math.pow(1 - k, 1.2); }
       FXO.bloom = Math.min(3, v);
     }
-    // 音效：phase = 'charge' | 'launch' | 'impact' | 'cutin' | 'crit'；音效关着（opts.sfx() === false）就什么都不做
+    // 音效：phase = 'charge' | 'launch' | 'impact' | 'cutin' | 'crit' | 'support'；o 可传 { side, ms }；音效关着（opts.sfx() === false）就什么都不做
     // 合成一个音效要现搭几十个 WebAudio 节点（手机速度十几到二十几毫秒）。出招、命中都是在画一帧的当中调到这里的，
     // 所以不当场搭，排到这一帧之后马上做（setTimeout 0）：声音晚出来几毫秒（听不出来），这一帧的画面不被它拖长
-    function sfx(type, phase, tier) {
+    function sfx(type, phase, tier, o) {
       try {
         if (opts.sfx && opts.sfx() === false) return;
         const S = window.BattleSFX;
         if (!S || !S.play) return;
-        setTimeout(() => { try { if (alive) S.play(type, phase, tier || 0); } catch (e) { /* 音效出错不影响画面 */ } }, 0);
+        setTimeout(() => { try { if (alive) S.play(type, phase, tier || 0, o); } catch (e) { /* 音效出错不影响画面 */ } }, 0);
+      } catch (e) { /* 音效出错不影响画面 */ }
+    }
+    // 战斗第三版新增的动作音效（dash / knock / land / enter / faint / ko / catch-* / mood）：按 BattleSFX.CUES 检查有没有再播
+    function sfxCue(name, o) {
+      try {
+        if (opts.sfx && opts.sfx() === false) return;
+        const S = window.BattleSFX;
+        if (!S || !S.play || !S.CUES || !S.CUES.includes(name)) return;
+        setTimeout(() => { try { if (alive) S.play(name, o); } catch (e) { /* 音效出错不影响画面 */ } }, 0);
       } catch (e) { /* 音效出错不影响画面 */ }
     }
 
@@ -2476,9 +2486,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
 
     // ---------- 招式特效 ----------
-    const center = side => { const m = M[side]; return m.R.root.position.clone().add(V(0, m.R.height * m.R.root.scale.x / m.R.size * .5, 0)); };
-    const centerTo = (side, out) => { const m = M[side]; out.copy(m.R.root.position); out.y += monH(side) * .5; return out; };
-    const feet = side => { const m = M[side]; const p = m.R.root.position; return V(p.x, gy(p.x, p.z) + .05, p.z); };
+    const fallbackPos = side => { const p = POS[side] || POS.foe; return V(p.x, gy(p.x, p.z), p.z); };
+    const center = side => { const m = M[side]; if (!m) return fallbackPos(side).add(V(0, .55, 0)); return m.R.root.position.clone().add(V(0, m.R.height * m.R.root.scale.x / m.R.size * .5, 0)); };
+    const centerTo = (side, out) => { const m = M[side]; if (!m) { const p = POS[side] || POS.foe; out.set(p.x, gy(p.x, p.z) + .55, p.z); return out; } out.copy(m.R.root.position); out.y += monH(side) * .5; return out; };
+    const feet = side => { const m = M[side], p = m ? m.R.root.position : (POS[side] || POS.foe); return V(p.x, gy(p.x, p.z) + .05, p.z); };
     const playAnim = (side, name, speed) => { const m = M[side]; return m && Mon3D.play ? (Mon3D.play(m.R, name, speed) || 0) : 0; };
     // 弹道：从 a 飞到 b（按特效时间），沿途 trail(p, k)；到了就移走——addFx 管着的交给它到期释放，userData.keep 的只移走不释放，其他的释放
     // o = { arc（弧高 = 距离 × arc，默认 .15）, ease(k), spin: [x, y, z]（每秒转多少弧度） }
@@ -2538,6 +2549,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const d = flatDir(side), far = gapOf(side) * clamp(o.to == null ? .85 : o.to, -1, 1.15), ms = o.ms || 170 + far * 45, tok = m.luT = (m.luT || 0) + 1, a0 = m.lu.clone(), b = d.clone().multiplyScalar(far), ez = typeof o.ease === 'function' ? o.ease : (k => k * k * (2.2 - 1.2 * k)), arc = o.arc || 0;
       const live = () => alive && M[side] === m && m.luT === tok;
       let gh = 0, dt = 0, lk = 0;
+      if (far > .4) sfxCue('dash', { side, tier: far > 1.2 ? 1 : 0, surface: stageObj.name });
       puff(m.R.root.position, 8, 2.2, d.clone().negate(), .9);
       return tween(ms, k => {
         if (!live()) return;
@@ -2558,6 +2570,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const d = flatDir(side).negate(), far = (o.dist == null ? .45 : o.dist) / (.75 + .35 * m.hgt), up = RM ? 0 : o.up || 0, ms = o.ms || 300 + far * 240 + up * 260, tok = m.knT = (m.knT || 0) + 1, a0 = m.kn.clone(), b = d.clone().multiplyScalar(far), sp = RM ? 0 : o.spin || 0;
       const live = () => alive && M[side] === m && m.knT === tok;
       let dt = 0, lk = 0;
+      if (far > .2) sfxCue('knock', { side, tier: up > .25 ? 2 : far > .5 ? 1 : 0, surface: stageObj.name });
       return tween(ms, k => {
         if (!live()) return;
         const e = EZ.out(k); m.kn.lerpVectors(a0, b, e); m.kn.y = Math.max(0, a0.y * (1 - k)) + 4 * k * (1 - k) * up;
@@ -2647,6 +2660,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (!live()) return;
       // 落地：压扁弹回、扬土、草倒一圈、镜头一震；大的更重
       const w = clamp((h - .85) / .55, 0, 1); m.en.set(0, 0, 0); m.lean = 0; m.R.root.position.copy(P);
+      sfxCue('enter', { side, surface: stageObj.name });
       if (kit.flip) kit.flip(stageObj.name === 'water' ? 'splash' : 'dust', side, { size: 1.3 + h * .7 + w * .5, life: .7, push: -.5, opacity: .9 });
       squash(m, .22 + .06 * w, 420); puff(P, 8 + Math.round(6 * w), 1.7 + w * .6, null, 1 + w * .25); bits(P, 4 + 4 * w, 2.4); ring0(P, 1.25 + w * .5);
       stageObj.shock(P, { r: 2.4 + w, amt: .6 + .3 * w }); shake(.12 + .09 * w); if (w > .4) stageObj.scar(P, { kind: 'crack', r: .75 * h, life: 5 });
@@ -2687,7 +2701,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       fire: { f: 'boom', smoke: '#5c4a44', smoke2: '#b9a79b', geo: false, bits: ['embers', 'flame2'], scar: 'scorch' },
       water: { f: 'splash', low: true, smoke: false, geo: false, bits: ['drop', 'splash1'], scar: 'wet', col: '#2f9bf0', col2: '#d8f4ff' },
       grass: { f: 'burst', smoke: false, geo: false, bits: ['leaf1', 'leaf2'], scar: false, col: '#3fae3a', col2: '#c9f08a' },
-      spark: { f: 'zap', smoke: false, geo: false, bits: ['spark', 'arc2'], scar: 'scorch', col: '#ffb800', col2: '#fff3a6' },
+      spark: { f: 'zap', smoke: false, geo: false, bits: ['spark', 'arc2'], scar: 'scorch', col: '#f59e0b', col2: '#ffe47a', star: 1.15 },
       ice: { f: 'frost', low: true, smoke: false, geo: 'ice', bits: ['flake', 'shard1'], scar: 'frost' },
       fight: { f: 'burst', smoke: false, geo: false, bits: ['star4', 'chip'], scar: 'crack' },
       poison: { f: 'burst', smoke: '#6a3f86', smoke2: '#c9a0e6', geo: false, bits: ['bubble', 'goo'], scar: 'poison' },
@@ -2750,10 +2764,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const m = M[ctx.side], t = ctx.tier, from = m.turn, to = atkTurn(m), live = () => M[ctx.side] === m && m.turnTok === st.tok;
       m.talk = 1;
       tween(240, k => { if (live()) m.turn = from + (to - from) * EZ.out(k); });
-      sfx(ctx.type, 'charge', t);
+      sfx(ctx.type, 'charge', t, { side: ctx.side });
       if (t) kshot('hero', { side: ctx.side, ms: t === 2 ? 360 : 280, ease: EZ.out }); else kshot('rush', { side: ctx.side, ms: 420, ease: EZ.io });
       if (t === 1) later(CH_MS[1] - 170, () => { if (live()) kshot('rush', { side: ctx.side, ms: 260, ease: EZ.io }); });   // 冲出去以前镜头先退开、把对手放进来
-      if (!noGen(def, 'mood')) { const c = MOOD_COL[ctx.type] || MOOD_COL.normal; mood([.22, .48, .78][t], { col: c[0], sky: c[1], ms: [200, 260, 420][t] }); }
+      if (!noGen(def, 'mood')) { const c = MOOD_COL[ctx.type] || MOOD_COL.normal; mood([.22, .48, .78][t], { col: c[0], sky: c[1], ms: [200, 260, 420][t] }); if (t === 2) sfxCue('mood', { type: ctx.type }); }
       // 蹲：身子压低、往后仰一点，蓄到最后绷住发抖；放出去那一下弹起来（spring）
       const dep = [.10, .14, .17][t] * (RM ? .4 : 1);
       m.sqT = -1;
@@ -2776,7 +2790,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // 2. 大招过场（DOM 横幅，到开始退场时 resolve）+ BattleFX.common.cutin（有登记的话，最多等 1.3 秒）
     async function phaseCutin(ctx, def, R) {
       const parts = [];
-      if (ctx.tier === 2) { sfx(ctx.type, 'cutin', 2); showCut(ctx); parts.push(sleep(CUT_IN + CUT_HOLD)); }
+      if (ctx.tier === 2) { sfx(ctx.type, 'cutin', 2, { side: ctx.side }); showCut(ctx); parts.push(sleep(CUT_IN + CUT_HOLD)); }
       if (R.common && R.common.cutin) parts.push(guard(callSafe(() => R.common.cutin(kit, ctx), 'cutin'), 1300, 'cutin'));
       if (parts.length) await Promise.all(parts);
     }
@@ -2796,7 +2810,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const t = ctx.tier;
       if (t === 2) kshot('wide', { ms: 300, ease: EZ.expo }); else kshot('impact', { side: ctx.other, ms: t ? 620 : 460, ease: EZ.io });
       if (t) chroma(.25 + t * .2, 200);
-      sfx(ctx.type, 'launch', t);
+      sfx(ctx.type, 'launch', t, { side: ctx.side, ms: [300, 520, 900][t] });
       let p;
       try { p = def ? def.release(kit, ctx) : (FX[ctx.type] || FX.default)(kit, ctx); } catch (e) { warn(ctx.type + ' release 出错', e); p = FX.default(kit, ctx); }
       p = Promise.resolve(p).catch(e => { warn(ctx.type + ' release 出错', e); return FX.default(kit, ctx); });
@@ -2804,7 +2818,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
     // 5. 命中（不挡流程）：通用命中 impactFx + BattleFX.common.impact + 这个属性的 impact
     function phaseImpact(ctx, def, R) {
-      sfx(ctx.type, 'impact', ctx.tier);
+      sfx(ctx.type, 'impact', ctx.tier, { side: ctx.side });
       callSafe(() => impactFx(ctx, def), 'impact');
       if (R.common && R.common.impact) bg(() => R.common.impact(kit, ctx), 'common.impact');
       if (def && def.impact) soon(() => bg(() => def.impact(kit, ctx), ctx.type + ' impact'));   // 晚一帧：正好在打击停顿里，看不出来，慢的手机上不挤在一帧
@@ -2879,6 +2893,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         air = false; tr.stop(); m.spin = 0; m.lean = 0;
         if (live()) {
           m.off.y = 0; const f = feet(side);
+          sfxCue('land', { side, tier: 2, surface: stageObj.name });
           shockwave(f, { col: cols[0], col2: cols[1], r1: 2.1, life: .45, thick: .18 }); ring0(f, 2.4); distort(f, { r: 2, amt: .8, life: .45 }); radial(f, .5, 240);
           puff(f, 18, 2.6, null, 1.2); bits(f, 9, 3.6); stageObj.shock(f, { r: 4, amt: 1 }); stageObj.scar(f, { kind: 'crater', r: .95 * h, life: 9 });
           shake(.26); freeze(45); light(f, { col: cols[0], intensity: 8, dist: 5, life: .35 });
@@ -2891,6 +2906,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         atk(300);
         await tween(150, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.42 * EZ.out(k)); sq(1 + .12 * k, 1 - .14 * k); m.lean = -.22 * EZ.out(k); });   // 往后一缩
         const tr = trail(() => (live() ? center(side) : null), { col: cols[1], col2: cols[0], width: h * .75, life: .24, max: .75 }), f0 = feet(side), D = gapOf(side) * .62;
+        sfxCue('dash', { side, tier: 2, surface: stageObj.name });
         radial(center(ctx.other), .8, 320); chroma(.6, 260); stageObj.wind(dir.x, dir.z, 1, 500); stageObj.shock(f0, { r: 2.6, amt: .8, dir: { x: dir.x, z: dir.z } });
         puff(f0, 14, 3, dir.clone().negate(), 1.2); m.lean = .4;
         await tween(150, k => { if (!live()) return; m.off.copy(dir).multiplyScalar(-.42 + (.42 + D) * EZ.out(k)); sq(.9, 1.06); ghost(m, cols[1], .26); });   // 冲出去
@@ -2925,7 +2941,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         else {
           // 每种属性炸开的样子不一样（HITS）：翻页动画 + 放射线 + 几片这种属性的碎片；大招是整套的爆炸
           const at0 = X.low ? oth : b;
-          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: q * .86, tier: 1, star: 1.7, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
+          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: q * .86, tier: 1, star: X.star || 1.7, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
           else { kit.sprite('hit' + (1 + (Math.random() * 3 | 0)), b, { size: q * [.95, 1.25][t], grow: 1.5, life: [.16, .18][t], rot: rnd(0, 6), col: hc[0], col2: hc[1], push: .9, layer: 'top' }); kit.burstLines(b, { col: hc[0], r: q * [1, 1.5][t], n: [12, 18][t], life: [.24, .32][t] }); }
           if (t !== 2 || X.low) kit.flip(X.f, at0, { size: q * [1.35, 2, 3][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: .6, reveal: !X.low, opacity: [.85, 1, 1][t] });
           if (X.bits) kit.sprites(X.bits, [6, 12, 22][t], () => ({ at: b, vel: sph(rnd(1.6, 3.6) * (1 + t * .25)), grav: -3.2, drag: 1.3, size: rnd(.14, .3), spin: rnd(-7, 7), life: rnd(.5, 1), col: X.col || hc[0], col2: X.col2 || hc[1] }));
@@ -3093,7 +3109,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       cue(ctx.side, 'command');
       kshot('hero', { side: ctx.side, ms: 420, ease: EZ.out });
       mood(.26, { col: c[0], sky: c[1], ms: 260, hold: 900 });
-      sfx(ctx.type, 'charge', 0);
+      sfx(ctx.type, 'support', 0, { side: ctx.side });
       const fn = R.support[ctx.type] || supportDefault;
       m.sqT = -1;
       const hop = tween(160, k => { if (!live()) return; m.sqy = 1 - .12 * EZ.out(k); m.sqx = 1 + .07 * EZ.out(k); })
@@ -3123,8 +3139,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         else { impactStar(p, { col: '#fff6c8', col2: '#ffc53d', size: 1, life: .3, spikes: 12 }); shockwave(p, { col: '#ffe082', col2: '#ffffff', flat: false, r1: q * .8, life: .3, thick: .08 }); }
         emit(16, () => ({ pos: p.clone(), vel: sph(rnd(2.5, 5)), col: Math.random() < .5 ? '#fff6c8' : '#ffc53d', size: rnd(.14, .26), life: rnd(.3, .5), drag: 2.6, tex: 'star', spin: rnd(-5, 5) }));
         // 暴击很常见（答得好就暴击）：全屏闪淡一点（.25），震动也算进这一招的大震次数里（不再 force）
-        shake(.3); distort(p, { r: 1.8, amt: .8, life: .4 }); chroma(.7, 260); flash('#fff8e1', { strength: .25, ms: 260 }); sfx(mv ? mv.type : 'normal', 'crit', mv ? mv.tier : 0);
+        shake(.3); distort(p, { r: 1.8, amt: .8, life: .4 }); chroma(.7, 260); flash('#fff8e1', { strength: .25, ms: 260 }); sfx(mv ? mv.type : 'normal', 'crit', mv ? mv.tier : 0, { side, tier: t });
       }
+      if (ko) sfxCue('ko', { side });
       if (ko && CINE) { slowmo(.2, 900); radial(p, .7, 420); kshot('orbit', { side, ms: 260, ease: EZ.out, from: 112, turn: -66, T: 2600 }); camHome(900, 2500); return; }
       camPunch(() => center(side), [.35, .5, .7][t] + (crit ? .3 : 0), crit ? 900 : 700);   // 命中：镜头往挨打的一方推近
       if (shot && shot.to !== HOME) camHome([650, 720, 900][t], [430, 600, 900][t] + (crit ? 200 : 0));
@@ -3144,7 +3161,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       slowmo(.55, 620);
       if (fall || m.lie === 2) tween(T * .55, k => { if (live()) m.fk = EZ.io(k); });
       if (!fall) tween(T, k => { if (live()) { const e = k < .72 ? Math.pow(k / .72, 2.2) : 1 - Math.sin((k - .72) / .28 * Math.PI) * .06; m.leanK = -(m.lie === 2 ? 1.42 : 1.25) * e * (RM ? .3 : 1); m.sqy = 1 - .1 * e; } });   // 没有倒下动作的（程序拼的、纸片）也是往后倒：砸下去、弹一下
-      later(T * (fall ? .62 : .72), () => { if (!live()) return; const p = m.R.root.position; puff(p, 16, 1.9, null, 1.15); bits(p, 5, 2.2); ring0(p, 1.6); shake(.2, true); stageObj.shock(p, { r: 2.6, amt: .7 }); });
+      later(T * (fall ? .62 : .72), () => { if (!live()) return; const p = m.R.root.position; sfxCue('faint', { side }); puff(p, 16, 1.9, null, 1.15); bits(p, 5, 2.2); ring0(p, 1.6); shake(.2, true); stageObj.shock(p, { r: 2.6, amt: .7 }); });
       await sleep(T + (fall ? 260 : 620));
       // 从上往下化成光点，往天上飘
       if (live()) {
@@ -3284,6 +3301,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       tr.stop();
       if (ball !== bl) return;
       scene.add(ball); ball.position.copy(b).setY(b.y - SHELL_MID + .2); body.rotation.set(0, 0, 0); faceCam(ball);
+      sfxCue('catch-open', { side: 'foe' });
       flash('#ffffff', 250);
       mood(.45, { ms: 260, sky: '#101838' });   // 四周暗一点，光才看得见；收好 / 挣脱时亮回来
       if (kit.circle) { kit.circle(G, { col: tc, col2: '#ffffff', type: 'normal', r: 1.05, life: 3.4, wall: .45 }); kit.burstLines(b, { col: tc, r: 1.1, n: 18, life: .34 }); }
@@ -3308,6 +3326,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     async function wobble() {
       const s0 = ball ? ball.scale.x : 1;
       if (ball) {
+        const n = ball.userData.wob || 0; ball.userData.wob = n + 1;
+        sfxCue('catch-wobble', { side: 'foe', n });
         const q = ballMid(), tc = ball.userData.col.glow, g = V(q.x, gy(q.x, q.z), q.z); echoRings(q, tc, 2, .8, 150); camPunch(() => q, .3, 620); light(V(q.x, q.y + .9, q.z + .5), { col: tc, intensity: 2, dist: 3.5, life: .6 }); stageObj.shock(g, { r: 1.8, amt: .4 });
         if (kit.sprites) { shockwave(g, { col: tc, col2: '#ffffff', r1: 1.5, life: .6, thick: .1 }); kit.sprite('halo', q, { size: .5, grow: 2.2, life: .5, col: tc, col2: '#ffffff', opacity: .8 }); kit.sprites(['star4', 'orb'], 9, i => ({ at: g, orbit: [rnd(.35, .8), i / 9 * 6.28, rnd(.5, 1.1), 1.4, .6], size: rnd(.07, .15), life: rnd(.6, .95), col: tc, col2: '#ffffff' })); }
       }
@@ -3317,9 +3337,10 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     async function sealed() {
       if (!ball) return;
       const p = ballMid(), bl = ball;
+      sfxCue('catch-done', { side: 'foe' });
       burst(p, ['#ffe082', '#ffffff'], 30, 2.5, .4, .7); ring(p, '#ffe082', .1, 1, .5);
       mood(0, { ms: 700 });
-      if (kit.pillar) { const g = V(p.x, gy(p.x, p.z), p.z); kit.pillar(g, { style: 'light', col: '#ffb52e', col2: '#ffe9a0', r: .24, h: 2.8, life: .7, opacity: .5 }); kit.burstLines(p, { col: '#ffc53d', r: 1.5, n: 26, life: .45 }); kit.circle(g, { col: '#ffc53d', col2: '#fff3c0', type: 'normal', r: 1.2, life: 1.3, wall: .6 }); light(V(p.x, p.y + 1.2, p.z), { col: '#ffd27a', intensity: 3, dist: 5, life: .9 }); }
+      if (kit.pillar) { const g = V(p.x, gy(p.x, p.z), p.z); kit.pillar(g, { style: 'light', col: '#ffb52e', col2: '#ffe9a0', r: .22, h: 1.65, life: .48, opacity: .34 }); kit.burstLines(p, { col: '#ffc53d', r: 1.5, n: 26, life: .45 }); kit.circle(g, { col: '#ffc53d', col2: '#fff3c0', type: 'normal', r: 1.2, life: 1.3, wall: .6 }); light(V(p.x, p.y + 1.2, p.z), { col: '#ffd27a', intensity: 3, dist: 5, life: .9 }); }
       else impactStar(p, { col: '#fff6c8', col2: '#ffc53d', size: .9, life: .4, spikes: 8 });
       shockwave(ball.position.clone().setY(.1), { col: '#ffe082', col2: '#ffffff', r1: 1.2, life: .5 });
       echoRings(p, ball.userData.col.glow, 3, .9, 110);   // 收好了：三圈回声
@@ -3525,6 +3546,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       useFx(); clearScreen();
       scene.background = null; scene.fog = null;
       setLight(H.light); bakeGround();
+      if (window.BattleSFX && H.surface && H.surface.name) BattleSFX.surface = H.surface.name;
       sun.castShadow = opts.shadows !== false && !!(renderer.shadowMap && renderer.shadowMap.enabled);
       SW.dirty = true;
       try { H.attach(B); } catch (e) { warn('接不上世界', e); }
@@ -3737,7 +3759,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
     // 音效：AudioContext、噪音表、波形表先建好（设置里关了音效就不建），第一招的蓄力声不用现做
     function sfxWarm() {
-      try { if (opts.sfx && opts.sfx() === false) return; const S = window.BattleSFX; if (S && S.warm) S.warm(); } catch (e) { /* 音效出错不影响画面 */ }
+      try {
+        if (opts.sfx && opts.sfx() === false) return;
+        const S = window.BattleSFX;
+        if (!S || !S.warm) return;
+        const ts = opts.types && opts.types.length ? opts.types : [M.me, M.foe].reduce((a, m) => a.concat((m && m.sp && m.sp.types) || []), []);
+        S.warm({ types: ts.length ? ts : undefined, surface: stageObj.name });
+      } catch (e) { /* 音效出错不影响画面 */ }
     }
     if (H) attachH(); else setEnv(opts.theme);
     mount(host);

@@ -761,7 +761,7 @@ void main() {
         kit.shake(.1);
       } else if (t === 1) {
         const other = ctx.other;
-        web(kit, () => kit.center(other), { size: .8 * Math.max(.85, h) * z, life: .9 });   // 大了会把对手整个挡住，竖屏里满屏都是网
+        web(kit, () => kit.center(other), { size: .58 * Math.max(.85, h) * z, life: .58 });   // 收小、早点散：命中后半秒内看得清挨打的怪兽
         kit.impactStar(b, { col: '#ffffff', col2: BY, size: .9 * z, life: .24, spikes: 10 });
         kit.emit(16, () => ({ pos: b.clone(), vel: kit.sph(kit.rnd(1.5, 3)), col: '#ffffff', size: kit.rnd(.12, .2), life: .5, drag: 2, grav: -2, cover: .6 }));
         jolt(kit, other, ctx.dir, .06, 140);

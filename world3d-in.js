@@ -62,8 +62,9 @@
 
 
   const AR = window.EchoArena && EchoArena.on ? EchoArena : null;   // 在原地打（world3d-battle.js，和户外共用）：着色器里的几段、挑地方、战斗时的镜头
-  // 挡住的东西淡掉时，大地图那边在地上留一条边（草丛里看不见）；屋里地是平的，桌腿、踢脚线剩一截很难看：竖着的面一直淡到底，贴着地的（地毯）照样留着
-  const CUT = k => AR.GLSL[k].replace('float ah = smoothstep(uArC.y + 0.02, uArC.y + 0.06, vWp.y);', 'float ah = max(smoothstep(uArC.y + 0.02, uArC.y + 0.05, vWp.y), step(abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y), 0.5));');
+  // 挡住的东西淡掉时，大地图那边在地上留一条边（草丛里看不见）；屋里地是平的，桌腿、踢脚线剩一截很难看：竖着的面一直淡到底，贴着地的（地毯）照样留着。
+  // 镜头这一侧的雕像、摆件多让开一格（1.85–2.45），结算转镜头时不挡主角；怪兽身后的桌子、书架照旧留着当背景
+  const CUT = k => AR.GLSL[k].replace('float ah = smoothstep(uArC.y + 0.02, uArC.y + 0.06, vWp.y);', 'float ah = max(smoothstep(uArC.y + 0.02, uArC.y + 0.05, vWp.y), step(abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y), 0.5));').replace('smoothstep(0.85, 1.35, arSeg(vWp.xz))', 'smoothstep(mix(0.9, 1.85, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), mix(1.4, 2.45, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), arSeg(vWp.xz))');
   const ARC = ['set', 'thing', 'dec', 'glow', 'decg', 'prop', 'bike'];   // 打起来时，挡住镜头的、落在场地里的用网点淡掉的那几种（墙、石头另外管，人另外管）
 
   function create(view, tier, A) {

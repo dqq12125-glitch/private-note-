@@ -1979,7 +1979,7 @@
       battle('trainer', {
         foe: n,
         foes: n.team ? n.team.map(([sp, l]) => MG.newMon(MG.grown(sp, tl + (l || 0)), tl + (l || 0))) : n.types ? MG.teamOf(n.types, k, tl, M.id + n.id) : MG.trainerFoes(z, n.seed, k, tl),
-        trainer: { name: t.name, img: portrait(t.look) },
+        trainer: { name: t.name, img: portrait(t.look), look: t.look },
         after: res => {
           // 走过来对战的训练师打完回到原来的位置，不会堵住路
           if (n.ox != null && (n.x !== n.ox || n.y !== n.oy)) { n.x = n.ox; n.y = n.oy; n.face = n.home; noYaw(n); }
@@ -2189,7 +2189,8 @@
     try { return !!(EA && EA.on && EA.enabled && EA.enabled() && R && R.battle && running && !document.hidden && !GL.bad && (!R.glState || R.glState() === 'ok')); } catch (e) { return false; }
   }
   // 第一次开打会卡一下（着色器现编译）：进了地图、没事的时候先悄悄打一场看不见的，每个渲染器（户外、屋里）做一次。还没有伙伴就过一会儿再来
-  const warmR = new WeakSet(); let warmT = 0, warmN = 0;
+  const warmR = new WeakSet(); let warmT = 0, warmN = 0, warmW = null;
+  function warmStop() { clearTimeout(warmT); warmT = 0; if (warmW) { try { warmW.stop(); } catch (e) { /* 忽略 */ } warmW = null; } }
   function warmBattle(ms) {
     clearTimeout(warmT);
     warmT = setTimeout(() => {
@@ -2197,7 +2198,7 @@
       let H = null; try { H = R.lendBattle(); } catch (e) { H = null; }
       if (!H || warmR.has(H.renderer)) return;
       let w = null; try { w = MG.warmBattle(H); } catch (e) { warmR.add(H.renderer); return; }   // 没预热成也能打，只是第一下会卡
-      if (w) warmR.add(H.renderer); else if (++warmN < 60) warmBattle(6000);
+      if (w) { warmW = w; warmR.add(H.renderer); if (w.done) w.done.then(() => { if (warmW === w) warmW = null; }); } else if (++warmN < 60) warmBattle(6000);
     }, ms);
   }
   // 主角面前的那个人（剧情里开战不说是谁）：先找正对着的，再找 3 格以内离面朝的方向最近的
@@ -2218,9 +2219,11 @@
     let H = null;
     try { H = R.battle(req); } catch (e) { if (window.EchoErr) EchoErr.log('gl', tx('w.err.draw', { msg: (e && e.message) || String(e) }), glSrc()); H = null; }
     if (!H) return null;
+    warmStop(); if (H.renderer) warmR.add(H.renderer);
     LB = { H, req, flat: false };
     document.body.classList.add('battle-live');
     document.querySelectorAll('#toasts .toast').forEach(t => t.remove());   // 进地图弹的「现在要做」会盖住名牌
+    try { const S = window.BattleSFX; if (S) { if (H.surface && H.surface.name) S.surface = H.surface.name; if (S.enabled && S.play && S.CUES && S.CUES.includes('swing') && E.S.settings.sfx !== false) S.play('swing'); } } catch (e) { /* 忽略 */ }
     return H;
   }
   // 收摊：镜头飞回主角身后（ms = 0 当场切回去）。回来时大地图照常，身上的 battle-live 已经拿掉
@@ -2247,8 +2250,9 @@
     if (H) {
       E.SFX.hit();
       useRecentSrc(!!o.recent);
+      const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
       const ok = MG.battle(kind, M.z, {
-        foes: o.foes, trainer: o.trainer, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, world: H,
+        foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, world: H,
         onEnd: async res => {
           useRecentSrc(false);
           E.show('world');
@@ -2268,8 +2272,9 @@
     await sleep(820);
     stopLoop();
     useRecentSrc(!!o.recent);
+    const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
     const ok = MG.battle(kind, M.z, {
-      foes: o.foes, trainer: o.trainer, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag,
+      foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag,
       onEnd: res => {
         useRecentSrc(false);
         E.show('world');
@@ -3553,7 +3558,7 @@
     fresh: () => ({ started: false, map: 't0', z: 0, x: -1, y: -1, dir: 'up', arrive: null, visited: {}, flags: {}, daily: {}, center: null, introDone: false, repel: 0, mile: { upto: '', talk: 0, recall: 0, streak: 0 },
       // 今日目击（sighting.js）：been 进过的野外地图 { 地图 id: 1 }，sight 今天的目标和累计（字段说明在 sighting.js 的 fresh() 上面）
       been: {}, sight: window.EchoSight ? EchoSight.fresh() : {} }),
-    stop: () => { liveEnd(0); stopLoop(); useRecentSrc(false); adv.on = false; adv.want = ''; if (dlg) { clearInterval(dlg.tw); dlg = null; const d = $('w-dlg'); if (d) d.hidden = true; } busy = false; },
+    stop: () => { warmStop(); liveEnd(0); stopLoop(); useRecentSrc(false); adv.on = false; adv.want = ''; if (dlg) { clearInterval(dlg.tw); dlg = null; const d = $('w-dlg'); if (d) d.hidden = true; } busy = false; },
     // ---- 给首页 / 设置 / 宝箱 / 成就用的接口（game.js、monsters.js 调用）----
     // 下一枚徽章要过哪些课本 BOSS：{ z, island, leader, ok, need, done, unitLabel（下一个要打的单元，比如「七上 Unit 3」，ok 时为空）, target（最后一个要过的单元）, missing[] }；13 枚都有了返回 null
     nextGymNeed: () => { if (!E) return null; const z = nextGymZ(); if (z < 0) return null; const g = gymNeed(z); return Object.assign(g, { island: townName(E.W[z]), leader: bossName(E.W[z].boss) }); },   // 名字按界面语言
@@ -3594,5 +3599,6 @@
     _art: ART,
     signLabel: L => signLabel(L),   // 房子的招牌（world3d.js、world3d-open.js 也用）
     townTag: z => townTag(z),       // 别的课：第 z 座岛的地名牌 HTML（这门课的地名 + 界面语言的小字；没翻 / 英语课 null）——monsters.js 首页「飞去哪」
+    leaderLook: z => Object.assign({}, leaderLook(z), { shirt: (E.W[z] || E.W[0]).color }),   // 岛主造型（和地图上一致，monsters.js 站场边用）
   };
 })();
