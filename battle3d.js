@@ -1229,7 +1229,7 @@ void main() {
       // occ：身子的网格；hw：侧面看的半宽；foot：脚下的影子多大；sq / lean / roll：特效动作给的压扁拉长、前倾、侧倾（每帧和待机的叠在一起，见 stepLife）
       M[side] = {
         R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ, shell,
-        lu: V(0, 0, 0), kn: V(0, 0, 0), en: V(0, 0, 0), air: 0, leanK: 0, aim: 0, dis: 0, down: false, sqT: 0,   // 扑出去、被打退、出场的位移；离地多高；被打时往后仰；跟着镜头转；化开多少
+        lu: V(0, 0, 0), kn: V(0, 0, 0), en: V(0, 0, 0), air: 0, leanK: 0, fk: 0, lie: 0, fy: 0, ry: 0, aim: 0, dis: 0, down: false, sqT: 0,   // 扑出去、被打退、出场的位移；离地多高；被打时往后仰；跟着镜头转；化开多少
         ext: R.ext.map(q => q * hgt), life, hgt, hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
         seed: Math.random() * 10, hopAt: 3 + Math.random() * 5, hopT: -1, look: 0, lookT: 0, lookAt: 2 + Math.random() * 3, bones: life ? lifeBones(R) : null, offTok: 0,
       };
@@ -2313,7 +2313,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     const SA = V(0, 0, 0), SB = V(0, 0, 0);
     function around(side, a0, el, fill, up, lead, fov, out) {
       centerTo(side, SA); const m = M[side], h = Math.max(.7, m ? m.hgt : 1.1), P = POS[side], Q0 = POS[other(side)], fa = Math.atan2(Q0.x - P.x, Q0.z - P.z), sg = side === 'me' ? -1 : 1;
-      const an = fa + sg * a0 * RAD, f = focal(fov), d = clamp(Math.max(h / (fill * freeH() / f), (m ? m.hw * 2 : 1.1) / (Math.min(1, fill * 1.25) * freeW() / f)), 1.15, 9);
+      const fk = m ? m.fk : 0;   // 倒在地上的：它是往自己的左手边躺下去的，看它躺着的中间，横着也要放得下
+      if (fk) { const b = m.lie === 2, q = h * .42 * fk; SA.x += (b ? -Math.sin(m.ry) : Math.cos(m.ry)) * q; SA.z -= (b ? Math.cos(m.ry) : Math.sin(m.ry)) * q; }
+      const an = fa + sg * a0 * RAD, f = focal(fov), d = clamp(Math.max(h / (fill * freeH() / f), (m ? mix(m.hw * 2, Math.max(m.hw * 2, h * 1.25), fk) : 1.1) / (Math.min(1, fill * 1.25) * freeW() / f)), 1.15, 9);
       const g = gy(SA.x, SA.z); SA.y = Math.max(SA.y - h * .5, g * .5) + h * (up + (tall() ? .3 : 0));   // 竖屏：主角放低一点，上面留给往上窜的光柱、火、石头，下面不是一大片空地
       SA.x += Math.sin(fa) * lead; SA.z += Math.cos(fa) * lead;
       out.look.copy(SA); out.pos.set(SA.x + Math.sin(an) * Math.cos(el * RAD) * d, SA.y + Math.sin(el * RAD) * d, SA.z + Math.cos(an) * Math.cos(el * RAD) * d); out.fov = fov;
@@ -2567,7 +2569,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       // 它的着色器还在后台编译、预画（见 monCompile / monPredraw）：等做完再出来（编译最多等 MON_WAIT 毫秒，预画几帧）；镜头照常走，画面不卡
       if (m.ready) { const r = m.ready; m.ready = null; await r; if (!alive || M[side] !== m) return; }
       const d = flatDir(side), p0 = POS[side], g = gy(p0.x, p0.z), P = V(p0.x, g, p0.z), live = () => alive && M[side] === m, h = m.hgt;
-      m.down = false; m.off.set(0, 0, 0); m.lu.set(0, 0, 0); m.kn.set(0, 0, 0); m.lean = m.leanK = 0; m.R.root.scale.setScalar(m.R.baseScale);
+      m.down = false; m.off.set(0, 0, 0); m.lu.set(0, 0, 0); m.kn.set(0, 0, 0); m.lean = m.leanK = m.fk = 0; m.R.root.scale.setScalar(m.R.baseScale);
       const appear = () => { m.gone = false; m.R.root.visible = true; if (Mon3D.play) Mon3D.play(m.R, 'idle'); };
       if (RM) { m.en.set(0, 0, 0); dissolve(m, 1); appear(); await tween(380, k => { if (live()) dissolve(m, 1 - k, '#ffffff'); }); if (live()) dissolve(m, 0); return; }
       if (fromBall) {
@@ -3049,15 +3051,18 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const m = M[side]; if (!m || m.down) return;
       const live = () => alive && M[side] === m;
       m.down = true; m.downT = vnow(); m.knT = (m.knT || 0) + 1; m.leanK = 0; m.hopT = -1;
-      const fall = Mon3D.play ? Mon3D.play(m.R, 'faint', .85) : 0, T = fall ? fall / .85 * 1000 : 620;
+      // 怎么倒：模型自己的动作是往左手边侧倒，脸朝着镜头就好看；身子扁长的（原画是侧着画的）侧倒会把脸埋进地里——站着的往后仰面倒，四脚的还是侧倒、留着侧一点
+      const E = m.ext, long = E ? E[3] - E[2] : 0; m.lie = long > (E ? E[1] - E[0] : 1) * 1.2 ? (long < m.hgt * 1.15 ? 2 : 1) : 0;
+      const fall = Mon3D.play && m.lie !== 2 ? Mon3D.play(m.R, 'faint', .85) : 0, T = fall ? fall / .85 * 1000 : 820;
       cue(side, 'sad'); cue(other(side), 'cheer');
       // 绕着它慢慢转半圈；倒下那一下放慢，落地有分量
       if (!(shot && shot.name === 'orbit')) kshot('orbit', { side, ms: 520, ease: EZ.io, from: 100, turn: -52, T: 2800 });
       camTimer = null;
       slowmo(.55, 620);
-      if (!fall) tween(T, k => { if (live()) { const e = k * k; m.leanK = -1.25 * e * (RM ? .3 : 1); m.sqy = 1 - .1 * e; } });   // 没有倒下动作的（程序拼的、纸片）：往后倒
-      later(T * (fall ? .62 : .9), () => { if (!live()) return; const p = m.R.root.position; puff(p, 16, 1.9, null, 1.15); bits(p, 5, 2.2); ring0(p, 1.6); shake(.2, true); stageObj.shock(p, { r: 2.6, amt: .7 }); });
-      await sleep(T + 260);
+      if (fall || m.lie === 2) tween(T * .55, k => { if (live()) m.fk = EZ.io(k); });
+      if (!fall) tween(T, k => { if (live()) { const e = k < .72 ? Math.pow(k / .72, 2.2) : 1 - Math.sin((k - .72) / .28 * Math.PI) * .06; m.leanK = -(m.lie === 2 ? 1.42 : 1.25) * e * (RM ? .3 : 1); m.sqy = 1 - .1 * e; } });   // 没有倒下动作的（程序拼的、纸片）也是往后倒：砸下去、弹一下
+      later(T * (fall ? .62 : .72), () => { if (!live()) return; const p = m.R.root.position; puff(p, 16, 1.9, null, 1.15); bits(p, 5, 2.2); ring0(p, 1.6); shake(.2, true); stageObj.shock(p, { r: 2.6, amt: .7 }); });
+      await sleep(T + (fall ? 260 : 620));
       // 从上往下化成光点，往天上飘
       if (live()) {
         const h = m.hgt, p = m.R.root.position.clone(), cs = TYPE_COL[(m.sp.types && m.sp.types[0]) || 'normal'] || TYPE_COL.normal;
@@ -3066,7 +3071,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         for (let i = 0; i < 4; i++) later(i * 120, () => emit(9, () => ({ pos: p.clone().add(V(rnd(-.45, .45) * h, rnd(.1, .8) * h, rnd(-.45, .45) * h)), vel: V(rnd(-.25, .25), rnd(.6, 1.3), rnd(-.25, .25)), col: Math.random() < .5 ? '#ffffff' : cs[1], size: rnd(.12, .22), life: rnd(.7, 1.2), drag: .4, tex: 'star', spin: rnd(-3, 3), fade: .3 })));
       }
       await tween(620, k => { if (live()) dissolve(m, EZ.sine(k), '#ffffff'); });
-      if (M[side] === m) { m.R.root.visible = false; m.gone = true; dissolve(m, 0); m.off.set(0, 0, 0); m.kn.set(0, 0, 0); m.lu.set(0, 0, 0); m.leanK = 0; m.sqx = m.sqy = 1; m.down = false; }
+      if (M[side] === m) { m.R.root.visible = false; m.gone = true; dissolve(m, 0); m.off.set(0, 0, 0); m.kn.set(0, 0, 0); m.lu.set(0, 0, 0); m.leanK = m.fk = 0; m.sqx = m.sqy = 1; m.down = false; }
       camHome(900, 260);
     }
     // 异常状态：烧伤小火苗、中毒泡泡 + 毒渍、麻痹电弧、睡眠烟团 + 飘起来的 Z、冰冻冰块 + 冰霜、混乱头上绕圈的星星
@@ -3323,7 +3328,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         // 镜头绕着走的时候，两只都跟着往镜头这边多转一点，脸一直看得见；正对着对手出招时不转
         const calm = clamp(Math.abs(m.turn) / Math.abs(TURN[side]), 0, 1);
         m.aim += ((SW.az || 0) * .5 * calm - m.aim) * Math.min(1, dtR * 3);
-        m.R.root.rotation.y = m.yaw + m.turn + m.aim + m.spin;
+        let ry = m.yaw + m.turn + m.aim + m.spin;
+        if (m.fk > 0) {   // 倒下的时候慢慢转过来朝着镜头（落地以后不再跟着转），侧躺着脸也看得见；身子长的、正面窄的（原画就是侧着画的）留着侧一点
+          if (m.fk < 1) m.fy = Math.atan2(cam.position.x - p.x, cam.position.z - p.z);
+          const off = m.lie === 2 ? 1.35 : m.lie === 1 ? 1.05 : .15, d0 = m.fy - ry, d = Math.atan2(Math.sin(d0), Math.cos(d0));
+          ry += (m.lie === 2 ? d - Math.sign(d) * off : Math.sign(d) * Math.max(0, Math.abs(d) - off)) * m.fk;
+        }
+        m.R.root.rotation.y = m.ry = ry;
         stepLife(m, monT, dt);
         stepGhosts(m, dt);
         // 受击泛白 + kit.aura 的属性色。泛白是一次平滑淡出（不一亮一暗地闪：以前约 11Hz 的频闪对光敏的孩子不安全，FX_SPEC §6），
