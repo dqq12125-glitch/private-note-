@@ -31,7 +31,12 @@
   W('mic.turn', '该你说了，听着呢', "Your turn, I'm listening", 'Tu turno, te escucho', 'Sua vez, estou ouvindo', 'あなたの番です。どうぞ', '換你說了，聽著呢', 'Giliranmu, silakan bicara');
   W('mic.read', '念一句，或者点一句', 'Say one, or tap one', 'Di una o toca una', 'Fale uma ou toque em uma', '声に出すか、タップ', '念一句，或者點一句', 'Ucapkan satu atau ketuk satu');
   W('mic.busy', '马上好', 'One moment', 'Un momento', 'Um momento', '少し待ってね', '馬上好', 'Sebentar');
+  W('mic.stop', '说完了', 'Done speaking', 'Terminé', 'Terminei', '言い終わった', '說完了', 'Selesai bicara');
+  W('mic.rec', '正在录，说完再点一下', 'Recording. Tap when done.', 'Grabando. Toca al terminar.', 'Gravando. Toque ao terminar.', '録音中。終わったらタップ', '正在錄，說完再點一下', 'Merekam. Ketuk jika selesai.');
+  W('mic.retry', '刚才停住了，再点一下说', 'Paused. Tap to try again.', 'Se pausó. Toca para intentar de nuevo.', 'Pausou. Toque para tentar de novo.', '止まりました。もう一度タップ', '剛才停住了，再點一下說', 'Terhenti. Ketuk untuk coba lagi.');
   W('mic.allow', '手机会问能不能用话筒，点「允许」', 'Your phone will ask about the microphone. Tap Allow.', 'El teléfono pedirá usar el micrófono. Toca «Permitir».', 'O celular vai pedir o microfone. Toque em “Permitir”.', 'マイクを使うか聞かれたら「許可」をタップ', '手機會問能不能用麥克風，點「允許」', 'Ponsel akan meminta izin mikrofon. Ketuk “Izinkan”.');
+  W('voice.a', '声音 1', 'Voice 1', 'Voz 1', 'Voz 1', 'こえ 1', '聲音 1', 'Suara 1');
+  W('voice.b', '声音 2', 'Voice 2', 'Voz 2', 'Voz 2', 'こえ 2', '聲音 2', 'Suara 2');
   W('loud', '听到你的声音了！', 'I can hear you!', '¡Te oigo!', 'Estou ouvindo você!', '声が聞こえました！', '聽到你的聲音了！', 'Suaramu terdengar!');
   W('soft', '没听到声音，靠近一点再说', "I couldn't hear you. Come closer and try again.", 'No te oí. Acércate y dilo otra vez.', 'Não ouvi você. Chegue mais perto e fale de novo.', '聞こえませんでした。近づいてもう一度どうぞ', '沒聽到聲音，靠近一點再說', 'Tidak terdengar. Dekatkan ponsel, lalu ucapkan lagi.');
   W('tone', '只看字对不对，不看声调', "Only the words are checked, not the tones", 'Se revisan las palabras, no los tonos', 'Só as palavras são conferidas, não os tons', '見るのはことばだけ。声調は見ません', '只看字對不對，不看聲調', 'Yang diperiksa katanya, bukan nadanya');
@@ -92,6 +97,7 @@
 
   /* ---------- 先问一下：名字、国家、写法 ---------- */
   W('name', '叫你什么？昵称就行。', 'What should we call you? A nickname is fine.', '¿Cómo te llamamos? Puede ser un apodo.', 'Como podemos te chamar? Pode ser um apelido.', '何と呼べばいいですか？ニックネームでOKです。', '叫你什麼？暱稱就行。', 'Kamu mau dipanggil siapa? Nama panggilan juga boleh.');
+  W('name.ph', '你的名字', 'Your name', 'Tu nombre', 'Seu nome', 'なまえ', '你的名字', 'Namamu');
   W('name.ok', '就叫这个', "That's me", 'Así está bien', 'Pode ser esse', 'これでOK', '就叫這個', 'Ya, ini aku');
   W('country', '你从哪儿来？', 'Where are you from?', '¿De dónde eres?', 'De onde você é?', 'どこから来ましたか？', '你從哪裡來？', 'Kamu dari mana?');
   W('other', '别的地方', 'Somewhere else', 'Otro lugar', 'Outro lugar', 'ほかの場所', '別的地方', 'Tempat lain');

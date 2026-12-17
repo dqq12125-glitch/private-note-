@@ -2584,6 +2584,7 @@
   }
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();
+    if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
     if (langNoCloud() && S.settings.mode !== 'self') { aiNote('nokey'); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'lang' }); }
     // 云端模式还没登录：不开麦克风，走「AI 用不了」那条路；第一次碰到时弹一次「登录，每天免费用 AI」（不是报错）
     // iPhone 的本机识别能用（localSR）：不登录、没网也能打分，不走这条
@@ -6538,7 +6539,7 @@
     const cloud = !!(window.EchoTalk && EchoTalk.cloudSR && EchoTalk.cloudSR()), pk = pushKind(st.push);
     const b = [], kid = kidMode();   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
     if (kid) b.push('<div class="set"><label>' + tr('g.set.gate') + '</label><div class="seg">' +
-      [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
+      [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((TE ? st.teachGate === true : st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
       '</div><small>' + tr('g.set.gate.d') + '</small></div>');
     if (kid) b.push('<div class="set"><label>' + tr('g.set.lim') + '</label><div class="say-row"><span class="set-v">' + esc(limText(c)) + '</span><button class="btn small ghost" data-act="limEdit">' + tr('g.set.edit') + '</button></div>' +
       '<small>' + tr('g.set.lim.d') + '</small></div>');
@@ -6769,9 +6770,9 @@
     bookGram: t => { const u = WX[num(t, 'w')], ge = (LANG && u.grammar.en) || {}, gt = LANG ? glossC({ zh: u.grammar.title, en: ge.title }) : gloss({ zh: u.grammar.title }), gp = LANG ? glossC({ zh: u.grammar.tip, en: ge.tip }) : gloss({ zh: u.grammar.tip }); openModal('<div class="big">📐</div><h2>' + (gt == null ? trh('g.ev.gram.h0', { n: u.n }) : trh('g.ev.gram.h', { n: u.n, t: gt })) + '</h2>' + (gp == null ? '' : '<p>' + esc(gp) + '</p>') + '<button class="btn wide" data-act="close" data-focus>' + trh('g.ok') + '</button>'); },
     setBookMix: t => { const m = +t.dataset.m; if (m === S.book.mix) return; parentOk(tr('g.ev.why.mix'), () => { S.book.mix = m; save(); settingsSheet(); }); },
     setGate: t => {
-      const on = t.dataset.m === '1';
-      if (on === (S.settings.gate !== false)) return;
-      const go = () => { S.settings.gate = on; if (!on) dayLog().gateOff = 1; save(); settingsSheet(); };
+      const on = t.dataset.m === '1', cur = TE ? S.settings.teachGate === true : S.settings.gate !== false;
+      if (on === cur) return;
+      const go = () => { if (TE) S.settings.teachGate = on; else { S.settings.gate = on; if (!on) dayLog().gateOff = 1; } save(); settingsSheet(); };
       if (on) go(); else parentOk(tr('g.ev.why.gate'), go);
     },
     goAdventure: () => goHome('mon'),
@@ -6918,7 +6919,7 @@
       S.settings.verUrl = v; S.upd = {}; save(); toast(v ? tr('g.ev.ver.new') : tr('g.ev.ver.def')); settingsSheet(); verCheck();
     },
     // 存档备份
-    bakExport: () => exportSave(),
+    bakExport: () => (TE ? EchoTeach.ensureAdult('export', exportSave) : exportSave()),
     bakRestore: () => parentOk(tr('g.ev.why.bak'), restoreSheet),
     bakUse: t => { const txt = bakText(t.dataset.src, t.dataset.k); if (!txt) { toast(tr('g.ev.bak.bad')); return; } restoreConfirm(txt, (t.querySelector('b') || t).textContent); },
     bakFile: () => { RT.pickWait = true; try { EchoNative.backupPick(); } catch (e) { RT.pickWait = false; toast(tr('g.ev.bak.pick')); } },
@@ -7069,7 +7070,7 @@
       if (!lsSet(PRE, cur)) { lsDel(BAK[2]); lsSet(PRE, cur); }
       lsSet(BAK_META, JSON.stringify(meta));
       const keep = S.settings, weekly = S.weekly, maxDay = S.maxDay, was = S.teach;
-      S = fresh(); if (TE) EchoTeach.wiped(S, was); S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; dayLog().reset = 1;
+      S = fresh(); S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; if (TE) EchoTeach.wiped(S, was); dayLog().reset = 1;
       if (window.EchoSetup) EchoSetup.apply(false);   // 销售版：家长设好的昵称、形象、伙伴接着用
       save(); closeModal(); renderHome(); toast(tr('g.ev.reset.done'));
     },
@@ -7393,7 +7394,7 @@
     }
     // 公开版新的教学（teach/app.js）：放在最后，别的都接好了
     if (TE) {
-      Object.assign(api, { touch, contentAdd, setUi, settingsSheet, musicVol, play: () => { if (ACT.wEnter) ACT.wEnter(document.body); } });
+      Object.assign(api, { touch, contentAdd, setUi, settingsSheet, parentSet: () => ACT.parentSet(), storeInfo, musicVol, play: () => { if (ACT.wEnter) ACT.wEnter(document.body); } });
       Object.assign(ACT, EchoTeach.init(api));
     }
     // 进大地图 / 乘风之前再看一眼冒险时间（学习锁本身由 world.js 查）；断网放行的 30 分钟从第一次进去时开始算
@@ -7455,7 +7456,7 @@
   // 玩的时间：页面在前台、最近 1 分钟内碰过屏幕才算。做题、复习、对话动画、和岛民聊天算「学习」，冒险和对战算「冒险」，
   // 首页上翻菜单（手册、队伍、商店、设置、周报）两边都不算，只算进总时间
   let lastInput = Date.now();
-  const touch = () => { lastInput = Date.now(); };   // 上课每听完一句叫一下：光说话不碰屏幕也算在学
+  function touch() { lastInput = Date.now(); }   // 上课每听完一句叫一下：光说话不碰屏幕也算在学
   ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
   // 手机日期被往回调（想骗学习锁）：记下见过的最晚日期，比它早就算改过（记在今天，周报上看得到）
   function trackDay() {
@@ -8151,7 +8152,7 @@
     // 公开版（云端模式）第一次打开：界面语言跟着手机的语言（中文手机 → 中文，别的 → English），当场记进存档，以后照存档、在设置里改。
     // App Store 上的陌生人第一眼不该是看不懂的字。家庭版、上门安装的销售版、已经有存档的人：照旧（没写就是中文）
     // （fresh() 里 ui 本来就是 'zh'，所以看的是「这台设备上一份存档都没有」RT.bornNew，不是看 ui 空不空）
-    if (RT.bornNew && cloudOn()) S.settings.ui = devUi();
+    if (RT.bornNew && (cloudOn() || TE)) S.settings.ui = devUi();
     if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');   // 界面语言（<html lang> 也跟着换）
     shellUi();   // index.html 里写死的字按界面语言写一遍
     applyOrient();
@@ -8235,7 +8236,7 @@
     let done = false;
     const go = bk => {
       if (done && !bk) return; done = true;
-      const c = bk || EchoPacks.content();
+      const c = bk || (PK() && EchoPacks.content ? EchoPacks.content() : null);
       if (c && Array.isArray(c.WORLDS) && c.WORLDS.length) { courseUse(c); start(d); return; }
       // 公开版：课程包还没下（第一次打开）就用安装包里那份课文；两份都没有才停在「下载课程」
       if (TE && !bk) { EchoTeach.bundled(COURSE).then(b => go(b || {}), () => go({})); return; }
@@ -8243,9 +8244,10 @@
       try { const o = parseSave(lsGet(KEY)) || parseSave(lsGet('echo-island-v1')); if (o && o.settings && o.settings.ui) S.settings.ui = o.settings.ui; } catch (e) { /* 读不到就是中文 */ }
       if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');
       shellUi();
-      if (EchoPacks.missing) EchoPacks.missing(COURSE);
+      if (PK() && EchoPacks.missing) EchoPacks.missing(COURSE);
     };
     const go0 = () => go();
+    if (!PK()) { go0(); return; }
     (EchoPacks.courseReady ? EchoPacks.courseReady() : EchoPacks.ready()).then(go0, go0);
     setTimeout(go0, 15000);
   }

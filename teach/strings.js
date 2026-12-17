@@ -15,6 +15,7 @@
     ['skip', '先不用', 'Not now', 'Ahora no', 'Agora não', '今はいい', '先不用', 'Nanti saja'],
     ['hear', '听', 'Play', 'Escuchar', 'Ouvir', '聞く', '聽', 'Putar'],
     ['err', '刚才出了点问题，回到首页了。', 'Something went wrong. You are back on the home page.', 'Algo salió mal. Volviste a la página principal.', 'Algo deu errado. Você voltou à página inicial.', '問題が起きたので、ホームにもどりました。', '剛才出了點問題，已回到首頁。', 'Ada yang salah. Kamu kembali ke halaman utama.'],
+    ['store.full', '手机空间快满了，刚学的可能没存上。请先导出存档。', 'Storage is nearly full, so progress may not be saved. Export your save first.', 'El almacenamiento está casi lleno y es posible que no se guarde. Exporta tu copia primero.', 'O armazenamento está quase cheio e o progresso pode não salvar. Exporte seu backup antes.', '容量がいっぱいで保存できないかもしれません。先にバックアップを書き出してください。', '手機空間快滿了，剛學的可能沒存上。請先匯出存檔。', 'Penyimpanan hampir penuh, progres mungkin tidak tersimpan. Ekspor data dulu.'],
 
     // ---------- 第一次打开：语言 ----------
     ['lang.q', '你想学哪门语言？', 'What do you want to learn?', '¿Qué quieres aprender?', 'O que você quer aprender?', 'どの言葉を学びますか？', '你想學哪種語言？', 'Mau belajar bahasa apa?'],
@@ -27,6 +28,7 @@
     ['lang.same', '用{lang}学{lang}？', 'Learn {lang} in {lang}?', '¿Aprender {lang} en {lang}?', 'Aprender {lang} em {lang}?', '{lang}を{lang}で学びますか？', '用{lang}學{lang}？', 'Belajar bahasa {lang} dalam bahasa {lang}?'],
     ['lang.other', '换一门', 'Pick another', 'Elegir otro', 'Escolher outro', 'ほかのにする', '換一種', 'Pilih yang lain'],
     ['lang.mean', '用哪门语言给你解释？', 'Which language should explain it?', '¿En qué idioma te lo explicamos?', 'Em que língua explicamos?', '説明はどの言葉がいいですか？', '用哪種語言為你解釋？', 'Mau dijelaskan dalam bahasa apa?'],
+    ['lang.simple', '更简单的英语', 'Simpler English', 'Inglés más sencillo', 'Inglês mais simples', 'やさしい英語', '更簡單的英語', 'Bahasa Inggris sederhana'],
     ['lang.ui', '界面语言', 'App language', 'Idioma de la app', 'Idioma do app', '画面の言葉', '介面語言', 'Bahasa aplikasi'],
     ['terms', '继续就是同意{a}和{b}', 'By continuing you agree to the {a} and {b}', 'Al continuar aceptas los {a} y el {b}', 'Ao continuar, você aceita os {a} e o {b}', '続けると{a}と{b}に同意したことになります', '繼續就是同意{a}和{b}', 'Dengan melanjutkan, kamu setuju dengan {a} dan {b}'],
     ['terms.a', '条款', 'terms', 'términos', 'termos', '利用規約', '條款', 'ketentuan'],
@@ -96,9 +98,13 @@
     ['home.ai', '随便聊（AI）', 'Free talk (AI)', 'Charla libre (IA)', 'Conversa livre (IA)', '自由に話す（AI）', '隨便聊（AI）', 'Mengobrol bebas (AI)'],
     ['home.day1', '听听第一天的你？', 'Hear yourself on day 1?', '¿Te escuchas en el día 1?', 'Quer se ouvir no dia 1?', '1 日目の声を聞きますか？', '聽聽第一天的你？', 'Dengarkan dirimu di hari pertama?'],
     ['home.day1.no', '不用', 'No', 'No', 'Não', 'いいえ', '不用', 'Tidak'],
+    ['home.next', '今天要学会说的', 'What you will say today', 'Lo que vas a decir hoy', 'O que você vai dizer hoje', '今日話せるようになること', '今天要學會說的', 'Yang akan kamu ucapkan hari ini'],
+    ['home.isle', '第 {n} 座岛', 'Island {n}', 'Isla {n}', 'Ilha {n}', '{n} 番目の島', '第 {n} 座島', 'Pulau {n}'],
 
     // ---------- 我的 ----------
     ['me', '我的', 'Me', 'Yo', 'Eu', 'じぶん', '我的', 'Saya'],
+    ['me.on', '开', 'On', 'Sí', 'Ligado', 'オン', '開', 'Aktif'],
+    ['me.off', '关', 'Off', 'No', 'Desligado', 'オフ', '關', 'Mati'],
     ['me.learn', '在学', 'Learning', 'Aprendiendo', 'Aprendendo', '学んでいる言葉', '在學', 'Belajar'],
     ['me.mean', '意思用', 'Meanings in', 'Significados en', 'Significados em', '意味の言葉', '意思用', 'Arti dalam'],
     ['me.talks', '能说下来的对话', 'Talks you can hold', 'Charlas que puedes tener', 'Conversas que você mantém', '最後まで話せる会話', '能說下來的對話', 'Obrolan yang bisa kamu lakukan'],
@@ -120,8 +126,11 @@
     ['ad.cloud', '让手机听懂你说的话', 'Let the app check your speaking', 'Deja que la app revise lo que dices', 'Deixe o app conferir a sua fala', 'アプリに発音を聞き取ってもらう', '讓手機聽懂你說的話', 'Biarkan aplikasi memeriksa ucapanmu'],
     ['ad.chat', '和岛民随便聊', 'Talk freely with the islanders', 'Habla libremente con la gente de la isla', 'Converse livremente com o povo da ilha', '島の人と自由に話す', '和島民隨便聊', 'Mengobrol bebas dengan warga pulau'],
     ['ad.buy', '会员', 'Membership', 'Membresía', 'Assinatura', '会員', '會員', 'Keanggotaan'],
+    ['ad.export', '导出存档', 'Export save', 'Exportar copia', 'Exportar backup', 'バックアップを書き出す', '匯出存檔', 'Ekspor data'],
+    ['ad.parent', '家长设置', 'Parents\' settings', 'Ajustes para padres', 'Configurações dos pais', '保護者の設定', '家長設定', 'Pengaturan orang tua'],
     ['ad.kid', '请家长来看这一页。', 'Please ask a parent to read this page.', 'Pídele a tu mamá o papá que lea esta página.', 'Peça à sua mãe ou ao seu pai para ler esta página.', 'おうちの人にこのページを見てもらってください。', '請家長來看這一頁。', 'Minta orang tuamu membaca halaman ini.'],
     ['ad.read', '先看一下这几条：', 'Please read this first:', 'Lee esto primero:', 'Leia isto primeiro:', 'はじめにお読みください：', '先看一下這幾條：', 'Baca ini dulu:'],
+    ['ad.note', '这一步会连到服务器，把你说的这句话发过去处理，用完不留着。', 'This step sends what you say to the server to process it, and does not keep it.', 'Este paso envía lo que dices al servidor para procesarlo y no lo guarda.', 'Esta etapa envia o que você fala ao servidor para processar e não guarda.', 'この機能では話した内容をサーバーで処理し、保存しません。', '這一步會連到伺服器，把你說的這句話送過去處理，用完不留著。', 'Langkah ini mengirim ucapanmu ke server untuk diproses dan tidak menyimpannya.'],
     ['ad.agree', '我看过了，同意', 'I have read this and I agree', 'Lo leí y acepto', 'Li e concordo', '読みました。同意します', '我看過了，同意', 'Sudah kubaca dan aku setuju'],
   ];
   const D = {}; L.forEach(l => { D[l] = {}; });
