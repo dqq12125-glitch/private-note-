@@ -200,7 +200,7 @@
         if (o.rock) v.push('vNy = normal.y;');
         if (o.key === 'glow') v.push('vColor.rgb *= 1.0 - 0.62 * uBtl * step(abs(dot(aLow.zw, aLow.zw) - 1.0), 0.1);');   // 打起来时屋里暗下来，门外那一大片白光跟着暗，不然从旁边看是一块白板（墙上的灯不变）
         // 洞里的石头往外鼓，会鼓进场地里：开打时把它们往外推一推，绕着场地让出一圈（不是挖一个洞）
-        if (AR && o.rock) v.push('if (uArC.w > 0.0) { vec2 aq = transformed.xz - uArC.xz; vec2 an = aq - uArX.xy * clamp(dot(aq, uArX.xy), -uArX.z, uArX.z); float al = length(an) / uArX.w; if (al < 3.0) transformed.xz += an * (mix(1.75, 3.0, al / 3.0) - al) / max(al, 0.05) * uArC.w; }');
+        if (AR && o.rock) v.push('if (uArC.w > 0.0) { vec2 aq = transformed.xz - uArC.xz; vec2 an = aq - uArX.xy * clamp(dot(aq, uArX.xy), -uArX.z, uArX.z); float al = length(an) / uArX.w; an += vec2(uArX.y, -uArX.x) * uArX.w * 0.9 * max(0.0, 1.0 - al / 1.6); al = length(an) / uArX.w; if (al < 3.0) transformed.xz += an * (mix(1.75, 3.0, al / 3.0) - al) / max(al, 0.05) * uArC.w; }');
         if (o.sway) v.push('#ifdef USE_INSTANCING', 'float sph = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.9;', '#else', 'float sph = 0.0;', '#endif',
           'transformed.x += sin(uTime * 0.9 + sph + position.y * 1.6) * ' + o.sway.toFixed(3) + ' * position.y * position.y; transformed.z += cos(uTime * 0.7 + sph * 1.4 + position.y * 1.2) * ' + (o.sway * .7).toFixed(3) + ' * position.y * position.y;');
         if (AR && o.sway) v.push('#ifdef USE_INSTANCING', '{ vec4 ip = instanceMatrix[3]; vec3 oW = vec3(0.0); float ph = sph, wy = position.y * position.y * 2.4;', AR.GLSL.windMove, 'transformed += oW;',
@@ -215,7 +215,7 @@
         let f = 'uniform highp float uTime; uniform vec3 uSunC; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise; uniform sampler2D uAO; uniform vec4 uAOs; uniform float uFloorL;\n' + 'uniform vec3 uHero; varying highp float vDep; varying highp vec3 vWp;\n' + BAYER + HOLE + LAMPS + CAUS + (o.ground ? 'uniform vec2 uBc; uniform float uBtl; uniform vec4 uWp; uniform vec2 uRm;\n' : '') + (AR ? AR.GLSL.fpars + (o.water ? AR.GLSL.waterPars : '') : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT);
         if (o.stg) f = 'uniform float uDu;\n' + f.replace('void main() {', 'void main() {\n  if (bayer4(gl_FragCoord.xy) >= uDu) discard;');   // 打起来时才有的布景：用网点显出来
-        if (AR && (o.rock || o.wall || ARC.includes(o.key))) f = f.replace('void main() {', 'void main() {\n' + (o.rock || o.wall ? AR.GLSL.fcutRock : CUT('fcut')));
+        if (AR && (o.rock || o.wall || ARC.includes(o.key))) f = f.replace('void main() {', 'void main() {\n' + (o.rock ? AR.GLSL.fcutRock.replace('smoothstep(0.85, 1.35, arSeg', 'smoothstep(0.4, 0.8, arSeg') : o.wall ? AR.GLSL.fcutRock : CUT('fcut')));
         if (AR && o.sprite) f = f.replace('void main() {', 'void main() {\n  if (vPf > 0.02 && bayer4(gl_FragCoord.xy + 1.0) < vPf) discard;');
         const cf = ['#include <color_fragment>'];
         if (o.rock) cf.push(
@@ -2006,7 +2006,7 @@
       for (let i = 0; i < 9 && n < 8; i++) {
         const t = -2.98 + i * .35 + (rnd(i, 3, a.cx | 0) - .5) * .16, X = Math.cos(t), Z = Math.sin(t); let r = 2.2;
         while (r < 5.4 && !solid(X * r, Z * r)) r += .2;
-        if (r >= 5.4 && i % 3) continue; const x = X * (r - .42), z = Z * (r - .42); if (z > -1.75 || (Math.abs(x) > 2.3 && Math.abs(x) < 4.3 && z > -2.1)) continue;   // 训练师站的地方空出来
+        if (r >= 5.4 && i % 3) continue; const x = X * (r - .66), z = Z * (r - .66); if (z > -1.5 || (Math.abs(x) > 2.3 && Math.abs(x) < 4.3 && z > -2.1)) continue;   // 训练师站的地方空出来
         o.position.set(x, -.03, z); o.rotation.set(0, i * 2.1, 0); o.scale.setScalar(.75 + rnd(i, 7, a.cz | 0) * .75); o.updateMatrix(); im.setMatrixAt(n++, o.matrix);
       }
       im.count = n; im.instanceMatrix.needsUpdate = true;
