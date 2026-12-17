@@ -195,8 +195,8 @@ void main() {
       // 场地里的、挡在镜头和场地中间的树收掉
       trees.forEach(t => {
         let v = 1;
-        if (BT) { const dx = t.position.x - C.x, dz = t.position.z - C.z, d = Math.hypot(dx, dz); if (d < 4.4) v = 0; AP.copy(wcam.position).sub(C).setY(0); const L = AP.length() || 1; AP.multiplyScalar(1 / L); const a = dx * AP.x + dz * AP.z, b = Math.abs(dx * AP.z - dz * AP.x); if (a > 0 && a < L + 2.6 && b < (t.userData.rock ? .8 : 1.9 * t.userData.k) + (L - a) * .34) v = 0; }
-        t.userData.v += (v - t.userData.v) * Math.min(1, dt * 9); t.visible = t.userData.v > .02; if (t.userData.rock) t.scale.copy(t.userData.rock).multiplyScalar(Math.max(.01, t.userData.v)); else t.scale.setScalar(t.userData.k * Math.max(.01, t.userData.v));
+        if (BT) { const dx = t.position.x - C.x, dz = t.position.z - C.z, d = Math.hypot(dx, dz); if (d < 4.4) v = 0; AP.copy(wcam.position).sub(C).setY(0); const L = AP.length() || 1; AP.multiplyScalar(1 / L); const a = dx * AP.x + dz * AP.z, b = Math.abs(dx * AP.z - dz * AP.x); if (a > 0 && a < L + 2.6 && b < (t.userData.rock ? .8 : 1.9 * t.userData.k) + (L - a) * .44) v = 0; if (Math.hypot(t.position.x - wcam.position.x, t.position.z - wcam.position.z) < 2.6 * (t.userData.k || 1)) v = 0; }
+        t.userData.v += (v - t.userData.v) * Math.min(1, dt * (v < t.userData.v ? 26 : 5)); t.visible = t.userData.v > .02; if (t.userData.rock) t.scale.copy(t.userData.rock).multiplyScalar(Math.max(.01, t.userData.v)); else t.scale.setScalar(t.userData.k * Math.max(.01, t.userData.v));
       });
       const F = H && BT ? H.fx : null;
       for (let i = 0; i < 3; i++) { const l = F && F.lights && F.lights[i]; if (l && l.k > 0) { const w = toWorld(l); LU.uL.value[i].set(w.x, w.y, w.z, l.r * s); CC.set(l.col); LU.uLC.value[i].set(CC.r, CC.g, CC.b, l.k); } else LU.uLC.value[i].w = 0; }

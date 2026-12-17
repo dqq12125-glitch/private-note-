@@ -326,6 +326,9 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = size * uScale / -mv.z;
   gl_Position = projectionMatrix * mv;
+  // 深度往镜头这边挪半个身位：贴着地的烟、土不会被地面切出一条直边
+  vec4 nr = projectionMatrix * vec4(mv.xy, min(mv.z + size * 0.6, -0.15), 1.0);
+  gl_Position.z = nr.z / nr.w * gl_Position.w;
 }`;
   // 叠加的粒子透明度打个折（.55）：一大团粒子叠在一起不会整片变成白色（水还是蓝的）
   const P_FS = `
@@ -2324,9 +2327,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       // 跟着冲：低低地在出招一方的斜后面，两只都在画面里；它一冲、两只挨近了，镜头自己就压上去，同时往侧面绕
       rush: s => { PAIRS.d = cur.pos.distanceTo(cur.look); PAIRS.l.copy(cur.look); return (t, o) => pair(s, (tall() ? 40 : 34) - Math.min(30, t * 44), 5 + t * 3, tall() ? .98 : .80, .74, tall() ? 54 : 44, o); },
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
-      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .44 : .54, .5, .16, 42, o),
+      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .44 : .54, .5, tall() ? .04 : .16, 42, o),
       // 退开看全场：两只都在，天也在
-      wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, tall() ? 1.16 : 1.06); o.pos.y += .5 + t * .12; o.look.y += tall() ? .42 : .3; o.fov = Math.min(62, CAM.fov + (tall() ? 5 : 8)); return o; },
+      wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, tall() ? .86 - Math.min(.06, t * .05) : 1.06); o.pos.y += (tall() ? .1 : .5) + t * .12; o.look.y += tall() ? .62 : .3; o.fov = Math.min(62, CAM.fov + (tall() ? 3 : 8)); return o; },   // 竖屏窄：两边的人可以出画，怪兽要大；抬头看，天上有地方
       // 从上往下看
       top: s => (t, o) => { copyPose(o, CAM); const d = o.pos.distanceTo(o.look) * 1.12, a = SW.c + .25 + t * .12; if (s) { centerTo(s, SB); o.look.lerp(SB.setY(gy(SB.x, SB.z) + .3), .4); } o.pos.set(o.look.x + Math.sin(a) * d * .58, o.look.y + d * .82, o.look.z + Math.cos(a) * d * .58); return o; },
       // 绕着它转：收尾、倒下（一直在观众这一侧绕，打它的那只不会挡在前面；它倒下去镜头也跟着低下去）
@@ -2481,7 +2484,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const D = dustCol(), g = gy(at.x, at.z);
       emit(n, i => {
         const an = i / n * 6.28 + rnd(-.3, .3), q = rnd(.5, 1) * sp, v = dir ? V(dir.x * q + rnd(-.4, .4), rnd(.25, .8), dir.z * q + rnd(-.4, .4)) : V(Math.cos(an) * q, rnd(.15, .55), Math.sin(an) * q);
-        return { pos: V(at.x + (dir ? rnd(-.18, .18) : Math.cos(an) * .22), g + rnd(.03, .12), at.z + (dir ? rnd(-.18, .18) : Math.sin(an) * .22)), vel: v, col: Math.random() < .5 ? D[0] : D[1] || D[0], size: rnd(.34, .6) * (sz || 1), life: rnd(.4, .7), drag: 3.2, tex: 'smoke', cover: .75, grow: 1.9 };
+        return { pos: V(at.x + (dir ? rnd(-.18, .18) : Math.cos(an) * .22), g + rnd(.03, .12), at.z + (dir ? rnd(-.18, .18) : Math.sin(an) * .22)), vel: v, col: Math.random() < .5 ? D[0] : D[1] || D[0], size: rnd(.34, .6) * (sz || 1), life: rnd(.4, .7), drag: 3.2, tex: 'smoke', cover: .75, grow: 1.9 };   // grow：越散越大
       });
     }
     // 蹦出来的小土块
