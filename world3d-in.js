@@ -256,7 +256,7 @@
           (!AR ? '' : o.beam ? '' : o.add ? '\n  gl_FragColor.rgb *= 1.0 - 0.7 * uArM.w;' : basic ? '\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, arMood(gl_FragColor.rgb, 0.0), 0.5);' : '\n' + AR.GLSL.fend))
           .replace('#include <fog_fragment>', '');
         if (o.add && !Q.post) f = f.replace('#include <colorspace_fragment>', '');   // 省电档直接往画布上加光：画布里已经是 sRGB，照样转一遍再加会亮三四倍
-        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + (AR && flag > 0 ? ' * (1.0 - uArC.w * smoothstep(0.15, 0.7, smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z))' : '') + ';');   // 打起来时远处淡进雾里的东西，描边也跟着淡掉（不然雕像、鱼只剩一圈线）
+        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + (AR && flag > 0 ? ' * (1.0 - uArC.w * max(smoothstep(0.15, 0.7, smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z), min(1.0, uArM.w * 3.0) * smoothstep(3.0, 5.5, length(vWp.xz - uHero.xz))))' : '') + ';');   // 打起来时远处淡进雾里的东西，描边也跟着淡掉（不然雕像、鱼只剩一圈线）；放大招四周暗下去时，远一点的也不描
         sh.fragmentShader = f;
       };
       mat.customProgramCacheKey = () => 'in:' + o.key;
@@ -1980,7 +1980,7 @@
       if (KIND === 'sea') return { k: 'sea', hemi: .8, sun: .85, lamp: ['#d8fff2', 8, .34, 4], fog: [7.5, 22, .92], rim: ['#b8fff4', 1.1], mote: [170, .75, .22, .085, 1, 1, 0, 0, 2, '#dffcff', '#9fe9ff'], pool: [3, '#8fe6ff', '#e8fff2'], far: ['#8fe9f4', '#f4fffa'] };
       if (INFO.mood === 'lava') return { k: 'lava', hemi: .85, sun: .75, lamp: ['#ff9a54', 8, .75, 1.6], side: ['#ff5a1e', 4.6, 1, .4, 4.2, -2.8], fog: [8, 19, 1], rim: ['#ff8a3c', 1.4], mote: [190, .62, .5, .04, 3, 1.6, .35, 0, 2, '#ffb04a', '#ff5a26'], pool: [6, '#ff7a34', '#ffb04a'], far: ['#2a0c08', '#ff5a20'], gem: '#ff9a3c' };
       if (INFO.mood === 'ice') return { k: 'ice', hemi: .5, sun: .42, lamp: ['#dff2ff', 7.5, .55, 3.6], side: ['#4fb0ff', 5, .6, .5, 4.2, -3], fog: [8, 19, 1], rim: ['#c8ecff', 1.2], mote: [150, -.16, .6, .036, 0, 1.2, .5, .3, 3.2, '#f2fbff', '#a8dcff'], pool: [2, '#9fd4ff', '#e6f8ff'], far: ['#16314c', '#6fc4ff'], gem: '#8fe0ff' };
-      if (KIND === 'base') return { k: 'base', hemi: .7, sun: .7, lamp: ['#c9c4ff', 7, .75, 3.2], side: ['#ff4f70', 4.4, .7, .6, 4.2, -3], fog: [9, 19, 1], rim: ['#b9a2ff', 1.25], mote: [100, .06, .5, .03, 0, 1, .5, .1, 3, '#c9c0ff', '#ff8aa0'], pool: [4, '#b8b4ff', '#ff6f86'], far: ['#34324e', '#8a6bff'] };
+      if (KIND === 'base') return { k: 'base', hemi: .86, sun: .76, fc: '#2a2754', lamp: ['#c9c4ff', 7, .75, 3.2], side: ['#ff4f70', 4.4, .7, .6, 4.2, -3], fog: [9, 19, 1], rim: ['#b9a2ff', 1.25], mote: [100, .06, .5, .03, 0, 1, .5, .1, 3, '#c9c0ff', '#ff8aa0'], pool: [4, '#b8b4ff', '#ff6f86'], far: ['#34324e', '#8a6bff'] };
       if (KIND === 'temple') return { k: 'temple', hemi: .6, sun: .58, lamp: ['#ffe6b0', 7.5, .8, 3.4], side: ['#ffb050', 4.4, .6, .5, 4.2, -3], fog: [9, 19, 1], rim: ['#ffe2a0', 1.2], mote: [170, .08, .5, .04, 0, 1.25, .6, .16, 3, '#ffeabc', '#ffd27a'], pool: [5, '#ffe6b4', '#ffcf6a'], far: ['#3a2c1a', '#ffcf6a'] };
       const gem = GEMS[(m.z || 0) % 13];
       return { k: DARK ? 'dark' : 'cave', hemi: DARK ? 2.6 : .9, sun: DARK ? 4.6 : .85, lamp: [DARK ? '#c6d8ff' : '#e6ecff', 8, DARK ? 1.05 : .8, 3.8], side: [gem, 4.6, 1, .5, 4.2, -2.8], fog: DARK ? [8.5, 18, 1] : [9, 19, 1], rim: [mix(gem, '#dfe9ff', .4), 1.4], mote: [170, .07, .55, .04, 0, 1.25, .7, .28, 2.6, mix(gem, '#ffffff', .5), '#e8f0ff'], pool: [2, mix('#bcd2ff', gem, .12), gem], far: [mix(PAL.wall || '#2a2638', '#0a0a14', .7), gem], gem };
@@ -2126,7 +2126,11 @@
       if (on) { const c = U.uLc.value[0], p = U.uLp.value[0], L = st.lamp; _cs.set(L[0]).multiplyScalar(L[2]); c.x = lerp(c.x, _cs.r, bk); c.y = lerp(c.y, _cs.g, bk); c.z = lerp(c.z, _cs.b, bk); p.y = lerp(p.y, a.cy + L[3] * a.s, bk); p.w = lerp(p.w, L[1] * a.s, bk);
         const D2 = st.side; if (D2) for (let j = 0; j < 2 && j + 1 < NL; j++) { const c2 = U.uLc.value[j + 1], p2 = U.uLp.value[j + 1], n = Math.max(D2[5], uBz.value + .7), x = (j ? 1 : -1) * D2[4], C0 = Math.cos(a.yaw), S0 = Math.sin(a.yaw); _cs.set(D2[0]).multiplyScalar(D2[2] * bk); c2.set(_cs.r, _cs.g, _cs.b); p2.set(a.cx + (x * C0 + n * S0) * a.s, a.cy + D2[3] * a.s, a.cz + (n * C0 - x * S0) * a.s, D2[1] * a.s); }
       }
-      if (st.fc) { U.uFogC.value.copy(STG.fc0).lerp(_cs.set(st.fc), e); renderer.setClearColor(U.uFogC.value, Q.post ? 0 : 1); }
+      if (st.fc) U.uFogC.value.copy(STG.fc0).lerp(_cs.set(st.fc), e);
+      // 底色跟着一起变暗（和着色器里的 arMood 一个式子）：不然放大招时四周暗了、最远处还亮着一条边
+      _cs.copy(U.uFogC.value); const M = U.uArM && U.uArM.value;
+      if (on && M && M.w > 0) { const l = (_cs.r * .3 + _cs.g * .59 + _cs.b * .11) * .42 + .012, k = M.w * (2 - M.w); _cs.setRGB(lerp(_cs.r, _cs.r * .15 + M.x * l, k), lerp(_cs.g, _cs.g * .15 + M.y * l, k), lerp(_cs.b, _cs.b * .15 + M.z * l, k)); }
+      renderer.setClearColor(_cs, Q.post ? 0 : 1);
     }
     const hexC = c => '#' + c.getHexString();
     const actx = {
