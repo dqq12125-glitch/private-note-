@@ -716,7 +716,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .task { align-items: stretch; gap: 7px; padding: 11px 16px calc(max(var(--sb) - 6px, 0px) + 10px); }
 /* 底纹：很大的属性图标 + 右上角一片光 */
 .t-wm { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: radial-gradient(90% 70% at 88% 0%, color-mix(in srgb, var(--tc) 62%, transparent), transparent 70%), radial-gradient(70% 60% at 6% 0%, color-mix(in srgb, var(--t2) 26%, transparent), transparent 70%); }
-.t-wm svg { position: absolute; right: 0; top: -30px; width: 190px; height: 190px; color: var(--t2); opacity: .13; }
+.t-wm svg { position: absolute; right: 0; top: -30px; width: 190px; height: 190px; color: var(--t2); opacity: .13; -webkit-mask: linear-gradient(#000 30%, transparent 86%); mask: linear-gradient(#000 30%, transparent 86%); }
 #battle .task > *:not(.t-wm) { position: relative; }
 #battle .task-h, #battle .mic-hint, #battle .heard { position: relative; z-index: 3; }   /* 话筒鼓起来的光圈在字的后面 */
 #battle .task::before { content: ""; position: absolute; left: 12%; right: 12%; top: -1px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--t2), #fff, var(--t2), transparent); opacity: .95; }
@@ -807,6 +807,8 @@ body.scr-battle .sheet { --foam: #1b2850; --card: rgba(255, 255, 255, .1); --ink
 body.scr-battle .sheet h2 { color: #fff; text-shadow: 0 2px 8px rgba(8, 14, 36, .5); }
 body.scr-battle .sheet .btn.ghost { color: #fff; background: #3d5191; }
 body.scr-battle .sheet .btn.sun { color: #12304a; }
+body.scr-battle .sheet .btn:disabled { color: #a9b6d6; background: rgba(255, 255, 255, .12); box-shadow: none; }
+body.scr-battle .sheet .row .btn { padding-left: 10px; padding-right: 10px; }
 @media (orientation: portrait) { body.scr-battle .pick-grid .mrow { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 12px; } body.scr-battle .pick-grid .mrow-b { grid-column: auto; } }
 body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .07)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 
