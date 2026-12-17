@@ -939,6 +939,7 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
 /* ---------- 横屏：名牌在左右两个上角，面板在右边一列 ---------- */
 @media (orientation: landscape) and (max-height: 600px) {
   #battle { --pw: clamp(286px, 39vw, 372px); --pl: var(--sl); --pr: var(--sr); }
+  #battle:is([data-p=task], [data-p=def]) { --pw: clamp(316px, 45vw, 440px); }   /* 答题卡宽一点、字大一点（2026-12-18 老板：横屏的字卡太小） */
   body.scr-battle #battle .p-top { position: static; }
   #battle .p-top .x { position: absolute; z-index: 7; left: calc(var(--pl) + 8px); top: calc(var(--st) + 8px); }
   #battle .p-top .trainer { position: absolute; z-index: 7; left: 50%; top: calc(var(--st) + 6px); margin-left: -19px; }
@@ -961,17 +962,17 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
   #battle .cols .t-ctl .t-btn i { width: 40px; height: 40px; } #battle .cols .mic-hint, #battle .cols .heard { font-size: 12px; line-height: 1.25; }
   #battle .b-msg, #battle[data-p=res] .b-msg { bottom: calc(var(--sb) + 8px); }
   .b-away .b-msg { bottom: calc(var(--sb) + 14px); }
-  .b-msg .bm { font-size: 14.5px; } .b-away .b-msg .bm { font-size: 16px; }
-  #battle .task { gap: 5px; padding: 8px 12px; border-radius: 20px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 26px rgba(var(--nv), .42); } #battle .task-h { font-size: 13px; line-height: 1.3; }
+  .b-msg .bm { font-size: 16px; } .b-away .b-msg .bm { font-size: 18px; }
+  #battle .task { gap: 6px; padding: 10px 14px; border-radius: 20px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 26px rgba(var(--nv), .42); } #battle .task-h { font-size: 15px; line-height: 1.3; }
   #battle .task .say-emoji { font-size: 50px; } #battle .t-word .say-emoji { width: 78px; height: 78px; border-radius: 22px; } #battle .t-word .say-emoji img, #battle .t-word .say-emoji svg { max-width: 66px; max-height: 66px; }
-  #battle .task .say-text { font-size: 29px; } #battle .task.md .say-text { font-size: 24px; } #battle .task.lg .say-text { font-size: 21px; } #battle .task.xl .say-text { font-size: 18.5px; }
-  #battle .task .say-zh { font-size: 14.5px; } #battle .t-word .say-zh { font-size: 16px; }
+  #battle .task .say-text { font-size: 36px; } #battle .task.md .say-text { font-size: 30px; } #battle .task.lg .say-text { font-size: 25px; } #battle .task.xl .say-text { font-size: 21.5px; }
+  #battle .task .say-zh { font-size: 17px; } #battle .t-word .say-zh { font-size: 19px; }
   #battle .mic { width: 68px; height: 68px; margin: 5px 8px; } #battle .mic svg { width: 34px; height: 34px; }
   .t-btn i { width: 44px; height: 44px; } .t-btn { font-size: 12px; }
-  #battle .mic-hint { font-size: 13px; } #battle .heard { font-size: 13px; }
+  #battle .mic-hint { font-size: 14.5px; } #battle .heard { font-size: 14.5px; }
   #battle .spk { width: 58px; height: 58px; } #battle .spk svg { width: 30px; height: 30px; } #battle .spk.mini { width: 40px; height: 40px; }
-  #battle .opts { gap: 6px; } #battle .opt, #battle .opts.list .opt { min-height: 40px; padding: 4px 12px; font-size: 15px; } #battle .opt.en .o-t { font-size: 16px; } #battle .opts:not(.list) .opt { min-height: 68px; padding: 5px; } #battle .opt .o-e { font-size: 30px; }
-  #battle .hidden-line { font-size: 15.5px; padding: 4px 12px; }
+  #battle .opts { gap: 6px; } #battle .opt, #battle .opts.list .opt { min-height: 44px; padding: 4px 12px; font-size: 17px; } #battle .opt.en .o-t { font-size: 18px; } #battle .opts:not(.list) .opt { min-height: 68px; padding: 5px; } #battle .opt .o-e { font-size: 30px; }
+  #battle .hidden-line { font-size: 17px; padding: 4px 12px; }
   #battle .rate .btn { min-height: 44px; font-size: 14.5px; }
   .res-top { margin-top: -30px; } .res-top .big { width: 66px; height: 66px; } .r-caught .res-top { margin-top: -40px; } .r-caught .res-top .big { width: 84px; height: 84px; } .res-top > b { font-size: 25px; } .r-lose .res-top > b { font-size: 20px; }
   #battle .b-result { gap: 4px; padding: 0 12px 10px; border-radius: 20px; } .res-rows { gap: 3px; } .res-rows li { padding: 3px 10px; font-size: 12.5px; line-height: 1.3; } .res-rows li i { width: 20px; height: 20px; font-size: 12.5px; } .res-exp, .res-exp small { font-size: 12.5px; } .re-pic { width: 32px; height: 32px; } .res-mid { gap: 4px; } #battle .b-result .btn { min-height: 44px; font-size: 17px; }

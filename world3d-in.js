@@ -1604,7 +1604,8 @@
         g.fillStyle = fill || '#ffffff'; A.circ(g, 32, 32, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke();
         g.fillStyle = col; g.font = '900 30px "Baloo 2", Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
       });
-      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
+      // 和大地图一样：alpha 按盖住多少清掉，后期描边就不会画到牌子上
+      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
       keep.push(t, mt);
       return mt;
     }

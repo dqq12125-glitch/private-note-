@@ -490,10 +490,10 @@
     story('enter', 'begin');
     // 地名横幅收起以后，弹 3 秒「现在要做什么」（隔一天回来也知道主线该去哪）
     // 对话 / 剧情开着时不弹（2026-11-20 细节检查：横屏里这条提示压在答题框和喇叭上；目标在 HUD 和冒险菜单里都看得到）
-    if (!fresh) setTimeout(() => { if (!running || !adv.on || dlg || busy || !$('modal').hidden) return; const o = objective(); if (o) E.toast(tx('w.goal.toast', { t: o.zh })); }, 2700);
+    if (!fresh) setTimeout(() => { if (!running || !adv.on || dlg || busy || LB || document.body.classList.contains('scr-battle') || !$('modal').hidden) return; const o = objective(); if (o) E.toast(tx('w.goal.toast', { t: o.zh })); }, 2700);
     // 支线委托：第一次有委托可以接的时候提醒一次（以后看头上的「?」和菜单里的「📋 委托」）
     if (!fresh && !ws.flags.qtip) setTimeout(() => {
-      if (!running || !adv.on || WS().flags.qtip || !questRows().some(r => r.seen && r.state === 'open')) return;
+      if (!running || !adv.on || busy || LB || document.body.classList.contains('scr-battle') || WS().flags.qtip || !questRows().some(r => r.seen && r.state === 'open')) return;
       WS().flags.qtip = 1; E.save();
       E.toast(tx('w.q.tip'), 'gold');
     }, 6500);
@@ -2222,7 +2222,6 @@
     warmStop(); if (H.renderer) warmR.add(H.renderer);
     LB = { H, req, flat: false };
     document.body.classList.add('battle-live');
-    document.querySelectorAll('#toasts .toast').forEach(t => t.remove());   // 进地图弹的「现在要做」会盖住名牌
     try { const S = window.BattleSFX; if (S) { if (H.surface && H.surface.name) S.surface = H.surface.name; if (S.enabled && S.play && S.CUES && S.CUES.includes('swing') && E.S.settings.sfx !== false) S.play('swing'); } } catch (e) { /* 忽略 */ }
     return H;
   }
@@ -2245,6 +2244,7 @@
   }
   async function battle(kind, o) {
     busy = true;
+    document.querySelectorAll('#toasts .toast').forEach(t => t.remove());   // 进地图弹的「现在要做」会盖住名牌（原地打、换画面打都一样）
     held = null;
     const H = liveStart(kind, o);
     if (H) {

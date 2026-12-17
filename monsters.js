@@ -2017,6 +2017,7 @@
       addEnergy(1);
       cue('me', 'command');
       if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1] }) || '', sp: spOf(m) });
+      if (!live(b)) return;
       await supEffect('me', 'foe', mvo.sup);
       return;
     }
@@ -2145,6 +2146,7 @@
     if (d.mvo.sup) {
       cue('foe', 'command');
       if (B3) await B3.attack('foe', d.type, 0, true, fi);
+      if (!live(b)) return finish();
       if (!ok) await supEffect('foe', 'me', d.mvo.sup);
       return finish();
     }
@@ -2166,6 +2168,7 @@
 
   // ---------- 经验、升级、学新招 ----------
   function gainMonXp(mon, xp, quiet) {
+    const lv0 = mon.lv;
     mon.xp += xp;
     ensureMoves(mon);
     while (mon.xp >= xpNeed(mon.lv) && mon.lv < 100) {
@@ -2177,6 +2180,8 @@
       if (lvEvo(mon) && !pend.includes(mon.uid)) pend.push(mon.uid);
       learnAt(mon, mon.lv);
     }
+    // 对战里场上这只升了级：身上放一次升级的光（连升几级也只放一次）
+    if (mon.lv > lv0 && B && B3 && B3.levelUp && monOf('me') === mon) { try { B3.levelUp('me'); } catch (e) { /* 忽略 */ } }
   }
   // 到了这个等级能学的招式：没满 4 个直接学会，满了就排队问要不要换
   function learnAt(mon, lv) {

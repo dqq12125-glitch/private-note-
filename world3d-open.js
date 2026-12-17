@@ -2782,7 +2782,8 @@
         g.fillStyle = fill || '#ffffff'; A.circ(g, 32, 32, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke();
         g.fillStyle = col; g.font = '900 30px "Baloo 2", Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
       });
-      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
+      // 颜色照平常的透明混合；alpha 按盖住多少清掉（ZERO / ONE_MINUS_SRC_ALPHA）：后期描边看 alpha 决定描不描，牌子底下的草和树不再描到牌子上
+      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
       keep.push(t, mt);
       return mt;
     }
