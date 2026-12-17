@@ -126,6 +126,8 @@
       if (s) go(s, []);
       return out;
     };
+    // 这个数（星期…）在哪几串里
+    const runs = {}; order.forEach(id => ((D.items[id] || {}).set || []).forEach(v => (runs[v] = runs[v] || []).push(id)));
     const turnUses = (tid, k) => { const t = (D.talks || {})[tid], n = t && t.nodes[k]; return n && n.you ? uses(n.you) : []; };
     // 哪几处岛民的问话，用这个回声去答：[[对话, 节点]]
     let asks = null;
@@ -149,7 +151,7 @@
       lesson, next: id => { const l = lesson(id); return l ? lessons[l.i + 1] || null : lessons[0] || null; },
       unit: z => unitOf[z] || null, lessonOf: id => (place[id] ? lessons[place[id].les].id : null), nOf: id => (place[id] ? place[id].n : 0),
       half: id => (place[id] ? (place[id].n <= 3 ? 'a' : 'b') : ''),
-      set: id => ((D.items[id] || {}).set || []).slice(), tiny: id => !!(D.items[id] || {}).tiny,
+      set: id => ((D.items[id] || {}).set || []).slice(), need: id => (D.items[id] || {}).say || ((D.items[id] || {}).set || []).length, runs: v => runs[v] || [], tiny: id => !!(D.items[id] || {}).tiny,
       slots: id => { const e = get(id); return e ? [...new Set(slotsIn(e.t))] : []; },
       linesOf, cards, paths, turnUses, replies,
       letters: () => D.letters || [], pairs: first => (D.pairs || {})[first] || [],

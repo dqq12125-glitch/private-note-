@@ -298,7 +298,7 @@
    "t": "Este es {NAME}.",
    "p": [["Este", "es.g.este"], ["es", "es.g.es"], ["{NAME}.", "{NAME}"]],
    "g": "This is {NAME}.",
-   "ok": ["Esta es {NAME}.", "Ella es {NAME}.", "Es {NAME}.", "Te presento a {NAME}."],
+   "ok": ["Esta es {NAME}.", "Él es {NAME}.", "Ella es {NAME}.", "Es {NAME}.", "Te presento a {NAME}.", "Él se llama {NAME}."],
    "ex": "es.0.5.a",
    "note": "introducing a person; Este for a boy or a man, Esta for a girl or a woman"
   },
@@ -311,7 +311,7 @@
    "t": "Es mi amigo.",
    "p": [["Es", "es.g.es"], ["mi", "es.g.mi"], ["amigo.", "es.g.amigo"]],
    "g": "He's my friend.",
-   "ok": ["Es mi amiga.", "Mi amigo.", "Mi amiga.", "Ella es mi amiga."],
+   "ok": ["Es mi amiga.", "Mi amigo.", "Mi amiga.", "Él es mi amigo.", "Ella es mi amiga."],
    "note": "amigo for a boy or a man, amiga for a girl or a woman"
   },
   {
@@ -323,7 +323,7 @@
    "t": "Es de {COUNTRY}.",
    "p": [["Es", "es.g.es"], ["de", "es.g.de"], ["{COUNTRY}.", "{COUNTRY}"]],
    "g": "He's from {COUNTRY}.",
-   "ok": ["Ella es de {COUNTRY}.", "Viene de {COUNTRY}."],
+   "ok": ["Él es de {COUNTRY}.", "Ella es de {COUNTRY}.", "Viene de {COUNTRY}."],
    "ex": "es.0.5.e",
    "note": "the same for he and she"
   },

@@ -24,7 +24,7 @@
    "en.this_is_x": ["this is good", "what is this", "is this Mei", "I'm Mei", "this is a book"],
    "en.want_x": ["I don't want coffee", "the coffee is cold", "do you have coffee", "how much is the coffee"]
   },
-  "known": {"yes": ["fine thanks", "can you speak slowly"], "no": ["banana", "where are you"]}
+  "known": {"yes": ["can you speak slowly"], "no": ["banana", "ten"]}
  },
  "es": {
   "yes": {
@@ -50,7 +50,7 @@
    "es.este_es_x": ["este es bueno", "quién es este", "me llamo Mei", "este es un libro"],
    "es.quiero_x": ["no quiero café", "el café está frío", "tienes café", "cuánto cuesta el café"]
   },
-  "known": {"yes": [], "no": ["tengo diez pesos"]}
+  "known": {"yes": [], "no": ["son dos", "diez"]}
  },
  "ja": {
   "yes": {
@@ -100,6 +100,6 @@
    "zh.zhe_shi_x": ["这是好的", "这是什么", "这是小美吗", "我叫小美", "这是一本书"],
    "zh.wo_yao_x": ["我不要咖啡", "咖啡是冷的", "你有咖啡吗", "咖啡多少钱"]
   },
-  "known": {"yes": [], "no": []}
+  "known": {"yes": [], "no": ["十"]}
  }
 }

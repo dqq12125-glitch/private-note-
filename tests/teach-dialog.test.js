@@ -3,6 +3,7 @@
 // 2 没听清一次、两次、亮出来以后；听到别的话；难听的话；不出声   3 「Sorry? / 慢一点」随时能说   4 一口气说了两件，后面那步不再问
 // 5 点着聊：三句里挑一句、示范句点一下、打字   6 听了挑卡片，挑错能改   7 只走上半节   8 条件、没写过的国家、没有名字、男女
 // 9 学的人先开口   10 结果：七成、还差哪几句、点着聊的不算能说   11 最后那句没教过的问话   12 听到的名字不留   13 接得上 TeachPlan
+// 14 真的内容（tools/teach/lang 的岛 0、岛 1）：提示合这一步的场面、说到的数和东西接得进反应、没过以后不拿学的人自己的当朋友的、句首大写、日语另有的「你想说什么」
 // 运行：node tests/teach-dialog.test.js [--only=en,ja]
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -161,6 +162,52 @@ LANGS.forEach(l => {
 {
   const src = fs.readFileSync(path.join(ROOT, 'teach/dialog.js'), 'utf8'), w = {}; w.window = w; vm.createContext(w); vm.runInContext(src, w); check(typeof w.TeachDialog.create === 'function' && !/fetch\(|XMLHttpRequest|WebSocket|document\.|localStorage/.test(src), '浏览器那样加载：只多一个 window.TeachDialog；没有联网、DOM、存档');
 }
+
+/* ==================== 14 真的内容 ==================== */
+const Z = require('../tools/teach/lib/src.js'), { pack } = require('../tools/teach/lib/pack.js'), REAL = {}, ME = { en: 'Ana', es: 'Ana', ja: 'アナ', zh: '安娜' };
+const real = l => REAL[l] || (REAL[l] = (() => { const X = Z.source(l, {}); return Course.wrap(pack(X, { units: X.zs })); })());
+const mine = l => ({ name: ME[l], form: 'f', COUNTRY: 'country.brazil', LANG: 'lang.portuguese' });
+const start = (l, id, node, o) => G.create(id, Object.assign({ course: real(l), own: mine(l), nodes: node ? [node] : undefined, rng: () => 0 }, o));
+const steps = l => [].concat(...Object.entries(real(l).data.talks).map(([id, T]) => Object.entries(T.nodes).map(([k, n]) => ({ id, k, n, T }))));
+LANGS.forEach(l => {
+  const C = real(l), D = C.data, O = D.own, inLine = id => Object.prototype.hasOwnProperty.call(D.lines, id);
+  // 提示：这一步写好的那句，词都教过，就亮那句；说了它就过
+  const bad = [], off = []; let n = 0;
+  for (let sd = 0; sd < 6; sd++) Object.keys(D.talks).forEach(id => {
+    const T = D.talks[id]; let q = sd * .16; const a = G.create(id, { course: C, own: mine(l), rng: () => (q = (q + .37) % 1) }); let t, k = 0;
+    while ((t = a.turn()) && k++ < 30) {
+      if (t.kind === 'rest') { a.go(); continue; } const N = T.nodes[t.node]; if (t.kind === 'pick') { a.pick(t.pick.cards.findIndex(c => c.id === N.pick.right)); continue; }
+      const S = a.show(), y = inLine(N.you) ? C.get(N.you) : null; if (y && !/\{/.test(y.t) && !/country|lang/.test(y.p ? y.p.map(p => p[1]).join() : '')) { n++; if (S[0].t !== y.t) bad.push(id + '/' + t.node + '：' + S[0].t + '，这一步是 ' + y.t); }
+      if (S.some(c => /\{/.test(c.t))) off.push(id + '/' + t.node + ' ' + S.map(c => c.t).join(' / ')); const r = a.hear([ear(l, S[0].t)]); if (!r.ok) { off.push(id + '/' + t.node + '：照着念也没过 ' + S[0].t + ' ' + r.band); break; }
+    }
+  });
+  check(n > 100 && !bad.length && !off.length, l + '：亮出来的第一句就是这一步该说的那句（' + n + ' 次），没有空着的格子，照着念就过', bad.slice(0, 4).concat(off.slice(0, 4)));
+
+  // 单个的词、一串数里的一个：记进空格，岛民接得上
+  const CL = { N: 'n', THING: 'thing', COLOUR: 'colour' }, lost = []; let m = 0;
+  steps(l).forEach(({ id, k, n: N, T }) => {
+    const need = new Set(); (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => need.add(w.slice(1))); Object.keys(Object.assign({}, x.if, x.ifnot)).forEach(w => need.add(w)); });
+    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
+  });
+  check(m > 20 && lost.length <= 1, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
+
+  // 没过以后：岛民的反应里没有学的人自己的国家、语言；记下来的也没有
+  const leak = []; let f = 0; steps(l).forEach(({ id, k, n: N }) => { if (/tell\.(from|speak)/.test((N.take || []).join())) return; const d = start(l, id, k), t = d.turn(); if (!t || t.kind !== 'say') return; d.hear(['xx zz']); d.hear(['xx zz']); const r = d.hear(['xx zz']); f++; [O.country['country.brazil'].t, O.lang['lang.portuguese'].t].forEach(w => { if (r.react.some(x => x.t.toLowerCase().includes(w.toLowerCase()))) leak.push(id + '/' + k + ' ' + r.react.map(x => x.t).join(' ')); }); });
+  check(f > 20 && !leak.length, l + '：没说出来的那一步（' + f + ' 步），岛民不把学的人自己的国家、语言说成朋友的', leak);
+
+  // 另写的愿望
+  const w = Object.keys(D.wish || {}); (D.wish ? [].concat(D.wish) : []).forEach(c => { const x = steps(l).find(({ n: N }) => N.want === c && N.say !== undefined); if (!x) return; const t = start(l, x.id, x.k).turn(); check(t.wish === 'want.' + c + '@' + l, l + '：「' + c + '」用这门语言另写的那一句（' + t.wish + '）', t); });
+  if (l === 'ja') check([].concat(D.wish || []).includes('feel.good'), 'ja：feel.good 另有一句「你想说什么」', w);
+});
+if (LANGS.includes('zh')) { const a = start('zh', 'zh.1.2.use', 'd'); a.turn(); const y = real('zh').get(real('zh').get('zh.1.2.use').nodes.d.you).t, num = /([一二三四五六七八九十]+)块/.exec(y), S = a.show(); check(num && S[0].t === y && S.every(c => !/块/.test(c.t) || c.t.includes(num[1] + '块')), '摊子上写的是' + (num || [])[0] + '，亮的是「' + S.map(c => c.t).join(' / ') + '」，不是别的价钱', [y, S]); }
+// 句首的空格：英语、西语大写（拿一段真的对话，把岛民那句换成一开头就是颜色的）
+['en', 'es'].filter(l => LANGS.includes(l)).forEach(l => {
+  const D = JSON.parse(JSON.stringify(real(l).data)), id = l + '.1.4.use', [k, n] = Object.entries(D.talks[id].nodes).find(([, x]) => (x.take || []).includes('want.colour')), A = { en: ['{COLOUR}! Okay. {COLOUR}, here you are!', 'red', 'Red! Okay. Red, here you are!'], es: ['¡{COLOUR}! ¿{COLOUR}? El {COLOUR}.', 'rojo', '¡Rojo! ¿Rojo? El rojo.'] }[l];
+  n.react = [{ id: id + '.x', t: A[0], g: 'x' }]; const d = G.create(id, { course: Course.wrap(D), own: mine(l), nodes: [k], rng: () => 0 }); d.turn(); const r = d.hear([A[1]]); check(r.ok && r.react[0] && r.react[0].t === A[2], l + '：岛民那句一开头就是颜色：第一个字母大写，句子当中的不变（' + A[2] + '）', r);
+});
+// 「不是，我不是秘鲁人」：不记成秘鲁；说了自己的就记自己的
+if (LANGS.includes('es')) { const X = steps('es').filter(({ n: N }) => (N.take || []).includes('tell.from') && (N.take || []).includes('say.no')), g = X.map(({ id, k }) => ['No, no soy de Perú.', 'no no soy de perú', 'No, soy de Chile.'].map(h => { const d = start('es', id, k); d.turn(); const r = d.hear([h]); return [h, r.ok, r.slots.COUNTRY, d.result().slots.COUNTRY]; })); check(g.length > 0 && g.every(x => x[0][1] && !x[0][2] && !x[0][3] && x[1][1] && !x[1][3] && x[2][3] === 'country.chile'), 'es：「No, no soy de Perú」算回答，不记成秘鲁人；「No, soy de Chile」记智利', g); }
+if (LANGS.includes('zh')) { const d = start('zh', 'zh.0.4.talk', 'b'); d.turn(); const r = d.hear(['我会说·英语。']); check(r.ok && r.slots.LANG === 'lang.english', 'zh：听写里夹了一个「·」，不出错，照样听出英语', r); }
 
 console.log((fails ? 'FAIL ' + fails : 'PASS') + '（' + total + ' 项）');
 if (fails) process.exitCode = 1;

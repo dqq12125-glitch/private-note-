@@ -46,7 +46,8 @@ console.log('— 两个不同的日子');
 console.log('— 忘了、口音、总数不掉');
 {
   const { box, K } = born(); K.mark('a', SAY); [1, 4, 12].forEach(d => { box.t = at(d); K.mark('a', SAY); }); const s = K.rec('a')[S], v = K.rec('a').slice(E, VD + 1);
-  box.t = at(40); K.mark('a', Object.assign({}, NO, { heard: true })); eq([K.rec('a')[S], K.rec('a')[L]], [s, 0], '说错可是听得懂（口音、吵）：排期不动，不算忘'); check(K.due().includes('a'), '还是到期的，这一次里再问');
+  box.t = at(12 + Math.floor(s * 1.4) - 1); check(!K.due().includes('a'), '说得出的：过了 s 天还不急着问，到 1.4 × s 才算到期'); box.t = at(12 + Math.ceil(s * 1.4)); check(K.due().includes('a'), '到 1.4 × s 了：到期');
+  K.mark('a', Object.assign({}, NO, { heard: true })); eq([K.rec('a')[S], K.rec('a')[L]], [s, 0], '说错可是听得懂（口音、吵）：排期不动，不算忘'); check(K.due().includes('a'), '还是到期的，这一次里再问');
   K.mark('a', NO); check(K.rec('a')[S] === Math.round(s * 35) / 100 && K.rec('a')[L] === 1, '真的忘了：天数剩三成半', K.rec('a')); eq([K.state('a'), K.rec('a').slice(E, VD + 1)], ['say', v], '「能说的」还在，最高到过哪儿不变');
   K.mark('a', NO); K.mark('a', NO); check(K.rec('a')[L] === 1 && K.rec('a')[S] >= 1, '当天连着错，只算忘一次，最少 1 天'); check(K.help('a') === 1, '刚忘过的多给一格提示');
   const b = born(); b.K.mark('x', NO); eq(b.K.rec('x')[L], 0, '当天刚学的没答对，不叫忘');

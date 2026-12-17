@@ -1,14 +1,14 @@
 // 回声岛 · 一份记忆（window.TeachKnow / Node 模块）。规矩在 tools/teach/TEACH.md §8。不碰 DOM，不留 S.teach 的引用。
 //
 // 每个回声一条：S.teach.k[编号] = [s, d, n, l, e, ed, v, vd, y, x, et, vt]
-//   s 多少天以后大约还记得九成   d 上次答的那天（第几天，一天从早上 4 点算起）   n 答过几次   l 忘过几次
+//   s 多少天以后大约还记得九成（说得出、听得懂的到 1.4 × s 才算到期：那时候大约还记得八成六）   d 上次答的那天（第几天，一天从早上 4 点算起）   n 答过几次   l 忘过几次
 //   e 听：最高一格 0–3   ed 听对过几个不同的日子   v 说：0–4   vd 说对过几个不同的日子   y 读：0–2
 //   x 在哪儿碰到过（1 上课 2 复习 4 对战 8 大世界 16 对话）
 //   et / vt 上一次算进 ed / vd 的是什么时候（分钟）：只记第几天，分不出「昨天半夜和今天一早」，隔满 8 小时才算两天
 // e、ed、v、vd 只会变大：「能说的」总数不因为忘了、没来而变小；忘了只动 s 和 l。
 //
 // 另外几格也由这里照看（别的文件用 K.data() 现取，不要存起来）：
-//   ln { 句子编号: 哪天听过 }（挑没听过的新句子用）   sets { 成串的回声: [抽过的] }   rest { 编号: 哪天以后再问 }（捡回来以后剩下的）
+//   ln { 句子编号: 哪天听过 }（挑没听过的新句子用）   sets { 成串的回声: [抽过的] }   got { 成串的回声: { 说过的那一个: 1 有提示 | 2 } }   rest { 编号: 哪天以后再问 }（捡回来以后剩下的）
 //   owe [编号]（先跳过的、不能出声时用点的答的：等开口）   last 上次学习是哪天   days 一共来过几天   away { d 回来那天, n 隔了几天, at? 哪天开始捡 }
 (function (root, make) {
   const M = make();
@@ -20,6 +20,7 @@
   const WHERE = { lesson: 1, back: 2, battle: 4, world: 8, talk: 16 };
   const GAP = 8 * 60;                        // 两个「不同的日子」至少隔几分钟
   const AWAY = 7;                            // 离开几天算「回来」
+  const LATE = 1.4;                          // 隔了几倍的 s 才算到期（说过、听懂过而且 s 有两天的；别的到 s 就问）
   const BOX = [1, 1, 2, 4, 7, 15, 30, 30];   // 老复习本的格子 → 多少天
   const r2 = x => Math.round(x * 100) / 100;
   const same = s => String(s || '').toLowerCase().normalize('NFKC').replace(/[’‘`]/g, "'").replace(/[^\p{L}\p{N}']/gu, '');
@@ -38,7 +39,7 @@
     const lost = {};                         // 存档里还没有 teach：先记在这儿，不出错
     function T() {
       const t = store() || lost;
-      for (const k of ['k', 'done', 'talks', 'own', 'ear', 'ch', 'ln', 'sets', 'rest']) if (!t[k] || typeof t[k] !== 'object') t[k] = {};
+      for (const k of ['k', 'done', 'talks', 'own', 'ear', 'ch', 'ln', 'sets', 'got', 'rest']) if (!t[k] || typeof t[k] !== 'object') t[k] = {};
       if (!Array.isArray(t.owe)) t.owe = [];
       if (!t.v) t.v = 1;
       return t;
@@ -53,6 +54,7 @@
       return g === 1 && last && Math.abs(mins() - last) < GAP ? 0 : g;
     }
     const over = r => gapOf(r) / Math.max(1, r[S]);
+    const isDue = r => gapOf(r) >= r[S] * (r[S] >= 2 && (r[V] >= 2 || r[E] >= 2) ? LATE : 1);
 
     // 今天来过了。离开 7 天以上再来：记一笔，首页给一次「捡回来」
     function touch() {
@@ -121,11 +123,19 @@
       return (miss.length ? miss : weak.slice(0, 1)).map(id => Object.assign({ id }, mark(id, one)));
     }
 
+    // 成串的（数、星期）：别的话里说到其中一个（「三支笔」的三），记下这一个；要说的几个都说过了，这一串就算说过一次
+    function member(id, vid, set, need, m) {
+      const t = T(); if (!t.k[id] || !set.includes(vid) || (m && m.help === 0)) return null;
+      const g = t.got[id] = t.got[id] || {}; g[vid] = Math.max(g[vid] || 0, m && m.help === 1 ? 1 : 2);
+      const have = set.filter(v => g[v]); if (have.length < Math.min(need || set.length, set.length)) return null;
+      delete t.got[id]; return Object.assign({ id }, mark(id, Object.assign({}, m, { skill: 'say', rung: 3, ok: true, help: Math.min(...have.map(v => g[v])) })));
+    }
+
     const known = () => Object.keys(T().k);
     const later = id => { const d = T().rest[id]; return d != null && d > day(); };
     // 到期的，过期最多的在前。all：连「捡回来以后再说」的也算
     function due(ids, all) {
-      return (ids || known()).filter(id => { const r = rec(id); return r && gapOf(r) >= r[S] && (all || !later(id)); })
+      return (ids || known()).filter(id => { const r = rec(id); return r && isDue(r) && (all || !later(id)); })
         .map(id => ({ id, o: over(rec(id)), s: rec(id)[S] })).sort((a, b) => b.o - a.o || a.s - b.s || (a.id < b.id ? -1 : 1)).map(x => x.id);
     }
     // 剩下的到期的分到后面几天，一天 n 个：还是到期的，只是不挤在同一天
@@ -205,7 +215,7 @@
     }
 
     return {
-      mark, line, state, rusty, help, due, pick, claim, stats, importOld,
+      mark, line, member, state, rusty, help, due, pick, claim, stats, importOld,
       data: T, rec, known, day, now, gap: id => { const r = rec(id); return r ? gapOf(r) : 0; }, over: id => { const r = rec(id); return r ? over(r) : 0; },
       owe, owed, draw, heardLine, lineDay, spread, touch, daysAway,
       fork: () => { const c = JSON.parse(JSON.stringify(T())); return create(() => c, Object.assign({}, o, { now, day })); },   // 一份抄本：试排一遍、不动存档

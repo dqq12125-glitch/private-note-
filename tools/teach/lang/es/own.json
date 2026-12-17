@@ -1,136 +1,188 @@
 {
  "country": {
   "country.china": {
-   "t": "China"
+   "t": "China",
+   "nat": ["chino", "china"]
   },
   "country.hong-kong": {
-   "t": "Hong Kong"
+   "t": "Hong Kong",
+   "nat": ["hongkonés", "hongkonesa"]
   },
   "country.taiwan": {
-   "t": "Taiwán"
+   "t": "Taiwán",
+   "nat": ["taiwanés", "taiwanesa"]
   },
   "country.japan": {
-   "t": "Japón"
+   "t": "Japón",
+   "nat": ["japonés", "japonesa"]
   },
   "country.korea": {
    "t": "Corea",
+   "nat": ["coreano", "coreana", "surcoreano", "surcoreana"],
    "ok": ["Corea del Sur"]
   },
   "country.vietnam": {
-   "t": "Vietnam"
+   "t": "Vietnam",
+   "nat": ["vietnamita"]
   },
   "country.thailand": {
-   "t": "Tailandia"
+   "t": "Tailandia",
+   "nat": ["tailandés", "tailandesa"]
   },
   "country.indonesia": {
-   "t": "Indonesia"
+   "t": "Indonesia",
+   "nat": ["indonesio", "indonesia"]
   },
   "country.philippines": {
    "t": "Filipinas",
+   "nat": ["filipino", "filipina"],
    "ok": ["las Filipinas"]
   },
   "country.malaysia": {
-   "t": "Malasia"
+   "t": "Malasia",
+   "nat": ["malasio", "malasia", "malayo", "malaya"]
   },
   "country.singapore": {
-   "t": "Singapur"
+   "t": "Singapur",
+   "nat": ["singapurense"]
   },
   "country.india": {
    "t": "India",
+   "nat": ["indio", "india"],
    "ok": ["la India"]
   },
   "country.pakistan": {
-   "t": "Pakistán"
+   "t": "Pakistán",
+   "nat": ["pakistaní"]
   },
   "country.nepal": {
-   "t": "Nepal"
+   "t": "Nepal",
+   "nat": ["nepalí", "nepalés", "nepalesa"]
   },
   "country.australia": {
-   "t": "Australia"
+   "t": "Australia",
+   "nat": ["australiano", "australiana"]
   },
   "country.new-zealand": {
    "t": "Nueva Zelanda",
+   "nat": ["neozelandés", "neozelandesa"],
    "ok": ["Nueva Zelandia"]
   },
   "country.usa": {
    "t": "Estados Unidos",
+   "nat": ["estadounidense", "americano", "americana", "norteamericano", "norteamericana"],
    "ok": ["los Estados Unidos", "EE. UU.", "EEUU"]
   },
   "country.canada": {
-   "t": "Canadá"
+   "t": "Canadá",
+   "nat": ["canadiense"]
   },
   "country.mexico": {
-   "t": "México"
+   "t": "México",
+   "nat": ["mexicano", "mexicana"]
   },
   "country.colombia": {
-   "t": "Colombia"
+   "t": "Colombia",
+   "nat": ["colombiano", "colombiana"]
   },
   "country.peru": {
-   "t": "Perú"
+   "t": "Perú",
+   "nat": ["peruano", "peruana"]
   },
   "country.chile": {
-   "t": "Chile"
+   "t": "Chile",
+   "nat": ["chileno", "chilena"]
   },
   "country.argentina": {
    "t": "Argentina",
+   "nat": ["argentino", "argentina"],
    "ok": ["la Argentina"]
   },
   "country.brazil": {
-   "t": "Brasil"
+   "t": "Brasil",
+   "nat": ["brasileño", "brasileña", "brasilero", "brasilera"]
   },
   "country.spain": {
-   "t": "España"
+   "t": "España",
+   "nat": ["español", "española"]
   },
   "country.portugal": {
-   "t": "Portugal"
+   "t": "Portugal",
+   "nat": ["portugués", "portuguesa"]
   },
   "country.france": {
-   "t": "Francia"
+   "t": "Francia",
+   "nat": ["francés", "francesa"]
   },
   "country.italy": {
-   "t": "Italia"
+   "t": "Italia",
+   "nat": ["italiano", "italiana"]
   },
   "country.germany": {
-   "t": "Alemania"
+   "t": "Alemania",
+   "nat": ["alemán", "alemana"]
   },
   "country.uk": {
    "t": "Reino Unido",
-   "ok": ["el Reino Unido", "Gran Bretaña", "Inglaterra"],
+   "nat": ["británico", "británica"],
+   "ok": ["el Reino Unido", "Gran Bretaña"],
    "fuse": {
     "de": "del Reino Unido"
    }
   },
+  "country.england": {
+   "t": "Inglaterra",
+   "nat": ["inglés", "inglesa"]
+  },
+  "country.scotland": {
+   "t": "Escocia",
+   "nat": ["escocés", "escocesa"]
+  },
+  "country.wales": {
+   "t": "Gales",
+   "nat": ["galés", "galesa"]
+  },
   "country.netherlands": {
    "t": "Países Bajos",
+   "nat": ["neerlandés", "neerlandesa", "holandés", "holandesa"],
    "ok": ["los Países Bajos", "Holanda"]
   },
   "country.poland": {
-   "t": "Polonia"
+   "t": "Polonia",
+   "nat": ["polaco", "polaca"]
   },
   "country.ukraine": {
-   "t": "Ucrania"
+   "t": "Ucrania",
+   "nat": ["ucraniano", "ucraniana"]
   },
   "country.russia": {
-   "t": "Rusia"
+   "t": "Rusia",
+   "nat": ["ruso", "rusa"]
   },
   "country.turkey": {
-   "t": "Turquía"
+   "t": "Turquía",
+   "nat": ["turco", "turca"]
   },
   "country.egypt": {
-   "t": "Egipto"
+   "t": "Egipto",
+   "nat": ["egipcio", "egipcia"]
   },
   "country.saudi-arabia": {
    "t": "Arabia Saudita",
+   "nat": ["saudí", "saudita"],
    "ok": ["Arabia Saudí"]
   },
   "country.iran": {
-   "t": "Irán"
+   "t": "Irán",
+   "nat": ["iraní"]
   },
   "country.nigeria": {
-   "t": "Nigeria"
+   "t": "Nigeria",
+   "nat": ["nigeriano", "nigeriana"]
   },
   "country.south-africa": {
    "t": "Sudáfrica",
+   "nat": ["sudafricano", "sudafricana", "surafricano", "surafricana"],
    "ok": ["Suráfrica", "África del Sur"]
   },
   "isle.0": {

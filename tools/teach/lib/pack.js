@@ -13,6 +13,7 @@ function pack(X, opt) {
   const D = { v: 1, lang: L, items: {}, lines: {}, look: {}, talks: {}, hear: {}, own: X.own, glue: X.glue, units: [] };
   if (Object.keys(X.same).length) D.same = Object.assign({}, X.same); if (X.letters) D.letters = X.letters; if (X.ears) D.pairs = X.ears;
   const say = s => Object.assign({ id: s.id }, cut(s), { g: s.g }, keep(s, ['v', 'if', 'ifnot', 'who']));
+  const own1 = Object.keys(P.S.wants).filter(k => k.endsWith('@' + L)).map(k => k.split('@')[0]); if (own1.length) D.wish = own1;   // 「你想说什么」这门语言另有一句的
   zs.forEach(z => {
     const U = X.units[z], u = P.S.units[z], mine = i => x => x.lesson === i;
     U.items.forEach(x => {
@@ -48,7 +49,7 @@ function packMean(X, M, opt) {
     Object.entries(need).forEach(([id, n]) => { if (F[id]) put(id, F[id]); else if (n.like && F[n.like]) put(id, F[n.like]); else if (M.m !== 'en') miss.push(id); });
     const u = P.S.units[z], S = M.spine || {}, title = (id, o, k) => { const v = S[k + '.' + id] || (o[k] || {})[M.m]; if (v) put(k + '.' + id, v); else miss.push(k + '.' + id); };
     title(String(z), u, 'title'); title(String(z), u, 'can'); u.lessons.forEach(l => { title(l.id, l, 'title'); title(l.id, l, 'can'); });
-    u.lessons.forEach(l => l.concepts.forEach(c => { const k = 'want.' + c.id, v = S[k] || (M.m === 'en' ? P.S.wants[c.id] : ''); if (v) put(k, v); else if (P.S.wants[c.id]) miss.push(k); }));
+    u.lessons.forEach(l => l.concepts.forEach(c => [c.id, c.id + '@' + X.lang].forEach(w => { const k = 'want.' + w, v = S[k] || (M.m === 'en' ? P.S.wants[w] : ''); if (v) put(k, v); else if (P.S.wants[w]) miss.push(k); })));
     Object.entries(u.cast).forEach(([k, c]) => put('who.' + k, (M.own || {})['who.' + k] || c.name));
   });
   // 小词、自己的词：这门课用到的

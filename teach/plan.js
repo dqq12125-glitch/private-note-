@@ -1,6 +1,6 @@
 // 回声岛 · 今天该做什么、一节课排成哪些题（window.TeachPlan / Node 模块）。规矩在 tools/teach/TEACH.md §3、§4、§5。不碰 DOM。
 //
-// const P = TeachPlan.create({ course, know, mean?, rng? })
+// const P = TeachPlan.create({ course, know, mean?, rng?, match? })     match：TeachMatch，不给就用 window 上的
 // P.today({ half?, full? }) → job     今天的大按钮：
 //   { kind: 'back' 捡回来 | 'lesson' 上课 | 'island' 大聊天 | 'again' 隔天那 4 句 | 'use' 去用一下 | 'done' 今天够了 | 'end' 没有新课了,
 //     lesson, part: 'all' 整节 | 'a' 上半节 | 'b' 下半节, unit, talk, who, min 约几分钟, resume? 接着上, less? 今天先少学一点, warm? 热身几个,
@@ -10,7 +10,8 @@
 //   R.done(step, res) → { ok, back 过两题再来, up: [这一题以后变成「能说的」] }
 //     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, skip? 先跳过,
 //             miss?: [没说出来的回声], heard? 说错了可是听懂了, asks?: [swap / build / pair / letters 每一问 { ok, band, help, … }],
-//             turns?: [talk 每一步 { node?, ids, ok, alone 没看提示, by: 'voice'|'tap' }] }
+//             got?: [说到的数（星期…）的编号]，记进它那一串里,
+//             turns?: [talk 每一步 { node?, ids, ok, alone 没看提示, near? 差一点（照带提示记）, got?, by: 'voice'|'tap' }] }
 //   R.mode({ mute, deaf, self }) 当场换；R.noisy(好不好) 回答 { kind: 'ask', ask: 'noisy' }；R.left() 还剩几题；R.sum() 收尾那一页的数
 // P.steps(job, mode) → [step]        全答对的话是哪些题（目录、测试用；不动记忆）
 // P.fix(ids) → job                   大聊天差的那两三句，练两分钟（交给 P.run）
@@ -20,7 +21,8 @@
 //   kind  goal meet ear say swap build reply look pair letters talk end（§5 的十种，加开头和收尾）；ask 见上
 //   by    voice 出声 | tap 点 | tiles 拼词块 | read 看着字挑 | self 不打分的跟读（这台手机不能识别）
 //   meet  ex 句型拿哪句当样子；listen 听几遍；set 成串的；needs 见下
-//   ear   show 放哪一句的声音；opts: [回声编号，热身里也可能是句子编号]（画面上写它们的意思），right 第几个对；pic 选项带图
+//   ear   show 放哪一句的声音；opts: [回声编号，热身里也可能是句子编号]（画面上写它们的意思），right 第几个对；pic 选项带图。
+//         放出来的那句也说得通的不拿来当错的；整句的三个选项里名字、数都一样
 //   say   cue 'mean' 意思 | 'pic' 图 | 'ask' 问句；loose 太短、只能跟着说，不打分；needs: ['NAME'|'COUNTRY'|'form'] 先问一下；draw 成串的抽到哪个
 //   build show、mix 词块的先后（第几块）、speak 拼完再不看着说，asks: [拼, 说]；只有一块的给 opts（挑整句）；aloud 跟着念，不打分
 //   swap  asks: [{ show, ids, help, rung }] 三问
@@ -29,16 +31,16 @@
 //   talk  talk、nodes 只走哪几步、short、text、upTo（TeachMatch 用的「教到哪儿」）
 //   cards [自己的词的编号]：题里有的国家、人名，一律把卡片摆出来
 (function (root, make) {
-  const M = make();
+  const M = make(root);
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (typeof window !== 'undefined') window.TeachPlan = M;
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+})(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   const SEC = { goal: 20, meet: 11, ear: 5.5, say: 8, swap: 24, look: 30, build: 15, reply: 8, pair: 22, letters: 22, turn: 17, end: 10 };
   // 还没到「说下来」就用掉这么多秒：先丢可有可无的；再往后只留没见过的「见」，直接去说
   const LATE = { all: [390, 510], a: [210, 300], b: [300, 420] };
   const FULL = [5, 3], HALF = [3, 2];        // 每个新回声至少碰到几次、开口几次
-  const MANY = 30, BACK = 20;                // 到期超过几个先少学一点；捡回来一次最多几个
+  const MANY = 40, WARM = 12, BACK = 20;     // 到期超过几个先少学一点；热身最多几题；捡回来一次最多几个
   const DRILL = ['ear', 'say', 'swap', 'build', 'reply'];   // 有对错、错了再来的题
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
@@ -106,7 +108,7 @@
       const half = !!q.half || less || T().backOn === day() || (kid && !(q.full && a === 'kid'));
       const part = begun(l) ? 'b' : half ? 'a' : 'all';
       const job = { kind: 'lesson', lesson: l.id, unit: l.z, part, talk: l.talk, who: l.who || C.get(l.talk).who, min: minutes(part), hook: hookOf() };
-      if (less) { job.less = true; job.warm = 12; }
+      if (less) { job.less = true; job.warm = WARM; }
       if (stamp) { job.again = stamp.again; job.stamp = stamp.z; }
       if (part === 'a' && a !== 'small' && !less) also.push(Object.assign({}, job, { part: 'all', min: minutes('all'), also: [] }));
       if (part === 'all') also.push(Object.assign({}, job, { part: 'a', min: minutes('a'), also: [] }));
@@ -159,16 +161,36 @@
     }
     const stats = () => Object.assign(K.stats(), { talks: Object.keys(T().talks).filter(k => T().talks[k][0] >= 2).length, owe: K.owed().length, days: T().days || 0 });
 
+    // 说到的数（星期…）：记到它那一串里，要说的几个都说过了才算那一串说过一次
+    const members = (vs, help, where) => uniq(vs).reduce((up, v) => { C.runs(v).forEach(id => { const r = K.member(id, v, C.set(id), C.need(id), { help, where }); if (r && r.up && r.now === 'say') up.push(id); }); return up; }, []);
+    const numsIn = k => { const e = C.get(k); return e && e.p ? uniq(e.p.map(x => x[1]).filter(v => C.runs(v).length)) : []; };
+
     // 对话里的一步：自己说出来的是最高一格，看了提示的照提示记；岛民那句话也算听懂了。返回变成「能说的」
     function turn(x, where) {
-      const up = [], ok = x.ok !== false, h = x.alone ? 2 : x.help || 0;
-      (x.ids || []).filter(isItem).forEach(id => {
+      const up = [], ok = x.ok !== false, h = x.alone ? (x.near ? 1 : 2) : x.help || 0, got = (ok && x.by !== 'tap' && x.got) || [];
+      members(got, h, where).forEach(id => up.push(id));
+      (x.ids || []).filter(id => isItem(id) && !C.set(id).some(v => got.includes(v))).forEach(id => {      // 那一串只说了一个：不算整串
+
         const r = K.mark(id, x.by === 'tap' ? { skill: 'read', rung: 2, ok, where } : { skill: 'say', rung: 4, ok, help: h, where, heard: true, mini: h === 0 });      // 亮出来照着念的：排期不动
         if (r.up && r.now === 'say') up.push(id);
       });
       if (ok && x.alone) (x.heard || []).filter(met).forEach(id => K.mark(id, { skill: 'hear', rung: 3, ok, where }));
       return up;
     }
+
+    /* ---------- 听懂的选项 ---------- */
+    const own = re => k => uniq((C.get(k).p || []).map(x => x[1]).filter(x => re.test(x))).sort().join(), heardNames = own(/^(n|name|who)\./), heardAll = own(/^(n|name|who|country|lang)\./);
+    const alike = [{}, {}]; C.linesOf(null).forEach(k => [heardAll, heardNames].forEach((f, i) => { const h = f(k); (alike[i][h] = alike[i][h] || []).push(k); }));
+    const said = id => { const e = C.get(id), x = e && /\{/.test(e.t) && e.ex ? C.get(e.ex) : e; return x && !/\{/.test(x.t) ? x.t : ''; };      // 有空格的拿样子那一句
+    const pairs = new Map(); let lex = null, taught = null;
+    // 这句话拿去答那一条，算不算对（别的教过的不当对手）。没有装打分模块就只看 clash
+    function passes(id, text) {
+      const M = o.match || root.TeachMatch || (typeof module !== 'undefined' && !!module.exports && typeof require === 'function' ? require('./match.js') : null); if (!M || !M.WHOLE || !text) return false;
+      const key = id + '\u0001' + text; if (pairs.has(key)) return pairs.get(key);
+      lex = lex || M.lexOf(C); taught = taught || M.itemsOf(C); const acc = M.accepts({ id }, { course: C }), r = acc.length ? M.judge([text], acc, { lang: C.lang, lex, own: C.data.own || {}, glue: C.data.glue || {}, me: {}, rivals: [], taught }) : null, ok = !!r && (r.band === 'clear' || r.band === 'near'); pairs.set(key, ok); return ok;
+    }
+    // 两条分不开：放出来的那句说成 b 也通，或者 b 那句说成 a 也通
+    const either = (a, b, play) => passes(b, said(play || a)) || passes(a, said(b)) || (!!play && play !== a && passes(play, said(b)));
 
     /* ==================== 一次学习：先排好一列，出到哪题再定用哪句（§4） ==================== */
     // 列里的一条：{ p 哪一段, k 哪种题, id? 考谁, from? 这三个里挑, ln? 哪句, lines?, t? 哪段对话, hear?, h? 提示固定在哪格, a? 第几次回来, w? 热身, o? 来不及可以丢 }
@@ -239,26 +261,41 @@
         const fresh = (!back && t.fresh && t.fresh.d < day() ? t.fresh.ids : []).filter(met), owed = silent() ? [] : K.owed().slice(0, 3), must = new Set([].concat((first || []).filter(met), owed, fresh));
         let ids = uniq([...must].concat((back ? important(dues) : dues).filter(id => !now.has(id))));
         if (!ids.length) ids = K.known().filter(id => !now.has(id)).sort((a, b) => K.over(b) - K.over(a)).slice(0, 3);   // 没有到期的：挑最快到期的 3 个
-        const least = n ? 0 : 6; if (!n) n = clamp(Math.round(dues.length / 1.8), 6, 10);
+        const least = n ? 0 : 6; if (!n) n = clamp(Math.round(dues.length / 2.2), 6, WARM);
         const out = [], got = new Set(), heard = new Set(), deafTo = id => K.rec(id)[5] < 2 && !heard.has(id);       // 还没在两天里证明过听得懂
-        const worth = x => (dueSet.has(x) && !got.has(x) ? 2 : 0);
+        // 到期的每个值 2 分，过期越久越值（最多 8 分）：一句带上几个的先出，等太久的也轮得到
+        const busy = dues.length > 8, worth = x => (got.has(x) || !dueSet.has(x) ? 0 : 2 + Math.min(6, Math.max(0, K.over(x) - 1.5) * 1.5)), hard = x => worth(x) + (deafTo(x) ? .5 : 0);
         // 听也听整句：一句里有几个到期的就一起问了
-        const ear = id => {
-          const ln = age() === 'small' ? null : lineFor(id, x => worth(x) + (deafTo(x) ? .5 : 0)), us = ln && earLine(ln) ? C.uses(ln) : [id]; us.forEach(x => { heard.add(x); if (!must.has(x) || got.has(x)) got.add(x); });
+        const ear = (id, ln0) => {
+          const ln = age() === 'small' ? null : ln0 || lineFor(id, hard, false, canEar), us = ln && earLine(ln) ? C.uses(ln) : [id]; us.forEach(x => { heard.add(x); if (!must.has(x) || got.has(x)) got.add(x); });
           if (us.length > 1 || us[0] !== id) st.lines.push(ln); out.push({ p, k: 'ear', id, ln: us.length > 1 ? ln : undefined, w: 1 });
         };
         while (out.length < n || (out.length < 12 && ids.some(x => must.has(x) && !got.has(x)))) {
           const third = out.length % 3 === 2, left = ids.filter(x => !got.has(x)), old = left.filter(x => !must.has(x));
           const e = third && (old.find(deafTo) || ids.find(x => got.has(x) && deafTo(x)) || old[0]);         // 每说两句听一个，同一种题就不会连着三道
-          if (e) { ear(e); continue; }
-          const id = left[0];
+          if (e) { const L = old.length ? old : [e], c = busy && cover(L, hard, canEar), a = busy && !c && asked2(L, worth);
+            if (a) { [a[0], ...a[2]].forEach(x => got.add(x)); out.push({ p, k: 'reply', id: a[0], at: a[1], w: 1 }); } else if (c) ear(c[0], c[1]); else ear(e); continue; }
+          const tops = left.filter(x => must.has(x)), c = busy && out.length % 3 && cover(tops.length ? tops : left, worth), id = c ? c[0] : left[0];      // 每三题有一题照顺序来：过期最久的
           if (!id) { const x = out.length < least && out.slice(-2).some(s => s.k !== 'ear') && ids.find(deafTo); if (!x) break; ear(x); continue; }
-          got.add(id); const rep = out.length % 3 && replyNode(id);
+          got.add(id); const rep = !busy && out.length % 3 && replyNode(id);
           if (rep && (third || must.has(id))) { out.push({ p, k: 'reply', id, w: 1 }); continue; }
-          const ln = lineFor(id, worth), more = ln ? C.uses(ln).filter(x => x !== id && dueSet.has(x) && !got.has(x)) : [];
+          const ln = c ? c[1] : lineFor(id, worth), more = ln ? C.uses(ln).filter(x => x !== id && dueSet.has(x) && !got.has(x)) : [];
           if (ln && (more.length || !solo(id))) { more.forEach(x => got.add(x)); st.lines.push(ln); out.push({ p, k: 'say', id, ln, w: 1 }); } else out.push({ p, k: 'say', id, w: 1 });
         }
         return out;
+      }
+      // 到期的多：挑一句能一次带上最多到期回声的 → [考谁, 哪句]
+      function cover(ids, worth, ok) {
+        let best = null; const seen = new Set();
+        ids.slice(0, 24).forEach((id, i) => C.linesOf(id, (x, k) => !seen.has(k) && lineOk(k) && !st.lines.includes(k) && (!ok || ok(k))).forEach(k => {
+          seen.add(k); const x = C.get(k), v = x.uses.reduce((a, u) => a + worth(u), 0) - Math.max(0, x.uses.length - 3) * .7 + (K.lineDay(k) < 0 ? .6 : 0) - (x.role === 'talk' ? .7 : 0) - i * .04; if (!best || v > best[2]) best = [id, k, v];
+        }));
+        return best && best[2] >= 3 ? best : null;
+      }
+      // 同样：岛民的哪一句问话，问的、答的里头到期的最多 → [考谁, [对话, 哪一步], 听到的]
+      function asked2(ids, worth) {
+        let best = null; ids.slice(0, 24).forEach((id, i) => nodesFor(id).forEach(([t, k]) => { const h = saysOf(C.get(t).nodes[k]), v = worth(id) + h.reduce((a, u) => a + worth(u), 0) - i * .04; if (h.length && (!best || v > best[3])) best = [id, [t, k], h, v]; }));
+        return best && best[3] >= 3 ? best : null;
       }
       // 捡回来先捡哪些：下一节和那段对话要用的 → 句型 → 以前会说的 → 过期最久的
       function important(ids) {
@@ -270,9 +307,9 @@
       /* ---------- 挑句子：用到的都教过，没听过的优先 ---------- */
       function lineOk(id) { const x = C.get(id), l = x && C.lesson(x.lesson), now = les(); return !!l && (!now || l.i <= now.i) && x.uses.length > 0 && x.uses.every(met); }
       // worth(回声)：顺便带上它值几分；reuse：这次学习里用过的也行
-      function lineFor(id, worth, reuse) {
+      function lineFor(id, worth, reuse, ok) {
         const v = k => { const x = C.get(k); return x.uses.reduce((a, u) => a + (u !== id && worth ? worth(u) : 0), 0) + (K.lineDay(k) < 0 ? 1.5 : 0) - (x.role === 'talk' ? 2 : 0) - Math.max(0, x.uses.length - 3) + rng() * .5; };
-        const c = C.linesOf(id, (x, k) => lineOk(k) && (reuse || !st.lines.includes(k))).map(k => [v(k), k]).sort((a, b) => b[0] - a[0]);
+        const c = C.linesOf(id, (x, k) => lineOk(k) && (reuse || !st.lines.includes(k)) && (!ok || ok(k))).map(k => [v(k), k]).sort((a, b) => b[0] - a[0]);
         return c.length ? c[0][1] : null;
       }
       // 能不能单独问：太短的不行；有空格的只有「说自己」那种行（名字、国家…）
@@ -281,11 +318,11 @@
         return C.slots(id).every(x => /^tell\./.test(e.c) && (x === 'NAME' || x === 'COUNTRY' || T().own[x] != null));
       }
       // 岛民的问话，用这个回声答。只用以前整段都教过的对话（今天这段留到最后），问话里的也都教过
-      function replyNode(id) {
+      function nodesFor(id) {
         const now = les();
-        const c = C.replies(id).filter(([t, k]) => { const l = C.lesson(C.get(t).lesson); return !!l && (!now || l.i < now.i) && l.items.every(met) && saysOf(C.get(t).nodes[k]).every(met); });
-        return c.length ? any(c) : null;
+        return C.replies(id).filter(([t, k]) => { const l = C.lesson(C.get(t).lesson); return !!l && (!now || l.i < now.i) && l.items.every(met) && saysOf(C.get(t).nodes[k]).every(met); });
       }
+      function replyNode(id) { const c = nodesFor(id); return c.length ? any(c) : null; }
 
       /* ---------- 这一节每个新回声碰到几次、开口几次 ---------- */
       function goal() { return st.job.part === 'a' ? HALF : FULL; }
@@ -313,28 +350,33 @@
         const own = T().own, out = C.slots(id).filter(x => (x === 'NAME' && !own.name) || (x === 'COUNTRY' && !own.COUNTRY));
         if (C.get(id).alt && own.form === undefined) out.push('form'); return out;
       }
-      // 三个意思：只从教过的和这半节的三个里挑，意思不许一样，不放标了容易混的
-      function options(id, n, done) {
+      // 三个意思：只从教过的和这半节的三个里挑，意思不许一样，不放标了容易混的；放出来的那句（say）也说得通的不放；no：这一步别的也对的概念
+      function options(id, n, done, say, no) {
         const it = C.get(id), l = les(), near = l ? l.items.filter(x => met(x) || (!done && C.half(x) === C.half(id))) : [], at = C.at(id);
         const clash = (a, b) => (mean ? mean.same(a, b) : C.get(a).g === C.get(b).g) || C.same(C.get(a).c) === C.same(C.get(b).c);
         const v = x => (C.get(x).kind === it.kind ? 1 : 0) + (Math.abs(C.at(x) - at) < 2 ? 1 : 0) + (near.includes(x) ? .5 : 0) + rng() * 2;
         const out = [id];
-        uniq(near.concat(K.known())).filter(x => x !== id && isItem(x) && !(it.clash || []).includes(x)).map(x => [v(x), x]).sort((a, b) => b[0] - a[0])
-          .forEach(([, x]) => { if (out.length < n && !out.some(y => clash(x, y))) out.push(x); });
+        uniq(near.concat(K.known())).filter(x => x !== id && isItem(x) && !(it.clash || []).includes(x) && !(no || []).includes(C.get(x).c)).map(x => [v(x), x]).sort((a, b) => b[0] - a[0])
+          .forEach(([, x]) => { if (out.length < n && !out.some(y => clash(x, y)) && !either(id, x, say)) out.push(x); });
         const opts = shuffle(out); return { opts, right: opts.indexOf(id) };
       }
-      // 整句选意思：另外两句也是用教过的拼的，长短差不多
+      // 整句选意思：另外两句也是用教过的拼的，长短差不多；名字、数（尽量连国家）和放出来的那句一样，不然听出一个名字就选对了
+      function pool(ln) {
+        const g = k => (mean ? mean.of(k) : C.get(k).g), u = C.uses(ln).join(), all = k => k !== ln && lineOk(k) && C.uses(k).join() !== u && !!g(k);
+        for (const f of [heardAll, heardNames]) { const h = f(ln), L = (alike[f === heardAll ? 0 : 1][h] || []).filter(k => (h || Math.abs(C.at(k) - C.at(ln)) < 4) && all(k)); if (L.length > 1) return L; } return [];
+      }
+      function canEar(ln) { return pool(ln).length > 1; }
       function earLine(ln) {
         const g = k => (mean ? mean.of(k) : C.get(k).g), n = C.get(ln).seg.length, seen = [ln], far = k => !seen.some(y => (mean ? mean.same(k, y) : g(k) === g(y))); if (!g(ln)) return null;
-        const near = flat(C.lessons.slice(Math.max(0, C.at(ln) - 3), C.at(ln) + 4).map(l => l.lines || []));
-        near.filter(k => k !== ln && lineOk(k) && C.uses(k).join() !== C.uses(ln).join() && !!g(k)).map(k => [Math.abs(C.get(k).seg.length - n) + Math.abs(C.at(k) - C.at(ln)) * .2 + rng() * 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 8).forEach(([, k]) => { if (seen.length < 3 && far(k)) seen.push(k); });
+        pool(ln).map(k => [Math.abs(C.get(k).seg.length - n) + Math.abs(C.at(k) - C.at(ln)) * .2 + rng() * 2, k]).sort((a, b) => a[0] - b[0]).slice(0, 12).forEach(([, k]) => { if (seen.length < 3 && far(k) && !either(ln, k)) seen.push(k); });
         if (seen.length < 3) return null; const opts = shuffle(seen); return { opts, right: opts.indexOf(ln) };
       }
       function earStep(s, id) {
         if (s.ln && !s.a && C.uses(s.ln).every(met)) { const op = earLine(s.ln); if (op) return mk(s, 'ear', Object.assign({ ids: C.uses(s.ln), main: id, show: s.ln, by: m.deaf ? 'read' : 'tap', skill: m.deaf ? 'read' : 'hear', rung: m.deaf ? 1 : 2, help: m.deaf ? 1 : 2, pic: false, cards: C.cards(s.ln) }, op)); }
-        const small = age() === 'small', op = options(id, small || st.bias < 0 || s.a > 1 ? 2 : 3); if (op.opts.length < 2) return null;
-        const rung = m.deaf ? 1 : op.opts.length > 2 ? 2 : 1, slot = C.slots(id).length, lines = slot ? C.linesOf(id, (x, k) => x.uses.length === 1 && lineOk(k)) : [];
-        return mk(s, 'ear', Object.assign({ ids: [id], main: id, show: lines.length ? any(lines) : slot ? C.get(id).ex || id : id, by: m.deaf ? 'read' : 'tap', skill: m.deaf ? 'read' : 'hear', rung, help: rung > 1 ? 2 : 1, pic: small }, op));
+        const small = age() === 'small', slot = C.slots(id).length, lines = slot ? C.linesOf(id, (x, k) => x.uses.length === 1 && lineOk(k)) : [], show = lines.length ? any(lines) : slot ? C.get(id).ex || id : id;
+        const op = options(id, small || st.bias < 0 || s.a > 1 ? 2 : 3, false, show); if (op.opts.length < 2) return null;
+        const rung = m.deaf ? 1 : op.opts.length > 2 ? 2 : 1;
+        return mk(s, 'ear', Object.assign({ ids: [id], main: id, show, by: m.deaf ? 'read' : 'tap', skill: m.deaf ? 'read' : 'hear', rung, help: rung > 1 ? 2 : 1, pic: small }, op));
       }
       function sayStep(s, id, ln) {
         const ids = ln ? C.uses(ln) : [id], show = ln || id, e = C.get(show);
@@ -351,7 +393,8 @@
       }
       function replyStep(s, x) {
         const r = mk(s, 'reply', Object.assign({ ids: [x.main], by: 'voice', skill: 'say', help: 2, text: !!m.deaf, cards: C.cards(x.show) }, x));
-        return silent() ? Object.assign(r, options(x.main, 3, true), { by: 'tiles', skill: 'read', rung: 2, aloud: !!m.self }) : r;
+        const n = x.talk && C.get(x.talk).nodes[x.node];
+        return silent() ? Object.assign(r, options(x.main, 3, true, '', n ? n.take : []), { by: 'tiles', skill: 'read', rung: 2, aloud: !!m.self }) : r;
       }
       const MAKE = {
         goal: s => mk(s, 'goal', { talk: les().talk, short: st.job.part === 'a', nodes: Object.keys(C.get(les().talk).nodes) }),
@@ -386,7 +429,7 @@
         },
         reply: s => {
           if (s.hear) { const ids = (C.get(s.hear).reply || []).filter(met); return ids.length ? replyStep(s, { main: ids[0], any: ids, hear: s.hear, show: ids[0], rung: 3, text: true }) : null; }
-          const r = met(s.id) && replyNode(s.id); if (!r) return MAKE.say(s);
+          const r = met(s.id) && (s.at || replyNode(s.id)); if (!r) return MAKE.say(s);
           const n = C.get(r[0]).nodes[r[1]]; return replyStep(s, { main: s.id, talk: r[0], node: r[1], show: n.you, rung: 4, heard: saysOf(n), upTo: st.job.lesson || null });
         },
         swap: s => (!s.lines.every(lineOk) ? null : mk(s, 'swap', { ids: uniq(flat(s.lines.map(C.uses))), main: C.uses(s.lines[0])[0], by: silent() ? 'tiles' : 'voice', aloud: !!m.self, skill: silent() ? 'read' : 'say', rung: 3, help: 2,
@@ -502,11 +545,12 @@
         const told = (r, h) => h > 0 && r.help === 0;                         // 看了整句才说出来
         let bad = drill && !good(res);
         // 答了一句。出声的照提示记；点的、拼的只算会读；没听清、说了别的不是错，记忆不动
-        const answer = (ids, r, skill, rung, help, voice) => {
+        const answer = (ids, r, skill, rung, help, voice, nums = numsIn(c.show)) => {
           const ok = good(r), say = skill === 'say';
           if (say && !voice) { skill = 'read'; rung = help = 2; }
           if (say && voice && told(r, help)) { K.line(ids, { skill, rung, ok: false, help, where, miss: r.miss, heard: r.heard }); K.line(ids, { skill, rung: 1, ok: true, help: 0, where, mini: true }); count(ids, 1, 1); bad = true; return; }
           if (!unheard(r)) note(K.line(ids, { skill, rung, ok, help: say && voice ? helpOf(r, help) : help, where, miss: r.miss, heard: r.heard }));
+          if (ok && say && voice) members(nums, helpOf(r, help), where).forEach(id => up.push(id));
           count(ids, 1, say && voice && !unheard(r) ? 1 : 0); if (!ok) bad = true;
         };
         const aloud = r => c.by !== 'tap' && !silent() && !res.tapped && !r.tapped;
@@ -521,9 +565,9 @@
         else if (c.kind === 'reply') {
           const ids = c.any && res.ids && res.ids.length ? res.ids : [c.main], v = aloud(res), h = helpOf(res, 2), ok = good(res);
           if (!v || told(res, 2)) answer(ids, res, 'say', 2, 2, v);
-          else { if (!unheard(res)) note(ids.map(id => Object.assign({ id }, K.mark(id, { skill: 'say', rung: h < 2 ? h + 1 : c.rung, ok, help: h, where, heard: res.heard })))); count(ids, 1, unheard(res) ? 0 : 1); }
+          else { if (!unheard(res)) note(ids.map(id => Object.assign({ id }, K.mark(id, { skill: 'say', rung: h < 2 ? h + 1 : c.rung, ok, help: h, where, heard: res.heard })))); if (ok) members(res.got || [], h, where).forEach(id => up.push(id)); count(ids, 1, unheard(res) ? 0 : 1); }
           if (ok && h === 2 && !c.text) (c.heard || []).filter(met).forEach(id => K.mark(id, { skill: 'hear', rung: 3, ok, where }));
-        } else if (c.kind === 'swap') { bad = false; c.asks.forEach((a, i) => { const r = (res.asks || [])[i] || res; answer(a.ids, r, 'say', a.rung, a.help, aloud(r)); }); }
+        } else if (c.kind === 'swap') { bad = false; c.asks.forEach((a, i) => { const r = (res.asks || [])[i] || res; answer(a.ids, r, 'say', a.rung, a.help, aloud(r), numsIn(a.show)); }); }
         else if (c.kind === 'build') {
           const [a, b] = c.speak ? [(res.asks || [])[0] || res, (res.asks || [])[1] || res] : [res]; bad = false;
           answer(c.ids, a, 'read', 2, 2); if (b) answer(c.ids, b, 'say', 3, 2, !silent() && !res.tapped && !b.tapped);

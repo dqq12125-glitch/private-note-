@@ -133,6 +133,10 @@ function check(lang, opt) {
     if (!fine) return add('error', 'own', id, '', `own.json has "${id}" under "${c}", the plan has no such word`, 'ids are <class>.<id of spine.json own>; nobody makes up new ones (TEACH.md §7)');
     if (c === 'word' && !Z.HEARD[id]) add('warn', 'own', id, '', 'this heard-only word is not in the shared list, so no meaning language knows it', 'use word.shell or word.crayon, or ask to have it added');
     if (!o || typeof o.t !== 'string' || !o.t) return add('error', 'own', id, '', 'no t', 'write t');
+    // nat：这个国家的人怎么说（I'm Chinese. / Soy chilena.）。日语、中文本来就有「～人」，不用写
+    if (o.nat !== undefined && (c !== 'country' || C)) add('error', 'own', id, '', '"nat" is only for countries in English and Spanish', 'remove it');
+    else if (o.nat !== undefined && !(Array.isArray(o.nat) && o.nat.length && o.nat.length <= 6 && o.nat.every(v => typeof v === 'string' && v.trim()))) add('error', 'own', id, '', '"nat" is a list of 1 to 6 texts', lang === 'es' ? 'write both genders: ["chileno", "chilena"]' : 'write ["Chinese"]');
+    else if (c === 'country' && !C && /^country\./.test(id) && o.nat === undefined) add('error', 'own', id, '', 'no "nat": how do people from there call themselves?', lang === 'es' ? 'add "nat": ["chileno", "chilena"]' : 'add "nat": ["Chinese"]');
     if (C) Z.forms(o).forEach(([t, r]) => { const E = (code, msg, fix) => add('error', code, id, '', msg, fix); if (r === undefined && (o.ok || []).some(v => v === t) && lang === 'ja' && /^[ぁ-ゖァ-ヺー]+$/.test(t)) return; if (r === undefined && (o.ok || []).includes(t)) return; reading(t, r, id, E); });
   }));
   const free = {}; // 小词：没有跟着哪个回声来的，一节最多 2 个
@@ -327,6 +331,8 @@ if (V[0] && U.look.some(x => x.lesson === i) && !out.some(q => q.lv === 'error' 
     const has = new Set(words(x.t).filter(w => !FUNC.has(w)).map(stem)), hit = [...new Set(words(x.g).filter(w => !FUNC.has(w) && has.has(stem(w))))], hard = hit.filter(w => !own[stem(w)]), soft = hit.filter(w => own[stem(w)] === 1);
     if (hard.length) add('error', 'enword', x.id, l, `the explanation "${short(x.g, 70)}" repeats ${hard.map(w => '"' + w + '"').join(', ')} of "${x.t}"`, 'the learner chooses between explanations: say it with other words'); else if (soft.length) add(X.items[x.id] ? 'error' : 'warn', 'enword', x.id, l, `the explanation repeats ${soft.map(w => '"' + w + '"').join(', ')} of "${x.t}"`, 'describe the thing instead (a bag = a thing to carry books in)');
   }
+  // 计划里「你想说什么」另写给一门语言的：概念@语言
+  Object.keys(P.S.wants).filter(k => k.includes('@')).forEach(k => { const [c, l] = k.split('@'); if (!P.C[c] || !Z.LANGS.includes(l)) add('error', 'want', k, '', `spine.json has a wish "${k}", but there is no such ${P.C[c] ? 'language' : 'concept'}`, 'write it as <concept>@<en|es|ja|zh>'); });
   const ms = opt.mean !== undefined ? [opt.mean] : Z.pairs(lang).filter(m => m !== 'en'), open = [];
   ms.forEach(m => {
     if (!Z.pairs(lang).includes(m)) return add('error', 'mean', m, '', `there is no meaning "${m}" for the course "${lang}"`, 'one of: ' + Z.pairs(lang).join(' '));

@@ -37,6 +37,7 @@ function readJSON(file, errs) {
 
 // ---------- 计划 ----------
 let PLAN = null;
+const MORE_OWN = { country: ['country.england', 'country.scotland', 'country.wales'] };
 function plan() {
   if (PLAN) return PLAN;
   const S = JSON.parse(fs.readFileSync(path.join(HERE, 'spine.json'), 'utf8')), C = {}, num = {}, at = {}, sets = {};
@@ -49,6 +50,8 @@ function plan() {
     });
   }));
   const own = {}; Object.entries(S.own).forEach(([s, v]) => { own[s.toLowerCase()] = v.map(x => s.toLowerCase() + '.' + x); });
+  // 计划的单子以外，四门语言都要有的词：说自己来自英格兰、苏格兰、威尔士的人不少
+  Object.entries(MORE_OWN).forEach(([c, L]) => L.forEach(id => { if (own[c] && !own[c].includes(id)) own[c].push(id); }));
   // 这些类的词是概念自己（颜色、身体……），计划里没有「自己的词」
   const from = {}; Object.entries(S.slots).forEach(([s, d]) => { if (d.from) from[s.toLowerCase()] = at[d.from]; });
   Object.keys(sets).forEach(s => { if (from[s] == null) from[s] = Math.min(...sets[s].map(id => C[id].at)); });

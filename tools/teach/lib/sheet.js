@@ -2,14 +2,14 @@
 'use strict';
 const Z = require('./src.js');
 
-const wish = (P, c) => P.S.wants[c] ? `  wish "${P.S.wants[c]}"` : '';
+const wish = (P, c, lang) => { const w = P.S.wants[c + '@' + lang] || P.S.wants[c]; return w ? `  wish "${w}"` : ''; };
 const beat = b => `    ${b.by}: ${b.info}${b.twist ? '  (surprise)' : ''}  [${b.uses.join(' ')}]`;
 const card = c => typeof c === 'string' ? c : JSON.stringify(c);
 
 function lesson(lang, z, i) {
   const P = Z.plan(), u = P.S.units[z], l = u.lessons[i - 1], f = (l.fit || {})[lang] || {}, o = [], who = k => `${k} (${(u.cast[k] || {}).name || k}, ${(u.cast[k] || {}).is || ''})`;
   o.push(`\n===== ${l.id}  ${l.title.en}: ${l.can.en}`, `with ${who(l.who)}`, 'echoes, in this order (first three = the short lesson):');
-  l.concepts.forEach((c, k) => o.push(`  ${k + 1}. ${c.id}  ${c.kind}${c.slots ? ' {' + c.slots.join('} {') + '}' : ''}${c.local ? '  local: may be changed' : ''}${c.num ? '  numbers ' + c.num : ''}${c.parts ? '  ' + c.parts.join(' ') : ''}${c.say ? '  says ' + c.say + ' of them' : ''}  — ${c.g}${wish(P, c.id)}`));
+  l.concepts.forEach((c, k) => o.push(`  ${k + 1}. ${c.id}  ${c.kind}${c.slots ? ' {' + c.slots.join('} {') + '}' : ''}${c.local ? '  local: may be changed' : ''}${c.num ? '  numbers ' + c.num : ''}${c.parts ? '  ' + c.parts.join(' ') : ''}${c.say ? '  says ' + c.say + ' of them' : ''}  — ${c.g}${wish(P, c.id, lang)}`));
   if (f.note) o.push(`for ${lang}: ${f.note}`); if (f.same) o.push(`same sentence as an older one (no new echo): ${JSON.stringify(f.same)}`); if (f.replace) o.push(`say it another way in ${lang}: ${f.replace.join(' ')}`); if (f.fill) o.push(`free places: ${f.fill.join('; ')}`);
   if (l.back && l.back.length) o.push(`bring back: ${l.back.join(' ')}`); if (l.ages) o.push(`adults: ${l.ages.adult}`, `children: ${l.ages.child}`);
   const lk = f.look || l.look; o.push(`look: ${lk.on} ${lk.does}`, `swap: ${l.swap.on} with ${l.swap.with.map(card).join(', ')}`, 'new sentences:'); l.fresh.forEach(x => o.push(`    ${x.info}  [${x.uses.join(' ')}]`));
@@ -30,7 +30,7 @@ function todo(lang, zs, m, opt) {
   const X = Z.source(lang, opt), M = Z.mean(m, lang, opt), P = Z.plan(), o = [], put = (f, e) => { if (Object.keys(e).length) o.push(`\n// tools/teach/mean/${m}/${f}  (${Object.keys(e).length})`, JSON.stringify(e, null, 1)); };
   zs.filter(z => X.units[z]).forEach(z => { const need = Z.needMean(X, z), F = M.units[z] || {}, e = {}; Object.entries(need).forEach(([id, n]) => { if (!F[id] && !n.like) e[id] = [n.t, n.g, n.note].filter(Boolean).join('  |  '); }); put(`${lang}/u${Z.pad2(z)}.json`, e); });
   const g = {}; Object.entries(X.glue).forEach(([id, x]) => { if (!(M.glue || {})[id]) g[id] = `${x.t}  |  ${x.g}`; }); put(lang + '/glue.json', g);
-  const s = {}; zs.forEach(z => { const u = P.S.units[z], t = (k, v) => { if (!(M.spine || {})[k] && !(v && v[m])) s[k] = v.en; }; t('title.' + z, u.title); t('can.' + z, u.can); u.lessons.forEach(l => { t('title.' + l.id, l.title); t('can.' + l.id, l.can); l.concepts.forEach(c => { if (P.S.wants[c.id] && !(M.spine || {})['want.' + c.id]) s['want.' + c.id] = P.S.wants[c.id]; }); }); }); if (m !== 'en') put('spine.json', s);
+  const s = {}; zs.forEach(z => { const u = P.S.units[z], t = (k, v) => { if (!(M.spine || {})[k] && !(v && v[m])) s[k] = v.en; }; t('title.' + z, u.title); t('can.' + z, u.can); u.lessons.forEach(l => { t('title.' + l.id, l.title); t('can.' + l.id, l.can); l.concepts.forEach(c => [c.id, c.id + '@' + lang].forEach(w => { if (P.S.wants[w] && !(M.spine || {})['want.' + w]) s['want.' + w] = P.S.wants[w]; })); }); }); if (m !== 'en') put('spine.json', s);
   const w = {}; Object.entries(Z.needOwn(Math.max(...zs))).forEach(([c, L]) => { if (c !== 'n') L.forEach(id => { if (!(M.own || {})[id]) w[id] = c === 'who' ? P.S.units.map(u => (u.cast[id.slice(4)] || {}).name).find(Boolean) : P.S.isles[id] || (P.C[id] ? P.C[id].c.g : id.slice(c.length + 1)); }); }); put('own.json', w);
   return o.length ? o.join('\n') : `nothing is missing in ${m}`;
 }

@@ -3,7 +3,7 @@
 // 2 写好的内容：每门语言、每座岛过一遍 check.js（规矩 + 我们自己的打分），每门翻完的意思也过
 // 3 故意写坏十几处，check.js 一处不漏地拦下来（拿真的内容改，放在临时文件夹里）
 // 4 打出来的包：teach/data/*.js 和源文件对得上，页面用的 TeachCourse 读得动，每条回声自己的写法都判「听清了」
-// 还没写的语言只提一句，不算错；写了一半的算错（哪座岛写完了再放进 tools/teach/lang/）
+// 四门语言都要有内容，缺一门就算错；写了一半的也算错（哪座岛写完了再放进 tools/teach/lang/）
 'use strict';
 const fs = require('fs'), os = require('os'), path = require('path');
 const ROOT = path.join(__dirname, '..'), T = path.join(ROOT, 'tools', 'teach');
@@ -39,7 +39,7 @@ const BAD = [
   ['块接不回原句', 'join', d => { d.u.lines[0].t += '!'; }],
   ['块的编号查不到', 'id', d => { d.u.lines[0].p[0][1] = 'nobody.knows'; }],
   ['没教过的词', 'taught', d => { const g = d.u.lines[0].p.map(p => p[1]).find(id => d.glue[id]); d.glue[g].from = '12.5'; }],
-  ['少了一个回声', 'six', d => { d.u.items.pop(); }],
+  ['少了一个回声', 'six', d => { d.u.items.splice(d.u.items.findIndex(i => i.lesson === 1), 1); }],
   ['uses 写了句子里没有的', 'uses', d => { const x = d.u.lines[0]; x.uses = [...x.uses, d.u.items.find(i => !x.uses.includes(i.id) && i.lesson === 1 && i.kind !== 'frame').id]; }],
   ['同一句写两次', 'twice', d => { const a = d.u.lines[0], b = d.u.lines[1]; b.t = a.t; b.p = a.p; }],
   ['两个意思一样', 'same', d => { d.u.items[1].g = d.u.items[0].g; }],
@@ -49,6 +49,7 @@ const BAD = [
   ['规矩太长', 'rule', d => { d.u.look[0].g = 'word '.repeat(40).trim(); }],
   ['空格名不在单子里', 'slot', d => { const i = d.u.items.find(x => x.kind === 'frame'); const s = Z.slotsOf(i.t)[0].cls; i.t = i.t.replace(s, 'PERSON'); i.p = JSON.parse(JSON.stringify(i.p).split('{' + s).join('{PERSON')); }],
   ['自己的词少了一个', 'own', d => { delete d.own.country['country.japan']; }],
+  ['国籍写得不对', 'own', d => { d.own.country['country.japan'].nat = [7]; }],
 ];
 async function spoil(lang, z) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'teach-')), from = path.join(SRC, 'lang', lang), to = path.join(dir, 'lang', lang), R = f => JSON.parse(fs.readFileSync(path.join(from, f), 'utf8')), name = `u${Z.pad2(z)}.json`; fs.mkdirSync(to, { recursive: true });
@@ -60,8 +61,8 @@ async function spoil(lang, z) {
 (async () => {
   tools();
   for (const lang of only) {
-    if (!fs.existsSync(path.join(SRC, 'lang', lang))) { console.log(`  ${lang}：还没写`); continue; }
-    const X = Z.source(lang, { src: SRC }); if (!X.zs.length) { console.log(`  ${lang}：还没有写好的岛`); continue; }
+    if (!fs.existsSync(path.join(SRC, 'lang', lang))) { check(false, `${lang}：还没写（${path.join(SRC, 'lang', lang)} 没有）`); continue; }
+    const X = Z.source(lang, { src: SRC }); if (!X.zs.length) { check(false, `${lang}：还没有写好的岛`); continue; }
     const t0 = Date.now(), R = await C.full(lang, { src: SRC }); check(!R.errors.length, `${lang}：第 ${X.zs.join('、')} 座岛没有错（判了 ${R.judged || 0} 次，${((Date.now() - t0) / 1000).toFixed(0)} 秒，${R.warns.length} 条提醒）`); R.errors.slice(0, 12).forEach(e => console.log(`    ${e.les} ${e.id} [${e.code}] ${e.msg}`)); if (R.errors.length > 12) console.log(`    … 还有 ${R.errors.length - 12} 条：node tools/teach/check.js ${lang}`);
     if (!R.errors.length || SRC !== T) await spoil(lang, X.zs[0]);
     const D = pack(X), K = Course.wrap(clone(D)), off = []; Object.entries(Object.assign({}, D.items, D.lines, D.hear)).forEach(([id, x]) => { if (!x.seg || x.seg.length !== x.r.length || x.seg.join(Z.cjk(lang) ? '' : ' ') !== x.t) off.push(id); }); check(!off.length, `${lang}：每条的 seg 接得回原文，读音一样多` + (off.length ? '：' + off.slice(0, 5).join(' ') : ''));

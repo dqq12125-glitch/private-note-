@@ -1,7 +1,8 @@
 // 今天该做什么、一节课怎么排（teach/plan.js + course.js + mean.js；tools/teach/TEACH.md §3–§5、§12、§13）：node tests/teach-plan.test.js [--only=en,ja]
 // 纯 Node、不开浏览器。课是样品的两节拼成的 13 座岛（tests/fixtures/teach-plan），四门语言各跑一遍：
 // 1 读内容、意思  2 每一节的每个新回声碰到 5 次、开口 3 次（半节 3 次、2 次）；同一种题不连着三道；没教过的不考；「说下来」不丢；年龄
-// 3 今天该做什么的先后  4 答错、没听清、先跳过、跳出去再回来  5 不能说、听不见、不打分的跟读  6 七个假学习者各学 60 天以上
+// 3 今天该做什么的先后  4 答错、没听清、先跳过、跳出去再回来  5 不能说、听不见、不打分的跟读  6 九个假学习者各学 60 天以上
+// 7 差一点照带提示记；说到一个数，记进它那一串  8 真的内容：听懂的题不能靠一个名字、一个数选对，错的选项不许也说得通
 'use strict';
 const path = require('path'), ROOT = path.join(__dirname, '..');
 const { make, LANGS } = require('./fixtures/teach-plan/make.js');
@@ -19,7 +20,7 @@ const BIG = {}; const big = l => BIG[l] || (BIG[l] = (() => { const x = make(l, 
 function person(lang, o) {
   const B = big(lang), box = { S: { teach: { own: { name: 'Zoé', COUNTRY: Object.keys(B.data.own.country)[0], form: 'f' }, who: (o && o.who) || 'adult' } }, t: at(0, 18) }, rng = rngOf((o && o.seed) || 1);
   const mean = Mean.create({ course: B.C, lang: 'en', data: { [lang]: B.mean } });
-  const p = { C: B.C, box, rng, mean, go: () => { p.K = Know.create(() => box.S.teach, { now: () => box.t }); p.P = Plan.create({ course: B.C, know: p.K, mean, rng }); return p; } };
+  const p = { C: B.C, box, rng, mean, go: () => { p.K = Know.create(() => box.S.teach, { now: () => box.t }); p.P = Plan.create({ course: B.C, know: p.K, mean, rng, match: {} }); return p; } };      // 抄本的句子一模一样，打分模块会说它们分不开：这儿不用它（第 8 段用真的内容试）
   p.reload = () => { box.S = copy(box.S); return p.go(); };                           // 关掉 App 再打开：存档从 JSON 读回来
   return p.go();
 }
@@ -238,6 +239,7 @@ function months(lang) {
   console.log('\n— 六十天 ' + lang);
   const who = [
     ['每天一节', { p: .88, days: d => true }],
+    ['每天一节，四题里错一题', { p: .75, alone: .75, days: d => true }],
     ['每天一节，再去冒险里答 10 题', { p: .88, days: d => true, field: 10 }],
     ['一周三天', { p: .85, days: d => d % 7 < 5 && d % 2 === 0 }],
     ['孩子每天半节', { p: .8, who: 'kid', days: d => true }],
@@ -247,7 +249,7 @@ function months(lang) {
     ['晚上学，常跨过零点', { p: .85, days: d => true, hour: d => (d % 2 ? 23 : 24), min: d => (d % 2 ? 50 : 10) }],
   ];
   for (const [name, o] of who) {
-    const p = person(lang, { seed: 21, who: o.who }), bad = [], note = { lesson: 0, island: 0, back: 0, use: 0, less: 0, news: 0, onlyOld: 0, opened: 0, steps: 0, miss: 0 }; let can = 0, lastBack = -99, maxDue = 0;
+    const p = person(lang, { seed: 21, who: o.who }), bad = [], note = { late: 0, lesson: 0, island: 0, back: 0, use: 0, less: 0, news: 0, onlyOld: 0, opened: 0, steps: 0, miss: 0 }; let can = 0, lastBack = -99, maxDue = 0;
     for (let d = 0; d < (o.to || 60); d++) {
       if (!o.days(d)) continue; note.opened++;
       p.box.t = at(d, o.hour ? o.hour(d) : 18, o.min ? o.min(d) : 0); p.reload();
@@ -267,20 +269,59 @@ function months(lang) {
         if (j.kind !== 'back') { const st = p.K.stats(); if (st.say < can) bad.push(`第 ${d} 天「能说的」从 ${can} 变成 ${st.say}`); can = st.say; }
       }
       if (o.field) p.K.pick({ n: o.field, rng: p.rng }).forEach(id => { const ok = p.rng() < o.p; p.K.mark(id, p.rng() < .5 ? { skill: 'say', rung: 3, ok, help: p.K.help(id), where: 'battle' } : { skill: 'hear', rung: 2, ok, where: 'battle' }); });
-      if (!fresh) note.onlyOld++;
+      if (!fresh) note.onlyOld++; note.late = Math.max(note.late, ...p.K.known().map(id => p.K.over(id)));
       const st = p.K.stats(); if (st.say < can) bad.push(`第 ${d} 天「能说的」从 ${can} 变成 ${st.say}`); can = Math.max(can, st.say); if (st.rusty > st.say) bad.push('生疏的比能说的还多');
       const big = JSON.stringify(p.box.S.teach).length; if (big > 60000) bad.push('存档太大 ' + big);
     }
     const st = p.K.stats();
     check(!bad.length && note.onlyOld === 0, `${name}：来了 ${note.opened} 天，上了 ${note.lesson} 节、${note.island} 次大聊天、捡回来 ${note.back} 次、少学一点 ${note.less} 次；带回 ${st.back}、能说 ${st.say}（生疏 ${st.rusty}）、听懂 ${st.hear}、到期最多 ${maxDue}、不够次数的 ${note.miss} 个；存档 ${Math.round(JSON.stringify(p.box.S.teach).length / 1024)} KB`, bad.length ? bad.slice(0, 3) : note);
-    if (name === '每天一节') check(st.say >= st.back * .7 && note.less <= 30, '  每天学的人：七成以上变成能说的；只上课、不去冒险的，要少学的日子不到一半', [st, note]);
-    if (o.field) check(note.less <= 4 && note.lesson >= 48, '  去冒险的人：几乎没有一天要少学', note);
+    if (name === '每天一节') check(st.say >= st.back * .7 && note.less <= 6 && note.late < 4, `  每天学的人：七成以上变成能说的；60 天里要少学的 ${note.less} 天（最多 6 天）；没有一个到期了一直不问（最晚 ${note.late.toFixed(1)} 倍）`, [st, note]);
+    if (name === '每天一节，四题里错一题') check(note.less <= 12 && note.lesson >= 42 && note.late < 5, `  四题里错一题的人：要少学的 ${note.less} 天（最多 12 天），最晚 ${note.late.toFixed(1)} 倍`, note);
+    if (o.field) check(note.less <= 1 && note.lesson >= 48, '  去冒险的人：几乎没有一天要少学', note);
     if (name === '中间走了 21 天') check(note.back === 1, '  回来只有一次「捡回来」，当天就能接着上');
     if (name === '一直不能说') check(st.say === 0 && p.K.owed().length === 60 && note.lesson >= 30, '  一句没说过：照样往前走，「能说的」是 0，等开口的最多记 60 个');
   }
 }
 
+/* ==================== 7 差一点、一个一个的数 ==================== */
+function credit() {
+  console.log('\n— 差一点照带提示记；说到一个数，记进它那一串');
+  const p = person('en', { seed: 3 }), { K, P } = p; play(p, P.today()); p.box.t = at(1, 18); const [a, b] = p.C.lesson('0.1').items, s0 = K.rec(a)[0];
+  P.used('0.1', { turns: [{ ids: [a], ok: true, alone: true, near: true, help: 1, by: 'voice' }, { ids: [b], ok: true, alone: true, by: 'voice' }] });
+  const ra = K.rec(a), rb = K.rec(b); check(ra[0] < rb[0] && ra[0] > s0, '说下来差一点的：排期只往后挪一点，不当成自己全说对的', [ra, rb]);
+  // 一课里加一串数：三支笔的三，记进 1–5
+  const data = copy(big('en').data); Object.assign(data.items[b], { c: 'num.1-5', set: ['n.1', 'n.2', 'n.3', 'n.4', 'n.5'], say: 3 }); const C = Course.wrap(data), box = { t: at(0, 18), teach: {} }, k = Know.create(() => box.teach, { now: () => box.t }), q = Plan.create({ course: C, know: k, match: {} });
+  eq([C.runs('n.3'), C.runs('n.9'), C.need(b)], [[b], [], 3], '哪个数在哪一串里，要说几个');
+  k.mark(b, { skill: 'say', rung: 1, help: 0, ok: true }); box.t = at(1, 18); const r0 = copy(k.rec(b)), said = (v, x) => q.used('0.1', { turns: [Object.assign({ ids: [], got: [v], ok: true, alone: true, by: 'voice' }, x)] });
+  said('n.3'); said('n.3'); said('n.5'); const same = JSON.stringify(k.rec(b)) === JSON.stringify(r0), kept = copy(box.teach.got[b]); said('n.2', { near: true });
+  check(same && Object.keys(kept).length === 2 && k.rec(b)[2] === r0[2] + 1 && k.rec(b)[6] === 2 && !box.teach.got[b], '说过两个不同的数只是记着；第三个（差一点）说了，这一串算说过一次，照带提示记', [kept, k.rec(b)]);
+  said('n.1', { alone: false, help: 0 }); said('n.2', { by: 'tap' }); check(!box.teach.got[b], '照着念的、用点的不算');
+  q.used('0.1', { turns: [{ ids: [b], got: ['n.4'], ok: true, alone: true, by: 'voice' }] }); check(k.rec(b)[2] === r0[2] + 1 && box.teach.got[b]['n.4'] === 2, '这一步收整串、他只说了一个：只记这一个'); q.used('0.1', { turns: [{ ids: [b], ok: true, alone: true, by: 'voice' }] }); check(k.rec(b)[6] === 3 && k.rec(b)[2] === r0[2] + 2, '整串数下来的：整串都算', k.rec(b));
+}
+
+/* ==================== 8 真的内容：听懂的选项 ==================== */
+function realEars(lang) {
+  const Z = require(path.join(ROOT, 'tools/teach/lib/src.js')), { pack } = require(path.join(ROOT, 'tools/teach/lib/pack.js')), M = require(path.join(ROOT, 'teach/match.js'));
+  const X = Z.source(lang, {}), C = Course.wrap(pack(X, { units: X.zs })), lex = M.lexOf(C), taught = M.itemsOf(C), memo = {}, has = id => uniq((C.get(id).p || []).map(q => q[1]).filter(i => /^(n|name|who)\./.test(i))).sort().join();
+  const text = id => { const e = C.get(id), x = /\{/.test(e.t) && e.ex ? C.get(e.ex) : e; return /\{/.test(x.t) ? '' : x.t; }, fits = (id, t) => { const k = id + '|' + t; if (memo[k] === undefined) memo[k] = !!t && ['clear', 'near'].includes(M.judge([t], M.accepts({ id }, { course: C }), { lang, lex, own: C.data.own, glue: C.data.glue, me: {}, rivals: [], taught }).band); return memo[k]; };
+  let n = 0, lines = 0; const guess = [], both = [];
+  for (const seed of [1, 2, 3]) {
+    const box = { t: 0, teach: { own: { name: 'Zoé', COUNTRY: 'country.brazil', form: 'f' }, who: 'adult' } }, rng = rngOf(seed), K = Know.create(() => box.teach, { now: () => box.t }), P = Plan.create({ course: C, know: K, mean: Mean.create({ course: C, lang: lang === 'en' ? 'zh' : 'en', data: {} }), rng });
+    for (let d = 0; d < 12; d++) for (let k = 0; k < 3; k++) {
+      box.t = at(d, 18); const j = P.today(); if (j.kind === 'done' || j.kind === 'end') break; if (j.kind === 'use') { P.used(j.lesson, { turns: [] }); continue; }
+      const R = P.run(j); let s; while ((s = R.next())) {
+        if (s.kind === 'ear') {
+          n++; if (C.type(s.opts[0]) === 'line') { lines++; if (uniq(s.opts.map(has)).length > 1) guess.push(s.opts.map(text)); }
+          s.opts.forEach((o, i) => { if (i !== s.right && (fits(o, text(s.show)) || fits(s.show, text(o)))) both.push(text(s.show) + ' ~ ' + text(o)); });
+        }
+        if (s.kind === 'ask') R.noisy(false); else R.done(s, s.kind === 'talk' ? { turns: s.way.map(x => ({ node: x, ids: C.turnUses(s.talk, x), ok: true, alone: true, by: 'voice' })) } : { ok: rng() < .9 });
+      }
+    }
+  }
+  check(n > 200 && lines > 30 && !guess.length && !both.length, `${lang}：${n} 道听懂的题（${lines} 道整句）：三个选项里名字和数都一样，错的没有一个也说得通`, guess.slice(0, 2).concat(both.slice(0, 4)));
+}
+
 (async () => {
-  await reading(); langs.forEach(lessons); days(); mistakes(); modes(); langs.forEach(months);
+  await reading(); langs.forEach(lessons); days(); mistakes(); modes(); langs.forEach(months); credit(); console.log('\n— 真的内容：听懂的选项'); langs.forEach(realEars);
   console.log(fails ? `\n✗ ${fails} / ${n} 没过` : `\n✓ ${n} 项全过`); process.exit(fails ? 1 : 0);
 })();

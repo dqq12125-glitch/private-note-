@@ -23,7 +23,7 @@ function make(lang, units) {
       if (['en', 'es'].includes(lang) ? it.t.replace(/[^aeiouyáéíóú]+/gi, ' ').trim().split(' ').length < 2 && !/\{/.test(it.t) : it.t.length < 3) it.tiny = 1;
       D.items[it.id] = it; return it.id;
     });
-    const lines = S.lines.filter(x => x.lesson === src).map(x => { const y = Object.assign(fix(x), { lesson: les, uses: x.uses.map(to) }), id = lid(x.id); delete y.id; D.lines[id] = y; return id; });
+    const lines = S.lines.filter(x => x.lesson === src).map(x => { const y = Object.assign(fix(x), { lesson: les, uses: x.uses.map(to) }), id = lid(x.id); if (!first) y.g += ' nr ' + pair; delete y.id; D.lines[id] = y; return id; });
     S.look.filter(x => x.lesson === src).forEach(x => { D.look[lid(x.id)] = Object.assign(copy(x), { lesson: les, ex: x.ex.map(lid), ask: lid(x.ask) }); });
     const node = nd => Object.assign(copy(nd), { you: lid(nd.you), take: nd.take.map(c => c), say: nd.say.map(fix), react: (nd.react || []).map(fix) });
     S.talks.filter(x => x.lesson === src).forEach(x => {

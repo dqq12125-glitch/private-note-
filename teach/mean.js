@@ -33,7 +33,8 @@
     const same = (a, b) => { const x = key(of(a)), y = key(of(b)); return !!x && x === y; };
     return {
       lang, of, show, words, same, mine,
-      want: c => of('want.' + c) || of('want.' + C.same(c)), title: id => of('title.' + id), can: id => of('can.' + id),
+      // 有的语言这一步说的是另一件事（日语的「そうですね」），先找它自己的那一句
+      want: c => of('want.' + c + '@' + C.lang) || of('want.' + c) || of('want.' + C.same(c)), title: id => of('title.' + id), can: id => of('can.' + id),
       missing: ids => ids.filter(id => of(id) == null), far: ids => ids.filter(id => !mine(id)),   // 一个意思都没有的 / 退到英语的
     };
   }

@@ -64,7 +64,7 @@
   const doneF = () => { if (!sales() || !G) return null; const F = prof(); return F && F.done ? F : null; };
   const selfPath = F => !!(F && F.who === 'open');
   const famOn = () => { const F = doneF(); return F && !selfPath(F) ? F : null; };   // 家庭定制只在「给孩子用」时生效
-  const needed = () => sales() && !doneF();
+  const needed = () => sales() && !doneF() && !(window.EchoTeach && EchoTeach.on);   // 公开版新的教学自己管第一次打开（teach/start.js），不走这个向导
   // 云端模式（公开版，account.js）：没有「粘贴您的 AI 密钥」和百炼开通指南；那一步（id 还叫 'key'，老存档的 F.step 接得上）换成
   // 「AI 和账号」：AI 是什么、登录送每天几分钟、现在登录或以后再说。隐私要点里「用您自己的阿里云账号」那两句也换成走服务器的说法
   const cloud = () => !!(window.EchoCloud && EchoCloud.on && window.EchoAccount);

@@ -14,9 +14,11 @@ function setup(lang, o) {
   const list = z => Object.keys(D.items).filter(id => X.items[id].z === z).map(id => X.items[id]), opt = {};
   const ids = at => Object.keys(D.items).filter(id => X.at(X.items[id]) <= at), take = (cs, at) => { const k = cs.join() + '|' + at; return memo[k] || (memo[k] = M.accepts({ take: cs }, { course: C, upTo: ids(at) })); };
   const ways = x => take([x.c], x.z * 5 + 4).filter(a => a.id === x.id);
+  // 一整句：和上课时一样，里面每个回声的别的写法也都收
+  const whole = x => memo['L' + x.id] || (memo['L' + x.id] = M.accepts({ id: x.id }, { course: C, upTo: ids(x.z * 5 + 4) }));
   const whoOf = k => ((X.own.who || {})['who.' + k] || {}).t || '';
   const ask = (text, acc, z, who) => { try { const key = z + '|' + (who || ''), q = opt[key] || (opt[key] = M.options(C, { unit: z, upTo: ids(z * 5 + 4), who: who || '', me: {} })); return M.judge([text], acc, q); } catch (e) { return { band: 'crash', err: String(e && e.stack || e).split('\n').slice(0, 2).join(' ') }; } };
-  return { X, D, P, get lex() { return M.options(C, { me: {} }).lex; }, list, take, ways, ask, whoOf, lang };
+  return { X, D, P, get lex() { return M.options(C, { me: {} }).lex; }, list, take, ways, whole, ask, whoOf, lang };
 }
 // 把空格填上一组样子：all = 单子里每个都来一遍
 function samples(S, t, at, all, who) {
@@ -27,12 +29,12 @@ function samples(S, t, at, all, who) {
 
 // 全部要考的：每个线程自己排一遍，只做自己那几份
 function tasks(S, o) {
-  const { X, P, ways } = S, T = []; const les = x => x.z + '.' + x.lesson, mine = l => o.lesson == null || l === o.units[0] + '.' + o.lesson;
+  const { X, P, ways, whole } = S, T = []; const les = x => x.z + '.' + x.lesson, mine = l => o.lesson == null || l === o.units[0] + '.' + o.lesson;
   o.units.forEach(z => {
     const U = X.units[z], items = S.list(z), src = X.items, who = i => S.whoOf((P.lesson(z, i) || {}).who), test = X.tests[z] || {}, both = test.both || {};
     items.forEach(a => { const x = a, acc = ways(a); if (!mine(les(x))) return; if (!acc.length) throw new Error('no wording found for ' + a.id); acc.forEach(({ t }, k) => samples(S, t, X.at(x), k === 0, who(x.lesson)).forEach(s => T.push({ k: 'self', id: a.id, l: les(x), s, pat: t, acc, z, w: who(x.lesson), z0: /^[¿¡]?\{NAME\}[.。!！]?$/.test(t) }))); });
-    U.lines.forEach(x => { if (mine(les(x))) [x.t, ...(x.ok || []), ...Object.values(x.alt || {}).map(a => a.t)].forEach(t => samples(S, t, X.at(x), false, who(x.lesson)).forEach(s => T.push({ k: 'self', id: x.id, l: les(x), s, pat: t, acc: [x.t, ...(x.ok || []), ...Object.values(x.alt || {}).map(a => a.t)], z, w: who(x.lesson) }))); });
-    Object.entries(test).forEach(([id, q]) => { const x = src[id] || X.lines[id]; if (id === 'both' || !x || !mine(les(x))) return; const acc = src[id] ? ways(x) : [x.t, ...(x.ok || [])]; (q.yes || []).forEach(s => T.push({ k: 'yes', id, l: les(x), s, acc, z, w: who(x.lesson) })); (q.no || []).forEach(s => T.push({ k: 'no', id, l: les(x), s, acc, z, w: who(x.lesson) })); });
+    U.lines.forEach(x => { if (mine(les(x))) [x.t, ...(x.ok || []), ...Object.values(x.alt || {}).map(a => a.t)].forEach(t => samples(S, t, X.at(x), false, who(x.lesson)).forEach(s => T.push({ k: 'self', id: x.id, l: les(x), s, pat: t, acc: whole(x), z, w: who(x.lesson) }))); });
+    Object.entries(test).forEach(([id, q]) => { const x = src[id] || X.lines[id]; if (id === 'both' || !x || !mine(les(x))) return; const acc = src[id] ? ways(x) : whole(x); (q.yes || []).forEach(s => T.push({ k: 'yes', id, l: les(x), s, acc, z, w: who(x.lesson) })); (q.no || []).forEach(s => T.push({ k: 'no', id, l: les(x), s, acc, z, w: who(x.lesson) })); });
     U.talks.forEach(t => { const i = t.kind === 'island' || t.kind === 'again' ? 5 : t.lesson, l = z + '.' + i; if (!mine(l)) return; Object.entries(t.nodes || {}).forEach(([k, n]) => { const y = src[n.you] || X.lines[n.you]; if (!y) return; const acc = S.take(n.take || [], z * 5 + i - 1).concat((n.plus || []).map(p => ({ t: p, id: '' }))); [...samples(S, y.t, z * 5 + i - 1, false, S.whoOf(t.who)), ...(n.plus || []).flatMap(p => samples(S, p, z * 5 + i - 1, false, S.whoOf(t.who)))].forEach(s => T.push({ k: 'node', id: t.id + '/' + k, l, s, acc, z, w: S.whoOf(t.who), you: n.you })); }); });
     const ans = items.map(i => ({ id: i.id, x: src[i.id], s: samples(S, i.t, 99, false, who(src[i.id].lesson))[0] })).concat(U.lines.map(x => ({ id: x.id, x, s: samples(S, x.t, 99, false, who(x.lesson))[0] })));
     items.forEach(a => { const x = a, acc = ways(a), set = new Set(acc.map(q => same(q.t))); if (!mine(les(x))) return; ans.forEach(b => { if (!b.s || b.id === a.id || b.x.c === a.c || (b.x.uses || []).includes(a.id) || set.has(same(b.x.t)) || set.has(same(b.s)) || (both[a.id] || []).includes(b.id)) return; if (Z.holds(X, b.x, x)) return; T.push({ k: 'cross', id: a.id, l: les(x), s: b.s, b: b.id, acc, z, w: who(x.lesson) }); }); });

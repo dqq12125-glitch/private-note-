@@ -1,0 +1,130 @@
+// 回声岛 · 教学这边的字（七种语言都写在这里，键一律 te. 开头；tools/teach/TEACH.md §2、§3、§12）。
+// 取字：EchoTeach.t('home.learn')（不写 te.）。一行一条：键 | 中文 | English | Español（拉美）| Português（巴西）| 日本語 | 繁體中文 | Bahasa Indonesia。
+// 带数的写 { one, other }。{name} 这种前后的空格照写：中文日文里两边都是汉字时 EchoTeach.t 会自己去掉。
+// 规矩：一条一句话，不写「还在做」「很快」，不说「流利」，不把 AI 叫老师。上课那几步自己的字也加在这张表里。
+(function () {
+  'use strict';
+  if (typeof window === 'undefined' || !window.EchoI18n) return;
+  const L = ['zh', 'en', 'es', 'pt', 'ja', 'zh-Hant', 'id'];
+  const R = [
+    // ---------- 到处都用的 ----------
+    ['ok', '好', 'OK', 'Listo', 'Certo', 'OK', '好', 'Oke'],
+    ['yes', '是', 'Yes', 'Sí', 'Sim', 'はい', '是', 'Ya'],
+    ['close', '关闭', 'Close', 'Cerrar', 'Fechar', '閉じる', '關閉', 'Tutup'],
+    ['back', '返回', 'Back', 'Atrás', 'Voltar', 'もどる', '返回', 'Kembali'],
+    ['skip', '先不用', 'Not now', 'Ahora no', 'Agora não', '今はいい', '先不用', 'Nanti saja'],
+    ['hear', '听', 'Play', 'Escuchar', 'Ouvir', '聞く', '聽', 'Putar'],
+    ['err', '刚才出了点问题，回到首页了。', 'Something went wrong. You are back on the home page.', 'Algo salió mal. Volviste a la página principal.', 'Algo deu errado. Você voltou à página inicial.', '問題が起きたので、ホームにもどりました。', '剛才出了點問題，已回到首頁。', 'Ada yang salah. Kamu kembali ke halaman utama.'],
+
+    // ---------- 第一次打开：语言 ----------
+    ['lang.q', '你想学哪门语言？', 'What do you want to learn?', '¿Qué quieres aprender?', 'O que você quer aprender?', 'どの言葉を学びますか？', '你想學哪種語言？', 'Mau belajar bahasa apa?'],
+    ['lang.en', '英语', 'English', 'Inglés', 'Inglês', '英語', '英語', 'Inggris'],
+    ['lang.es', '西班牙语', 'Spanish', 'Español', 'Espanhol', 'スペイン語', '西班牙語', 'Spanyol'],
+    ['lang.ja', '日语', 'Japanese', 'Japonés', 'Japonês', '日本語', '日語', 'Jepang'],
+    ['lang.zh', '中文', 'Chinese', 'Chino', 'Chinês', '中国語', '中文', 'Mandarin'],
+    ['lang.none', '没有我的语言', 'My language isn\'t here', 'Mi idioma no está aquí', 'Minha língua não está aqui', '自分の言葉がない', '沒有我的語言', 'Bahasaku tidak ada'],
+    ['lang.best', '这几种里，你看哪种最顺？', 'Which of these do you read best?', '¿Cuál de estos lees mejor?', 'Qual destes você lê melhor?', 'この中で、いちばん読みやすいのは？', '這幾種裡，你看哪種最順？', 'Mana yang paling mudah kamu baca?'],
+    ['lang.same', '用{lang}学{lang}？', 'Learn {lang} in {lang}?', '¿Aprender {lang} en {lang}?', 'Aprender {lang} em {lang}?', '{lang}を{lang}で学びますか？', '用{lang}學{lang}？', 'Belajar bahasa {lang} dalam bahasa {lang}?'],
+    ['lang.other', '换一门', 'Pick another', 'Elegir otro', 'Escolher outro', 'ほかのにする', '換一種', 'Pilih yang lain'],
+    ['lang.mean', '用哪门语言给你解释？', 'Which language should explain it?', '¿En qué idioma te lo explicamos?', 'Em que língua explicamos?', '説明はどの言葉がいいですか？', '用哪種語言為你解釋？', 'Mau dijelaskan dalam bahasa apa?'],
+    ['lang.ui', '界面语言', 'App language', 'Idioma de la app', 'Idioma do app', '画面の言葉', '介面語言', 'Bahasa aplikasi'],
+    ['terms', '继续就是同意{a}和{b}', 'By continuing you agree to the {a} and {b}', 'Al continuar aceptas los {a} y el {b}', 'Ao continuar, você aceita os {a} e o {b}', '続けると{a}と{b}に同意したことになります', '繼續就是同意{a}和{b}', 'Dengan melanjutkan, kamu setuju dengan {a} dan {b}'],
+    ['terms.a', '条款', 'terms', 'términos', 'termos', '利用規約', '條款', 'ketentuan'],
+    ['terms.b', '隐私说明', 'privacy notice', 'aviso de privacidad', 'aviso de privacidade', 'プライバシーの説明', '隱私說明', 'kebijakan privasi'],
+
+    // ---------- 第一次打开：谁、会多少 ----------
+    ['who.q', '谁来学？', 'Who is learning?', '¿Quién va a aprender?', 'Quem vai aprender?', 'だれが学びますか？', '誰來學？', 'Siapa yang belajar?'],
+    ['who.adult', '大人', 'An adult', 'Un adulto', 'Um adulto', '大人', '大人', 'Orang dewasa'],
+    ['who.age', '{a}–{b} 岁', 'Age {a}–{b}', '{a}–{b} años', '{a}–{b} anos', '{a}〜{b}歳', '{a}–{b} 歲', '{a}–{b} tahun'],
+    ['much.q', '会多少？', 'How much do you know?', '¿Cuánto sabes?', 'Quanto você já sabe?', 'どのくらい知っていますか？', '會多少？', 'Seberapa banyak yang kamu tahu?'],
+    ['much.none', '一点不会', 'Nothing yet', 'Nada todavía', 'Nada ainda', 'まだ何も', '一點都不會', 'Belum sama sekali'],
+    ['much.some', '会一点', 'A little', 'Un poco', 'Um pouco', '少しだけ', '會一點', 'Sedikit'],
+    ['much.lots', '学过', 'I\'ve studied', 'Ya estudié', 'Já estudei', '勉強したことがある', '學過', 'Pernah belajar'],
+    ['two', '现在有 2 座岛的课，给刚开始学的人。', 'There are 2 islands of lessons now, for beginners.', 'Ahora hay 2 islas de lecciones, para principiantes.', 'Agora há 2 ilhas de lições, para iniciantes.', '今あるのは、はじめての人のための 2 つの島です。', '現在有 2 座島的課，給剛開始學的人。', 'Sekarang ada 2 pulau pelajaran, untuk pemula.'],
+    ['try', '先聊一段试试', 'Try a talk', 'Probar una charla', 'Experimentar uma conversa', 'ためしに話してみる', '先聊一段試試', 'Coba mengobrol dulu'],
+    ['first', '从第一节开始', 'Start with lesson 1', 'Empezar por la lección 1', 'Começar pela lição 1', '1 課から始める', '從第一節開始', 'Mulai dari pelajaran 1'],
+    ['find.h', '欢迎回来', 'Welcome back', 'Qué bueno verte de nuevo', 'Que bom ver você de novo', 'おかえりなさい', '歡迎回來', 'Selamat datang kembali'],
+    ['find.p', '课是新的，你以前的怪兽和地图都在。从哪儿开始？', 'The lessons are new. Your monsters and your map are still here. Where do you want to start?', 'Las lecciones son nuevas. Tus monstruos y tu mapa siguen aquí. ¿Por dónde empiezas?', 'As lições são novas. Seus monstros e seu mapa continuam aqui. Por onde você quer começar?', 'レッスンが新しくなりました。モンスターと地図はそのままです。どこから始めますか？', '課是新的，你以前的怪獸和地圖都在。從哪裡開始？', 'Pelajarannya baru. Monster dan petamu masih ada. Mau mulai dari mana?'],
+    ['try.next', '说下来了，再聊下一座岛的。', 'You did it. Try the next island\'s talk.', 'Lo lograste. Prueba la charla de la siguiente isla.', 'Você conseguiu. Tente a conversa da próxima ilha.', '話せました。次の島の会話もどうぞ。', '說下來了，再聊下一座島的。', 'Kamu berhasil. Coba obrolan pulau berikutnya.'],
+    ['try.all', '这 2 座岛的你都会说了。去冒险里用吧。', 'You can already say all of this. Use it out on the islands.', 'Ya sabes decir todo esto. Úsalo en las islas.', 'Você já sabe dizer tudo isso. Use nas ilhas.', 'ここまでは全部話せますね。島で使ってみましょう。', '這 2 座島的你都會說了。去冒險裡用吧。', 'Kamu sudah bisa semuanya. Pakai di pulau-pulau.'],
+    ['try.here', '从这里开始正好', 'This is a good place to start', 'Este es un buen punto para empezar', 'Este é um bom lugar para começar', 'ここから始めるのがよさそうです', '從這裡開始正好', 'Mulai dari sini pas untukmu'],
+    ['try.go', '从这里开始', 'Start here', 'Empezar aquí', 'Começar aqui', 'ここから始める', '從這裡開始', 'Mulai di sini'],
+    ['try.pick', '我自己挑', 'Let me choose', 'Quiero elegir yo', 'Quero escolher', '自分で選ぶ', '我自己挑', 'Aku pilih sendiri'],
+
+    // ---------- 首页 ----------
+    ['home.asked', '{name} 昨天问你的', '{name} asked you this yesterday', '{name} te preguntó esto ayer', '{name} perguntou isto a você ontem', '{name} がきのう聞きました', '{name} 昨天問你的', '{name} menanyakan ini kemarin'],
+    ['home.asks', '{name} 在问你', '{name} is asking you', '{name} te pregunta', '{name} está perguntando', '{name} が聞いています', '{name} 在問你', '{name} bertanya kepadamu'],
+    ['home.learn', '学怎么回答', 'Learn the answer', 'Aprende a responder', 'Aprenda a responder', '答え方を学ぶ', '學怎麼回答', 'Belajar menjawab'],
+    ['home.start', '开始上课', 'Start the lesson', 'Empezar la lección', 'Começar a lição', 'レッスンを始める', '開始上課', 'Mulai pelajaran'],
+    ['home.on', '接着上', 'Carry on', 'Seguir', 'Continuar', '続きから', '接著上', 'Lanjutkan'],
+    ['home.min', '约 {n} 分钟', 'about {n} min', 'unos {n} min', 'uns {n} min', '約 {n} 分', '約 {n} 分鐘', 'sekitar {n} menit'],
+    ['home.short', '只有 {n} 分钟', 'I have {n} minutes', 'Tengo {n} minutos', 'Tenho {n} minutos', '{n} 分だけ', '只有 {n} 分鐘', 'Aku punya {n} menit'],
+    ['home.full', '上整节，约 {n} 分钟', 'The whole lesson, about {n} min', 'La lección completa, unos {n} min', 'A lição inteira, uns {n} min', '1 課ぜんぶ、約 {n} 分', '上整節，約 {n} 分鐘', 'Satu pelajaran penuh, sekitar {n} menit'],
+    ['home.half', '你停在一半，接着就行。', 'You stopped halfway. Just carry on.', 'Te quedaste a la mitad. Sigue desde ahí.', 'Você parou na metade. É só continuar.', '途中までです。続きからどうぞ。', '你停在一半，接著就行。', 'Kamu berhenti di tengah. Lanjutkan saja.'],
+    ['home.less', '今天先少学一点，把 {n} 个旧的说稳。', 'Less new today. Let\'s make {n} old ones solid.', 'Hoy menos cosas nuevas: afirmemos {n} que ya viste.', 'Hoje, menos novidade: vamos firmar {n} que você já viu.', '今日は新しいものを減らして、前の {n} 個を固めましょう。', '今天先少學一點，把 {n} 個舊的說穩。', 'Hari ini sedikit yang baru. Kita mantapkan {n} yang lama.'],
+    ['home.wait', '{name} 还在等你', '{name} is still waiting', '{name} sigue esperando', '{name} ainda está esperando', '{name} がまだ待っています', '{name} 還在等你', '{name} masih menunggu'],
+    ['home.tell', '去告诉 {name}', 'Go and tell {name}', 'Ve a decírselo a {name}', 'Vá contar a {name}', '{name} に伝えに行く', '去告訴 {name}', 'Beri tahu {name}'],
+    ['home.not', '今天不去', 'Not today', 'Hoy no', 'Hoje não', '今日はやめておく', '今天不去', 'Tidak hari ini'],
+    ['home.enough', '今天够了', 'That\'s enough for today', 'Por hoy es suficiente', 'Por hoje está bom', '今日はここまで', '今天夠了', 'Cukup untuk hari ini'],
+    ['home.tomorrow', '明天，{name} 会这样问', 'Tomorrow {name} will ask you this', 'Mañana {name} te preguntará esto', 'Amanhã {name} vai perguntar isto', 'あした、{name} がこう聞きます', '明天，{name} 會這樣問', 'Besok {name} akan bertanya begini'],
+    ['home.play', '再玩一会儿', 'Keep playing', 'Seguir jugando', 'Continuar jogando', 'もう少し遊ぶ', '再玩一會兒', 'Main lagi'],
+    ['home.more', '再上一节', 'One more lesson', 'Una lección más', 'Mais uma lição', 'もう 1 課', '再上一節', 'Satu pelajaran lagi'],
+    ['home.have', '昨天带回 {n} 个，今天再说一次就是你的。', { one: 'You brought back 1 yesterday. Say it once more today and it\'s yours.', other: 'You brought back {n} yesterday. Say them once more today and they\'re yours.' },
+      { one: 'Ayer trajiste 1. Dilo otra vez hoy y será tuyo.', other: 'Ayer trajiste {n}. Dilos otra vez hoy y serán tuyos.' }, { one: 'Ontem você trouxe 1. Diga mais uma vez hoje e será seu.', other: 'Ontem você trouxe {n}. Diga mais uma vez hoje e serão seus.' },
+      'きのう {n} 個持ち帰りました。今日もう一度言えば、あなたのものです。', '昨天帶回 {n} 個，今天再說一次就是你的。', 'Kemarin kamu membawa pulang {n}. Ucapkan sekali lagi hari ini dan itu jadi milikmu.'],
+    ['home.last', '上次带回 {n} 个，今天再说一次就是你的。', { one: 'You brought back 1 last time. Say it once more and it\'s yours.', other: 'You brought back {n} last time. Say them once more and they\'re yours.' },
+      { one: 'La última vez trajiste 1. Dilo otra vez y será tuyo.', other: 'La última vez trajiste {n}. Dilos otra vez y serán tuyos.' }, { one: 'Da última vez você trouxe 1. Diga mais uma vez e será seu.', other: 'Da última vez você trouxe {n}. Diga mais uma vez e serão seus.' },
+      '前回 {n} 個持ち帰りました。もう一度言えば、あなたのものです。', '上次帶回 {n} 個，今天再說一次就是你的。', 'Terakhir kamu membawa pulang {n}. Ucapkan sekali lagi dan itu jadi milikmu.'],
+    ['home.today', '今天带回来 {n} 个', { one: 'You brought back 1 today', other: 'You brought back {n} today' }, { one: 'Hoy trajiste 1', other: 'Hoy trajiste {n}' }, { one: 'Hoje você trouxe 1', other: 'Hoje você trouxe {n}' }, '今日は {n} 個持ち帰りました', '今天帶回來 {n} 個', 'Hari ini kamu membawa pulang {n}'],
+    ['home.met', '带回来的 {n}', '{n} brought back', { one: '{n} traído de vuelta', other: '{n} traídos de vuelta' }, { one: '{n} trazido de volta', other: '{n} trazidos de volta' }, '持ち帰った言葉 {n}', '帶回來的 {n}', '{n} sudah dibawa pulang'],
+    ['home.say', '能说的 {n}', '{n} you can say', '{n} que sabes decir', '{n} que você sabe dizer', '言える {n}', '能說的 {n}', '{n} yang bisa kamu ucapkan'],
+    ['home.rusty', '其中 {n} 个生疏了', '{n} rusty', { one: '{n} algo olvidado', other: '{n} algo olvidados' }, { one: '{n} meio esquecido', other: '{n} meio esquecidos' }, 'そのうち {n} はあやふや', '其中 {n} 個生疏了', '{n} agak lupa'],
+    ['home.owe', '{n} 句等你开口 · 1 分钟', { one: '1 line is waiting for your voice · 1 min', other: '{n} lines are waiting for your voice · 1 min' }, { one: '1 frase espera tu voz · 1 min', other: '{n} frases esperan tu voz · 1 min' }, { one: '1 frase espera a sua voz · 1 min', other: '{n} frases esperam a sua voz · 1 min' },
+      '声を待っている文が {n} つ · 1 分', '{n} 句等你開口 · 1 分鐘', '{n} kalimat menunggu suaramu · 1 menit'],
+    ['home.back', '你带回过 {a} 个，先捡最要紧的 {n} 个。', 'You brought back {a}. Let\'s pick up the {n} that matter most.', 'Trajiste {a}. Recojamos los {n} más importantes.', 'Você trouxe {a}. Vamos recolher os {n} mais importantes.', 'これまでに {a} 個。まず大事な {n} 個を拾いましょう。', '你帶回過 {a} 個，先撿最要緊的 {n} 個。', 'Kamu pernah membawa pulang {a}. Ambil dulu {n} yang paling penting.'],
+    ['home.pick', '捡回来', 'Pick them up', 'Recogerlos', 'Recolher', '拾いに行く', '撿回來', 'Ambil kembali'],
+    ['home.nopick', '先上新课', 'Go to the next lesson', 'Ir a la lección siguiente', 'Ir para a próxima lição', '先に次のレッスンへ', '先上新課', 'Langsung ke pelajaran berikutnya'],
+    ['home.isl', '五节都上完了。和 {name} 好好聊一段吧。', 'All five lessons done. Have a real talk with {name}.', 'Terminaste las cinco lecciones. Ten una charla de verdad con {name}.', 'As cinco lições acabaram. Tenha uma conversa de verdade com {name}.', '5 課ぜんぶ終わりました。{name} とじっくり話しましょう。', '五節都上完了。和 {name} 好好聊一段吧。', 'Lima pelajaran selesai. Mengobrollah sungguhan dengan {name}.'],
+    ['home.isl.go', '和 {name} 聊', 'Talk with {name}', 'Hablar con {name}', 'Conversar com {name}', '{name} と話す', '和 {name} 聊', 'Mengobrol dengan {name}'],
+    ['home.stamp', '再和 {name} 说一次，这座岛就盖章了。', 'Say it once more to {name} and this island is stamped.', 'Díselo otra vez a {name} y esta isla queda sellada.', 'Diga mais uma vez a {name} e esta ilha ganha o carimbo.', '{name} にもう一度話せば、この島のスタンプがもらえます。', '再和 {name} 說一次，這座島就蓋章了。', 'Ucapkan sekali lagi kepada {name} dan pulau ini dapat cap.'],
+    ['home.end', '现在的课你都上完了。', 'You have finished every lesson here.', 'Terminaste todas las lecciones de aquí.', 'Você terminou todas as lições daqui.', 'ここにあるレッスンは全部終わりました。', '現在的課你都上完了。', 'Semua pelajaran di sini sudah kamu selesaikan.'],
+    ['home.end.p', '去冒险里用起来，旧的会自己回来找你说。', 'Use it out on the islands. Old ones will come back for you to say.', 'Úsalo en las islas. Lo anterior volverá para que lo digas.', 'Use nas ilhas. O que você já viu volta para você dizer.', '島で使ってみましょう。前の言葉がまた出てきます。', '去冒險裡用起來，舊的會自己回來找你說。', 'Pakai di pulau-pulau. Yang lama akan muncul lagi untuk kamu ucapkan.'],
+    ['home.old', '说说旧的', 'Say some old ones', 'Repasar algunos', 'Rever alguns', '前の言葉を言う', '說說舊的', 'Ucapkan yang lama'],
+    ['home.adv', '去冒险', 'Adventure', 'Aventura', 'Aventura', '冒険へ', '去冒險', 'Petualangan'],
+    ['home.talk', '再聊一次', 'Talk again', 'Hablar otra vez', 'Conversar de novo', 'もう一度話す', '再聊一次', 'Mengobrol lagi'],
+    ['home.talk.p', '挑一段说过的，再说一遍。', 'Pick a talk you have had and have it again.', 'Elige una charla que ya tuviste y repítela.', 'Escolha uma conversa que você já teve e repita.', '話したことのある会話を、もう一度どうぞ。', '挑一段說過的，再說一遍。', 'Pilih obrolan yang pernah kamu lakukan, lalu ulangi.'],
+    ['home.ai', '随便聊（AI）', 'Free talk (AI)', 'Charla libre (IA)', 'Conversa livre (IA)', '自由に話す（AI）', '隨便聊（AI）', 'Mengobrol bebas (AI)'],
+    ['home.day1', '听听第一天的你？', 'Hear yourself on day 1?', '¿Te escuchas en el día 1?', 'Quer se ouvir no dia 1?', '1 日目の声を聞きますか？', '聽聽第一天的你？', 'Dengarkan dirimu di hari pertama?'],
+    ['home.day1.no', '不用', 'No', 'No', 'Não', 'いいえ', '不用', 'Tidak'],
+
+    // ---------- 我的 ----------
+    ['me', '我的', 'Me', 'Yo', 'Eu', 'じぶん', '我的', 'Saya'],
+    ['me.learn', '在学', 'Learning', 'Aprendiendo', 'Aprendendo', '学んでいる言葉', '在學', 'Belajar'],
+    ['me.mean', '意思用', 'Meanings in', 'Significados en', 'Significados em', '意味の言葉', '意思用', 'Arti dalam'],
+    ['me.talks', '能说下来的对话', 'Talks you can hold', 'Charlas que puedes tener', 'Conversas que você mantém', '最後まで話せる会話', '能說下來的對話', 'Obrolan yang bisa kamu lakukan'],
+    ['me.say', '能说的', 'You can say', 'Sabes decir', 'Você sabe dizer', '言える', '能說的', 'Bisa kamu ucapkan'],
+    ['me.hear', '听得懂的', 'You understand', 'Entiendes', 'Você entende', '聞いてわかる', '聽得懂的', 'Kamu mengerti'],
+    ['me.music', '音乐', 'Music', 'Música', 'Música', '音楽', '音樂', 'Musik'],
+    ['me.slow', '念慢一点', 'Slower voices', 'Voces más lentas', 'Vozes mais lentas', 'ゆっくり読む', '唸慢一點', 'Suara lebih pelan'],
+    ['me.mute', '现在不能说', 'I can\'t talk now', 'Ahora no puedo hablar', 'Agora não posso falar', '今は話せない', '現在不能說', 'Sekarang tidak bisa bicara'],
+    ['me.deaf', '现在听不见', 'I can\'t listen now', 'Ahora no puedo escuchar', 'Agora não posso ouvir', '今は聞けない', '現在聽不見', 'Sekarang tidak bisa mendengar'],
+    ['me.acc', '账号和会员', 'Account and membership', 'Cuenta y membresía', 'Conta e assinatura', 'アカウントと会員', '帳號和會員', 'Akun dan keanggotaan'],
+    ['me.parent', '家长设置', 'For parents', 'Para madres y padres', 'Para os pais', '保護者の設定', '家長設定', 'Untuk orang tua'],
+    ['me.set', '更多设置', 'More settings', 'Más ajustes', 'Mais ajustes', 'ほかの設定', '更多設定', 'Pengaturan lain'],
+    ['me.old', '以前的练习', 'Earlier practice', 'Prácticas de antes', 'Exercícios de antes', '前の練習', '以前的練習', 'Latihan yang dulu'],
+    ['me.voice', '删掉第一天的录音', 'Delete my day 1 recording', 'Borrar mi grabación del día 1', 'Apagar minha gravação do dia 1', '1 日目の録音を消す', '刪掉第一天的錄音', 'Hapus rekaman hari pertamaku'],
+    ['me.voice.ok', '删掉了', 'Deleted', 'Borrada', 'Apagada', '消しました', '刪掉了', 'Sudah dihapus'],
+    ['me.more', '学另一门', 'Learn another language', 'Aprender otro idioma', 'Aprender outra língua', 'ほかの言葉を学ぶ', '學另一種', 'Belajar bahasa lain'],
+
+    // ---------- 大人那几页 ----------
+    ['ad.cloud', '让手机听懂你说的话', 'Let the app check your speaking', 'Deja que la app revise lo que dices', 'Deixe o app conferir a sua fala', 'アプリに発音を聞き取ってもらう', '讓手機聽懂你說的話', 'Biarkan aplikasi memeriksa ucapanmu'],
+    ['ad.chat', '和岛民随便聊', 'Talk freely with the islanders', 'Habla libremente con la gente de la isla', 'Converse livremente com o povo da ilha', '島の人と自由に話す', '和島民隨便聊', 'Mengobrol bebas dengan warga pulau'],
+    ['ad.buy', '会员', 'Membership', 'Membresía', 'Assinatura', '会員', '會員', 'Keanggotaan'],
+    ['ad.kid', '请家长来看这一页。', 'Please ask a parent to read this page.', 'Pídele a tu mamá o papá que lea esta página.', 'Peça à sua mãe ou ao seu pai para ler esta página.', 'おうちの人にこのページを見てもらってください。', '請家長來看這一頁。', 'Minta orang tuamu membaca halaman ini.'],
+    ['ad.read', '先看一下这几条：', 'Please read this first:', 'Lee esto primero:', 'Leia isto primeiro:', 'はじめにお読みください：', '先看一下這幾條：', 'Baca ini dulu:'],
+    ['ad.agree', '我看过了，同意', 'I have read this and I agree', 'Lo leí y acepto', 'Li e concordo', '読みました。同意します', '我看過了，同意', 'Sudah kubaca dan aku setuju'],
+  ];
+  const D = {}; L.forEach(l => { D[l] = {}; });
+  R.forEach(r => L.forEach((l, i) => { D[l]['te.' + r[0]] = r[i + 1]; }));
+  EchoI18n.add(D);
+})();

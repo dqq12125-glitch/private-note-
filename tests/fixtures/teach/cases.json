@@ -39,7 +39,7 @@
   "question": [["en.im_from_x", ["are you from Brazil", "where are you from", "is he from Brazil"]], ["en.are_from_x", ["I'm from Vietnam", "where are you from"]], ["en.i_speak_x", ["do you speak Portuguese", "what languages do you speak"]], ["en.im_x", ["what's your name", "who are you"]], ["en.im_good", ["how are you"]]],
   "person": [["en.im_x", ["you're Joao", "he is Joao", "your name is Joao"]], ["en.im_from_x", ["you are from Brazil", "he's from Brazil"]], ["en.i_speak_x", ["you speak Portuguese"]], ["en.im_tired", ["are you tired", "you are tired"]], ["en.whats_name", ["what's my name", "what's his name"]]],
   "turned": [["en.im_tired", ["I'm not tired"]], ["en.yes_i_am", ["no I'm not", "no"]], ["en.no_im_not", ["yes I am"]], ["en.im_good", ["I'm not good"]], ["en.i_speak_x", ["I don't speak Portuguese"]]],
-  "word": [["en.want_n", ["two please", "apples please", "I'd like it"]], ["en.price", ["it's dollars", "it's expensive"]], ["en.im_from_x", ["I'm hungry", "I'm fine", "I'm from"]], ["en.want_x", ["please"]]],
+  "word": [["en.want_n", ["apples please", "I'd like it"]], ["en.price", ["it's dollars", "it's expensive"]], ["en.im_from_x", ["I'm hungry", "I'm fine", "I'm from"]], ["en.want_x", ["please"]]],
   "name": [["en.im_x", ["I'm hungry", "I'm fine", "I don't know", "what", "yes", "I'm from Brazil", "I'm Brazilian", "I'm very tired", "sorry", "I'm lost"]], ["en.im_from_x", ["Joao", "I'm Joao"]], ["en.this_is_x", ["what is this", "who's this"]]],
   "chat": [["en.hi", ["the weather is nice today", "do you like football"]], ["en.im_good", ["I have two brothers and a dog"]], ["en.where_from", ["what time does the bus leave"]]]
  }

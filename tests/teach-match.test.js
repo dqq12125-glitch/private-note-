@@ -3,6 +3,7 @@
 // 2 另外写的一批（tests/fixtures/teach/held.json，写的时候没看代码）：数对的有几句没过、错的有几句过了；已知的写在 known 里，多了少了都报
 // 3 交叉考：每个回声，拿别的回声、别的句子来答，一句都不许过；自己的每种写法都要「听清了」
 // 4 听到的名字、难听的话不交出去   5 说话当中能不能停   6 「Sorry? / 慢一点」   7 打字（罗马字、拼音）   8 成串的数   9 慢不慢   10 加载时什么都不做
+// 11 真的内容（tools/teach/lang）：修过的每一处，对的、错的各几句   12 一整句的题：里面每个回声换个说法都算对，换了人、数、名字、少了一截不算
 // 运行：node tests/teach-match.test.js [--only=en,ja]     样品课在 tests/fixtures/teach/<语言>.json
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -49,7 +50,7 @@ LANGS.forEach(l => {
   const { D, c, who, acc } = box(l), cj = l === 'ja' || l === 'zh', by = (en, es, ja, zh) => ({ en, es, ja, zh }[l]);
   const V = { NAME: by('Joao', 'Joao', 'ジョアン', '若昂'), COUNTRY: by('Vietnam', 'Vietnam', 'ベトナム', '越南'), LANG: by('Portuguese', 'portugués', 'ポルトガル語', '葡萄牙语'), LANG2: by('English', 'inglés', '英語', '英语'), N: '3', WHO: who };
   const TH = { un: by('a tea', 'un té'), pl: by('teas', 'tés'), m: '杯茶', '': by('tea', 'té', 'お茶', '茶') };
-  const fill = t => t.replace(/\{N:THING\}/g, '3杯').replace(/\{THING(?::(\w+))?\}/g, (m, f) => TH[f || '']).replace(/\{([A-Z]+)(\d?)(?::\w+)?\}/g, (m, k, n) => V[k + n] || V[k]);
+  const fill = t => t.replace(/\{COUNTRY:nat\}/g, by('Vietnamese', 'vietnamita')).replace(/\{N:THING\}/g, '3杯').replace(/\{THING(?::(\w+))?\}/g, (m, f) => TH[f || '']).replace(/\{([A-Z]+)(\d?)(?::\w+)?\}/g, (m, k, n) => V[k + n] || V[k]);
   const pun = s => (cj ? s.replace(/[、。！？，]/g, '') : s.replace(/[¿¡!?.,]/g, '').toLowerCase());
   const pool = Object.entries(D.items).map(([id, x]) => ({ id, c: x.c, t: pun(fill(x.t)), u: [id] })).concat(Object.entries(D.lines).map(([id, x]) => ({ id, c: '', t: pun(fill(x.t)), u: x.uses })));
   const own = [], cross = []; let a = 0, b = 0;
@@ -127,6 +128,63 @@ LANGS.forEach(l => {
   w.TeachMatch.use('en', { code: 'en', score: M.use === undefined ? null : M.english(fs.readFileSync(path.join(ROOT, 'game.js'), 'utf8')).score }); check(w.TeachMatch.judge(['hi'], ['Hi!'], { lang: 'en' }).band === 'clear', '网页里把 game.js 的英语打分交进来就能用');
   check(!/fetch\(|XMLHttpRequest|WebSocket|document\.|localStorage/.test(src), 'match.js 里没有联网、DOM、存档');
 }
+
+/* ==================== 11 真的内容：修过的地方 ==================== */
+const Z = require('../tools/teach/lib/src.js'), { pack } = require('../tools/teach/lib/pack.js'), REAL = {};
+const real = l => REAL[l] || (REAL[l] = (() => { const X = Z.source(l, {}), D = pack(X, { units: X.zs }), c = Course.wrap(D); return { D, c, J: (node, at, h, who) => { const a = M.accepts(node, { course: c, upTo: at }); return M.judge([h], a, M.options(c, { upTo: at, unit: at.split('.')[0], who: who || 'Leo', me: { name: 'Mei' }, accepts: a })); } }; })());
+// [说什么, 教到哪儿, 该过的, 不该过的, 空格里该是谁]。- 开头的是一整句的编号
+const FIXED = {
+  en: [
+    ['tell.from', '0.4', ["I'm Chinese", "i'm brazilian", "I'm from Scotland", "i am from england", "I'm a Brazilian"], ['I speak Chinese', "are you Chinese", "he's Chinese", "I'm not Chinese"]], ['ask.how', '0.4', ['how are you', 'how are you today'], ['how old are you', 'who are you', 'how is he']],
+    ['say.welcome', '1.5', ["your welcome", "you're welcome"], ['welcome to my shop', 'are you welcome']], ['want.n', '1.5', ['id like 3 pens please', 'three please', "I'd like three, please"], ["it's three", 'three thirty']],
+    ['feel.good', '0.4', ["i'm okay", "i'm good thanks"], ['tired', "i'm tired", "i'm not okay"]], ['ask.this', '1.5', ["what's this", 'what is this'], ["what's your name", "what's that"]], ['tell.price', '1.5', ["it's five dollars", 'five dollars'], ["it's five pens", "how much is it"]],
+    ['say.thanks', '0.5', ['thanks leo', 'thank you leo', 'thanks tom'], ['thanks for nothing']], ['greet.bye', '0.5', ['bye leo', 'goodbye leo'], ['buy leo a pen']],
+  ],
+  es: [
+    ['my.friend', '0.5', ['él es mi amigo', 'Él es mi amigo.', 'es mi amigo'], ['es tu amigo', 'eres mi amigo', 'es mi libro']], ['he.from', '0.5', ['él es de china', 'Él es de China.', 'es de china'], ['yo soy de china', 'eres de china']],
+    ['tell.from', '0.4', ['soy chilena', 'soy chileno', 'soy china', 'soy de escocia', 'soy de inglaterra'], ['hablo chino', 'eres chilena', 'soy brasil', 'no soy chileno']], ['ask.this', '1.5', ['qué es esto', 'qué es'], ['qué es eso', 'quién es']],
+    ['say.thanks', '0.5', ['gracias leo'], ['gracias por nada']], ['greet.hello', '0.5', ['hola leo', 'hola', 'hola rosa'], ['adiós leo']],
+  ],
+  ja: [
+    ['ask.have', '1.5', ['ノートはありますか'], ['ノートはありません', 'ノートです']], ['want.x', '1.5', ['本をおねがいします', 'お水をおねがいします'], ['本です', '本はありますか']], ['want.colour', '1.5', ['緑のをおねがいします', '緑の', '黄色いのをおねがいします'], ['緑のですか']],
+    ['want.n', '1.5', ['2個おねがいします', 'にこ', '2枚おねがいします', 'ふたつおねがいします'], ['2コインです', 'こんにちは']], ['tell.price', '1.5', ['3コインです', '5個いんです', '十二コインです'], ['3つおねがいします', 'いくらですか']], ['num.1-5', '1.5', ['いち、に、さん、よん、ご', 'いちにさんよんご', '1 2 3 4 5'], ['こんにちは', 'ろく、なな、はち']],
+    ['num.11-15', '1.5', ['11 12 13 14 15', 'じゅういち、じゅうに、じゅうさん', '14'], ['1 2 3', '五']],
+  ],
+  zh: [
+    ['tell.price', '1.5', ['三块五毛', '3.5块', '三块'], ['三个', '多少钱']], ['num.11-15', '1.5', ['11 12 13 14 15', '十一十二十三十四十五', '十四'], ['一二三', '四']], ['tell.speak', '0.5', ['我会说·英语。', '我会说<英语>', '我会说英语'], ['你会说英语吗', '我不会说英语']], ['want.x', '1.5', ['我要一支笔', '我要笔', '一支笔'], ['这是笔', '我不要笔', '有笔吗']],
+  ],
+};
+LANGS.forEach(l => {
+  const { J, D } = real(l), has = new Set(Object.values(D.items).map(x => x.c)), miss = [], got = []; let y = 0, w = 0;
+  FIXED[l].filter(x => has.has(x[0])).forEach(([c, at, Y, N]) => { Y.forEach(h => { y++; const r = J({ take: [c] }, at, h); if (!PASS(r)) miss.push([c, h, r.band, r.score]); }); N.forEach(h => { w++; const r = J({ take: [c] }, at, h); if (PASS(r)) got.push([c, h, r.band, r.score]); }); });
+  check(!miss.length && !got.length, l + '：修过的地方，' + y + ' 句对的都过，' + w + ' 句错的都不过', { miss, got });
+});
+{
+  const say = (l, c, at, h) => real(l).J({ take: [c] }, at, h), list = [['en', "I'm Chinese", 'country.china'], ['en', "I'm from Wales", 'country.wales'], ['es', 'Soy chilena', 'country.chile'], ['es', 'soy china', 'country.china'], ['ja', 'スコットランドから来ました', 'country.scotland'], ['zh', '我是英格兰人', 'country.england']].filter(x => LANGS.includes(x[0]) && (real(x[0]).D.own.country || {})[x[2]]);
+  const bad = list.map(([l, h, v]) => [h, say(l, 'tell.from', '0.5', h), v]).filter(([, r, v]) => !PASS(r) || r.slots.COUNTRY !== v); check(list.length && !bad.length, '国籍、英格兰 / 苏格兰 / 威尔士：国家记下来（' + list.map(x => x[1]).join('、') + '）', bad);
+  // 数按数比：每个单独的数只对上自己
+  const off = []; LANGS.forEach(l => { const { D, c } = real(l), a = M.accepts({ take: ['num.1-5', 'num.6-10', 'num.11-15', 'num.16-20'] }, { course: c, upTo: '1.5' }), o = M.options(c, { upTo: '1.5', accepts: a }); for (let n = 1; n <= 20; n++) [String(n), D.own.n['n.' + n].t].forEach(h => { const x = a[M.judge([h], a, o).i]; if (!x || x.one !== 'n.' + n) off.push([l, h, x && x.one]); }); }); check(!off.length, '1 到 20，说哪个就是哪个（じゅうよん 不是 じゅうさん）', off);
+  if (LANGS.includes('zh')) { const { D, c } = real('zh'), it = D.items['zh.wo_yao_x'], ok = it.ok; it.ok = ['我要{THING}。', '我要{THING:m}。', '我要一{THING}。']; const t = M.accepts({ take: ['want.x'] }, { course: c, upTo: '1.4' }).map(x => x.t); it.ok = ok; check(['我要{THING}。', '我要{THING:m}。', '我要一{THING}。', '我要一{THING:m}。'].every(x => t.includes(x)), '一个句型又写了 {THING:m} 又写了 {THING}：都留着', t); }
+  // 「Sorry?」：真的在答话的不算没听清
+  const ASK = { en: [['sorry', 'what', 'say that again', 'slowly please'], ['a bag please', 'one more please', 'one please', "what's this"]], es: [['perdón', 'otra vez', 'más despacio', 'cómo'], ['una bolsa por favor', 'uno por favor', 'otra bolsa por favor', 'cómo te llamas']], ja: [['え', 'もう一度おねがいします', 'ゆっくりおねがいします'], ['かばんをおねがいします', 'お水をおねがいします', 'はい、おねがいします', '黄色いのをおねがいします', 'これは何ですか']], zh: [['什么', '再说一遍', '慢一点', '你说什么'], ['那是什么', '这是什么', '我要包', '多少钱']] };
+  LANGS.forEach(l => { const { c } = real(l), o = M.options(c, { upTo: '1.5' }), a = ASK[l][0].filter(h => !M.ask([h], o)), b = ASK[l][1].filter(h => M.ask([h], o)); check(!a.length && !b.length, l + '：「再说一遍」还认得出；要东西、答话的不当成没听清', [a, b]); });
+  [['ja', 'ask.this', '何ですか'], ['zh', 'ask.that', '什么']].filter(x => LANGS.includes(x[0])).forEach(([l, c, h]) => { const C = real(l).c, a = M.accepts({ take: [c] }, { course: C, upTo: '1.1' }), o = M.options(C, { upTo: '1.1', accepts: a }); check(M.ask([h], Object.assign({}, o, { accepts: a })) === '' && M.ask([h], o) === 'again', l + '：这一步就该问「' + h + '」：不当成没听清；别的时候是', h); });
+}
+
+/* ==================== 12 一整句 ==================== */
+// 每一句：里面的回声换成它自己的别的写法（一次换一个），该算对；换了名字 / 数 / 最后一小句没说，不该「听清了」
+LANGS.forEach(l => {
+  const { D, c } = real(l), T = [], miss = [], got = []; let y = 0, w = 0; const own = Object.assign({}, D.own.name, D.own.who), names = Object.values(own).map(v => v.t);
+  const bare = t => !/\{/.test(t), clean = t => t.replace(/[.!?。！？]+$/, '');
+  Object.keys(D.lines).forEach((id, n) => {
+    const L = D.lines[id], a = M.accepts({ id }, { course: c }), o = M.options(c, { accepts: a }), J = h => { const t = process.hrtime.bigint(), r = M.judge([h], a, o); T.push(Number(process.hrtime.bigint() - t) / 1e6); return r; };
+    L.uses.forEach(u => { const it = D.items[u]; if (!it || !bare(it.t) || it.set || !L.t.includes(clean(it.t)) || clean(it.t).length < 2) return; it.ok.filter(bare).filter(k => l !== 'ja' || !/です/.test(k)).slice(0, 3).forEach(k => { const h = L.t.replace(clean(it.t), clean(k)); if (h === L.t) return; y++; const r = J(h); if (!PASS(r)) miss.push(L.t + ' ← ' + h + ' ' + r.band + r.score); }); });
+    const nm = names.find(x => L.t.includes(x)), other = nm && names.find((x, i) => x !== nm && !L.t.includes(x) && i > n % 5); if (nm && !L.uses.some(u => [D.items[u].t].concat(D.items[u].ok).some(x => /\{NAME\}/.test(x)))) { w++; const r = J(L.t.replace(nm, other)); if (r.band === 'clear') got.push(L.t + ' ← ' + other); }
+    const parts = L.t.split(/(?<=[.!?。！？])\s*/).filter(Boolean); if (parts.length > 1 && L.uses.length > 1) { w++; const last = parts[parts.length - 1], r = J(last); if (r.band === 'clear') got.push(L.t + ' ← 只说了 ' + last); }
+  });
+  T.sort((p, q) => p - q); const avg = T.reduce((p, q) => p + q, 0) / T.length;
+  check(miss.length <= y * .03 && !got.length && avg < 15, l + '：一整句换个说法 ' + y + ' 句，没过 ' + miss.length + '（不许超过 3%）；少了一截、换了名字的 ' + w + ' 句，没有一句算「听清了」；平均 ' + avg.toFixed(1) + ' 毫秒', { miss: miss.slice(0, 12), got: got.slice(0, 12) });
+});
 
 console.log('\n对的一共 ' + sum.right + ' 句，没过 ' + sum.failed + '，差一点（也过）' + sum.near + '；错的一共 ' + sum.wrong + ' 句，过了 ' + sum.passed);
 console.log((fails ? 'FAIL ' + fails : 'PASS') + '（' + total + ' 项）');
