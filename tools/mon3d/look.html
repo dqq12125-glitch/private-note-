@@ -449,14 +449,16 @@
       if (!lids.length) return { clip: 'idle', frac: 0.72, hasLid: false };
       setPose(R, 'idle', 0);
       const baseSc = lids.map(b => b.scale.x + b.scale.y + b.scale.z);
+      const basePos = lids.map(b => b.position.clone());
       const baseQ = lids.map(b => b.quaternion.clone());
       let bestF = 0.72, bestDiff = -1;
-      for (let i = 1; i <= 30; i++) {
-        const f = i / 30;
+      for (let i = 1; i <= 60; i++) {
+        const f = i / 60;
         setPose(R, 'idle', f);
         let diff = 0;
         lids.forEach((b, k) => {
           diff += Math.abs((b.scale.x + b.scale.y + b.scale.z) - baseSc[k]);
+          diff += b.position.distanceTo(basePos[k]) * 10;
           diff += (1 - Math.abs(b.quaternion.dot(baseQ[k]))) * 4;
         });
         if (diff > bestDiff) { bestDiff = diff; bestF = f; }

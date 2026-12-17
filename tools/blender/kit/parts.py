@@ -668,25 +668,20 @@ def clover(at=(0, 0, 0), dir=None, rot=None, size=0.24, leaves=3, stem=True,
     if stem:
         items.append(_tube_mesh([[0, 0, 0], [0, -L * 0.04, st_h * 0.5], [0, 0, st_h]],
                                 [L * 0.045, L * 0.036, L * 0.032], segs=7, samples=6))
-    # 心形圆叶多边形，挤成饱满厚片
-    k_p = 14
+    # 经典圆胖心形小叶（根部在原点，双圆瓣朝 +Y 带可爱心形凹口）
+    k_p = 18
     poly = []
     for i in range(k_p):
         t = 2.0 * math.pi * i / k_p
-        # 圆胖心形（根部在原点，叶尖朝 +Y 带可爱凹口）
-        a = t - 0.5 * math.pi
-        if abs(t - 0.5 * math.pi) < 0.35:
-            notch = 0.80
-        else:
-            notch = 1.0
-        px = L * 0.30 * math.sin(a) * (0.78 + 0.25 * math.sin(t))
-        py = L * 0.24 * (1.0 - math.cos(t)) * notch
-        poly.append([px, py])
-    V0, F0, UV0 = _extrude_poly(poly, thick=L * 0.085, bevel=L * 0.025, dome=L * 0.018,
-                                center=(0.0, L * 0.24), inset_mode='radial', u_axis='y')
+        hx = 16.0 * (math.sin(t) ** 3)
+        hy = 13.0 * math.cos(t) - 5.0 * math.cos(2.0 * t) - 2.0 * math.cos(3.0 * t) - math.cos(4.0 * t) + 17.0
+        sc = L * 0.44 / 29.0
+        poly.append([hx * sc, hy * sc])
+    V0, F0, UV0 = _extrude_poly(poly, thick=L * 0.088, bevel=L * 0.026, dome=L * 0.022,
+                                center=(0.0, L * 0.22), inset_mode='radial', u_axis='y')
     for i in range(n_l):
         ang = 360.0 * i / n_l
-        Ri = _rot_mat((18.0, 0.0, ang))
+        Ri = _rot_mat((0.0, 0.0, ang)) @ _rot_mat((22.0, 0.0, 0.0))
         Vi = _xform_raw(V0, R=Ri, t=(0.0, 0.0, st_h))
         UVi = UV0.copy()
         UVi[:, 0] = 0.28 + UVi[:, 0] * 0.72
@@ -735,7 +730,7 @@ def vine(at=(0, 0, 0), dir=None, rot=None, pts=None, size=0.55, r=0.026, leaves=
 # 2. 花与花瓣（petal / flower / rose / lotus / sunflower / daisy）
 # ==============================================================================
 
-def _petal_raw(size=0.16, width=0.72, thick=0.16, cup=0.30, curl=0.22, pointed=0.35, nu=8):
+def _petal_raw(size=0.16, width=0.72, thick=0.16, cup=0.30, curl=0.22, pointed=0.35, nu=8, segs_v=8):
     """单枚圆润碗状花瓣（pointed=0 圆瓣，pointed=1 尖瓣）"""
     L = float(size)
     ts = np.linspace(0.0, 1.0, nu)
@@ -753,7 +748,7 @@ def _petal_raw(size=0.16, width=0.72, thick=0.16, cup=0.30, curl=0.22, pointed=0
     thk_arr[0] = max(thk_arr[0], L * 0.06)
     thk_arr[-1] = max(thk_arr[-1], L * 0.04)
     arch_arr = L * float(cup) * 0.25 * (np.sin(ts * math.pi) ** 0.8)
-    return _pillow_blade(spine, w_arr, w_arr, thk_arr, arch=arch_arr, segs_v=8)
+    return _pillow_blade(spine, w_arr, w_arr, thk_arr, arch=arch_arr, segs_v=segs_v)
 
 
 def petal(at=(0, 0, 0), dir=None, rot=None, size=0.16, width=0.72, thick=0.16,
@@ -798,29 +793,29 @@ def rose(at=(0, 0, 0), dir=None, rot=None, size=0.26, sepals=True,
     sk_p = _make_skin(skin, col, lambda: Skin('#e6455d', tip('#ff8aa0', start=0.62, soft=0.25),
                                             root('#a61f38', end=0.28, soft=0.18)))
     items = []
-    # 花心紧卷圆苞
-    Vb, Fb, UVb = _sphere_mesh((0, 0, R * 0.55), R * 0.30, rings=6, segs=10, sz=1.15)
+    # 花心紧卷圆苞 + 三层错位螺旋花瓣（中心饱满隆起，像玫瑰花怪蓬蓬大花）
+    Vb, Fb, UVb = _sphere_mesh((0, 0, R * 0.56), R * 0.30, rings=5, segs=8, sz=1.12)
     items.append((Vb, Fb, UVb))
-    # 三层错位螺旋花瓣：内层紧包、中层舒展、外层外翻
     layers = [
-        (4, R * 0.56, 0.92, 0.20, 26.0, 0.20, 0.10, 0.0),
-        (5, R * 0.78, 0.88, 0.28, 48.0, 0.34, 0.26, 36.0),
-        (6, R * 0.92, 0.82, 0.36, 70.0, 0.42, 0.42, 18.0),
+        (4, R * 0.68, 0.98, 0.16, 16.0, 0.38, 0.18, 0.0, 0.28),
+        (5, R * 0.86, 0.94, 0.26, 34.0, 0.42, 0.34, 36.0, 0.20),
+        (6, R * 0.96, 0.88, 0.36, 54.0, 0.36, 0.46, 18.0, 0.12),
     ]
-    for cnt, plen, w_r, r_off, tilt, cup_v, curl_v, ph in layers:
-        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=w_r, thick=0.18, cup=cup_v, curl=curl_v, pointed=0.18, nu=6)
+    for cnt, plen, w_r, r_off, tilt, cup_v, curl_v, ph, z0 in layers:
+        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=w_r, thick=0.17, cup=cup_v, curl=curl_v,
+                                    pointed=0.12, nu=5, segs_v=6)
         for i in range(cnt):
             a = ph + 360.0 * i / cnt
             rad = math.radians(a)
-            # 花瓣背向外、心向内抱住花心
-            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 180.0))
-            t = (-math.sin(rad) * R * r_off, math.cos(rad) * R * r_off, R * 0.18)
+            # Rx(-tilt) 让花瓣向上往外敞开，内弧抱住花心、瓣尖向外卷
+            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 0.0))
+            t = (-math.sin(rad) * R * r_off, math.cos(rad) * R * r_off, R * z0)
             items.append((_xform_raw(Vp0, R=Rp, t=t), Fp0, UVp0))
     Vp, Fp, UVp = _merge_raw(items)
     parts = [_wrap_part(f'{name}_bloom', Vp, Fp, UVp, sk_p, at=at, dir=dir, rot=rot, bone=bone)]
     if sepals:
         sk_s = sepal_skin or Skin('#4aa844', tip('#78d45c', start=0.6))
-        Vs0, Fs0, UVs0 = _leaf_raw(size=R * 0.72, width=0.52, thick=0.16, fold=0.15, curl=0.30, stem=False, nu=6)
+        Vs0, Fs0, UVs0 = _leaf_raw(size=R * 0.72, width=0.52, thick=0.16, fold=0.15, curl=0.25, stem=False, nu=5)
         s_items = []
         for i in range(5):
             a = 360.0 * i / 5 + 20.0
@@ -834,20 +829,21 @@ def rose(at=(0, 0, 0), dir=None, rot=None, size=0.26, sepals=True,
 
 def lotus(at=(0, 0, 0), dir=None, rot=None, size=0.28,
           skin=None, col=None, pod_skin=None, bone=None, name='lotus'):
-    """莲花（金色莲蓬 + 两层尖瓣错落上翘）"""
+    """莲花（金色莲蓬 + 两层尖瓣向上合抱盛放）"""
     R = float(size) * 0.5
-    sk_p = _make_skin(skin, col, lambda: Skin('#f78fb8', tip('#ffe0ee', start=0.55, soft=0.28),
+    sk_p = _make_skin(skin, col, lambda: Skin('#f78fb8', tip('#ffe4f1', start=0.55, soft=0.28),
                                             root('#d9578c', end=0.22, soft=0.16)))
     sk_c = pod_skin or Skin('#f7ca44', tip('#ffe88a', start=0.60, soft=0.25), root('#cc9922', end=0.25))
-    rz_pod = [(0.0, 0.0), (R * 0.18, R * 0.06), (R * 0.28, R * 0.28), (R * 0.24, R * 0.34), (0.0, R * 0.36)]
+    rz_pod = [(0.0, 0.0), (R * 0.22, R * 0.06), (R * 0.34, R * 0.36), (R * 0.30, R * 0.44), (0.0, R * 0.48)]
     Vc, Fc, UVc = _lathe_mesh(rz_pod, segs=10)
     items = []
-    for cnt, plen, tilt, r_off, ph in ((6, R * 0.85, 36.0, 0.22, 0.0), (8, R * 0.98, 66.0, 0.30, 22.5)):
-        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=0.54, thick=0.16, cup=0.35, curl=0.10, pointed=0.80, nu=6)
+    for cnt, plen, tilt, r_off, ph in ((6, R * 0.86, 26.0, 0.28, 0.0), (8, R * 0.96, 52.0, 0.36, 22.5)):
+        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=0.56, thick=0.16, cup=0.38, curl=0.06,
+                                    pointed=0.82, nu=5, segs_v=6)
         for i in range(cnt):
             a = ph + 360.0 * i / cnt
             rad = math.radians(a)
-            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 180.0))
+            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 0.0))
             items.append((_xform_raw(Vp0, R=Rp, t=(-math.sin(rad) * R * r_off, math.cos(rad) * R * r_off, R * 0.08)), Fp0, UVp0))
     Vp, Fp, UVp = _merge_raw(items)
     return [
@@ -863,9 +859,10 @@ def sunflower(at=(0, 0, 0), dir=None, rot=None, size=0.30, petals=12,
     sk_p = _make_skin(skin, col, lambda: Skin('#ffca28', tip('#fff078', start=0.62, soft=0.25),
                                             root('#e08a18', end=0.25, soft=0.18)))
     sk_c = center_skin or Skin('#5e3b22', speckles('#7d5232', density=22.0, radius=0.24, fill=0.65))
-    Vc, Fc, UVc = _sphere_mesh((0, 0, R * 0.16), R * 0.48, rings=7, segs=14, sz=0.45)
+    Vc, Fc, UVc = _sphere_mesh((0, 0, R * 0.16), R * 0.50, rings=6, segs=12, sz=0.48)
     n_p = max(8, int(petals))
-    Vp0, Fp0, UVp0 = _petal_raw(size=R * 0.62, width=0.50, thick=0.18, cup=0.14, curl=0.12, pointed=0.68, nu=6)
+    Vp0, Fp0, UVp0 = _petal_raw(size=R * 0.62, width=0.52, thick=0.18, cup=0.14, curl=0.12,
+                                pointed=0.68, nu=5, segs_v=6)
     items = []
     for layer_i, (tilt, z_off, ph) in enumerate(((-80.0, R * 0.15, 0.0), (-92.0, R * 0.10, 180.0 / n_p))):
         for i in range(n_p):
@@ -891,74 +888,85 @@ def flower(at=(0, 0, 0), dir=None, rot=None, size=0.26, style='daisy',
 # 3. 鱼鳍与水生尾（fin / ear_fin / fish_tail / whale_fluke）
 # ==============================================================================
 
-def fin(at=(0, 0, 0), dir=None, rot=None, size=0.26, width=0.68, thick=0.12,
-        rays=4, sweep=0.35, style='dorsal', skin=None, col=None,
+def fin(at=(0, 0, 0), dir=None, rot=None, size=0.26, width=0.72, thick=0.13,
+        rays=4, sweep=0.48, style='dorsal', skin=None, col=None,
         bone=None, bones=None, name='fin'):
-    """厚膜带鳍条的鱼鳍（style='dorsal'/'pectoral'/'sail'；rays 控制立体鳍条数）"""
+    """厚膜带鳍条的鱼鳍（style='dorsal'/'pectoral'/'sail'；后掠优雅且鳍条严丝合缝藏在鳍膜内）"""
     sk = _make_skin(skin, col, lambda: Skin('#4ac0f0', tip('#96ecff', start=0.60, soft=0.24),
                                             root('#2782bd', end=0.25, soft=0.18)))
     L = float(size)
     W = L * float(width)
-    nu = 10
+    nu = 9
     ts = np.linspace(0.0, 1.0, nu)
-    # 后掠弯曲脊线
-    y_sp = L * float(sweep) * (ts ** 1.6)
+    sw = float(sweep) if style != 'sail' else float(sweep) * 0.55
+    # 优雅后掠脊线（前缘圆弧凸、后缘微凹）
+    y_sp = L * sw * (ts ** 1.55)
     z_sp = L * ts
     spine = np.column_stack([np.zeros(nu), y_sp, z_sp])
     if style == 'sail':
-        wl = W * 0.48 * (0.65 + 0.35 * np.sin(ts * math.pi))
-        wr = W * 0.52 * (0.60 + 0.40 * np.sin(ts * math.pi))
+        wl = W * 0.44 * (0.72 + 0.28 * np.sin(ts * math.pi))
+        wr = W * 0.56 * (0.70 + 0.30 * np.sin(ts * math.pi))
     else:
-        wl = W * 0.45 * (np.sin(ts * math.pi) ** 0.65 + 0.15 * (1.0 - ts))
-        wr = W * 0.55 * (np.sin(ts * math.pi) ** 0.55 + 0.25 * (1.0 - ts))
-    wl[-1] = wr[-1] = W * 0.06
-    thk = L * float(thick) * (0.38 + 0.62 * (1.0 - ts * 0.72))
-    items = [_pillow_blade(spine, wl, wr, thk, segs_v=10, up=(1.0, 0.0, 0.0))]
+        wl = W * 0.42 * (1.0 - ts ** 1.35) + W * 0.14 * np.sin(ts * math.pi)
+        wr = W * 0.52 * (1.0 - ts ** 0.92) + W * 0.10 * np.sin(ts * math.pi)
+    wl[-1] = wr[-1] = W * 0.05
+    thk = L * float(thick) * (0.36 + 0.64 * (1.0 - ts * 0.68))
+    items = [_pillow_blade(spine, wl, wr, thk, segs_v=8, up=(1.0, 0.0, 0.0))]
 
-    # 扇形立体鳍条（略凸出鳍膜两面，100px 依然清楚）
+    # 鳍条严格在鳍膜内部从根部扇向后缘（绝不捅出前缘）
     n_r = max(0, int(rays))
-    r_rad = max(L * float(thick) * 0.28, 0.008)
+    r_rad = max(L * float(thick) * 0.34, 0.008)
     for i in range(n_r):
         f = (i + 0.5) / n_r if n_r > 1 else 0.5
-        ang = -0.35 + 0.95 * f  # 从前缘到后缘扇开
-        l_ray = L * (0.94 - 0.18 * abs(f - 0.35))
-        p0 = [0.0, (f - 0.45) * W * 0.42, L * 0.04]
-        p1 = [0.0, p0[1] + l_ray * math.sin(ang) * 0.48, l_ray * 0.52]
-        p2 = [0.0, p0[1] + l_ray * math.sin(ang) * 0.92 + L * sweep * 0.3, l_ray * 0.96]
-        items.append(_tube_mesh([p0, p1, p2], [r_rad * 1.15, r_rad * 0.85, r_rad * 0.52], segs=6, samples=7))
+        s_off = -0.35 + 0.95 * f  # 位于 [-0.35 .. +0.60] 偏后半鳍膜
+        u_end = 0.88 - 0.22 * f if style != 'sail' else 0.90
+        pts_r = []
+        for k_s in (0.06, 0.48, u_end):
+            idx_f = k_s * (nu - 1)
+            k0 = min(int(idx_f), nu - 2)
+            fr = idx_f - k0
+            y0 = y_sp[k0] * (1 - fr) + y_sp[k0 + 1] * fr
+            z0 = z_sp[k0] * (1 - fr) + z_sp[k0 + 1] * fr
+            w_loc = (wr[k0] if s_off >= 0 else wl[k0]) * (1 - fr) + (wr[k0 + 1] if s_off >= 0 else wl[k0 + 1]) * fr
+            pts_r.append([0.0, y0 + s_off * w_loc * 0.72, z0])
+        items.append(_tube_mesh(pts_r, [r_rad * 1.10, r_rad * 0.85, r_rad * 0.48], segs=6, samples=6))
     V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, bones=bones)
 
 
 def ear_fin(at=(0, 0, 0), dir=None, rot=None, size=0.22, rays=3,
             skin=None, col=None, bone=None, name='ear_fin'):
-    """泡泡鱼/水怪耳鳍（上宽下收、边缘波浪扇贝与 3 条圆鳍骨）"""
+    """泡泡鱼/水怪耳鳍（上宽下收、柔美扇贝弧边与 3 条圆鳍骨）"""
     sk = _make_skin(skin, col, lambda: Skin('#58c8f5', tip('#a6f0ff', start=0.58, soft=0.25),
                                             root('#2b88c8', end=0.26, soft=0.16)))
     L = float(size)
-    # 扇贝形耳鳍：多根辐射鳍骨 + 饱满圆润鳍膜
     n_r = max(2, int(rays))
-    pts_2d = [[0.0, 0.0]]
     angles = np.linspace(-0.62, 0.62, n_r)
+    # 平滑扇贝外缘采样（16 点，圆润可爱不生硬）
+    pts_2d = [[0.0, 0.0], [L * 0.45 * math.sin(-0.66), L * 0.45 * math.cos(-0.66)]]
     for idx, a in enumerate(angles):
         r_tip = L * (1.0 - 0.14 * abs(idx - (n_r - 1) * 0.5))
         pts_2d.append([r_tip * math.sin(a), r_tip * math.cos(a)])
         if idx < n_r - 1:
-            am = 0.5 * (a + angles[idx + 1])
-            pts_2d.append([r_tip * 0.74 * math.sin(am), r_tip * 0.74 * math.cos(am)])
-    # 转成 X-Z 平面（宽沿 Y，长沿 Z，厚沿 X，方便装在左右脸侧）
-    V0, F0, UV0 = _extrude_poly(pts_2d, thick=L * 0.15, bevel=L * 0.045, dome=L * 0.025,
-                                center=(0.0, L * 0.40), inset_mode='radial', u_axis='y')
-    # 局部映射：(x, y, z) -> (z, x, y)，即原 Y→+Z 生长，原 X→Y 前后展宽，原 Z→X 厚度
+            a_next = angles[idx + 1]
+            r_next = L * (1.0 - 0.14 * abs((idx + 1) - (n_r - 1) * 0.5))
+            for fr in (0.33, 0.50, 0.67):
+                am = a * (1 - fr) + a_next * fr
+                dip = 1.0 - 0.18 * math.sin(fr * math.pi)
+                rm = (r_tip * (1 - fr) + r_next * fr) * dip
+                pts_2d.append([rm * math.sin(am), rm * math.cos(am)])
+    pts_2d.append([L * 0.45 * math.sin(0.66), L * 0.45 * math.cos(0.66)])
+    V0, F0, UV0 = _extrude_poly(pts_2d, thick=L * 0.16, bevel=L * 0.048, dome=L * 0.032,
+                                center=(0.0, L * 0.42), inset_mode='radial', u_axis='y')
     V0 = np.column_stack([V0[:, 2], V0[:, 0], V0[:, 1]])
     items = [(V0, F0, UV0)]
-    rr = max(L * 0.055, 0.009)
+    rr = max(L * 0.056, 0.009)
     for idx, a in enumerate(angles):
-        r_tip = L * (1.02 - 0.14 * abs(idx - (n_r - 1) * 0.5))
-        p0 = [0.0, 0.0, L * 0.04]
+        r_tip = L * (0.98 - 0.14 * abs(idx - (n_r - 1) * 0.5))
+        p0 = [0.0, 0.0, L * 0.05]
         p1 = [0.0, r_tip * 0.50 * math.sin(a), r_tip * 0.52 * math.cos(a)]
         p2 = [0.0, r_tip * math.sin(a), r_tip * math.cos(a)]
-        items.append(_tube_mesh([p0, p1, p2], [rr * 1.1, rr * 0.85, rr * 0.6], segs=6, samples=6))
+        items.append(_tube_mesh([p0, p1, p2], [rr * 1.1, rr * 0.85, rr * 0.58], segs=6, samples=5))
     V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
@@ -1032,23 +1040,25 @@ def whale_fluke(at=(0, 0, 0), dir=(0, 1, 0), rot=None, size=0.34, sweep=0.45,
 #                   bat_wing / dragon_wing / insect_wing / butterfly_wing / moth_wing / beetle_cover）
 # ==============================================================================
 
-def _feather_raw(size=0.26, width=0.34, thick=0.10, curl=0.22, notch=True, nu=9):
+def _feather_raw(size=0.26, width=0.34, thick=0.10, curl=0.22, notch=True, nu=8, segs_v=8, quill=True):
     """单根饱满羽毛（羽轴 + 圆厚羽片 + 可选小缺口）"""
     L = float(size)
     ts = np.linspace(0.0, 1.0, nu)
     spine = np.column_stack([np.zeros(nu), -L * float(curl) * (ts ** 1.8), L * ts])
     prof = (np.sin(ts * math.pi) ** 0.55) * (0.78 + 0.32 * ts)
-    prof[0] = 0.12
-    prof[-1] = 0.10
+    prof[0] = 0.16
+    prof[-1] = 0.12
     wl = (L * float(width) * 0.46) * prof
     wr = (L * float(width) * 0.54) * prof
-    if notch and nu >= 8:
+    if notch and nu >= 7:
         wr[int(nu * 0.65)] *= 0.72
     thk = L * float(thick) * (0.45 + 0.55 * (1.0 - ts * 0.45))
-    vane = _pillow_blade(spine, wl, wr, thk, fold=L * 0.015, midrib=L * 0.016, segs_v=8)
-    quill = _tube_mesh([[0, 0, -L * 0.08], [0, -L * 0.02 * curl, L * 0.35],
-                        [0, -L * 0.65 * curl, L * 0.80]], [L * 0.024, L * 0.020, L * 0.011], segs=6, samples=6)
-    return _merge_raw([vane, quill])
+    vane = _pillow_blade(spine, wl, wr, thk, fold=L * 0.015, midrib=L * 0.016, segs_v=segs_v)
+    if not quill:
+        return vane
+    q_m = _tube_mesh([[0, 0, -L * 0.08], [0, -L * 0.02 * curl, L * 0.35],
+                      [0, -L * 0.65 * curl, L * 0.80]], [L * 0.024, L * 0.020, L * 0.011], segs=6, samples=5)
+    return _merge_raw([vane, q_m])
 
 
 def feather(at=(0, 0, 0), dir=None, rot=None, size=0.26, width=0.34, thick=0.10,
@@ -1083,58 +1093,66 @@ def feather_fan(at=(0, 0, 0), dir=(0, 1, 0.25), rot=None, size=0.32, count=5,
 
 
 def feather_wing(at=(0, 0, 0), dir=None, rot=None, size=0.44, folded=False,
-                 primaries=5, coverts=4, skin=None, col=None,
+                 primaries=6, coverts=5, skin=None, col=None,
                  bone=None, bones=None, name='feather_wing.L'):
-    """层叠鸟翼（+X 侧建，folded=False 展开、folded=True 收拢贴身，肩羽 + 飞羽分层饱满）"""
+    """层叠鸟翼（+X 侧建，folded=False 密叠厚展翼、folded=True 流线收拢叠羽，肩羽+飞羽无缝衔接）"""
     sk = _make_skin(skin, col, lambda: Skin('#9c6b43', tip('#e6c28c', start=0.70, soft=0.16),
                                             root('#6b4426', end=0.25, soft=0.18)))
     L = float(size)
     items = []
     if folded:
-        # 收拢鸟翼：厚实水滴翼肩 + 4 根叠瓦收拢飞羽（猫头鹰/小鸟站立）
-        sh = _sphere_mesh((L * 0.16, L * 0.06, -L * 0.06), L * 0.22, rings=6, segs=10, sx=0.78, sy=1.15, sz=1.35)
-        items.append(sh)
-        n_p = max(3, int(primaries))
-        for i in range(n_p):
-            f = i / max(n_p - 1, 1)
-            flen = L * (0.62 + 0.30 * f)
-            Vf, Ff, UVf = _feather_raw(size=flen, width=0.34, thick=0.12, curl=0.25, notch=False, nu=7)
-            Rf = _rot_mat((132.0 + 14.0 * f, -14.0 - 8.0 * f, -10.0))
-            pos = (L * (0.06 + 0.08 * (1.0 - f)), L * (-0.02 + 0.16 * f), L * (0.06 - 0.12 * f))
-            Vf = _xform_raw(Vf, R=Rf, t=pos)
-            UVf[:, 0] = np.clip(0.25 + UVf[:, 0] * 0.75, 0.0, 1.0)
+        # 流线收拢翼：贴身弧形肩覆羽 + 4 根清晰错落层叠向后收尖的飞羽（猫头鹰/歌雀站立款）
+        nu = 8
+        ts = np.linspace(0.0, 1.0, nu)
+        sp = np.column_stack([
+            L * (0.08 + 0.05 * np.sin(ts * math.pi)),
+            L * (-0.02 + 0.42 * ts),
+            L * (0.16 - 0.32 * (ts ** 1.1)),
+        ])
+        w_u = L * 0.22 * (np.sin(ts * math.pi) ** 0.55 + 0.16 * (1.0 - ts))
+        w_d = L * 0.25 * (np.sin(ts * math.pi) ** 0.60 + 0.18 * (1.0 - ts))
+        w_u[-1] = w_d[-1] = L * 0.06
+        items.append(_pillow_blade(sp, w_d, w_u, L * 0.14 * (0.50 + 0.50 * (1.0 - ts * 0.45)), segs_v=8, up=(1.0, 0.0, 0.0)))
+        for i in range(4):
+            f = i / 3.0
+            flen = L * (0.48 + 0.26 * f)
+            Vf, Ff, UVf = _feather_raw(size=flen, width=0.38, thick=0.12, curl=0.18, notch=False, nu=5, segs_v=6, quill=False)
+            f_dir = unit([0.14 - 0.06 * f, 0.68 + 0.16 * f, -0.72 + 0.12 * f])
+            pos = (L * (0.12 - 0.015 * f), L * (0.04 + 0.18 * f), L * (0.04 - 0.10 * f))
+            Vf = _xform_raw(Vf, R=_dir_mat(f_dir, up=(1.0, 0.0, 0.0)), t=pos)
+            UVf[:, 0] = np.clip(0.35 + UVf[:, 0] * 0.65, 0.0, 1.0)
             items.append((Vf, Ff, UVf))
     else:
-        # 展翼：弧形粗翼臂 + 一排展开飞羽 + 一排短覆羽（肩到翼尖 u=0..1）
+        # 密叠展翼：厚弧翼臂 + 无缝密排宽飞羽 + 上层短覆羽（饱满成片，不岔成细指）
         arm_pts = [
             [0.0, 0.0, 0.0],
-            [L * 0.34, L * 0.05, L * 0.18],
-            [L * 0.72, L * 0.10, L * 0.24],
-            [L * 0.96, L * 0.16, L * 0.16],
+            [L * 0.32, L * 0.04, L * 0.18],
+            [L * 0.68, L * 0.08, L * 0.24],
+            [L * 0.94, L * 0.14, L * 0.18],
         ]
-        items.append(_tube_mesh(arm_pts, [L * 0.10, L * 0.085, L * 0.068, L * 0.042],
-                                ry=[L * 0.08, L * 0.068, L * 0.055, L * 0.036], segs=8, samples=10))
-        C = catmull(arm_pts, 16)
-        n_p = max(4, int(primaries))
+        items.append(_tube_mesh(arm_pts, [L * 0.11, L * 0.095, L * 0.078, L * 0.048],
+                                ry=[L * 0.085, L * 0.075, L * 0.060, L * 0.038], segs=8, samples=8))
+        C = catmull(arm_pts, 18)
+        n_p = max(5, int(primaries))
         for i in range(n_p):
-            f = i / max(n_p - 1, 1)  # 0 靠近身体 .. 1 翼尖
-            idx = min(int(round((0.18 + 0.78 * f) * (len(C) - 1))), len(C) - 1)
-            flen = L * (0.50 + 0.24 * math.sin(f * math.pi * 0.78))
-            Vf, Ff, UVf = _feather_raw(size=flen, width=0.34, thick=0.10, curl=0.18, notch=False, nu=7)
-            # 羽片朝后外下方呈优雅弧扇铺开
-            f_dir = unit([0.28 + 0.75 * f, 0.65 - 0.18 * f, -0.58 + 0.42 * f])
-            Vf = _xform_raw(Vf, R=_dir_mat(f_dir), t=C[idx] + np.array([0.0, 0.0, -L * 0.02]))
-            UVf[:, 0] = np.clip(0.18 + 0.62 * f + 0.20 * UVf[:, 0], 0.0, 1.0)
+            f = i / max(n_p - 1, 1)
+            idx = min(int(round((0.12 + 0.84 * f) * (len(C) - 1))), len(C) - 1)
+            flen = L * (0.48 + 0.22 * math.sin(f * math.pi * 0.82))
+            Vf, Ff, UVf = _feather_raw(size=flen, width=0.46, thick=0.11, curl=0.14, notch=False, nu=5, segs_v=6, quill=False)
+            # 紧密扇形展开且每根平躺成翼面（羽宽顺翼展方向）
+            f_dir = unit([0.15 + 0.82 * f, 0.52 - 0.12 * f, -0.58 + 0.42 * f])
+            Vf = _xform_raw(Vf, R=_dir_mat(f_dir, up=(0.0, -1.0, 0.3)), t=C[idx] + np.array([0.0, 0.0, -L * 0.015]))
+            UVf[:, 0] = np.clip(0.18 + 0.60 * f + 0.22 * UVf[:, 0], 0.0, 1.0)
             items.append((Vf, Ff, UVf))
-        n_c = max(3, int(coverts))
+        n_c = max(4, int(coverts))
         for i in range(n_c):
             f = i / max(n_c - 1, 1)
-            idx = min(int(round((0.12 + 0.62 * f) * (len(C) - 1))), len(C) - 1)
-            flen = L * (0.34 + 0.10 * math.sin(f * math.pi))
-            Vf, Ff, UVf = _feather_raw(size=flen, width=0.40, thick=0.11, curl=0.15, notch=False, nu=6)
-            f_dir = unit([0.22 + 0.60 * f, 0.55, -0.45 + 0.25 * f])
-            Vf = _xform_raw(Vf, R=_dir_mat(f_dir), t=C[idx] + np.array([0.0, -L * 0.025, L * 0.015]))
-            UVf[:, 0] = np.clip(0.10 + 0.45 * f + 0.20 * UVf[:, 0], 0.0, 1.0)
+            idx = min(int(round((0.08 + 0.66 * f) * (len(C) - 1))), len(C) - 1)
+            flen = L * (0.34 + 0.08 * math.sin(f * math.pi))
+            Vf, Ff, UVf = _feather_raw(size=flen, width=0.52, thick=0.12, curl=0.12, notch=False, nu=5, segs_v=6, quill=False)
+            f_dir = unit([0.12 + 0.65 * f, 0.48, -0.45 + 0.24 * f])
+            Vf = _xform_raw(Vf, R=_dir_mat(f_dir, up=(0.0, -1.0, 0.3)), t=C[idx] + np.array([0.0, -L * 0.025, L * 0.02]))
+            UVf[:, 0] = np.clip(0.08 + 0.44 * f + 0.20 * UVf[:, 0], 0.0, 1.0)
             items.append((Vf, Ff, UVf))
     V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, bones=bones)
@@ -1270,22 +1288,22 @@ def bat_wing(at=(0, 0, 0), dir=None, rot=None, size=0.46, folded=False,
 
     bone_items = []
     # 主翼臂（肩→肘→腕）
-    bone_items.append(_tube_mesh([p_sh, p_el, p_wr], [L * 0.068, L * 0.056, L * 0.052], segs=8, samples=10))
+    bone_items.append(_tube_mesh([p_sh, p_el, p_wr], [L * 0.068, L * 0.056, L * 0.052], segs=7, samples=7))
     # 腕顶小拇指爪
     thumb_tip = p_wr + np.array([L * 0.05, -L * 0.06, L * 0.14])
     bone_items.append(_tube_mesh([p_wr, (p_wr + thumb_tip) * 0.5 + np.array([0, -L * 0.02, L * 0.02]), thumb_tip],
-                                 [L * 0.036, L * 0.024, L * 0.008], segs=7, samples=6))
+                                 [L * 0.036, L * 0.024, L * 0.008], segs=6, samples=5))
 
     # 每根指骨弧线（用于生成指骨管和相邻翼膜）
     finger_curves = []
     for idx, tp in enumerate(f_tips):
         mid = p_wr * 0.45 + tp * 0.55 + np.array([0.0, -L * 0.04, L * 0.06])
-        cv = catmull([p_wr, mid, tp], 7)
+        cv = catmull([p_wr, mid, tp], 5)
         finger_curves.append(cv)
         r_f = L * (0.036 - 0.004 * idx)
-        bone_items.append(_tube_mesh(cv, np.linspace(r_f, r_f * 0.36, len(cv)), segs=7, samples=7))
+        bone_items.append(_tube_mesh(cv, np.linspace(r_f, r_f * 0.36, len(cv)), segs=6, samples=5))
     # 身体后缘辅助曲线
-    inner_cv = catmull([p_sh, (p_sh + body_edge) * 0.5 + np.array([L * 0.04, L * 0.04, -L * 0.02]), body_edge], 7)
+    inner_cv = catmull([p_sh, (p_sh + body_edge) * 0.5 + np.array([L * 0.04, L * 0.04, -L * 0.02]), body_edge], 5)
     # 所有连续翼膜段
     mem_items = []
     all_cvs = finger_curves + [inner_cv]
@@ -1333,18 +1351,18 @@ def insect_wing(at=(0, 0, 0), dir=None, rot=None, size=0.34, width=0.44, veins=4
     thk = L * 0.055 * (0.45 + 0.55 * (1.0 - ts * 0.55))
     Vm, Fm, UVm = _pillow_blade(spine, w_dn, w_up, thk, segs_v=8, up=(0.0, -1.0, 0.0))
 
-    # 立体前缘主脉 + 分叉支脉
+    # 立体前缘主脉 + 分叉支脉（略厚于翅膜，正背面均清晰）
     v_items = []
-    vr = max(L * 0.020, 0.006)
-    lead = np.column_stack([L * ts, spine[:, 1], spine[:, 2] + w_up * 0.82])
-    v_items.append(_tube_mesh(lead[::2], [vr * 1.25, vr * 1.1, vr * 0.9, vr * 0.7, vr * 0.55], segs=6, samples=8))
+    vr = max(L * 0.028, 0.008)
+    lead = np.column_stack([L * ts, spine[:, 1], spine[:, 2] + w_up * 0.80])
+    v_items.append(_tube_mesh(lead[::2], [vr * 1.25, vr * 1.12, vr * 0.95, vr * 0.78, vr * 0.62], segs=6, samples=7))
     n_v = max(2, int(veins))
     for i in range(n_v):
         f = 0.22 + 0.60 * (i / max(n_v - 1, 1))
         idx = min(int(round(f * (nu - 1))), nu - 1)
         p0 = [L * 0.08, 0.0, 0.0] if i == 0 else lead[idx].tolist()
         p1 = [L * min(0.92, f + 0.22), spine[idx, 1], spine[idx, 2] - w_dn[idx] * (0.65 - 0.12 * i)]
-        v_items.append(_tube_mesh([p0, p1], [vr * 0.85, vr * 0.50], segs=5, samples=4))
+        v_items.append(_tube_mesh([p0, p1], [vr * 0.92, vr * 0.62], segs=5, samples=4))
     Vv, Fv, UVv = _merge_raw(v_items)
     return [
         _wrap_part(f'{name}_mem', Vm, Fm, UVm, sk_m, at=at, dir=dir, rot=rot, bone=bone),
@@ -1374,29 +1392,39 @@ def butterfly_wing(at=(0, 0, 0), dir=None, rot=None, size=0.42, style='butterfly
         )
     sk = _make_skin(skin, col, default_sk)
 
-    # 前翅（上大瓣，在 X-Z 平面，厚度沿 Y）
-    fore = np.array([
-        [0.02, 0.02], [0.22, 0.28], [0.58, 0.52], [0.92, 0.58], [1.00, 0.42],
-        [0.90, 0.18], [0.68, 0.02], [0.34, -0.04],
+    # 前翅与后翅用 Catmull-Rom 闭合平滑圆润轮廓（照叶蛾/夜蛾原画柔美线条）
+    fore_ctrl = np.array([
+        [0.02, 0.02], [0.22, 0.30], [0.58, 0.54], [0.92, 0.58], [1.00, 0.40],
+        [0.88, 0.16], [0.64, 0.00], [0.30, -0.04],
     ], dtype=float) * L
-    # 后翅（下圆瓣，飞蛾带燕尾小飘角）
     if style == 'moth':
-        hind = np.array([
-            [0.02, -0.02], [0.38, -0.02], [0.68, -0.14], [0.70, -0.34],
-            [0.58, -0.58], [0.46, -0.54], [0.38, -0.38], [0.16, -0.34],
+        hind_ctrl = np.array([
+            [0.02, -0.02], [0.38, -0.02], [0.70, -0.14], [0.72, -0.34],
+            [0.58, -0.60], [0.46, -0.56], [0.36, -0.38], [0.14, -0.34],
         ], dtype=float) * L
     else:
-        hind = np.array([
-            [0.02, -0.02], [0.40, -0.02], [0.68, -0.16], [0.66, -0.38],
-            [0.44, -0.50], [0.18, -0.40],
+        hind_ctrl = np.array([
+            [0.02, -0.02], [0.40, -0.02], [0.70, -0.16], [0.66, -0.40],
+            [0.42, -0.52], [0.16, -0.40],
         ], dtype=float) * L
 
+    def _smooth_loop(P, n_out=18):
+        Q = np.vstack([P[-1], P, P[0], P[1]])
+        pts_s = []
+        m = len(P)
+        for k in range(n_out):
+            s = (k / n_out) * m
+            i = int(s); t = s - i
+            a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]
+            pts_s.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+        return np.asarray(pts_s, dtype=float)
+
     items = []
-    for poly, y_off in ((fore, 0.0), (hind, L * 0.018)):
-        V2, F2, UV2 = _extrude_poly(poly, thick=L * 0.068, bevel=L * 0.022, dome=L * 0.016,
+    for ctrl, y_off in ((fore_ctrl, 0.0), (hind_ctrl, L * 0.022)):
+        poly = _smooth_loop(ctrl, n_out=18)
+        V2, F2, UV2 = _extrude_poly(poly, thick=L * 0.072, bevel=L * 0.024, dome=L * 0.020,
                                     inset_mode='radial', u_axis='radial')
-        # 2D (x, y) 映到 3D (X, 厚度 Y, Z)，顺带微微后仰 18°
-        V3 = np.column_stack([V2[:, 0], V2[:, 2] + y_off + V2[:, 0] * 0.22, V2[:, 1]])
+        V3 = np.column_stack([V2[:, 0], -V2[:, 2] + y_off + V2[:, 0] * 0.20, V2[:, 1]])
         UV2[:, 0] = np.clip(V2[:, 0] / max(L, 1e-4), 0.0, 1.0)
         items.append((V3, F2, UV2))
     V, F, UV = _merge_raw(items)
@@ -1465,7 +1493,7 @@ def beetle_cover(at=(0, 0, 0), dir=None, rot=None, size=0.34, width=0.58, thick=
         b0, b1 = i * nv + nv - 1, (i + 1) * nv + nv - 1
         faces.append([b0, off + b0, off + b1, b1])
     faces = _ensure_outward(V, faces)
-    return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
+    return _wrap_part(name, V, faces, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
 # ==============================================================================
@@ -1499,7 +1527,7 @@ def horn(at=(0, 0, 0), dir=None, rot=None, size=0.22, r=0.052, style='curved',
         ]
         radii = [r0, r0 * 0.74, r0 * 0.42, r0 * 0.14]
     rdg = (0.08, int(ridges)) if ridges and int(ridges) > 0 else None
-    V, F, UV = _tube_mesh(pts, radii, segs=10, samples=12, ridge=rdg, round_cap=0.65)
+    V, F, UV = _tube_mesh(pts, radii, segs=8, samples=9, ridge=rdg, round_cap=0.65)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, bones=bones)
 
 
@@ -1528,26 +1556,28 @@ def ram_horn(at=(0, 0, 0), dir=None, rot=None, size=0.26, r=0.068, curl=1.05,
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
-def unicorn_horn(at=(0, 0, 0), dir=None, rot=None, size=0.28, r=0.050, twists=3.0,
+def unicorn_horn(at=(0, 0, 0), dir=None, rot=None, size=0.28, r=0.052, twists=3.2,
                  skin=None, col=None, bone=None, name='unicorn_horn'):
-    """独角兽螺旋拧纹角（圆润三棱麻花拧上去，带珍珠金尖）"""
-    sk = _make_skin(skin, col, lambda: Skin('#fff2cc', tip('#ffd454', start=0.55, soft=0.30),
-                                            root('#e8c98e', end=0.22, soft=0.16), glow=0.12))
+    """独角兽螺旋拧纹角（清脆三棱麻花拧上去，根圆尖俏带金晕）"""
+    sk = _make_skin(skin, col, lambda: Skin('#fff2cc',
+                                            stripes('#e3b852', by='u', count=7, width=0.22, soft=0.025),
+                                            tip('#ffe070', start=0.68, soft=0.22), glow=0.12))
     L = float(size)
     r0 = float(r)
-    nu = 18
-    segs = 12
+    nu = 20
+    segs = 15
     ts = np.linspace(0.0, 1.0, nu)
     th = np.linspace(0.0, 2.0 * math.pi, segs, endpoint=False)
     rings = []
     for i, t in enumerate(ts):
-        rr = r0 * (1.0 - 0.82 * (t ** 0.92))
+        rr = r0 * (1.0 - 0.86 * (t ** 0.90))
         tw = float(twists) * 2.0 * math.pi * t
-        # 3 道柔和螺旋凹槽
-        flute = 1.0 + 0.15 * np.cos(3.0 * th - tw) * (1.0 - 0.5 * t)
+        # 根部渐入、中段清晰的三道麻花螺旋槽
+        env = math.sin(min(1.0, t * 4.0) * math.pi * 0.5) * (1.0 - 0.45 * t)
+        flute = 1.0 + 0.17 * env * np.cos(3.0 * th - tw)
         rings.append(np.column_stack([rr * flute * np.cos(th), rr * flute * np.sin(th), np.full(segs, L * t)]))
     V, F, UV = _sweep_rings(np.asarray(rings, dtype=float), cap0=True, cap1=True, u_vals=ts)
-    V[-1, 2] = L * 1.04  # 尖端微圆
+    V[-1, 2] = L * 1.04
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
@@ -1612,18 +1642,18 @@ def crystal_cluster(at=(0, 0, 0), dir=None, rot=None, size=0.28, count=5, style=
     L = float(size)
     rng = np.random.default_rng(int(seed))
     items = []
-    # 主晶柱居中微斜
-    Vc, Fc, UVc = _crystal_prism(L, L * 0.23, sides=6, tip_frac=0.30)
-    items.append((_xform_raw(Vc, R=_rot_mat((rng.uniform(-6, 6), rng.uniform(-6, 6), rng.uniform(0, 60)))), Fc, UVc))
+    # 主晶柱居中微斜，副晶柱向四周舒展放射（Rx(-tilt) 对齐 (-sin a, cos a) 外倾）
+    Vc, Fc, UVc = _crystal_prism(L, L * 0.22, sides=6, tip_frac=0.30)
+    items.append((_xform_raw(Vc, R=_rot_mat((rng.uniform(-5, 5), rng.uniform(-5, 5), rng.uniform(0, 60)))), Fc, UVc))
     n_sub = max(0, int(count) - 1)
     for i in range(n_sub):
-        a = 2.0 * math.pi * i / max(n_sub, 1) + rng.uniform(-0.25, 0.25)
-        h_i = L * rng.uniform(0.52, 0.78)
+        a = 2.0 * math.pi * i / max(n_sub, 1) + rng.uniform(-0.22, 0.22)
+        h_i = L * rng.uniform(0.54, 0.78)
         r_i = L * rng.uniform(0.14, 0.19)
         Vi, Fi, UVi = _crystal_prism(h_i, r_i, sides=5 if i % 2 else 6, tip_frac=0.32)
-        tilt = rng.uniform(22.0, 42.0)
-        Ri = _rot_mat((0.0, 0.0, math.degrees(a))) @ _rot_mat((tilt, 0.0, rng.uniform(0, 60)))
-        off = np.array([-math.sin(a) * L * 0.16, math.cos(a) * L * 0.16, -L * 0.03])
+        tilt = rng.uniform(26.0, 46.0)
+        Ri = _rot_mat((0.0, 0.0, math.degrees(a))) @ _rot_mat((-tilt, 0.0, rng.uniform(0, 60)))
+        off = np.array([-math.sin(a) * L * 0.12, math.cos(a) * L * 0.12, -L * 0.02])
         items.append((_xform_raw(Vi, R=Ri, t=off), Fi, UVi))
     V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, sharp=28.0, glow=glow)
@@ -1928,9 +1958,10 @@ def beak(at=(0, 0, 0), dir=(0, -1, 0), rot=None, size=0.14, style='songbird',
                                  ry=[L * 0.16, L * 0.12, L * 0.06], segs=8, samples=6)
         V, F, UV = _merge_raw([(V1, F1, UV1), (V2, F2, UV2)])
     elif style == 'duck':
-        pts = [[0, 0, 0], [0, 0, L * 0.50], [0, 0, L]]
-        V, F, UV = _tube_mesh(pts, [L * 0.46, L * 0.50, L * 0.36],
-                              ry=[L * 0.20, L * 0.17, L * 0.11], segs=12, samples=7)
+        pts = [[0, 0, 0], [0, -L * 0.02, L * 0.50], [0, 0.0, L]]
+        # up=(1,0,0) 保证宽轴沿局部 ±X、扁厚轴沿局部 ±Y（转到 -Y 前朝向后为宽扁鸭嘴）
+        V, F, UV = _tube_mesh(pts, [L * 0.50, L * 0.56, L * 0.42],
+                              ry=[L * 0.18, L * 0.15, L * 0.09], segs=12, samples=7, up=(1.0, 0.0, 0.0))
     else:
         pts = [[0, 0, 0], [0, -L * 0.02, L * 0.52], [0, -L * 0.06, L]]
         V, F, UV = _tube_mesh(pts, [L * 0.36, L * 0.24, L * 0.06],
@@ -1967,28 +1998,28 @@ def whiskers(at=(0, 0, 0), dir=None, rot=None, size=0.16, count=3, spread=22.0,
 def fluffy_tail(at=(0, 0, 0), dir=(0, 1, 0.25), rot=None, size=0.46, curl=0.55,
                 skin=None, col=None, bone=None, bones=None, name='fluffy_tail'):
     """蓬松大刷子狐狸/松鼠尾（粗软S形大尾 + 尾尖三簇胖毛尖，默认带白尾尖）"""
-    sk = _make_skin(skin, col, lambda: Skin('#eb7b38', tip('#fff6e8', start=0.68, soft=0.08, tuft=(0.06, 5, 1.8)),
+    sk = _make_skin(skin, col, lambda: Skin('#eb7b38', tip('#fff6e8', start=0.58, soft=0.07, tuft=(0.06, 5, 1.8)),
                                             root('#bf5420', end=0.18, soft=0.14)))
     L = float(size)
     c = float(curl)
     pts = [
         [0.0, 0.0, 0.0],
-        [0.0, L * 0.08 * c, L * 0.28],
-        [0.0, -L * 0.22 * c, L * 0.62],
-        [0.0, -L * 0.06 * c, L * 0.92],
-        [0.0, L * 0.14 * c, L * 1.04],
+        [0.0, L * 0.18 * c, L * 0.24],
+        [0.0, -L * 0.34 * c, L * 0.60],
+        [0.0, -L * 0.36 * c, L * 0.94],
+        [0.0, -L * 0.12 * c, L * 1.14],
     ]
-    radii = [L * 0.11, L * 0.22, L * 0.28, L * 0.20, L * 0.055]
-    items = [_tube_mesh(pts, radii, ry=[r * 0.92 for r in radii], segs=12, samples=16)]
-    # 尾尖补两簇小毛尖增加蓬松剪影
+    radii = [L * 0.10, L * 0.22, L * 0.31, L * 0.23, L * 0.055]
+    items = [_tube_mesh(pts, radii, ry=[r * 0.90 for r in radii], segs=10, samples=14)]
+    # 尾尖补三簇蓬松毛尖增加狐尾大刷子剪影
     tip_c = np.array(pts[-2], dtype=float)
-    for sgn, dy in ((1.0, -0.05), (-1.0, 0.06)):
+    for dx, dy, dz in ((0.10, -0.06, 0.16), (-0.10, -0.06, 0.16), (0.0, 0.12, 0.24)):
         p_t = [
-            tip_c + np.array([sgn * L * 0.06, L * dy, -L * 0.06]),
-            tip_c + np.array([sgn * L * 0.14, L * (dy + 0.06 * c), L * 0.12]),
-            tip_c + np.array([sgn * L * 0.08, L * (dy + 0.16 * c), L * 0.22]),
+            tip_c + np.array([L * dx * 0.4, L * dy * 0.4, -L * 0.05]),
+            tip_c + np.array([L * dx, L * (dy + 0.05 * c), L * dz * 0.55]),
+            tip_c + np.array([L * dx * 0.85, L * (dy + 0.18 * c), L * dz]),
         ]
-        Vt, Ft, UVt = _tube_mesh(p_t, [L * 0.10, L * 0.075, L * 0.024], segs=8, samples=6)
+        Vt, Ft, UVt = _tube_mesh(p_t, [L * 0.11, L * 0.08, L * 0.024], segs=7, samples=6)
         UVt[:, 0] = 0.72 + UVt[:, 0] * 0.28
         items.append((Vt, Ft, UVt))
     V, F, UV = _merge_raw(items)
@@ -2043,45 +2074,46 @@ def _flame_raw(size=0.22, tongues=3, curl=0.30, seed=1):
     rng = np.random.default_rng(int(seed))
     c = float(curl)
     outer_items = []
-    # 主外焰：厚水滴扭舌，饱满圆润不单薄
-    nu = 10
+    # 主外焰：饱满宽扁扭动火舌（前后厚度适中，把明黄内芯衬在前后两面显眼处）
+    nu = 9
     ts = np.linspace(0.0, 1.0, nu)
     spine = np.column_stack([
-        L * 0.14 * c * np.sin(ts * math.pi * 1.6),
-        -L * 0.16 * c * np.sin(ts * math.pi * 1.1),
+        L * 0.18 * c * np.sin(ts * math.pi * 1.5),
+        -L * 0.12 * c * np.sin(ts * math.pi * 1.0),
         L * ts,
     ])
-    w_m = L * 0.34 * (np.sin(ts * math.pi) ** 0.58) * (1.18 - 0.55 * ts)
-    w_m[0] = L * 0.12
-    w_m[-1] = L * 0.025
-    thk_m = w_m * 1.45
-    outer_items.append(_pillow_blade(spine, w_m, w_m, thk_m, segs_v=10))
+    w_m = L * 0.36 * (np.sin(ts * math.pi) ** 0.58) * (1.20 - 0.58 * ts)
+    w_m[0] = L * 0.13
+    w_m[-1] = L * 0.022
+    thk_m = w_m * 0.96
+    outer_items.append(_pillow_blade(spine, w_m, w_m, thk_m, segs_v=8))
 
-    # 侧面副火舌
+    # 侧面副火舌（左右张扬翘起，火狼/小火狗经典三叉火轮廓）
     n_side = max(0, int(tongues) - 1)
     for i in range(n_side):
-        a = 2.0 * math.pi * i / max(n_side, 1) + 0.55 + rng.uniform(-0.2, 0.2)
-        fl = L * rng.uniform(0.56, 0.76)
+        sgn = 1.0 if (i % 2 == 0) else -1.0
+        fl = L * rng.uniform(0.60, 0.78)
         sp_s = np.column_stack([
-            math.cos(a) * L * (0.16 + 0.14 * ts),
-            math.sin(a) * L * (0.16 + 0.14 * ts),
-            fl * ts + L * 0.05,
+            sgn * L * (0.14 + 0.26 * (ts ** 1.15) - 0.08 * (ts ** 2.2)),
+            L * (0.04 if i % 2 else -0.04) * np.sin(ts * math.pi),
+            fl * ts + L * 0.06,
         ])
-        ws = fl * 0.28 * (np.sin(ts * math.pi) ** 0.62) * (1.1 - 0.45 * ts)
+        ws = fl * 0.28 * (np.sin(ts * math.pi) ** 0.60) * (1.12 - 0.50 * ts)
         ws[0] = fl * 0.08
         ws[-1] = fl * 0.02
-        outer_items.append(_pillow_blade(sp_s, ws, ws, ws * 1.35, segs_v=8))
+        outer_items.append(_pillow_blade(sp_s, ws, ws, ws * 0.92, segs_v=6))
 
-    # 内亮黄火芯（略小并前凸一点点，外焰包住底下半截，正面看高对比层次）
+    # 内亮黄火芯（清晰高对比水滴核，略鼓出于外焰前后两面，正背面皆一目了然）
     inner_sp = np.column_stack([
         spine[:, 0] * 0.55,
-        spine[:, 1] * 0.55 - L * 0.04,
-        L * 0.06 + L * 0.58 * ts,
+        spine[:, 1] * 0.55,
+        L * 0.04 + L * 0.66 * ts,
     ])
-    wi = L * 0.22 * (np.sin(ts * math.pi) ** 0.55) * (1.12 - 0.50 * ts)
-    wi[0] = L * 0.08
-    wi[-1] = L * 0.02
-    inner = _pillow_blade(inner_sp, wi, wi, wi * 1.40, segs_v=8)
+    wi = L * 0.23 * (np.sin(ts * math.pi) ** 0.56) * (1.16 - 0.50 * ts)
+    wi[0] = L * 0.10
+    wi[-1] = L * 0.018
+    thk_i = L * 0.48 * (np.sin(ts * math.pi) ** 0.55) * (1.14 - 0.44 * ts)
+    inner = _pillow_blade(inner_sp, wi, wi, thk_i, segs_v=8)
     return _merge_raw(outer_items), inner
 
 
@@ -2108,9 +2140,11 @@ def spark(at=(0, 0, 0), dir=None, rot=None, size=0.08, style='drop',
         pts = []
         for i in range(8):
             a = i * math.pi * 0.25
-            rr = L * (0.55 if i % 2 == 0 else 0.18)
+            rr = L * (0.62 if i % 2 == 0 else 0.19)
             pts.append([rr * math.cos(a), rr * math.sin(a)])
-        V, F, UV = _extrude_poly(pts, thick=L * 0.28, bevel=L * 0.06, dome=L * 0.12, inset_mode='radial', u_axis='radial')
+        V, F, UV = _extrude_poly(pts, thick=L * 0.24, bevel=L * 0.06, dome=L * 0.14, inset_mode='radial', u_axis='radial')
+        # 竖立正面朝 -Y（右手正交旋转保持外法线）
+        V = np.column_stack([V[:, 0], -V[:, 2], V[:, 1]])
     else:
         rz = [(0.0, 0.0), (L * 0.32, L * 0.16), (L * 0.36, L * 0.38), (L * 0.20, L * 0.72), (0.0, L)]
         V, F, UV = _lathe_mesh(rz, segs=10)
@@ -2275,43 +2309,51 @@ def wool_curl(at=(0, 0, 0), dir=None, rot=None, size=0.16, turns=1.15,
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
-def _fur_lock_raw(length=0.22, width=0.11, thick=0.08, curl=0.28):
+def _fur_lock_raw(length=0.22, width=0.11, thick=0.08, curl=0.28, nu=6, segs_v=6):
     """单缕胖尖鬃毛/毛簇（宽圆根 + 饱满尖端，照原画块状毛造型）"""
     L = float(length)
-    nu = 8
     ts = np.linspace(0.0, 1.0, nu)
     spine = np.column_stack([np.zeros(nu), -L * float(curl) * (ts ** 1.7), L * ts])
-    prof = (1.0 - ts ** 1.55) * (0.72 + 0.45 * np.sin(ts * math.pi * 0.85))
+    prof = (1.0 - ts ** 1.55) * (0.78 + 0.42 * np.sin(ts * math.pi * 0.85))
     prof[-1] = 0.08
     w = (float(width) * 0.5) * prof
-    th = float(thick) * (0.38 + 0.62 * (1.0 - ts * 0.72))
-    return _pillow_blade(spine, w, w, th, fold=float(thick) * 0.16, segs_v=8)
+    th = float(thick) * (0.42 + 0.58 * (1.0 - ts * 0.68))
+    return _pillow_blade(spine, w, w, th, fold=float(thick) * 0.16, segs_v=segs_v)
 
 
-def mane(at=(0, 0, 0), dir=None, rot=None, radius=0.26, lock_len=0.24, count=12,
+def mane(at=(0, 0, 0), dir=None, rot=None, radius=0.26, lock_len=0.24, count=10,
          layers=2, curl=0.26, seed=1, skin=None, col=None, bone='head', name='mane'):
-    """狮/火狼圆环大鬃毛（一两圈粗壮胖尖毛块密密围在颈脸周围，绝非细丝）"""
+    """狮/火狼圆环大鬃毛（蓬松内底环 + 两圈密叠粗壮胖毛块，绝不空洞不露缝）"""
     sk = _make_skin(skin, col, lambda: Skin('#f7a25c', tip('#ffd48a', start=0.65, soft=0.22),
                                             root('#cc6830', end=0.24, soft=0.16)))
     R0 = float(radius)
     L = float(lock_len)
     rng = np.random.default_rng(int(seed))
-    items = []
-    # 内底圆圈托底，防毛块之间露缝
+    # 内底厚毛环托底，彻底消除毛块间隙
+    th_m = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
+    ph_m = np.linspace(0.0, 2.0 * math.pi, 7, endpoint=False)
+    r_tube = L * 0.36
+    base_rings = []
+    for a in th_m:
+        ca, sa = math.cos(a), math.sin(a)
+        ctr = np.array([R0 * 0.94 * ca, L * 0.16, R0 * 0.94 * sa])
+        rd = np.array([ca, 0.0, sa])
+        yd = np.array([0.0, 1.0, 0.0])
+        base_rings.append(ctr[None, :] + rd[None, :] * (r_tube * np.cos(ph_m))[:, None]
+                          + yd[None, :] * (r_tube * 1.15 * np.sin(ph_m))[:, None])
+    items = [_sweep_rings(np.asarray(base_rings, dtype=float), closed_u=True, cap0=False, cap1=False)]
     n_l = max(1, int(layers))
     for ly in range(n_l):
         cnt = max(6, int(count) - ly * 2)
-        rad_ly = R0 * (1.0 - 0.12 * ly)
-        y_off = L * 0.24 * ly
-        tilt_out = 54.0 + 18.0 * ly
+        rad_ly = R0 * (0.94 - 0.10 * ly)
+        y_off = L * 0.22 * ly
+        tilt_out = 46.0 + 16.0 * ly
         for i in range(cnt):
-            a = (i + 0.5 * ly) * (2.0 * math.pi / cnt) + rng.uniform(-0.08, 0.08)
-            # 胸前（下方）毛簇略长更有气势
-            bottom_boost = 1.0 + 0.28 * max(0.0, -math.sin(a))
-            ll = L * bottom_boost * rng.uniform(0.90, 1.12)
-            lw = (2.0 * math.pi * rad_ly / cnt) * 1.48
-            Vl, Fl, UVl = _fur_lock_raw(length=ll, width=lw, thick=lw * 0.65, curl=curl)
-            # 绕正面（-Y 轴）围成一圈：X=cos(a), Z=sin(a)，毛尖朝外略向后披
+            a = (i + 0.5 * ly) * (2.0 * math.pi / cnt) + rng.uniform(-0.07, 0.07)
+            bottom_boost = 1.0 + 0.32 * max(0.0, -math.sin(a))
+            ll = L * bottom_boost * rng.uniform(0.92, 1.12)
+            lw = (2.0 * math.pi * rad_ly / cnt) * 1.65
+            Vl, Fl, UVl = _fur_lock_raw(length=ll, width=lw, thick=lw * 0.72, curl=curl, nu=5, segs_v=6)
             out_dir = unit([math.cos(a) * math.sin(math.radians(tilt_out)),
                             math.cos(math.radians(tilt_out)),
                             math.sin(a) * math.sin(math.radians(tilt_out))])
@@ -2322,23 +2364,33 @@ def mane(at=(0, 0, 0), dir=None, rot=None, radius=0.26, lock_len=0.24, count=12,
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
-def ruff(at=(0, 0, 0), dir=None, rot=None, radius=0.22, lock_len=0.18, count=10,
+def ruff(at=(0, 0, 0), dir=None, rot=None, radius=0.22, lock_len=0.19, count=8,
          curl=0.22, skin=None, col=None, bone='body', name='ruff'):
-    """蓬松颈圈领毛（围着脖子水平/微下垂的一圈胖毛尖，狐狸/蛾子胸毛款）"""
+    """蓬松颈圈领毛（厚软领环 + 一圈密叠微垂胖毛尖，温暖饱满）"""
     sk = _make_skin(skin, col, lambda: Skin('#fff6e5', root('#e3d4bc', end=0.25, soft=0.18)))
     R0 = float(radius)
     L = float(lock_len)
     cnt = max(6, int(count))
-    items = []
+    th_m = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
+    ph_m = np.linspace(0.0, 2.0 * math.pi, 7, endpoint=False)
+    rt = L * 0.34
+    base_rings = []
+    for a in th_m:
+        ca, sa = math.cos(a), math.sin(a)
+        ctr = np.array([R0 * 0.96 * ca, R0 * 0.96 * sa, L * 0.08])
+        rd = np.array([ca, sa, 0.0])
+        zd = np.array([0.0, 0.0, 1.0])
+        base_rings.append(ctr[None, :] + rd[None, :] * (rt * np.cos(ph_m))[:, None]
+                          + zd[None, :] * (rt * 0.90 * np.sin(ph_m))[:, None])
+    items = [_sweep_rings(np.asarray(base_rings, dtype=float), closed_u=True, cap0=False, cap1=False)]
     for i in range(cnt):
         a = 2.0 * math.pi * i / cnt
-        # 正胸（-Y，a=-pi/2）略长
-        front_b = 1.0 + 0.30 * max(0.0, -math.sin(a))
+        front_b = 1.0 + 0.34 * max(0.0, -math.sin(a))
         ll = L * front_b
-        lw = (2.0 * math.pi * R0 / cnt) * 1.52
-        Vl, Fl, UVl = _fur_lock_raw(length=ll, width=lw, thick=lw * 0.68, curl=curl)
-        out_dir = unit([math.cos(a) * 0.85, math.sin(a) * 0.85, -0.52])
-        pos = np.array([math.cos(a) * R0, math.sin(a) * R0, 0.0])
+        lw = (2.0 * math.pi * R0 / cnt) * 1.68
+        Vl, Fl, UVl = _fur_lock_raw(length=ll, width=lw, thick=lw * 0.68, curl=curl, nu=5, segs_v=6)
+        out_dir = unit([math.cos(a) * 0.72, math.sin(a) * 0.72, -0.68])
+        pos = np.array([math.cos(a) * R0 * 0.94, math.sin(a) * R0 * 0.94, L * 0.04])
         Vl = _xform_raw(Vl, R=_dir_mat(out_dir), t=pos)
         items.append((Vl, Fl, UVl))
     V, F, UV = _merge_raw(items)
@@ -2504,24 +2556,23 @@ def armour_segments(at=(0, 0, 0), dir=None, rot=None, size=0.46, count=5, width=
     W = float(width)
     n_s = max(3, int(count))
     items, u_chain = [], []
-    # 沿弧形背线（-Y 前到 +Y 后）排叠瓦弧形瓦片
+    # 沿弧形背线（-Y 前到 +Y 后）紧密叠瓦排弧形甲片，节节交叠不露缝
     for i in range(n_s):
         u = i / max(n_s - 1, 1)
-        # 背脊拱起
         ang_y = (u - 0.5) * math.pi * float(arch)
-        cy = math.sin(ang_y) * L * 0.52
-        cz = math.cos(ang_y) * L * 0.34
-        sc_w = 0.72 + 0.28 * math.sin((0.12 + 0.76 * u) * math.pi)
-        seg_len = (L / n_s) * 1.38
-        # 单片厚拱瓦（跨左右 ±X 成半圆拱）
-        nv = 9
-        a_arc = np.linspace(-math.pi * 0.48, math.pi * 0.48, nv)
+        cy = math.sin(ang_y) * L * 0.46
+        cz = math.cos(ang_y) * L * 0.36
+        sc_w = 0.78 + 0.22 * math.sin((0.12 + 0.76 * u) * math.pi)
+        seg_len = (L / n_s) * 2.15
+        nv = 7
+        a_arc = np.linspace(-math.pi * 0.50, math.pi * 0.50, nv)
         rw = W * 0.5 * sc_w
-        rh = rw * 0.72
-        sp_a = np.column_stack([rw * np.sin(a_arc), np.full(nv, -seg_len * 0.48), rh * np.cos(a_arc)])
+        rh = rw * 0.76
+        # 每节后缘略外扩压住下一节前缘，形成干净的叠甲台阶
+        sp_a = np.column_stack([rw * np.sin(a_arc) * 0.96, np.full(nv, -seg_len * 0.48), rh * np.cos(a_arc) * 0.96])
         sp_b = np.column_stack([rw * np.sin(a_arc) * 1.05, np.full(nv, seg_len * 0.52), rh * np.cos(a_arc) * 1.05])
-        Vs, Fs, UVs = _wing_bay_mesh(sp_a, sp_b, thick=L * 0.055, scallop=0.0)
-        Vs = _xform_raw(Vs, R=_rot_mat((-math.degrees(ang_y) * 0.75, 0.0, 0.0)), t=(0.0, cy, cz))
+        Vs, Fs, UVs = _wing_bay_mesh(sp_a, sp_b, thick=L * 0.062, scallop=0.0)
+        Vs = _xform_raw(Vs, R=_rot_mat((-math.degrees(ang_y) * 0.88, 0.0, 0.0)), t=(0.0, cy, cz))
         UVs[:, 0] = u
         items.append((Vs, Fs, UVs))
         u_chain.append(np.full(len(Vs), u, dtype=F32))
@@ -2533,7 +2584,13 @@ def armour_segments(at=(0, 0, 0), dir=None, rot=None, size=0.46, count=5, width=
 
 def woodlouse_shell(at=(0, 0, 0), dir=None, rot=None, size=0.46, count=6,
                     skin=None, col=None, bone='body', name='woodlouse_shell'):
-    """潮虫/球鼠妇圆滚分节壳（头尾圆帽 + 6 节密叠弧甲）"""
-    return armour_segments(at=at, dir=dir, rot=rot, size=size, count=count,
-                           width=float(size) * 0.86, arch=0.88, skin=skin, col=col,
-                           bone=bone, name=name)
+    """潮虫/球鼠妇圆滚分节壳（6 节密叠弧甲 + 内衬圆穹，浑圆厚实零镂空）"""
+    p = armour_segments(at=(0, 0, 0), size=size, count=count,
+                        width=float(size) * 0.88, arch=0.80, skin=skin, col=col,
+                        bone=bone, name=name)
+    # 里面补一层稍缩的内衬穹顶，确保任何角度都不穿空
+    L = float(size)
+    Vc, Fc, UVc = _sphere_mesh((0.0, 0.0, L * 0.24), L * 0.38, rings=6, segs=10, sx=0.96, sy=1.12, sz=0.72)
+    Vc[:, 2] = np.maximum(Vc[:, 2], 0.0)
+    V, F, UV = _merge_raw([(p.v, p.f, p.uv), (Vc, Fc, UVc)])
+    return _wrap_part(name, V, F, UV, p.skin, at=at, dir=dir, rot=rot, bone=bone, sharp=32.0)

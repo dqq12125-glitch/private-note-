@@ -35,7 +35,7 @@ for (let i = 0; i < args.length; i++) {
   if (!args[i].startsWith('-')) only.add(args[i]);
 }
 
-// 只收图鉴里有的 id（防止 _sheet、临时文件混进来）
+// 只收手册里有的 id（防止 _sheet、临时文件混进来）
 global.window = {};
 require(path.join(ROOT, 'dex.js'));
 const IDS = new Set(window.DEX.list.map(s => s.id));
@@ -47,7 +47,7 @@ const kb = n => (n / 1024).toFixed(0) + 'KB';
 fs.mkdirSync(OUT3, { recursive: true });
 fs.mkdirSync(OUT2, { recursive: true });
 
-// 暂不发布 3D 的（模型太扁/多了底座/和宝可梦太像，等重新生成）：tools/mon3d/hold.txt 每行一个 id（# 后面是注释）。
+// 暂不发布 3D 的（模型太扁/多了底座/外形撞车，等重新建模）：tools/mon3d/hold.txt 每行一个 id（# 后面是注释）。
 // 这些怪兽游戏里用 2D 原画纸片；已经发布过的 3D 文件删掉
 const HOLD = new Set((() => { try { return fs.readFileSync(path.join(__dirname, 'hold.txt'), 'utf8'); } catch (e) { return ''; } })()
   .split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean));

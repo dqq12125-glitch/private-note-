@@ -189,9 +189,11 @@
   }
   // 按顺序叠挂着色器补丁，保证稀有色、幻彩、明暗修饰、COLOR_0 发光和 battle3d 都能兼容叠加
   function chainPatch(m, keyPart, fn) {
-    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    const prev = m.onBeforeCompile, prevKey = m.userData._ck || '';
     m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); fn.call(this, sh, r); };
-    m.customProgramCacheKey = function () { const base = prevKey ? prevKey.call(this) : ''; return base ? base + '|' + keyPart : keyPart; };
+    const nextKey = prevKey ? prevKey + '|' + keyPart : keyPart;
+    m.userData._ck = nextKey;
+    m.customProgramCacheKey = () => nextKey;
   }
   // 克隆材质时一并保留 monster3d 挂好的着色器补丁与缓存键（不会丢掉发光、稀有色或幻彩，也不会把 battle3d 的局部 uniform 拷串）
   function keepClone(m) {
