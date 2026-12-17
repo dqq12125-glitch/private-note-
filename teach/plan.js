@@ -167,7 +167,7 @@
 
     // 对话里的一步：自己说出来的是最高一格，看了提示的照提示记；岛民那句话也算听懂了。返回变成「能说的」
     function turn(x, where) {
-      const up = [], ok = x.ok !== false, h = x.alone ? (x.near ? 1 : 2) : x.help || 0, got = (ok && x.by !== 'tap' && x.got) || [];
+      const up = [], ok = x.ok !== false, h = x.alone ? (x.near ? 1 : 2) : Math.min(x.help || 0, x.near ? 1 : 2), got = (ok && x.by !== 'tap' && x.got) || [];
       members(got, h, where).forEach(id => up.push(id));
       (x.ids || []).filter(id => isItem(id) && !C.set(id).some(v => got.includes(v))).forEach(id => {      // 那一串只说了一个：不算整串
 
@@ -550,7 +550,7 @@
           if (say && !voice) { skill = 'read'; rung = help = 2; }
           if (say && voice && told(r, help)) { K.line(ids, { skill, rung, ok: false, help, where, miss: r.miss, heard: r.heard }); K.line(ids, { skill, rung: 1, ok: true, help: 0, where, mini: true }); count(ids, 1, 1); bad = true; return; }
           if (!unheard(r)) note(K.line(ids, { skill, rung, ok, help: say && voice ? helpOf(r, help) : help, where, miss: r.miss, heard: r.heard }));
-          if (ok && say && voice) members(nums, helpOf(r, help), where).forEach(id => up.push(id));
+          if (ok && say && voice) members((nums || []).concat(r.got || []), helpOf(r, help), where).forEach(id => up.push(id));
           count(ids, 1, say && voice && !unheard(r) ? 1 : 0); if (!ok) bad = true;
         };
         const aloud = r => c.by !== 'tap' && !silent() && !res.tapped && !r.tapped;

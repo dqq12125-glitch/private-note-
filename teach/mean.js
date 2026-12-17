@@ -20,10 +20,11 @@
     const en = id => { const t = table('en'); if (has(t, id)) return t[id]; const e = C.get(id); return e && e.g ? e.g : null; };
     const of = id => { const t = table(lang); return has(t, id) ? t[id] : en(id); };
     const mine = id => lang === 'en' ? en(id) !== null : has(table(lang), id);
-    // 给人看的：只有自己的名字填进去，别的空格一律「___」（加卡片上的图）
+    // 给人看的：只有说自己名字的回声和岛民的话填进自己的名字，别的空格（「这是 {NAME}」等）一律「___」
     const show = (id, own) => {
       const s = of(id); if (s == null) return null;
-      return s.replace(/\{([A-Z]+)(\d?)(?::[A-Za-z]+)?\}/g, (_, c) => (c === 'NAME' && own && own.name ? own.name : '___'));
+      const e = C.get(id), self = !e || !e.c || e.c === 'tell.name';
+      return s.replace(/\{([A-Z]+)(\d?)(?::[A-Za-z]+)?\}/g, (_, c) => (c === 'NAME' && self && own && own.name ? own.name : '___'));
     };
     // 一块一块的意思：[{ t, r, id, g }]。英语配英语不出（解释不是一词对一词）；查不到的 g 是 null
     const words = id => {

@@ -251,6 +251,7 @@
 "want.greet.morning": "É de manhã. Cumprimente a pessoa.",
 "want.ask.how": "Pergunte como a pessoa está ou puxe conversa.",
 "want.feel.good": "Responda com simpatia: está tudo bem.",
+"want.feel.good@ja": "Concorde, com simpatia.",
 "want.greet.evening": "É fim do dia. Cumprimente a pessoa.",
 "want.say.thanks": "Agradeça.",
 "want.feel.tired": "Diga que você se cansou hoje.",

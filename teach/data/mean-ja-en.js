@@ -27,6 +27,7 @@
 "want.greet.morning": "It is morning. Greet them.",
 "want.ask.how": "Ask how they are, or make friendly small talk.",
 "want.feel.good": "Say all is well.",
+"want.feel.good@ja": "Agree, in a friendly way.",
 "want.greet.evening": "It is evening. Greet them.",
 "want.say.thanks": "Thank them.",
 "want.feel.tired": "Say you are tired today.",

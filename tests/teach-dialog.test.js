@@ -189,7 +189,7 @@ LANGS.forEach(l => {
     const need = new Set(); (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => need.add(w.slice(1))); Object.keys(Object.assign({}, x.if, x.ifnot)).forEach(w => need.add(w)); });
     ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
   });
-  check(m > 20 && lost.length <= 1, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
+  check(m > 20 && !lost.length, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
 
   // 没过以后：岛民的反应里没有学的人自己的国家、语言；记下来的也没有
   const leak = []; let f = 0; steps(l).forEach(({ id, k, n: N }) => { if (/tell\.(from|speak)/.test((N.take || []).join())) return; const d = start(l, id, k), t = d.turn(); if (!t || t.kind !== 'say') return; d.hear(['xx zz']); d.hear(['xx zz']); const r = d.hear(['xx zz']); f++; [O.country['country.brazil'].t, O.lang['lang.portuguese'].t].forEach(w => { if (r.react.some(x => x.t.toLowerCase().includes(w.toLowerCase()))) leak.push(id + '/' + k + ' ' + r.react.map(x => x.t).join(' ')); }); });
@@ -206,7 +206,7 @@ if (LANGS.includes('zh')) { const a = start('zh', 'zh.1.2.use', 'd'); a.turn(); 
   n.react = [{ id: id + '.x', t: A[0], g: 'x' }]; const d = G.create(id, { course: Course.wrap(D), own: mine(l), nodes: [k], rng: () => 0 }); d.turn(); const r = d.hear([A[1]]); check(r.ok && r.react[0] && r.react[0].t === A[2], l + '：岛民那句一开头就是颜色：第一个字母大写，句子当中的不变（' + A[2] + '）', r);
 });
 // 「不是，我不是秘鲁人」：不记成秘鲁；说了自己的就记自己的
-if (LANGS.includes('es')) { const X = steps('es').filter(({ n: N }) => (N.take || []).includes('tell.from') && (N.take || []).includes('say.no')), g = X.map(({ id, k }) => ['No, no soy de Perú.', 'no no soy de perú', 'No, soy de Chile.'].map(h => { const d = start('es', id, k); d.turn(); const r = d.hear([h]); return [h, r.ok, r.slots.COUNTRY, d.result().slots.COUNTRY]; })); check(g.length > 0 && g.every(x => x[0][1] && !x[0][2] && !x[0][3] && x[1][1] && !x[1][3] && x[2][3] === 'country.chile'), 'es：「No, no soy de Perú」算回答，不记成秘鲁人；「No, soy de Chile」记智利', g); }
+if (LANGS.includes('es')) { const X = steps('es').filter(({ n: N }) => (N.take || []).includes('tell.from') && (N.take || []).includes('say.no')), g = X.map(({ id, k }) => ['No, no soy de Perú.', 'no no soy de perú', 'No soy de Perú.', 'No, no soy de Peru.', 'No, no soy peruano.', 'No, soy de Chile.'].map(h => { const d = start('es', id, k); d.turn(); const r = d.hear([h]); return [h, r.ok, r.slots.COUNTRY, d.result().slots.COUNTRY]; })); check(g.length > 0 && g.every(x => x[0][1] && !x[0][2] && !x[0][3] && x[1][1] && !x[1][3] && x[2][1] && !x[2][3] && x[3][1] && !x[3][3] && x[4][1] && !x[4][3] && x[5][3] === 'country.chile'), 'es：「No, no soy de Perú / No soy de Perú / peruano」算回答，不记成秘鲁人；「No, soy de Chile」记智利', g); }
 if (LANGS.includes('zh')) { const d = start('zh', 'zh.0.4.talk', 'b'); d.turn(); const r = d.hear(['我会说·英语。']); check(r.ok && r.slots.LANG === 'lang.english', 'zh：听写里夹了一个「·」，不出错，照样听出英语', r); }
 
 console.log((fails ? 'FAIL ' + fails : 'PASS') + '（' + total + ' 项）');

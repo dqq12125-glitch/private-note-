@@ -135,14 +135,15 @@ const real = l => REAL[l] || (REAL[l] = (() => { const X = Z.source(l, {}), D = 
 // [说什么, 教到哪儿, 该过的, 不该过的, 空格里该是谁]。- 开头的是一整句的编号
 const FIXED = {
   en: [
-    ['tell.from', '0.4', ["I'm Chinese", "i'm brazilian", "I'm from Scotland", "i am from england", "I'm a Brazilian"], ['I speak Chinese', "are you Chinese", "he's Chinese", "I'm not Chinese"]], ['ask.how', '0.4', ['how are you', 'how are you today'], ['how old are you', 'who are you', 'how is he']],
+    ['tell.from', '0.4', ["I'm Chinese", "i'm brazilian", "I'm from Scotland", "i am from england", "I'm a Brazilian", "I'm an American"], ['I speak Chinese', "are you Chinese", "he's Chinese", "I'm not Chinese"]], ['ask.how', '0.4', ['how are you', 'how are you today'], ['how old are you', 'who are you', 'how is he']],
+    ['my.friend', '0.5', ["he's my friend", 'she is my friend'], ['you are my friend', 'he is your friend']],
     ['say.welcome', '1.5', ["your welcome", "you're welcome"], ['welcome to my shop', 'are you welcome']], ['want.n', '1.5', ['id like 3 pens please', 'three please', "I'd like three, please"], ["it's three", 'three thirty']],
-    ['feel.good', '0.4', ["i'm okay", "i'm good thanks"], ['tired', "i'm tired", "i'm not okay"]], ['ask.this', '1.5', ["what's this", 'what is this'], ["what's your name", "what's that"]], ['tell.price', '1.5', ["it's five dollars", 'five dollars'], ["it's five pens", "how much is it"]],
+    ['feel.good', '0.4', ["i'm okay", "i'm good thanks"], ['tired', "i'm tired", "i'm not okay"]], ['ask.this', '1.5', ["what's this", 'what is this'], ["what's your name", "what's that"]], ['fix.what', '0.4', ["what's shell", "what does shell mean"], ["what's your name", "what's this"]], ['tell.price', '1.5', ["it's five dollars", 'five dollars'], ["it's five pens", "how much is it"]],
     ['say.thanks', '0.5', ['thanks leo', 'thank you leo', 'thanks tom'], ['thanks for nothing']], ['greet.bye', '0.5', ['bye leo', 'goodbye leo'], ['buy leo a pen']],
   ],
   es: [
-    ['my.friend', '0.5', ['él es mi amigo', 'Él es mi amigo.', 'es mi amigo'], ['es tu amigo', 'eres mi amigo', 'es mi libro']], ['he.from', '0.5', ['él es de china', 'Él es de China.', 'es de china'], ['yo soy de china', 'eres de china']],
-    ['tell.from', '0.4', ['soy chilena', 'soy chileno', 'soy china', 'soy de escocia', 'soy de inglaterra'], ['hablo chino', 'eres chilena', 'soy brasil', 'no soy chileno']], ['ask.this', '1.5', ['qué es esto', 'qué es'], ['qué es eso', 'quién es']],
+    ['this.is', '0.5', ['él es leo', 'Él es Leo.', 'él se llama leo', 'Él se llama Leo.'], ['soy leo', 'me llamo leo']], ['my.friend', '0.5', ['él es mi amigo', 'Él es mi amigo.', 'es mi amigo'], ['es tu amigo', 'eres mi amigo', 'es mi libro']], ['he.from', '0.5', ['él es de china', 'Él es de China.', 'es de china'], ['yo soy de china', 'eres de china']],
+    ['tell.from', '0.4', ['soy chilena', 'soy chileno', 'soy china', 'soy de escocia', 'soy de inglaterra'], ['hablo chino', 'eres chilena', 'soy brasil', 'estoy de brasil', 'no soy chileno']], ['feel.good', '0.4', ['estoy bien'], ['soy bien']], ['ask.this', '1.5', ['qué es esto', 'qué es'], ['qué es eso', 'quién es']],
     ['say.thanks', '0.5', ['gracias leo'], ['gracias por nada']], ['greet.hello', '0.5', ['hola leo', 'hola', 'hola rosa'], ['adiós leo']],
   ],
   ja: [
@@ -151,7 +152,7 @@ const FIXED = {
     ['num.11-15', '1.5', ['11 12 13 14 15', 'じゅういち、じゅうに、じゅうさん', '14'], ['1 2 3', '五']],
   ],
   zh: [
-    ['tell.price', '1.5', ['三块五毛', '3.5块', '三块'], ['三个', '多少钱']], ['num.11-15', '1.5', ['11 12 13 14 15', '十一十二十三十四十五', '十四'], ['一二三', '四']], ['tell.speak', '0.5', ['我会说·英语。', '我会说<英语>', '我会说英语'], ['你会说英语吗', '我不会说英语']], ['want.x', '1.5', ['我要一支笔', '我要笔', '一支笔'], ['这是笔', '我不要笔', '有笔吗']],
+    ['tell.price', '1.5', ['三块五毛', '3.5块', '三块'], ['三个', '多少钱']], ['num.11-15', '1.5', ['11 12 13 14 15', '十一十二十三十四十五', '十四'], ['一二三', '四']], ['tell.speak', '0.5', ['我会说·英语。', '我会说<英语>', '我会说英语'], ['你会说英语吗', '我不会说英语']], ['my.friend', '0.5', ['他是我朋友', '这是我朋友大卫'], ['他是你朋友', '你是我朋友']], ['want.x', '1.5', ['我要一支笔', '我要笔', '一支笔'], ['这是笔', '我不要笔', '有笔吗']],
   ],
 };
 LANGS.forEach(l => {
@@ -165,6 +166,9 @@ LANGS.forEach(l => {
   // 数按数比：每个单独的数只对上自己
   const off = []; LANGS.forEach(l => { const { D, c } = real(l), a = M.accepts({ take: ['num.1-5', 'num.6-10', 'num.11-15', 'num.16-20'] }, { course: c, upTo: '1.5' }), o = M.options(c, { upTo: '1.5', accepts: a }); for (let n = 1; n <= 20; n++) [String(n), D.own.n['n.' + n].t].forEach(h => { const x = a[M.judge([h], a, o).i]; if (!x || x.one !== 'n.' + n) off.push([l, h, x && x.one]); }); }); check(!off.length, '1 到 20，说哪个就是哪个（じゅうよん 不是 じゅうさん）', off);
   if (LANGS.includes('zh')) { const { D, c } = real('zh'), it = D.items['zh.wo_yao_x'], ok = it.ok; it.ok = ['我要{THING}。', '我要{THING:m}。', '我要一{THING}。']; const t = M.accepts({ take: ['want.x'] }, { course: c, upTo: '1.4' }).map(x => x.t); it.ok = ok; check(['我要{THING}。', '我要{THING:m}。', '我要一{THING}。', '我要一{THING:m}。'].every(x => t.includes(x)), '一个句型又写了 {THING:m} 又写了 {THING}：都留着', t); }
+  if (LANGS.includes('en')) { const { D, c } = real('en'), it = D.items['en.welcome'], oldW = it.w; it.w = [['Any time.', 'any time']]; const a = M.accepts({ take: ['say.welcome'] }, { course: c, upTo: '1.5' }), o = M.options(c, { upTo: '1.5', unit: '1', accepts: a }); const r1 = M.judge(['any time'], a, o), r2 = M.judge(['anytime'], a, o); it.w = oldW; check(r1.band === 'clear' && r2.band === 'clear', 'en：w 的另一种写法管用（any time / anytime）', [r1.band, r2.band]); }
+  if (LANGS.includes('es')) { const { c } = real('es'), o = M.options(c, { upTo: '1.1', unit: '1' }), r = M.judge(['qué es'], [{ t: '¿Qué es esto?', id: 'es.que_es_esto', c: 'ask.this' }], o); check(!PASS(r), 'es：只说「qué es」不对上「¿Qué es esto?」', r); }
+  [['en', 'en.0.2.n1', '0.5', ['my name is yuki i am Japanese', "I'm Yuki. I'm Japanese."], ["I'm Yuki. I speak Japanese.", "I'm Yuki. I'm Korean."]], ['es', 'es.0.2.e', '0.5', ['Me llamo Yuki. Soy japonés.', 'Me llamo Yuki. Soy japonesa.'], ['Me llamo Yuki. Hablo japonés.', 'Me llamo Yuki. Soy chino.']]].filter(x => LANGS.includes(x[0])).forEach(([l, id, at, Y, N]) => { const { J } = real(l), miss = Y.filter(h => !PASS(J({ id }, at, h))), got = N.filter(h => PASS(J({ id }, at, h))); check(!miss.length && !got.length, l + '：整句里国籍和语言同名（Japanese / japonés）也认得，说「会说这门语言」不混进去', { miss, got }); });
   // 「Sorry?」：真的在答话的不算没听清
   const ASK = { en: [['sorry', 'what', 'say that again', 'slowly please'], ['a bag please', 'one more please', 'one please', "what's this"]], es: [['perdón', 'otra vez', 'más despacio', 'cómo'], ['una bolsa por favor', 'uno por favor', 'otra bolsa por favor', 'cómo te llamas']], ja: [['え', 'もう一度おねがいします', 'ゆっくりおねがいします'], ['かばんをおねがいします', 'お水をおねがいします', 'はい、おねがいします', '黄色いのをおねがいします', 'これは何ですか']], zh: [['什么', '再说一遍', '慢一点', '你说什么'], ['那是什么', '这是什么', '我要包', '多少钱']] };
   LANGS.forEach(l => { const { c } = real(l), o = M.options(c, { upTo: '1.5' }), a = ASK[l][0].filter(h => !M.ask([h], o)), b = ASK[l][1].filter(h => M.ask([h], o)); check(!a.length && !b.length, l + '：「再说一遍」还认得出；要东西、答话的不当成没听清', [a, b]); });

@@ -251,6 +251,7 @@
 "want.greet.morning": "Hari masih pagi. Sapa dia.",
 "want.ask.how": "Tanyakan kabarnya, atau mulai obrolan ringan.",
 "want.feel.good": "Jawab dengan ramah: semuanya baik.",
+"want.feel.good@ja": "Setujui ucapannya dengan ramah.",
 "want.greet.evening": "Hari sudah sore atau malam. Sapa dia.",
 "want.say.thanks": "Ucapkan terima kasih.",
 "want.feel.tired": "Bilang kamu capek hari ini.",

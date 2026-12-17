@@ -275,6 +275,8 @@
     (UNION[cls] || [cls.toLowerCase()]).forEach(c => {
       const M = L.cls[c]; if (!M) return;
       for (let i = 0; i < T.n; i++) for (let j = i + 1; j <= Math.min(T.n, i + M.max); j++) {
+        if (j > i + 1 && T.brk[j - 2] && (E.C || !/^[A-Z]{1,3}$/.test(T.o[j - 2]))) break;
+        if (E.l === 'zh' && c === 'n' && j > i + 1 && !T.s.slice(i, j).every(x => /^[\d零〇一二两三四五六七八九十百千万]+$/.test(x))) continue;
         const ks = [spanKey(E, T, i, j)]; if (!M.first.has(ks[0][0]) && !T.alts) break;
         if (T.alts && j === i + 1 && T.alts.has(i)) T.alts.get(i).slice(1).forEach(a => ks.push(E.mod._.fold(a)));
         ks.forEach(k => (M.map.get(k) || []).forEach(x => out.push({ id: x.id, i, j, how: x.how, o: x.o })));
@@ -313,7 +315,7 @@
     keys.forEach((k, x) => E.whose.forEach((S, i) => { if (S.has(k) && !(k === 'you' && keys[x - 1] === 'thank')) b |= 1 << i; })); return b;
   }
   const isNo = k => k === 'not' || k === 'no' || k === 'never' || k === 'nunka';
-  const otherOne = (E, a, b) => (a ? !!b && !(a & b) && !(E.l === 'es' && (a | b) === 6) : E.l !== 'es' && b > 1);
+  const otherOne = (E, a, b) => { if (!a) return E.l !== 'es' && b > 1; if (!b) return false; const d = a & ~b, e = b & ~a; return (!!d && !!e && !(E.l === 'es' && (d | e) === 6)) || (!(a & 2) && (b & 2) && !(E.l === 'es' && (a & 4))); };
   // 问句：1 句尾有 か / 吗 / 呢，2 有「什么、哪儿」这种词
   function asks(E, keys) {
     const s = keys.join(E.l === 'ja' ? '' : ' '); let b = 0;
@@ -331,7 +333,7 @@
   // 多说了几个单位还算：[不扣成「差一点」的, 最多]
   const roomOf = (E, m) => (E.l === 'ja' ? (m < 4 ? [0, 0] : m < 7 ? [1, 2] : [3, 4]) : m < 2 ? [0, 0] : m < (E.C ? 4 : 3) ? [0, 1] : m < 6 ? [1, 2] : [2, 4]);
   const lev = (a, b) => { let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; };
-  const likeK = (a, b) => eqK(a, b) || lev(a, b) / Math.max(a.length, b.length) <= .5;
+  const likeK = (a, b) => eqK(a, b) || lev(a, b) / Math.max(a.length, b.length) < .5;
   // 疑问词后面跟的不是那个词：How old are you 不是 How are you
   function asksElse(E, keys, rest) {
     for (let x = 0; x + 1 < keys.length; x++) {
@@ -385,6 +387,8 @@
     extra += rest.length; const [ok, max] = roomOf(E, P.slots ? P.m + 1 : P.m), q = asks(E, rest);
     if (extra > max || otherOne(E, P.who, people(E, rest, E.l === 'zh' ? surf : rest)) || (E.l === 'es' && !P.her && (rest.some(k => E.her.has(k)) || T.o.slice(i, j).some((w, x) => /^él$/i.test(w) && !fills.some(f => f.i <= i + x && f.j > i + x)))) || (E.l === 'es' && P.slots && !P.who && rest.length === P.m && people(E, rest, rest) === 1) || (E.C && q & 1 && !P.q) || (q & 2 && !(P.q & 2)) || (!E.C && rest.filter(isNo).length > P.neg)) return { score: 0, marks: [], extra: 0 };
     if (E.l === 'ja' && !P.slots && P.m <= 3 && !(rest.length >= P.m && P.keys.every((k, x) => isK(k, rest[x])) ) && !(rest.length >= P.m && P.keys.every((k, x) => isK(k, rest[rest.length - P.m + x])))) return { score: 0, marks: [], extra: 0 };
+    if (E.l === 'zh' && !P.slots && P.m === 2 && rest.length === 2 && P.keys.some((k, x) => !eqK(k, rest[x]) && !likeK(k, rest[x]))) return { score: 0, marks: [], extra: 0 };
+    if (E.l === 'es' && ((P.keys.includes('estoi') && rest.includes('soi') && !rest.includes('estoi')) || ((P.keys.includes('soi') || (P.slots && P.keys.includes('de'))) && rest.includes('estoi') && !P.keys.includes('estoi')))) return { score: 0, marks: [], extra: 0 };
     const no = !E.C ? P.neg > 0 && !rest.some(isNo) : E.l === 'ja' ? P.no !== saysNo(E, rest) : P.no ? !/[不没別别]/.test(surf.join('')) && !rest.some(k => k === 'bu' || k === 'mei') : saysNo(E, rest, surf.join(''));
     if (E.C) { if (P.wh === undefined) P.wh = whOf(E.l, E.l === 'ja' ? flat(P.keys).join('') : P.t); const w = P.wh && whOf(E.l, E.l === 'ja' ? flat(rest).join('') : surf.join('')); if (w && !(w & P.wh)) return { score: 0, marks: [], extra: 0 }; }
     if (no || (E.C && P.q & 1 && !(P.who & 1) && people(E, rest, E.l === 'zh' ? surf : rest) & 1 && !(q & 1)) || (!E.C && (asksElse(E, P.keys, rest) || otherHead(E, P, rest) || yours(E, P, rest) || noFrom(E, P, T, fills, i)))) return { score: 0, marks: [], extra: 0 };
@@ -530,7 +534,7 @@
     // 每个回声在哪儿（不把「英国」「大卫」切开）
     const whole = []; Object.keys(K.cls).forEach(c => { if (c !== 'word') found(E, T, K, c).forEach(f => { if (f.j - f.i > 1) whole.push(f); }); }); const names = castOf(E, own); for (let i = 0; i < n; i++) for (let j = i + 2; j <= Math.min(n, i + 6); j++) if (names.has(spanKey(E, T, i, j))) whole.push({ i, j });
     const stops = t => t.replace(/[\s、。，！？!?,.;；¡¿]+$/, '').split(/[、。，！？!?,.;；]+/).length - 1, over = x => { let b = 0; for (let q = x.i; q < x.j - 1; q++) if (T.brk[q]) b++; return b > stops(x.P.t); };   // 「哪个？黄色的」中间停了，不是「那个黄色的」
-    const apart = x => over(x) || whole.some(f => (x.i > f.i && x.i < f.j) || (x.j > f.i && x.j < f.j)), cand = []; a.uses.forEach(it => { if (it.set) return; ways(it).concat(more(E.l, it)).forEach(t => { const P = pattern(E, t, who); if (P.bare && OPENCLS[P.parts[1].cls]) return; spans(E, S0, P, T, 99.9, true).forEach(x => { if (x.extra || T.pm[x.j] - T.pm[x.i] < 1 || apart(x) || cand.some(c => c.it === it && c.i === x.i && c.j === x.j)) return; cand.push({ it, i: x.i, j: x.j, P, fills: x.fills }); }); }); });
+    const apart = x => over(x) || whole.some(f => (x.i > f.i && x.i < f.j) || (x.j > f.i && x.j < f.j)), cand = []; a.uses.forEach(it => { if (it.set) return; ways(it, E.l).concat(more(E.l, it)).forEach(t => { const P = pattern(E, t, who); if (P.bare && OPENCLS[P.parts[1].cls]) return; spans(E, S0, P, T, 99.9, true).forEach(x => { if (x.extra || T.pm[x.j] - T.pm[x.i] < 1 || apart(x) || cand.some(c => c.it === it && c.i === x.i && c.j === x.j)) return; cand.push({ it, i: x.i, j: x.j, P, fills: x.fills }); }); }); });
     a.uses.filter(it => it.set).forEach(it => ways(it).forEach(t => spans(E, S0, pattern(E, t, who), T, 99.9, true).forEach(x => cand.push({ it, i: x.i, j: x.j, P: x.P, fills: [] }))));
     // 用哪几处盖住整句：没盖到的字最少，其次截数最少；别的切法也各留一份（最多 6 种）
     const none = { c: 0, way: [] }, B = new Array(n + 1), A = new Array(n + 1); B[n] = none; A[0] = none;
@@ -574,7 +578,7 @@
       lit(at, x.i); const ws = [], seen = new Set(), ids = new Set();
       cand.filter(c => c.i === x.i && c.j === x.j).forEach(c => {
         ids.add(c.it.id); const vals = c.fills.filter(f => f.id && !hole(f)), txts = c.fills.filter(f => !f.id && !hole(f));
-        (c.it.set ? ways(c.it) : ways(c.it).concat(more(E.l, c.it))).forEach(w => {
+        (c.it.set ? ways(c.it, E.l) : ways(c.it, E.l).concat(more(E.l, c.it))).forEach(w => {
           const need = {}, form = {}, got = new Set(); let bad = false;
           let nm = '', loose = 0; const t = w.replace(SLOT, (all, cls, d) => {
             const f = c.fills.filter(q => q.cls === cls)[d ? +d - 1 : 0]; if (!f) { if (cls === 'NAME' || cls === 'N' || d) bad = true; loose = 14; return all; }
@@ -591,7 +595,7 @@
   // 听到的话和这一句对：返回 { score, parts: [[从哪、到哪、几分]…], slots }，对不上是 null
   function fitLine(E, S, T, L, steps, peel) {
     let top = null; const n = T.n, memo = new Map();
-    const test = w => { if (memo.has(w)) return memo.get(w); const r = spans(E, S, w.P, T, 55, false).filter(x => Object.keys(w.need).every(k => x.slots[k] === w.need[k])).map(x => { let pen = w.pen; if (w.nm) { const id = x.name && S.names.get(spanKey(E, T, x.name[0], x.name[1])); if (id !== w.nm) pen += id || !x.name ? 99 : 16; } if (!E.C && x.fills.some(f => f.id && w.form[f.cls] && /^f:/.test(w.form[f.cls]) && /^f:/.test(f.how) && f.how !== w.form[f.cls] && f.how !== 'f:' + (w.P.parts.find(p => p.cls === f.cls) || {}).form)) pen += 10; return Object.assign({}, x, { score: x.score - pen, need: w.need, nm: w.nm }); }).filter(x => x.score >= NEAR - 5); memo.set(w, r); return r; };
+    const test = w => { if (memo.has(w)) return memo.get(w); const r = spans(E, S, w.P, T, 55, false).filter(x => !notBe(E, T, x) && Object.keys(w.need).every(k => x.slots[k] === w.need[k])).map(x => { let pen = w.pen; if (w.nm) { const id = x.name && S.names.get(spanKey(E, T, x.name[0], x.name[1])); if (id !== w.nm) pen += id || !x.name ? 99 : 16; } if (!E.C && x.fills.some(f => f.id && w.form[f.cls] && /^f:/.test(w.form[f.cls]) && /^f:/.test(f.how) && f.how !== w.form[f.cls] && f.how !== 'f:' + (w.P.parts.find(p => p.cls === f.cls) || {}).form)) pen += 10; return Object.assign({}, x, { score: x.score - pen, need: w.need, nm: w.nm }); }).filter(x => x.score >= NEAR - 5); memo.set(w, r); return r; };
     L.cuts.forEach(parts => {
       // best[k][i]：前 k 截说完，停在第 i 个字
       let cur = new Array(n + 1).fill(null); cur[0] = { c: 0, got: [], sum: 0, m: 0, low: 100, cap: 100, slots: {}, name: [] };
@@ -617,7 +621,11 @@
     return !L.open && L.names.length > 0 && namesIn(E, T, S.names).some(x => !L.names.includes(x));
   }
   function foreign(E, S, T, L) {
-    for (const c of Object.keys(S.L.cls)) { if (c === 'name' || c === 'who' || c === 'word' || L.holes.includes(c) || (UNION.THING.includes(c) && L.holes.includes('thing')) || (c === 'n' && !L.vals.n && !E.C)) continue; if (found(E, T, S.L, c).some(f => !(L.vals[c] && L.vals[c].has(f.id)) && (c !== 'n' || sureN(E, T, f)) && !(E.C ? T.s.slice(f.i, f.j).every(x => Array.from(x).every(q => L.words.has(q))) : T.k.slice(f.i, f.j).every(k => k.every(q => L.words.has(q)))))) return true; }
+    for (const c of Object.keys(S.L.cls)) {
+      if (c === 'name' || c === 'who' || c === 'word' || L.holes.includes(c) || (UNION.THING.includes(c) && L.holes.includes('thing')) || (c === 'n' && !L.vals.n && !E.C)) continue;
+      const natOk = c === 'lang' && (L.holes.includes('country') || L.vals.country) ? found(E, T, S.L, 'country').filter(g => g.how === 'f:nat' && (L.holes.includes('country') || L.vals.country.has(g.id))) : null;
+      if (found(E, T, S.L, c).some(f => !(L.vals[c] && L.vals[c].has(f.id)) && !(natOk && natOk.some(g => g.i <= f.i && g.j >= f.j)) && (c !== 'n' || sureN(E, T, f)) && !(E.C ? T.s.slice(f.i, f.j).every(x => Array.from(x).every(q => L.words.has(q))) : T.k.slice(f.i, f.j).every(k => k.every(q => L.words.has(q)))))) return true;
+    }
     if (!L.vals.n || L.vals.n.size < 3 || L.holes.includes('n')) return false;
     const run = t => [...new Set(found(E, t, S.L, 'n').filter(f => f.id === 'n.1' || sureN(E, t, f)).sort((a, b) => a.i - b.i).map(f => f.id))].join(); return run(T) !== run(L.T);
   }
@@ -629,7 +637,7 @@
   }
 
   /* ==================== 一组说法 + 对手（按内容存着） ==================== */
-  const ways = it => [it.t].concat(it.ok || [], ...Object.values(it.alt && !Array.isArray(it.alt) ? it.alt : {}).map(v => [v.t].concat(v.ok || [])));
+  const ways = (it, l) => [it.t].concat(it.ok || [], l && !cjk(l) ? (it.w || []).map(txt) : [], ...Object.values(it.alt && !Array.isArray(it.alt) ? it.alt : {}).map(v => [v.t].concat(v.ok || [])));
   // 教过的说法以外，按规矩多收的：国家的另一种说法；「两个」的地方也可以说「两支笔」（Two pens, please.）
   const MORE = new WeakMap();
   function more(l, it) {
@@ -675,7 +683,7 @@
     B = { known: new Set(), phrases: new Set(), list: [], id: new Map(), fill: [] };
     const seen = new Set(), items = list => list.forEach(it0 => {
       const it = typeof it0 === 'string' ? { t: it0, id: '' } : it0; if (!it || !it.t || (it.id && seen.has(it.id))) return; if (it.id) seen.add(it.id);
-      ways(it).concat(more(E.l, it0)).forEach((t, n) => {
+      ways(it, E.l).concat(more(E.l, it0)).forEach((t, n) => {
         const k = key0(t.replace(/:[a-z]+\}/g, '}')); if (!B.id.has(k)) B.id.set(k, it.id || '');
         const P = pattern(E, n === 0 && it.seg ? { t, seg: it.seg, r: it.r } : t, who);
         B.list.push({ P, id: it.id || '', k, riv: list === riv });
@@ -725,7 +733,7 @@
     return at + 1 < T.n && AND[E.l].test(fold(T.s[at])) && found(E, T, S.L, 'N').some(q => q.i === at + 1) && !x.fills.some(q => q.i === at + 1);
   }
   // 「I speak Chinese」不是「I'm Chinese」：国籍前头只许有这句话自己的词、别的「是」
-  const notBe = (E, T, x) => { const f = x.fills.find(q => q.how === 'f:nat'); return !!f && T.k.slice(x.i, f.i).some(k => k.some(q => !x.P.keys.includes(q) && !/^(am|is|are|be|from|soy|es|eres|estoy|de|un|una|a)$/.test(q))); };
+  const notBe = (E, T, x) => { const f = x.fills.find(q => q.how === 'f:nat'); return !!f && T.k.slice(x.i, f.i).some(k => k.some(q => !x.P.keys.includes(q) && !/^(am|is|are|be|from|soy|es|eres|estoy|de|un|una|a|an)$/.test(q))); };
   // 只说了一个数：按数比，不按声音像不像（じゅうよん 不是 じゅうさん）
   const otherN = (E, S, T, x, id) => { const L = found(E, T, S.L, 'N').filter(f => f.i === x.i && f.j === x.j); return L.length > 0 && !L.some(f => f.id === id); };
   function first(E, S, T) {
@@ -869,7 +877,7 @@
     if (node && node.id !== undefined && !node.take) {                                        // 给的是一个编号：回声就收它那个概念；句子就收它自己、它的别的写法、里面每个回声换一种说法
       const it = arr1(D.items, node.id); if (it) return accepts({ take: [it.c] }, o); const L = arr1(D.lines, node.id); if (!L) return [];
       let uses = USES.get(L); if (!uses) USES.set(L, uses = (L.uses || []).map(id => { const u = arr1(D.items, id); return u && (u.id ? u : ITEM.get(u) || (ITEM.set(u, Object.assign({ id }, u)), ITEM.get(u))); }).filter(Boolean));
-      return [L.t].concat(L.ok || [], ...Object.values(L.alt && !Array.isArray(L.alt) ? L.alt : {}).map(v => [v.t].concat(v.ok || []))).map((t, i) => Object.assign({ t, id: node.id, c: '', uses }, i === 0 && L.seg && L.r ? { seg: L.seg, r: L.r } : {}));
+      return [L.t].concat(L.ok || [], !cjk(D.lang) ? (L.w || []).map(txt) : [], ...Object.values(L.alt && !Array.isArray(L.alt) ? L.alt : {}).map(v => [v.t].concat(v.ok || []))).map((t, i) => Object.assign({ t, id: node.id, c: '', uses }, i === 0 && L.seg && L.r ? { seg: L.seg, r: L.r } : {}));
     }
     const take = new Set([].concat(node.take || [], node.want && !node.take ? [node.want] : []).flatMap(c => [c, sameAs(D, c)])), out = [], seen = new Set();
     const lat = !cjk(D.lang), put1 = (t, it, main, more) => { const k = lat ? String(t).replace(/:[mf]\}/g, '}') : String(t); if (!t || seen.has(k)) return; seen.add(k); const x = { t, id: it ? it.id : '', c: it ? it.c : '' }; if (main && main.seg && main.r && main.t === t) { x.seg = main.seg; x.r = main.r; } if (more) x.more = true; out.push(x); };
@@ -926,7 +934,7 @@
     }
     return '';
   }
-  function inside(E, T, P) { const k = flat([].concat(...T.k)), p = flat(P.keys); if (!k.length || k.length >= p.length) return false; for (let i = 0; i + k.length <= p.length; i++) if (k.every((x, q) => eqK(x, p[i + q]))) return true; return false; }
+  function inside(E, T, P) { const k = flat([].concat(...T.k)), p = flat(P.keys); if (!k.length || k.length > p.length) return false; for (let i = 0; i + k.length <= p.length; i++) if (k.every((x, q) => eqK(x, p[i + q]))) return true; return false; }
   const NONE = [];
 
   /* ==================== 打字（不能出声的人） ==================== */

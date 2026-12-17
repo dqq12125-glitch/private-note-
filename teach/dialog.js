@@ -137,12 +137,11 @@
     // 写好的那句说的是别人的国家（I'm from Japan.）：他自己的知道就说他自己的；不知道才拿它当样子（ex：点了不当成他的）
     const theirs = ln => { const h = holds(ln.p, {}); if (!arr(ln.p).length) ['country', 'lang'].forEach(c => Object.keys((D.own || {})[c] || {}).forEach(v => { if (String(ln.t).includes(txt(D.own[c][v]))) h[KIND[c]] = [v]; })); return arr(ln.uses).find(u => { const c = byId.has(u) && Object.keys(SELF).find(q => SELF[q] === byId.get(u).c); return c && h[c]; }); };
     const fits = c => !!c && /^(clear|near)$/.test(M.judge([c.t], acc(), opts()).band);
-    // 这一步该说的那句：写好的那句里只有教过的回声，就是它；不然拿回声，空格填这个场面里的
+    // 这一步该说的那句：写好的那句里只有教过的回声，就排第一；再补上 show 里合这场面的别的说法（最多 3 句）
     function model() {
-      const n = cur.n, L = [], S = scene(); const add = i => { const c = card(i, S); if (c && L.length < 3 && !L.some(x => x.t === c.t) && fits(c)) L.push(c); };
+      const n = cur.n, L = [], S = scene(); const add = (i, extra) => { const it = byId.get(i), c = card(i, S); if (!c || L.length >= 3 || L.some(x => x.t === c.t) || (extra && ((it && it.set) || c.ex)) || !fits(c)) return; L.push(c); };
       arr(n.you).forEach(i => { const ln = byId.has(i) ? null : lineOf(i); if (!L.length && (!ln || (arr(ln.uses).length && arr(ln.uses).every(u => known.has(u)))) && (ln || known.has(i))) { const u = ln && theirs(ln), c = u && card(u, S); if (c && !c.ex && fits(c)) L.push(c); else { add(i); if (u && L[0]) L[0].ex = i; } } });
-      if (L.length) return L;
-      arr(n.show).forEach(add); if (!L.length) arr(n.you).forEach(i => { const ln = byId.has(i) ? null : lineOf(i); (ln ? arr(ln.uses).filter(u => known.has(u)) : []).forEach(add); if (!L.length) add(i); }); if (!L.length) { const A = takes(arr(need(n).take)); items.filter(x => A.has(x.c)).forEach(x => add(x.id)); }
+      arr(n.show).forEach(i => add(i, L.length > 0)); if (!L.length) arr(n.you).forEach(i => { const ln = byId.has(i) ? null : lineOf(i); (ln ? arr(ln.uses).filter(u => known.has(u)) : []).forEach(u => add(u)); if (!L.length) add(i); }); if (!L.length) { const A = takes(arr(need(n).take)); items.filter(x => A.has(x.c)).forEach(x => add(x.id)); }
       if (!L.length) { const a = acc().find(x => fills(x.t)); if (a) L.push({ id: a.id || '', t: put(a.t), p: null }); }
       return L;
     }
@@ -161,17 +160,25 @@
     /* ---------- 答了以后 ---------- */
     const none = { ok: false, band: 'no', heard: '', react: [], slots: {}, also: [], done: false, openq: null, ask: '', again: null, slow: false, show: null, cards: null, rude: false, let: false };
     const R = x => Object.assign({}, none, { done: !key, openq: key ? null : openq }, x);
-    // 他说的是「不是…」：问的就是这一个、又说了「不」，或者「不」就贴着这个词
+    // 他说的是「不是…」：问的就是这一个、又说了「不」，或者「不」就贴着这个词（忽略重音，国籍也查）
+    const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const NOT = { en: /\bno\b|\bnot\b|n't|\bnope\b/i, es: /(^|[^\p{L}])no(?![\p{L}])/iu, ja: /いいえ|いえ|ちが|違|じゃ|では|ない|ません/, zh: /不|没/ };
     function denied(c, v, heard, asked) {
-      const h = String(heard || ''), w = txt(word(c, v)), L = D.lang, no = NOT[L]; if (!w || !no || !no.test(h)) return false; if (arr(asked).includes(v)) return true;
-      const at = h.toLowerCase().indexOf(w.toLowerCase()); if (at < 0) return false; const pre = h.slice(0, at), post = h.slice(at + w.length);
-      return L === 'en' ? /(\bnot|n't)(\s+(from|speak|in|a))*\s*$/i.test(pre) : L === 'es' ? /no[\s,]+no\s/i.test(pre) : L === 'zh' ? /(不是|不会说?|不说)\s*$/.test(pre) : /^(人|語)?(じゃ|では)(ない|あり)|^(を)?(話|はな)しません/.test(post);
+      const h0 = String(heard || ''), w0 = word(c, v), L = D.lang, no = NOT[L]; if (!w0 || !no || !no.test(h0)) return false; if (arr(asked).includes(v)) return true;
+      const h = cj ? h0 : fold(h0), ws = [w0.t].concat(w0.ok || [], w0.nat || [], Object.values(w0.f || {})).map(x => (cj ? txt(x) : fold(txt(x)))).filter(Boolean).sort((a, b) => b.length - a.length);
+      let at = -1, len = 0; for (const w of ws) { const i = h.indexOf(w); if (i >= 0) { at = i; len = w.length; break; } }
+      if (at < 0) return false; const pre = h.slice(0, at), post = h.slice(at + len);
+      return L === 'en' ? /(\bnot|n't)(\s+(from|speak|in|a|an|the))*\s*$/i.test(pre) : L === 'es' ? /(\bno\s+(?:soy|es|eres|hablo|vengo)(?:\s+de)?|no[\s,]+no\b[^.!?]*)\s*$/i.test(pre) : L === 'zh' ? /(不是|不要|不会说?|不说)\s*$/.test(pre) : /^(人|語)?(じゃ|では)(ない|あり)|^(を)?(話|はな)しません/.test(post);
     }
-    // 用单个的词、成串的数答的（「笔」「五」「红色」）：也记下是哪一个，岛民的反应才接得上
+    // 用单个的词、成串的数、或者 plus 里的词答的（「笔」「五」「红色」「Book.」）：也记下是哪一个，岛民的反应才接得上
     function spoken(r) {
       const out = {}, set = i => { const c = KIND[String(i || '').split('.')[0]]; if (c && !SELF[c] && out[c] === undefined && word(c, i)) out[c] = i; }, a = acc()[r.i];
-      if (a && a.one) set(a.one); arr(r.ids).forEach(i => { const it = byId.get(i); if (it && !it.set) set(it.c); }); if (a && a.uses) { const ln = lineOf(a.id), h = holds(ln && ln.p, {}); Object.keys(h).forEach(c => { if (h[c].length === 1) set(h[c][0]); }); } return out;
+      if (a && a.one) set(a.one); arr(r.ids).forEach(i => { const it = byId.get(i); if (it && !it.set) set(it.c); }); if (a && a.uses) { const ln = lineOf(a.id), h = holds(ln && ln.p, {}); Object.keys(h).forEach(c => { if (h[c].length === 1) set(h[c][0]); }); }
+      if (a && !a.id && !a.one && !a.uses && r.heard && M._ && M._.found) {
+        const o0 = opts(), E = M._.engine(o0), L0 = M._.listOf(E, o0.own), T0 = M._.toks(E, r.heard, L0.cut);
+        ['THING', 'COLOUR', 'N'].forEach(c => { if (out[c] !== undefined) return; const F = M._.found(E, T0, L0, c).filter(f => !denied(c, f.id, r.heard, [])); if (F.length === 1) out[c] = F[0].id; });
+      }
+      return out;
     }
     function settle(r, by, extra) {
       const n = cur.n, k = key, react = [], slots = {}, A = takes(arr(need(n).take)), asked = holds(cur.say && cur.say.p, {});

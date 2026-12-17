@@ -15,7 +15,7 @@
     "country.pakistan": {"t":"Pakistan","nat":["Pakistani"]},
     "country.nepal": {"t":"Nepal","nat":["Nepali","Nepalese"]},
     "country.australia": {"t":"Australia","nat":["Australian"]},
-    "country.new-zealand": {"t":"New Zealand","nat":["a New Zealander","a Kiwi"]},
+    "country.new-zealand": {"t":"New Zealand","nat":["New Zealander","a New Zealander","Kiwi","a Kiwi"]},
     "country.usa": {"t":"the United States","ok":["the US","the USA","the U.S.","America","the States","United States","USA"],"nat":["American"]},
     "country.canada": {"t":"Canada","nat":["Canadian"]},
     "country.mexico": {"t":"Mexico","nat":["Mexican"]},

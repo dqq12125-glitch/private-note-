@@ -251,6 +251,7 @@
 "want.greet.morning": "早上见面，打个招呼。",
 "want.ask.how": "寒暄一句：问问近况，或者聊聊天气。",
 "want.feel.good": "轻松地应一句：挺好的，或者是啊。",
+"want.feel.good@ja": "友善地附和一句。",
 "want.greet.evening": "天色不早了，打个招呼。",
 "want.say.thanks": "说声谢谢。",
 "want.feel.tired": "说你今天累了。",

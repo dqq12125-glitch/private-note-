@@ -118,6 +118,8 @@ async function reading() {
   eq([pt.of('en.hi'), pt.of('en.nice_meet'), pt.of('en.sorry'), pt.of('nobody')], ['Oi!', C.get('en.nice_meet').g, C.get('en.sorry').g, null], '意思：自己的语言 → 英语 → 没有'); check(!/[一-鿿]/.test(['en.im_x', 'en.nice_meet', 'want.greet', 'name.ana', 'title.0.1'].map(x => pt.of(x)).join('')), '没翻的退到英语，不退到中文');
   eq([zh.of('en.hi'), zh.of('en.im_x')], ['你好！', C.get('en.im_x').g], '中文也一样：没翻的给英语');
   eq([pt.show('en.im_x', { name: 'Zoé' }), pt.show('en.im_x')], ['Eu sou Zoé.', 'Eu sou ___.'], '意思里只有自己的名字填进去');
+  const T2 = { en: Object.assign({}, T.en, { pt: Object.assign({}, T.en.pt, { 'en.this_is_x': 'Este é {NAME}.' }) }) };
+  if (C.get('en.this_is_x')) eq(Mean.create({ course: C, lang: 'pt', data: T2 }).show('en.this_is_x', { name: 'Zoé' }), 'Este é ___.', '介绍朋友的 {NAME} 不填自己的名字');
   const w = pt.words('en.0.1.a'); check(w.length === 2 && w[0].t === "I'm" && w[0].g === 'I am' && w[1].t === 'Ana.', '一块一块的意思'); eq(Mean.create({ course: C, lang: 'en', data: T }).words('en.0.1.a'), [], '英语解释英语时不一词对一词');
   check(Mean.key('You (one person)!') === Mean.key('you') && Mean.key('你好。') !== Mean.key('你们好。'), '两个意思一不一样：不看括号和标点'); eq([pt.want('greet'), pt.title('0.1')], ['want greet', 'Lesson 0.1'], '「你想说什么」、这一节叫什么');
 }
@@ -187,7 +189,7 @@ function days() {
   day(9); j = p.P.today(); check(kind(j) === 'lesson 1.2 all' && j.again === 'en.0.again' && j.stamp === 0, '隔天那 4 句就是下一节的热身'); const ag = play(p, j); check(ag.steps[1].kind === 'talk' && ag.steps[1].phase === 'warm' && ag.steps.filter(s => s.phase === 'warm').length === 1 && T().done['0.big'].g != null && ag.sum.stamp === 0, '说完盖章', ag.kinds.join(' '));
   // 到期的太多
   const m = person('en', { seed: 3 }); m.C.lessons.slice(0, 10).forEach(l => { (m.box.S.teach.done = m.box.S.teach.done || {})[l.id] = { a: 1, b: 1 }; l.items.forEach((id, k) => { (m.box.S.teach.k = m.box.S.teach.k || {})[id] = [2, m.K.day() - 3, 3, 0, 2, 1, 3, 1, 0, 1, 0, 0]; }); }); [0, 1].forEach(z => { m.box.S.teach.done[z + '.big'] = { p: 1, g: 1 }; });
-  j = m.P.today(); check(j.kind === 'lesson' && j.part === 'a' && j.less && j.warm === 12 && !j.also.some(x => x.part === 'all'), '到期超过 30 个：上半节、12 个旧的，还是有新的'); const lx = play(m, j); check(lx.steps.filter(s => s.phase === 'warm').length >= 8 && lx.steps.filter(s => s.kind === 'meet').length === 3 && lx.sum.talk && !lx.bad.length, '先学 3 个新的，旧的说稳', lx.bad);
+  j = m.P.today(); check(j.kind === 'lesson' && j.part === 'a' && j.less && j.warm === 12 && !j.also.some(x => x.part === 'all'), '到期超过 40 个：上半节、12 个旧的，还是有新的'); const lx = play(m, j); check(lx.steps.filter(s => s.phase === 'warm').length >= 8 && lx.steps.filter(s => s.kind === 'meet').length === 3 && lx.sum.talk && !lx.bad.length, '先学 3 个新的，旧的说稳', lx.bad);
   // 找起点
   const c = person('en'); check(c.P.claim('2.1') === 60 && kind(c.P.today()) === 'lesson 2.1 all' && c.K.stats().back === 0 && c.K.stats().met === 60, '找起点跳过 10 节：从 2.1 上，不算带回来的'); check(c.K.due().length === 0, '当天不到期');
   const spread = [1, 4, 8, 14].map(d => { c.box.t = at(d, 18); return c.K.due().length; }); check(spread[0] > 0 && spread[0] < 12 && spread[3] === 60, '14 天里慢慢到期 ' + spread.join(' '));
