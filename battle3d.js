@@ -2942,9 +2942,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         else {
           // 每种属性炸开的样子不一样（HITS）：翻页动画 + 放射线 + 几片这种属性的碎片；大招是整套的爆炸
           const at0 = X.low ? oth : b;
-          // 主图：手画的那一张，一下子弹开、烧到一小半退到怪兽身后（挨打的那只很快就看得见）
-          if (X.p) kit.paint(X.p, X.p === 'splash' && t ? oth : b, { size: q * [1.5, 2.3, 3.1][t], from: .3, life: [.34, .46, .62][t], fadeOut: .62, rot: X.p === 'splash' || X.p === 'poison' ? 0 : rnd(-.5, .5), center: X.p !== 'splash' || !t, reveal: true, col: X.pc && X.pc[0], col2: X.pc && X.pc[1], mix: X.pm, push: q * .5 });
-          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: q * .8, tier: 1, star: X.star || 1.2, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
+          // 主图：手画的那一张，一下子弹开、烧到一小半退到怪兽身后（挨打的那只很快就看得见）；镜头贴得近（对手打我、竖屏）时按画面封顶，不糊满屏
+          if (X.p) kit.paint(X.p, X.p === 'splash' && t ? oth : b, { size: Math.min(q * [1.5, 2.3, 3.1][t], cap * 1.5), from: .3, life: [.34, .46, .62][t], fadeOut: .62, rot: X.p === 'splash' || X.p === 'poison' ? 0 : rnd(-.5, .5), center: X.p !== 'splash' || !t, reveal: true, col: X.pc && X.pc[0], col2: X.pc && X.pc[1], mix: X.pm, push: q * .5 });
+          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: Math.min(q * .8, cap * .45), tier: 1, star: X.star || 1.2, flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
           else { kit.sprite('hit' + (1 + (Math.random() * 3 | 0)), b, { size: q * [.95, 1.25][t], grow: 1.5, life: [.16, .18][t], rot: rnd(0, 6), col: hc[0], col2: hc[1], push: .9, layer: 'top' }); kit.burstLines(b, { col: hc[0], r: q * [1, 1.5][t], n: [12, 18][t], life: [.24, .32][t] }); }
           if (X.f !== 'burst' && (t === 1 || X.low)) kit.flip(X.f, at0, { size: q * [1.2, 1.7, 2.8][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: .6, reveal: !X.low, opacity: [.85, 1, 1][t] });
           if (X.bits) kit.sprites(X.bits, [6, 12, 22][t], () => ({ at: b, vel: sph(rnd(1.6, 3.6) * (1 + t * .25)), grav: -3.2, drag: 1.3, size: rnd(.14, .3), spin: rnd(-7, 7), life: rnd(.5, 1), col: X.col || hc[0], col2: X.col2 || hc[1] }));

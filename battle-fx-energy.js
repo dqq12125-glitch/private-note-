@@ -48,8 +48,8 @@
       kit.lightning(top, g, { col: '#ffcf1a', width: w, branches: big ? 5 : 3, life: big ? .36 : .24, jag: .32 });
       // 手画的闪电叠在上面：下半截碰地
       kit.paint('bolt', g, { size: d * 1.05, from: .85, aspect: big ? .62 : .44, life: big ? .34 : .22, fadeOut: .45, mirror: Math.random() < .5, push: -.1 });
-      kit.paint('elecburst', g.clone().setY(g.y + .15), { size: (big ? 2.2 : 1.2) * q, from: .3, life: .34, rot: rnd(0, 6), push: .1 }); kit.sprite('ring', g, { flat: true, size: .8, grow: big ? 5 : 3, life: .4, ...EL });
-      kit.light(g.clone().setY(g.y + .6), { col: '#ffe066', intensity: big ? 10 : 6, dist: 6, life: .24 }); kit.stage.scar(g, { kind: 'scorch', r: big ? .9 * q : .4 }); kit.stage.shock(g, { r: big ? 4 : 1.8, amt: big ? .9 : .5 });
+      kit.paint('elecburst', g.clone().setY(g.y + .15), { size: (big ? 1.6 : 1.1) * q, from: .3, life: .3, rot: rnd(0, 6), push: .1, opacity: big ? .8 : .9 }); kit.sprite('ring', g, { flat: true, size: .8, grow: big ? 5 : 3, life: .4, ...EL });
+      kit.light(g.clone().setY(g.y + .6), { col: '#ffd23a', intensity: big ? 7 : 5, dist: 5, life: .22 }); kit.stage.scar(g, { kind: 'scorch', r: big ? .9 * q : .4 }); kit.stage.shock(g, { r: big ? 4 : 1.8, amt: big ? .9 : .5 });
     };
     // 1. 电球窜上天，乌云压下来
     kit.paint('elecorb', p0, { size: 1.1, life: .28, vel: V(ctx.dir.x * 4, 14, ctx.dir.z * 4), spin: 16, center: true });
@@ -59,7 +59,7 @@
     // 2. 两道先劈在两边，最粗的一道劈中它（隔开 200 多毫秒，一秒不超过三下）
     bolt(-.85 * q, -.35, .09); kit.sfx('spark', 'impact', 0); await wait(210);
     bolt(.85 * q, .3, .1); await wait(250);
-    bolt(0, 0, .2, true); kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.2 + i * .35), F.z), size: 2 * q, from: .5, rot: i * 2, spin: i % 2 ? 6 : -6, life: .6, delay: i * .05, push: i % 2 ? .6 : -.2 }));
+    bolt(0, 0, .2, true); kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.2 + i * .35), F.z), size: 1.5 * q, from: .5, rot: i * 2, spin: i % 2 ? 6 : -6, life: .55, delay: .08 + i * .07, opacity: .8, push: i % 2 ? .6 : -.2 }));   // 晚一点、淡一点：和命中的那一团错开，黄光不糊满屏
     kit.shake(.32);
   }
   T.spark = {

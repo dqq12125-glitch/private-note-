@@ -172,8 +172,9 @@
     kit.paint('holyburst', sky, { size: 1.9 * q, from: .2, life: .9, spin: 1.2, push: -.6, col: '#ffb81f', col2: '#fff3a0', mix: .6 });
     kit.sprites('star4', 18, i => ({ at: sky, suck: [rnd(1.4, 2.4), i / 18 * TAU, rnd(-.6, .6), 2], size: rnd(.2, .34), life: .34, delay: rnd(0, .1), col: '#ffc53d', col2: '#fff7c8' }));
     await wait(230);
-    kit.pillar(F, { style: 'light', col: '#ffb81f', col2: '#fff3a0', r: .5 * q + .2, h: 4.4 * q, life: .95, rise: .06 });
-    kit.paint('pillar', F, { size: 3.3 * q, from: .5, life: .5, col: '#ffc53d', col2: '#fff7c8', mix: .7, push: -.3 });
+    // 阳光柱：金黄、不发白（亮草地上白光会糊成一片；对手打我时镜头贴得近，柱子更要收着）
+    kit.pillar(F, { style: 'light', col: '#ffa514', col2: '#ffe27a', r: .42 * q + .15, h: 4.4 * q, life: .85, rise: .06 });
+    kit.paint('pillar', F, { size: 2.6 * q, from: .5, life: .45, col: '#ffb01f', col2: '#ffe680', mix: .8, hot: .12, opacity: .85, push: -.3 });
     kit.sprites(['petal1', 'petal2'], 40, i => ({ at: B, vel: V(Math.cos(i * 2.4) * rnd(1.5, 4), rnd(1, 4), Math.sin(i * 2.4) * rnd(1, 3)), grav: -2.4, drag: 1.6, size: rnd(.16, .34), spin: rnd(-6, 6), rot: rnd(0, 6), life: rnd(.9, 1.7), col: pick(['#ff86b8', '#ffb3d2', '#ff6aa6']), col2: '#ffe6f0' }));
     kit.shake(.3);
   }
