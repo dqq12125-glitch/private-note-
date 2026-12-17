@@ -18,6 +18,20 @@
 
   // ---------- 材质 ----------
   const grad = (() => { const t = new T3.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, T3.RedFormat); t.minFilter = t.magFilter = T3.NearestFilter; t.needsUpdate = true; return t; })();
+  // 蒙皮模型用的柔和三阶卡通色阶：保留手绘阶梯感，同时消除圆润黏土上的锯齿硬边并抬高暗部防死黑
+  const rigGrad = (() => {
+    const N = 64, d = new Uint8Array(N), S = [[0, 108], [.31, 108], [.40, 178], [.65, 178], [.74, 255], [1, 255]];
+    for (let i = 0; i < N; i++) {
+      const x = i / (N - 1); let v = S[0][1];
+      for (let k = 0; k < S.length - 1; k++) {
+        const a = S[k], b = S[k + 1];
+        if (x >= a[0] && x <= b[0]) { const t = (x - a[0]) / Math.max(1e-5, b[0] - a[0]); v = a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t); break; }
+        if (x > b[0]) v = b[1];
+      }
+      d[i] = Math.round(v);
+    }
+    const t = new T3.DataTexture(d, N, 1, T3.RedFormat); t.minFilter = t.magFilter = T3.LinearFilter; t.needsUpdate = true; return t;
+  })();
   const toonCache = {}, lineCache = {}, basicCache = {};
   const toon = (hex, emissive) => toonCache[hex + (emissive || '')] || (toonCache[hex + (emissive || '')] = new T3.MeshToonMaterial({ color: hex, gradientMap: grad, emissive: emissive || 0x000000 }));
   const basic = (hex, opts) => { const k = hex + JSON.stringify(opts || {}); return basicCache[k] || (basicCache[k] = new T3.MeshBasicMaterial(Object.assign({ color: hex }, opts || {}))); };
@@ -173,15 +187,34 @@
     const o = skinTint(hex3(hex), skinRamp(k));
     return '#' + o.map(v => ('0' + Math.round(v * 255).toString(16)).slice(-2)).join('');
   }
+  // 按顺序叠挂着色器补丁，保证稀有色、幻彩、明暗修饰、COLOR_0 发光和 battle3d 都能兼容叠加
+  function chainPatch(m, keyPart, fn) {
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); fn.call(this, sh, r); };
+    m.customProgramCacheKey = function () { const base = prevKey ? prevKey.call(this) : ''; return base ? base + '|' + keyPart : keyPart; };
+  }
+  // 克隆材质时一并保留 monster3d 挂好的着色器补丁与缓存键（不会丢掉发光、稀有色或幻彩，也不会把 battle3d 的局部 uniform 拷串）
+  function keepClone(m) {
+    const orig = m.clone, obc = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.clone = function () {
+      const c = orig.call(this);
+      c.onBeforeCompile = obc;
+      c.customProgramCacheKey = key;
+      c.userData = Object.assign({}, this.userData);
+      delete c.userData.b3look; delete c.userData.uDis; delete c.userData.uDisC;
+      return keepClone(c);
+    };
+    return m;
+  }
   function skinPatch(m, k) {
     const f = v => v.toFixed(5), v3 = c => 'vec3(' + c.map(f).join(',') + ')', R = skinRamp(k);
-    m.onBeforeCompile = sh => {
+    const key = 'mon-skin-' + k.id + '-' + [R.dark, R.mid, R.light].map(c => c.map(f).join('/')).join('-') + f(R.amt) + f(R.gamma);
+    chainPatch(m, key, sh => {
       // 贴图在 shader 里是线性颜色：转回 sRGB，按明暗换成双色调，再转回去（和下面 varIcon 逐像素算的同一个式子，模型和图标颜色一致）
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { vec3 skC = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)); float skL = pow(clamp(dot(skC, vec3(0.299, 0.587, 0.114)), 0.0, 1.0), ' + f(R.gamma) + ');' +
         ' vec3 skT = skL < 0.5 ? mix(' + v3(R.dark) + ', ' + v3(R.mid) + ', skL * 2.0) : mix(' + v3(R.mid) + ', ' + v3(R.light) + ', skL * 2.0 - 1.0);' +
         ' diffuseColor.rgb = pow(clamp(mix(skC, skT, ' + f(R.amt) + '), 0.0, 1.0), vec3(2.2)); }');
-    };
-    m.customProgramCacheKey = () => 'mon-skin-' + k.id + '-' + [R.dark, R.mid, R.light].map(c => c.map(f).join('/')).join('-') + f(R.amt) + f(R.gamma);
+    });
     m.userData.skin = k.id;
   }
   function shinyPatch(m) {
@@ -191,18 +224,65 @@
       .213 - c * .213 + s * .143, .715 + c * .285 + s * .140, .072 - c * .072 - s * .283,
       .213 - c * .213 - s * .787, .715 - c * .715 + s * .715, .072 + c * .928 + s * .072];
     const glsl = 'mat3(' + [0, 3, 6, 1, 4, 7, 2, 5, 8].map(i => f(M[i])).join(',') + ')';
-    m.onBeforeCompile = sh => {
+    chainPatch(m, 'mon-shiny', sh => {
       // 贴图在 shader 里已经是线性颜色：转回 sRGB 转色相再转回来
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = pow(clamp(' + glsl + ' * pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)), 0.0, 1.0), vec3(2.2));');
-    };
-    m.customProgramCacheKey = () => 'mon-shiny';
+    });
     m.userData.shiny = true;
   }
-  let skinLineMat = null;
+  // 蒙皮模型通用明暗修饰：微蓝紫暗部、暗色怪兽防死黑保底、柔和顺光轮廓光与防过曝（挂在 opaque_fragment 之前，battle3d 自己重算光影时自然让位，不会叠双层轮廓光）
+  function rigShadePatch(m) {
+    chainPatch(m, 'mon-rig', sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+        '  {\n' +
+        '    vec3 mN = normalize(normal), mV = normalize(vViewPosition);\n' +
+        '    float mLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n' +
+        '    float mDark = 1.0 - smoothstep(0.03, 0.24, mLuma);\n' +
+        '    float mRim = smoothstep(0.46, 0.84, 1.0 - clamp(dot(mN, mV), 0.0, 1.0));\n' +
+        '    #if NUM_DIR_LIGHTS > 0\n' +
+        '      float mSun = dot(mN, directionalLights[0].direction);\n' +
+        '      float mSh = 1.0 - smoothstep(-0.18, 0.22, mSun);\n' +
+        '      outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.92, 0.96, 1.12), mSh * 0.16);\n' +
+        '      outgoingLight = max(outgoingLight, diffuseColor.rgb * (0.36 + 0.18 * mDark) + vec3(0.012, 0.015, 0.026) * mDark * mSh);\n' +
+        '      outgoingLight += (diffuseColor.rgb * 0.45 + vec3(0.55, 0.52, 0.46)) * mRim * smoothstep(-0.22, 0.45, mSun) * 0.22;\n' +
+        '      outgoingLight += vec3(0.24, 0.28, 0.42) * mRim * mDark * 0.176;\n' +
+        '    #endif\n' +
+        '    outgoingLight = min(outgoingLight, diffuseColor.rgb * 1.16 + vec3(0.14));\n' +
+        '  }\n#include <opaque_fragment>');
+    });
+  }
+  // 新模型自带线性 COLOR_0（R=发光、G=描边粗细）：发光部位不受阴影压暗，且保留受击闪白与大地图/战斗双管线兼容
+  function glowPatch(m) {
+    chainPatch(m, 'mon-glow', sh => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vMonGlow;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMonGlow = color.r;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vMonGlow;')
+        .replace('#include <tonemapping_fragment>', '  gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuseColor.rgb + totalEmissiveRadiance * 0.55, clamp(vMonGlow, 0.0, 1.0));\n#include <tonemapping_fragment>');
+    });
+    m.userData.glow = true;
+  }
+  let skinLineMat = null, skinLineColMat = null;
   const skinLine = () => skinLineMat || (skinLineMat = (() => {
     // 描边：蒙皮之后再沿法线往外推，只画背面（跟着骨骼动）
     const m = new T3.MeshBasicMaterial({ color: '#2a1c18', side: T3.BackSide });
     m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += normalize(objectNormal) * 0.008;'); };
+    m.customProgramCacheKey = () => 'mon-line';
+    return m;
+  })());
+  const skinLineCol = () => skinLineColMat || (skinLineColMat = (() => {
+    // 带 COLOR_0 的新模型描边：粗细跟顶点色 G 走，G≈0 的部位（眼睛、火苗等）直接裁掉不描
+    const m = new T3.MeshBasicMaterial({ color: '#2a1c18', side: T3.BackSide });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vMonLine;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vMonLine = color.g;\n  transformed += normalize(objectNormal) * (0.008 * color.g);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vMonLine;')
+        .replace('void main() {', 'void main() {\n  if (vMonLine < 0.02) discard;');
+    };
+    m.customProgramCacheKey = () => 'mon-line-col';
     return m;
   })());
   function buildRig(sp, ext) {
@@ -213,12 +293,16 @@
     const meshes = []; model.traverse(o => { if (o.isMesh) meshes.push(o); });
     const shiny = isShiny(sp), skin = skinOf(sp);
     meshes.forEach(o => {
-      o.material = new T3.MeshToonMaterial({ map: o.material.map, gradientMap: grad });  // 每只一份材质，受击闪白、倒下变透明互不影响
+      const hasCol = !!(o.geometry && o.geometry.attributes && o.geometry.attributes.color);
+      o.material = new T3.MeshToonMaterial({ map: o.material.map, gradientMap: rigGrad });  // 每只一份材质，受击闪白、倒下变透明互不影响
       o.material.userData.own = true;    // 已经是这一只自己的材质（battle3d 不用再 clone，clone 会丢掉稀有色的 onBeforeCompile）
+      rigShadePatch(o.material);
       if (skin) skinPatch(o.material, skin); else if (shiny) shinyPatch(o.material);
+      if (hasCol) glowPatch(o.material);
+      keepClone(o.material);
       o.frustumCulled = false;
       if (o.isSkinnedMesh) {
-        const ol = new T3.SkinnedMesh(o.geometry, skinLine());
+        const ol = new T3.SkinnedMesh(o.geometry, hasCol ? skinLineCol() : skinLine());
         ol.bind(o.skeleton, o.bindMatrix); ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale);
         ol.frustumCulled = false; o.parent.add(ol);
       }

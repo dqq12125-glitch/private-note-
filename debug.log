@@ -8,3 +8,24 @@
 [1217/214433.496:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
 [1217/220327.305:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
 [1217/220329.111:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/222331.449:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/222546.020:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/223800.754:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/223902.451:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/223934.009:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/223938.230:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224222.585:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224228.254:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224232.563:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224234.244:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224236.065:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224238.065:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224851.268:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224853.581:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/224856.447:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/225024.166:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/225026.488:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/225742.452:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/225743.990:WARNING:net\dns\dns_config_service_win.cc:609] Failed to read DnsConfig.
+[1217/225744.004:ERROR:ui\gl\angle_platform_impl.cc:37] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1217/225744.144:WARNING:ui\gl\angle_platform_impl.cc:42] vulkan_icd.cpp:389 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.

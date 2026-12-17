@@ -31,12 +31,14 @@ export const DEFAULTS = {
   err: 0.003,       // 减面允许的误差（占模型大小的比例）；到了这个误差就停，不硬凑到 simplify 的比例
   wN: 0.5,          // 减面时法线的权重（保住明暗交界和描边）
   wUV: 1.0,         // 减面时贴图坐标的权重（保住花纹不滑动）
+  wCol: 2.0,        // 减面时 COLOR_0（发光/描边粗细）的权重（保住发光与无描边边界）
   pos: 14, uv: 12, nrm: 8, wgt: 8,   // 量化位数：位置 / 贴图坐标 / 法线 / 蒙皮权重
   posPack: false,   // 位置按 pos 位存成「小整数」（缩放并进骨骼的逆绑定矩阵），meshopt 才压得动；false = gltf-transform 原来的做法（位数调低也不变小）
   animTol: 1e-4,    // 动作去重复关键帧的容差
   dropRest: false,  // 删掉一直等于骨骼原位的动作通道
   minify: false,    // 把 JSON 里的默认值、多余的小数位去掉
   level: 'high',    // meshopt 压缩档（high：法线八面体、动作四元数/指数滤波）
+  maxBytes: 0,      // > 0：发布体积上限（字节，见 MONSTERS.md §3：普通 110KB / 神兽 180KB），超限时自动逐级降 WebP 质量/尺寸而不伤几何与 COLOR_0
 };
 
 let libP = null;
@@ -61,16 +63,23 @@ function simplifyXform(L, o) {
   return async doc => {
     for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
       if (prim.getMode() !== Primitive.Mode.TRIANGLES || !prim.getIndices()) continue;
-      const posA = prim.getAttribute('POSITION'), nrmA = prim.getAttribute('NORMAL'), uvA = prim.getAttribute('TEXCOORD_0');
+      const posA = prim.getAttribute('POSITION'), nrmA = prim.getAttribute('NORMAL'), uvA = prim.getAttribute('TEXCOORD_0'), colA = prim.getAttribute('COLOR_0');
       const n = posA.getCount();
       const pos = posA.getArray() instanceof Float32Array ? posA.getArray() : Float32Array.from(posA.getArray());
       const idx = Uint32Array.from(prim.getIndices().getArray());
       const target = Math.floor(o.simplify * idx.length / 3) * 3;
       let out;
       if (nrmA && uvA && (o.wN > 0 || o.wUV > 0)) {
-        const at = new Float32Array(n * 5), el = [];
-        for (let i = 0; i < n; i++) { nrmA.getElement(i, el); at[i * 5] = el[0]; at[i * 5 + 1] = el[1]; at[i * 5 + 2] = el[2]; uvA.getElement(i, el); at[i * 5 + 3] = el[0]; at[i * 5 + 4] = el[1]; }
-        out = S.simplifyWithAttributes(idx, pos, 3, at, 5, [o.wN, o.wN, o.wN, o.wUV, o.wUV], null, target, o.err, []);
+        const useCol = !!(colA && o.wCol > 0);
+        const stride = useCol ? 7 : 5;
+        const at = new Float32Array(n * stride), el = [];
+        for (let i = 0; i < n; i++) {
+          nrmA.getElement(i, el); at[i * stride] = el[0]; at[i * stride + 1] = el[1]; at[i * stride + 2] = el[2];
+          uvA.getElement(i, el); at[i * stride + 3] = el[0]; at[i * stride + 4] = el[1];
+          if (useCol) { colA.getElement(i, el); at[i * stride + 5] = el[0]; at[i * stride + 6] = el[1]; }
+        }
+        const weights = useCol ? [o.wN, o.wN, o.wN, o.wUV, o.wUV, o.wCol, o.wCol] : [o.wN, o.wN, o.wN, o.wUV, o.wUV];
+        out = S.simplifyWithAttributes(idx, pos, 3, at, stride, weights, null, target, o.err, []);
       } else out = S.simplify(idx, pos, 3, target, o.err, []);
       const srcIdx = prim.getIndices();
       prim.setIndices(doc.createAccessor().setType('SCALAR').setBuffer(srcIdx.getBuffer()).setArray(out[0]));
@@ -88,7 +97,10 @@ function dropRestXform() {
   return async doc => {
     const EPS = 1e-5;
     for (const anim of doc.getRoot().listAnimations()) {
-      for (const ch of anim.listChannels()) {
+      const chs = anim.listChannels();
+      let left = chs.length;
+      for (const ch of chs) {
+        if (left <= 1) break;   // 至少留一条通道，防止 prune 把整段动作剪掉
         const node = ch.getTargetNode(), s = ch.getSampler(), p = ch.getTargetPath();
         if (!node || !s) continue;
         const rest = p === 'translation' ? node.getTranslation() : p === 'rotation' ? node.getRotation() : p === 'scale' ? node.getScale() : null;
@@ -103,6 +115,7 @@ function dropRestXform() {
         }
         if (!same) continue;
         ch.dispose();
+        left--;
         if (s.listParents().filter(x => x.propertyType === 'AnimationChannel').length === 0) s.dispose();
       }
     }
@@ -226,10 +239,20 @@ function meshoptXform(L, o) {
   };
 }
 
+// 读取源 GLB 里的 asset.extras（gltf-transform 读写时偶尔不带它）
+function readAssetExtras(filePath) {
+  try {
+    const b = fs.readFileSync(filePath);
+    if (b.length < 20 || b.readUInt32LE(0) !== 0x46546C67) return null;
+    const g = JSON.parse(b.slice(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+    return (g.asset && g.asset.extras && typeof g.asset.extras === 'object') ? g.asset.extras : null;
+  } catch (e) { return null; }
+}
+
 // ---------- JSON 瘦身 ----------
 // GLB 里的 JSON 不压缩：去掉写出来的默认值（normalized:false、byteOffset:0、interpolation:LINEAR），
-// 小数改成「读回来还是同一个 32 位浮点数」的最短写法（0.08006058633327484 → 0.08006059）
-function minifyGlb(glb) {
+// 小数改成「读回来还是同一个 32 位浮点数」的最短写法（0.08006058633327484 → 0.08006059）；不动 extras
+function minifyGlb(glb, assetExtras) {
   const dv = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
   if (dv.getUint32(0, true) !== 0x46546C67 || dv.getUint32(16, true) !== 0x4E4F534A) return glb;
   const jl = dv.getUint32(12, true);
@@ -242,13 +265,14 @@ function minifyGlb(glb) {
   };
   const walk = v => {
     if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = typeof v[i] === 'number' ? short(v[i]) : walk(v[i]); return v; }
-    if (v && typeof v === 'object') for (const k in v) v[k] = typeof v[k] === 'number' ? short(v[k]) : walk(v[k]);
+    if (v && typeof v === 'object') for (const k in v) { if (k === 'extras') continue; v[k] = typeof v[k] === 'number' ? short(v[k]) : walk(v[k]); }
     return v;
   };
   walk(json.nodes || []); walk(json.accessors || []); walk(json.materials || []);
   for (const a of json.accessors || []) { if (a.normalized === false) delete a.normalized; if (a.byteOffset === 0) delete a.byteOffset; }
   for (const b of json.bufferViews || []) { if (b.byteOffset === 0) delete b.byteOffset; }
   for (const a of json.animations || []) for (const sm of a.samplers) if (sm.interpolation === 'LINEAR') delete sm.interpolation;
+  if (assetExtras && json.asset && !json.asset.extras) json.asset.extras = assetExtras;
   let jb = Buffer.from(JSON.stringify(json), 'utf8');
   if (jb.length % 4) jb = Buffer.concat([jb, Buffer.alloc(4 - jb.length % 4, 0x20)]);
   const rest = Buffer.from(glb.buffer, glb.byteOffset + 20 + jl, glb.byteLength - 20 - jl);
@@ -259,31 +283,66 @@ function minifyGlb(glb) {
   return new Uint8Array(out.buffer, out.byteOffset, out.byteLength);
 }
 
-// 压一只。返回 { bytes, tris, verts, channels, tex }
-export async function optimize(src, dst, opts) {
-  const o = Object.assign({}, DEFAULTS, opts || {});
-  const L = await lib();
+async function runOnce(L, src, o, assetExtras) {
   const { dedup, flatten, weld, resample, prune } = L.fn;
   const doc = await L.io.read(src);
   doc.setLogger(new L.core.Logger(L.core.Logger.Verbosity.ERROR));
+  // 留住根级 extras（含 scene / mesh / material / node 各自的 extras）
+  const rootExtras = doc.getRoot().getExtras();
+  const hadColor = doc.getRoot().listMeshes().some(m => m.listPrimitives().some(p => !!p.getAttribute('COLOR_0')));
   // flatten：带蒙皮网格的节点挪到场景最外层（父节点的变换本来就不影响蒙皮网格，glTF 检查器要求这样放；老做法也是这样）
   const steps = [dedup(), flatten(), weld()];
   if (o.simplify < 1) steps.push(simplifyXform(L, o));
   steps.push(resample({ tolerance: o.animTol }));
   if (o.dropRest) steps.push(dropRestXform());
-  // keepSolidTextures：纯色贴图也留着（monster3d.js 只认贴图，不认材质颜色）
-  steps.push(prune({ keepAttributes: false, keepIndices: false, keepLeaves: false, keepSolidTextures: true }));
+  // keepSolidTextures：纯色贴图也留着（monster3d.js 只认贴图，不认材质颜色）；keepAttributes=true 保住新模型的 COLOR_0
+  steps.push(prune({ keepAttributes: hadColor, keepIndices: false, keepLeaves: false, keepSolidTextures: true }));
   const info = {};
   steps.push(textureXform(L, o, info));
   steps.push(meshoptXform(L, o));
   await doc.transform(...steps);
+  if (rootExtras && Object.keys(rootExtras).length) doc.getRoot().setExtras(rootExtras);
   let glb = await L.io.writeBinary(doc);
-  if (o.minify) glb = minifyGlb(glb);
-  fs.writeFileSync(dst, glb);
-  let tris = 0, verts = 0, channels = 0;
-  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { tris += p.getIndices().getCount() / 3; verts += p.getAttribute('POSITION').getCount(); }
+  if (o.minify || assetExtras) glb = minifyGlb(glb, assetExtras);
+  let tris = 0, verts = 0, channels = 0, hasColor = false;
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) {
+    tris += p.getIndices().getCount() / 3;
+    verts += p.getAttribute('POSITION').getCount();
+    if (p.getAttribute('COLOR_0')) hasColor = true;
+  }
+  const clips = doc.getRoot().listAnimations().map(a => a.getName());
   for (const a of doc.getRoot().listAnimations()) channels += a.listChannels().length;
-  return { bytes: glb.byteLength, tris, verts, channels, tex: info.tex || 0 };
+  return { glb, bytes: glb.byteLength, tris, verts, channels, tex: info.tex || 0, hasColor, clips, q: o.q };
+}
+
+// 压一只。返回 { bytes, tris, verts, channels, tex, hasColor, clips, overLimit }
+export async function optimize(src, dst, opts) {
+  const o = Object.assign({}, DEFAULTS, opts || {});
+  const L = await lib();
+  const assetExtras = readAssetExtras(src);
+  let best = await runOnce(L, src, o, assetExtras);
+  // 若指定了体积上限 maxBytes 且超出，在不伤几何与 COLOR_0 的前提下逐级调小贴图 / 降 WebP 质量
+  if (o.maxBytes > 0 && best.bytes > o.maxBytes) {
+    const ladder = [];
+    if (best.tex > 512) ladder.push({ tex: 768, texPx: 0, q: Math.min(o.q, 70) }, { tex: 512, texPx: 0, q: Math.min(o.q, 72) });
+    ladder.push(
+      { tex: Math.min(best.tex || o.tex, 512), texPx: 0, q: 66 },
+      { tex: Math.min(best.tex || o.tex, 512), texPx: 0, q: 58, sharpYuv: false },
+      { tex: Math.min(best.tex || o.tex, 512), texPx: 0, q: 50, sharpYuv: false },
+      { tex: 384, texPx: 0, q: 55, sharpYuv: false }
+    );
+    for (const step of ladder) {
+      const cand = await runOnce(L, src, Object.assign({}, o, step), assetExtras);
+      if (cand.bytes < best.bytes) best = cand;
+      if (best.bytes <= o.maxBytes) break;
+    }
+  }
+  fs.writeFileSync(dst, best.glb);
+  return {
+    bytes: best.bytes, tris: best.tris, verts: best.verts, channels: best.channels,
+    tex: best.tex, hasColor: best.hasColor, clips: best.clips,
+    overLimit: o.maxBytes > 0 ? best.bytes > o.maxBytes : false,
+  };
 }
 
 // ---------- 命令行 ----------
