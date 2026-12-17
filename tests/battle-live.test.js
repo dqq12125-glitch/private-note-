@@ -183,6 +183,9 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       await t.end('win'); ok(await t.done() && await t.E(() => __after === 'win' && !EchoWorld._debug().R.hiddenHero()), '  收得了摊，主角回来了'); await t.W(300);
       const u2 = await U0(); ok(u2.btl === 0 && u2.wp.every(v => v === 0) && u2.fc === u0.fc && Math.abs(u2.hemi - u0.hemi) < .002 && u2.fog.every((v, i) => Math.abs(v - u0.fog[i]) < (id === 'c0' ? .6 : .02)), '  墙、雾、灯、底色都还原了', [u0, u2]);
     }
+    // 窄走廊尽头（基地门口）：附近放不下，沿着路往前挪几步再找；主角还是从自己站的地方走过去
+    await t.go('h8a'); await t.at(17, 17, 'up'); await t.W(300); await t.start('wild', { noWhiteout: true, hab: 'cave' });
+    ok(await t.on() && await t.E(() => { const p = __H.toLocal(17, 17), a = __H.at.me; return Math.abs(p.x - a.x) < .01 && Math.abs(p.z - a.z) < .01 && Math.hypot(a.x, a.z) > 4; }), '窄走廊尽头：也在原地打，主角从自己站的地方走过去', await t.E(() => window.__H && __H.at)); await t.end('win'); ok(await t.done() && await t.E(() => EchoWorld._debug().PL.x === 17 && EchoWorld._debug().PL.y === 17), '收得了摊，主角没挪地方'); await t.W(300);
     // 来回换图、连打：不涨
     const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); await t.on(); await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.mem()); }
     ok(rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);

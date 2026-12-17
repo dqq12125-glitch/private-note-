@@ -1881,6 +1881,16 @@
       };
       return D;
     }
+    // 窄走廊尽头（基地门口那两三格）：附近实在没有一块放得下的，就沿着路往前挪几步再问（第 3、5、7、9 步各问一次）
+    function nearBy(o) {
+      const seen = new Set([o.x + ',' + o.y]), out = []; let q = [[o.x, o.y]];
+      for (let d = 1; d <= 9 && q.length; d++) {
+        const nx = [];
+        for (const [x, y] of q) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const X = x + a, Y = y + b, k = X + ',' + Y; if (seen.has(k) || cellKind(X + .5, Y + .5, false) === 2) continue; seen.add(k); nx.push([X, Y]); }
+        q = nx; if (d > 1 && d % 2 && q.length) out.push({ x: q[0][0], y: q[0][1] });
+      }
+      return out;
+    }
     // 脚下是什么：尘土、飞起来的小块用什么颜色
     function battleGround(x, z, wet) {
       const c = tIn(Math.floor(x), Math.floor(z)), P = m.pal || {}, sh = (a, k) => A.shade(a, k), S1 = (name, a, b, k) => ({ name, dust: [a, b], chunk: k });
@@ -2431,9 +2441,14 @@
     return {
       kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
-      battle(o) { if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null; return arena.begin(o); },
+      battle(o) {
+        if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null;
+        const H = arena.begin(o); if (H || !o || o.same || o.x == null) return H;
+        for (const q of nearBy(o)) { const N = arena.begin(Object.assign({}, o, q)); if (N) { const p = N.toLocal(o.x, o.y); if (N.at.me) { N.at.me.x = p.x; N.at.me.z = p.z; } return N; } }   // 主角还是从自己站的地方走过去
+        return null;
+      },
       arenaCam: () => camera, arenaU: () => U, hiddenHero: () => !player.root.visible,   // 测试用
-      spotAt: o => (AR && m ? arena.probe(o) : null),   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots-in.js）
+      spotAt: o => { if (!AR || !m) return null; const r = arena.probe(o); if (r && r.spot) return r; for (const q of nearBy(o)) { const n = arena.probe(Object.assign({}, o, q)); if (n && n.spot) return n; } return r; },   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots-in.js）
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
       // 测试和 tools/look 用：这张图建成了什么样、人和牌子在哪、灯、镜头、门沉没沉下去
