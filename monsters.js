@@ -1125,7 +1125,7 @@
         '<span class="bo-p' + (man(look) ? ' man' : '') + '">' + (man(look) ? '<img src="' + P.standing(look) + '" alt="">' : svgMon(mon)) + '</span>' + (name ? '<b class="bo-n">' + name + '</b>' : '') + '</div>';
     };
     d.className = 'b-open o-' + B.kind; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trN(B.trainer.name))) + half('me', hl, m, man(hl) ? '' : E.esc(nm(m))) +
+    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trN(B.trainer.name))) + half('me', hl, m, E.esc(man(hl) ? (E.S.player && E.S.player.name) || '' : nm(m))) +
       '<div class="bo-cut"></div>' + (wild ? '<b class="bo-vs one"><u>!</u></b>' : '<b class="bo-vs"><u>V</u><u>S</u></b>');
     $('battle').appendChild(d);
     B.openT = Date.now();
@@ -2392,7 +2392,7 @@
   // 中间放不下自己滚，按钮一直在最下面
   function resHTML(k, title, lines, btns) {
     const art = k === 'caught' ? svgMon(foe()) : k === 'leader' ? UICO.medal : k === 'lose' ? UICO.moon : UICO.cup;
-    const row = (l, i) => { const m = /^([^\p{L}\p{N}<“"(（+＋]+)([\s\S]*)$/u.exec(l); return '<li style="--i:' + i + '">' + (m ? '<i>' + m[1].trim() + '</i>' : '') + '<span>' + (m ? m[2] : l) + '</span></li>'; };
+    const row = (l, i) => { const m = /^([^\p{L}\p{N}<“"(（+＋]+)([\s\S]*)$/u.exec(l); return '<li style="--i:' + i + '">' + (m ? '<i>' + m[1].trim() + '</i> ' : '') + '<span>' + (m ? m[2] : l) + '</span></li>'; };
     // 经验条：出过场的（最多 3 只，现在这只排最前）
     const used = [me()].concat([...B.used].map(byUid)).filter((m, i, a) => m && a.indexOf(m) === i).slice(0, 3);
     const xp = k === 'lose' ? '' : '<div class="res-exps">' + used.map(m => {

@@ -517,14 +517,14 @@ body.scr-battle #battle.b-out { opacity: 0; pointer-events: none; transition: op
 .b-away .arena::after { opacity: 0; }
 /* 2D 画面（流畅模式、WebGL 开不出来）：远景画铺到地平线，下面是地面，近处一片虚的草叶 / 石子颜色压住边 */
 .arena-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: linear-gradient(var(--s1), var(--s2) var(--hz, 45%)); }
-.a2-pic { position: absolute; left: 50%; top: 0; bottom: calc(100% - var(--hz, 45%) - 22px); width: max(100%, 780px); transform: translateX(-50%); background-size: cover; background-position: 50% 100%; background-repeat: no-repeat; transition: bottom .34s cubic-bezier(.3, .8, .3, 1); }
+.a2-pic { position: absolute; left: 0; right: 0; top: 0; bottom: calc(100% - var(--hz, 45%) - 22px); background-size: cover; background-position: 50% 100%; background-repeat: no-repeat; transition: bottom .34s cubic-bezier(.3, .8, .3, 1); }
 .a2-hill { position: absolute; left: -10%; right: -10%; bottom: calc(100% - var(--hz, 45%) - 6px); height: 90px; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: linear-gradient(color-mix(in srgb, var(--hl) 70%, var(--s2)), var(--hl)); }
 .a2-gnd { position: absolute; left: 0; right: 0; bottom: 0; top: var(--hz, 45%); background: radial-gradient(120% 60% at 50% 22%, color-mix(in srgb, var(--gd) 70%, #fff), transparent 70%), linear-gradient(color-mix(in srgb, var(--gd) 88%, #fff), var(--gd) 34%, color-mix(in srgb, var(--gd) 74%, #14203c)); transition: top .34s cubic-bezier(.3, .8, .3, 1); }
 .a2-gnd::before { content: ""; position: absolute; left: 0; right: 0; top: -26px; height: 52px; background: linear-gradient(transparent, color-mix(in srgb, var(--gd) 88%, #fff) 50%, transparent); }
 .pad { position: absolute; z-index: 1; width: calc(var(--ms, 160px) * 1.12); height: calc(var(--ms, 160px) * .3); border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(var(--nv), .42), rgba(var(--nv), .16) 60%, transparent); transition: left .34s, top .34s; }
 .pad::after { content: ""; position: absolute; inset: 6% 4%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--rc) 70%, #fff); opacity: .55; }
 .mon { position: absolute; z-index: 2; width: var(--ms, 160px); translate: -50% -92%; transition: transform .2s ease-out, opacity .5s, left .34s cubic-bezier(.3, .8, .3, 1), top .34s cubic-bezier(.3, .8, .3, 1); }
-.mon.me, .pad.me { left: calc((100% - var(--fr)) * .27); top: var(--ym, 60%); }
+.mon.me, .pad.me { left: calc((100% - var(--fr)) * .31); top: var(--ym, 60%); }
 .mon.foe, .pad.foe { left: calc((100% - var(--fr)) * .74); top: var(--yf, 55%); scale: .88; }
 .mon.me .mon-svg { transform: scaleX(-1); }
 .mon.me.lunge { transform: translate(38%, -8%); }
@@ -537,8 +537,8 @@ body.scr-battle #battle.b-out { opacity: 0; pointer-events: none; transition: op
 .mon.foe.enter { animation: slideR .7s cubic-bezier(.2, .8, .3, 1); }
 .mon.me.enter { animation: slideL .7s cubic-bezier(.2, .8, .3, 1); }
 .p2d { position: absolute; z-index: 1; height: calc(var(--ms, 160px) * 1.02); width: auto; translate: -50% -96%; pointer-events: none; transition: left .34s, top .34s; filter: drop-shadow(0 5px 5px rgba(var(--nv), .3)); }
-.p2d.me { left: calc((100% - var(--fr)) * .09); top: calc(var(--ym, 60%) - 12px); }
-.p2d.foe { left: calc((100% - var(--fr)) * .93); top: calc(var(--yf, 55%) - 8px); }
+.p2d.me { left: max(calc(var(--ms, 160px) * .37), calc((100% - var(--fr)) * .09)); top: calc(var(--ym, 60%) - var(--ms, 160px) * .24); }
+.p2d.foe { left: min(calc(100% - var(--ms, 160px) * .37), calc((100% - var(--fr)) * .93)); top: calc(var(--yf, 55%) - var(--ms, 160px) * .2); }
 .arena.is3d .p2d { display: none; }
 .proj { position: absolute; z-index: 4; font-size: 32px; transform: translate(-50%, -50%); transition: left .45s ease-in, top .45s ease-in, transform .45s; pointer-events: none; }
 .proj.ball { transition: left .5s ease-out, top .5s cubic-bezier(.3, -0.6, .7, 1), transform .5s; }
@@ -622,10 +622,10 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 .b-energy.full .on .g0 { fill: #ff5fa8; stroke: #fff; } .b-energy.full .on .g1 { fill: #ffe9a0; } .b-energy.full .on .g2 { fill: #b04dff; }
 .b-energy.full .on { filter: drop-shadow(0 0 7px rgba(255, 110, 200, 1)); animation: gemFull 1.5s ease-in-out infinite; }
 .b-energy.full .on:nth-child(2) { animation-delay: .16s; } .b-energy.full .on:nth-child(3) { animation-delay: .32s; }
-.balls { display: flex; gap: 4px; padding: 2px 8px; border-radius: 99px; background: rgba(var(--nv), .5); }
-.balls span { width: 17px; height: 17px; }
-.balls .now { filter: drop-shadow(0 0 4px #fff); transform: scale(1.14); }
-.balls .down { opacity: .38; filter: grayscale(1); }
+.balls { display: flex; gap: 4px; padding: 2px 9px; border-radius: 99px; background: rgba(var(--nv), .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.balls span { width: 20px; height: 20px; filter: brightness(1.35) saturate(1.1); }
+.balls .now { filter: brightness(1.5) drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #d9b8ff); transform: scale(1.12); }
+.balls .down { opacity: .45; filter: grayscale(1) brightness(1.1); }
 .hpcard.jolt { animation: jolt .42s; }
 .hpcard.me.enter { animation: plateL .55s cubic-bezier(.2, .9, .3, 1.1) .3s both; }
 .hpcard.foe.enter { animation: plateR .55s cubic-bezier(.2, .9, .3, 1.1) .12s both; }
@@ -661,7 +661,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 .move::before { content: ""; position: absolute; z-index: -1; inset: 0; background: radial-gradient(90% 130% at 100% 0%, color-mix(in srgb, var(--t2) 70%, transparent), transparent 60%); opacity: .75; }
 .move.lt { background: linear-gradient(112deg, color-mix(in srgb, var(--tc) 58%, #0b1230) 0%, color-mix(in srgb, var(--tc) 80%, #0b1230) 50%, color-mix(in srgb, var(--tc) 74%, var(--t2)) 100%); }
 .move:active:not(:disabled) { transform: scale(.965); filter: brightness(1.12); }
-.mv-bg { position: absolute; z-index: -1; right: -12px; bottom: -20px; width: 78px; height: 78px; color: #fff; opacity: .2; transform: rotate(-14deg); }
+.mv-bg { position: absolute; z-index: -1; right: 0; bottom: -20px; width: 78px; height: 78px; color: #fff; opacity: .2; transform: rotate(-14deg); }
 .mv-bg svg { width: 100%; height: 100%; }
 .mv-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: color-mix(in srgb, var(--tc) 84%, #0b1230); background: radial-gradient(circle at 36% 26%, #fff 36%, color-mix(in srgb, var(--t2) 60%, #fff)); box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 3px 8px rgba(var(--nv), .4); }
 .mv-ico svg { width: 23px; height: 23px; }
@@ -716,7 +716,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .task { align-items: stretch; gap: 7px; padding: 11px 16px calc(max(var(--sb) - 6px, 0px) + 10px); }
 /* 底纹：很大的属性图标 + 右上角一片光 */
 .t-wm { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: radial-gradient(90% 70% at 88% 0%, color-mix(in srgb, var(--tc) 62%, transparent), transparent 70%), radial-gradient(70% 60% at 6% 0%, color-mix(in srgb, var(--t2) 26%, transparent), transparent 70%); }
-.t-wm svg { position: absolute; right: -34px; top: -26px; width: 210px; height: 210px; color: var(--t2); opacity: .13; transform: rotate(-14deg); }
+.t-wm svg { position: absolute; right: 0; top: -30px; width: 190px; height: 190px; color: var(--t2); opacity: .13; }
 #battle .task > *:not(.t-wm) { position: relative; }
 #battle .task-h, #battle .mic-hint, #battle .heard { position: relative; z-index: 3; }   /* 话筒鼓起来的光圈在字的后面 */
 #battle .task::before { content: ""; position: absolute; left: 12%; right: 12%; top: -1px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--t2), #fff, var(--t2), transparent); opacity: .95; }
@@ -801,6 +801,15 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .def-word .say-emoji { font-size: 46px; } #battle .def-word .say-text { font-size: 30px; }
 #battle .def-word .say-emoji img { max-width: 56px; max-height: 56px; }
 
+/* ---------- 对战里弹出来的小窗（背包、换怪兽、选球、要不要走）：同一套深色玻璃，字和卡片的颜色靠变量一起换 ---------- */
+body.scr-battle .modal { background: rgba(8, 14, 36, .5); }
+body.scr-battle .sheet { --foam: #1b2850; --card: rgba(255, 255, 255, .1); --ink: #fff; --ink-2: #cbd9f6; --ink-3: #a9bbe2; --line: rgba(8, 14, 36, .5); color: #fff; background: linear-gradient(#32457f, #1b2850 62%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .34), inset 0 0 0 1.5px rgba(255, 255, 255, .16), 0 18px 44px rgba(8, 14, 36, .6); }
+body.scr-battle .sheet h2 { color: #fff; text-shadow: 0 2px 8px rgba(8, 14, 36, .5); }
+body.scr-battle .sheet .btn.ghost { color: #fff; background: #3d5191; }
+body.scr-battle .sheet .btn.sun { color: #12304a; }
+@media (orientation: portrait) { body.scr-battle .pick-grid .mrow { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 12px; } body.scr-battle .pick-grid .mrow-b { grid-column: auto; } }
+body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .07)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+
 /* ---------- 跳出来的字：伤害一位一位蹦、描边是垫在后面的一层 ---------- */
 .b-pop { position: absolute; z-index: 5; transform: translate(-50%, -50%); font-family: var(--f-display); font-weight: 800; line-height: 1; white-space: nowrap; pointer-events: none; animation: popOut 1.15s ease-in forwards; }
 .b-pop u { position: relative; display: inline-block; text-decoration: none; }
@@ -839,7 +848,8 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 
 /* ---------- 结算：浮在还在动的世界上（名牌收起来，把地方让给战利品） ---------- */
 #battle[data-p=res] .b-hud { opacity: 0; transition: opacity .3s; }
-#battle[data-p=res] .b-panel { max-height: 74%; }
+#battle[data-p=res] .b-panel { max-height: 74%; } #battle[data-p=res] .b-panel.rise { animation: resIn .4s cubic-bezier(.2, .9, .3, 1); }
+@keyframes resIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 #battle[data-p=res] .b-msg { bottom: calc(var(--fb) + 60px); }   /* 奖杯从面板上沿冒出来一截：说明条让到它上面 */
 #battle .b-result { --tc: #3f7fe0; --t2: #ffe08a; align-items: center; gap: 7px; padding: 0 16px calc(max(var(--sb) - 6px, 0px) + 12px); }
 .res-top { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; margin-top: -46px; }
@@ -936,7 +946,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
   #battle .b-panel, #battle[data-p=res] .b-panel { left: auto; right: calc(var(--pr) + 8px); bottom: max(var(--sb), 8px); width: var(--pw); max-height: calc(100% - 66px - max(var(--sb), 8px)); margin: 0; }
   #battle[data-p=res] { --pw: clamp(330px, 47vw, 430px); }
   #battle[data-p=res] .b-panel { max-height: calc(100% - 40px - max(var(--sb), 8px)); }
-  #battle .b-panel.rise { animation-name: bpRiseR; } #battle .b-panel.b-ghost { animation-name: bpSinkR; }
+  #battle .b-panel.rise { animation-name: bpRiseR; } #battle[data-p=res] .b-panel.rise { animation-name: resIn; } #battle .b-panel.b-ghost { animation-name: bpSinkR; }
   .moves { gap: 7px; padding: 0; } .move { min-height: 64px; padding: 6px 8px 7px 7px; gap: 7px; } .mv-ico { width: 32px; height: 32px; } .mv-ico svg { width: 20px; height: 20px; } .mv-top b { font-size: 16px; } .move small { font-size: 11.5px; }
   .b-items { justify-content: space-between; padding: 8px 0 0; gap: 4px; } .bi { font-size: 14px; gap: 6px; padding: 0; } .bi small { white-space: nowrap; }
   /* 选项 + 话筒：两栏 */
@@ -960,6 +970,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
   #battle .rate .btn { min-height: 44px; font-size: 14.5px; }
   .res-top { margin-top: -30px; } .res-top .big { width: 66px; height: 66px; } .r-caught .res-top { margin-top: -40px; } .r-caught .res-top .big { width: 84px; height: 84px; } .res-top > b { font-size: 25px; } .r-lose .res-top > b { font-size: 20px; }
   #battle .b-result { gap: 4px; padding: 0 12px 10px; border-radius: 20px; } .res-rows { gap: 3px; } .res-rows li { padding: 3px 10px; font-size: 12.5px; line-height: 1.3; } .res-rows li i { width: 20px; height: 20px; font-size: 12.5px; } .res-exp, .res-exp small { font-size: 12.5px; } .re-pic { width: 32px; height: 32px; } .res-mid { gap: 4px; } #battle .b-result .btn { min-height: 44px; font-size: 17px; }
+  .p2d.me { top: calc(var(--ym, 60%) - 14px); } .p2d.foe { top: calc(var(--yf, 55%) - 10px); } .mon.me, .pad.me { left: calc((100% - var(--fr)) * .29); }
   .b-open { --d1: 56%; --d2: 44%; }   /* 横屏：斜边从上到下，我在左、对手在右 */
   .bo-h.me { --px: 24%; --py: 52%; clip-path: polygon(0 0, var(--d1) 0, var(--d2) 100%, 0 100%); animation-name: boL; } .bo-h.foe { --px: 76%; --py: 46%; clip-path: polygon(var(--d1) 0, 100% 0, 100% 100%, var(--d2) 100%); animation-name: boR; }
   .bo-cut { clip-path: polygon(calc(var(--d1) - 6px) 0, calc(var(--d1) + 6px) 0, calc(var(--d2) + 4px) 100%, calc(var(--d2) - 4px) 100%); } @keyframes boCut { from { opacity: 0; transform: scaleY(.1); } to { opacity: 1; transform: none; } }
