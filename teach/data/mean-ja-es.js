@@ -271,7 +271,7 @@
 "who.costa": "Sr. Costa",
 "who.rosa": "Sra. Rosa",
 "who.tom": "Pescador Tom",
-"who.polly": "Capitana Polly",
+"who.polly": "Capitán Polly",
 "who.echo": "Profesora Echo",
 "who.hugo": "Guardia Hugo",
 "ja.kore_nani": "¿Qué es esto?",

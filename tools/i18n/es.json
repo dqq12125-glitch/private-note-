@@ -725,7 +725,7 @@
 "b.item.hm": "Habilidad Eco “{skill}” {icon} (Menú → Habilidades Eco)",
 "b.item.ticket": "Te lleva en barco a otra isla",
 "b.boss": [
-"Capitana Polly",
+"Capitán Polly",
 "Crabby",
 "Abuela Tortuga",
 "Director Búho",
@@ -2107,7 +2107,7 @@
 "g.shell.next": "Continuar",
 "g.ev.why.mix": "Cambiar las preguntas de inglés de la aventura",
 "g.ev.why.unlock": "Abrir todos los niveles de Práctica",
-"n:Captain Polly": "Capitana Polly",
+"n:Captain Polly": "Capitán Polly",
 "n:Crabby": "Crabby",
 "n:Granny Turtle": "Abuela Tortuga",
 "n:Principal Owl": "Director Búho",

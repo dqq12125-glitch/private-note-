@@ -1,0 +1,22 @@
+{
+  "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
+  "g.title.1": "Pelaut Magang",
+  "g.home.streak.off": "Hari ini belum masuk hari beruntun. Selesaikan level apa saja supaya terhitung",
+  "g.home.streak.on": {
+    "other": "Hari ini sudah terhitung: {n} hari beruntun"
+  },
+  "g.ls.btn": "📘 Yang kamu pelajari di sini",
+  "g.wd.cards": "▶ Pelajari dengan kartu kata",
+  "g.wd.h": "Daftar kata",
+  "g.home.isle.no": "Pulau {n}",
+  "g.wd.legend": "🆕 belum dilatih · 🔁 sedang diulas · ✅ sudah dikuasai · ketuk 🔊 untuk mendengar",
+  "g.wd.words": "Kata ({n})",
+  "g.wd.st.new": "Belum dilatih",
+  "g.wd.say": "Dengarkan",
+  "g.wd.slow": "Bacakan pelan-pelan",
+  "g.wd.sents": "Kalimat berguna ({n})",
+  "g.wd.back": "← Kembali",
+  "lv.cefr": "kira-kira setara CEFR {c}",
+  "g.book.hj7a": "7A",
+  "n:Who Is in the Photo?": "Siapa Saja di Foto Ini?"
+}

@@ -123,7 +123,7 @@ s: {
 "Maybe one day it will take you across the sea.":"Talvez um dia ele leve você pelo mar.",
 "Welcome to Hello Island! Say hello to everyone!":"Boas-vindas à Ilha Hello! Diga olá a todos!",
 "Hello! I am the island guard. You need the Hello Badge to go north.":"Olá! Eu sou o guarda da ilha. Você precisa da Insígnia Hello para ir para o norte.",
-"Visit the Challenge Hall and beat Captain Polly first!":"Visite o Salão do Desafio e vença primeiro a Capitã Polly!",
+"Visit the Challenge Hall and beat Captain Polly first!":"Visite o Salão do Desafio e vença primeiro o Capitão Polly!",
 "Good morning, dear! Nice to meet you!":"Bom dia, querido! Muito prazer!",
 "Nice to meet you, too!":"Muito prazer também!",
 "On this island, we always say hello.":"Nesta ilha, nós sempre dizemos olá.",

@@ -1,0 +1,22 @@
+{
+  "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
+  "g.title.1": "見習い水夫",
+  "g.home.streak.off": "きょうはまだ連続日数に入っていません。どのステージでもクリアすれば入ります",
+  "g.home.streak.on": {
+    "other": "きょうの分はOK：{n}日連続"
+  },
+  "g.ls.btn": "📘 ここで学ぶこと",
+  "g.wd.cards": "▶ 単語カードでひととおり見る",
+  "g.wd.h": "単語リスト",
+  "g.home.isle.no": "{n}番目の島",
+  "g.wd.legend": "🆕 まだ練習していない · 🔁 おさらい中 · ✅ おぼえた　🔊 をタップして聞く",
+  "g.wd.words": "単語（{n}）",
+  "g.wd.st.new": "まだ練習していない",
+  "g.wd.say": "聞いてみる",
+  "g.wd.slow": "ゆっくり読む",
+  "g.wd.sents": "よく使う文（{n}）",
+  "g.wd.back": "← もどる",
+  "lv.cefr": "CEFRの{c}くらい",
+  "g.book.hj7a": "7A",
+  "n:Who Is in the Photo?": "写真にうつっているのはだれ？"
+}
