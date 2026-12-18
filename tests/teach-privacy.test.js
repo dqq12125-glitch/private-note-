@@ -18,6 +18,24 @@ const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; ch
 const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
 let fails = 0;
 const check = (ok, what, extra) => { console.log((ok ? '✓ ' : '✗ ') + what + (!ok && extra !== undefined ? '\n    ' + JSON.stringify(extra).slice(0, 900) : '')); if (!ok) fails++; return ok; };
+// 「去用一下」那几样不是上课那套的按钮：在页面里点一下（点了返回点的是什么，没有可点的返回 ''）
+const ERRAND_DRIVE = () => {
+  const q = x => document.querySelector(x);
+  const tag = q('#teach-errand .te-er-pick .te-tag, #teach-errand .te-er-cover .te-tag, #teach .te-er-cover .te-tag');
+  if (tag) { tag.click(); return 'tag'; }
+  const m = q('#modal'); if (m && !m.hidden) { const b = m.querySelector('button'); if (b) { b.click(); return 'modal'; } }
+  const B = window.MonsterGame && MonsterGame._b && MonsterGame._b();
+  if (!B) return '';
+  const end = q('[data-act=bEnd]'); if (end) { end.click(); return 'bEnd'; }
+  if (B.def && !B.def.done) { const k = B.def.opts.findIndex(o => o.c), b = document.querySelectorAll('#b-panel [data-act=bDef]')[k]; if (b) { b.click(); return 'def'; } }
+  if (B.turn === 'me') { const b = q('#b-panel [data-act=bMove]'); if (b) { b.click(); return 'move'; } }
+  if (B.turn === 'task' && B.task) {
+    const T = B.task;
+    if (T.kind === 'ult' || T.listen) { const k = (T.lopts || T.opts || []).findIndex(o => o.c), b = q('#b-panel [data-act=' + (T.listen ? 'bLOpt' : 'bOpt') + '][data-i="' + k + '"]'); if (b) { b.click(); return 'opt'; } }
+    const r = q('#b-panel [data-act=bRate][data-v="2"]') || q('#b-panel [data-act=bMic]'); if (r) { r.click(); return r.dataset.act; }
+  }
+  return '';
+};
 // 联网的原生方法（安卓、iPhone 同名）：一个都不许叫
 const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', 'iapCurrent', 'appleSignIn'];
 
@@ -122,6 +140,8 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
     try {
       await p.waitForSelector('#teach-start .te-sh-k0');
       await p.waitForTimeout(600);
+      // 「去用一下」在哪儿演：adult 强制在上课的画面里（走不了大地图的那条路），别的照手机的样子（能走就在大地图上）
+      if (o.errand) await p.evaluate(f => { if (window.TeachErrand) TeachErrand.T.force = f; }, o.errand);
       await tap('#teach-start [data-lang=' + (o.course || 'en') + ']');
       await p.waitForTimeout(1200);
       while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
@@ -130,7 +150,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.waitForSelector('[data-know=none]');
       await tap('[data-know=none]');
       // 不用 T.hear、不用 T.fast：话筒、声音、存档都照真的走；卡住的地方点「对的那个 / 主按钮 / 话筒」
-      let last = '', same = 0, home = false;
+      let last = '', same = 0, home = false; const errDid = [];
       const t0 = Date.now();
       while (Date.now() - t0 < 420000) {
         await p.waitForTimeout(300);
@@ -143,12 +163,17 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
         const key = JSON.stringify(s);
         if (key !== last) { last = key; same = 0; continue; }
         same++;
+        // 「去用一下」（teach/errand.js）多出来的几样：选样子 / 挑贝壳那一层点第一个，和博士练三下的对战点「念对了」/ 选对的，弹窗点掉
+        if (same >= 2) { const did = await p.evaluate(ERRAND_DRIVE); if (did) { errDid.push(did); same = 0; continue; } }
         if (!s.busy) { if (s.home && same > 4) { home = true; break; } if (same > 40) break; continue; }
         if (same >= 2) await p.evaluate(() => { const T = TeachLesson.T; for (const x of ['right!', 'go', 'mic']) { try { if (T.tap(x)) return x; } catch (e) { /* 这一屏没有 */ } } return ''; });
         if (same > 80) break;
       }
       check(kinds.includes('meet') && kinds.includes('talk') && kinds.includes('end'), name + '：第一节从头走到收尾', kinds);
       check(home, name + '：回到首页');
+      const el = await p.evaluate(() => (window.TeachErrand ? TeachErrand.T.log.slice() : []));
+      const where = el.includes('world:0.1') ? '大地图上' : el.includes('lesson:0.1') ? '上课的画面里' : '';
+      check(el.includes('run:0.1') && where && el.includes('give:partner') && (!o.errand || where === '上课的画面里'), name + '：「去用一下」（开场：选样子、挑贝壳、有了伙伴' + (where === '大地图上' ? '、和博士练三下' : '') + '）在' + (where || '？') + '演完了，同意以前', { el, errDid: errDid.slice(0, 20) });
       const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent), who: s.teach && s.teach.who, name: s.player && s.player.name }; });
       check(!st.consent, name + '：一路上没有同意过（还在「同意以前」）', st);
     } catch (e) { check(false, name + '：走一遍出错', e.message.slice(0, 300)); await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-' + name + '.png') }).catch(() => {}); }
@@ -216,7 +241,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
 
   try {
     if (!only.length || only.includes('kid')) await run('kid', { who: 'kid', loc: 'zh-CN', course: 'en' });
-    if (!only.length || only.includes('adult')) await run('adult', { who: 'adult', loc: 'en-US', course: 'es' });
+    if (!only.length || only.includes('adult')) await run('adult', { who: 'adult', loc: 'en-US', course: 'es', errand: 'lesson' });
     if (!only.length || only.includes('ios')) await run('ios', { who: 'adult', loc: 'zh-CN', course: 'en', native: { platform: 'ios', edition: 'sales', key: null, pin: null, net: 'ok', speech: { state: { auth: 'authorized', mic: 'granted', onDevice: true, available: true, locale: 'en-US' }, start: 'ok', fin: true } } });
     if (!only.length || only.includes('old')) await run('old', { who: 'adult', loc: 'zh-CN', course: 'en', token: true });
   } catch (e) { check(false, '出错：' + e.message.slice(0, 400)); }

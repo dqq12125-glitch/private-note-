@@ -343,3 +343,40 @@
 #w-dlg.te-own .d-zh.wait { opacity: 1; }
 #w-dlg.te-ui .d-zh { font-size: 19px; line-height: 1.3; color: var(--ink); font-family: var(--f-display); }
 #w-dlg.te-ui .d-zh.wait { opacity: 1; }
+
+/* ---------- 去用一下：罩在大地图上的那一层（teach/errand.js）----------
+   上面透明，看得见 3D 里的人；下面是上课那套的沙丘。HUD、摇杆、A/B 收起来；右上角一直有 [今天不去] */
+#world.w-teach .w-hud, #world.w-teach .w-ctrl { visibility: hidden; }
+#teach-errand { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+#teach-errand[hidden] { display: none; }
+#teach-errand .te-er-les, #teach-errand .te-er-pick { position: absolute; inset: 0; pointer-events: auto; }
+#teach-errand .te-er-les:empty { pointer-events: none; }
+.te.te-world { background: transparent; }
+.te.te-world .te-sky { pointer-events: none; }
+.te-er-not, #teach .te-er-not {
+  position: absolute; z-index: 70; top: max(12px, env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); pointer-events: auto;
+  min-height: 44px; padding: 8px 16px; border: 2px solid #3b2a20; border-radius: 22px; background: #fffaec; color: #1f2d3a;
+  font: 700 16px/1.2 "Nunito", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; box-shadow: 0 3px 0 rgba(59, 42, 32, .32); cursor: pointer;
+}
+/* 横屏：右边是沙丘那一栏（上面有「你想说」的牌子），[今天不去] 挪到左下角的大地图上 */
+#teach-errand:has(.te-w) .te-er-not { top: auto; right: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); }
+#teach .te-er-not.in { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); min-height: 40px; font-size: 14px; opacity: .92; }
+/* 跑过去的时候：只有脚印，没有字 */
+.te-er-feet { position: absolute; left: 50%; bottom: calc(18% + env(safe-area-inset-bottom, 0px)); width: 132px; height: 52px; margin-left: -66px; pointer-events: none; }
+.te-er-feet[hidden] { display: none; }
+.te-er-feet i { position: absolute; bottom: 0; width: 18px; height: 28px; border-radius: 50% 50% 46% 46%; background: rgba(255, 250, 236, .92); box-shadow: 0 2px 0 rgba(59, 42, 32, .35); opacity: 0; animation: te-er-step 1.2s infinite; }
+.te-er-feet i:nth-child(1) { left: 6px; bottom: 2px; transform: rotate(-8deg); animation-delay: 0s; }
+.te-er-feet i:nth-child(2) { left: 40px; bottom: 18px; transform: rotate(8deg); animation-delay: .3s; }
+.te-er-feet i:nth-child(3) { left: 74px; bottom: 4px; transform: rotate(-8deg); animation-delay: .6s; }
+.te-er-feet i:nth-child(4) { left: 108px; bottom: 20px; transform: rotate(8deg); animation-delay: .9s; }
+@keyframes te-er-step { 0% { opacity: 0; } 20% { opacity: 1; } 70% { opacity: .9; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .te-er-feet i { animation: none; opacity: .9; } }
+/* 挑贝壳、选样子：盖在沙丘那块上 */
+.te .te-er-cover { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: var(--g3); padding: 26px calc(var(--pad) + var(--sr)) calc(var(--sb) + 18px) calc(var(--pad) + var(--sl)); background: var(--sand); border-radius: 30px 30px 0 0; box-shadow: 0 -3px 0 rgba(59, 42, 32, .14); }
+/* 竖屏：盖满下面整块沙丘（上一句「你想说」的牌子不露半截） */
+.te:not(.te-w) .te-er-cover { min-height: 37%; justify-content: center; }
+.te.te-w .te-er-cover { left: auto; top: 0; width: 45%; justify-content: center; border-radius: 30px 0 0 30px; }
+.te .te-er-cover .te-row { max-width: 520px; }
+.te .te-er-cover .te-tag, .te-er-pick .te-tag { justify-content: center; padding: 10px; }
+.te .te-er-cover .te-tag .pic, .te-er-pick .te-tag .pic { width: 86px; height: 86px; }
+.te .te-er-shell svg { width: 100%; height: 100%; }

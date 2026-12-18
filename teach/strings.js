@@ -155,6 +155,18 @@
     ['br.lg.chat', '聊 {n} 次（哪种都算）', 'Have {n} talks (any kind)', 'Ten {n} charlas (de cualquier tipo)', 'Tenha {n} conversas (de qualquer tipo)', '会話を {n} 回（どれでも）', '聊 {n} 次（哪種都算）', '{n} kali mengobrol (jenis apa saja)'],
     ['br.lg.streak', '来 {n} 天（不用连着）', 'Visit on {n} days (they don\'t have to be in a row)', 'Ven {n} días (no hace falta seguidos)', 'Venha em {n} dias (não precisa ser seguido)', '{n} 日来る（続けなくていい）', '來 {n} 天（不用連著）', 'Datang {n} hari (tidak harus berturut-turut)'],
     ['br.lg.recall', '能说的满 {n} 个', 'Be able to say {n} things', 'Saber decir {n} cosas', 'Saber dizer {n} coisas', '言えることを {n} 個に', '能說的滿 {n} 個', 'Bisa mengucapkan {n} hal'],
+    // ---------- 去用一下（teach/errand.js；第 1 节的那一次就是开场）----------
+    ['e.look', '哪一个是你？', 'Which one is you?', '¿Cuál eres tú?', 'Qual é você?', 'どっちがあなた？', '哪一個是你？', 'Yang mana kamu?'],
+    ['e.shell', '点一个贝壳', 'Tap a shell', 'Toca una concha', 'Toque numa concha', '貝がらを一つタップ', '點一個貝殼', 'Ketuk satu kerang'],
+    ['e.now', '现在就学', 'Learn it now', 'Aprenderlo ahora', 'Aprender agora', '今すぐ習う', '現在就學', 'Pelajari sekarang'],
+    ['e.prac', '和博士的小怪兽练三下', 'Three practice moves with the professor\'s monster', 'Tres movimientos de práctica con el monstruo de la profesora', 'Três golpes de treino com o monstrinho da professora', '博士のモンスターと3回練習', '和博士的小怪獸練三下', 'Tiga gerakan latihan dengan monster profesor'],
+    ['e.partner', '{name} 醒了，现在是你的伙伴', '{name} woke up. It is your partner now.', '{name} despertó. Ahora es tu compañero.', '{name} acordou. Agora é seu parceiro.', '{name}が目をさました。今日からあなたのパートナー', '{name} 醒了，現在是你的夥伴', '{name} bangun. Sekarang dia partnermu.'],
+    ['e.road', '{who} 让开了。{place} 能走了', '{who} moved. {place} is open.', '{who} se apartó. {place} está abierta.', '{who} saiu da frente. {place} está aberta.', '{who}がどいてくれた。{place}に行けるようになった', '{who} 讓開了。{place} 能走了', '{who} minggir. {place} sudah terbuka.'],
+    ['e.bag', '{thing} 放进包里了', '{thing} is in your bag', '{thing} está en tu mochila', '{thing} está na sua mochila', '{thing}をバッグに入れた', '{thing} 放進包裡了', '{thing} masuk ke tasmu'],
+    ['e.coins', '得到 {n} 个金币', 'You got {n} coins', 'Recibiste {n} monedas', 'Você ganhou {n} moedas', 'コインを {n} 枚もらった', '得到 {n} 個金幣', 'Kamu dapat {n} koin'],
+    ['e.world', '{who} 那边多了一样东西', 'Something new is next to {who}', 'Hay algo nuevo junto a {who}', 'Tem algo novo ao lado de {who}', '{who}のそばに何かが増えた', '{who} 那邊多了一樣東西', 'Ada sesuatu yang baru di dekat {who}'],
+    ['e.play', '去{place}玩', 'Play on {place}', 'Jugar en {place}', 'Jogar em {place}', '{place}で遊ぶ', '去{place}玩', 'Main di {place}'],
+    ['e.first', '先上「{l}」，再来找{who}', 'Do "{l}" first, then come back to {who}', 'Haz «{l}» primero y vuelve con {who}', 'Faça "{l}" primeiro e volte para {who}', '先に「{l}」をしてから{who}のところへ', '先上「{l}」，再來找{who}', 'Kerjakan "{l}" dulu, lalu kembali ke {who}'],
   ];
   const D = {}; L.forEach(l => { D[l] = {}; });
   R.forEach(r => L.forEach((l, i) => { D[l]['te.' + r[0]] = r[i + 1]; }));

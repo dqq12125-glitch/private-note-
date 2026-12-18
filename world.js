@@ -301,7 +301,7 @@
   const WATER = '~Dw';
   const isWater = (x, y) => WATER.includes(tile(x, y)) || (M._wet && M._wet.has(x + ',' + y));
   const nBadges = () => Object.keys(E.S.mon.badges).length;
-  const guardGone = n => n.badge != null ? nBadges() >= n.badge || DEBUG : hasBadge(M.z);
+  const guardGone = n => { const t = E.teach && E.teach.guard ? E.teach.guard(n, M) : null; return t != null ? t : n.badge != null ? nBadges() >= n.badge || DEBUG : hasBadge(M.z); };   // 新教学：小镇北口的守卫第 2 节以后让开（teach/errand.js）
   const flagOK = n => (!n.showIf || [].concat(n.showIf).every(k => WS().flags['s:' + k])) && (!n.hideIf || ![].concat(n.hideIf).some(k => WS().flags['s:' + k]));
   const npcVisible = n => !(n.role === 'guard' && guardGone(n)) && flagOK(n) && !(window.EchoStory && EchoStory.hidden(SC, n));
   const npcAt = (x, y) => M.npcs.find(n => n.x === x && n.y === y && npcVisible(n));
@@ -431,6 +431,7 @@
       p = alt || EM.arrival(M, null);
     }
     M.npcs.forEach(n => { n.face = n.home; n.alert = 0; if (n.ox != null) { n.x = n.ox; n.y = n.oy; } n.ox = n.x; n.oy = n.y; });
+    if (E.teach && E.teach.mapFix) E.teach.mapFix(M);   // 新教学：让开了的守卫站到路边、1 号路最北头要徽章（teach/errand.js）
     PL.x = PL.fx = p.x; PL.y = PL.fy = p.y; PL.dir = p.dir || 'up'; PL.moving = false; PL.jump = false;
     const [dx, dy] = DIRS[PL.dir];
     const bx = p.x - dx, by = p.y - dy, ok = EM.WALK.includes(tile(bx, by)) && !warpAt(bx, by);
@@ -1610,7 +1611,7 @@
       return;
     }
     if (FR.on) faceThing(f);
-    if (f.n) { lookAtMe(f.n); if (!story('talk', f.n) && !questTalk(f.n)) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是平常的话
+    if (f.n) { lookAtMe(f.n); if (!(E.teach && E.teach.talkTo && E.teach.talkTo(f.n, M)) && !story('talk', f.n) && !questTalk(f.n)) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是平常的话（新教学：还欠着「去用一下」的人先说那件事）
     else if (f.s) signTalk(f.s);
     else if (f.follower) { E.SFX.tap(); MG.talkSheet(MG.lead().uid); }
     else if (f.pc) { E.SFX.tap(); E.say('Welcome to the monster box!'); MG.pcSheet(); }
@@ -2320,7 +2321,7 @@
       useRecentSrc(!!o.recent);
       const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
       const ok = MG.battle(kind, M.z, {
-        foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, world: H,
+        foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, turns: o.turns, world: H,
         onEnd: async res => {
           useRecentSrc(false);
           E.show('world');
@@ -2342,7 +2343,7 @@
     useRecentSrc(!!o.recent);
     const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
     const ok = MG.battle(kind, M.z, {
-      foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag,
+      foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, turns: o.turns,
       onEnd: res => {
         useRecentSrc(false);
         E.show('world');
@@ -2369,7 +2370,9 @@
   // ---------- 剧情（脚本在 story.js） ----------
   let overlay = null;   // 剧情里的全屏画面（比如选伙伴）接管方向键和 A/B 键
   // hook：enter 进地图 / step 走了一步 / talk 和人说话。story.js 返回一段剧情（async 函数）就播放它
+  let storyMute = false;   // 新教学自己演的时候（teach/errand.js 换地图）不再另起剧情
   function story(hook, arg) {
+    if (storyMute) return false;
     const ST = window.EchoStory, scene = ST && ST[hook] && ST[hook](SC, arg);
     if (!scene) return false;
     busy = true; held = null;
@@ -2743,6 +2746,7 @@
       npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)) })),
       picks: M.picks.filter(p => !WS().flags[pickKey(p)]),
       finds: window.EchoFinds ? EchoFinds.view(now) : [],   // 路上的小东西 [{ id, name, x, y, yaw, k 正在飞向主角 0–1 }]
+      gifts: E.teach && E.teach.gifts ? E.teach.gifts(M, now) : undefined,   // 新教学：「去用一下」以后那个人旁边多出来的东西 [{ id, kind, x, y, yaw, k 冒出来 0–1 }]
       hint,
       obst: [...(M._bould || []).map((b, i) => ({ k: 'O', id: 'O' + i, x: b.x, y: b.y }))],
       cleared: M._cleared, surf: !!PL.surf, bike: !!PL.bike && !PL.surf, flash: M.dark ? !!M._flash : true, dark: !!M.dark,
@@ -3664,6 +3668,61 @@
       free: { on: FR.on, FR, IN, RUN, stick: (x, y, m) => { const l = Math.hypot(x, y) || 1; IN.jx = x / l; IN.jy = y / l; IN.jm = m == null ? (x || y ? 1 : 0) : m; }, sim: integrate, go: goCell, pad: padAt, special, facing: () => facing(), view: () => view(performance.now()) },
       loadMap: (id, how) => loadMap(id, how), guide: () => (GD ? GD.state() : null),   // 指路（tests/guide.test.js）
       audit: () => { const was = window.__echoAudit; window.__echoAudit = true; try { auditPeople(); } finally { window.__echoAudit = was; } return (window.__auditFails || []).slice(); } }),
+    // 新教学（teach/errand.js）：在大地图上演「去用一下」（第 1 节的那一次就是公开版的开场）。只有 E.teach 在的时候才有人叫
+    teach: {
+      // 演一段：fn(SC) 跑完以前主角不能动、别的剧情不插进来
+      scene: fn => new Promise(res => { busy = true; held = null; Promise.resolve().then(() => fn(SC)).catch(e => { console.error(e); }).then(r => { busy = false; overlay = null; PL.scripted = false; if (running) hud(); res(r); }); }),
+      // 换地图：不另起剧情，换完还是「在演」
+      // 同一张图上换个地方：不重新建这张图（新画风重建一次要好几秒），画面暗一下、人挪过去
+      go: async (id, how) => {
+        if (M && M.id === id && how && typeof how === 'object' && how.x != null) {
+          busy = true; const v = $('w-view'); if (v) v.classList.add('fade'); await sleep(280);
+          SC.teleport(how.x, how.y, how.dir); hud(); await sleep(60); if (v) v.classList.remove('fade'); busy = true; return;
+        }
+        storyMute = true; try { await goMap(id, how); } finally { storyMute = false; } busy = true;
+      },
+      // 画面好了没有：'3d' 新画风画了几帧 | '2d' | 'old' 经典 3D | ''
+      ready: () => (!R || !M ? '' : R.kind === '2d' ? '2d' : R.look !== 'new' ? 'old' : R.info && R.info().render.frame > 2 ? '3d' : ''),
+      on: () => !!(running && M && E.RT.scr === 'world'),
+      map: () => (M ? M.id : ''),
+      npc: id => (M ? M.npcs.find(n => n.id === id && npcVisible(n)) || null : null),
+      walkable: (x, y) => walkable(x, y) && !warpAt(x, y),
+      busy: () => busy || !!dlg,
+      hud: () => hud(),
+      // 这个人的头在画面上哪儿（页面像素）；画不出来 → null
+      screen: (x, y, h) => (R && R.screenAt ? R.screenAt(x, y, h == null ? 1.1 : h) : null),
+      player: () => ({ x: PL.x, y: PL.y, dir: PL.dir }),
+      // 画面上那几个按钮、提示（小地图、菜单）藏起来 / 放回来：演的时候屏幕给人和下面的字
+      calm: on => { const w = $('world'); if (w) w.classList.toggle('w-teach', !!on); },
+      tier: () => gfxTier(),
+      // 这张地图在新画风里画不画得出「去用一下」多出来的东西（户外画，屋里不画）
+      gifts: id => { const m = EM.get(id); return !!(m && window.EchoWorldOpen && EchoWorldOpen.on && EchoWorldOpen.supports(m)); },
+      visited: z => !!(WS().visited || {})[z],
+      place: id => { const m = EM.get(id); return m ? placeName(m).name : ''; },
+      // 离 TA 走 lo–hi 步的一格（地图 id 上、编号 npc 的那个人）：{ x, y, path: ['up', …] 从那儿走到 TA 跟前（最后一步站在 TA 正前方）, face 最后面朝哪儿 }；
+      // 最好在 TA 南边（镜头朝北，看得到 TA 的脸）；找不到 → null
+      spot: (id, npcId, lo, hi) => {
+        const m = EM.get(id), n = m && (npcId && typeof npcId === 'object' ? npcId : m.npcs.find(q => q.id === npcId)); if (!n) return null;   // npcId 也可以是一个点 { x, y }（临时放的人）
+        const taken = new Set(m.npcs.filter(q => !q.temp).map(q => q.x + ',' + q.y)), warps = new Set((m.warps || []).map(w => w.x + ',' + w.y));
+        const ok = (x, y) => !!(m.grid[y] && EM.WALK.includes(m.grid[y][x])) && !taken.has(x + ',' + y) && !warps.has(x + ',' + y);
+        const D4 = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]], back = { up: 'down', down: 'up', left: 'right', right: 'left' };
+        const prev = new Map(), q = [];
+        // 起点：TA 前后左右能站的格子（站上去面朝 TA）
+        D4.forEach(([d, dx, dy]) => { const x = n.x - dx, y = n.y - dy; if (ok(x, y)) { prev.set(x + ',' + y, { d: 0, face: d, to: null }); q.push([x, y]); } });
+        for (let i = 0; i < q.length; i++) {
+          const [x, y] = q[i], cur = prev.get(x + ',' + y);
+          if (cur.d >= hi) continue;
+          D4.forEach(([d, dx, dy]) => { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (prev.has(k) || !ok(nx, ny)) return; prev.set(k, { d: cur.d + 1, face: cur.face, to: [x, y], step: back[d] }); q.push([nx, ny]); });
+        }
+        let best = null;
+        prev.forEach((v, k) => { if (v.d < lo || v.d > hi) return; const [x, y] = k.split(',').map(Number), sc = Math.abs(v.d - 10) + (y > n.y ? 0 : 3) + (v.face === 'up' ? 0 : 2); if (!best || sc < best.sc) best = { x, y, sc, v }; });
+        if (!best) return null;
+        const path = []; let k = best.x + ',' + best.y, v = best.v;
+        while (v && v.to) { path.push(v.step); k = v.to[0] + ',' + v.to[1]; v = prev.get(k); }
+        const first = path[0] || best.v.face;
+        return { x: best.x, y: best.y, dir: first, path, face: best.v.face, n: { x: n.x, y: n.y } };
+      },
+    },
     _art: ART,
     signLabel: L => signLabel(L),   // 房子的招牌（world3d.js、world3d-open.js 也用）
     townTag: z => townTag(z),       // 别的课：第 z 座岛的地名牌 HTML（这门课的地名 + 界面语言的小字；没翻 / 英语课 null）——monsters.js 首页「飞去哪」

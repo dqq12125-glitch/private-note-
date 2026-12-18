@@ -1902,8 +1902,15 @@
     };
     const freeDune = () => { scr.dune.style.minHeight = ''; };
 
+    // 「去用一下」插进来的几处（x.hooks，teach/errand.js 给）；平常没有，什么都不做。
+    // turn(这一步, x) 每一步开始以前（开场挑贝壳）；react(这一步, 结果) 他回了话以后（贝壳打开）；openq(那句) 给了 true = 下一个人那句留到东西打开以后再说（end 的 own.oq）
+    const H = x.hooks || {};
+    const hookReact = async r => { if (H.react && !x.dead) await H.react(turn, r, x); };
+    const openQ = async q => { if (H.openq && await H.openq(q)) return; await showOpenQ(x, scr, q); };
+
     let autoOpen = false;
     while (turn && !x.dead) {
+      if (H.turn) { await H.turn(turn, x); if (x.dead) break; }
       turnsEl.at(Math.min(total - 1, Math.max(0, turn.n - 1)));
       mouthSlowNext = false;
       scr.sky.innerHTML = '';
@@ -1923,6 +1930,8 @@
         await x.wait(260);
         const r = D.go();
         await playReacts(r.react);
+        await hookReact(r);
+        if (r.openq) await openQ(r.openq);
         turn = D.turn();
         continue;
       }
@@ -1946,10 +1955,16 @@
                   tg.tick(true);
                   x.st.monster(x.monId(), 'hop');
                   await playReacts(r.react);
+                  await hookReact(r);
+                  if (r.openq) await openQ(r.openq);
                   resolve();
                 } else {
                   tg.fell(true);
                   tg.disabled = true;
+                  // 挑错了：岛民照错的做（念出他挑的那个，写下来），再问一遍，马上能改
+                  const wd = r.did && x.C.word(r.did);
+                  if (wd && wd.t && !x.fast && !x.mode.deaf) await x.say({ id: r.did, t: wd.t, v: wd.t }, { who });
+                  if (H.did) await H.did(r.did, turn);
                   if (r.again) await playDialogLine(r.again, true);
                 }
               },
@@ -1997,7 +2012,8 @@
                 saveSlots(r.slots);
                 x.st.monster(x.monId(), 'hop');
                 await playReacts(r.react);
-                if (r.openq) await showOpenQ(x, scr, r.openq);
+                await hookReact(r);
+                if (r.openq) await openQ(r.openq);
                 resolve();
               } else {
                 strips[idx].style.opacity = '0.45';
@@ -2053,7 +2069,8 @@
           if (r.band === 'near') { hand.say(x.t('near')); await x.wait(260); }
           x.st.monster(x.monId(), 'hop');
           await playReacts(r.react);
-          if (r.openq) await showOpenQ(x, scr, r.openq);
+          await hookReact(r);
+          if (r.openq) await openQ(r.openq);
           resolve();
         };
 
@@ -2236,8 +2253,11 @@
   /* ==================== 12. 收尾（end） ==================== */
   async function end(x, step) {
     const sum = step.sum || {};
-    const scr = x.screen({ sand: true, grass: false });
     const kind = sum.kind || (x.job && x.job.kind) || 'lesson';
+    // 「去用一下」（teach/errand.js）：东西打开、写什么、两个按钮由它给；开场接着往下演时（skip）不出这一页
+    const own = kind === 'use' && x.hooks && x.hooks.end ? await x.hooks.end(sum) : null;
+    if (own && own.skip) return { go: own.skip };
+    const scr = x.screen({ sand: true, grass: false });
     const who = (x.job && x.job.who) || x.lessonWho();
     const les = sum.lesson ? x.C.lesson(sum.lesson) : null;
     const useWho = les && les.use && x.C.get(les.use) ? x.C.get(les.use).who : who;
@@ -2261,6 +2281,12 @@
     } else if (stackList.length) {
       const stEl = x.K.stack(stackList);
       scr.sky.appendChild(stEl);
+    }
+    // 下一个人问的那句（「去用一下」把它留到东西打开以后）：挂在天上，念一遍，写着明天教你答
+    if (own && own.oq) {
+      const q = own.oq;
+      scr.sky.append(x.K.kite({ t: q.t, fill: 0, dye: 'plum', pat: 'waves', tilt: 2, size: 'mid' }), x.K.tag({ t: x.mean.show(q.id, x.own) || q.g || '', small: x.t('end.next') }));
+      if (!x.mode.deaf && !x.fast) x.sayLine(q, { who: q.who || useWho });
     }
 
     // 如果是「去用一下」并且有打开的东西，演打开画面
@@ -2310,6 +2336,7 @@
     } else if (kind === 'use') {
       headTxt = x.t('end.got', { who: whoLabel });
       primary = { t: x.t('end.done'), go: 'home' };
+      if (own) { headTxt = own.head || headTxt; subTxt = own.sub || ''; primary = own.primary || primary; secondaries = own.more || []; }
     } else if (kind === 'fix') {
       headTxt = x.t('left.ok');
       primary = x.canRetryIsland ? { t: x.t('left.now'), go: 'retry' } : { t: x.t('end.done'), go: 'home' };

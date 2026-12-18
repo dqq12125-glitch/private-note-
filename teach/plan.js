@@ -122,6 +122,11 @@
       const u = C.get(l.use); if (!Object.keys(u.nodes).every(k => C.turnUses(l.use, k).every(met))) return null;
       return { kind: 'use', lesson: l.id, unit: l.z, talk: l.use, who: u.who, errand: l.errand || null, min: 2, also: [] };
     }
+    // 这一节的「去用一下」还欠着没有：上过了（半节也算）、那段话用到的都教过了、还没去。不看是不是今天上的——在大地图上遇到那个人就能补（teach/errand.js）
+    function owes(id) {
+      const l = C.lesson(id), e = l && dn(l.id), u = l && l.use && C.get(l.use);
+      return !!(u && e && (e.a != null || e.b != null) && e.u == null && Object.keys(u.nodes).every(k => C.turnUses(l.use, k).every(met)));
+    }
     function today(q) {
       const b = backJob(); if (b) return b;
       const t = T(); if (t.at && t.at.run && ['back', 'fix'].includes(t.at.run.job.kind)) letGo();      // 没做完的小练习不接着做
@@ -634,7 +639,7 @@
     }
     const fix = ids => ({ kind: 'fix', ids: ids.filter(met).slice(0, 3), min: 2, also: [] });
 
-    return { today, next, run, steps, fix, used, notToday, skipBack, claim, minutes, stats };
+    return { today, next, run, steps, fix, used, notToday, skipBack, claim, minutes, stats, owes };
   }
   return { create, SEC, LATE, FULL, HALF };
 });

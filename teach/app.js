@@ -113,8 +113,8 @@
   if (!on) return;
 
   // ---------- 把别的文件插进来（排在这个文件后面、game.js 前面）----------
-  // 加了文件写在这里：bridge / errand / opening 那一轮做完也是加在 home 前面
-  const FILES = ['know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'home'];
+  // 加了文件写在这里（排在 home 前面）；公开版的开场（§2.1）也在 errand.js 里：第 1 节的「去用一下」就是开场
+  const FILES = ['know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'errand', 'home'];
   if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="teach/teach.css">' + FILES.map(f => '<script src="teach/' + f + '.js"></' + 'script>').join(''));
 
   const DAY = 86400000, BUNDLED = ['es', 'ja', 'zh'];
@@ -465,7 +465,7 @@
   const root = () => $('#teach');
   const lesson = () => window.TeachLesson || {};
   const busy = () => !!(E && E.RT.scr === 'teach');
-  // job：TeachPlan 给的那种，或者第几节（'0.2'）；o = { first, done, quit }
+  // job：TeachPlan 给的那种，或者第几节（'0.2'）；o = { first, done, quit, hooks, onDone(go, sum) }（后两个是「去用一下」给的，teach/errand.js）
   function open(job, o) {
     o = o || {};
     return ready().then(() => {
@@ -479,6 +479,7 @@
       M.firstVoice = !!o.first;
       const end = (sum, go) => {
         afterLesson(sum);
+        if (o.onDone) { o.onDone(go, sum); return; }
         const back = () => { if (o.done) o.done(sum); else home(true); };
         if (go === 'use') { errand(sum && sum.lesson, back); return; }
         if (go === 'more') { const t = P.today(); open(t.kind === 'lesson' ? t : t.more || t); return; }
@@ -486,7 +487,7 @@
         if (go === 'sign') ensureAdult('cloud', () => M.renderHome());
       };
       if (!lesson().open) { log('TeachLesson.open missing', 'open'); home(true); return false; }
-      lesson().open(job, { E, el: box, root: box, first: !!o.first, onEnd: end, onQuit: () => { M.save(); if (o.quit) o.quit(); else home(true); } });
+      lesson().open(job, { E, el: box, root: box, first: !!o.first, hooks: o.hooks || null, onEnd: end, onQuit: () => { M.save(); if (o.quit) o.quit(); else home(true); } });
       return true;
     }).catch(e => { log(e, 'open'); if (E) { E.toast(M.t('err')); home(true); } return false; });
   }
@@ -496,13 +497,12 @@
     const t = P.today(); if (t.lesson === id && t.kind === 'lesson') return t;
     return { kind: 'lesson', lesson: l.id, unit: l.z, part: 'all', talk: l.talk, who: l.who || (C.get(l.talk) || {}).who, min: P.minutes('all'), also: [] };
   }
-  // 「去用一下」：现在在上课的画面里演 use 那段对话。大地图那一轮只换这一个函数
+  // 「去用一下」（teach/errand.js）：能在大地图上演就去大地图，不能就在上课的画面里演
   function errand(les, done) {
     return ready().then(() => {
-      const t = P.today(), l = C.lesson(les), u = l && C.get(l.use);
-      if (!u) { if (done) done(); else home(true); return false; }
-      const job = t.kind === 'use' && t.lesson === l.id ? t : { kind: 'use', lesson: l.id, unit: l.z, talk: l.use, who: u.who, errand: l.errand || null, min: 2, also: [] };
-      return open(job, { done });
+      const l = C.lesson(les), u = l && C.get(l.use);
+      if (!u || !window.TeachErrand) { if (done) done(); else home(true); return false; }
+      return TeachErrand.run(l.id, { done: done ? () => done() : null });
     });
   }
   // 上完一节：存好、算今天来过（连续天数给神兽「日日芽」用）、孩子多换 10 分钟、登记进老的读音表
@@ -555,6 +555,7 @@
   // 返回键：上面盖着的 → 上课 → 以前的练习回到新首页；都没有就给 game.js 自己办
   function back() {
     if (window.TeachStart && TeachStart.isOpen()) return TeachStart.back();
+    if (window.TeachErrand && TeachErrand.back()) return true;   // 大地图上正在「去用一下」
     if (busy()) { if (!(lesson().back && lesson().back())) home(true); return true; }
     if (E && E.RT.scr === 'home' && window.TeachHome && !E.RT.oldHome) return TeachHome.back();
     if (E && E.RT.scr === 'home' && E.RT.oldHome) { E.RT.oldHome = false; E.renderHome(); window.scrollTo(0, 0); return true; }
@@ -667,6 +668,7 @@
     const sec = document.createElement('section'); sec.id = 'teach'; sec.hidden = true;
     const app = $('#app') || document.body; app.appendChild(sec);
     E.teach = window.TeachBridge && TeachBridge.install ? TeachBridge.install(E) : { gymOK };
+    if (window.TeachErrand) TeachErrand.install(E);   // 大地图问的几样：北口守卫、1 号路北头、人旁边多出来的东西、遇到还欠着的人
     // 第一次开口以前用了几下（测试量的）
     document.addEventListener('click', e => {
       if (counting && e.target && e.target.closest && e.target.closest('button,[role=button],a,label')) counts.taps++;

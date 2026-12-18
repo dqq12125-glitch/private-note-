@@ -945,6 +945,7 @@
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
       rules: opts.rules || null,
       tag: opts.tag || null,   // 特别的野外对战（今日目击，sighting.js）：{ title 顶上的标题, sub 标题下面的小字, msg 开场那句话前面加的一段 }
+      turns: opts.turns || 0, moves: 0,   // 新教学的开场（teach/errand.js）：和博士的小怪兽练几下就收（输赢都一样往下走）；平常是 0
     };
     if (rule('talk')) B.energy = 3;
     if (B.rules) setTimeout(() => { if (B && B.rules) E.toast(ruleText(ruleNow()), 'gold'); }, 1500);
@@ -1350,6 +1351,7 @@
   // ---------- 我方回合：选招式 ----------
   function menu() {
     if (!B) return;
+    if (B.turns && B.moves >= B.turns) { win(B, false); return; }   // 练够了（只有新教学的开场给 turns）
     B.turn = 'me'; B.task = null; B.mv = null; glowTurn('me');
     const m = me(), sm = SPECIES[m.sp], f = foe();
     // 睡着 / 冻住：这一回合要先叫醒它
@@ -1465,6 +1467,7 @@
     const mv = movesOf(me())[i];
     if (!mv || (mv.tier === 2 && B.energy < 3)) return;
     sfxCue('select');
+    if (B.turns) B.moves++;
     B.mv = mv; B.move = mv.tier; B.tries = 0; B.hinted = false; B.blind = false; B.turn = 'task';
     if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
     else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, target: it[0], zh: it[1], nw: !!p.fresh }; }
@@ -2971,7 +2974,7 @@
     bShowOpts: () => { if (!B || B.turn !== 'task' || !B.task || B.task.kind !== 'ult') return; B.hinted = true; showOpts(true); },
     bHear: () => B && B.task && E.say(B.task.target, 0.8),
     bHearQ: () => B && B.task && E.say(B.task.prompt, undefined, 'm'),
-    bBack: () => { if (B && B.turn === 'task') { E.stopListening(); menu(); } },
+    bBack: () => { if (B && B.turn === 'task') { E.stopListening(); if (B.turns) B.moves--; menu(); } },
     bDef: t => defend(num(t, 'i')),
     bDefHear: () => B && B.def && E.say(B.def.spell, 0.8, 'm'),
     bPotion: () => usePotion('potion'),

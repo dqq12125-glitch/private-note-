@@ -1036,6 +1036,8 @@
     // 传说的线索：四只学习里程碑神兽的进度 [{ id, icon, en, zh, task, have, need, done, caught, back }]
     legendClues: C => legendClues(C),
     enter(C, how) {
+      // 新教学（公开版，TEACH.md §2.1、§11）：「去用一下」等着大地图打开；还没有伙伴时不演老开场（妈妈、渡轮、通行证），第 1 节的「去用一下」就是开场（teach/errand.js）
+      if (C.E.teach && window.TeachErrand) { const te = TeachErrand.enter(C, how); if (te) return te; }
       const id = C.map.id, has = C.MG.leadSpecies();
       // 老存档：已经有怪兽，开场就算看过了；还没起名字的补问一次
       if (has && !C.flag('starter')) {

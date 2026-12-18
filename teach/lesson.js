@@ -137,10 +137,11 @@
   };
 
   /* ==================== 舞台安全包装（TeachStage 还没做好时优雅兜底） ==================== */
-  function createStage(el, K) {
-    let real = null;
+  // own：别人给的舞台（「去用一下」在大地图上演时，人和东西都在 3D 里，teach/errand.js 给一个同样接口的）
+  function createStage(el, K, own) {
+    let real = own || null;
     const vw = K ? K.view() : { w: 402, h: 874, dune: { h: 260 } };
-    if (root.TeachStage && typeof root.TeachStage.create === 'function') {
+    if (!real && root.TeachStage && typeof root.TeachStage.create === 'function') {
       try {
         real = root.TeachStage.create(el, { sand: false, dune: vw.dune.h, reduced: K ? K.reduced : false });
       } catch (e) {
@@ -148,7 +149,7 @@
       }
     }
     let fb = null;
-    if (!real && typeof document !== 'undefined') {
+    if (!real && !own && typeof document !== 'undefined') {
       fb = document.createElement('div');
       fb.className = 'te-stage-fb';
       fb.setAttribute('aria-hidden', 'true');
@@ -335,7 +336,9 @@
     const reduced = !!(E && E.reduced);
     const zoom = (E && E.S && E.S.settings && E.S.settings.zoom) || 1;
     const K = root.TeachKite.mount(el, { lang: C.lang, mean: mean.lang, reduced, zoom });
-    const st = createStage(el, K);
+    const st = createStage(el, K, o.stage);
+    // 在大地图上演（teach/errand.js）：上面是透明的，看得见 3D 里的人
+    if (o.world) el.classList.add('te-world');
 
     // 这一节课里每个回声固定一套颜色花纹（6 种不重样）
     const les = curJob.lesson ? C.lesson(curJob.lesson) : null;
@@ -1031,6 +1034,7 @@
       K.destroy();
       el.removeAttribute('data-step');
       el.removeAttribute('data-view');
+      el.classList.remove('te-world');
       if (active === sess) active = null;
     }
 
@@ -1053,6 +1057,8 @@
       get lastTalkLeft() { return sess.lastTalkLeft; },
       get canRetryIsland() { return !!islandJob; },
       offerDay1: false,
+      // 「去用一下」插进来的几处（teach/errand.js；第 1 节的那一次就是公开版的开场）：{ turn(这一步, x), react(这一步, 结果, x), openq(那句), end(sum) }；平常没有
+      hooks: o.hooks || null,
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
       canFillOwn, fillText, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
       guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen,
