@@ -1,4 +1,4 @@
-// 「去用一下」（tools/teach/TEACH.md §11「去用一下」、§2.1 开场；teach/errand.js）：node tests/teach-errand.test.js [--node 只跑 A] [--only=open,road,isle1,lesson,not] [--gpu]
+// 「去用一下」（tools/teach/TEACH.md §11「去用一下」、§2.1 开场；teach/errand.js）：node tests/teach-errand.test.js [--node 只跑 A] [--only=open,road,isle1,lesson,all,not] [--combo=en-port,es-land] [--gpu]
 //   A 不开浏览器：第 0、1 座岛每一节的「去用一下」是谁、在哪、哪种（说了才给 / 听了再选）、给什么；在哪演（大地图 / 上课的画面）；
 //     每种东西都给得出来、只给一次（伙伴、路、包里的东西、金币、钓竿、那个人旁边多一样东西）；人旁边哪一格；
 //     说错了 / 挑错了他照错的做、马上能改（真的内容）；欠着的「去用一下」今天不去也不锁死；开场在四门语言里哪一步挑贝壳
@@ -8,6 +8,7 @@
 //     road   第 2 节：守卫 Hugo（听了再选，先挑错一张他照错的做、再挑对）→ 他让到路边、1 号路开了 → 1 号路最北头要徽章
 //     isle1  第 1 座岛第 1 节：Lucy 旁边多出一摞书（3D 里看得见）
 //     lesson 走不了大地图（省电档 / 强制）：在上课的画面里演，内容一样，东西照样给
+//     all    第 0、1 座岛剩下的 7 节一节一节走：包里的东西、钓竿、金币、人旁边多一样东西（屋里那节在上课的画面里演）
 //     not    [今天不去]：一直在；点了今天首页不再催，下次见到那个人照样能说
 //   zh→en（中文界面学英语）和 en→es（英语界面学西语），竖屏、横屏
 //   截图 tests/screenshots/teach-errand/，同时抄一份到 C:/Claude/handoff/accept/teach/show/（e1-… 起名）
@@ -400,6 +401,35 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       ok(await t.until(() => (() => { const h = document.querySelector('#teach-home'); return !!(h && h.offsetHeight > 0); })(), null, 20000), tag + '[今天够了] 回首页');
       ok(await t.E(() => !!EchoGame.S.world.flags['s:starter']), tag + '旗标照样写上');
       ok(!t.errs.length, tag + '没有出错', t.errs.slice(0, 3));
+      await t.ctx.close();
+    }
+
+    // ---------- 第 0、1 座岛剩下的每一节：一节一节去用一下（每种东西在真的游戏里都给得出来）----------
+    if (want('all')) {
+      console.log('\n—— 第 0、1 座岛剩下的每一节（zh→en，port）——');
+      const t = await open('port', { lessons: 10, visited: { 1: 1 }, extra: sv => { sv.teach.err = { '0.1': { in: 'partner', thing: 'starter' }, '0.2': { in: 'road', to: 'r0', thing: 'r0' } }; } });
+      await t.E(() => { const S = EchoTeach.S.teach; ['0.1', '0.2'].forEach(id => { S.done[id].u = S.done[id].b; }); EchoTeach.save(); });
+      const WANT = { '0.3': 'world', '0.4': 'world', '0.5': 'world', '1.2': 'world', '1.3': 'world', '1.4': 'lesson', '1.5': 'world' };
+      const IDS = (process.argv.find(a => a.startsWith('--ids=')) || '').slice(6).split(',').filter(Boolean);
+      for (const id of Object.keys(WANT).filter(id => !IDS.length || IDS.includes(id))) {
+        const b0 = await t.E(id => { const G = MonsterGame, S = EchoGame.S; return { owes: EchoTeach.plan.owes(id), coins: S.coins, items: Object.fromEntries(Object.keys(G.ITEMS).map(k => [k, G.itemCount(k)])) }; }, id);
+        await t.E(id => { TeachErrand.T.log.length = 0; TeachErrand.T.fast = false; EchoTeach.errand(id); }, id);
+        const talk = await t.until(() => TeachLesson.T.state().kind === 'talk', null, 60000);
+        const lg = await t.log(), mode = (lg.find(x => /^(world|lesson):/.test(x)) || '').split(':')[0];
+        await drive(t);
+        const end = await t.until(() => { const s = TeachLesson.T.state(); return s.kind === 'end' && !!s.waiting; }, null, 30000);
+        const f = end ? await t.shot('all-' + id.replace('.', '')) : '';
+        const r = await t.E(id => { const G = MonsterGame, S = EchoGame.S, rec = (S.teach.err || {})[id]; return { rec, coins: S.coins, items: Object.fromEntries(Object.keys(G.ITEMS).map(k => [k, G.itemCount(k)])), page: ((document.querySelector('#teach-errand .te-er-les') || document.getElementById('teach') || {}).innerText || '').slice(0, 200) }; }, id);
+        const rec = r.rec || {};
+        const got = rec.in === 'bag' && rec.coins ? r.coins >= b0.coins + rec.coins
+          : rec.in === 'bag' || rec.in === 'rod' ? (r.items[rec.item] || 0) === (b0.items[rec.item] || 0) + 1
+          : rec.in === 'world' ? !!(rec.prop && rec.map && rec.x != null) : false;
+        ok(b0.owes && talk && mode === WANT[id] && end && got, id + '：欠着 → ' + (mode === 'world' ? '在大地图上' : '在上课的画面里') + '演 → 给了 ' + rec.in + '（' + (rec.item || rec.prop || (rec.coins ? rec.coins + ' 金币' : '')) + '）' + (f ? '，截图 ' + f : ''), { b0: { owes: b0.owes, coins: b0.coins }, talk, mode, end, rec, coins: r.coins, page: r.page, log: (await t.log()).slice(0, 12) });
+        if (rec.in === 'world' && mode === 'world') ok(await t.E(id => { const d = EchoWorld._debug(), rec = EchoGame.S.teach.err[id]; return d.M.id !== rec.map || (EchoTeach.E.teach.gifts(d.M, performance.now()) || []).some(q => q.kind === rec.prop); }, id), id + '：那样东西摆在 3D 里');
+        await t.tap('go');
+        ok(await t.until(() => { const h = document.querySelector('#teach-home'); return !!(h && h.offsetHeight > 0) && !window.TeachErrand.busy(); }, null, 30000) && !(await t.E(id => EchoTeach.plan.owes(id), id)), id + '：[今天够了] 回首页，不再欠');
+      }
+      ok(!t.errs.length, '一节一节走完：没有出错', t.errs.slice(0, 3));
       await t.ctx.close();
     }
 

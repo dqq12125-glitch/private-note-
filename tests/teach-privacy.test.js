@@ -140,8 +140,6 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
     try {
       await p.waitForSelector('#teach-start .te-sh-k0');
       await p.waitForTimeout(600);
-      // 「去用一下」在哪儿演：adult 强制在上课的画面里（走不了大地图的那条路），别的照手机的样子（能走就在大地图上）
-      if (o.errand) await p.evaluate(f => { if (window.TeachErrand) TeachErrand.T.force = f; }, o.errand);
       await tap('#teach-start [data-lang=' + (o.course || 'en') + ']');
       await p.waitForTimeout(1200);
       while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
@@ -154,6 +152,8 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const t0 = Date.now();
       while (Date.now() - t0 < 420000) {
         await p.waitForTimeout(300);
+        // 「去用一下」在哪儿演：adult 强制在上课的画面里（走不了大地图的那条路），别的照手机的样子（能走就在大地图上）；选了别的课页面会重新打开，所以每一轮都设
+        if (o.errand) await p.evaluate(f => { if (window.TeachErrand) TeachErrand.T.force = f; }, o.errand).catch(() => {});
         const s = await p.evaluate(() => {
           const T = window.TeachLesson && TeachLesson.T, x = T && TeachLesson.busy ? T.state() : null;
           const h = document.querySelector('#teach-home');

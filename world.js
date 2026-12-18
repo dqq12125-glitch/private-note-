@@ -3716,6 +3716,8 @@
         }
         let best = null;
         prev.forEach((v, k) => { if (v.d < lo || v.d > hi) return; const [x, y] = k.split(',').map(Number), sc = Math.abs(v.d - 10) + (y > n.y ? 0 : 3) + (v.face === 'up' ? 0 : 2); if (!best || sc < best.sc) best = { x, y, sc, v }; });
+        // 屋里小（商店、房子）：没有 lo 步那么远的地方，就挑走得到的最远的一格
+        if (!best) prev.forEach((v, k) => { const [x, y] = k.split(',').map(Number), sc = -v.d * 4 + (y > n.y ? 0 : 1); if (!best || sc < best.sc) best = { x, y, sc, v }; });
         if (!best) return null;
         const path = []; let k = best.x + ',' + best.y, v = best.v;
         while (v && v.to) { path.push(v.step); k = v.to[0] + ',' + v.to[1]; v = prev.get(k); }
