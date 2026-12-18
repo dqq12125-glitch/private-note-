@@ -96,7 +96,11 @@ const WORKERS = Math.max(1, Math.min(8, +process.env.MON3D_JOBS || 4));   // 同
 // 合并母版来源：art/mon4（新模型）优先覆盖 art/mon3d（旧母版）
 const srcMap = new Map();
 for (const id of list(SRC3, '.glb')) srcMap.set(id, { src: path.join(SRC3, id + '.glb'), isNew: false });
-for (const id of list(SRC4, '.glb')) srcMap.set(id, { src: path.join(SRC4, id + '.glb'), isNew: true });
+// 保留的怪兽（dex.js 的 RESERVED，撞脸等重画）的新模型先不发布：art/mon4 里有也跳过，游戏里照旧用老模型
+for (const id of list(SRC4, '.glb')) {
+  if (window.DEX.reserved(id)) { if (want(id)) console.log('  保留的怪兽，新模型先不发布:', id); continue; }
+  srcMap.set(id, { src: path.join(SRC4, id + '.glb'), isNew: true });
+}
 
 let n3 = 0, n3New = 0, skip3 = 0, bad3 = [], over3 = [], inB = 0, outB = 0;
 const jobs3 = [];

@@ -322,12 +322,14 @@
     R.src = ext; ext.users = (ext.users || 0) + 1;   // 引用计数：缓存淘汰时正在用的不释放
     return R;
   }
-  // 播一个动作（idle/walk 循环，attack/hit 播完回 idle，faint 停在最后）；返回动作秒数，没有这个动作返回 0
+  const ONCE = new Set(['attack', 'hit', 'faint', 'cast', 'happy']);   // 播一次就停的动作
+  // 播一个动作（idle/walk/run 循环，attack/hit/cast/happy 播完回 idle，faint 停在最后）；返回动作秒数，没有这个动作返回 0
+  // run/cast/happy 只有 Blender 新做的模型有（tools/blender/MONSTERS.md §3），老模型没有就返回 0，调用的地方照老办法
   function play(R, name, speed) {
     const a = R && R.acts && R.acts[name];
     if (!a) return 0;
     a.timeScale = speed || 1;   // 可以放慢（受击用慢一点的）
-    const once = name === 'attack' || name === 'hit' || name === 'faint';
+    const once = ONCE.has(name);
     if (R.cur === name && !once) return a.getClip().duration / a.timeScale;
     const prev = R.acts[R.cur];
     a.reset(); a.setLoop(once ? T3.LoopOnce : T3.LoopRepeat, Infinity); a.clampWhenFinished = name === 'faint';
