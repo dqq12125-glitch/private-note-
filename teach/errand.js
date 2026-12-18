@@ -501,11 +501,12 @@
     c.fight = true;
     try {
       // 「和博士的小怪兽练三下」写在对战的说话框里（开场那一句），不再弹 3 秒就没了的提示条；博士那句「X，该你了」就不说了（TEACH.md §2.1 最多 90 个词）
-      const prac = String(t('e.prac')).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+      const esc = v => String(v).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]), prac = esc(t('e.prac'));
       // 大地图被收掉（回首页）时对战不会自己结束：abort() 叫 c.fightEnd('gone')，这里就不再往下走
-      // 博士的名字和上课时一样（自己的语言：回声博士 / エコーはかせ），不是对战表里的英文名
+      // 博士的名字和上课时一样（自己的语言：回声博士 / エコーはかせ / Professor Echo），不是对战表里的英文名，也不换成这门课的写法（trainer.own）；
+      // 顶上那一条只写这个名字和头像：没有「训练师 …」，也没有「第 1 区 · …」那一行（tag.sub 给空字）
       const who = (ET().name && ET().name('echo')) || 'Professor Echo';
-      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: who, img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3, tag: { msg: prac } }).then(res); });
+      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: who, own: true, img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3, tag: { msg: prac, title: esc(who), sub: '' } }).then(res); });
       c.fightEnd = null;
       note('fight:' + r);
       if (r === 'gone' || c.quit) return;

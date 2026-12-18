@@ -503,6 +503,8 @@
   const spN = s => T_('monster', s.en), spH = s => TH_('monster', s.en);
   const mvN = m => T_('move', m[0]), mvH = m => TH_('move', m[0]);
   const trN = n => T_('person', n);
+  // 对手训练师叫什么：一般照这门课的写法（trN）；新教学的开场练三下传进来的是博士在自己语言里的名字（trainer.own），和上课时一样，不再换成这门课的写法
+  const trWho = t => (t && t.own ? t.name : trN(t.name));
   const zhL = o => { if (!(E && E.lang)) return gloss(o); const g = gloss(o); return g || (isZh() || !o.en || T_(o.c || 'monster', o.en) === o.en ? null : o.en); };
   const zhOfL = o => { const g = zhL(o); return g ? tx('b.zhName', { zh: g }) : ''; };
   const nm = mon => (mon && mon.nick) || spN(SPECIES[mon.sp]);
@@ -1018,7 +1020,7 @@
     medal: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M17 3h12l8 22-11 4zM47 3H35l-8 22 11 4z" fill="#4c7df0"/><path d="M17 3h6l8 22-5 4zM47 3h-6l-8 22 5 4z" fill="#86acff"/><circle cx="32" cy="41" r="20" fill="#f0a81c"/><circle cx="32" cy="41" r="15.5" fill="#ffd24d"/><path d="M21 36a15.5 15.5 0 0 1 19-8L25 53a15.5 15.5 0 0 1-4-17z" fill="#fff1b0" opacity=".8"/><path d="m32 30 3.3 6.8 7.4 1-5.4 5.2 1.3 7.4-6.6-3.5-6.6 3.5 1.3-7.4-5.4-5.2 7.4-1z" fill="#fff"/></svg>',
     moon: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M41 6a27 27 0 1 0 17 37A24 24 0 0 1 41 6z" fill="#9db4ff"/><path d="M41 6a27 27 0 0 0-24 47C13 34 22 14 41 6z" fill="#dbe4ff"/><path d="M42 20h11L43 32h11M33 33h8l-7 9h8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
-  // 名牌：怪兽的头像 + 名字（✨稀有色）+ 等级、血条（掉血时后面留一截浅色慢慢缩）、属性 / 异常状态；
+  // 名牌：怪兽的头像 + 名字（✨稀有色）+ 等级、血条（掉血时后面留一截浅色慢慢缩）、属性 / 异常状态（开场练三下 B.turns 不出属性牌子：这时还用不上，TEACH.md §2.1 最多 90 个词）；
   // 下面挂着一排：自己的是三颗能量水晶，训练师 / 岛主的是还剩几只，后面跟着能力升降
   function plate(side, mon, name, extra) {
     const mine = side === 'me', max = stats(mon).hp, p = Math.max(0, mine ? B.hp[mon.uid] : B.foeHp) / max, w = (p * 100) + '%';
@@ -1027,7 +1029,7 @@
       '<span class="hp-pic" aria-hidden="true">' + svgMon(mon) + '</span>' +
       '<div class="hp-in"><div class="hp-top"><b>' + (mon.shiny ? '<span class="shiny" title="' + hx('b.shiny') + '">✨</span>' : '') + name + '</b><span class="hp-lv"><small>Lv</small>' + mon.lv + '</span></div>' +
       '<div class="hpbar" title="' + hx('b.hp') + '"><span class="hp-ghost" id="b-' + id + 'ghost" style="width:' + w + '"></span><i id="b-' + id + 'hp" style="width:' + w + ';background-color:' + hpColor(p) + '"></i></div>' +
-      '<div class="hp-foot"><div class="chips">' + chips(mon.sp) + '<span class="st-chip" id="b-' + id + 'st"></span></div>' + (mine ? '<span class="hp-n" id="b-myhpn"></span>' : '') + '</div></div>' +
+      '<div class="hp-foot"><div class="chips">' + (B.turns ? '' : chips(mon.sp)) + '<span class="st-chip" id="b-' + id + 'st"></span></div>' + (mine ? '<span class="hp-n" id="b-myhpn"></span>' : '') + '</div></div>' +
       '<div class="hp-sub">' + (extra || '') + '<span class="stg" id="b-' + id + 'stg"></span></div></div>';
   }
   // 放不下就把字缩小一点（名字不省略成「Nightpan…」），最小 min
@@ -1138,7 +1140,7 @@
         '<span class="bo-p' + (man(look) ? ' man' : '') + '">' + (man(look) ? '<img src="' + P.standing(look) + '" alt="">' : svgMon(mon)) + '</span>' + (name ? '<b class="bo-n">' + name + '</b>' : '') + '</div>';
     };
     d.className = 'b-open o-' + B.kind; d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trN(B.trainer.name))) + half('me', hl, m, E.esc(man(hl) ? (E.S.player && E.S.player.name) || '' : nm(m))) +
+    d.innerHTML = half('foe', fl, f, wild ? spN(SPECIES[f.sp]) : B.kind === 'leader' ? E.esc(bossName(B.z)) : E.esc(trWho(B.trainer))) + half('me', hl, m, E.esc(man(hl) ? (E.S.player && E.S.player.name) || '' : nm(m))) +
       '<div class="bo-cut"></div>' + (wild ? '<b class="bo-vs one"><u>!</u></b>' : '<b class="bo-vs"><u>V</u><u>S</u></b>');
     $('battle').appendChild(d);
     B.openT = Date.now();
@@ -1203,7 +1205,7 @@
       root.className = 'k-' + B.kind + (B3 ? ' b-3d' : ' b-2d') + (B.hi ? ' b-hi' : ''); root.dataset.p = '';   // 上一场的结算留下的记号也清掉
       root.innerHTML =
         '<div class="arena" id="b-arena" style="--wc:' + w.color + '">' + (B3 ? '' : arenaBG() + stand2D('me', heroLook()) + stand2D('foe', foeLook(B))) + '<div class="b-mons">' + mon2D('me') + mon2D('foe') + '</div><div class="b-hud">' + cards.me() + cards.foe() + '</div></div>' +
-        '<div class="p-top"><button class="x" data-act="bFlee" aria-label="' + hx('b.leave') + '">' + UICO.x + '</button>' + (face ? '<span class="trainer">' + face + '</span>' : '') + '<div class="th-title"><b>' + (B.tag && B.tag.title ? B.tag.title : B.kind === 'wild' ? hx('b.title.wild') : B.kind === 'trainer' ? hx('b.title.trainer', { name: trN(B.trainer.name) }) : hx('b.title.leader', { name: bossName(B.z) })) + '</b><small>' + (B.tag && B.tag.sub ? E.esc(B.tag.sub) : hx('b.title.zone', { n: B.z + 1, isle: isleName(B.z) })) + '</small></div></div>' +
+        '<div class="p-top"><button class="x" data-act="bFlee" aria-label="' + hx('b.leave') + '">' + UICO.x + '</button>' + (face ? '<span class="trainer">' + face + '</span>' : '') + '<div class="th-title"><b>' + (B.tag && B.tag.title ? B.tag.title : B.kind === 'wild' ? hx('b.title.wild') : B.kind === 'trainer' ? hx('b.title.trainer', { name: trWho(B.trainer) }) : hx('b.title.leader', { name: bossName(B.z) })) + '</b>' + (B.tag && B.tag.sub === '' ? '' : '<small>' + (B.tag && B.tag.sub ? E.esc(B.tag.sub) : hx('b.title.zone', { n: B.z + 1, isle: isleName(B.z) })) + '</small>') + '</div></div>' +   // tag.sub 给空字（开场练三下）：只写名字，不写「第 1 区 · …」那一行
         '<div class="b-msg" id="b-msg" aria-live="polite"></div><div class="b-panel" id="b-panel"></div>';
       const ar = $('b-arena');
       if (!root._bt) { root._bt = true; root.addEventListener('pointerdown', hurry); }   // #battle 一直在页面上，只接一次
@@ -1330,7 +1332,7 @@
         return E.say('Look out! Here comes ' + sf.en + '!');
       }
       // 开场练三下（b.turns）：说话框里写这一场是干什么的（teach/errand.js 给的 tag.msg），代替「X：“Y，该你了！”」
-      msg(b.turns && b.tag && b.tag.msg ? b.tag.msg : hx('b.in.foe', { who: b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z), name: spN(sf) }));
+      msg(b.turns && b.tag && b.tag.msg ? b.tag.msg : hx('b.in.foe', { who: b.kind === 'trainer' ? trWho(b.trainer) : bossName(b.z), name: spN(sf) }));
       return E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
     };
     let said = null;
@@ -2127,7 +2129,7 @@
       addHp('foe', v); updHp();
       if (B3) B3.heal('foe');
       pop('b-foe', '+' + v, 'heal');
-      msg(hx('b.foePotion', { who: B.kind === 'leader' ? bossName(B.z) : trN(B.trainer.name), name: spN(sf) }));
+      msg(hx('b.foePotion', { who: B.kind === 'leader' ? bossName(B.z) : trWho(B.trainer), name: spN(sf) }));
       E.say('Here, take this potion!', undefined, 'm');
       await rest(1300);
       return;
@@ -2332,7 +2334,7 @@
       B.enter = 'foe';
       renderBattle();
       const n = SPECIES[foe().sp];
-      msg(hx('b.in.next', { who: B.kind === 'trainer' ? trN(B.trainer.name) : bossName(B.z), name: spN(n) }));
+      msg(hx('b.in.next', { who: B.kind === 'trainer' ? trWho(B.trainer) : bossName(B.z), name: spN(n) }));
       $('b-foe').classList.add('appear');
       cue('foe', 'throw');
       if (B3) B3.enter('foe', true);
@@ -2467,7 +2469,7 @@
     if (!caught) { E.jingle(badge ? 'badge' : 'win', E.SFX.win); E.confetti(B.kind === 'leader' ? 200 : 90); }
     E.music('victory');   // 号角放完接着放结算画面的音乐
     if (B3 && B3.finale) B3.finale('me');   // 镜头转到自己的怪兽身上（不然它在面板外面，画面里只有一块空地）
-    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
+    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trWho(B.trainer) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
     cue('me', 'cheer'); cue('foe', 'sad');
     // 开场练三下：不出结算页（没有金币、经验，「胜利」和「继续冒险」也不用点）——博士夸一句、撒彩纸，2.2 秒后自己接着往岛门口走
     if (drill && B.onEnd) {

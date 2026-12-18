@@ -5,13 +5,14 @@
 //       没有字也不用动的（脚印跑过去、镜头飞过去、对战里放招）不算屏；提示条不算屏，上面的字照样算词。
 //   词：和 tests/teach-start.test.js 同一个数法（size()：中文、日文按字，别的按词；同一段字在后面又出现只算一次；看不见的不算），
 //       不算的也一样：风筝（要学的那句）、纸牌和纸条上的意思、要学的那段对话、带头像的名字。对战里同样不算的：要念的那句（.say-text）、它的意思（.say-zh）、
-//       要听的那句（.hidden-line、.def-word）、表情图、这一场新学的词（.res-w）、两边的名牌（.b-hud：头像、名字、等级、属性、血条）、顶上那一条（.p-top：训练师的头像和名字）。
+//       要听的那句（.hidden-line、.def-word）、表情图、这一场新学的词（.res-w）；名牌和顶上那一条里只不算名字（怪兽名连读音、旁边有头像的博士的名字）和光是数字的（等级、血量）——
+//       「Trainer …」「Area 1 · …」、Lv、属性牌子都是界面字，照算。
 //   上限：8 屏；90 个词——中文 / 日文照 teach-start 的比例换成字（60 个词 : 100 个字 : 150 个字 → 90 : 150 : 225）。
 //   贝壳打开的那一下（TEACH.md §2.1 第 3 条）：下面那块不再是「你想说」和话筒，换成打开的东西自己的那一句；伙伴整只在画面里、不压在下面那块上、脸朝镜头。
 //   练三下要说满三句（博士的小怪兽不能一两下就累倒）。
 //   口语题是录音自评那一种（自动化测试的浏览器里没有识别，和别的 teach-* 测试一样）：iPhone 上本机识别那一种的字没有量。
 // 存档是「第 1 节上完了、还没有伙伴」（和 teach-errand 的 open 一样），所以不含第一次打开和第 1 节；课里的话照 TeachLesson.T.fast(true) 走，开场本身按真的速度演。
-// 截图 tests/screenshots/teach-opening/（每种语言：贝壳打开那一下 reward-*、收尾那一页 end-*），--out 另抄一份。
+// 截图 tests/screenshots/teach-opening/（每种语言：贝壳打开那一下 reward-*、练三下第一道题 drill-*、收尾那一页 end-*），--out 另抄一份。
 'use strict';
 const path = require('path'), fs = require('fs');
 const L = require('../tools/look/lib');
@@ -53,6 +54,7 @@ function SNAP() {
     }
   }
   // 看得见的界面字（teach-start 的 uiText 那一套，多看对战、对话框、弹窗、提示条）
+  const who = window.EchoTeach && EchoTeach.name ? EchoTeach.name('echo') : '';   // 博士在自己语言里的名字（上课和对战顶上都写这个）
   const roots = ['#teach-errand:not([hidden])', '#teach:not([hidden])', '#w-dlg:not([hidden])', '#modal:not([hidden])', '#toasts'].map(q).filter(Boolean);
   if (document.body.classList.contains('scr-battle')) { const b = q('#battle'); if (b) roots.push(b); }
   const texts = [];
@@ -61,9 +63,18 @@ function SNAP() {
     while (w.nextNode()) {
       const e = w.currentNode.parentElement; if (!e || !w.currentNode.data.trim() || e.closest('svg,style,script,[hidden],[aria-hidden=true]')) continue;
       const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || c.visibility === 'hidden' || +c.opacity === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      const tx = w.currentNode.data.trim();
       if (e.closest('.te-kite,.te-tag,.te-strip,.te-lines,.te-chip.face-on')) continue;
-      if (e.closest('#battle') && e.closest('.say-text,.say-zh,.hidden-line,.def-word,.say-emoji,.res-w,.b-hud,.p-top')) continue;
-      texts.push(w.currentNode.data.trim());
+      if (e.closest('#battle')) {
+        if (e.closest('.say-text,.say-zh,.hidden-line,.def-word,.say-emoji,.res-w')) continue;
+        // 名牌（.b-hud）和顶上那一条（.p-top）：怪兽的名字（.hp-top b，连读音）、旁边有头像的那个名字（博士）、光是数字的（等级、血量）不算；
+        // 「Trainer …」「Area 1 · …」、Lv、属性牌子这些界面字照算
+        if (e.closest('.b-hud,.p-top')) {
+          if (e.closest('.hp-top b') || /^[\d\s/]+$/.test(tx)) continue;
+          if (e.closest('.p-top .th-title b') && q('#battle .p-top .trainer') && tx === who) continue;
+        }
+      }
+      texts.push(tx);
     }
   });
   // 提示条只亮 3 秒，两次看之间可能整个错过：页面里一出来就记下（__toastLog），一样算词
@@ -152,7 +163,7 @@ function REWARD() {
         TeachErrand.T.fast = false;
         EchoTeach.errand('0.1');
       });
-      const seen = [], screens = [], tasks = new Set(); let words = 0, last = '', same = 0, rw = null, endOk = false;
+      const seen = [], screens = [], tasks = new Set(); let words = 0, last = '', same = 0, rw = null, endOk = false, drill = false;
       const look = sn => { sn.texts.forEach(x => { if (!seen.includes(x)) { seen.push(x); words += size(x, ui); } }); if (sn.page && !screens.includes(sn.page)) screens.push(sn.page); };
       const t0 = Date.now();
       while (Date.now() - t0 < 300000) {
@@ -160,6 +171,8 @@ function REWARD() {
         if (!sn) { await W(200); continue; }
         look(sn);
         if (/^task:/.test(sn.sig)) tasks.add(sn.sig);
+        // 练三下的第一道题拍一张（顶上那一条、名牌、题目）
+        if (sn.page === 'b-task' && !drill) { drill = true; await W(500); await shot('drill'); look(await E(SNAP)); continue; }
         // 贝壳打开那一下：等 0.9 秒（伙伴站好、转过身来），量、拍
         if (!rw && sn.lg.includes('give:partner')) {
           await W(900); rw = await E(REWARD); await shot('reward');
