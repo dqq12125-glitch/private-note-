@@ -3522,6 +3522,26 @@
       const r = canvas.getBoundingClientRect();
       return { x: r.left + (_pv.x + 1) / 2 * r.width, y: r.top + (1 - _pv.y) / 2 * r.height };
     }
+    // 跟着走的怪兽（真的模型，按这一刻的姿势、每个顶点）在画面上占的框（页面像素）：只给测试量「伙伴整只在画面里」，不靠估的身高；
+    // 是纸片 / 没在画 / 有一点在镜头后面 → null
+    const _fb = new T3.Vector3();
+    function folScreen() {
+      if (!fol.R || !fol.root.visible || !canvas) return null;
+      fol.root.updateMatrixWorld(true);
+      const r = canvas.getBoundingClientRect();
+      let l = Infinity, rr = -Infinity, t = Infinity, b = -Infinity, n = 0, behind = false;
+      fol.R.root.traverseVisible(o => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || behind) return;
+        const k = o.geometry.attributes.position.count;
+        for (let i = 0; i < k; i++) {
+          o.getVertexPosition(i, _fb); _fb.applyMatrix4(o.matrixWorld).project(camera);
+          if (_fb.z > 1 || _fb.z < -1) { behind = true; return; }
+          const x = r.left + (_fb.x + 1) / 2 * r.width, y = r.top + (1 - _fb.y) / 2 * r.height;
+          if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > b) b = y; n++;
+        }
+      });
+      return behind || !n ? null : { l: Math.round(l), r: Math.round(rr), t: Math.round(t), b: Math.round(b) };
+    }
     function camState(s) {
       if (s) { CAM.orbT = CAM.orb = wrapA(+s.to || 0); CAM.tilt = +s.tilt || 0; CAM.q = (s.q | 0) & 3; }
       return { to: CAM.orbT, tilt: CAM.tilt, q: CAM.q };
@@ -4041,7 +4061,7 @@
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
         people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray().concat(f.n)),
-        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, fol: fol.root.visible ? { at: fol.root.position.toArray(), yaw: fol.yaw } : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
+        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, fol: fol.root.visible ? { at: fol.root.position.toArray(), yaw: fol.yaw, box: folScreen } : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,
         facing: { player: player.root.rotation.y, people: spriteList.filter(s => s.root.visible && !s.inst).map(s => s.root.rotation.y), marks: spriteList.filter(s => s.root.visible).map(s => (s.quest && s.quest.visible ? s.quest : s.alert && s.alert.visible ? s.alert : null)).filter(Boolean).map(o => o.rotation.y + o.parent.rotation.y), hint: hintS.rotation.y, picks: pickS.filter(p => p.o.visible).map(p => p.o.rotation.y) }, hole: U.uHole.value.toArray(), alerts: spriteList.filter(s => s.alert && s.alert.visible && s.root.visible).length, buildings: BLD.length, faded: BLD.filter(b => b.cur > .4).length,

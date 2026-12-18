@@ -8,7 +8,8 @@
 //       要听的那句（.hidden-line、.def-word）、表情图、这一场新学的词（.res-w）；名牌和顶上那一条里只不算名字（怪兽名连读音、旁边有头像的博士的名字）和光是数字的（等级、血量）——
 //       「Trainer …」「Area 1 · …」、Lv、属性牌子都是界面字，照算。
 //   上限：8 屏；90 个词——中文 / 日文照 teach-start 的比例换成字（60 个词 : 100 个字 : 150 个字 → 90 : 150 : 225）。
-//   贝壳打开的那一下（TEACH.md §2.1 第 3 条）：下面那块不再是「你想说」和话筒，换成打开的东西自己的那一句；伙伴整只在画面里、不压在下面那块上、脸朝镜头。
+//   贝壳打开的那一下（TEACH.md §2.1 第 3 条）：下面那块不再是「你想说」和话筒，换成打开的东西自己的那一句；伙伴整只在画面里、不压在下面那块上、脸朝镜头
+//   （伙伴的框是真的模型每个顶点投到画面上量的，world3d-open 的 probe().fol.box()，不是 palShow 估的身高）。
 //   练三下要说满三句（博士的小怪兽不能一两下就累倒）。
 //   口语题是录音自评那一种（自动化测试的浏览器里没有识别，和别的 teach-* 测试一样）：iPhone 上本机识别那一种的字没有量。
 // 存档是「第 1 节上完了、还没有伙伴」（和 teach-errand 的 open 一样），所以不含第一次打开和第 1 节；课里的话照 TeachLesson.T.fast(true) 走，开场本身按真的速度演。
@@ -112,10 +113,11 @@ function REWARD() {
   const vis = e => !!(e && e.getClientRects().length && !e.closest('[hidden]'));
   const talk = s ? [...s.querySelectorAll('.te-hand, .te-reel, .te-side')].filter(vis).length : -1;
   const dn = s && s.querySelector('.te-dune'), r = dn ? dn.getBoundingClientRect() : null, got = s ? s.querySelector('.te-er-got') : null;
-  const lg = TeachErrand.T.log.slice(), pl = (lg.find(x => /^pal:/.test(x)) || '').split(':'), cell = pl[1] ? pl[1].split(',').map(Number) : null;
-  const d = EchoWorld._debug(), pr = d.R && d.R.probe ? d.R.probe() : null, w = EchoWorld.teach;
-  let box = null, face = null;
-  if (cell) { const f = w.screen(cell[0], cell[1], 0), t = w.screen(cell[0], cell[1], 1.15); if (f && t) { const h = f.y - t.y; box = { l: Math.round(f.x - h * .5), r: Math.round(f.x + h * .5), t: Math.round(t.y - h * .1), b: Math.round(f.y + h * .08) }; } }
+  const lg = TeachErrand.T.log.slice(), pl = (lg.find(x => /^pal:/.test(x)) || '').split(':');
+  const d = EchoWorld._debug(), pr = d.R && d.R.probe ? d.R.probe() : null;
+  // 伙伴在画面上占的框：从真的模型量（probe().fol.box()：这一刻的姿势、每个顶点投到画面上），不用 palShow 估的身高——模型比估的高、宽也量得出来
+  let face = null;
+  const box = pr && pr.fol && pr.fol.box ? pr.fol.box() : null;
   if (pr && pr.fol) { const [fx, , fz] = pr.fol.at, [cx, , cz] = pr.cam, want = Math.atan2(cx - fx, cz - fz); face = Math.abs(Math.atan2(Math.sin(pr.fol.yaw - want), Math.cos(pr.fol.yaw - want))); }
   const bar = er && er.querySelector('.te-bar'), top = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
   return { talk, got: got ? got.innerText.trim() : '', pane: r ? { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) } : null, pal: pl.slice(1).join(':'), box, face, fol: !!(pr && pr.fol), top, vw: innerWidth, vh: innerHeight, gift: lg.includes('give:partner') };
