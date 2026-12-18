@@ -172,18 +172,23 @@
     }
 
     /* ---------- 挑干扰项的那一包：words ≥ 3、sents ≥ 4、dlgs ≥ 1，意思都不一样 ---------- */
+    // 教过的排在前面；教过的不够数时拿最近的没教过的凑（只给当错的选项用），这些在 it[3] 上标 pad：
+    // 不许拿来问、不许拿来说（asks 只给教过的那几个下标），答对了也不记进记忆（idsOf 给空）
     function pack(first) {
       const c = C(), t = taught(), tset = new Set(t), byM = new Set(), d = { words: [], sents: [], dlgs: [] };
       const mOf = it => String((it[3] && it[3].m) || it[0]);
       const put = (L, it) => { if (!it) return false; const m = mOf(it); if (byM.has(m) || L.some(x => x[0] === it[0])) return false; byM.add(m); L.push(it); return true; };
+      const pad = (id, it) => (it && !tset.has(id) ? it.slice(0, 3).concat([Object.assign({}, it[3], { pad: 1 })]) : it);
       if (first) put(first.kind === 'dlg' ? d.dlgs : first.kind === 'word' ? d.words : d.sents, first.it);
       const near = c.order.slice().sort((a, b) => (tset.has(b) - tset.has(a)) || (c.at(a) - c.at(b)));
-      for (const id of near) { if (d.words.length >= 6) break; if (isSmall(itemOf(id))) put(d.words, wordIt(id)); }
-      for (const id of near) { if (d.sents.length >= 6) break; if (!isSmall(itemOf(id)) || d.sents.length < 4) put(d.sents, tset.has(id) ? sentIt(id) : (() => { const f = fill(id); return f ? [f.t, '', '', { te: id, uses: [id], m: f.m }] : null; })()); }
+      for (const id of near) { if (d.words.length >= 6) break; if (isSmall(itemOf(id))) put(d.words, pad(id, wordIt(id))); }
+      for (const id of near) { if (d.sents.length >= 6) break; if (!isSmall(itemOf(id)) || d.sents.length < 4) put(d.sents, tset.has(id) ? sentIt(id) : (() => { const f = fill(id); return f ? [f.t, '', '', { te: id, uses: [id], m: f.m, pad: 1 }] : null; })()); }
       for (const id of t) { if (d.dlgs.length >= 3) break; put(d.dlgs, dlgIt(id, t)); }
-      if (!d.dlgs.length) for (const id of near) { if (d.dlgs.length) break; const it = dlgIt(id, near); if (it) put(d.dlgs, it); }
+      if (!d.dlgs.length) for (const id of near) { if (d.dlgs.length) break; const it = pad(id, dlgIt(id, near)); if (it) put(d.dlgs, it); }
       return d;
     }
+    // 一份里能拿来问、拿来说的（教过的）是哪几个下标；一个都没有就是空的（岛民只打招呼，不出题）
+    const asks = L => (Array.isArray(L) ? L.map((it, i) => (it && !(it[3] && it[3].pad) ? i : -1)).filter(i => i >= 0) : []);
     const srcs = []; let srcN = 0;
     function remember(d) { const n = ++srcN; srcs.push({ n, d }); while (srcs.length > KEEP) srcs.shift(); return 'te:' + n; }
     const listOf = (d, kind) => (kind === 'word' ? d.words : kind === 'sent' ? d.sents : d.dlgs);
@@ -227,7 +232,7 @@
       if (!q) return [];
       if (Array.isArray(q.te)) return q.te.slice();
       const m = /^te:(\d+)$/.exec(String(q.w || ''));
-      if (m) { const s = srcs.find(x => x.n === +m[1]); const it = s && listOf(s.d, q.kind || 'sent')[q.i]; return it && it[3] ? (it[3].uses || [it[3].te]).slice() : []; }
+      if (m) { const s = srcs.find(x => x.n === +m[1]); const it = s && listOf(s.d, q.kind || 'sent')[q.i]; return it && it[3] && !it[3].pad ? (it[3].uses || [it[3].te]).slice() : []; }   // 凑数的（没教过）不记
       if (q.en || q.t) { const k = known(q.en || q.t); return k ? k.uses.slice() : []; }
       return [];
     }
@@ -442,7 +447,7 @@
     // 「📍 现在要做」点了：离开大地图，打开那一节（大聊天、今天该上的那一节都交给 EchoTeach.open）
     function go(lesson) { if (o.go) o.go(lesson); else if (o.open) o.open(lesson); }
     const api = {
-      gymOK, gymNeed, canFight, lineMode, cover, probe, probeEnd, legend, LEGEND, go,
+      gymOK, gymNeed, canFight, lineMode, cover, probe, probeEnd, legend, LEGEND, go, asks,
       power: fade => POWER[Math.max(0, Math.min(2, fade | 0))],
       goText: () => tr('br.go'),
       objective: (g, who) => (g.probe ? '' : tr(/\.big$/.test(g.lesson) ? 'br.obj.big' : 'br.obj', { l: g.title || titleOf(g.lesson), who })),

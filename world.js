@@ -1328,8 +1328,11 @@
     const pg = page(), box = $('w-dlg');
     if (!pg) { closeDlg(); return; }
     dlg.tries = 0; dlg.picked = false;
+    // 新教学（TEACH.md §6.1「lineMode = 'own' 那条规矩」）：要说的那句不是教过的（剧情、指路人写死的话、机关）——
+    // 整句亮着、先念一遍、跟着说，不打分：按「我说完了」就过，不记进记忆（没有 q）。桥给的题（有 q）都是教过的，照旧打分
+    dlg.free = !!(E.teach && pg.kind === 'speak' && !pg.q && pg.target && E.teach.lineMode(pg.target) === 'own');
     // 别的课：课程内容的那句话不一个字一个字打出来（要整句标读音）；rb 显示要学的那句话（标读音，英语课就是 esc）
-    const sr = E.speakMode() === 'sr', esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !(E.lang && E.entryOf(pg.en)), rb = t => (E.lang ? E.ruby(t) : esc(t));
+    const sr = E.speakMode() === 'sr' && !dlg.free, esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !(E.lang && E.entryOf(pg.en)), rb = t => (E.lang ? E.ruby(t) : esc(t));
     // AI 打分用不了（没网 / 额度 / 没密钥，game.js 的 aiDown，评估第 3 条）：说话任务给「先跳过（已放进复习，联网后要补说）」，
     // 选回答的任务改成直接点出正确的回答（还是要听懂）
     const down = sr && (pg.kind === 'speak' || pg.kind === 'answer') && !!(E.aiDown && E.aiDown());
@@ -1389,7 +1392,7 @@
     const said = pg.en ? E.say(pg.en, undefined, pg.g) : null;
     holdPage(pg, said);
     // 新手照顾（game.js 的「🤝 新手照顾」）：要说的那句话，对方说完以后先放一遍示范（已经点了话筒、翻了页就不放）
-    if (pg.kind === 'speak' && sr && !down && gentle() && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
+    if (pg.kind === 'speak' && (sr && !down && gentle() || dlg.free) && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
       const d = dlg;
       Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g); });
     }
@@ -1741,7 +1744,8 @@
         },
       }));
     } else if (n.role === 'quiz') {
-      const sr = E.src ? E.src(z) : { w: z, d: w }, k = Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
+      const sr = E.src ? E.src(z) : { w: z, d: w }, ak = E.teach ? E.teach.asks(sr.d.dlgs) : null, k = ak ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
+      if (!it) { talk([P('Hi there!', '你好呀！')]); return; }   // 新教学：岛民只问教过的；一个都没有就只打招呼
       const opts = [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))].sort(() => Math.random() - .5);
       // @i18n-content 第一页台词的中文意思（括号里那半句也是）
       talk([
@@ -1759,7 +1763,8 @@
       ]);
     } else if (n.role === 'gift' && E.teach) {
       // 新教学（TEACH.md §11）：他说一个教过的词，点出意思（听，选意思）；答对每天送一瓶药水
-      const sr = E.src(z), L = sr.d.words, k = (n.seed + new Date().getDate()) % L.length, it = L[k], m = x => E.meanOf(x);
+      const sr = E.src(z), L = sr.d.words, ak = E.teach.asks(L), k = ak[(n.seed + new Date().getDate()) % ak.length], it = L[k], m = x => E.meanOf(x);   // 只问教过的（别的只当错的选项）
+      if (!it) { talk([P('Hi there!', '你好呀！')]); return; }
       const others = L.filter((x, j) => j !== k && x[0] !== it[0] && (!m(it) || (m(x) && m(x) !== m(it)))).sort(() => Math.random() - .5).slice(0, 2);
       const opts = [{ c: true, t: m(it) || it[0] }, ...others.map(o => ({ t: m(it) ? m(o) : o[0] }))].sort(() => Math.random() - .5);
       talk([P(it[0], '', {
@@ -1816,7 +1821,9 @@
         }),
       ]);
     } else {
-      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.sents, s1 = L[(n.seed + z) % L.length], s2 = L[(n.seed + z + 3) % L.length];
+      // 新教学：两句都是教过的（asks），没教过的只拿来凑错的选项，不拿来说
+      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.sents, ak = E.teach ? E.teach.asks(L) : null, at = i => (ak ? L[ak[i % ak.length]] : L[i % L.length]), s1 = at(n.seed + z), s2 = at(n.seed + z + 3);
+      if (!s2) { talk([P('Hi there!', '你好呀！')]); return; }
       talk([
         P('Hi there!', '你好呀！'),
         P(s1[0], s1[1]),
@@ -2193,7 +2200,8 @@
   }
   // 钓鱼：等浮标动了，听鱼说的英语，选出意思才能拉上来
   function fish() {
-    const sr = E.src ? E.src(M.z) : { w: M.z, d: E.W[M.z] }, w = sr.d, k = Math.floor(Math.random() * w.words.length), it = w.words[k];
+    const sr = E.src ? E.src(M.z) : { w: M.z, d: E.W[M.z] }, w = sr.d, ak = E.teach ? E.teach.asks(w.words) : null, k = ak ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * w.words.length), it = w.words[k];
+    if (!it) { talk([{ who: tx('w.who.nar'), emo: '💨', en: 'It got away...', zh: '鱼跑掉了……' }]); return; }   // 新教学：一个教过的词都没有（不会出现）：不问没教过的
     // 别的课：按界面语言里的意思去重（中文课的第 1 格是空的）
     const others = w.words.filter((x, j) => j !== k && (E.lang || E.teach ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
     const opts = [{ c: true, t: it[1], e: it[2], w: it[0] }, ...others.map(o => ({ t: o[1], e: o[2], w: o[0] }))].sort(() => Math.random() - .5);

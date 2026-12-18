@@ -96,6 +96,31 @@ if (want('node') || !ONLY.length) {
     for (let i = 0; i < 22; i++) X.f.src(0);
     ok(X.B.T.idsOf({ kind: 'sent', w: s.w, i: 0 }).length === 0, '只记最近 20 包，早的找不到就不记（不出错）');
   }
+  // 岛民只用教过的（§0.6，2026-12-18 复查）：教过的不够数时那一包拿没教过的凑，凑的标 pad——
+  // asks() 只给教过的下标（村民问的、说的、钓鱼问的都从这里挑），凑数的答对了也不记进记忆
+  for (const lang of ['en', 'es', 'ja', 'zh']) {
+    require('../teach/data/' + lang + '.js');
+    const ml = lang === 'zh' ? 'en' : 'zh'; require('../teach/data/mean-' + lang + '-' + ml + '.js');
+    const CC = Course.get(lang), WW = Mean.create({ course: CC, lang: ml });
+    for (const nl of [1, 2]) {
+      const S = { teach: { v: 1, who: 'adult', own: { name: 'Leo' }, done: {} }, settings: {} };
+      const K = Know.create(() => S.teach, { now: () => 1e12 });
+      CC.lessons.slice(0, nl).forEach(l => { S.teach.done[l.id] = { a: 1, b: 1 }; l.items.forEach(id => K.mark(id, { skill: 'say', rung: 3, ok: true, help: 1, where: 'lesson' })); });
+      const E = { S, RT: { scr: 'world' }, save() {}, dayLog: () => ({}), kidMode: () => false };
+      const B = BR.create({ E, old: {}, course: () => CC, know: () => K, mean: () => WW, own: () => S.teach.own, teach: () => S.teach, rng: rngOf(3), say: () => Promise.resolve(), contentAdd: () => {}, t: k => k });
+      const tset = new Set(B.T.taught()), n0 = tset.size, s = B.fns.src(0), d = s.d;
+      const usesOf = it => (it[3].uses || [it[3].te]), isT = it => usesOf(it).every(u => tset.has(u));
+      const lists = { words: d.words, sents: d.sents, dlgs: d.dlgs }, bad = [], padOk = [];
+      Object.keys(lists).forEach(k => { const L = lists[k], ak = B.api.asks(L); ak.forEach(i => { if (!isT(L[i])) bad.push(k + ':' + L[i][0]); }); L.forEach((it, i) => { if (!isT(it) && !(it[3] && it[3].pad)) padOk.push(k + ':' + it[0]); }); });
+      const tag = lang + ' 上了 ' + nl + ' 节：';
+      ok(!bad.length && !padOk.length && B.api.asks(d.sents).length > 0 && B.api.asks(d.words).length > 0, tag + '村民能问、能说的都是教过的；没教过的只凑数（标了 pad）', { bad, padOk });
+      // 凑数的那一个答对了：不算教过
+      const pi = d.sents.findIndex(it => it[3] && it[3].pad), wi = d.words.findIndex(it => it[3] && it[3].pad);
+      if (pi >= 0) B.fns.revRight({ kind: 'sent', w: s.w, i: pi });
+      if (wi >= 0) B.fns.revRight({ kind: 'word', w: s.w, i: wi, skill: 'hear' });
+      ok(B.T.taught().length === n0, tag + '凑数的答对了也不记进记忆（教过的还是 ' + n0 + ' 个）', { before: n0, after: B.T.taught().length, pi, wi });
+    }
+  }
   // 记分：revRight / revWrong / revMiss / addWrong / revLater
   {
     const Y = make({ lessons: 2, scr: 'battle' }), id = C.lessons[0].items[0], r0 = JSON.stringify(Y.K.rec(id));
@@ -190,6 +215,8 @@ if (want('node') || !ONLY.length) {
     ok(/go: 'teach', lesson: g\.lesson/.test(s) && /haveOf\(C, q\)/.test(s), 'story.js：现在要做 → 去上那一节；神兽的条件');
     ok(/if \(TE\) \{ open = !on \|\| \(L\.les \|\| 0\) > 0; pass = false; \}/.test(g), 'game.js：家长的「今天先上一节」看 L.les');
     ok(/obj\.go === 'teach'/.test(m) && /o\.go === 'teach'/.test(w), '📍 go:"teach" 怪兽首页、大地图、冒险菜单都认');
+    ok((w.match(/E\.teach\.asks\(/g) || []).length >= 4, 'world.js：问答、送药水、村民说话、钓鱼都只从教过的里挑（E.teach.asks）');
+    ok(/dlg\.free = !!\(E\.teach && pg\.kind === 'speak' && !pg\.q && pg\.target && E\.teach\.lineMode\(pg\.target\) === 'own'\)/.test(w) && /const sr = E\.speakMode\(\) === 'sr' && !dlg\.free/.test(w), 'world.js：没教过的那句要说的（指路人、剧情）整句亮着、跟着说、不打分');
   }
 }
 
