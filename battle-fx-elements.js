@@ -53,10 +53,10 @@
     await kit.meteor(V(F.x - dir.x * 2.4, F.y + 6.6, F.z - 1.8), V(F.x, F.y + H * .3, F.z), { size: 1 + H * .28, ms: 430, smoke: '#4a3d3a', smoke2: '#a89488', ...FI });
     kit.sfx('fire', 'impact', 0);
     // 3. 火柱冲天 + 一圈火浪往外推
-    kit.pillar(F, { style: 'fire', r: .42 + H * .15, h: 3.1 + H * .5, life: .95, ...FI });
+    kit.pillar(F, { style: 'fire', r: .42 + H * .15, h: 3.1 + H * .5, life: .95, reveal: .1, ...FI });   // 一冲上去就从中间让开：挨打的那只别在火里埋半秒
     kit.paints('flame', 14, i => { const p = kit.around(F, .5 + H * .15, i, 14), v = p.clone().sub(F).setY(0).normalize().multiplyScalar(rnd(1.6, 2.8)); return { at: p, vel: v, drag: 3, size: rnd(.7, 1.15) * q, from: .25, life: rnd(.5, .85), delay: rnd(0, .08), mirror: i % 2 > 0 }; });
     kit.later(300, () => kit.paint('smokecol', F, { size: 3.4 * q, from: .35, life: 1.7, fadeIn: .1, vel: V(0, .25, 0), push: -1.4, col: '#57474a', col2: '#c9a48c' }));
-    kit.light(F.clone().setY(F.y + 1.2), { col: '#ff8a3d', intensity: 10, dist: 7, life: .8 });
+    kit.light(F.clone().setY(F.y + 1.2), { col: '#ff8a3d', intensity: 5, dist: 7, life: .8 });   // 灯在它身边：太亮会把它照成一片白
     kit.shake(.36);
   }
   T.fire = {

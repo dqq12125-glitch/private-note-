@@ -173,5 +173,6 @@ kit.spikes(at, { geo, n, r, h, col, life, dir })                // 从地里顶�
 - 闪屏限频照旧（每秒 ≤ 3 次、单次 ≤ .55、不用饱和红）；`mood` 变暗变亮不算闪屏，但一秒内不能来回两次。
 - 量出来的（2026-12-17，`node tools/battle/perf.js`，上面的条件，精美档，1 号路草地）：待机平均 9.6 / 最长 15.5 毫秒，小招 10.3 / 23.1，中招 10.4 / 29.8，大招 10.3 / 30.6，开战 10.4 / 31.3，进地图后悄悄预热的那十几秒 7.6 / 26.6；战斗时世界 + 战斗一共 80–92 次 draw call、73–87 万三角形；连打 10 场几何体、贴图、着色器一个不多。
 - `tools/battle/perf.js`：`--only warm,walk,enter,idle,small,mid,ult,end` 只量几段，`--prof ult` 列出最长的几帧是谁花的，`--leak 10` 连打几场，`--map --x --y --type --gfx --vp --cpu` 换地方、招式、画质。
+- **大招命中刺不刺眼、倒下贴不贴地、升级看不看得见**（2026-12-18）：`node tools/battle/glare.js --mode ult|faint|lvup --tag x [--types … --view port,land --foe … --lead …]` 接管页面时钟一帧一帧截（机器忙不影响结果），`python tools/battle/glare.py x [--sheet 目录]` 算每一帧亮度 > 0.9 的像素占全屏多少、挨打那只身上多少、闪了几次，倒下看 frames.json 里的 `low`（最低一点离地，负的 = 插进地里）。这一轮的规矩：大招命中先在原来的镜头里炸开，140 毫秒后才推近（`SHOTS.impact` 带 `ult` 松一点）、300 毫秒才放慢；大团的光（`kit.boom` 的 `back`、主图和翻页动画的 `pb`）一开始就放在挨打那只身后；点光源离怪兽身子越近越暗（`nearCap`）；各属性收尾的光柱（`pillar` 的 `reveal` 给数）一冲上去就从中间让开。倒下：`floorLift` 量蒙皮以后最低的一点、低于地面就托上来；被打倒的那一下落地不扬土，只有倒下那一下扬一次。升级：对手正倒着时先记下（`LVQ`），结算镜头转过来（`finale`）或者对手倒完再放。
 - `node tools/battle/shots.js` 真的游戏页截图（`--only 地方 --view port,land --phases …`，十一个地方）；`node tools/fx-shots.js <属性> <档>` 一招截 12 帧；`node tests/battle.test.js` 等老测试都要过。
 - 交活前自己把截图一张张看过，丑就接着改。「能跑」不算做完。

@@ -1361,7 +1361,26 @@ void main() {
       });
       return L.length ? L : null;
     }
-    const LQ = new T3.Quaternion(), LE = new T3.Euler();
+    const LQ = new T3.Quaternion(), LE = new T3.Euler(), FLV = new T3.Vector3();
+    // 倒下时别陷进地里：模型自己的倒下动作是绕着脚底侧倒，身子宽的会有半边插到地下面（实测最多插进去半个身子）。
+    // 倒下的那一两秒里每帧量一下蒙皮以后最低的那一点（抽三四百个顶点），低于地面就把整只往上托；在空中（被打飞）时不托
+    function floorLift(m) {
+      if (!m.fls) {
+        const L = [], ms = []; let n = 0;
+        m.R.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position) { ms.push(o); n += o.geometry.attributes.position.count; } });
+        const st = Math.max(1, Math.ceil(n / 360));
+        ms.forEach(o => { for (let i = 0, c = o.geometry.attributes.position.count; i < c; i += st) L.push(o, i); });
+        m.fls = L; m.fl = 0;
+      }
+      const L = m.fls; if (!L.length) return 0;
+      m.R.root.updateMatrixWorld(true);
+      let lo = 1e9;
+      for (let i = 0; i < L.length; i += 2) { const o = L[i]; if (!o.visible) continue; o.getVertexPosition(L[i + 1], FLV); FLV.applyMatrix4(o.matrixWorld); if (FLV.y < lo) lo = FLV.y; }
+      if (lo > 1e8) return m.fl;
+      const p = m.R.root.position, need = gy(p.x, p.z) - .02 - lo;   // 留 2 厘米陷进草里，看着是躺在地上
+      m.fl = Math.max(0, m.fl + need);
+      return m.fl;
+    }
     function stepLife(m, t, dt) {
       const calm = !m.gone && (!m.R.mixer || m.R.cur === 'idle') && !m.talk && m.spin === 0, g = m.life, sg = m.side === 'me' ? 1 : -1, kRM = RM ? .35 : 1;
       // 看对手，偶尔往镜头 / 旁边瞟一眼
@@ -1382,7 +1401,12 @@ void main() {
           }
         }
         g.scale.set(sx * m.sqx, sy * m.sqy, sx * m.sqx);
-        g.position.set(0, y / (m.R.root.scale.y || 1), sw * .032 * w);
+        // 倒下时往后仰（没有倒下动作的、身子长的）：绕着身子最后面贴地的那条边转，不绕脚底中间——绕中间的话后半截身子会插进地里（实测最多插进去半个身子）
+        let py = y, pz = sw * .032 * w;
+        if (m.down && m.leanK < 0 && m.ext) { const a = -m.leanK, ze = Math.min(0, m.ext[2]); py -= ze * Math.sin(a); pz += ze * (1 - Math.cos(a)); }
+        if (m.down && !m.gone) py += floorLift(m);
+        const ks = m.R.root.scale.y || 1;
+        g.position.set(0, py / ks, m.down ? pz / ks : pz);
         g.rotation.set(m.lean + m.leanK + sw * .022 * w, 0, m.roll + Math.sin(t * .61 + m.seed) * .026 * w);
       }
       const L = m.bones;
@@ -2085,6 +2109,16 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       L.position.set(e.x, e.y, e.z); L.color.copy(e.col); L.distance = o.dist || e.r * 1.7; L.userData.fx = e; e.L = L;
       return L;
     }
+    // 真的点光源只照怪兽（衰减按距离平方）：灯贴着一只怪兽的身子（命中的灯就放在挨打的那只身体中间，它被打退以后灯就在它脸旁边）时，
+    // 照到的那一面会亮成一片白、看不出是谁。离身子表面越近越暗：表面上最多照到「强度 3、隔一个单位」那么亮；远处照场景的灯不受影响
+    function nearCap(p, I) {
+      for (let i = 0; i < 2; i++) {
+        const m = M[SIDES[i]]; if (!m || m.gone) continue;
+        const q = m.R.root.position, h = m.hgt, dx = p.x - q.x, dy = p.y - (q.y + h * .5), dz = p.z - q.z, d = Math.max(.2, Math.sqrt(dx * dx + dy * dy + dz * dz) - Math.max(m.hw, h * .5) * .8);
+        I = Math.min(I, 3 * d * d);
+      }
+      return I;
+    }
     function lightOff(i) { const e = LTS[i]; LTS.splice(i, 1); if (e.L) { e.L.intensity = 0; e.L.userData.fx = null; e.L = null; } e.k = 0; LTF.push(e); }
     const byK = (a, b) => b.k - a.k;
     function stepLights(dt) {
@@ -2092,7 +2126,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const e = LTS[i]; e.t += dt; const k = e.t / e.life;
         if (k >= 1) { lightOff(i); continue; }
         const v = k < .12 ? k / .12 : Math.pow(1 - (k - .12) / .88, 2);
-        e.k = e.K * v; if (e.L) { e.L.intensity = e.i0 * v; e.x = e.L.position.x; e.y = e.L.position.y; e.z = e.L.position.z; }
+        e.k = e.K * v; if (e.L) { e.L.intensity = nearCap(e.L.position, e.i0 * v); e.x = e.L.position.x; e.y = e.L.position.y; e.z = e.L.position.z; }
       }
       const A = FXO.lights; A.length = 0;
       if (LTS.length > 1) LTS.sort(byK);
@@ -2110,7 +2144,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (RM || !CINE || !alive) { stats.flashSkipped++; return false; }
       const now = performance.now(), ts = FL.times;
       while (ts.length && now - ts[0] >= 1000) ts.shift();
-      if (ts.length >= 3 || (ts.length && now - ts[ts.length - 1] < 250)) { stats.flashSkipped++; bloom(1.8, 260); return false; }
+      if (ts.length >= 3 || (ts.length && now - ts[ts.length - 1] < 250)) { stats.flashSkipped++; bloom(1.35, 260); return false; }
       ts.push(now); stats.flashes++;
       fc.set(col || '#ffffff'); fc.getHSL(fhsl, T3.SRGBColorSpace);
       if (fhsl.s > .45 && (fhsl.h < .07 || fhsl.h > .93)) fc.setHSL(fhsl.h, .35, Math.max(fhsl.l, .82), T3.SRGBColorSpace);
@@ -2362,7 +2396,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       // 跟着冲：低低地在出招一方的斜后面，两只都在画面里；它一冲、两只挨近了，镜头自己就压上去，同时往侧面绕
       rush: s => { PAIRS.d = cur.pos.distanceTo(cur.look); PAIRS.l.copy(cur.look); return (t, o) => pair(s, (tall() ? 40 : 34) - Math.min(30, t * 44), 5 + t * 3, tall() ? .98 : .80, .74, tall() ? 54 : 44, o); },
       // 打在身上：贴着挨打的一方，从出招的那边斜着看过去
-      impact: s => (t, o) => around(s, 60 + t * 9, 5, tall() ? .44 : .54, .5, tall() ? .04 : .16, 42, o),
+      // ult：大招打中以后推近的那一下松一点，挨打的那只占露出来那块的四成上下，推近了还看得出是谁、爆炸也放得下（以前和中招一样 .44 / .54，再叠上命中推镜头，怪兽和光把整个画面占满）
+      impact: (s, q) => (t, o) => around(s, 60 + t * 9, 5, q && q.ult ? (tall() ? .38 : .46) : tall() ? .44 : .54, .5, tall() ? .04 : .16, 42, o),
       // 退开看全场：两只都在，天也在
       wide: () => (t, o) => { copyPose(o, CAM); BA.copy(o.pos).sub(o.look); o.pos.copy(o.look).addScaledVector(BA, tall() ? .86 - Math.min(.06, t * .05) : 1.06); o.pos.y += (tall() ? .1 : .5) + t * .12; o.look.y += tall() ? .62 : .3; o.fov = Math.min(62, CAM.fov + (tall() ? 3 : 8)); return o; },   // 竖屏窄：两边的人可以出画，怪兽要大；抬头看，天上有地方
       // 从上往下看
@@ -2391,10 +2426,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const P = GOAL[side], Q0 = GOAL[other(side)], an = Math.atan2(Q0.x - P.x, Q0.z - P.z) + (side === 'me' ? -1 : 1) * (t ? 40 : 50) * RAD, w = t ? Math.min(.74, TW[side] * .5 + .18) : TW[side] * .5 + .46, bk = t ? .75 : .3, s = Math.sin(an), c = Math.cos(an);
         TW.fin = side; TW.fy = an; TPOS[side].set(P.x - c * w - s * bk, 0, P.z + s * w - c * bk); TR[side].go = true;
       }
+      const lv = lvFlush(side, 520);   // 镜头转过来一大半时放升级的金光；放了就不再画结算自己的那一圈（两圈叠在一起）
       if (RM) return;
       const on = () => alive && M[side] === m && !m.down, tc = AURA_ACC[(m.sp.types && m.sp.types[0]) || 'normal'] || TYPE_COL[(m.sp.types && m.sp.types[0]) || 'normal'] || TYPE_COL.normal;
       const hop = n => { if (on()) { m.hopT = 0; m.hopN = n; } };
-      later(700, () => { if (!on()) return; hop(2); if (kit.circle) { kit.circle(side, { col: tc[0], col2: tc[1], type: (m.sp.types && m.sp.types[0]) || 'normal', r: .8 + m.hgt * .25, life: 1.8, wall: .45 }); kit.sprites(['star4', 'star8'], 16, () => ({ at: feet(side), orbit: [rnd(.4, .9), rnd(0, 6.28), rnd(.5, 1.2), rnd(-1.5, 1.5), .6], size: rnd(.08, .2), life: rnd(.9, 1.6), delay: rnd(0, .5), col: '#ffc53d', col2: '#fff6c8' })); } });
+      later(700, () => { if (!on()) return; hop(2); if (kit.circle && !lv) { kit.circle(side, { col: tc[0], col2: tc[1], type: (m.sp.types && m.sp.types[0]) || 'normal', r: .8 + m.hgt * .25, life: 1.8, wall: .45 }); kit.sprites(['star4', 'star8'], 16, () => ({ at: feet(side), orbit: [rnd(.4, .9), rnd(0, 6.28), rnd(.5, 1.2), rnd(-1.5, 1.5), .6], size: rnd(.08, .2), life: rnd(.9, 1.6), delay: rnd(0, .5), col: '#ffc53d', col2: '#fff6c8' })); } });
       later(2300, () => hop(1)); later(4200, () => hop(2));
     }
     // 老名字（特效库还在用）：都接到上面这几个机位
@@ -2421,7 +2457,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       }
       s.lift = .66;
     }
-    const CS = mkPose(), CSD = V(0, 0, 0);   // camStep 的结果和临时量（每帧复用，不新建）
+    const CS = mkPose(), CSD = V(0, 0, 0), IMP = mkPose(), ULT = { ult: true };   // camStep 的结果和临时量（每帧复用，不新建）
     const nz = (t, s) => Math.sin(t * 1.7 + s) * .5 + Math.sin(t * 2.9 + s * 2.3) * .3 + Math.sin(t * 5.3 + s * 4.1) * .2;   // 平滑的噪声 -1..1
     function camStep(now, dt) {
       if (SW.dirty) scanSway();
@@ -2576,11 +2612,12 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         const e = EZ.out(k); m.kn.lerpVectors(a0, b, e); m.kn.y = Math.max(0, a0.y * (1 - k)) + 4 * k * (1 - k) * up;
         m.leanK = -(sp ? 6.283 * sp * EZ.io(k) : (.36 + Math.min(.25, far * .3)) * Math.sin(Math.pow(k, .5) * Math.PI)) * (RM ? .3 : 1);
         const el = (k - lk) * ms; lk = k; dt -= el;
-        if (dt <= 0 && m.kn.y < .06 && k < .85) { dt = 36; puff(m.R.root.position, 2, 1.9 * (1 - k) + .3, d.clone().negate(), .85); }   // 脚在地上拖：土往前喷
+        if (dt <= 0 && m.kn.y < .06 && k < .85 && !o.ko) { dt = 36; puff(m.R.root.position, 2, 1.9 * (1 - k) + .3, d.clone().negate(), .85); }   // 脚在地上拖：土往前喷
       }).then(() => {
         if (!live()) return;
         m.leanK = 0;
-        if (up > .12) { const p = m.R.root.position; puff(p, 12, 1.7, null, 1.1); bits(p, 5, 2.4); squash(m, .2, 300); shake(.12); stageObj.shock(p, { r: 1.8, amt: .5 }); if (!sp) ring0(p, 1.2); } else squash(m, .08, 220);
+        // 被打倒的（ko）落地只压扁一下：等一会儿倒下去（faint）那一下才扬土，整个倒下只起一次尘
+        if (up > .12 && !o.ko) { const p = m.R.root.position; puff(p, 12, 1.7, null, 1.1); bits(p, 5, 2.4); squash(m, .2, 300); shake(.12); stageObj.shock(p, { r: 1.8, amt: .5 }); if (!sp) ring0(p, 1.2); } else squash(m, up > .12 ? .14 : .08, 220);
         if (o.stay === 0 || m.down) return;
         const c = m.kn.clone();
         sleep(o.stay || 260).then(() => tween(460, k => { if (!live() || m.down) return; m.kn.copy(c).multiplyScalar(1 - EZ.io(k)); m.kn.y = Math.abs(Math.sin(k * Math.PI * 2)) * .06; })).then(() => { if (live() && !m.down) m.kn.set(0, 0, 0); });
@@ -2935,18 +2972,19 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       freeze([45, 70, 100][t]);
       // 命中的那一拍：场地再暗一下，光才跳得出来（亮的草地、沙滩上白光会糊成一片）；命中星外面是属性色、只有芯子发白，大小按镜头有多近封顶
       if (t && !no('mood')) { const b0 = MD.b; mood(Math.min(1, b0 + .3), { ms: 120 }); later(260, () => { if (BUSY && MD.b > b0) mood(b0, { ms: 340 }); }); }
-      const cap = cur.pos.distanceTo(b) / focal(cur.fov) * Math.min(freeH(), freeW()) * [.34, .42, .52][t];
-      const X = HITS[ctx.type] || HITS.normal, hc = AURA_ACC[ctx.type] || cols, hh = monH(oth), q = Math.min(1.15, .55 + hh * .4);
+      // 大招打中以后镜头会推近（下面的 kshot('impact')）：大小按推近以后的镜头封顶（以前按推近之前那个远镜头算，推近以后爆炸比画面还大、把挨打的那只整个糊住）
+      const ip = t === 2 && CINE && M[oth] ? SHOTS.impact(oth, ULT)(0, IMP) : cur, cap = ip.pos.distanceTo(b) / focal(ip.fov) * Math.min(freeH(), freeW()) * [.34, .42, .52][t];
+      const X = HITS[ctx.type] || HITS.normal, hc = AURA_ACC[ctx.type] || cols, hh = monH(oth), q = Math.min(1.15, .55 + hh * .4), pb = -Math.max(1, q * 1.2);   // pb：大招的几大团放在挨打的那只身后（轮廓挡在前面）
       if (!no('star')) {
         if (!kit.flip) impactStar(b, { col: '#fffbe6', col2: cols[0], size: Math.min([.85, 1.15, 1.5][t], cap), life: [.2, .24, .26][t], spikes: [8, 10, 12][t] });
         else {
           // 每种属性炸开的样子不一样（HITS）：翻页动画 + 放射线 + 几片这种属性的碎片；大招是整套的爆炸
           const at0 = X.low ? oth : b;
-          // 主图：手画的那一张，一下子弹开、烧到一小半退到怪兽身后（挨打的那只很快就看得见）；镜头贴得近（对手打我、竖屏）时按画面封顶，不糊满屏；大招命中后镜头还要推近，白芯只留四成
-          if (X.p) kit.paint(X.p, X.p === 'splash' && t ? oth : b, { size: Math.min(q * [1.5, 2.3, 3.1][t], cap * 1.5), from: .3, life: [.34, .46, .62][t], fadeOut: .62, rot: X.p === 'splash' || X.p === 'poison' ? 0 : rnd(-.5, .5), center: X.p !== 'splash' || !t, reveal: true, col: X.pc && X.pc[0], col2: X.pc && X.pc[1], mix: X.pm, hot: (X.pc ? .45 : 1) * [1, .8, .4][t], push: q * .5 });
-          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: Math.min(q * .8, cap * .45), tier: 1, star: Math.min(X.star || 1.2, .85), flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar });
+          // 主图：手画的那一张，一下子弹开、烧到一小半退到怪兽身后（挨打的那只很快就看得见）；镜头贴得近（对手打我、竖屏）时按画面封顶，不糊满屏；大招的从一开始就在它身后（pb），封顶按推近以后的镜头算
+          if (X.p) kit.paint(X.p, X.p === 'splash' && t ? oth : b, { size: Math.min(q * [1.5, 2.3, 3.1][t], cap * [1.5, 1.5, 1.1][t]), from: .3, life: [.34, .46, .62][t], fadeOut: .62, rot: X.p === 'splash' || X.p === 'poison' ? 0 : rnd(-.5, .5), center: X.p !== 'splash' || !t, reveal: t < 2, col: X.pc && X.pc[0], col2: X.pc && X.pc[1], mix: X.pm, hot: (X.pc ? .45 : 1) * [1, .8, .4][t], push: t < 2 ? q * .5 : pb });
+          if (t === 2) kit.boom(b, { col: hc[0], col2: hc[1], r: Math.min(q * .8, cap * .34), tier: 1, star: Math.min(X.star || 1.2, .85), flip: X.low ? 'burst' : X.f, smoke: X.smoke, smoke2: X.smoke2, geo: X.geo, scar: X.scar, back: true });
           else { kit.sprite('hit' + (1 + (Math.random() * 3 | 0)), b, { size: q * [.95, 1.25][t], grow: 1.5, life: [.16, .18][t], rot: rnd(0, 6), col: hc[0], col2: hc[1], push: .9, layer: 'top' }); kit.burstLines(b, { col: hc[0], r: q * [1, 1.5][t], n: [12, 18][t], life: [.24, .32][t] }); }
-          if (X.f !== 'burst' && (t === 1 || X.low)) kit.flip(X.f, at0, { size: q * [1.2, 1.7, 2.8][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: .6, reveal: !X.low, opacity: [.85, 1, 1][t] });
+          if (X.f !== 'burst' && (t === 1 || X.low)) kit.flip(X.f, at0, { size: q * [1.2, 1.7, 2.8][t], life: [.42, .6, .9][t], col: X.col || hc[0], col2: X.col2 || hc[1], push: t < 2 ? .6 : pb, reveal: t < 2 && !X.low, opacity: [.85, 1, 1][t] });
           if (X.bits) kit.sprites(X.bits, [6, 12, 22][t], () => ({ at: b, vel: sph(rnd(1.6, 3.6) * (1 + t * .25)), grav: -3.2, drag: 1.3, size: rnd(.14, .3), spin: rnd(-7, 7), life: rnd(.5, 1), col: X.col || hc[0], col2: X.col2 || hc[1] }));
           if (X.geo && t < 2) kit.debris(b, [3, 8][t], { geo: X.geo, speed: 2 + t * .6, up: 2.4 + t, size: .09 + t * .03, life: 1 });
         }
@@ -2956,12 +2994,15 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         if (t === 2 && !kit.flip) shockwave(b, { col: cols[1], col2: cols[0], flat: false, r1: 1.9, life: .34, thick: .08 });
       }
       if (!no('sparks')) emit(kit.flip ? [6, 10, 14][t] : [12, 24, 40][t], () => ({ pos: b.clone(), vel: sph(rnd(2.5, 5) * (1 + t * .3)), col: Math.random() < .5 ? '#ffffff' : cols[1], size: rnd(.12, .22) * (1 + t * .2), life: rnd(.2, .35), drag: 3, tex: 'star', spin: rnd(-4, 4), grow: .2 }));
-      if (!no('light')) light(b, { col: cols[0], intensity: [5, 8, 13][t], dist: 4 + t, life: [.28, .38, .6][t] });
+      if (!no('light')) light(b, { col: cols[0], intensity: [5, 8, 4][t], dist: 4 + t, life: [.28, .38, .6][t] });   // 大招的灯就在挨打的那只身体里：太亮会把它自己照成一片白（以前 13，另外 boom 还有一盏）
       if (!no('distort')) distort(b, { r: [1, 1.6, 2.8][t], amt: [.45, .75, 1][t], life: [.3, .4, .6][t] });
       if (!no('shock')) { stageObj.shock(f, { r: [1.8, 3, 5][t], amt: [.45, .75, 1][t] }); puff(f, [5, 9, 14][t], 1.4 + t * .6); if (t) bits(f, 3 + t * 4, 2.4 + t); }
       if (!no('flash') && t) flash(cols[0], { strength: t === 2 ? .2 : .14, ms: t === 2 ? 220 : 170 });
       if (t) { radial(b, t === 2 ? .6 : .4, t === 2 ? 360 : 240); chroma(t === 2 ? .7 : .4, t === 2 ? 340 : 200); bloom(t === 2 ? 1.3 : 1.1, t === 2 ? 400 : 260); }
-      if (t === 2) { kshot('impact', { side: oth, ms: 150, ease: EZ.expo }); if (!no('slowmo')) later(190, () => slowmo(.34, 320)); }   // 先炸开、再放慢：最亮的那一下不拖长
+      // 大招：先在原来的镜头里炸开（最亮的那一下不放大），过一小会儿再慢慢推近挨打的那只、放慢——推近的时候光已经退到它身后、散开了。
+      // 以前命中那一刻就 150 毫秒猛推上去、190 毫秒开始放慢：出招留下的光柱、爆炸全被放大，又被放慢拖长，约半秒整个画面一片白，看不见挨打的是谁。
+      // camTimer：受击（hit）已经约好了过一会儿转回来，推近不能把它冲掉
+      if (t === 2) { const mid = BUSY; later(140, () => { if (!mid || BUSY !== mid) return; const ct = camTimer; kshot('impact', { side: oth, ms: 320, ease: EZ.out, ult: true }); camTimer = ct; }); if (!no('slowmo')) later(300, () => slowmo(.45, 300)); }   // 先炸开、再放慢：最亮的那一下不拖长
       shake([.10, .2, .36][t]);
     }
     // 通用余韵：中招、大招在挨打的一方周围留一些慢慢往上飘的星光；大招脚下再留一块淡淡的属性色光斑
@@ -3133,7 +3174,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (m.R.mixer) { m.R.mixer.timeScale = 0; later(stop, () => { if (m.R.mixer) m.R.mixer.timeScale = 1; if (M[side] === m && !m.down && Mon3D.play) Mon3D.play(m.R, 'hit', .75); }); }
       else if (Mon3D.play) Mon3D.play(m.R, 'hit');
       const w = [.34, .55, .85][t] * (crit || ko ? 1.3 : 1) * (RM ? .4 : 1);
-      knock(side, { dist: w, up: t === 2 || ko ? .34 + (ko ? .2 : 0) : crit ? .2 : 0, stay: ko ? 0 : 280 });
+      knock(side, { dist: w, up: t === 2 || ko ? .34 + (ko ? .2 : 0) : crit ? .2 : 0, stay: ko ? 0 : 280, ko });
       const p = center(side);
       if (crit) {
         // 暴击：金色的放射线从身后炸开 + 一颗星（都不比怪兽大太多：镜头这时候贴得很近，再大就把它整个糊住、圈也出画）
@@ -3146,7 +3187,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       }
       if (ko) sfxCue('ko', { side });
       if (ko && CINE) { slowmo(.2, 900); radial(p, .7, 420); kshot('orbit', { side, ms: 260, ease: EZ.out, from: 112, turn: -66, T: 2600 }); camHome(900, 2500); return; }
-      camPunch(() => center(side), [.35, .5, .7][t] + (crit ? .3 : 0), crit ? 900 : 700);   // 命中：镜头往挨打的一方推近
+      // 命中：镜头往挨打的一方推近。大招这时候镜头已经推近过了（impactFx 的 kshot('impact')），这里只轻轻顶一下，不再叠一大截（叠上以后挨打的那只占满画面，光把它整个盖住）
+      camPunch(() => center(side), (t === 2 ? .25 : [.35, .5, .7][t]) + (crit ? (t === 2 ? .1 : .3) : 0), crit ? 900 : 700);
       if (shot && shot.to !== HOME) camHome([650, 720, 900][t], [430, 600, 900][t] + (crit ? 200 : 0));
     }
 
@@ -3174,6 +3216,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         for (let i = 0; i < 4; i++) later(i * 120, () => emit(9, () => ({ pos: p.clone().add(V(rnd(-.45, .45) * h, rnd(.1, .8) * h, rnd(-.45, .45) * h)), vel: V(rnd(-.25, .25), rnd(.6, 1.3), rnd(-.25, .25)), col: Math.random() < .5 ? '#ffffff' : cs[1], size: rnd(.12, .22), life: rnd(.7, 1.2), drag: .4, tex: 'star', spin: rnd(-3, 3), fade: .3 })));
       }
       await tween(620, k => { if (live()) dissolve(m, EZ.sine(k), '#ffffff'); });
+      lvFlush(other(side), 200);   // 对手倒完、还没结算（后面还有一只）：这时候镜头回到两只都看得见的地方，补放升级
       if (M[side] === m) { m.R.root.visible = false; m.gone = true; dissolve(m, 0); m.off.set(0, 0, 0); m.kn.set(0, 0, 0); m.lu.set(0, 0, 0); m.leanK = m.fk = 0; m.sqx = m.sqy = 1; m.down = false; }
       camHome(900, 260);
     }
@@ -3240,7 +3283,17 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       aura(side, { col: '#7dffb0', col2: '#ffffff', life: .9, strength: .6 });
     }
     // 升级：金光从脚下冲上去，星星绕着它转上天，再「嗡」地亮一圈（不挡流程）
+    // 升级的金光：打倒对手那一刻就升级了，可这时候镜头正绕着倒下的对手转，这一只在画面外面——先记下来，等镜头转到这一只身上（finale）、
+    // 或者对手倒完（还有下一只要上场）再放（以前直接放，金光放在没人看的地方）
+    const LVQ = { me: 0, foe: 0 };
     function levelUp(side) {
+      const m = M[side]; if (!m || !kit.paint) return;
+      const o = M[other(side)];
+      if (CINE && o && o.down && !o.gone) { LVQ[side]++; return; }
+      lvFx(side);
+    }
+    function lvFlush(side, ms) { if (!LVQ[side]) return false; LVQ[side] = 0; const m = M[side]; later(ms || 0, () => { if (alive && M[side] === m && !m.down && !m.gone) lvFx(side); }); return true; }
+    function lvFx(side) {
       const m = M[side]; if (!m || !kit.paint) return;
       const h = monH(side), q = .5 + h * .5, G2 = { col: '#f5a800', col2: '#fff0b0' };
       kit.circle(side, Object.assign({ type: 'normal', r: .85 + h * .4, life: 1.5, wall: .8 }, G2)); kit.pillar(side, Object.assign({ style: 'light', r: .45 * q, h: 2.8 * q, life: 1, rise: .2 }, G2));
@@ -3642,7 +3695,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         opts = o; readOpts(); kit.RM = RM; kit.CINE = CINE;
         alive = true; raf = 0; last = 0; nextDraw = 0; drawAt = 0; wasAct = true; monT = 0; UT.value = 0; GL.lost = 0;
         M.me = M.foe = null; PREP = null; decals.length = 0; ACT = null; TURNS = null; BUSY = 0; setRate(1);
-        FL.on = false; FL.times.length = 0; trauma = 0; moveShakes = 0; SM = null; BB = null; FZ = 0;
+        FL.on = false; FL.times.length = 0; trauma = 0; moveShakes = 0; SM = null; BB = null; FZ = 0; LVQ.me = LVQ.foe = 0;
         shot = null; punch = null; camTimer = null; introDone = false; showing = false; INS.cur.fill(0); INS.a.fill(0); INS.b.fill(0); INS.rest.fill(0); INS.ms = 0;
         MD.k = MD.a = MD.b = 0; MD.end = 0; MD.upAt = -9999; MD.dirty = true; SW.t = 0; SW.dirty = true;
         useFx(); clearScreen();
