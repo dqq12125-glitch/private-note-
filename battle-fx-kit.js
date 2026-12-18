@@ -27,6 +27,9 @@
     'leafswirl vine petals seedorb rockspikes boulder rockburst steelburst darkorb darkflame darkburst wisps holyburst sparkswirl shield poison hitstar hitburst claws cross ringlow crater pillar speedlines').split(' ');
   const PCELL = {}; PCELLS.forEach((n, i) => { PCELL[n] = [i % 8, i >> 3]; });
   const IMG = {};   // 名字 → { img, wait: [回调…], bad }
+  // 哪张图按一半解码（qi：0 省电、1 标准、2 精致）：图集只在省电档缩；手绘图集省电、标准档缩；翻页动画里只有爆炸、浓烟两张是 1024 的大图，标准档以下缩，
+  // 别的五张发布时就只有 512（哪一档都用一半，tools/battle/bake.js），不再缩。texOf 和 preload 都按它，缓存的名字才对得上
+  const halfOf = (name, qi) => (name === 'atlas' ? qi === 0 : name === 'paint' ? qi < 2 : (name === 'boom' || name === 'smoke') && qi < 2);
   // 在后台线程解码（createImageBitmap），不行就退回 <img>；half = 省电档缩一半
   function loadImg(name, half, cb) {
     const key = name + (half ? '@' : ''), I = IMG[key] || (IMG[key] = { img: null, wait: null, bad: LOCAL });
@@ -785,8 +788,8 @@ void main() {
       let t = TX[name]; if (t) return t;
       const file = name === 'atlas' || name === 'paint' ? name : 'flip-' + name;
       t = TX[name] = { u: { value: null }, real: false };
-      // 翻页动画的轮廓是「离边多远」，缩一半边缘照样干脆：标准档都缩；精致档也只有最大的两张（爆炸、浓烟）用原图，显存省一大截
-      const half = name === 'atlas' ? qi === 0 : name === 'paint' ? qi < 2 : qi < 2 || name !== 'boom' && name !== 'smoke';
+      // 翻页动画的轮廓是「离边多远」，缩一半边缘照样干脆：大的两张（爆炸、浓烟）标准档以下缩，别的五张本来就是一半大（halfOf）
+      const half = halfOf(name, qi);
       loadImg(file, half, im => {
         if (gone.v) return;
         const nt = tex(im, true), old = t.u.value, put = () => { if (gone.v) return; t.u.value = nt; t.real = true; if (old) { old.dispose(); const i = own.indexOf(old); if (i >= 0) own.splice(i, 1); } touch(name); };
@@ -1276,7 +1279,7 @@ void main() {
   // 预热：一步做一样（核心按顺序叫，kit 上没有 fxWarm 的老核心就跳过）
   for (let i = 0; i < 4 + 2 + FLIPS.length + Object.keys(KIND).length + Object.keys(DEB).length + Object.keys(SPK).length; i++) BFX.warm.push(kit => (kit.fxWarm && kit.fxWarm[i] ? kit.fxWarm[i]() : null));
   // 先把图下好、解好码（进大地图时可以早点叫，开战就不用等）：half = 省电档
-  BFX.preload = quality => { const no = () => {}; loadImg('atlas', quality === 'low', no); loadImg('paint', quality === 'low' || quality === 'mid', no); FLIPS.forEach(n => loadImg('flip-' + n, quality === 'low' || quality === 'mid' || n !== 'boom' && n !== 'smoke', no)); };
+  BFX.preload = quality => { const no = () => {}, qi = quality === 'low' ? 0 : quality === 'mid' ? 1 : 2; loadImg('atlas', halfOf('atlas', qi), no); loadImg('paint', halfOf('paint', qi), no); FLIPS.forEach(n => loadImg('flip-' + n, halfOf(n, qi), no)); };
   // ---------- 特效库开头都要的几样：两边的位置、身高、方向 ----------
   //   A 出招点、B 命中点、f / F 自己 / 对手的脚下、h / H 自己 / 对手多高、q 对手多大（画多大的图就乘它）、lat 左右方向、mir 朝左打（朝右画的图要翻）、
   //   scr(x, y) 画面上往右 x、往上 y 是世界里的哪个方向、wait 按特效时间等、up(抬多少, 毫秒) 大招时镜头抬头看天上

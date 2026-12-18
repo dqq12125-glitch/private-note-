@@ -123,8 +123,8 @@
     kit.stage.wind(dir.x, dir.z, 1, 1600); kit.circle(other, { type: 'flying', ...FL, r: 1.4 * q, life: 1.6, wall: .5 });
     // 1. 天上的云转成一圈，大龙卷从上面卷下来
     kit.sprites(['puff1', 'puff2', 'puff3'], 16, i => ({ at: V(F.x, F.y + 3.4 * q, F.z), orbit: [rnd(.7, 1.7) * q, i / 16 * TAU, 0, 3, .85], size: rnd(.9, 1.4) * q, life: 1.5, fadeIn: .2, fadeOut: .75, col: '#8ab4d8', col2: '#f6fcff', push: 0 }));
-    await wait(170); kit.twister(F, { col: '#6ab0e4', col2: '#f2fbff', r: 1 * q, h: 3.6 * q, foot: .35, life: 1.15, spin: 10, dust: '#d8e8f2' });
-    kit.paint('tornado', F, { size: 3.6 * q, from: .3, life: 1.05, fadeOut: .75, push: -.7, col: '#5aa4e0', col2: '#f4fcff', mix: .5, opacity: .9 });
+    await wait(170); kit.twister(F, { col: '#6ab0e4', col2: '#f2fbff', r: 1 * q, h: 3.6 * q, foot: .35, life: 1, spin: 10, dust: '#d8e8f2' });   // 摔下来那一刻（约 0.75 秒）正好开始淡，不在命中后还裹着它
+    kit.paint('tornado', F, { size: 3.6 * q, from: .3, life: .95, fadeOut: .75, push: -.7, col: '#5aa4e0', col2: '#f4fcff', mix: .5, opacity: .9 });
     kit.sprites(['feather', 'leaf1', 'streak'], 30, i => ({ at: F, orbit: [rnd(.6, 1.2) * q, rnd(0, TAU), rnd(1.4, 3.4), rnd(7, 10), 1.3], size: rnd(.18, .36), spin: 6, life: rnd(.45, .8), delay: rnd(0, .5), ...(i % 5 ? FL : { col: '#4fb83a', col2: '#d0f58a' }) }));
     // 2. 卷起来，风刃一片片从四面切过去
     kit.tween(560, k => { if (!RM) { foe.off.y = .6 * kit.EZ.out(k); } });
@@ -132,7 +132,8 @@
     await wait(640); kit.sfx('flying', 'impact', 0);
     // 3. 往下一摔
     await kit.tween(110, k => { if (!RM) foe.off.y = .6 * (1 - k * k); }); foe.off.y = 0;
-    kit.paint('smokering', F.clone().setY(F.y + .12), { size: 3.8 * q, from: .25, life: .8, col: '#8ab8dc', col2: '#ffffff', push: .4 }); kit.paint('gust', c, { ...GU, size: 3.4 * q, from: .3, life: .55, spin: -3, push: .6, opacity: .9 }); feathers(kit, c, 20, 1.6); dust(kit, F, 14, 2); kit.stage.shock(F, { r: 6, amt: 1 }); kit.shake(.34);
+    // 摔下来以后的烟圈、旋风都在它身后散开（以前在前面，镜头推近时整整 0.6 秒一片白，看不出打中了谁；FX_SPEC §6）
+    kit.paint('smokering', F.clone().setY(F.y + .12), { size: 3.8 * q, from: .25, life: .7, col: '#8ab8dc', col2: '#ffffff', push: -.4 }); kit.paint('gust', c, { ...GU, size: 2.8 * q, from: .3, life: .45, spin: -3, push: -.8, opacity: .7 }); feathers(kit, c, 20, 1.6); dust(kit, F, 14, 2); kit.stage.shock(F, { r: 6, amt: 1 }); kit.shake(.34);
   }
   T.flying = {
     physical: false, ult: 'float', generic: { wave: false },

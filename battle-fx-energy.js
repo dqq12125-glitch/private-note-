@@ -104,13 +104,14 @@
     // 1. 罩进一个星空球里，浮起来；一圈大星星绕着它
     kit.circle(other, { type: 'psychic', ...PV, r: 1.5 * q, life: 1.6, wall: .8 });
     kit.shell(c, { ...PV, r0: .4, r1: 1.25 * q, life: 1.05, noise: .35, hold: 1, opacity: .6, cover: .45 });
-    const stars = [0, 1, 2, 3, 4, 5].map(i => ({ i, h: kit.paint('hitstar', c, { size: .85 * q, from: .2, life: 1, fadeOut: .95, spin: 5, center: true, push: 0, col: RAINBOW[i % 5], col2: '#ffd8ee', mix: .9, hot: .3 }) })); const pos = V(0, 0, 0);
+    // 大星星不发白、转得慢一点：横屏镜头近，六颗白芯的大星星又自转又飞快地绕，半秒多里一成多的画面每帧忽明忽暗（像一大片在闪）
+    const stars = [0, 1, 2, 3, 4, 5].map(i => ({ i, h: kit.paint('hitstar', c, { size: .62 * q, from: .2, life: 1, fadeOut: .95, spin: 1.6, center: true, push: 0, col: RAINBOW[i % 5], col2: '#ffd8ee', mix: .9, hot: 0, opacity: .85 }) })); const pos = V(0, 0, 0);
     const place = (rr, an) => stars.forEach(s => { const a = an + s.i / 6 * TAU; s.h.move(pos.set(c.x + Math.cos(a) * rr, c.y + Math.sin(a * 2) * .22 * q, c.z + Math.sin(a) * rr * .8)); });
-    kit.sprites(['star4', 'star8'], 26, i => ({ at: V(F.x, F.y + .1, F.z), orbit: [rnd(.8, 1.7) * q, rnd(0, TAU), rnd(.2, 2.2), rnd(4, 7), .6], size: rnd(.12, .3), spin: 4, life: rnd(.5, .9), delay: rnd(0, .3), col: pick(RAINBOW), col2: '#fff3fb' }));
-    await kit.tween(520, k => { place(R * (.4 + .6 * kit.EZ.out(Math.min(1, k * 2))), k * 5); if (!kit.RM) mon.off.y = .35 * kit.EZ.out(k); });
+    kit.sprites(['star4', 'star8'], 16, i => ({ at: V(F.x, F.y + .1, F.z), orbit: [rnd(.8, 1.7) * q, rnd(0, TAU), rnd(.2, 2.2), rnd(2.5, 4), .6], size: rnd(.12, .26), spin: 1.5, life: rnd(.5, .9), delay: rnd(0, .3), col: pick(RAINBOW), col2: '#fff3fb' }));
+    await kit.tween(520, k => { place(R * (.4 + .6 * kit.EZ.out(Math.min(1, k * 2))), k * 2.6); if (!kit.RM) mon.off.y = .35 * kit.EZ.out(k); });
     // 2. 越转越快、往里一收
     kit.sfx('psychic', 'impact', 0);
-    await kit.tween(240, k => { place(R * (1 - k * k * .92), 5 + k * k * 7); if (!kit.RM) mon.off.y = .35 + .08 * k; });
+    await kit.tween(240, k => { place(R * (1 - k * k * .92), 2.6 + k * k * 3.4); if (!kit.RM) mon.off.y = .35 + .08 * k; });
     stars.forEach(s => s.h.stop(.02));
     // 3. 一起炸开
     kit.paints('sparkswirl', 2, i => ({ at: c, size: 3.4 * q, from: .15, life: .7, rot: i * 1.8, spin: i ? -3 : 3, push: i ? -.5 : -1, ...(i ? PV : PS), mix: .85 }));   // 两圈都在它身后炸开（以前一圈在前面，整整 0.7 秒盖在它身上）

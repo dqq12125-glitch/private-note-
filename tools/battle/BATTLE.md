@@ -20,9 +20,9 @@
 - **世界跟着打架有反应**：命中的冲击波把草压倒、一圈圈弹回来；火光把周围的草和地照亮；大招时整个世界暗下来、染上属性色；地上留下焦痕 / 冰霜 / 裂缝；风把花瓣吹起来。
 - **怪兽大、会动**：选招时每只占露出来那一块宽的三到四成；待机有呼吸、重心、互相盯着；近身招真的冲过去打到，挨打真的被推开、扬起土；倒下、出场都有分量。
 - **侧面对站不变**：自己在左、对手在右，都露出脸。镜头可以绕，但**停下来的构图不许是「自己怪兽的大背影在前景、对手在远处」**（那是别家的招牌，2026-10-08 评审定的）。
-- **训练师在场**：主角就站在地图上，跑到自己怪兽后面一点，出招时挥手指挥；训练师对战、岛主对战时对手也站着；旁边的路人留在原地看。
+- **训练师在场**：主角就站在地图上，跑到自己怪兽后面一点，出招时挥手指挥；训练师对战、岛主对战时对手也站着；旁边的路人留在原地看。水上（`H.water`，踏浪时）人不站在水面上：泡在水里只露出胸口往上、跟着浪起伏（`battle3d.js` 的 `trY` / `WCLIP`），打完主角骑回跟着游回来的那只背上（`world3d-open.js` 的收摊那一段），不在水面上跑。
 - **特效拉满**：见 §5。
-- 全部原创，不用下载的素材。注释、文档里不提别的游戏的名字。
+- 全部原创，不用下载的素材：翻页动画和图集是代码烘 / 画的（`bake.js`、`bake-atlas.js`），手绘图集 `paint.webp` 是 Gemini 只凭文字生成的（提示词在 `tools/battle/paint-prompts.txt`）。注释、文档里不提别的游戏的名字。
 
 ## 2. 谁管哪个文件（别人的文件不要改，要改先写在交接里）
 
@@ -118,6 +118,7 @@ B3.cue(side, 'command' | 'cheer' | 'sad' | 'throw') // 训练师做一个动作
 B3.hurry(on = true)                                 // 这一招剩下的按 3 倍速放完（点一下屏幕跳过）；这一招完了自动恢复
 B3.show(on)                                         // 出招表演中：true 时把 frame 收到 0（HUD 会同时收面板），false 回来
 B3.screenPos(side, head)                            // head = true 给头旁边那一点（伤害数字挂在那里，不盖住脸）
+B3.screenBox(side)                                  // 它在画面上占的框 [左, 上, 右, 下]：伤害数字被名牌挡下来、落到身上时往旁边让
 B3.finale(side)                                     // 结算：镜头转到赢的那一只正面，主人走到它旁边举手；再叫一次 show / frame 不会把它转走
 B3.act(side) / B3.active()
 Battle3D.warmUp(H, { quality, shadows, dpr, look, sps, sfx }) → { stop, done } | null
@@ -165,7 +166,7 @@ kit.spikes(at, { geo, n, r, h, col, life, dir })                // 从地里顶�
 
 `assets/fx/atlas.webp`（2048×2048，8×8 格，每格 256，颜色没乘 alpha）+ `assets/fx/atlas.json`（`{ 名字: [列, 行] }`）；灰白的可以染色，带颜色的不染。名字：
 火 `flame1 flame2 flame3 fireball blast1 blast2 embers`；烟尘 `puff1 puff2 puff3 dust1 dust2 smokering`；水 `splash1 splash2 drop wave bubble foam`；冰 `shard1 shard2 crystal flake frost`；电 `arc1 arc2 arc3 spark`；能量 `orb swirl flare streak star4 star8 halo`；打击 `hit1 hit2 hit3 slash1 slash2 claw crack`；自然 `leaf1 leaf2 petal1 petal2 vine feather`；暗 `wisp1 wisp2 eye void`；法阵 `circle1 circle2 circle3 circle4`；毒 `goo`；龙 `scale`。
-翻页动画 `assets/fx/flip-<名字>.webp`：1024×1024，6×6 = 36 帧，由 `tools/battle/bake.js` 用真显卡烘出来（自己写的体积噪声着色器），不是画的。
+翻页动画 `assets/fx/flip-<名字>.webp`：6×6 = 36 帧，爆炸、浓烟 1024×1024，别的 512×512（哪一档都只用一半，发布时就存小的），由 `tools/battle/bake.js` 用真显卡烘出来（自己写的体积噪声着色器），不是画的。
 
 ## 7. 性能和检查
 

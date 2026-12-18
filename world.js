@@ -464,7 +464,7 @@
   function enter(z, how) {
     E.primeTTS(); E.ac();
     if (MG.preloadTeam) MG.preloadTeam();   // 队伍的 3D 模型先在后台下载，开战时就不用等
-    if (window.BattleFX && BattleFX.preload && location.protocol !== 'file:' && E.S.settings.gfx !== '2d') setTimeout(() => { try { BattleFX.preload(E.S.settings.gfx); } catch (e) { /* 没下到就用画布现画的替身 */ } }, 4000);   // 战斗特效的图（约 2MB）也一样，等地图先画稳了再下
+    if (window.BattleFX && BattleFX.preload && location.protocol !== 'file:' && E.S.settings.gfx !== '2d') setTimeout(() => { try { const q = gfxTier(); if (q !== '2d') BattleFX.preload(q); } catch (e) { /* 没下到就用画布现画的替身 */ } }, 4000);   // 战斗特效的图（约 2.6MB）也一样，等地图先画稳了再下；按真在用的画质档下（「自动」不是一档，按它下会下错尺寸）
     E.closeModal();
     E.show('world');
     ensureDom();
@@ -2229,6 +2229,7 @@
   function liveEnd(ms) {
     const L = LB; if (!L) return Promise.resolve();
     const off = () => { if (LB !== L) return; LB = null; document.body.classList.remove('battle-live'); };
+    L.ending = true;   // 打完了、镜头正往回飞：这时候画面丢了重建（liveRehost）就不要再开一场
     if (L.flat || !L.H) { off(); return Promise.resolve(); }
     let p = null; try { p = L.H.end(ms); } catch (e) { p = null; }
     if (ms <= 0 || !p) { off(); return Promise.resolve(); }
@@ -2237,6 +2238,8 @@
   // 打着的时候画面丢了、整个重建了：在新的渲染器上原地接着打；新的渲染器不会在原地打（退到经典 3D / 2D 了）就让战斗自己开一张画布
   function liveRehost() {
     const L = LB; if (!L || L.flat) return;
+    // 战斗已经收了、只差镜头飞回来：新画面直接跟着主角，不再借一份战场（借了没人收，镜头会一直绕着打过的地方转）
+    if (L.ending) { L.H = null; LB = null; document.body.classList.remove('battle-live'); return; }
     let H = null; try { H = R.battle ? R.battle(Object.assign({}, L.req, { same: true })) : null; } catch (e) { H = null; }
     L.H = H;
     if (MG.rehost) { try { MG.rehost(H); } catch (e) { loopErr(e); } }

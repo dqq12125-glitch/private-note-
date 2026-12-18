@@ -153,6 +153,16 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
     await t.p.waitForFunction(() => window.__H && __H !== __H0 && window.__sb && __sb.draws > 2, null, { timeout: 40000 }).catch(() => {});
     ok(await t.E(() => !!__H && __H !== __H0 && __sb.draws > 2 && document.body.classList.contains('battle-live')), '画面丢了：重建以后接着打（MonsterGame.rehost 拿到新的 H）');
     ok(await t.E(() => !!__H && __H.center.x === __H0.center.x && __H.yaw === __H0.yaw && JSON.stringify(__H.at) === JSON.stringify(__H0.at)), '还在原来的地方打'); await t.end('win'); ok(await t.done(), '重建以后收得了摊');
+    // 收摊、镜头正往回飞的时候画面坏了、整个重建：新画面不能再借一份战场（借了没人收，镜头会一直绕着打过的地方转、不跟主角）。
+    // 真的丢画面要等 2.5 秒才重建，赶不赶得上往回飞看机器快慢；这里让它「画不出来」（GL.bad，和丢了画面走同一个 rebuildGL → liveRehost），下一帧就重建，正好落在往回飞的时候
+    await t.start('wild', { noWhiteout: true }); await t.on(); await t.end('win');
+    const fly = await t.p.waitForFunction(() => { const L = EchoWorld._debug().live; return !!(L && L.ending); }, null, { timeout: 10000 }).then(() => true, () => false);
+    await t.E(() => { window.__R1 = EchoWorld._debug().R; EchoWorld._debug().gl.bad = 'draw'; });
+    await t.p.waitForFunction(() => EchoWorld._debug().R !== __R1, null, { timeout: 30000 }).catch(() => {});
+    const mid = await t.E(() => ({ re: EchoWorld._debug().R !== __R1, live: !!EchoWorld._debug().live }));
+    ok(fly && mid.re && await t.done(), '往回飞的时候画面重建：照样收得了摊', { fly, mid }); await t.W(1500);
+    { const q = await t.E(() => { const d = EchoWorld._debug(), r = d.R.probe(); return { live: !!d.live, arena: r.arena ? r.arena.phase : null, bl: document.body.classList.contains('battle-live') }; });
+      ok(!q.live && !q.arena && !q.bl, '重建以后：没有留下没人收的战场，镜头回去跟着主角', q); }
     ok(!t.errs.length, '没有报错', t.errs); await t.ctx.close();
   }
 

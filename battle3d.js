@@ -546,8 +546,21 @@ float dn3(vec3 p) {
   }
   // 训练师的材质（EchoPeople3D 按这个函数缓存，所以整个文件只有这一个；彻底释放渲染器时把显卡那份放掉，材质留着下次用）
   const PMATS = [];
+  // 水上打的时候训练师泡在水里：人身上低于这个高度（战斗坐标的 y，水面 = 0）的部分不画——水面是透明的、不写深度，挡不住水下的腿。-1e4 = 不切（同时只有一场战斗，共用一份）
+  const WCLIP = { value: -1e4 };
+  const CLIP_FS = 'if (uWc > -1e3) { vec3 wq = cameraPosition + vec3(dot(viewMatrix[0].xyz, -vViewPosition), dot(viewMatrix[1].xyz, -vViewPosition), dot(viewMatrix[2].xyz, -vViewPosition)); if (wq.y < uWc) discard; }';
+  function clipPatch(mat) {
+    const prev = mat.onBeforeCompile, k0 = mat.customProgramCacheKey();
+    mat.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      sh.uniforms.uWc = WCLIP;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWc;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + CLIP_FS);
+    };
+    mat.customProgramCacheKey = () => k0 + '|wclip';
+    return mat;
+  }
   const personMat = (kind, p) => {
-    const m = lookPatch(new T3.MeshToonMaterial(kind === 'face' || kind === 'model' ? Object.assign({ map: p && p.map }, (p && p.opts) || {}) : { vertexColors: true }));
+    const m = clipPatch(lookPatch(new T3.MeshToonMaterial(kind === 'face' || kind === 'model' ? Object.assign({ map: p && p.map }, (p && p.opts) || {}) : { vertexColors: true })));
     PMATS.push(m);
     return m;
   };
@@ -1196,7 +1209,7 @@ void main() {
           } else u.uA.value = 0;
         }
         const t = TR[side], g = FOOT['t' + side];
-        if (g) { g.visible = !!(t && t.grp.visible); if (g.visible) { g.position.set(t.grp.position.x, gy(t.grp.position.x, t.grp.position.z) + .02, t.grp.position.z); g.scale.setScalar(1.15); g.material.uniforms.uS.value = .52; g.material.uniforms.uA.value = .9; } }
+        if (g) { g.visible = !!(t && t.grp.visible); if (g.visible) { const w = !!(H && H.water); g.position.set(t.grp.position.x, gy(t.grp.position.x, t.grp.position.z) + .02, t.grp.position.z); g.scale.setScalar(w ? .9 : 1.15); g.material.uniforms.uS.value = .52; g.material.uniforms.uA.value = w ? .45 : .9; } }
       }
     }
     // 轮到谁：脚下的光圈给谁亮着（界面可以在等玩家选招时叫 turn('me')；null = 都不亮）。出招时自己亮在出招的一方脚下
@@ -1503,7 +1516,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       try { inst = !P3.has || P3.has(look) ? P3.create(look, { mat: personMat, detail: Q === 'low' ? 'low' : 'high', seed: side === 'me' ? .31 : .74 }) : null; } catch (e) { warn('训练师出错', e); inst = null; }
       if (!inst) { kick(); return false; }
       const grp = new T3.Group(), at = H && H.at && H.at[side], run = !!(at && !RM && Math.hypot(at.x - TPOS[side].x, at.z - TPOS[side].z) > .25); grp.position.copy(run ? at : TPOS[side]); grp.position.y = gy(grp.position.x, grp.position.z); grp.userData.noFx = grp.userData.keepScene = true; grp.add(inst.root);
-      const t = TR[side] = { inst, grp, side, cue: '', at: 0, ms: 1, w: 0, run, yaw: run && at.yaw != null ? at.yaw : restYaw(side), wait: run ? .25 + (side === 'foe' ? .2 : 0) : 0 };
+      const t = TR[side] = { inst, grp, side, cue: '', at: 0, ms: 1, w: 0, run, yaw: run && at.yaw != null ? at.yaw : restYaw(side), wait: run ? .25 + (side === 'foe' ? .2 : 0) : 0, dip: run && !RM ? 0 : SINK, wet: false };
       const sh = () => { if (TR[side] !== t) return; grp.scale.setScalar(1.34 / Math.max(.6, inst.height || 1.3) * (1 + .06 * ((inst.height || 1.3) - 1.3))); [inst.body, inst.face].forEach(o => { if (o) { o.castShadow = true; o.receiveShadow = false; } }); kick(); };
       inst.onready = sh; sh();
       inst.set({ yaw: t.yaw, state: '', moving: false, snap: true });
@@ -1526,6 +1539,16 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       b.quaternion.slerp(AQ2, w); b.updateWorldMatrix(false, false);
     }
     const TD = V(0, 0, 0);
+    // 训练师脚底多高。水上打（H.water）：人泡在水里，只露出胸口往上（WCLIP 把水下那截切掉），跟着浪轻轻起伏；
+    // 刚从坐骑背上下来 / 从远处游过来时先在水面上，dip 慢慢沉到 SINK，下水那一下溅起一圈水花。不在水上就是地面
+    const SINK = .62, onWater = () => !!(H && H.water);
+    function trY(t, dt) {
+      const g = gy(t.grp.position.x, t.grp.position.z);
+      if (!onWater()) return g;
+      if (!t.wet) { t.wet = true; if (!RM) puff(t.grp.position, 7, 1.1, null, .8); }
+      t.dip = Math.min(SINK, (t.dip || 0) + dt * 1.5);
+      return g - t.dip + (RM ? 0 : Math.sin(UT.value * 1.5 + (t.side === 'me' ? .3 : 2.1)) * .03);
+    }
     function stepTrainer(side, dt) {
       const t = TR[side]; if (!t) return;
       const now = vnow(), k = t.cue ? (now - t.at) / t.ms : 2, sg = side === 'me' ? 1 : -1, b = t.inst.bones || {};
@@ -1536,11 +1559,11 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (t.run) {
         const P = TPOS[side], g = t.grp.position, dx = P.x - g.x, dz = P.z - g.z, ds = Math.hypot(dx, dz), sc = t.grp.scale.x || 1;
         t.wait -= dt;
-        if (t.wait > 0) { t.inst.set({ moving: false, state: '' }); t.inst.tick(dt); return; }
-        const sp = Math.min(4.2, .9 + ds * 3.2) * Math.min(1, .3 - t.wait * 3), st = Math.min(ds, sp * dt);
+        if (t.wait > 0) { t.grp.position.y = trY(t, dt); t.inst.set({ moving: false, state: '' }); t.inst.tick(dt); return; }
+        const sp = Math.min(onWater() ? 2.4 : 4.2, .9 + ds * 3.2) * Math.min(1, .3 - t.wait * 3), st = Math.min(ds, sp * dt);   // 水里慢一点（蹚着水过去）
         if (ds < .03) { t.run = false; puff(g, 4, .8, null, .6); }
         else {
-          g.x += dx / ds * st; g.z += dz / ds * st; g.y = gy(g.x, g.z);
+          g.x += dx / ds * st; g.z += dz / ds * st; g.y = trY(t, dt);
           t.yaw = Math.atan2(dx, dz); t.inst.set({ yaw: t.yaw, moving: true, speed: sp / sc, state: '' }); t.inst.tick(dt);
           t.dust = (t.dust || 0) - dt; if (t.dust <= 0 && sp > 2) { t.dust = .16; puff(g, 1, .5, null, .55); }
           return;
@@ -1549,7 +1572,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       { let dy = restYaw(side) - t.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; t.yaw += dy * Math.min(1, dt * 7); }
       t.inst.set({ yaw: t.yaw, moving: false, speed: 0, state: c === 'cheer' ? (b.chest ? 'wave' : 'hop') : c && !b.chest && c !== 'sad' ? 'wave' : '' });
       t.inst.tick(dt);
-      t.grp.position.y = gy(t.grp.position.x, t.grp.position.z) + (c === 'cheer' && !RM ? Math.abs(Math.sin(k * Math.PI * 5)) * .07 * env : 0);
+      t.grp.position.y = trY(t, dt) + (c === 'cheer' && !RM ? Math.abs(Math.sin(k * Math.PI * 5)) * .07 * env : 0);
       if (!c || !b.chest || !b.uarmR) return;
       t.grp.updateWorldMatrix(true, true);
       const e = EZ.out(Math.max(0, env));
@@ -2255,6 +2278,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function renderScene() {
       const n0 = (renderer.info.programs || []).length, ac = renderer.autoClear, c0 = renderer.info.render.calls, t0 = renderer.info.render.triangles;
       if (sun.castShadow) renderer.shadowMap.needsUpdate = true;
+      WCLIP.value = H && H.water ? 0 : -1e4;   // 水上：训练师水下那截不画
       renderer.autoClear = !H;
       try { renderer.render(scene, cam); } finally { unlockA(); renderer.autoClear = ac; if ((renderer.info.programs || []).length !== n0) pinPrograms(n0); }
       stats.calls = renderer.info.render.calls - c0; stats.tris = renderer.info.render.triangles - t0;
@@ -3599,6 +3623,18 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (H) { try { const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(); x += a.left - b.left; y += a.top - b.top; } catch (e) { /* 忽略 */ } }
       return [clamp(x, w * .07, w * .93), clamp(y, h * .10, h * .90)];
     }
+    // 怪兽现在在画面上占的框 [左, 上, 右, 下]（相对 host，和 screenPos 一样）：伤害数字被挤进它身上时往旁边让（monsters.js 的 popAt）
+    function screenBox(side) {
+      const m = M[side]; if (!m) return null;
+      cam.updateMatrixWorld(); BV.set(1, 0, 0).applyQuaternion(cam.quaternion);
+      const r = [1e9, 1e9, -1e9, -1e9];
+      for (let i = 0; i < 4; i++) {
+        SP.copy(m.R.root.position).addScaledVector(BV, i & 1 ? m.hw : -m.hw); SP.y += i & 2 ? monH(side) : 0; SP.project(cam); if (SP.z > 1) return null;
+        const x = (SP.x + 1) / 2 * view.w, y = (1 - SP.y) / 2 * view.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+      }
+      if (H) { try { const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; r[0] += dx; r[2] += dx; r[1] += dy; r[3] += dy; } catch (e) { /* 忽略 */ } }
+      return r;
+    }
     // 战场的大小自己盯着（变了就 resize；整个战斗画面被藏起来 / 再显示出来也是从这里知道的，见 shown）
     const hostRO = window.ResizeObserver ? new ResizeObserver(() => { if (alive && !H) { try { resize(); } catch (e) { /* 忽略 */ } } }) : null;
     function mount(el) {
@@ -3841,7 +3877,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     camReset();
     wake();
     const api = {
-      intro, setEnv: t => { opts.theme = t; if (!H) setEnv(t); }, setMon, enter, attack, hit, faint, heal, status, buff, levelUp, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, mount, resize, destroy: park,
+      intro, setEnv: t => { opts.theme = t; if (!H) setEnv(t); }, setMon, enter, attack, hit, faint, heal, status, buff, levelUp, catchThrow, wobble, sealed, breakOut, removeBall, screenPos, screenBox, mount, resize, destroy: park,
       // 合同 §3.4：在世界里打、换世界、界面盖住多少、训练师、加快、放招时让出整屏、轮到谁
       get live() { return !!H; }, rehost, frame: frameIns, setTrainer, cue, hurry, show, finale, act: s => { ACT = s === 'me' || s === 'foe' ? s : null; kick(); }, turn, active,
       kit, quality: Q, compileAll: () => compileA(scene, cam),

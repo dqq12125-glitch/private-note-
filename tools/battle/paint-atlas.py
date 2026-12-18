@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# 手绘特效图集：把黑底的手绘图（自己生成的，母版在 art/fx/raw，不进仓库）抠成透明底，拼成 assets/fx/paint.webp + paint.json。
+# 手绘特效图集：把黑底的手绘图（Antigravity CLI / Gemini 只凭文字生成的，提示词和母版的 SHA-256 在 tools/battle/paint-prompts.txt；母版在 art/fx/raw，不进仓库）抠成透明底，拼成 assets/fx/paint.webp + paint.json。
 # 用法：python tools/battle/paint-atlas.py <母版文件夹> <输出文件夹> [--sheet 预览图]
 # 每张母版 4 × 2 格。发光的东西：透明度 = 最亮的那个通道；石头、藤这种实心的（SOLID）：轮廓里面一律不透明，不然石头会变成玻璃。
 import io, json, os, sys
