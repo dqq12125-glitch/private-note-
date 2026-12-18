@@ -1,11 +1,16 @@
 # 回声岛 · 把烘好的原始像素（RGBA，从下往上）压成 webp；给了预览地址就按游戏里的上色办法放大涂一张 jpg 给人看
-# 用法：bake-webp.py <raw> <边长> <输出.webp> <颜色质量> <透明度质量> [预览.jpg]
+# 用法：bake-webp.py <raw> <边长> <输出.webp> <颜色质量> <透明度质量> [预览.jpg] [存成多大]
+# 存成多大：比边长小就按整数倍取平均缩下去（每个通道各缩各的，和游戏里解码时缩一半一样不预乘透明度）
 import sys
 import numpy as np
 from PIL import Image
 raw, n, out, q, aq = sys.argv[1], int(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 prev = sys.argv[6] if len(sys.argv) > 6 else ''
 a = np.fromfile(raw, np.uint8).reshape(n, n, 4)[::-1].copy()
+m = int(sys.argv[7]) if len(sys.argv) > 7 and sys.argv[7] else n
+if m < n:
+    k = n // m
+    a = np.clip(np.round(a.reshape(m, k, m, k, 4).astype(np.float32).mean(axis=(1, 3))), 0, 255).astype(np.uint8)
 # 完全空的地方明暗填成附近的平均值：webp 有损压缩不会把边缘拉黑
 im = Image.fromarray(a, 'RGBA')
 im.save(out, 'WEBP', quality=q, alpha_quality=aq, method=6, exact=True)
