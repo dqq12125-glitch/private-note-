@@ -402,7 +402,7 @@
   }
   // 第一次碰到要 AI 的口语题又没登录：弹一次「登录送 AI」（这次打开 App 只弹一次），题目这边照「AI 用不了」走
   function nudge() {
-    if (!CLOUD.on || signed() || A.nudged || !G) return;
+    if (!CLOUD.on || signed() || A.nudged || !G || held()) return;   // 新教学里还没同意：不自己弹（弹出来也只会先走同意）
     A.nudged = true;
     if (!$('#modal').hidden) return;   // 已经有弹窗（家长密码、麦克风说明）：不叠
     A.pend = null; A.pendF = '';
@@ -411,6 +411,9 @@
 
   // ---------- 登录 ----------
   function signInSheet() {
+    // 新教学里还没同意（EchoTeach.held）：发邮箱给服务器、「通过 Apple 登录」把手机交给 Apple 都算出了这台手机——
+    // 先走同意（孩子还要家长密码），同意以后 ensureAdult 自己再打开这一页
+    if (held() && W.EchoTeach && W.EchoTeach.ensureAdult) { W.EchoTeach.ensureAdult('cloud', () => {}); return; }
     const F = A.form, again = A.again;
     const apple = canApple();
     const form = F.step === 'code'
@@ -457,6 +460,7 @@
   // 通过 Apple 登录：网页生成随机的 nonce 原文，原生把它的 SHA-256 放进请求；原文和身份令牌一起交给服务器（API.md §3）
   async function appleIn() {
     const F = A.form; if (F.busy) return;
+    if (held()) { signInSheet(); return; }   // 还没同意：不叫原生的 Apple 登录
     const b = new Uint8Array(24); crypto.getRandomValues(b);
     const nonce = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
     F.busy = true; F.msg = ''; signInSheet();

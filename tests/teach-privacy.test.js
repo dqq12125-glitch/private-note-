@@ -6,6 +6,8 @@
 //   adult 大人，网页，学西语
 //   ios   大人，假的 iPhone 原生桥：口语走手机自己的识别（speechFeed 送的是声音，在手机里）
 //   old   以前登录过（手机里有令牌），还没同意新的条款：带名字的句子没有配音时也不能拿去云端合成
+// 走完第一节以后，同意以前再到处点一点（2026-12-18 复查找到的三处）：设置里的「话筒测试」（网页上不许开浏览器自带的识别——
+// 它把声音交给自己的服务器）、发音入门那种单个的音（不许用联网的朗读声音）、登录（iPhone 上不许弹「通过 Apple 登录」）
 // 最后两个对照：页面自己 fetch 一下记账服务器，它记得到（证明记账是好的）；old 那一个点了同意以后，同一句话才走云端合成
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -71,6 +73,25 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => { window.WebSocket[k] = WS[k]; });
       const xo = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (m, u) { net.push({ k: 'xhr', m, u: String(u) }); return xo.apply(this, arguments); };
+      // 浏览器自带的识别（真的 Chrome / Edge 把声音送到它们的服务器）：一 start 就记一笔
+      window.__srStarts = 0;
+      class FakeSR {
+        constructor() { this.lang = ''; this.interimResults = false; this.maxAlternatives = 1; this.continuous = false; }
+        start() { window.__srStarts++; setTimeout(() => { try { if (this.onerror) this.onerror({ error: 'no-speech' }); } catch (e) { /* 忽略 */ } try { if (this.onend) this.onend(); } catch (e) { /* 忽略 */ } }, 400); }
+        stop() { try { if (this.onend) this.onend(); } catch (e) { /* 忽略 */ } }
+        abort() { this.stop(); }
+      }
+      window.SpeechRecognition = window.webkitSpeechRecognition = FakeSR;
+      // 浏览器朗读：声音表照桌面 Chrome / Edge（有联网的声音，localService 是 false），记下每一句用的哪个声音
+      const VS = [{ name: 'Online Ava (en-US)', lang: 'en-US', localService: false }, { name: 'Local Zira (en-US)', lang: 'en-US', localService: true }, { name: 'Online Elvira (es-ES)', lang: 'es-ES', localService: false }].map(v => Object.assign({ default: false, voiceURI: v.name }, v));
+      window.__tts = [];
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; this.voice = null; this.lang = ''; this.rate = 1; this.pitch = 1; this.volume = 1; };
+      const ss = window.speechSynthesis;
+      if (ss) {
+        try { Object.defineProperty(ss, 'getVoices', { value: () => VS.slice() }); } catch (e) { /* 忽略 */ }
+        try { Object.defineProperty(ss, 'speak', { value: u => { const v = u.voice; window.__tts.push({ t: String(u.text || '').slice(0, 40), v: v ? v.name : '', net: !!(v && v.localService === false) }); setTimeout(() => { try { if (u.onend) u.onend({}); } catch (e) { /* 忽略 */ } }, 50); } }); } catch (e) { /* 忽略 */ }
+        try { Object.defineProperty(ss, 'cancel', { value: () => {} }); } catch (e) { /* 忽略 */ }
+      }
     });
     if (o.native) await p.addInitScript(FN.install, o.native);
     if (o.native && o.native.platform === 'ios') await p.addInitScript(() => { window.ECHO_IOS = 1; });   // 真 App 里 echo-native.js 设的
@@ -132,11 +153,37 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       check(!st.consent, name + '：一路上没有同意过（还在「同意以前」）', st);
     } catch (e) { check(false, name + '：走一遍出错', e.message.slice(0, 300)); await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-' + name + '.png') }).catch(() => {}); }
 
+    // 同意以前再到处点一点：话筒测试、单个的音、登录 / 通过 Apple 登录（按钮按 data-act 点，和真的点一样走 ACT）
+    // 登录会先弹同意那一页：那一页只许有一个空的 GET /v1/health（不带令牌，看服务器在不在）
+    const g0 = got.length, r0 = reqs.length;
+    try {
+      const act = (a, d) => p.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d || {}); b.style.cssText = 'position:fixed;left:0;top:0'; document.body.appendChild(b); b.click(); b.remove(); }, [a, d || {}]);
+      const shut = () => p.evaluate(() => { document.querySelectorAll('.te-cover .dim').forEach(b => b.click()); try { EchoGame.closeModal(); } catch (e) { /* 没开着 */ } });
+      const tts0 = await p.evaluate(() => window.__tts.length);
+      await act('micTest'); await p.waitForTimeout(700);
+      const mt = await p.locator('#mt-mic').count();
+      if (mt) { await p.locator('#mt-mic').click(); await p.waitForTimeout(2500); await p.locator('#mt-mic').click().catch(() => {}); await p.waitForTimeout(900); }
+      await shut(); await p.waitForTimeout(300);
+      await act('prSlowU', { t: 'b' }); await p.waitForTimeout(500);
+      await act('ac_signin'); await p.waitForTimeout(900);
+      if (await p.locator('#ac-email').count()) { await p.fill('#ac-email', 'kid@example.com'); await act('ac_send'); await p.waitForTimeout(900); }
+      await shut(); await p.waitForTimeout(300);
+      await act('ac_apple'); await p.waitForTimeout(900);
+      const r = await p.evaluate(t0 => ({ held: EchoTeach.held(), sr: window.__srStarts, tts: window.__tts.slice(t0), all: window.__tts.filter(x => x.net) }), tts0);
+      await shut(); await p.waitForTimeout(300);
+      check(mt && r.held, name + '：同意以前打开了设置里的话筒测试，点了话筒', { mt, held: r.held });
+      check(!r.sr, name + '：同意以前浏览器自带的识别一次都没开', r.sr);
+      // 学英语的有手机里的英语声音，单个的音照样念；西语只有联网的声音——同意以前就不出声
+      check((o.course !== 'en' || r.tts.length > 0) && !r.all.length, name + '：单个的音用手机里的声音念（没有就不出声）；一路上没用过联网的朗读声音', r);
+    } catch (e) { check(false, name + '：同意以前到处点一点出错', e.message.slice(0, 300)); }
+
     // 看漏了什么
     const net = await p.evaluate(() => window.__net || []);
     const nat = o.native ? await p.evaluate(() => (window.__fakeNative.calls || []).map(c => (typeof c === 'string' ? c : c.m || c[0]))) : [];
-    const off = reqs.filter(r => !(r.m === 'GET' && r.u.startsWith(base + '/') && (!r.u.includes('?') || r.u.startsWith(base + '/index.html?'))) && !/^(data|blob):/.test(r.u));
-    check(!got.length, name + '：云端、课程包的服务器一个请求都没收到', got);
+    const health = (r, i) => i >= r0 && r.m === 'GET' && r.u === far + '/v1/health';
+    const off = reqs.filter((r, i) => !(r.m === 'GET' && r.u.startsWith(base + '/') && (!r.u.includes('?') || r.u.startsWith(base + '/index.html?'))) && !/^(data|blob):/.test(r.u) && !health(r, i));
+    check(!got.slice(0, g0).length, name + '：云端、课程包的服务器一个请求都没收到', got.slice(0, g0));
+    check(got.slice(g0).every(g => g.m === 'GET' && g.u === '/v1/health' && !g.auth && !g.body), name + '：同意以前点登录：只到同意那一页（一个空的 GET /v1/health，不带令牌）', got.slice(g0));
     check(!off.length, name + '：页面只从自己这里读文件（GET、不带参数），没有别的请求（POST、别的地址、带参数的）', off.slice(0, 8));
     check(!socks.length && !net.filter(x => x.k !== 'xhr' || !String(x.u).startsWith(base)).length, name + '：没有 WebSocket、sendBeacon', { socks, net: net.slice(0, 8) });
     check(!nat.some(m => NET_NATIVE.includes(m)), name + '：原生桥的联网方法一个都没叫', [...new Set(nat)]);

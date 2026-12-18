@@ -2591,6 +2591,8 @@
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();
     if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
+    // 新教学里还没同意（EchoTeach.held）：只许手机自己的识别。浏览器自带的识别会把声音交给它自己的服务器（谷歌、微软），云端也不碰
+    if (TE && EchoTeach.held() && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'held' });
     if (langNoCloud() && S.settings.mode !== 'self') { aiNote('nokey'); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'lang' }); }
     // 云端模式还没登录：不开麦克风，走「AI 用不了」那条路；第一次碰到时弹一次「登录，每天免费用 AI」（不是报错）
     // iPhone 的本机识别能用（localSR）：不登录、没网也能打分，不走这条
@@ -2691,6 +2693,7 @@
   const aiNoKey = () => cloudOn() ? S.settings.mode !== 'self' && !(ACC() && ACC().signed()) : !!window.ECHO_APP && S.settings.mode !== 'self' && !cloudSR();
   function aiDown() {
     if (speakMode() !== 'sr') return false;
+    if (TE && EchoTeach.held() && !localSR()) return true;   // 新教学里还没同意：打不了分（recognizeRaw 不开识别），和 AI 用不了一样改成听、点
     if (RT.skipTill > Date.now()) return true;  // 麦克风连着两次开不起来 / 不出声，或者这门语言的模型手机还在下（recognizeRaw）
     if (langNoCloud()) return true;             // 别的课在云端模式里，本机识别又用不了（ENGINE.md §6）
     if (aiNoKey() && !localSR()) return true;   // iPhone 的本机识别不要密钥、不要登录
@@ -4318,7 +4321,8 @@
   function sayUnit(text, rate) {
     if (!text) return Promise.resolve();
     const v = unitVoice();
-    if (!v) return say(text, rate, 'f', true);
+    // 新教学里还没同意：联网的声音（localService 是 false 的那种）会把这句话交出去——交给 say()，它换成手机里的声音，没有就不出声
+    if (!v || (v.localService === false && TE && EchoTeach.held())) return say(text, rate, 'f', true);
     const m = MUS(), tok = {};
     if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
     return new Promise(res => {
