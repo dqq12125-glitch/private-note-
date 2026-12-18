@@ -2469,7 +2469,7 @@
     if (!caught) { E.jingle(badge ? 'badge' : 'win', E.SFX.win); E.confetti(B.kind === 'leader' ? 200 : 90); }
     E.music('victory');   // 号角放完接着放结算画面的音乐
     if (B3 && B3.finale) B3.finale('me');   // 镜头转到自己的怪兽身上（不然它在面板外面，画面里只有一块空地）
-    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trWho(B.trainer) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
+    msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? (B.turns && E.teach ? E.esc(E.teach.t('br.win', { who: trWho(B.trainer) })) : hx('b.win.trainer', { who: trWho(B.trainer) })) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍；开场练三下：博士夸一句（新教学的字，不分男女）
     cue('me', 'cheer'); cue('foe', 'sad');
     // 开场练三下：不出结算页（没有金币、经验，「胜利」和「继续冒险」也不用点）——博士夸一句、撒彩纸，2.2 秒后自己接着往岛门口走
     if (drill && B.onEnd) {
