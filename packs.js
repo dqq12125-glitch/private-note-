@@ -427,8 +427,11 @@
     } catch (e) { /* 读坏了：当作没装 */ }
     emitState(course());
     // 点过下载、没下完、没暂停：接着下（后台，不等它）
-    setTimeout(() => { if (!held()) resume(); }, 0);
+    setTimeout(() => { if (!held()) resumeOnce(); }, 0);
   }
+  // 加载时（boot）和同意以后 / 存档读进来以后（wake）谁先到算谁的，一次打开只接着下一次
+  let resumed = false;
+  function resumeOnce() { if (resumed) return; resumed = true; resume(); }
   function resume() {
     for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
     catalog().then(() => emitState(course()), () => {});
@@ -1045,7 +1048,7 @@
   const api = {
     get on() { return ON; }, get base() { return BASE; }, get store() { return STORE; },
     LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, setCourse, on_, learnable,
-    wake: () => { if (ON && STORE === 'idb' && !held()) resume(); },
+    wake: () => { if (ON && STORE === 'idb' && !held()) resumeOnce(); },
     content: () => (course() === 'en' ? null : CONTENT),
     // 写死的英语台词在这门课里的说法（course.json 的 LINES / LINES_T / TERMS，tools/course/SPEC.md §8）→ { t, seg?, r? }，没有返回 null。
     // 怪兽昵称、玩家名字这种要游戏里的存档才认得：game.js 的 lineOf 自己带上 opt 调 _.lineFind

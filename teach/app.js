@@ -574,6 +574,9 @@
   function start(o) {
     const t = T(), s = S();
     if (!startAt) startAt = performance.now();
+    // 加载时 account.js、packs.js 看到的是还没读进来的空存档（当成没同意，什么都不发）；
+    // 存档读进来以后才知道以前同意过：在这里补上同意以后才做的事（账号信息、没下完的课程包、目录）。两边自己只做一次
+    if (!held()) wakeCloud();
     if (t.step === 'done') { counting = false; ready().then(() => { comeIn(); home(); }, () => home()); return true; }
     // 以前玩过、还没有新教学的存档：语言和谁在学照旧的，不再问；复习本里的抄过来一次，只问从哪儿开始
     if (!t.step && past(s)) {
@@ -639,6 +642,10 @@
   const adultOk = why => !adultNeed(why).filter(x => x !== 'pin').length;
   // 同意以前（孩子：同意记录要等家长输对密码才写，见 start.js 的 adult）：声音、听出来的字、名字、年龄、进度都不出这台手机
   const held = () => !agreed();
+  function wakeCloud() {
+    try { if (window.EchoAccount && EchoAccount.wake) EchoAccount.wake(); } catch (e) { log(e, 'wake'); }
+    try { if (window.EchoPacks && EchoPacks.wake) EchoPacks.wake(); } catch (e) { log(e, 'wake'); }
+  }
   function ensureAdult(why, done) { return window.TeachStart ? TeachStart.adult(why, done || (() => {})) : Promise.resolve(false); }
 
   // ---------- 回来了：过了一天、切回前台、04:00 换日 ----------

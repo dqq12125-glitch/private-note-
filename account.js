@@ -338,6 +338,7 @@
   // pub：同意那一页要先知道处理方（teach/start.js 的 askAgree），这时候不算「同意以前」
   function askPub(pub) {
     if (!CLOUD.on) return Promise.resolve();
+    if (pub === true || !held()) A.pubAsked = true;   // 真的问出去了（wake 不再问第二次）
     return call('GET', '/health', undefined, { noAuth: true, ms: 8000, pub: pub === true }).then(r => {
       if (!r.ok || !r.json) return;
       const ok = v => (Array.isArray(v) ? v.map(String).filter(x => /^[a-z]{2,3}$/.test(x)).slice(0, 12) : null);
@@ -816,7 +817,8 @@
 
   // 打开 App：有令牌就更新账号信息、补交没 finish 的交易；通过 Apple 登录的看一眼授权是不是被停用了
   async function boot() {
-    if (!CLOUD.on || !signed() || held()) return;   // 还没同意：等同意以后 wake()
+    if (!CLOUD.on || !signed() || held() || A.booted) return;   // 还没同意：等同意以后 wake()；一次打开只做一次（加载时的定时器和 wake 谁先到算谁的）
+    A.booted = true;
     await refresh();
     const au = LS(K.apple);
     if (au && nat('appleCredentialState')) {
@@ -827,7 +829,7 @@
   }
   W.addEventListener('online', () => { if (CLOUD.on && signed()) refresh(); });
   // 新教学里刚同意：把同意以前压着的补上（问服务器、账号信息、没做完的购买）
-  function wake() { if (!CLOUD.on || held()) return; askPub(); boot(); }
+  function wake() { if (!CLOUD.on || held()) return; if (!A.pubAsked) askPub(); boot(); }
 
   function init(api) {
     G = api;

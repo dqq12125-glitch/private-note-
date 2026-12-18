@@ -1,4 +1,4 @@
-// 同意以前什么都不离开这台手机（tools/teach/TEACH.md §2「先上课，后同意」）：node tests/teach-privacy.test.js  （--only=kid,adult,ios,old）
+// 同意以前什么都不离开这台手机（tools/teach/TEACH.md §2「先上课，后同意」）：node tests/teach-privacy.test.js  （--only=kid,adult,ios,old,back）
 // 公开版（销售版 + 云端 + 课程包）全新打开：选语言 → 谁来学 → 会多少 → 第一节从头到尾 → 收尾 → 去用一下 → 首页，
 // 一直没点过「同意」。这一路上记下页面发出的每一个请求（浏览器的网络记录、WebSocket、sendBeacon、原生桥的联网方法），
 // 云端和课程包的地址指向这里起的一个「记账」小服务器：它收到的每一个请求都算漏出去了。
@@ -9,6 +9,8 @@
 // 走完第一节以后，同意以前再到处点一点（2026-12-18 复查找到的三处）：设置里的「话筒测试」（网页上不许开浏览器自带的识别——
 // 它把声音交给自己的服务器）、发音入门那种单个的音（不许用联网的朗读声音）、登录（iPhone 上不许弹「通过 Apple 登录」）
 // 最后两个对照：页面自己 fetch 一下记账服务器，它记得到（证明记账是好的）；old 那一个点了同意以后，同一句话才走云端合成
+//   back  反过来：以前同意过、登录过的人重新打开（西语课，包里那份课程晚 600 毫秒才到）——同意以后的事要补上：
+//         账号信息（带令牌的 GET /v1/me）、问一次服务器、课程包目录，每样只一次；没同意过的同样打开，什么都不发
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -41,9 +43,11 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
 
 (async () => {
   // 游戏本身的静态文件
+  let slowCourse = 0;   // back 用：包里那份课程（assets/course/*.js）晚这么多毫秒才给
   const srv = http.createServer((q, r) => {
     const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
-    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f).slice(1)] || 'application/octet-stream' }); r.end(b); });
+    const ms = u.startsWith('/assets/course/') ? slowCourse : 0;
+    fs.readFile(f, (e, b) => setTimeout(() => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f).slice(1)] || 'application/octet-stream' }); r.end(b); }, ms));
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + srv.address().port;
@@ -239,7 +243,48 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
     await ctx.close();
   }
 
+  // 以前同意过（agreed = true）/ 没同意过的人重新打开：存档、令牌先写好，再打开一次，看记账服务器收到什么
+  async function back(name, agreed) {
+    console.log('\n—— ' + name + ' ——');
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US' }), p = await ctx.newPage();
+    p.setDefaultTimeout(30000);
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.addInitScript(() => { if (!sessionStorage.getItem('pv-c')) { sessionStorage.setItem('pv-c', 1); localStorage.setItem('echo-course', 'es'); } });
+    const q = '?teach=1&edition=sales&cloud=' + encodeURIComponent(far) + '&packs=' + encodeURIComponent(far + '/packs');
+    try {
+      await p.goto(base + '/index.html' + q);
+      await p.waitForFunction(() => window.EchoTeach && EchoTeach.S && EchoTeach.E && !EchoTeach.E.RT.preStart);
+      await p.waitForTimeout(1200);
+      const st = await p.evaluate(ok => {
+        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.who = 'adult'; s.teach.know = 'none';
+        s.settings.family = { who: 'open', step: '', done: '' };
+        if (ok) s.settings.family.consent = { at: Date.now(), v: EchoSetup.docV() };
+        EchoTeach.save();
+        localStorage.setItem('echo-cloud-token', 'tok-back');
+        return { lang: EchoTeach.lang, held: EchoTeach.held() };
+      }, agreed);
+      check(st.lang === 'es' && st.held === !agreed, name + '：先写好存档（西语课、' + (agreed ? '同意过' : '没同意过') + '、登录过）', st);
+      slowCourse = 600; got.length = 0;
+      await p.reload();
+      await p.waitForFunction(() => window.EchoTeach && EchoTeach.E && !EchoTeach.E.RT.preStart);
+      await p.waitForTimeout(4000);
+      slowCourse = 0;
+      const n = u => got.filter(g => g.m === 'GET' && g.u.split('?')[0] === u).length;   // 跨域的 OPTIONS 预检不算
+      const me = got.filter(g => g.m === 'GET' && g.u === '/v1/me');
+      const after = await p.evaluate(() => ({ held: EchoTeach.held(), me: !!(window.EchoAccount && EchoAccount.me()) }));
+      if (agreed) {
+        check(!after.held && me.length === 1 && me[0].auth && after.me, name + '：重新打开以后拿了一次账号信息（带令牌的 GET /v1/me）', { after, got });
+        check(n('/v1/health') === 1, name + '：问了一次服务器（/v1/health 正好一次）', got);
+        check(n('/packs/catalog.json') === 1, name + '：取了一次课程包目录', got);
+      } else check(after.held && !got.length, name + '：没同意过：重新打开什么都不发', { after, got });
+      check(!errs.length, name + '：没有出错', errs.slice(0, 5));
+    } catch (e) { check(false, name + '：出错', e.message.slice(0, 300)); }
+    slowCourse = 0;
+    await ctx.close();
+  }
+
   try {
+    if (!only.length || only.includes('back')) { await back('back', true); await back('back-no', false); }
     if (!only.length || only.includes('kid')) await run('kid', { who: 'kid', loc: 'zh-CN', course: 'en' });
     if (!only.length || only.includes('adult')) await run('adult', { who: 'adult', loc: 'en-US', course: 'es', errand: 'lesson' });
     if (!only.length || only.includes('ios')) await run('ios', { who: 'adult', loc: 'zh-CN', course: 'en', native: { platform: 'ios', edition: 'sales', key: null, pin: null, net: 'ok', speech: { state: { auth: 'authorized', mic: 'granted', onDevice: true, available: true, locale: 'en-US' }, start: 'ok', fin: true } } });
