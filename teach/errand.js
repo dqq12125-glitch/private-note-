@@ -218,31 +218,39 @@
     if (p.dead) return;
     if (w.ready() !== '3d') { p.fall(); return; }
     p.started = true;
-    cur = { inf, p, SC, mode: 'world', shell: null, stand: null, oq: null, quit: false };
+    const c = cur = { inf, p, SC, mode: 'world', shell: null, stand: null, oq: null, quit: false };
+    // [今天不去] / 回首页（abort）随时能结束这一次：选样子、换地图、跑过去这些等着的地方不会自己醒，所以和它们赛跑
+    const gone = new Promise(r => { c.gone = r; });
     note('world:' + inf.id);
     const box = layer();
     let go = 'play';
-    try {
+    const flow = async () => {
       w.calm(true);
       if (inf.opening && !(S().player && S().player.gender)) await pickLook(box);
+      if (c.quit) return 'not';
       const sp = w.spot(inf.map, inf.opening ? ECHO_AT : inf.npc, 8, 12);
       if (!sp) throw new Error('no spot ' + inf.map + '/' + inf.npc);
       await w.go(inf.map, { x: sp.x, y: sp.y, dir: sp.dir });
+      if (c.quit) return 'not';
       if (inf.opening) ['intro', 'mom'].forEach(k => { if (!SC.flag(k)) SC.set(k); });
       const n = inf.opening ? echoOnBeach(SC) : w.npc(inf.npc);
       if (!n) throw new Error('no npc ' + inf.npc);
-      cur.n = n;
+      c.n = n;
       // 跑过去：只有脚印，没有字
       feet(box, true);
       n.face = { up: 'down', down: 'up', left: 'right', right: 'left' }[sp.face] || 'down';
-      for (const d of sp.path) { if (cur.quit) break; await SC.walkPlayer(d, 1); }
+      for (const d of sp.path) { if (c.quit) break; await SC.walkPlayer(d, 1); }
       feet(box, false);
-      if (cur.quit) { go = 'not'; return; }
-      cur.stand = w.player();
+      if (c.quit) return 'not';
+      c.stand = w.player();
       SC.faceEach(n);
       note('met:' + inf.who);
       await sleep(T_.fast ? 0 : 350);
-      go = await talkHere(box, p.job, 'world');
+      if (c.quit) return 'not';
+      return talkHere(box, p.job, 'world');
+    };
+    try {
+      go = await Promise.race([flow(), gone]);
     } catch (e) {
       note('err:' + (e && e.message));
       if (root.EchoErr) try { root.EchoErr.log('app', String(e && (e.stack || e.message)), 'teach:errand'); } catch (x) { /* 忽略 */ }
@@ -250,8 +258,8 @@
     } finally {
       box.remove();
       if (w) w.calm(false);
-      const c = cur; cur = null;
-      if (c && c.n && c.n.id === 'techo' && SC.flag('starter')) SC.remove(c.n);
+      if (cur === c) cur = null;
+      if (c.n && c.n.id === 'techo' && SC.flag('starter')) SC.remove(c.n);
       afterGo(go);
       p.end(go);
     }
@@ -295,6 +303,7 @@
     cur.quit = true;
     if (cur.mode === 'lesson') { const d = cur.done; try { root.TeachLesson.stop(); } catch (e) { /* 忽略 */ } if (d) d('not'); return; }   // stop 不叫 onQuit
     if (cur.les) { const h = cur.les; cur.les = null; try { root.TeachLesson.stop(); } catch (e) { /* 忽略 */ } if (h.res) h.res('not'); }
+    if (cur.gone) cur.gone('not');
   }
   function notBtn() {
     const b = doc().createElement('button'); b.type = 'button'; b.className = 'te-er-not'; b.textContent = t('home.not');
@@ -393,11 +402,13 @@
       else if (!T_.fast) await sleep(600);
       if ((inf.in === 'bag' || inf.in === 'rod') && E.toast) E.toast(bagText(rec), 'gold');
     }
-    if (ET().save) ET().save();
-    if (inf.opening && world) await practice(c);
+    // 老开场会写的剧情旗标（开场看过、有伙伴、有名字）：伙伴一给就写，练三下的时候回了首页也不缺
     const s = S();
     if (inf.opening && s.player && !s.player.name) { const own = ET().own || {}; if (own.NAME || own.name) s.player.name = String(own.NAME || own.name); }
     if (inf.opening) { const fl = (s.world && s.world.flags) || null; if (fl) ['intro', 'mom', 'starter'].forEach(k => { fl['s:' + k] = 1; }); }
+    if (ET().save) ET().save();
+    if (inf.opening && world) await practice(c);
+    if (c.quit) return { skip: 'quit' };   // 练的时候回了首页（abort）：这一节已经记成用过了（plan 在收尾以前就记），上课那套已经停了，不画收尾那一页
     const head = headText(inf, rec), more = inf.opening ? { t: t('e.now'), go: 'more' } : { t: inf.in === 'road' && rec.to ? t('e.play', { place: w ? w.place(rec.to) : rec.to }) : t('home.play'), go: 'play' };
     return { head, primary: { t: t('home.enough'), go: 'home' }, more: [more], oq: c.oq };
   }
@@ -437,8 +448,11 @@
     c.fight = true;
     try {
       if (!T_.fast && E_toast()) ET().E.toast(t('e.prac'));
-      const r = await SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: 'Professor Echo', img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3 });
+      // 大地图被收掉（回首页）时对战不会自己结束：abort() 叫 c.fightEnd('gone')，这里就不再往下走
+      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: 'Professor Echo', img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3 }).then(res); });
+      c.fightEnd = null;
       note('fight:' + r);
+      if (r === 'gone' || c.quit) return;
       if (G.healAll) G.healAll();
       // 走到往北口去的小路上：守卫 Hugo 在北口（被房子挡着），远远喊一句你还不会的（内容里就是「有人远远喊」）
       await w.go('t0', { x: 9, y: 7, dir: 'up' });
@@ -531,8 +545,26 @@
   }
 
   const busy = () => !!cur;
-  // 返回键：大地图上演的时候 = 今天不去（上课的画面里由上课那边自己管）
-  function back() { if (!cur || cur.mode !== 'world' || cur.fight) return false; notToday(); return true; }
+  // 返回键：大地图上演的时候 = 今天不去（上课的画面里由上课那边自己管）；
+  // 和博士练三下的时候 = 对战左上角的 ×（问一句「要走吗」，走了照样往岛门口去，输赢都一样）
+  function back() {
+    if (!cur || cur.mode !== 'world') return false;
+    if (cur.fight) {
+      const x = [...doc().querySelectorAll('[data-act=bFlee]')].find(b => b.offsetParent !== null);
+      if (!x) return false;   // 对战还没画出来：交给 game.js 回首页（abort 收拾）
+      x.click(); return true;
+    }
+    notToday(); return true;
+  }
+  // 大地图被收掉了（回首页：返回键、冒险时间到了……）：这一次当作没演完，人还在那儿，下次遇到 TA 还能说。
+  // 上课那套已经被 EchoTeach.stop 停了（不叫 onQuit），对战也不会自己结束：在这里把等着的都放掉，cur 才清得掉
+  function abort() {
+    const c = cur; if (!c || c.mode !== 'world') return;
+    note('abort'); c.quit = true;
+    if (c.fightEnd) { const f = c.fightEnd; c.fightEnd = null; f('gone'); }
+    if (c.les) { const h = c.les; c.les = null; h.res('quit'); }
+    if (c.gone) c.gone('quit');
+  }
 
-  return { GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, back, T: T_ };
+  return { GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, back, abort, T: T_ };
 });

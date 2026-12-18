@@ -556,7 +556,7 @@
     document.body.classList.toggle('te-home', on);
     if (!on && window.TeachHome && E && E.RT.scr !== 'home') TeachHome.stop();
   }
-  function stop() { hush(); safe(() => lesson().stop && lesson().stop(), 'stop'); const b = root(); if (b) b.innerHTML = ''; job0 = null; }
+  function stop() { hush(); safe(() => lesson().stop && lesson().stop(), 'stop'); safe(() => window.TeachErrand && TeachErrand.abort && TeachErrand.abort(), 'stop'); const b = root(); if (b) b.innerHTML = ''; job0 = null; }
   // 返回键：上面盖着的 → 上课 → 以前的练习回到新首页；都没有就给 game.js 自己办
   function back() {
     if (window.TeachStart && TeachStart.isOpen()) return TeachStart.back();

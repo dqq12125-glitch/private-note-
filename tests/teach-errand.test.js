@@ -1,4 +1,4 @@
-// 「去用一下」（tools/teach/TEACH.md §11「去用一下」、§2.1 开场；teach/errand.js）：node tests/teach-errand.test.js [--node 只跑 A] [--only=open,road,isle1,lesson,all,not] [--combo=en-port,es-land] [--gpu]
+// 「去用一下」（tools/teach/TEACH.md §11「去用一下」、§2.1 开场；teach/errand.js）：node tests/teach-errand.test.js [--node 只跑 A] [--only=open,road,isle1,lesson,all,fightback,not] [--combo=en-port,es-land] [--gpu]
 //   A 不开浏览器：第 0、1 座岛每一节的「去用一下」是谁、在哪、哪种（说了才给 / 听了再选）、给什么；在哪演（大地图 / 上课的画面）；
 //     每种东西都给得出来、只给一次（伙伴、路、包里的东西、金币、钓竿、那个人旁边多一样东西）；人旁边哪一格；
 //     说错了 / 挑错了他照错的做、马上能改（真的内容）；欠着的「去用一下」今天不去也不锁死；开场在四门语言里哪一步挑贝壳
@@ -434,6 +434,43 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
     }
 
     // ---------- [今天不去] ----------
+    // ---------- 和博士练三下的时候按返回键 / 回了首页（2026-12-18 复查：以前 cur 清不掉，「去用一下」再也开不了）----------
+    if (want('fightback')) for (const how of ['back', 'home']) {
+      console.log('\n—— 练三下的时候' + (how === 'back' ? '按返回键' : '回了首页') + ' ——');
+      const t = await open('port', { fresh: true, lessons: 1 });
+      await t.E(() => { TeachErrand.T.fast = true; TeachErrand.T.shell = 0; EchoTeach.errand('0.1'); });
+      if (await t.until(() => document.querySelectorAll('#teach-errand .te-er-pick .te-tag').length === 2, null, 30000)) await t.E(() => document.querySelectorAll('#teach-errand .te-er-pick .te-tag')[0].click());
+      await drive(t, { stop: async () => (await t.log()).includes('give:partner') });
+      const inFight = await t.until(() => document.body.classList.contains('scr-battle') && !!document.querySelector('[data-act=bFlee]'), null, 40000);
+      ok(inFight, how + '：开场走到了和博士练三下', await t.log());
+      if (how === 'back') {
+        // 返回键 = 对战左上角的 ×：问一句要不要走；走了照样往岛门口去
+        await t.E(() => window.EchoBack && EchoBack());
+        const ask = await t.until(() => { const m = document.getElementById('modal'); return m && !m.hidden && !!m.querySelector('[data-act=bEnd]'); }, null, 10000);
+        ok(ask, how + '：返回键问「要走吗」（和对战左上角的 × 一样）');
+        await t.E(() => document.querySelector('#modal [data-act=bEnd]').click());
+        for (let i = 0; i < 80 && !(await t.log()).includes('gate'); i++) { if (!(await t.modal())) await t.E(() => { const d = document.getElementById('w-dlg'); if (d && !d.hidden) { const b = document.querySelector('#world [data-act=wA]'); if (b) b.click(); } }); await t.W(300); }
+        const end = await t.until(() => { const s = TeachLesson.T.state(); return s.kind === 'end' && !!s.waiting; }, null, 40000);
+        ok(end && (await t.log()).includes('fight:flee'), how + '：走了以后照样到岛门口、出收尾那一页', await t.log());
+        await t.E(() => { const b = [...document.querySelectorAll('#teach-errand .te-er-les button')].find(x => x.innerText.trim() === EchoTeach.t('home.enough')); if (b) b.click(); });
+        const fin = await t.until(() => !TeachErrand.busy() && TeachErrand.T.log.includes('end:home'), null, 20000);
+        ok(fin && await t.E(() => EchoTeach.S.teach.done['0.1'].u != null), how + '：[今天够了] 以后这一节记成用过了', await t.log());
+      } else {
+        // 冒险时间到了这类：别的地方叫了回首页。「去用一下」要收拾干净，下次还能再开
+        await t.E(() => EchoTeach.E.goHome());
+        const clean = await t.until(() => !TeachErrand.busy() && !document.getElementById('teach-errand') && TeachErrand.T.log.includes('end:quit'), null, 20000);
+        ok(clean, how + '：回了首页，「去用一下」收拾干净了（不再算在演）', await t.log());
+        // 话在练以前就说完了：这一节记成用过了，老开场的旗标、名字也写上了（伙伴一给就写）
+        const st = await t.E(() => { const f = EchoGame.S.world.flags; return { owes: EchoTeach.plan.owes('0.1'), u: EchoTeach.S.teach.done['0.1'].u != null, scr: EchoTeach.E.RT.scr, starter: !!f['s:starter'], intro: !!f['s:intro'], name: EchoGame.S.player.name }; });
+        ok(!st.owes && st.u && st.scr === 'home' && st.starter && st.intro && st.name === 'Leo', how + '：人在首页；这一节记成用过了，旗标和名字都在', st);
+        // 不卡住：「去用一下」还能再开（以前 cur 清不掉，run 一直返回 false）
+        await t.E(() => EchoTeach.errand('0.1'));
+        ok(await t.until(() => TeachErrand.T.log.filter(x => x === 'run:0.1').length === 2 && TeachErrand.busy(), null, 30000), how + '：「去用一下」又能开了（不卡住）', await t.log());
+      }
+      ok(!t.errs.length, how + '：没有出错', t.errs.slice(0, 3));
+      await t.ctx.close();
+    }
+
     if (want('not')) for (const view of ['port']) {
       console.log('\n—— 今天不去（' + view + '）——');
       const t = await open(view, { lessons: 2, extra: sv => { sv.teach.err = { '0.1': { in: 'partner' } }; } });
