@@ -9,7 +9,7 @@
 //   R.next() → step | null      没答完以前再叫还是同一题；null = 结束了
 //   R.done(step, res) → { ok, back 过两题再来, up: [这一题以后变成「能说的」] }
 //     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, skip? 先跳过,
-//             miss?: [没说出来的回声], heard? 说错了可是听懂了, asks?: [swap / build / pair / letters 每一问 { ok, band, help, … }],
+//             free? 没打分（只听了有没有声音、听听自己）：说的题只算会读, miss?: [没说出来的回声], heard? 说错了可是听懂了, asks?: [swap / build / pair / letters 每一问 { ok, band, help, … }],
 //             got?: [说到的数（星期…）的编号]，记进它那一串里,
 //             turns?: [talk 每一步 { node?, ids, ok, alone 没看提示, near? 差一点（照带提示记）, got?, by: 'voice'|'tap' }] }
 //   R.mode({ mute, deaf, self }) 当场换；R.noisy(好不好) 回答 { kind: 'ask', ask: 'noisy' }；R.left() 还剩几题；R.sum() 收尾那一页的数
@@ -559,7 +559,8 @@
           if (ok && say && voice) members((nums || []).concat(r.got || []), helpOf(r, help), where).forEach(id => up.push(id));
           count(ids, 1, say && voice && !unheard(r) ? 1 : 0); if (!ok) bad = true;
         };
-        const aloud = r => c.by !== 'tap' && !silent() && !res.tapped && !r.tapped;
+        // free：只听了有没有声音（模型还在下）、听听自己——不是打出来的分，和点的一样只算会读
+        const aloud = r => c.by !== 'tap' && !silent() && !res.tapped && !r.tapped && !res.free && !r.free;
         if (res.skip) { K.owe(c.ids); count(c.ids, 1, 0); bad = false; }
         else if (c.kind === 'meet') {
           const id = c.main, v = c.by === 'voice' && res.ok !== false && !res.tapped, t = T();
@@ -576,7 +577,7 @@
         } else if (c.kind === 'swap') { bad = false; c.asks.forEach((a, i) => { const r = (res.asks || [])[i] || res; answer(a.ids, r, 'say', a.rung, a.help, aloud(r), numsIn(a.show)); }); }
         else if (c.kind === 'build') {
           const [a, b] = c.speak ? [(res.asks || [])[0] || res, (res.asks || [])[1] || res] : [res]; bad = false;
-          answer(c.ids, a, 'read', 2, 2); if (b) answer(c.ids, b, 'say', 3, 2, !silent() && !res.tapped && !b.tapped);
+          answer(c.ids, a, 'read', 2, 2); if (b) answer(c.ids, b, 'say', 3, 2, !silent() && !res.tapped && !b.tapped && !res.free && !b.free);
         } else if (c.kind === 'look') count(c.ids, 1, 0);
         else if (c.kind === 'letters') { const ch = T().ch; (res.asks || []).forEach((r, i) => { const id = c.asks[i].show; ch[id] = good(r) ? Math.min(3, (ch[id] || 0) + 1) : 1; }); }
         else if (c.kind === 'pair') { const ear = T().ear; (res.asks || []).forEach((r, i) => { const id = c.asks[i].show, e = ear[id] || [0, 0]; ear[id] = [e[0] + 1, e[1] + (good(r) ? 1 : 0)]; }); }

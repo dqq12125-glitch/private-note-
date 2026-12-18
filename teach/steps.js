@@ -197,17 +197,17 @@
     return el;
   }
 
-  // 渲染自评按钮行（听听自己：先放示范再放自己 → [差不多] [再来]）
+  // 渲染自评按钮行（听听自己：先放示范再放自己 → [差不多] [再来]）。结果带 free：没打分，计划里记成「跟着念过」
   function runSelfFlow(x, o) {
     const { dune, reel, hand, modelObj, kite, dyeFrom, sayEl, step } = o;
     return new Promise(resolve => {
-      if (x.dead) return resolve({ ok: true, band: 'clear', help: 0 });
+      if (x.dead) return resolve({ ok: true, band: 'clear', help: 0, free: true });
       let done = false, recording = false;
       const box = mk('div', 'te-row even');
       box.hidden = true;
       const closeBtn = x.K.go({
         t: x.t('close'),
-        onTap: () => { if (done || x.dead) return; done = true; box.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0 }); },
+        onTap: () => { if (done || x.dead) return; done = true; box.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0, free: true }); },
       });
       const redoBtn = x.K.chip({
         t: x.t('redo'), icon: 'again',
@@ -232,8 +232,8 @@
         hand.say(x.t('self'));
         x.setTap({
           mic: () => doRecord(),
-          'right!': () => { if (!done) { done = true; wrap.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0 }); } },
-          go: () => { if (!done) { done = true; wrap.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0 }); } },
+          'right!': () => { if (!done) { done = true; wrap.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0, free: true }); } },
+          go: () => { if (!done) { done = true; wrap.remove(); resolve({ ok: true, band: 'clear', help: o.help || 0, free: true }); } },
           left: () => x.quiet(),
           right: () => x.say(modelObj, { slow: true }),
         });
@@ -439,7 +439,8 @@
             x.st.monster(x.monId(), 'hop');
             if (kite) await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 }));
             await x.wait(220);
-            finish({ ok: true, band: 'clear', help: curHelp, wait: waitSec });
+            // free：只听了有没有声音，不是打出来的分——记成「跟着念过」，不算「说对过」（打分要诚实）
+            finish({ ok: true, band: 'clear', help: curHelp, wait: waitSec, free: true });
           } else {
             hand.say(x.t('soft'));
             x.view('ready');

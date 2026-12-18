@@ -300,6 +300,7 @@ final class SpeechLogicTests: XCTestCase {
         XCTAssertEqual(st["locale"] as? String, "en-US")
         XCTAssertEqual(st["listening"] as? Bool, false)
         XCTAssertEqual(st["onDevice"] as? Bool, true)
+        XCTAssertEqual(st["preparing"] as? Bool, false, "能用的时候不是「模型正在下」")
     }
 
     // 真的 SFSpeechRecognizer：只问状态（不弹框），形状对；模拟器上有没有本机识别只记下来

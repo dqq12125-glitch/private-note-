@@ -21,6 +21,7 @@
 //   fast(true)    不等动画、不放声音（一节课几秒钟走完）      state() → { kind, step, view, waiting 在等什么 }
 //   tap(什么)      点画面上的：'go' 主按钮 | 'mic' | 'left' | 'right' | 'opt:2' 第几个选项 | 'right!' 对的那个 | 'wrong!' 错的
 //   log           [{ kind, res }] 这一次每一题交上去的回答
+//   want          最近一次开话筒时这一题该说的话（只给测试里装成「人」的假识别看；真的识别永远拿不到）
 //
 // 画面上的钩子（别的文件不要靠它，测试看）：容器上 data-step 题型、data-view 这一题走到哪儿。
 (function (root, make) {
@@ -232,6 +233,7 @@
       return false;
     },
     log: testLog,
+    want: '',
   };
 
   /* ==================== 工具：地区猜国家、字符匹配实时染色 ==================== */
@@ -810,6 +812,7 @@
     async function listen(opts) {
       opts = opts || {};
       hush();
+      T.want = String(opts.expected || '');
       // 1) 测试注入队列（TeachLesson.T.hear）
       if (hearFn !== null || hearQueue !== null) {
         const raw = hearFn ? hearFn(opts.expected || '', opts.step || sess.step) : (hearQueue.length ? hearQueue.shift() : '');
@@ -1083,6 +1086,8 @@
     /* ---------- 主循环：从 TeachPlan 一步步拿题、演题、交答卷 ---------- */
     async function loop() {
       while (!sess.dead) {
+        // 开课时手机认不了（听听自己）、现在认得了（模型下好了）：从下一题起就照「开口」出题、打分（§2「好了就开始打分」）
+        if (mode.self && typeof o.ears !== 'function') { const ear = readEars(); if (ear.kind === 'sr') { mode.self = false; curRun.mode(mode); save(); } }
         const step = curRun.next();
         if (!step) break;
         sess.step = step;

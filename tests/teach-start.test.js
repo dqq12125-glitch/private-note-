@@ -4,6 +4,9 @@
 //    不算的：风筝上要学的话、纸牌上的意思、目标那段对话（都是课的内容），带头像的人名按钮
 // 2. 写进存档的字段；走到一半关掉再打开接着走；第一句只听有没有声音、不叫识别
 // 3. 学自己的语言先问一句、「没有我的语言」、会一点 → 先聊一段试试；以前的存档不清掉
+// 系统弹的框也算（§2、§15 第 2 条）：第一次开口以前只弹 iPhone 的「话筒」那一个框（「语音识别」的框留到第一道要打分的题）。
+//    这个框里我们写的说明（ios/App/Resources/<语言>.lproj/InfoPlist.strings）算进字数，看它、点「允许」的时间按每秒 3 个词（中文 6 个字）加 1 秒算进秒数；
+//    七种语言的两条说明都要有，每条不超过 15 个词（按字数：中文 30 个字、日文假名多按 40 个字）
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -14,6 +17,9 @@ let fails = 0;
 const check = (ok, what, extra) => { console.log((ok ? '✓ ' : '✗ ') + what + (!ok && extra !== undefined ? '\n    ' + JSON.stringify(extra).slice(0, 700) : '')); if (!ok) fails++; return ok; };
 // 界面语言、手机的语言、学哪门
 const ROWS = [['zh', 'zh-CN', 'en'], ['en', 'en-US', 'es'], ['es', 'es-MX', 'en'], ['pt', 'pt-BR', 'en'], ['ja', 'ja-JP', 'en'], ['zh-Hant', 'zh-TW', 'ja'], ['id', 'id-ID', 'zh']];
+// iPhone 弹框用哪一份说明：界面语言 → .lproj
+const LPROJ = { zh: 'zh-Hans', en: 'en', es: 'es', pt: 'pt', ja: 'ja', 'zh-Hant': 'zh-Hant', id: 'id' };
+const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/App/Resources', LPROJ[ui] + '.lproj/InfoPlist.strings'), 'utf8').replace(/^"([A-Za-z]+)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$/gm, (m, k, v) => { o[k] = v; return m; }); return o; };
 
 (async () => {
   const srv = http.createServer((q, r) => {
@@ -51,6 +57,15 @@ const ROWS = [['zh', 'zh-CN', 'en'], ['en', 'en-US', 'es'], ['es', 'es-MX', 'en'
   const most = ui => (ui === 'ja' ? 150 : han(ui) ? 100 : 60);
   const size = (s, ui) => (han(ui) ? (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9]+/gu) || []).length : s.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length);
   const state = p => p.evaluate(() => { const T = window.TeachLesson && TeachLesson.T; return T && TeachLesson.busy ? T.state() : null; });
+  // 一条弹框说明有多长：中文、日文按字（不算空格和标点），别的按词
+  const dlgSize = (s, ui) => (han(ui) ? (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9]+/gu) || []).length : s.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length);
+  const dlgMost = ui => (ui === 'ja' ? 40 : han(ui) ? 30 : 15);
+
+  console.log('\n—— iPhone 的两个系统弹框：七种语言的说明 ——');
+  for (const [ui] of ROWS) {
+    const st = plistStrings(ui), two = [st.NSMicrophoneUsageDescription || '', st.NSSpeechRecognitionUsageDescription || ''], n = two.map(x => dlgSize(x, ui));
+    check(two.every(Boolean) && n.every(k => k > 3 && k <= dlgMost(ui)), LPROJ[ui] + '：话筒 ' + n[0] + '、语音识别 ' + n[1] + (han(ui) ? ' 个字' : ' 个词') + '（每条最多 ' + dlgMost(ui) + '）', two);
+  }
 
   try {
     for (const [ui, loc, course] of ROWS) {
@@ -78,20 +93,24 @@ const ROWS = [['zh', 'zh-CN', 'en'], ['en', 'en-US', 'es'], ['es', 'es-MX', 'en'
         if (st && st.kind === 'meet' && st.waiting === 'mic') break;
         await p.waitForTimeout(150);
       }
-      const sec = (Date.now() - t0) / 1000;
+      const sec0 = (Date.now() - t0) / 1000;
       check(st && st.kind === 'meet' && st.waiting === 'mic', '目标放完自己到第一句，话筒等着', { st, kinds });
       const note = await p.evaluate(() => { const e = [...document.querySelectorAll('#teach .te-note')].filter(x => !x.hidden && x.offsetHeight).pop(); return e ? e.innerText.trim() : ''; });
       check(note && (han(ui) ? size(note, ui) <= 30 : size(note, ui) <= 15), '话筒上面先说一句「手机会问能不能用话筒」，不长：' + note, note);
       taps++; // 点话筒
       await p.evaluate(() => TeachLesson.T.tap('mic'));
       taps++; // 系统那个框点「允许」
+      // 系统那个框：我们写的说明算进字数，看一遍、点「允许」的时间算进秒数
+      const micDesc = plistStrings(ui).NSMicrophoneUsageDescription || '', dlgN = size(micDesc, ui), dlgSec = 1 + dlgN / (han(ui) ? 6 : 3);
+      seen.push('[系统的框] ' + micDesc); words += dlgN;
       await p.waitForFunction(() => EchoTeach.T.counts.voice > 0, null, { timeout: 15000 }).catch(() => {});
       const c = await p.evaluate(() => Object.assign({ sr: window.__sr }, EchoTeach.T.counts));
       check(c.voice > 0, '第一次出声记上了', c);
       check(c.sr === 0, '第一句只听有没有声音，没有叫识别', c);
       check(taps <= 5, '点了 ' + taps + ' 下（最多 5 下）');
       check(words <= most(ui), '界面文字 ' + words + (han(ui) ? ' 个字' : ' 个词') + '（最多 ' + most(ui) + '）', seen);
-      check(sec <= 45, '到第一次开口 ' + sec.toFixed(1) + ' 秒（最多 45 秒）');
+      const sec = sec0 + dlgSec;
+      check(sec <= 45, '到第一次开口 ' + sec.toFixed(1) + ' 秒（画面 ' + sec0.toFixed(1) + ' 秒 + 系统的框 ' + dlgSec.toFixed(1) + ' 秒；最多 45 秒）');
       const s = await p.evaluate(() => { const s = EchoTeach.S; return { who: s.teach.who, know: s.teach.know, step: s.teach.step, learner: s.settings.learner, track: s.settings.track, pw: s.place.who, seen: s.seenIntro, fam: s.settings.family, country: s.teach.own && s.teach.own.COUNTRY }; });
       check(s.who === 'adult' && s.know === 'none' && s.step === 'lesson1' && s.learner === 'open' && s.track === 'level' && s.pw === 'adult' && s.seen === true && s.fam && s.fam.who === 'open' && !s.fam.consent, '存档里该写的都写了，没有替他写同意', s);
       if (ui === 'es') check(s.country === 'country.mexico', '国家照手机猜：墨西哥', s);

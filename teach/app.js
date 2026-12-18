@@ -438,12 +438,17 @@
   }
 
   // ---------- 耳朵：这台手机现在能怎么听 ----------
-  let micNo = false;
+  let micNo = false, earsAsk = 0;
   function ears() {
     if (M.T.hear) return { kind: 'sr', sr: true };
     const A = window.EchoTalk, st = A && A.speechState ? safe(() => A.speechState(), 'ears', {}) || {} : {};
     if (micNo || /^(denied|blocked)$/.test(st.mic || '')) return { kind: 'none', sr: false };
     if (A && A.localSR && A.localSR()) return { kind: st.preparing ? 'level' : 'sr', sr: !st.preparing };
+    // 手机自己现在认不了：每道题以前（最多 3 秒一次）再问一次原生，模型下好了下一句就打分（§2「每道说的题以前再看一次」）。
+    // 以前只在打开 App、切回前台时问：第一次学这门语言、模型在后台下的人，这一次打开 App 一直都不打分（2026-12-18，§15 第 1 条巴西人那个测试查出来的）
+    if (A && A.speechRefresh && Date.now() - earsAsk > 3000) { earsAsk = Date.now(); safe(() => { const p = A.speechRefresh(); if (p && p.catch) p.catch(() => { }); }, 'ears'); }
+    // 这门语言的模型手机还在下（原生 speechState 的 preparing）：这一句只听有没有声音，不打分
+    if (st.preparing && st.onDevice === false) return { kind: 'level', sr: false };
     // 登录过、家长同意过：走服务器的识别（安卓、手机自己认不了的）
     if (cloudEars()) return { kind: 'sr', sr: true, cloud: true };
     return { kind: 'self', sr: false };

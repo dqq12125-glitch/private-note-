@@ -25,7 +25,7 @@
   W('later', '先不用', 'Not now', 'Ahora no', 'Agora não', '今はしない', '先不用', 'Nanti saja');
 
   /* ---------- 线轮（话筒）底下那一行 ---------- */
-  W('mic.say', '跟着说', 'Say it', 'Repite en voz alta', 'Repita em voz alta', 'まねして言おう', '跟著說', 'Ikuti dan ucapkan');
+  W('mic.say', '跟着说', 'Say it', 'Repite en voz alta', 'Fale junto', 'まねして言おう', '跟著說', 'Ikuti dan ucapkan');
   W('mic.tap', '点一下，说出来', 'Tap and say it', 'Toca y dilo', 'Toque e fale', 'タップして言おう', '點一下，說出來', 'Ketuk lalu ucapkan');
   W('mic.on', '听着呢', "I'm listening", 'Te escucho', 'Estou ouvindo', '聞いています', '聽著呢', 'Sedang mendengarkan');
   W('mic.turn', '该你说了，听着呢', "Your turn, I'm listening", 'Tu turno, te escucho', 'Sua vez, estou ouvindo', 'あなたの番です。どうぞ', '換你說了，聽著呢', 'Giliranmu, silakan bicara');
@@ -64,7 +64,7 @@
 
   /* ---------- 目标、说下来 ---------- */
   W('goal', '今天，你会说下来这一段', "Today you'll have this conversation", 'Hoy tendrás esta conversación', 'Hoje você vai ter esta conversa', '今日、この会話ができるようになります', '今天，你會說下來這一段', 'Hari ini kamu akan bisa percakapan ini');
-  W('start', '直接开始', 'Start now', 'Empezar ya', 'Começar já', 'すぐ始める', '直接開始', 'Langsung mulai');
+  W('start', '直接开始', 'Skip', 'Saltar', 'Pular', 'スキップ', '直接開始', 'Lewati');
   W('wish', '你想说', 'You want to say', 'Quieres decir', 'Você quer dizer', '言いたいこと', '你想說', 'Yang ingin kamu katakan');
   W('heard', '我听到：', 'I heard:', 'Oí:', 'Ouvi:', '聞こえたのは：', '我聽到：', 'Terdengar:');
   W('here', '这儿试试说：', 'Here, try to say:', 'Aquí intenta decir:', 'Aqui, tente dizer:', 'ここではこう言ってみよう：', '這裡試試說：', 'Di sini, coba katakan:');

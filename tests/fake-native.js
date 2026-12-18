@@ -230,7 +230,7 @@ function installFakeEchoNative(opts) {
     // ---------- 口语题的本机识别（ios/App/Sources/LocalSpeech.swift），照 ios/README.md「口语题的本机识别」 ----------
     // 麦克风归网页：网页录到的声音用 speechFeed(编号, base64 的 16 位 PCM) 一段段送来，原生不回话。
     // 开关 S.speech（页面里随时能改）：
-    //   state：speechState 回的 {auth, mic, onDevice, available, locale, engine}。默认和云上的模拟器一样：没有本机识别（onDevice:false）
+    //   state：speechState 回的 {auth, mic, onDevice, available, preparing?, locale, engine}（preparing：模型正在下）。默认和云上的模拟器一样：没有本机识别（onDevice:false）
     //   start：'ok' / 'fail:<代号>'（unavailable / denied / restricted / busy / background …）；默认 'fail:unavailable'
     //   startMs：回 ok 之前等几毫秒（模拟建识别任务要的时间）
     //   script：开始以后按时间发的事件 [[毫秒, 'partial' | 'final' | 'voice' | 'error' | 'end', 文字 / on / 代号, alts 几种听法（partial / final，可以不写）]]

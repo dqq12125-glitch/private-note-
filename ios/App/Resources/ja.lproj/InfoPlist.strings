@@ -1,4 +1,4 @@
 /* 回声岛：图标下面的名字和两句权限说明，日语。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
 "CFBundleDisplayName" = "Echo Island";
-"NSMicrophoneUsageDescription" = "話した声を聞きとって点数をつけ、島の人と会話するために使います。";
+"NSMicrophoneUsageDescription" = "話した声を聞いて、点数と会話に使います。";
 "NSSpeechRecognitionUsageDescription" = "話したことばを、この端末の中で文字にして点数をつけます。この音声は送信されません。";
