@@ -510,18 +510,24 @@ float dn3(vec3 p) {
   const LOOK_MAIN = `
   {
     vec3 bd = diffuseColor.rgb, bn = normal, bv = normalize(vViewPosition);
-    float blit = 1.; vec3 bpt = vec3(0.);
+    float blit = 1.; vec3 bpt = vec3(0.), bsh = uSh;
     #if NUM_DIR_LIGHTS > 0
       float bnl = dot(bn, directionalLights[0].direction);
       blit = .74 * smoothstep(-.16, .14, bnl) + .26 * smoothstep(.34, .62, bnl);
       bpt = max(reflectedLight.directDiffuse - getGradientIrradiance(bn, directionalLights[0].direction) * directionalLights[0].color * BRDF_Lambert(bd), 0.);
+    #endif
+    #ifdef MON_FLAT
+      // Blender 新做的怪兽贴图是平涂的（老模型的贴图里画好了明暗）：镜头常常对着太阳，看得见的那面整个在暗部，
+      // 浅色的肚皮、灰石头乘上偏蓝的暗部颜色会变成青紫色。朝镜头的那面补一点光，暗部的颜色只留三成蓝紫，亮度不变
+      blit += (1. - blit) * .38 * clamp(dot(bn, bv), 0., 1.);
+      bsh = mix(vec3(dot(uSh, vec3(.299, .587, .114))), uSh, .3);
     #endif
     float bwy = cameraPosition.y + dot(viewMatrix[1].xyz, -vViewPosition);
     float bao = mix(.74, 1., smoothstep(-.02, .42, bwy));
     float bf = 1. - clamp(dot(bn, bv), 0., 1.);
     float brim = smoothstep(.42, .78, bf) * smoothstep(-.15, .45, dot(bn, uRimD));
     float bgl = pow(bf, 2.2);
-    outgoingLight = bd * mix(uSh, uLi, blit) * bao + min(bpt, bd * 1.1 + .08) + (bd * .55 + .45) * uRimC * brim * uRimK + (bd * .5 + .5) * uGlC * bgl + totalEmissiveRadiance * (.22 + 1.1 * bf * sqrt(bf));   // 泛白、属性光：边上亮、中间淡，身上的花纹和脸一直看得清
+    outgoingLight = bd * mix(bsh, uLi, blit) * bao + min(bpt, bd * 1.1 + .08) + (bd * .55 + .45) * uRimC * brim * uRimK + (bd * .5 + .5) * uGlC * bgl + totalEmissiveRadiance * (.22 + 1.1 * bf * sqrt(bf));   // 泛白、属性光：边上亮、中间淡，身上的花纹和脸一直看得清
     if (uDis.x > 0.) {   // 化开 / 凑起来：一片片噪声、脚先来头先走，边上一圈亮
       vec3 wp = cameraPosition + vec3(dot(viewMatrix[0].xyz, -vViewPosition), dot(viewMatrix[1].xyz, -vViewPosition), dot(viewMatrix[2].xyz, -vViewPosition));
       float dv = (1. - clamp((wp.y - uDis.y) / uDis.z, 0., 1.)) * .55 + (dn3(wp * 7.) * .65 + dn3(wp * 17.) * .35) * .45, dt = uDis.x * 1.06 - .03;
@@ -770,7 +776,9 @@ float dn3(vec3 p) {
       if (TW.fin || Math.abs(SW.c - TW.c) < .07) return;
       TW.c = SW.c; const c = Math.cos(SW.c), s = Math.sin(SW.c), t = LAY.k === 't';
       SIDES.forEach((sd, i) => {
-        const o = (i ? 1 : -1) * (t ? clamp(TW[sd] * .5 + .62, .8, 1.2) : clamp(TW[sd] * .6 + .58, .95, 1.4)), d = t ? 1.75 : i ? 1.15 : 1.05;   // 竖屏窄，人往后站一大步：从怪兽肩膀上面露出头和胸口
+        // 怪兽比人的肩膀高（大块头、翅膀、壳）：人再往外挪一点，不然从画面上看只剩一顶帽子
+        const tl = M[sd] ? clamp(((M[sd].top || M[sd].hgt) - .95) * (t ? 1.6 : 1.2), 0, .75) : 0;
+        const o = (i ? 1 : -1) * ((t ? clamp(TW[sd] * .5 + .62, .8, 1.2) : clamp(TW[sd] * .6 + .58, .95, 1.4)) + tl), d = t ? 1.75 : i ? 1.15 : 1.05;   // 竖屏窄，人往后站一大步：从怪兽肩膀上面露出头和胸口
         TPOS[sd].set(GOAL[sd].x + c * o - s * d, 0, GOAL[sd].z - s * o - c * d);
         if (TR[sd] && !TR[sd].run) TR[sd].go = true;
       });
@@ -1252,7 +1260,7 @@ void main() {
       M[side] = {
         R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ, shell,
         lu: V(0, 0, 0), kn: V(0, 0, 0), en: V(0, 0, 0), air: 0, leanK: 0, fk: 0, lie: 0, fy: 0, ry: 0, aim: 0, dis: 0, down: false, sqT: 0,   // 扑出去、被打退、出场的位移；离地多高；被打时往后仰；跟着镜头转；化开多少
-        ext: R.ext.map(q => q * hgt), life, hgt, hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
+        ext: R.ext.map(q => q * hgt), life, hgt, top: hgt * (R.top && R.height ? R.top / R.height : 1), hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
         seed: Math.random() * 10, hopAt: 3 + Math.random() * 5, hopT: -1, look: 0, lookT: 0, lookAt: 2 + Math.random() * 3, bones: life ? lifeBones(R) : null, offTok: 0,
       };
       M[side].mats = mats(side);
@@ -2327,7 +2335,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       for (let n = 0; n < 5; n++) {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         for (let s = 0; s < 2; s++) {
-          const sd = SIDES[s], m = M[sd], P = live && m ? m.R.root.position : POS[sd], h = m ? m.hgt : 1.15, E = m && m.ext, a = m ? m.yaw + (live ? m.turn || 0 : homeTurn(m) + az * .5) : 0, cy = Math.cos(a), sy = Math.sin(a), g = live && m ? P.y : gy(P.x, P.z), tr = !live && TR[sd];
+          const sd = SIDES[s], m = M[sd], P = live && m ? m.R.root.position : POS[sd], h = m ? m.top || m.hgt : 1.15, E = m && m.ext, a = m ? m.yaw + (live ? m.turn || 0 : homeTurn(m) + az * .5) : 0, cy = Math.cos(a), sy = Math.sin(a), g = live && m ? P.y : gy(P.x, P.z), tr = !live && TR[sd];
           for (let c = 0; c < (tr ? 10 : 8); c++) {
             if (c > 7) HP.p.set(TPOS[sd].x + (s ? .04 : -.04), g + (c & 1) * .9, TPOS[sd].z);   // 人：至少一大半要在画面里
             else if (E) { const ex = E[c & 1], ez = E[2 + (c >> 1 & 1)]; HP.p.set(P.x + ex * cy + ez * sy, g + (c & 4 ? h : 0), P.z - ex * sy + ez * cy); }

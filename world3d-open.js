@@ -2871,8 +2871,8 @@
         let R = null;
         try { R = M3.build(sp); } catch (e) { R = null; }
         if (R && R.rig) {
-          // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多
-          const tall = clamp(R.height * .7, .55, 1.02);
+          // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多；新模型连耳朵、翅膀一共（R.top）也不超过上限多少
+          const tall = Math.min(clamp(R.height * .7, .55, 1.02), 1.05 * R.height / (R.top || R.height));
           R.root.scale.multiplyScalar(tall / R.height);
           R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
           fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';

@@ -260,7 +260,7 @@
         .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vMonGlow;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMonGlow = color.r;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vMonGlow;')
+        .replace('#include <common>', '#include <common>\n#define MON_FLAT 1\nvarying float vMonGlow;')
         .replace('#include <tonemapping_fragment>', '  gl_FragColor.rgb = mix(gl_FragColor.rgb, diffuseColor.rgb + totalEmissiveRadiance * 0.55, clamp(vMonGlow, 0.0, 1.0));\n#include <tonemapping_fragment>');
     });
     m.userData.glow = true;
@@ -273,13 +273,22 @@
     m.customProgramCacheKey = () => 'mon-line';
     return m;
   })());
+  // 新模型描边在画面上至少多粗（CSS 像素）：近看还是 0.008，战斗镜头那么远时老办法只剩不到一个像素，和老模型（贴图里画了线）放在一起显得细
+  const LINE_MIN = 1.5, LINE_U = { value: new T3.Vector3(0, 1, LINE_MIN) }, LINE_SZ = new T3.Vector2();
+  // 每次画描边之前（挂在描边网格上）：算出这个镜头里一个 CSS 像素在离镜头 1 个单位处有多长；正交镜头不分远近
+  function lineRB(r, s, cam) {
+    const P = cam && cam.projectionMatrix && cam.projectionMatrix.elements; if (!P || !P[5]) return;
+    const pr = r.getPixelRatio() || 1, h = (r.domElement && r.domElement.clientHeight) || r.getDrawingBufferSize(LINE_SZ).y / pr || 1;
+    LINE_U.value.set(2 / (Math.abs(P[5]) * h), P[15] === 0 ? 1 : 0, LINE_MIN);
+  }
   const skinLineCol = () => skinLineColMat || (skinLineColMat = (() => {
-    // 带 COLOR_0 的新模型描边：粗细跟顶点色 G 走，G≈0 的部位（眼睛、火苗等）直接裁掉不描
+    // 带 COLOR_0 的新模型描边：粗细跟顶点色 G 走，G≈0 的部位（眼睛、火苗等）直接裁掉不描；远处按像素保底（uMonPx，见 lineRB）
     const m = new T3.MeshBasicMaterial({ color: '#2a1c18', side: T3.BackSide });
     m.onBeforeCompile = sh => {
+      sh.uniforms.uMonPx = LINE_U;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vMonLine;')
-        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vMonLine = color.g;\n  transformed += normalize(objectNormal) * (0.008 * color.g);');
+        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vMonLine;\nuniform vec3 uMonPx;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vMonLine = color.g;\n  { vec4 mvL = modelViewMatrix * vec4(transformed, 1.0); float scL = max(length(modelViewMatrix[0].xyz), 1e-4);\n    float pxL = uMonPx.x * mix(1.0, max(-mvL.z, 0.05), uMonPx.y) / scL;\n    transformed += normalize(objectNormal) * (color.g * max(0.008, uMonPx.z * pxL)); }');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vMonLine;')
         .replace('void main() {', 'void main() {\n  if (vMonLine < 0.02) discard;');
@@ -305,10 +314,12 @@
       o.frustumCulled = false;
       if (o.isSkinnedMesh) {
         const ol = new T3.SkinnedMesh(o.geometry, hasCol ? skinLineCol() : skinLine());
+        if (hasCol) ol.onBeforeRender = lineRB;
         ol.bind(o.skeleton, o.bindMatrix); ol.position.copy(o.position); ol.quaternion.copy(o.quaternion); ol.scale.copy(o.scale);
         ol.frustumCulled = false; o.parent.add(ol);
       }
     });
+    const top = meshes.some(o => o.geometry && o.geometry.attributes && o.geometry.attributes.color) ? topOf(ext, model) : 1;
     model.scale.setScalar(1.15);   // 流水线里已经归一化成身高 1
     R.body.add(model);
     R.mixer = new T3.AnimationMixer(model); R.acts = {};
@@ -318,9 +329,24 @@
     if (R.acts.idle) { R.acts.idle.play(); R.acts.idle.time = Math.random() * 2; }
     const stage = sp.stage || 1, S = (sp.sz || 1) * (sp.legend ? 1.5 : stage === 1 ? .82 : stage === 2 ? 1 : 1.22);
     root.scale.setScalar(S);
-    R.size = S; R.height = 1.15 * S; R.base = 0; R.blinkAt = 99;
+    // 新模型（Blender 做的）脚底到最高点不一定是 1：耳朵、叶子、翅膀、壳会高出去（最多两成多）。高出的部分六成算进身高，
+    // 用这个身高缩放的地方（战斗、跟着走、屋里）就不会整只大一圈；R.top 是连耳朵带翅膀一共多高（取景、跟着走的高度上限用）
+    R.size = S; R.height = 1.15 * S * (1 + Math.max(0, top - 1) * .6); R.top = 1.15 * S * top; R.base = 0; R.blinkAt = 99;
     R.src = ext; ext.users = (ext.users || 0) + 1;   // 引用计数：缓存淘汰时正在用的不释放
     return R;
+  }
+  // 模型站直（绑骨骼的姿势）时最高点多高（模型自己的单位，脚底 0）；每个模型只量一次，记在 ext 上
+  const TV = new T3.Vector3();
+  function topOf(ext, model) {
+    if (ext.top != null) return ext.top;
+    let y1 = 0;
+    model.updateMatrixWorld(true);
+    model.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || (o.material && o.material.side === T3.BackSide)) return;   // 描边那一层和身子一样，不用再量
+      const n = o.geometry.attributes.position.count, st = Math.max(1, Math.floor(n / 900));
+      for (let i = 0; i < n; i += st) { o.getVertexPosition(i, TV).applyMatrix4(o.matrixWorld); if (isFinite(TV.y)) y1 = Math.max(y1, TV.y); }
+    });
+    return (ext.top = y1 > .4 && y1 < 2.5 ? y1 : 1);
   }
   const ONCE = new Set(['attack', 'hit', 'faint', 'cast', 'happy']);   // 播一次就停的动作
   // 播一个动作（idle/walk/run 循环，attack/hit/cast/happy 播完回 idle，faint 停在最后）；返回动作秒数，没有这个动作返回 0
