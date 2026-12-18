@@ -195,6 +195,17 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await shut(); await p.waitForTimeout(300);
       await act('prSlowU', { t: 'b' }); await p.waitForTimeout(500);
       await act('ac_signin'); await p.waitForTimeout(900);
+      // 同意那一页写着同意的是什么：声音经过服务器交给谁处理、服务器留什么、不满 14 岁要家长（孩子：请家长来看）；
+      // 公开版不链家庭版的隐私说明（那份写的是自己的阿里云密钥、没有中转服务器）
+      const ag = await p.evaluate(() => {
+        const t = k => EchoI18n.t('te.' + k), box = [...document.querySelectorAll('.te .te-in')].pop(), txt = box ? box.innerText : '';
+        const gm = EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini', E = EchoTeach.E, kid = !!(E && E.kidMode && E.kidMode());
+        const has = s => txt.includes(s);
+        return { open: !!box, who: has(t(gm ? 'ad.note.gm' : 'ad.note')), keep: has(t('ad.keep')), age: kid ? has(t('ad.kid')) && !has(t('ad.age')) : has(t('ad.age')),
+          famDoc: txt.toLowerCase().includes(t('terms.b').toLowerCase()), terms: txt.toLowerCase().includes(t('terms.a').toLowerCase()), txt: txt.slice(0, 400) };
+      });
+      await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-agree-' + name + '.png') }).catch(() => {});
+      check(ag.open && ag.who && ag.keep && ag.age && !ag.famDoc && ag.terms, name + '：同意那一页写着交给谁处理、服务器留什么、年龄；只链公开版的条款', ag);
       if (await p.locator('#ac-email').count()) { await p.fill('#ac-email', 'kid@example.com'); await act('ac_send'); await p.waitForTimeout(900); }
       await shut(); await p.waitForTimeout(300);
       await act('ac_apple'); await p.waitForTimeout(900);
