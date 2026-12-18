@@ -2034,7 +2034,7 @@
     updHp();
     msg(dmg ? hx(crit ? (blind ? 'b.hit.critBlind' : 'b.hit.crit') : blind ? 'b.hit.blind' : mult < 1 ? 'b.hit.graze' : 'b.hit.ok') + (e > 1 ? hx('b.hit.weak') : e < 1 ? hx('b.hit.low') : '') : hx('b.miss', { why: why || tx('b.why.miss') }));
     await rest(900);
-    if (dmg) await sideEffect('me', 'foe', mvo);
+    if (dmg && live(b)) await sideEffect('me', 'foe', mvo);   // 停顿的时候离开了对战（B 已经清掉）就不再上状态
   }
   // 叫醒自己的怪兽
   async function resolveWake(score, b) {
