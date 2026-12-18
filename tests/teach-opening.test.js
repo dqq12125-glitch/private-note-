@@ -1,10 +1,10 @@
-// 开场有多长（tools/teach/TEACH.md §2.1「最多 8 屏、自己语言最多 90 个词、约两分半」）：node tests/teach-opening.test.js [--only=zh,en,…] [--land=zh,en] [--out=目录]
+// 开场有多长（tools/teach/TEACH.md §2.1「最多 8 屏、自己语言最多 90 个词、约两分半」）：node tests/teach-opening.test.js [--only=zh,en,…] [--land=zh,en] [--out=目录] [--real]
 // 七种界面语言各走一遍开场 = 第 1 节的「去用一下」：选样子 → 跑到回声博士跟前 → 和她说 → 挑贝壳 → 对着它说、它打开 → 练三下 → 岛门口那一页。
 //   屏：和 TEACH.md 里那几张表一样按「页」数，同一种页出几次只算一屏（和博士说的几句是一页，练三下的三道题是一页）——
 //       选样子、和博士说话、挑贝壳、贝壳打开（下面那块换成打开的东西那一句）、对战的挑招式 / 答题 / 防守 / 结算、要按 A 的对话框、每一种弹窗、岛门口那一页。
 //       没有字也不用动的（脚印跑过去、镜头飞过去、对战里放招）不算屏；提示条不算屏，上面的字照样算词。
 //   词：和 tests/teach-start.test.js 同一个数法（size()：中文、日文按字，别的按词；同一段字在后面又出现只算一次；看不见的不算），
-//       不算的也一样：风筝（要学的那句）、纸牌和纸条上的意思、要学的那段对话、带头像的名字。对战里同样不算的：要念的那句（.say-text）、它的意思（.say-zh）、
+//       不算的也一样：风筝（要学的那句）、纸牌和纸条上的意思（开场自己的纸牌「X 醒了」照算）、要学的那段对话、带头像的名字。对战里同样不算的：要念的那句（.say-text）、它的意思（.say-zh）、
 //       要听的那句（.hidden-line、.def-word）、表情图、这一场新学的词（.res-w）；名牌和顶上那一条里只不算名字（怪兽名连读音、旁边有头像的博士的名字）和光是数字的（等级、血量）——
 //       「Trainer …」「Area 1 · …」、Lv、属性牌子都是界面字，照算。
 //   上限：8 屏；90 个词——中文 / 日文照 teach-start 的比例换成字（60 个词 : 100 个字 : 150 个字 → 90 : 150 : 225）。
@@ -12,12 +12,15 @@
 //   （伙伴的框是真的模型每个顶点投到画面上量的，world3d-open 的 probe().fol.box()，不是 palShow 估的身高）。
 //   练三下要说满三句（博士的小怪兽不能一两下就累倒）。
 //   口语题是录音自评那一种（自动化测试的浏览器里没有识别，和别的 teach-* 测试一样）：iPhone 上本机识别那一种的字没有量。
-// 存档是「第 1 节上完了、还没有伙伴」（和 teach-errand 的 open 一样），所以不含第一次打开和第 1 节；课里的话照 TeachLesson.T.fast(true) 走，开场本身按真的速度演。
+// 存档是「第 1 节上完了、还没有伙伴」（和 teach-errand 的 open 一样），所以不含第一次打开和第 1 节；开场本身按真的速度演。
+//   课里的话（和博士说的那几句）平常照 TeachLesson.T.fast(true) 走：不等动画、不放声音，只亮一下就换掉的字可能落在两次看（220 ms）中间量不到——
+//   这是已知的漏洞；加 --real 课里的话也按真的速度走（慢一些），发版前每种语言跑一次。
 // 截图 tests/screenshots/teach-opening/（每种语言：贝壳打开那一下 reward-*、练三下第一道题 drill-*、收尾那一页 end-*），--out 另抄一份。
 'use strict';
 const path = require('path'), fs = require('fs');
 const L = require('../tools/look/lib');
 const arg = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').slice(k.length + 3);
+const REAL = process.argv.includes('--real');
 const ONLY = arg('only').split(',').filter(Boolean), LAND = (process.argv.includes('--land') ? 'zh,en' : arg('land')).split(',').filter(Boolean), OUTX = arg('out');
 const OUT = path.join(__dirname, 'screenshots', 'teach-opening');
 let fails = 0;
@@ -64,8 +67,10 @@ function SNAP() {
     while (w.nextNode()) {
       const e = w.currentNode.parentElement; if (!e || !w.currentNode.data.trim() || e.closest('svg,style,script,[hidden],[aria-hidden=true]')) continue;
       const r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || c.visibility === 'hidden' || +c.opacity === 0 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
-      const tx = w.currentNode.data.trim();
-      if (e.closest('.te-kite,.te-tag,.te-strip,.te-lines,.te-chip.face-on')) continue;
+      const tx = w.currentNode.data.trim().replace(/\s+/g, ' ');
+      // 课里的内容（和 teach-start 一样）：风筝、要学的那段对话、带头像的名字；纸牌是课里那句话的意思——开场自己的纸牌（贝壳打开那一句 .te-er-got）照算
+      if (e.closest('.te-kite,.te-strip,.te-lines,.te-chip.face-on')) continue;
+      if (e.closest('.te-tag') && !e.closest('.te-er-got')) continue;
       if (e.closest('#battle')) {
         if (e.closest('.say-text,.say-zh,.hidden-line,.def-word,.say-emoji,.res-w')) continue;
         // 名牌（.b-hud）和顶上那一条（.p-top）：怪兽的名字（.hp-top b，连读音）、旁边有头像的那个名字（博士）、光是数字的（等级、血量）不算；
@@ -153,7 +158,7 @@ function REWARD() {
       await p.goto(base + '/index.html?teach=1&look=new&live=1');
       await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && EchoTeach.E && EchoTeach.E.teach && EchoTeach.E.teach.talkTo && window.TeachErrand, null, { timeout: 90000 });
       ok(await E(() => EchoTeach.ui) === ui, tag + '界面语言是 ' + ui, await E(() => EchoTeach.ui));
-      await E(() => {
+      await E(real => {
         const Cc = EchoTeach.course, K = EchoTeach.know, S = EchoGame.S;
         S.teach.own.COUNTRY = Object.keys(Cc.data.own.country)[0];
         Cc.lessons.slice(0, 1).forEach(l => { S.teach.done[l.id] = { a: K.day(), b: K.day() }; l.items.forEach(id => K.mark(id, { skill: 'say', rung: 3, ok: true, help: 1, where: 'lesson' })); });
@@ -161,12 +166,14 @@ function REWARD() {
         const fill = s => String(s || '').replace(/\{NAME(?::[A-Za-z]+)?\}/g, 'Leo').replace(/\{COUNTRY(?::[A-Za-z]+)?\}/g, () => (Cc.word(S.teach.own.COUNTRY) || {}).t || 'Brazil')
           .replace(/\{N(?::[A-Za-z]+)?\}/g, () => (Cc.word('n.3') || {}).t || '3').replace(/\{[A-Z]+\d?(?::[A-Za-z]+)?\}/g, 'x');
         TeachLesson.T.hear((exp, st) => { if (exp) return fill(exp); if (st && st.show) { const e = Cc.view(st.show, S.teach.own.form); if (e && e.t) return fill(e.t); } return 'hello'; });
-        TeachLesson.T.fast(true);
+        TeachLesson.T.fast(!real);   // --real：课里的话也按真的速度（一闪就没的字也有机会量到）
         TeachErrand.T.fast = false;
         EchoTeach.errand('0.1');
-      });
+      }, REAL);
       const seen = [], screens = [], tasks = new Set(); let words = 0, last = '', same = 0, rw = null, endOk = false, drill = false;
-      const look = sn => { sn.texts.forEach(x => { if (!seen.includes(x)) { seen.push(x); words += size(x, ui); } }); if (sn.page && !screens.includes(sn.page)) screens.push(sn.page); };
+      // 同一段字只算一次；比的时候不看空白和换行（贝壳打开那一句一句一行，收尾那一页是一整行：是同一句）
+      const keys = new Set(), key = x => x.replace(/\s+/g, '');
+      const look = sn => { sn.texts.forEach(x => { if (!keys.has(key(x))) { keys.add(key(x)); seen.push(x); words += size(x, ui); } }); if (sn.page && !screens.includes(sn.page)) screens.push(sn.page); };
       const t0 = Date.now();
       while (Date.now() - t0 < 300000) {
         const sn = await E(SNAP).catch(() => null);
