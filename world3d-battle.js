@@ -423,6 +423,7 @@
     // 马上回到平常的样子（换地图、拆渲染器、收摊收完了）
     function reset() {
       const me = S; S = null;
+      C.k = 0;   // 场地收没了：张开了几成也归零（不归零的话，收摊最后一帧没走到 0 时——机器慢、或者靠 setTimeout 收的——世界那边还以为在打，去读已经没了的 S）
       U.uArC.value.w = 0; U.uArM.value.w = 0; U.uArN.value = 0; U.uArG.value.set(0, 0, 0, 0);
       for (let i = 0; i < 3; i++) { U.uArS.value[i].w = 0; U.uArLc.value[i].set(0, 0, 0, 0); }
       if (me) { baseCam(); if (ctx.onReset) ctx.onReset(); if (me.done) me.done(); }

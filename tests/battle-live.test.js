@@ -71,6 +71,17 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       end: r => E(r => { __endBattle(r); }, r || 'win'),
       done: () => p.waitForFunction(() => !document.body.classList.contains('battle-live') && window.__after, null, { timeout: 20000 }).then(() => true, () => false),
       mem: () => E(() => { const i = EchoWorld._debug().R.info(); return { geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length }; }),
+      // 比「涨没涨」用的：先等世界静下来再量——至少再画 3 帧，连着两次（隔 250 毫秒）读到的一样（最多等 3 秒）。
+      // three 的贴图是第一次画到它时才传到显卡、才算进数里；收摊那一下刚露面的东西传没传上去看机器快慢，不等的话同一份东西会差一两张
+      memIdle: async () => {
+        const f0 = await E(() => EchoWorld._debug().R.info().render.frame);
+        await p.waitForFunction(f => EchoWorld._debug().R.info().render.frame >= f + 3, f0, { timeout: 5000 }).catch(() => {});
+        let a = await t.mem(); for (let i = 0; i < 12; i++) { await W(250); const b = await t.mem(); if (JSON.stringify(a) === JSON.stringify(b)) break; a = b; }
+        return a;
+      },
+      // 开战以后替身没接上（世界没借出地方、走了老办法）时说清楚是哪样，不往下撞
+      why: () => E(() => { const d = EchoWorld._debug(); return { sb: !!window.__sb, world: !!(window.__opts && __opts.world), live: !!d.live, flat: d.live ? d.live.flat : null, bad: d.gl.bad, born: Math.round(d.gl.born), gl: EchoErr.list().filter(q => q.k === 'gl').slice(-3) }; }),
+      glErrs: () => E(() => EchoErr.list().filter(q => q.k === 'gl').reduce((n, q) => n + (q.n || 1), 0)),
       go: async id => { await E(id => EchoWorld._debug().goMap(id, 'start'), id); await p.waitForFunction(id => EchoWorld._debug().M.id === id, id); await W(900); await E(() => { const d = EchoWorld._debug(); d.M.npcs.forEach(n => { if (n.role === 'trainer') n.sight = 0; }); }); for (let i = 0; i < 20 && await E(() => !!EchoWorld._debug().dlg); i++) { await p.keyboard.press('Enter'); await W(120); } },
     };
     await W(600); return t;
@@ -167,10 +178,17 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
   }
 
   if (want('leak')) {
-    const t = await open({ q: 'live=1', gfx: 'mid' }); await t.at(12, 18, 'up'); const rec = [];
-    for (let i = 0; i < 15; i++) { await t.start('wild', { noWhiteout: true }); await t.on(); if (i % 3 === 0) { await t.E(() => __sb.blast('#66aaff')); await t.W(500); } await t.end('win'); await t.done(); await t.W(150); rec.push(await t.mem()); }
+    const t = await open({ q: 'live=1', gfx: 'mid' }); await t.at(12, 18, 'up'); const rec = [], e0 = await t.glErrs(), b0 = await t.why();
+    for (let i = 0; i < 15; i++) {
+      await t.start('wild', { noWhiteout: true });
+      if (!await t.on()) { ok(false, '连打第 ' + (i + 1) + ' 场：在原地打起来了', await t.why()); break; }
+      if (i % 3 === 0) { await t.E(() => __sb.blast('#66aaff')); await t.W(500); }
+      await t.end('win'); await t.done(); await t.W(150); rec.push(await t.memIdle());
+    }
+    // 收摊以后世界不能再去读已经收掉的场地（以前场地的 k 不归零，地上有道具的地图每一帧都抛异常，连着 3 帧整个渲染器重建：贴图数掉下去又涨回来，下一场还可能开不出来）
+    { const e1 = await t.glErrs(), b1 = await t.why(); ok(e1 === e0 && b1.born === b0.born, '连打 15 场：大地图没有一帧画不出来、渲染器没重建过', { e0, e1, b0, b1 }); }
     // 头几场人物和怪兽的模型还在陆续下载，从第 5 场起看 10 场
-    ok(rec[14].geo <= rec[4].geo && rec[14].tex <= rec[4].tex && rec[14].prog <= rec[4].prog, '连打 10 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[4]) + ' → ' + JSON.stringify(rec[14]) + '）', rec);
+    ok(rec.length === 15 && rec[14].geo <= rec[4].geo && rec[14].tex <= rec[4].tex && rec[14].prog <= rec[4].prog, '连打 10 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[4]) + ' → ' + JSON.stringify(rec[14]) + '）', rec);
     ok(!t.errs.length, '没有报错', t.errs); await t.ctx.close();
   }
 
@@ -205,8 +223,8 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
     await t.go('h8a'); await t.at(17, 17, 'up'); await t.W(300); await t.start('wild', { noWhiteout: true, hab: 'cave' });
     ok(await t.on() && await t.E(() => { const p = __H.toLocal(17, 17), a = __H.at.me; return Math.abs(p.x - a.x) < .01 && Math.abs(p.z - a.z) < .01 && Math.hypot(a.x, a.z) > 4; }), '窄走廊尽头：也在原地打，主角从自己站的地方走过去', await t.E(() => window.__H && __H.at)); await t.end('win'); ok(await t.done() && await t.E(() => EchoWorld._debug().PL.x === 17 && EchoWorld._debug().PL.y === 17), '收得了摊，主角没挪地方'); await t.W(300);
     // 来回换图、连打：不涨
-    const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); await t.on(); await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.mem()); }
-    ok(rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);
+    const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); if (!await t.on()) { ok(false, '来回第 ' + (i + 1) + ' 场：在原地打起来了', await t.why()); break; } await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.memIdle()); }
+    ok(rec.length === 6 && rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);
     // 打到一半画面丢了
     await t.go('i0G'); await begin('leader'); await t.on(); await t.E(() => { window.__H0 = __H; const c = EchoWorld._debug().R.canvas || document.querySelector('#w-view canvas'); (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); });
     await t.p.waitForFunction(() => window.__H && __H !== __H0 && window.__sb && __sb.draws > 2, null, { timeout: 40000 }).catch(() => {}); ok(await t.E(() => __H !== __H0 && __sb.draws > 2 && __H.center.x === __H0.center.x && __H.yaw === __H0.yaw && EchoWorld._debug().R.arenaU().uBtl.value > .5), '屋里打到一半画面丢了：重建以后在原来的地方接着打'); await t.end('win'); ok(await t.done(), '重建以后收得了摊');

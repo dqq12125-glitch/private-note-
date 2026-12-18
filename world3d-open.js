@@ -3615,7 +3615,7 @@
     // 打起来以后，这一点（道具、小牌子）是不是落在场地里
     const inRing = (x, z) => arena.on() && arena.seg(x, z) < 2.3;
     // 地上的小东西（捡的、道具）收起来几成：落在场地里的、离镜头三格以内的，一开战就缩没
-    const arenaHide = (x, z) => { const k = arena.k; if (k < .004 || !(inRing(x, z) || Math.hypot(arena.c.cx - x, arena.c.cz - z) < 6.5 || Math.hypot(camera.position.x - x, camera.position.z - z) < 4)) return 0; return clamp((k - .004) / .05, 0, 1); };
+    const arenaHide = (x, z) => { const k = arena.k, a = arena.c; if (k < .004 || !a || !(inRing(x, z) || Math.hypot(a.cx - x, a.cz - z) < 6.5 || Math.hypot(camera.position.x - x, camera.position.z - z) < 4)) return 0; return clamp((k - .004) / .05, 0, 1); };
     function draw(now, V) {
       if (gl.lost) return;   // 画面丢了：等 world.js 重建
       // 画到一半抛了异常：画面其实已经丢了（事件还没到，见 glCheck）就记成丢了、不往外抛；别的错照原样交给 world.js（它记一笔，连着几帧都这样就重建）
