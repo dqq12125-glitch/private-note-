@@ -399,7 +399,8 @@
   function rewardPane(d, x, inf, rec) {
     if (!d || !x || !x.K) return false;
     doc().querySelectorAll('.te-er-not').forEach(b => { b.hidden = true; });
-    const o = { t: headText(inf, rec), hole: 'left' };
+    // 一句一行（「X 醒了。」换行「现在是你的伙伴。」），不让第二句从中间折开；顶上打洞的牌子，左右少占一点，字能用上整块的宽
+    const o = { t: String(headText(inf, rec)).replace(/([.!?。！？])\s*(?=\S)/u, '$1\n'), hole: 'top' };
     if (inf.in === 'partner' && rec && rec.sp) o.pic = 'assets/mon2d/' + rec.sp + '.webp';
     const tg = x.K.tag(o); tg.classList.add('te-er-got');
     d.appendChild(tg);
