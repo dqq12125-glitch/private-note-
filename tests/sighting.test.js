@@ -513,6 +513,8 @@ const PAGE_TOOLS = () => {
   check(n === 0 && s.day === TODAY && s.pm === 'r0' && s.ps === 'shuttlebird' && s.st === '', '在大地图里过了零点：昨天那只不出来，告示板换成今天的（' + s.map + ' / ' + s.sp + '）');
 
   // 大存档：走路只记位置（world.js 的 savePos → E.savePos），目击的步数只在内存里加，不整份存
+  // 避开 game.js 每 60 秒一次的整份定时存，免得正好撞在 6 步走路当中
+  await E(() => new Promise(r => { const k = () => { const s = performance.now() % 60000; s > 3000 && s < 50000 ? r() : setTimeout(k, 200); }; k(); }));
   await setSight(Object.assign({}, TARGET, { need: 99, steps: 0 }));
   await E(() => EchoGame.flush());
   await W(1200);

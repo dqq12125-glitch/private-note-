@@ -1,972 +1,324 @@
-// 回声岛 · 战斗特效库（能量系）：电 spark、心灵 psychic、龙 dragon、幽灵 ghost、暗 dark、毒 poison
-// 登记到 window.BattleFX.types[type] = { charge?, release, impact?, after? }（规格见 tools/FX_SPEC.md §2–§6）：
-//   charge(kit, ctx)  蓄力时加的属性特效（不返回 Promise，不挡流程；蓄力时长、周身光、脚下光圈由 battle3d.js 的通用蓄力管）
-//   release(kit, ctx) 放出招式，**必须在命中那一刻 resolve**（monsters.js 接着出伤害数字、调 hit()）
-//   impact / after    命中后属性自己的样子、余韵（后台跑，不挡流程）。通用的命中星 / 闪烁 / 放慢由 battle3d.js 的通用命中做，
-//                     通用冲击波这几个属性关掉了、自己画属性色的（generic.wave，原因见 groundWave）
-//   ctx = { a 出招点, b 命中点, dir 朝对手的水平方向, side, other, tier 0 小招 / 1 中招 / 2 大招, cols, info, type }；
-//   大招的「招牌镜头」有的从蓄力就开始搭（雷云、黑夜影沼、日食、毒沼），挂在 ctx 上交给 release / after 收尾
-// 三档的样子（一眼分得出）：
-//   电   小：两下电弧直劈过去          中：手前聚电球 → 粗光束 + 缠绕的电弧      大：对手头上聚雷云，三道试探雷 → 巨雷劈下，地面电弧四散
-//   心灵 小：意念光点带一串小波纹       中：一圈圈梦境波纹涌过去                  大：对手被托上半空，四周亮起星座连线 → 星座收拢、摔回地面
-//   龙   小：一道龙鳞月牙刃飞过去       中：紫粉龙焰喷射，龙焰包住对手            大：龙吼声波 → 龙魂从身后盘旋升起，越过场地螺旋俯冲
-//   幽灵 小：一团摇摇晃晃的鬼火         中：幽灵灯笼（黑核 + 紫晕 + 小火苗绕着转）    大：入夜，对手脚下影沼，影子之手从地下伸出抓住它 + 鬼火
-//   恶   小：黑影一掠，留一道斩痕       中：上下两排獠牙一口咬合                  大：对手头上升起黑色日食，四道斩痕交叉 → 日食砸下、巨大十字斩
-//   毒   小：一颗毒液滴抛过去溅开       中：一串污泥团喷过去，脚下毒水洼          大：对手脚下毒沼冒泡、毒雾旋风 → 毒泡一起爆开
-// 同是紫色系的四个属性靠点缀色分开：龙 = 靛紫 + 粉 + 金，幽灵 = 黑影 + 青色鬼火，恶 = 墨黑 + 白色刀光，毒 = 品紫 + 泡泡 + 一点荧光绿
-// 全屏闪一律走 kit.flash（自动限频），每招最多一次；闪电的「闪」只是线本身忽明忽暗。网格、闪电、拖尾的个数按画质缩（粒子 kit 自己缩）
+// 回声岛 · 战斗特效库（能量系）：电 spark、心灵 psychic、龙 dragon、幽灵 ghost、黑暗 dark、毒 poison
+// 登记到 window.BattleFX.types[type] = { charge?, release, impact?, after?, physical?, lunge?, ult?, generic? }（规格见 tools/FX_SPEC.md §2–§6、§10）：
+//   release(kit, ctx) 放出招式，**必须在命中那一刻 resolve**；charge 不 await；impact / after 在后台跑；命中的大图、光、慢动作由 battle3d.js 的通用命中做（HITS）
+// 2026-12-18 第三版：全部改用工具箱（battle-fx-kit.js）和手画的图（kit.paint，assets/fx/paint.webp）：
+//   电   小 Spark Zap 一颗电球，打中乱窜电弧          中 Bolt Beam 粗电流冲过去、缠着电它          大 Storm Strike 乌云压顶，三道落雷，最后一道最粗
+//   心灵 小 Mind Poke 一圈圈念力波点过去              中 Dream Wave 彩带一样的梦波，把它晃晕      大 Star Mind 一圈星星绕着它，越转越紧，一起炸开
+//   龙   小 Scale Swipe 冲过去一爪                    中 Drake Flame 一口龙焰喷过去               大 Legend Roar 一声吼，两条光龙盘旋着俯冲下来
+//   幽灵 小 Spooky Tap 鬼火飘过去拍一下                中 Ghost Lantern 鬼火灯笼围着转、一起扑上去  大 Phantom Night 地上开一个洞，鬼影和眼睛全冒出来
+//   黑暗 小 Sneak Swipe 闪到跟前划两下                中 Night Fang 一张影子大嘴合上              大 Dark Eclipse 黑太阳升起来，砸成一片黑
+//   毒   小 Toxic Drop 一滴毒液                        中 Sludge Spray 一股毒浆喷一脸              大 Venom Storm 毒龙卷 + 酸雨
+// 安全（FX_SPEC §6）：这里不放全屏闪，闪电一秒不超过三下；「减弱动态效果」时不把对手托起来
 (function () {
   'use strict';
   const BFX = window.BattleFX = window.BattleFX || { types: {}, support: {} };
-  const T = BFX.types = BFX.types || {};
+  const T = BFX.types = BFX.types || {}, TAU = Math.PI * 2;
+  const on = (kit, ctx) => BFX.on(kit, ctx), orbOver = (...a) => BFX.orbOver(...a), pick = a => a[Math.floor(Math.random() * a.length)];
 
-  // ---------- 配色（主色和 TYPE_COL 一致） ----------
-  const SP = { y: '#ffe14d', w: '#ffffff', amb: '#ffb300', cl: '#4a5070', cl2: '#6b7291' };
-  const PS = { p: '#ff5ea8', l: '#ffd0e8', v: '#b06cff', w: '#fff4fa', c: '#bdefff' };
-  const DR = { v: '#6a4dff', p: '#ff5ea8', d: '#3b22c9', d2: '#a07dff', g: '#ffd36e', l: '#ffc4f0', li: '#b69cff' };
-  const GH = { v: '#7d5ce6', d: '#2a1a4a', s: '#1c1030', c: '#8ff5e6', t: '#3fcfbf', l: '#c9b6ff', night: '#140a26' };
-  const DK = { k: '#4a3a55', l: '#b388ff', b: '#120a1c', w: '#ffffff', night: '#120b1a' };
-  const PO = { p: '#b25ce6', l: '#e8b8ff', d: '#6a1f8f', g: '#b6ff5c', goo: '#8e3fd0', em: '#2a0a44' };
-
-  const CH_MS = [250, 450, 700];   // 规格 §4 的蓄力时长（小 / 中 / 大招）
-  const QN = { high: 1, mid: .75, low: .5 };
-
-  // ---------- 小工具（模块级，各属性共用） ----------
-  const qn = (kit, n) => Math.max(1, Math.round(n * (QN[kit.q] || 1)));   // 网格 / 闪电 / 拖尾的个数按画质缩
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const sgn = () => (Math.random() < .5 ? -1 : 1);
-  // 计时器：每帧调 fn(k 0–1, dt)，返回 true 提前结束（挂在一个空物件上交给 kit.addFx，到期自动清掉）
-  const tick = (kit, life, fn, end) => kit.addFx(new kit.T3.Object3D(), life, (o, k, dt) => fn(k, dt), end);
-  // 默认机位（运镜时也按它排星座、斩痕，镜头动的时候图案不歪）
-  const home = kit => kit.shotToward('me', 0, 0)();
-  // 面向镜头的坐标轴：f 视线方向、r 屏幕右、u 屏幕上（from 不给就用当前镜头）
-  function basis(kit, at, from) {
-    const f = at.clone().sub(from || kit.cam.position).normalize();
-    const r = f.clone().cross(kit.V(0, 1, 0)).normalize();
-    return { f, r, u: r.clone().cross(f) };
+  // ======================= 电 =======================
+  const EL = { col: '#f5a800', col2: '#fff3a0' };
+  const sparks = (kit, at, n, sp) => { const { rnd } = kit; kit.sprites(['spark', 'star4', 'arc2'], n, i => ({ at, vel: kit.sph(rnd(1.6, 4) * (sp || 1)), drag: 2.4, size: i % 3 === 2 ? rnd(.3, .5) : rnd(.1, .24), spin: rnd(-9, 9), life: rnd(.3, .6), ...EL })); };
+  const zap = (kit, a, b, w, life) => kit.lightning(a, b, { col: '#ffcf1a', width: w || .05, branches: 2, life: life || .2, jag: .4 });
+  async function sparkZap(kit, ctx) {
+    const { A, B, rnd, q, wait } = on(kit, ctx);
+    await kit.volley(A, B, { name: 'elecorb', ms: 240, size: .85 * q, spin: 16, curve: .25, trail: { names: ['arc1', 'spark', 'arc3'], every: 18, size: .42, life: .2, ...EL }, ribbon: { ...EL, width: .24 } });
+    for (let i = 0; i < 2; i++) zap(kit, B.clone().add(kit.sph(.2)), B.clone().add(kit.sph(rnd(.6, .9) * q)), .035, .24);
+    kit.paint('arcs', B, { size: 1.5 * q, from: .5, life: .36, rot: rnd(0, 6), spin: 3 });
+    await wait(40);
   }
-  // 一个物件面向镜头，再在屏幕里转 ang
-  const face = (kit, o, ang) => { o.quaternion.copy(kit.cam.quaternion); if (ang) o.rotateZ(ang); };
-  // 屏幕上从 a 到 b 的方向（弧度）
-  function screenAng(kit, a, b) {
-    const pa = a.clone().project(kit.cam), pb = b.clone().project(kit.cam);
-    return Math.atan2(pb.y - pa.y, (pb.x - pa.x) * (kit.cam.aspect || 1));
+  async function boltBeam(kit, ctx) {
+    const { V, A, B, F, H, q, wait, rnd, dir } = on(kit, ctx);
+    // 嘴边先聚一颗电球，粗电流一下子冲过去，外面缠着乱窜的电弧
+    kit.paint('elecorb', A, { size: 1.15 * q, from: .2, life: .72, spin: 14, push: .3 }); kit.paint('ringlow', A, { size: .8, life: .3, grow: 1.8, rot: 1.4, ...EL });
+    await wait(130);
+    kit.beam2(A, B, { ...EL, width: .34 * q, life: .6, wobble: .5, rings: 3, hit: 2.4 });
+    const zig = () => { const k = rnd(.15, .5), a = A.clone().lerp(B, k).add(V(0, rnd(-.2, .2), 0)), b = A.clone().lerp(B, Math.min(1, k + rnd(.3, .5))).add(V(0, rnd(-.35, .35), 0)); zap(kit, a, b, .03, .16); };
+    for (let i = 0; i < 4; i++) kit.later(60 + i * 100, zig);
+    kit.sprites(['arc1', 'arc2', 'arc3'], 12, i => ({ at: A.clone().lerp(B, rnd(0, 1)).add(kit.sph(.16)), vel: dir.clone().multiplyScalar(2), size: rnd(.4, .7) * q, rot: rnd(0, 6), life: .18, delay: i * .03, ...EL }));
+    await wait(150);
+    // 电流缠住它：两圈电弧转着往上爬
+    kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.25 + i * .28), F.z), size: 1.5 * q, from: .5, rot: i * 2, spin: i % 2 ? 7 : -7, life: .42, delay: i * .05, push: i % 2 ? .5 : -.2 }));
+    await wait(140);
   }
-  // 怪兽头部（出招的嘴 / 额头），dir 给了就往前挪一点
-  function headOf(kit, side, dir) {
-    const m = kit.mon(side), c = kit.center(side);
-    c.y += (m ? m.height : 1) * .26;
-    if (dir) c.addScaledVector(dir, .2);
-    return c;
-  }
-  const hOf = (kit, side) => { const m = kit.mon(side); return m ? m.height : 1; };
-  // 挨打的是我方时它离镜头近，同样大的特效在画面上大很多、容易把它整个盖住：贴在它身上的大东西按这个缩一点
-  const nearK = ctx => (ctx.other === 'me' ? .72 : 1);
-  // 往镜头那边挪 d：贴在怪兽身上的图案（斩痕、獠牙）放在它前面，不然一半被身子挡住
-  const front = (kit, at, d) => at.clone().add(kit.cam.position.clone().sub(at).normalize().multiplyScalar(d));
-  // 命中时脚下一圈属性色的冲击波（中招、大招）。这几个属性都关掉了通用冲击波（generic.wave）：
-  // 通用的大招冲击波是一圈面向镜头的白环，里面一层淡光被发光后期一晕，会在对手身上糊成一大团白（约 0.3 秒看不清谁挨打）
-  const groundWave = (kit, ctx, col, col2, o) => { if (ctx.tier) kit.shockwave(kit.feet(ctx.other).setY(.12), Object.assign({ col, col2, r0: .3, r1: ctx.tier === 2 ? 2.4 : 1.5, life: ctx.tier === 2 ? .55 : .42, thick: .14, cover: .55 }, o)); };
-  // 运镜：从默认机位往挨打的一方推 k、看向 lk，可以抬高视线、变焦（关了运镜什么都不做）
-  function camFrame(kit, ctx, o) {
-    if (!kit.CINE) return;
-    const h = home(kit), near = ctx.other === 'me';
-    kit.camTo(() => {
-      const c = kit.center(ctx.other);
-      return { pos: h.pos.clone().lerp(c, near ? (o.kNear == null ? o.k * .4 : o.kNear) : o.k).add(kit.V(0, o.up || 0, 0)), look: h.look.clone().lerp(c, o.lk == null ? .5 : o.lk).add(kit.V(0, o.lookUp || 0, 0)), fov: o.fov };
-    }, o.ms || 480, o.ez);
-  }
-  // 月牙形（两段抛物线围成、两头尖）：x 从 -1 到 1，凸的一边朝 +y；h1 外弧高、h2 内弧高
-  function crescentGeo(T3, h1, h2) {
-    const s = new T3.Shape(), N = 22;
-    for (let i = 0; i <= N; i++) { const x = -1 + 2 * i / N; if (i) s.lineTo(x, h1 * (1 - x * x)); else s.moveTo(x, 0); }
-    for (let i = N - 1; i > 0; i--) { const x = -1 + 2 * i / N; s.lineTo(x, h2 * (1 - x * x)); }
-    s.closePath();
-    return new T3.ShapeGeometry(s);
-  }
-  // 共用的单位球（和 battle3d.js 的 orb 用的是同一份：同一个名字、同样的形状）
-  const sphG = kit => kit.geo('sph14', () => new kit.T3.SphereGeometry(1, 14, 10));
-  // 这几个属性自己的共用几何体（都登记进开场预热，见文件最后）：心灵的光环、暗的日食边、夜之牙、暗的碎片
-  const haloGeo = kit => kit.geo('en_halo', () => new kit.T3.TorusGeometry(1, .045, 6, 48));
-  const rimGeo = kit => kit.geo('en_rim', () => new kit.T3.TorusGeometry(1, .07, 6, 48));
-  const fangGeo = kit => kit.geo('en_fang', () => new kit.T3.ConeGeometry(.085, .36, 6));
-  const shardGeo = kit => kit.geo('en_shard', () => new kit.T3.OctahedronGeometry(.06, 0).scale(.6, 1.6, .6));
-
-  // ---------- 粒子小配方 ----------
-  // 从四周吸进 at（蓄力）：半径 r、n 颗、life 秒内到
-  function inward(kit, at, r, n, life, cols, o) {
-    o = o || {};
-    kit.emit(n, () => {
-      const d = kit.sph(1), L = r * kit.rnd(.7, 1.1), tt = life * kit.rnd(.55, .95);
-      return { pos: at.clone().addScaledVector(d, L), vel: d.multiplyScalar(-L / tt), col: pick(cols), size: (o.size || .2) * kit.rnd(.7, 1.3), life: tt, grow: .6, fade: .3, tex: o.tex || 'glow', spin: o.tex === 'star' ? kit.rnd(-6, 6) : 0, cover: o.cover == null ? .3 : o.cover };
-    });
-  }
-  // 电火花：四角星，往外蹦、往下掉
-  function sparks(kit, at, n, sp, o) {
-    o = o || {};
-    kit.emit(n, () => ({ pos: at.clone(), vel: kit.sph(kit.rnd(.4, 1) * sp).add(kit.V(0, sp * .35, 0)), col: Math.random() < .65 ? (o.col || SP.y) : SP.w, size: kit.rnd(.12, .26) * (o.s || 1), life: kit.rnd(.25, .5), grav: -9, drag: 1.2, tex: 'star', spin: kit.rnd(-12, 12), cover: .35 }));
-  }
-  // 一团烟：往外散、慢慢变大（暗颜色用 cover .85，亮背景上也看得见）
-  function puff(kit, at, cols, n, sp, size, life, o) {
-    o = o || {};
-    kit.emit(n, () => ({ pos: at.clone().add(kit.sph(o.r || .1)), vel: kit.sph(kit.rnd(.4, 1) * sp).add(kit.V(0, o.up || 0, 0)), col: pick(cols), size: size * kit.rnd(.7, 1.3), life: life * kit.rnd(.7, 1.2), grow: o.grow || 1.8, fade: .1, drag: o.drag == null ? 2 : o.drag, grav: o.grav || 0, tex: 'smoke', spin: kit.rnd(-1.5, 1.5), cover: o.cover == null ? .85 : o.cover, alpha: o.alpha }));
-  }
-  // 一闪一闪的小星星（心灵、龙鳞）：在 getC() 附近 r 范围里，life 秒内一共 n 颗
-  function twinkle(kit, getC, r, n, life, cols, o) {
-    o = o || {};
-    let acc = 0;
-    const rate = n * (QN[kit.q] || 1) / Math.max(.05, life);
-    tick(kit, life, (k, dt) => {
-      acc += dt * rate;
-      while (acc >= 1) {
-        acc--;
-        const c = getC(); if (!c) return true;
-        kit.emit(1, () => ({ pos: c.add(kit.sph(r * Math.cbrt(Math.random()))), vel: kit.V(0, o.up == null ? .3 : o.up, 0), col: pick(cols), size: (o.size || .26) * kit.rnd(.7, 1.3), life: kit.rnd(.25, .45), grow: .2, fade: .25, tex: 'star', spin: kit.rnd(-5, 5), cover: o.cover == null ? .3 : o.cover }));
-      }
-    });
-  }
-  // 泡泡（ring 贴图）：从 at 附近半径 r 冒出来往上飘
-  function bubbles(kit, at, r, n, life, o) {
-    o = o || {};
-    kit.emit(n, () => {
-      const an = kit.rnd(0, 6.28), rr = r * Math.sqrt(Math.random());
-      return { pos: at.clone().add(kit.V(Math.cos(an) * rr, kit.rnd(0, .15), Math.sin(an) * rr)), vel: kit.V(kit.rnd(-.15, .15), kit.rnd(.4, 1) * (o.up || 1), kit.rnd(-.15, .15)), col: pick(o.cols || [PO.p, PO.l, PO.p]), size: kit.rnd(.14, .32) * (o.s || 1), life: life * kit.rnd(.6, 1.1), grow: 1.4, fade: .6, drag: .6, tex: 'ring', cover: o.cover == null ? .55 : o.cover };
-    });
-  }
-
-  // ======================================================================
-  // 电 spark：黄白电弧，命中后电弧在身上乱窜、火花蹦；大招从雷云劈下
-  // ======================================================================
-  // 电弧在一团东西表面乱窜：getC() 每次给中心、r 半径、rate 每秒几根、life 秒
-  function crawl(kit, getC, r, rate, life, o) {
-    o = o || {};
-    let acc = 1;
-    rate *= QN[kit.q] || 1;
-    tick(kit, life, (k, dt) => {
-      acc += dt * rate;
-      while (acc >= 1) {
-        acc--;
-        const c = getC(); if (!c) return true;
-        const p = kit.sph(r), q = p.clone().add(kit.sph(r * 1.1)).normalize().multiplyScalar(r * kit.rnd(.8, 1.1));
-        kit.lightning(c.clone().add(p), c.add(q), { col: o.col || SP.y, col2: SP.w, width: o.width || .022, branches: 1, life: kit.rnd(.08, .14), jag: .45, cover: .5 });
-      }
-    });
-  }
-  const crawlMon = (kit, side, rate, life, o) => crawl(kit, () => kit.center(side), hOf(kit, side) * .5, rate, life, o);
-  // 雷云（大招，蓄力时就开始聚）：对手头上一团翻滚的乌云，里面一闪一闪；返回 { top 云底中心, boom() 劈雷时云里一亮, end() }
-  function stormCloud(kit, ctx) {
-    const b = kit.center(ctx.other), h = hOf(kit, ctx.other);
-    const top = kit.V(b.x, b.y + Math.max(1.5, h * 1.1) + .5, b.z);
-    const st = {
-      top, done: false, end() { st.done = true; },
-      boom() { for (let i = 0; i < 3; i++) kit.glow(top.clone().add(kit.V(kit.rnd(-.7, .7), kit.rnd(0, .3), kit.rnd(-.3, .3))), { col: SP.y, size: kit.rnd(1.4, 2), life: .3, cover: .2 }); },
+  async function stormStrike(kit, ctx) {
+    const { V, rnd, other, F, H, q, wait, up } = on(kit, ctx), orb = ctx._orb, p0 = orb ? orb.top() : kit.center(ctx.side); ctx._orb = null; if (orb) orb.stop();
+    up(1.2, 380);
+    const sky = V(F.x, F.y + 3.5 * q + .6, F.z), bolt = (dx, dz, w, big) => {
+      const g = V(F.x + dx, 0, F.z + dz); g.y = kit.stage.y(g.x, g.z) + .04; const top = V(F.x + dx * .4 + rnd(-.3, .3), sky.y - .1, F.z + dz * .4), d = top.y - g.y;
+      kit.lightning(top, g, { col: '#ffcf1a', width: w, branches: big ? 5 : 3, life: big ? .36 : .24, jag: .32 });
+      // 手画的闪电叠在上面：下半截碰地
+      // 劈中它的那一道（big）：手画的闪电和炸开的光都放在它身后，粗光柱不从它身上横穿过去（以前白光柱盖住它约 0.3 秒）
+      kit.paint('bolt', g, { size: d * 1.05, from: .85, aspect: big ? .62 : .44, life: big ? .34 : .22, fadeOut: .45, mirror: Math.random() < .5, push: big ? -.6 * q : -.1 });
+      kit.paint('elecburst', g.clone().setY(g.y + .15), { size: (big ? 1.6 : 1.1) * q, from: .3, life: .3, rot: rnd(0, 6), push: big ? -.5 : .1, opacity: big ? .8 : .9 }); kit.sprite('ring', g, { flat: true, size: .8, grow: big ? 5 : 3, life: .4, ...EL });
+      kit.light(g.clone().setY(g.y + .6), { col: '#ffd23a', intensity: big ? 4 : 5, dist: 5, life: .22 }); kit.stage.scar(g, { kind: 'scorch', r: big ? .9 * q : .4 }); kit.stage.shock(g, { r: big ? 4 : 1.8, amt: big ? .9 : .5 });
     };
-    let acc = 8, fl = .1, fade = 1;   // 一开始先冒一团
-    const rate = 46 * (QN[kit.q] || 1);
-    tick(kit, 5, (k, dt) => {
-      if (st.done) { fade -= dt / .3; if (fade <= 0) return true; }
-      acc += dt * rate * Math.max(0, fade);
-      while (acc >= 1) {
-        acc--;
-        kit.emit(1, () => ({ pos: top.clone().add(kit.V(kit.rnd(-1, 1) * 1.15, kit.rnd(-.15, .35), kit.rnd(-1, 1) * .8)), vel: kit.V(kit.rnd(-.2, .2), kit.rnd(-.04, .1), kit.rnd(-.2, .2)), col: Math.random() < .55 ? SP.cl : SP.cl2, size: kit.rnd(.8, 1.3), life: kit.rnd(.55, .8), grow: 1.35, fade: .3, tex: 'smoke', spin: kit.rnd(-.6, .6), cover: .9, alpha: .95 }));
-      }
-      fl -= dt;
-      if (fl <= 0 && !st.done) {
-        fl = kit.rnd(.07, .16);
-        const p = top.clone().add(kit.V(kit.rnd(-.9, .9), kit.rnd(0, .3), kit.rnd(-.5, .5)));
-        kit.glow(p, { col: SP.y, size: kit.rnd(.7, 1.2), life: .14, cover: .15 });
-        if (Math.random() < .45) kit.lightning(p, p.clone().add(kit.V(kit.rnd(-.7, .7), kit.rnd(-.25, .1), kit.rnd(-.3, .3))), { width: .025, branches: 1, life: .1, jag: .5 });
-      }
-    });
-    return st;
+    // 1. 电球窜上天，乌云压下来
+    kit.paint('elecorb', p0, { size: 1.1, life: .28, vel: V(ctx.dir.x * 4, 14, ctx.dir.z * 4), spin: 16, center: true });
+    kit.sprites(['puff1', 'puff2', 'puff3'], 18, i => { const a = i / 18 * TAU, r = rnd(.5, 1.7) * q; return { at: V(sky.x + Math.cos(a) * r, sky.y + rnd(-.12, .3), sky.z + Math.sin(a) * r * .7), vel: V(-Math.cos(a) * .25, 0, 0), size: rnd(1.1, 1.8) * q, grow: 1.25, life: 1.5, fadeIn: .2, fadeOut: .7, delay: rnd(0, .12), spin: rnd(-.3, .3), col: '#3b4263', col2: '#9aa6cf', push: 0 }; });
+    kit.circle(other, { type: 'spark', ...EL, r: 1.35 * q, life: 1.5, wall: .4 }); kit.sprites('arc2', 8, i => ({ at: V(sky.x + rnd(-1, 1), sky.y - .1, sky.z + rnd(-.5, .5)), size: rnd(.5, .9), rot: rnd(0, 6), life: .18, delay: .12 + i * .06, ...EL }));
+    await wait(270);
+    // 2. 两道先劈在两边，最粗的一道劈中它（隔开 200 多毫秒，一秒不超过三下）
+    bolt(-.85 * q, -.35, .09); kit.sfx('spark', 'impact', 0); await wait(210);
+    bolt(.85 * q, .3, .1); await wait(250);
+    bolt(0, 0, .2, true); kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.2 + i * .35), F.z), size: 1.5 * q, from: .5, rot: i * 2, spin: i % 2 ? 6 : -6, life: .55, delay: .08 + i * .07, opacity: .8, push: -.2 - i * .15 }));   // 晚一点、淡一点、都在它身后：和命中的那一团错开，黄光不糊满屏、不盖住它
+    kit.shake(.32);
   }
   T.spark = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    generic: { wave: false, flash: false },
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .15;
-      crawlMon(kit, side, [10, 16, 24][t], life, { width: .02 + t * .006 });
-      if (t === 2) ctx._storm = stormCloud(kit, ctx);
+      const { side, tier: t } = ctx, { rnd, f, h } = on(kit, ctx), c = kit.center(side);
+      kit.sprites(['spark', 'star4', 'arc1'], 8 + t * 8, i => ({ at: f, orbit: [rnd(.4, .85), rnd(0, TAU), rnd(.4, 1.5), rnd(3, 6), .5], size: i % 3 === 2 ? rnd(.3, .5) : rnd(.1, .22), life: rnd(.25, .5), delay: rnd(0, .2 + t * .3), spin: 5, ...EL }));
+      kit.paints('arcs', 1 + t, i => ({ at: c, size: (1.1 + h * .4), from: .6, rot: i * 1.7, spin: i % 2 ? 5 : -5, life: .34, delay: i * .18, opacity: .85 }));
+      if (t === 2) ctx._orb = orbOver(kit, side, 'elecorb', { size: 1.25, life: 2.3, spin: 9, bits: ['arc1', 'spark', 'arc3'], glow: '#ffb300' });
     },
-    async release(kit, ctx) {
-      const { a, b, tier: t } = ctx;
-      if (t === 0) {
-        // Spark Zap：手边先噼啪一下，一道细电弧、紧跟一道粗的
-        kit.glow(a, { col: SP.y, size: .5, grow: 1.6, life: .26, cover: .2 });
-        crawl(kit, () => a.clone(), .16, 30, .15, { width: .016 });
-        await kit.sleep(70);
-        kit.lightning(a, b, { width: .035, branches: 1, life: .13, jag: .34, cover: .7 });
-        await kit.sleep(80);
-        kit.lightning(a, b, { width: .065, branches: 3, life: .22, jag: .26, cover: .7 });
-        kit.glow(b, { col: SP.y, size: .9, life: .2, cover: .2 });
-        await kit.sleep(25);
-      } else if (t === 1) {
-        // Bolt Beam：手前聚起一团电球，然后一根粗光束 + 两根缠着它的电弧
-        // 电球放在身前、偏上、往画面右边挪一点（过肩镜头里不被自己的身子挡住）
-        const ball = a.clone().addScaledVector(ctx.dir, .3).add(kit.V(0, .15, 0)).addScaledVector(basis(kit, a).r, .3);
-        kit.glow(ball, { col: SP.y, size: .7, grow: 2.2, life: .3, cover: .45 });
-        crawl(kit, () => ball.clone(), .3, 40, .28, { width: .024 });
-        inward(kit, ball, 1, 20, .24, [SP.y, SP.w], { tex: 'star', size: .22 });
-        await kit.sleep(230);
-        kit.energyBeam(ball, b, { col: SP.y, col2: SP.w, width: .32, life: .48, grow: .13, noise: 1.3, cover: .78 });
-        for (let i = 0; i < 2; i++) kit.lightning(ball, b, { width: .036, branches: 2, life: .42, jag: .2, rate: .045, cover: .7 });
-        kit.glow(ball, { col: SP.w, size: 1.1, life: .25, cover: .1 });
-        kit.light(ball, { col: SP.y, intensity: 7, life: .35 });
-        kit.shake(.1);
-        await kit.sleep(70);
-      } else {
-        // Storm Strike：雷云（蓄力时已经聚好）→ 锁定圈 → 三道试探雷落在周围 → 一道巨雷劈在对手身上
-        const st = ctx._storm || (ctx._storm = stormCloud(kit, ctx)), top = st.top, feet = kit.feet(ctx.other);
-        camFrame(kit, ctx, { k: .12, kNear: .03, lk: .55, lookUp: .75, up: .15, fov: 44, ms: 420 });
-        kit.groundCircle(ctx.other, { col: SP.y, col2: SP.w, r: 1.05, life: 1.2, spin: 2.6 });
-        const n = qn(kit, 3);
-        for (let i = 0; i < n; i++) {
-          const an = (i / n + Math.random() * .2) * 6.28, rr = kit.rnd(.85, 1.3), g = feet.clone().add(kit.V(Math.cos(an) * rr, .02, Math.sin(an) * rr));
-          kit.lightning(top.clone().add(kit.V(kit.rnd(-.7, .7), 0, kit.rnd(-.4, .4))), g, { width: .045, branches: 3, life: .2, jag: .2 });
-          kit.shockwave(g.clone().setY(.1), { col: SP.y, r0: .05, r1: .65, life: .28, thick: .1, cover: .45 });
-          sparks(kit, g.clone().setY(.15), 9, 3);
-          kit.sfx('spark', 'impact', 0);
-          kit.shake(.08);
-          await kit.sleep(115);
-        }
-        await kit.sleep(70);
-        // 巨雷：两根粗的黄色闪电 + 一根白芯，云里亮一大团，落点一团黄光
-        st.boom();
-        const nk = nearK(ctx);
-        kit.lightning(top, b, { width: .14 * nk, branches: 7, life: .4, jag: .2, rate: .05, cover: .7 });
-        kit.lightning(top.clone().add(kit.V(.25, 0, 0)), b, { width: .09 * nk, branches: 3, life: .32, jag: .26, rate: .07, cover: .7 });
-        kit.lightning(top, b, { col: SP.w, col2: SP.w, width: .045 * nk, branches: 1, life: .26, jag: .18, rate: .06, cover: .4 });
-        kit.glow(feet.clone().setY(.3), { col: SP.y, size: 1.5, life: .3, cover: .4 });
-        kit.flash('#fff6c8', { strength: .32, ms: 200 });
-        kit.light(b, { col: SP.y, intensity: 14, life: .45 });
-        kit.shake(.35);
-        await kit.sleep(35);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx;
-      groundWave(kit, ctx, SP.y, SP.w);
-      crawlMon(kit, other, [16, 20, 22][t], [.32, .5, .85][t], { width: .022 + t * .006 });
-      sparks(kit, b, [14, 24, 40][t], 3 + t, { s: 1 + t * .2 });
-      if (t === 2) {
-        // 地面上的电弧往四周窜开
-        const f = kit.feet(other).setY(.12), n = qn(kit, 6), a0 = Math.random() * 6.28;
-        for (let i = 0; i < n; i++) { const an = a0 + i / n * 6.28, r = kit.rnd(1.3, 1.9); kit.lightning(f, f.clone().add(kit.V(Math.cos(an) * r, 0, Math.sin(an) * r)), { width: .04, branches: 2, life: .32, jag: .3, rate: .06 }); }
-      }
-    },
-    async after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t >= 1) kit.decal(kit.feet(other), { kind: 'scorch', col: SP.amb, col2: SP.y, r: t === 2 ? 1.25 : .6, life: t === 2 ? 2.6 : 1.6 });
-      if (t === 2) { await kit.sleep(250); if (ctx._storm) ctx._storm.end(); }
-    },
+    release: (kit, ctx) => [sparkZap, boltBeam, stormStrike][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F, q, rnd } = on(kit, ctx); sparks(kit, B, 8 + t * 9, 1 + t * .25); for (let i = 0; i < 1 + t; i++) kit.later(60 + i * 110, () => zap(kit, kit.center(ctx.other).add(kit.sph(.3 * q)), kit.center(ctx.other).add(kit.sph(rnd(.6, .9) * q)), .03, .2)); if (t) kit.shockwave(F, { ...EL, r1: 1.5 + t * .7, life: .48, thick: .15, cover: .6 }); if (t === 1) kit.stage.scar(F, { kind: 'scorch', r: .7 * q }); },
+    // 身上残留的电：隔一会儿啪一下
+    async after(kit, ctx) { const t = ctx.tier, { rnd, q, wait } = on(kit, ctx); for (let i = 0; i < 2 + t; i++) { await wait(230 + i * 40); if (!kit.mon(ctx.other)) return; const c = kit.center(ctx.other); zap(kit, c.clone().add(kit.sph(.45 * q)), c.clone().add(kit.sph(.45 * q)), .022, .16); kit.sprites('spark', 4, () => ({ at: c, vel: kit.sph(rnd(.8, 1.8)), size: rnd(.08, .14), life: .3, ...EL })); } },
   };
 
-  // ======================================================================
-  // 心灵 psychic：粉色波纹、星星、托起对手；大招把对手托上半空画出星座再收拢摔下
-  // ======================================================================
-  // 头顶转的光环（陀螺仪一样斜着转），n 个
-  function halos(kit, side, n, life) {
-    const T3 = kit.T3, g = haloGeo(kit), m = kit.mon(side);
-    if (!m) return;
-    for (let i = 0; i < n; i++) {
-      const r = new T3.Mesh(g, kit.glowMat(i % 2 ? PS.v : PS.p, .9, false)), tilt = .35 + i * .45, sp = (i % 2 ? -1 : 1) * (4 + i * 1.5), ph = Math.random() * 6.28;
-      r.renderOrder = 2;
-      kit.addFx(r, life, (o, k) => {
-        o.position.copy(headOf(kit, side)); o.position.y += m.height * (.12 + i * .06);
-        const s = m.height * (.36 + .1 * i) * kit.EZ.out(Math.min(1, k * 4));
-        o.scale.set(s, s, s);
-        o.rotation.set(Math.PI / 2 + tilt, ph + k * life * sp, 0, 'YXZ');
-        o.material.opacity = .85 * (k > .8 ? (1 - k) / .2 : 1);
-      });
-    }
+  // ======================= 心灵 =======================
+  const PS = { col: '#e0409a', col2: '#ffd0f0' }, PV = { col: '#8a4dff', col2: '#f0d8ff' }, RAINBOW = ['#ff5ea8', '#b25cff', '#5ea8ff', '#5fd9c8', '#ffc53d'];
+  async function mindPoke(kit, ctx) {
+    const { V, A, B, q, wait, rnd } = on(kit, ctx);
+    // 眼睛一亮，念力波一圈接一圈推过去
+    kit.sprite('eye', A.clone().setY(A.y + .3), { size: .9, from: .3, life: .36, ...PS, layer: 'top' });
+    for (let i = 0; i < 4; i++) kit.later(i * 55, () => { const h = kit.sprite('ripple', A, { size: .95 * q, from: .35, life: .3, fadeOut: .7, aspect: .55, ...(i % 2 ? PV : PS) }); kit.tween(230, k => h.move(V(0, 0, 0).lerpVectors(A, B, k))); });
+    await wait(240);
+    kit.sprites(['star8', 'ring'], 6, i => ({ at: B, size: rnd(.3, .6), grow: 1.8, rot: i, life: .35, delay: i * .03, ...(i % 2 ? PV : PS) }));
+    await wait(60);
   }
-  // 一圈波纹：shock 方片转成垂直于飞行方向，从 a 飞到 b（路上越变越大）
-  function waveRing(kit, a, b, ms, o) {
-    const m = kit.shockwave(a, { col: o.col, col2: o.col2, r0: o.r0 || .2, r1: o.r1 || .75, life: o.life || .55, thick: o.thick || .08, cover: o.cover == null ? .6 : o.cover });
-    m.quaternion.setFromUnitVectors(kit.V(0, 0, 1), b.clone().sub(a).normalize());
-    kit.tween(ms, k => { m.position.lerpVectors(a, b, k); });
-    return m;
+  async function dreamWave(kit, ctx) {
+    const { V, rnd, A, B, F, H, q, lat, wait, other } = on(kit, ctx), mon = kit.mon(other), ms = 420;
+    // 三条彩带扭着飞过去
+    [0, 1, 2].forEach(i => kit.ribbon((t, out) => { const k = t, a = k * 9 + i * 2.1, w = Math.sin(k * Math.PI) * .42; return out.lerpVectors(A, B, k).addScaledVector(lat, Math.cos(a) * w).setY(A.y + (B.y - A.y) * k + Math.sin(a) * w + Math.sin(k * Math.PI) * .35); }, { col: RAINBOW[i], col2: '#fff0fb', width: .3, life: .75, tail: .8, cover: .7 }));
+    kit.march(kit.feet(ctx.side), F, 6, ms, (p, i) => kit.sprites(['star4', 'bubble', 'ring'], 4, () => ({ at: V(p.x, A.y + rnd(-.3, .5), p.z), vel: V(0, rnd(.2, .7), 0), size: rnd(.14, .34), life: rnd(.5, .8), spin: 3, col: RAINBOW[(i + 1) % 5], col2: '#fff0fb' })));
+    await wait(ms); kit.sfx('psychic', 'impact', 0);
+    // 裹住它、轻轻浮起来晃
+    kit.circle(other, { type: 'psychic', ...PS, r: 1.2 * q, life: 1, wall: .5 }); kit.paints('sparkswirl', 2, i => ({ at: V(F.x, F.y + H * .5, F.z), size: 2.3 * q, from: .3, life: .55, rot: i * 1.6, spin: i ? -6 : 6, push: i ? .5 : -.6, ...(i ? PV : PS), mix: .85 }));
+    await kit.tween(300, k => { if (!kit.RM) { mon.off.y = .28 * Math.sin(k * Math.PI * .75); mon.off.x = Math.sin(k * 14) * .05; } }); mon.off.set(0, 0, 0);
+  }
+  async function starMind(kit, ctx) {
+    const { V, rnd, other, F, H, q, wait, up } = on(kit, ctx), mon = kit.mon(other), orb = ctx._orb; ctx._orb = null; if (orb) orb.stop(.2);
+    up(.55, 420); const c = V(F.x, F.y + H * .55 + (kit.RM ? 0 : .35), F.z), R = 1.5 * q;
+    // 1. 罩进一个星空球里，浮起来；一圈大星星绕着它
+    kit.circle(other, { type: 'psychic', ...PV, r: 1.5 * q, life: 1.6, wall: .8 });
+    kit.shell(c, { ...PV, r0: .4, r1: 1.25 * q, life: 1.05, noise: .35, hold: 1, opacity: .6, cover: .45 });
+    // 大星星不发白、转得慢一点：横屏镜头近，六颗白芯的大星星又自转又飞快地绕，半秒多里一成多的画面每帧忽明忽暗（像一大片在闪）
+    const stars = [0, 1, 2, 3, 4, 5].map(i => ({ i, h: kit.paint('hitstar', c, { size: .62 * q, from: .2, life: 1, fadeOut: .95, spin: 1.6, center: true, push: 0, col: RAINBOW[i % 5], col2: '#ffd8ee', mix: .9, hot: 0, opacity: .85 }) })); const pos = V(0, 0, 0);
+    const place = (rr, an) => stars.forEach(s => { const a = an + s.i / 6 * TAU; s.h.move(pos.set(c.x + Math.cos(a) * rr, c.y + Math.sin(a * 2) * .22 * q, c.z + Math.sin(a) * rr * .8)); });
+    kit.sprites(['star4', 'star8'], 16, i => ({ at: V(F.x, F.y + .1, F.z), orbit: [rnd(.8, 1.7) * q, rnd(0, TAU), rnd(.2, 2.2), rnd(2.5, 4), .6], size: rnd(.12, .26), spin: 1.5, life: rnd(.5, .9), delay: rnd(0, .3), col: pick(RAINBOW), col2: '#fff3fb' }));
+    await kit.tween(520, k => { place(R * (.4 + .6 * kit.EZ.out(Math.min(1, k * 2))), k * 2.6); if (!kit.RM) mon.off.y = .35 * kit.EZ.out(k); });
+    // 2. 越转越快、往里一收
+    kit.sfx('psychic', 'impact', 0);
+    await kit.tween(240, k => { place(R * (1 - k * k * .92), 2.6 + k * k * 3.4); if (!kit.RM) mon.off.y = .35 + .08 * k; });
+    stars.forEach(s => s.h.stop(.02));
+    // 3. 一起炸开
+    kit.paints('sparkswirl', 2, i => ({ at: c, size: 3.4 * q, from: .15, life: .7, rot: i * 1.8, spin: i ? -3 : 3, push: i ? -.5 : -1, ...(i ? PV : PS), mix: .85 }));   // 两圈都在它身后炸开（以前一圈在前面，整整 0.7 秒盖在它身上）
+    kit.sprites('star8', 20, i => { const a = i / 20 * TAU; return { at: c, vel: V(Math.cos(a) * rnd(3, 5), Math.sin(a) * rnd(2, 4), Math.sin(a * 3) * 2), drag: 2, size: rnd(.22, .48), spin: rnd(-8, 8), life: rnd(.6, 1.1), col: pick(RAINBOW), col2: '#ffffff' }; });
+    kit.tween(120, k => { if (!kit.RM) mon.off.y = .43 * (1 - k * k); }); kit.shake(.3);
   }
   T.psychic = {
+    generic: { wave: false },
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .2;
-      halos(kit, side, 1 + t, life + .1);
-      twinkle(kit, () => headOf(kit, side), .55, [5, 9, 15][t], life, [PS.w, PS.l, PS.p]);
+      const { side, tier: t } = ctx, { rnd, f } = on(kit, ctx);
+      kit.sprites(['star4', 'ring', 'star8'], 8 + t * 8, i => ({ at: f, orbit: [rnd(.5, .95), rnd(0, TAU), rnd(.5, 1.6), rnd(2, 4), .5], size: rnd(.14, .28), life: rnd(.5, .8), delay: rnd(0, .15 + t * .25), ...(i % 2 ? PV : PS) }));
+      if (t === 2) ctx._orb = orbOver(kit, side, 'sparkswirl', { size: 1.4, life: 2.3, spin: 4, bits: ['star4', 'star8'], ...PS });
     },
-    async release(kit, ctx) {
-      const { a, b, tier: t } = ctx;
-      if (t === 0) {
-        // Mind Poke：额头射出一颗意念光点，身后留下一串小波纹
-        const s = headOf(kit, ctx.side, ctx.dir), o = kit.orb(PS.p, .07);
-        kit.trail(() => o.parent && o.position, { col: PS.p, col2: PS.l, width: .16, life: .16, cover: .55 });
-        kit.glow(s, { col: PS.p, size: .55, life: .22, cover: .3 });
-        let nx = 0;
-        await kit.fly(s, b, 220, o, (p, k) => { if (k >= nx) { nx += .28; kit.shockwave(p, { col: nx > .5 ? PS.v : PS.p, flat: false, r0: .08, r1: .34, life: .24, thick: .08, cover: .65, push: 0 }); } }, { arc: .06 });
-      } else if (t === 1) {
-        // Dream Wave：一圈圈粉紫色的波纹涌过去，路上撒着星光；第三圈打到时算命中
-        const s = headOf(kit, ctx.side, ctx.dir), n = qn(kit, 6), cols = [PS.p, PS.v, PS.l];
-        kit.glow(s, { col: PS.p, size: .7, life: .5, cover: .25 });
-        twinkle(kit, () => s.clone().lerp(b, Math.random()), .25, 16, .5, [PS.w, PS.l, PS.c], { up: .1 });
-        const MS = 300, GAP = 62;
-        for (let i = 0; i < n; i++) {
-          waveRing(kit, s, b, MS, { col: cols[i % 3], col2: PS.l, r0: .2, r1: .62 + (i % 2) * .12, life: .5, thick: .075 });
-          if (i < n - 1) await kit.sleep(GAP);
-        }
-        await kit.sleep(Math.max(40, MS + Math.min(2, n - 1) * GAP - (n - 1) * GAP));
-      } else {
-        // Star Mind：对手被托上半空，四周一颗颗亮起星星、连成星座 → 星座收拢 → 摔回地面
-        const tm = kit.mon(ctx.other), off = tm.off, y0 = off.y, LIFT = kit.RM ? 0 : .55;   // 减少动态效果时不把对手托起来
-        camFrame(kit, ctx, { k: .16, kNear: .05, lk: .62, lookUp: .5, fov: 41, ms: 420 });
-        kit.groundCircle(ctx.other, { col: PS.p, col2: PS.l, runes: true, r: 1.15, life: 1.2, spin: 1.8, cover: .45 });
-        kit.decal(kit.feet(ctx.other), { kind: 'glow', col: PS.p, r: 1, life: 1.2 });
-        const cen = () => kit.center(ctx.other);
-        let live = true;
-        try {
-          kit.tween(340, k => { off.y = y0 + LIFT * kit.EZ.out(k); });
-          const N = qn(kit, 6), R = Math.max(.8, tm.height * .9), bs = basis(kit, cen(), home(kit).pos), a0 = Math.random() * 6.28;
-          const S = [], P = [], beams = [];
-          for (let i = 0; i < N; i++) { const an = a0 + i / N * 6.28 + kit.rnd(-.25, .25), rr = R * kit.rnd(.85, 1.15); S.push([Math.cos(an) * rr, Math.sin(an) * rr * .8 + .2]); P.push(kit.V(0, 0, 0)); }
-          let fold = 0;
-          const upd = () => { const c = cen(), f = 1 - fold; for (let i = 0; i < N; i++) P[i].copy(c).addScaledVector(bs.r, S[i][0] * f).addScaledVector(bs.u, S[i][1] * f); };
-          upd();
-          // 每帧：星星跟着对手（它在往上浮）、星座收拢，连线跟着星星走；顺便撒星光
-          let tw = 0;
-          tick(kit, 1.2, (k, dt) => {
-            if (!live) return true;
-            upd();
-            beams.forEach(([m, i, j]) => { if (m.parent) { m.material.uniforms.uA.value.copy(P[i]); m.material.uniforms.uB.value.copy(P[j]); } });
-            tw -= dt;
-            if (tw <= 0) { tw = .05; const p = P[Math.floor(Math.random() * N)]; kit.emit(1, () => ({ pos: p.clone(), vel: kit.sph(.3), col: pick([PS.w, PS.l, PS.p]), size: .42, life: .28, grow: .2, tex: 'star', spin: 5, cover: .3 })); }
-          });
-          // 星星：白芯小球（一直亮到收拢完）+ 粉色光晕；连线：粉色细光束，一根根「画」出来
-          const T_COL = 430, T_END = 640, STEP = 55;
-          for (let i = 0; i <= N; i++) {
-            const t0 = i * STEP, j = i % N;
-            if (i < N) {
-              const o = kit.orb(PS.w, .055);
-              kit.addFx(o, 1.2, q => { q.position.copy(P[j]); q.scale.setScalar(1 + .25 * Math.sin(tw * 60 + j)); return !live; });
-              kit.glow(P[j], { col: PS.p, size: .7, life: (T_END - t0) / 1000, follow: () => P[j], cover: .35 });
-              kit.impactStar(P[j], { col: PS.p, col2: PS.w, size: .55, spikes: 4, life: .26, push: .2 });
-            }
-            if (i) { const L = (T_END + 40 - t0) / 1000; beams.push([kit.energyBeam(P[i - 1], P[j], { col: PS.p, col2: PS.l, width: .09, life: L, grow: .07 / L, taper: .1, noise: .35, cover: .75 }), i - 1, j]); }
-            if (i < N) await kit.sleep(STEP);
-          }
-          await kit.sleep(T_COL - N * STEP);
-          // 收拢：星星往中间缩，一圈光往里收
-          kit.shockwave(cen(), { col: PS.p, col2: PS.l, flat: false, r0: R * 1.5, r1: .15, life: .22, thick: .12, cover: .6, push: .2 });
-          await kit.tween(T_END - T_COL, k => { fold = k * k; });
-          live = false;
-          // 摔回地面
-          await kit.tween(80, k => { off.y = y0 + LIFT * (1 - k * k); });
-        } finally { live = false; off.y = y0; }
-        kit.flash('#ffd6ea', { strength: .3, ms: 240 });
-        kit.shake(.3);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx, cols = [PS.p, PS.v, PS.l];
-      // 自己的命中星：粉色四角星（通用的白色命中星关掉了，大招时它和发光后期叠成一大团白）
-      kit.impactStar(b, { col: PS.p, col2: PS.w, size: [.8, 1.05, 1.45][t], spikes: t === 2 ? 8 : 4, life: [.2, .26, .32][t], cover: .6 });
-      // 一圈圈同心光环（心灵的招牌）：用实心的细圆环——冲击波方片里面有一层淡光，几层叠起来再被发光后期一晕，会糊成一大团白
-      const n = t === 2 ? 3 : 2;
-      for (let i = 0; i < n; i++) setTimeout(() => kit.ring(b, cols[i], .15, [.55, .85, 1.2][t] + i * [.3, .4, .45][t], .34 + t * .05, [.03, .035, .045][t], false).lookAt(kit.cam.position), i * 70);
-      if (t) kit.shockwave(kit.feet(other).setY(.12), { col: PS.p, col2: PS.v, r0: .3, r1: t === 2 ? 2.3 : 1.5, life: t === 2 ? .5 : .42, thick: .12, cover: .6, opacity: .8 });
-      kit.emit([8, 16, 30][t], () => ({ pos: b.clone().add(kit.sph(.2)), vel: kit.sph(kit.rnd(1.2, 3 + t)), col: pick([PS.w, PS.l, PS.p]), size: kit.rnd(.22, .4), life: kit.rnd(.3, .55), drag: 2.2, tex: 'star', spin: kit.rnd(-8, 8), cover: .35 }));
-      // 梦境泡泡：淡彩色的光圈慢慢往上飘
-      if (t) kit.emit(t === 2 ? 16 : 10, () => ({ pos: b.clone().add(kit.sph(kit.rnd(.3, .7))), vel: kit.V(kit.rnd(-.2, .2), kit.rnd(.4, .9), kit.rnd(-.2, .2)), col: pick([PS.p, PS.c, PS.v]), size: kit.rnd(.2, .36), life: kit.rnd(.7, 1.1), grow: 1.2, fade: .5, drag: .8, tex: 'ring', cover: .55 }));
-    },
-    after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t === 1) kit.decal(kit.feet(other), { kind: 'glow', col: PS.p, r: .8, life: 1.2 });
-      if (t === 2) twinkle(kit, () => kit.center(other), .9, 12, .9, [PS.w, PS.l, PS.p], { up: .5 });
-    },
-    generic: { wave: false, star: false },   // 同心光环和粉色命中星自己画（见 groundWave 的说明）
+    release: (kit, ctx) => [mindPoke, dreamWave, starMind][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F, rnd } = on(kit, ctx); kit.sprites(['star8', 'ring'], 6 + t * 7, () => ({ at: B, vel: kit.sph(rnd(1, 2.6)), drag: 1.6, size: rnd(.16, .34), spin: 4, life: rnd(.5, .9), col: pick(RAINBOW), col2: '#fff3fb' })); if (t) kit.shockwave(F, { ...PS, r1: 1.5 + t * .7, life: .55, thick: .13, cover: .6 }); },
+    async after(kit, ctx) { const t = ctx.tier, { V, rnd, F, H, wait } = on(kit, ctx); await wait(260); kit.sprites('star4', 4 + t * 7, () => ({ at: V(F.x + rnd(-.9, .9), F.y + rnd(.2, H * 1.2), F.z + rnd(-.6, .6)), vel: V(0, rnd(.3, .7), 0), size: rnd(.1, .22), spin: 3, life: rnd(.8, 1.4), delay: rnd(0, .4), col: pick(RAINBOW), col2: '#fff3fb' })); },
   };
 
-  // ======================================================================
-  // 龙 dragon：靛紫 + 粉的龙焰、龙鳞（金粉闪烁）、龙魂；大招龙魂盘旋俯冲
-  // ======================================================================
-  const moonGeo = kit => kit.geo('en_moon', () => crescentGeo(kit.T3, .5, .17));
-  // 龙鳞碎片（压扁的八面体）
-  const scaleGeo = kit => kit.geo('en_scale', () => new kit.T3.OctahedronGeometry(.07, 0).scale(1.2, .35, 1));
-  // 龙鳞金粉：在 at 附近往上飘的小星星
-  const scaleGlints = (kit, at, n, life) => kit.emit(n, () => ({ pos: at.clone().add(kit.sph(kit.rnd(.3, .7))), vel: kit.V(kit.rnd(-.3, .3), kit.rnd(.5, 1.2), kit.rnd(-.3, .3)), col: pick([DR.g, DR.l, DR.p]), size: kit.rnd(.16, .28), life: life * kit.rnd(.6, 1), grow: .3, fade: .3, tex: 'star', spin: kit.rnd(-6, 6), cover: .35 }));
-  // 一圈紫粉龙焰（围着 at 一圈）
-  function flameRing(kit, at, n, r, size, life, o) {
-    o = o || {};
-    const a0 = Math.random() * 6.28;
-    for (let i = 0; i < n; i++) {
-      const an = a0 + i / n * 6.28 + kit.rnd(-.2, .2), rr = r * kit.rnd(.8, 1.15);
-      kit.flame(at.clone().add(kit.V(Math.cos(an) * rr, 0, Math.sin(an) * rr)), { col: DR.v, col2: i % 3 ? DR.li : DR.p, size: size * kit.rnd(.8, 1.2), life: life * kit.rnd(.8, 1.1), rise: o.rise == null ? .2 : o.rise, cover: o.cover == null ? .6 : o.cover });
-    }
+  // ======================= 龙 =======================
+  const DR = { col: '#4a3ad6', col2: '#a8c8ff' }, DF = { col: '#5a3ae0', col2: '#ff9ad0' };
+  const scales = (kit, at, n) => { const { rnd } = kit; kit.sprites(['scale', 'spark'], n, () => ({ at, vel: kit.sph(rnd(1.4, 3.4)).add(kit.V(0, .8, 0)), grav: -3, drag: 1.4, size: rnd(.12, .28), spin: rnd(-8, 8), life: rnd(.5, .9), ...DR })); };
+  async function scaleSwipe(kit, ctx) {
+    const { B, q, mir, wait, scr, rnd } = on(kit, ctx);
+    kit.paint('claws', B, { size: 1.9 * q, from: .55, life: .32, mirror: mir, ...DR, mix: .85, push: .7 });
+    kit.slash(B.clone().add(scr(0, .1)), { ...DR, len: 2 * q, rot: mir ? -.7 : .7, dir: mir ? 1 : -1, life: .32 }); scales(kit, B, 8); kit.sprites('flame1', 4, () => ({ at: B, vel: kit.sph(rnd(.6, 1.4)), size: rnd(.3, .5) * q, life: .35, ...DF }));
+    await wait(60);
   }
-  // 月牙刃（面向镜头）：外圈粉、里面靛紫；返回 Group（交给 addFx 管）
-  function moonBlade(kit, life, upd) {
-    const T3 = kit.T3, g = moonGeo(kit), grp = new T3.Group();
-    const outer = new T3.Mesh(g, kit.glowMat(DR.p, .95, false)), inner = new T3.Mesh(g, kit.glowMat(DR.v, 1, false)), core = new T3.Mesh(g, kit.glowMat('#ffffff', .9, true));
-    outer.scale.set(1.05, 1.25, 1); core.scale.set(.9, .45, 1); core.position.y = .03;
-    outer.renderOrder = 3; inner.renderOrder = 4; core.renderOrder = 5;
-    grp.add(outer, inner, core);
-    grp.children.forEach(c => { c.frustumCulled = false; });
-    kit.addFx(grp, life, upd);
-    return grp;
+  async function drakeFlame(kit, ctx) {
+    const { V, rnd, dir, A, B, F, q, wait, H } = on(kit, ctx), n = 15, ms = 440;
+    // 一口龙焰：一团接一团越喷越大，烧到它身上往两边翻
+    kit.paint('ringlow', A, { size: 1, life: .32, grow: 1.7, rot: 1.4, ...DR });
+    kit.beam2(A, B, { ...DF, width: .3 * q, life: .6, wobble: .9, rings: 2, hit: 2 });
+    for (let i = 0; i < n; i++) kit.later(i * ms / n, () => { const L = A.distanceTo(B), v = L / .3; kit.paints(i % 3 ? ['fireball'] : ['fireball', 'darkflame'], i % 3 ? 1 : 2, () => ({ at: A.clone().add(kit.sph(.06)), vel: dir.clone().multiplyScalar(v).add(V(0, (B.y - A.y) / .3 + rnd(-.3, .5), 0)).add(kit.sph(.4)), size: rnd(.7, 1) * q, from: .3, rot: rnd(0, 6), spin: rnd(-9, 9), life: rnd(.32, .4), center: true, col: pick(['#5a3ae0', '#3a5af0', '#8a3ae0']), col2: '#ffb0d8', mix: .88 })); });
+    kit.light(A.clone().lerp(B, .5), { col: '#8a7aff', intensity: 8, dist: 5, life: .6 }); await wait(310); kit.sfx('dragon', 'impact', 0);
+    kit.paints('darkflame', 7, i => ({ at: kit.around(F, .5 * q, i, 7), size: rnd(.8, 1.2) * q, from: .2, life: rnd(.5, .75), delay: i * .02, mirror: i % 2 > 0, col: '#4a3ae0', col2: '#ffa8d8', mix: .85 })); kit.sprites('embers', 6, () => ({ at: V(F.x, F.y + H * .5, F.z), vel: kit.sph(1.4), size: rnd(.6, 1), life: .5, ...DF }));
+    await wait(150);
   }
-  // 龙魂：沿着曲线 curve 飞的一条龙。身子是一串首尾相接的着色器光束（头粗尾细，每帧沿曲线往后排），
-  // 比拖尾带「实」、颜色不会被白芯盖住；头是一团粉色亮光，两根金色龙须，一路掉金粉、拖着紫粉的火鬃。
-  // 返回 { at(u) 把龙头放到曲线 u（0–1）处, dive() 撞上之后身子继续钻进终点（后台跑完自己清掉）}
-  function serpent(kit, curve) {
-    const V = kit.V, NS = kit.q === 'low' ? 10 : 12, LEN = .24, P = [], beams = [], head = V(0, 0, 0), tan = V(0, 0, 1), wv = V(0, 0, 0), wl = V(0, 0, 0), wr = V(0, 0, 0), ext = V(0, 0, 0);
-    // 按离镜头的远近调粗细 / 大小的倍数：4.5 远的时候是 1
-    const dk = p => Math.max(.5, Math.min(1.35, kit.cam.position.distanceTo(p) / 4.5));
-    let u = 0, live = true, gl = 0;
-    for (let i = 0; i <= NS; i++) P.push(curve.getPointAt(0));
-    const place = () => {
-      for (let i = 0; i <= NS; i++) curve.getPointAt(Math.max(0, Math.min(1, u - LEN * i / NS)), P[i]);
-      head.copy(P[0]);
-      // 每段两头各往外多伸 25%，和相邻的段叠起来（光束两头会收细，不叠的话关节处一节一节地细下去）
-      beams.forEach((m, i) => {
-        if (!m.parent) return;
-        const un = m.material.uniforms;
-        ext.subVectors(P[i], P[i + 1]).multiplyScalar(.25);
-        un.uA.value.copy(P[i + 1]).sub(ext); un.uB.value.copy(P[i]).add(ext);
-        m.visible = ext.lengthSq() > 1e-7;
-        m.userData.wk = dk(P[i]);   // 离镜头近的那几节细一点（别糊满画面），飞远了粗一点（别缩成天上一根小线）
-      });
+  async function legendRoar(kit, ctx) {
+    const { V, rnd, dir, side, other, f, F, H, h, q, wait, up } = on(kit, ctx), orb = ctx._orb, p0 = orb ? orb.top() : kit.center(side); ctx._orb = null; if (orb) orb.stop(); const c = kit.center(side).addScaledVector(dir, .35);
+    // 1. 一声吼：一圈圈声浪推过去
+    for (let i = 0; i < 4; i++) kit.later(i * 70, () => { const r = kit.sprite('ripple', c, { size: 1.5 * q, from: .3, grow: 1.9, life: .42, fadeOut: .5, aspect: .6, ...DR }); kit.tween(360, k => r.move(c.clone().addScaledVector(dir, k * 2.4))); });
+    kit.stage.shock(f, { r: 3.5, amt: .8 }); kit.stage.wind(dir.x, dir.z, 1, 700); kit.shake(.1); kit.sprites(['dust1', 'puff1'], 8, i => ({ at: kit.around(side, .5 + h * .2, i, 8, .1), vel: V(Math.cos(i) * 1.4, .5, Math.sin(i) * 1.4), drag: 2, size: rnd(.4, .6), grow: 1.7, life: .6, col: '#8a86b0', col2: '#dcd8f4' }));
+    await wait(230); up(1.15, 380);
+    // 2. 两条光龙绞着冲上天，再盘旋着俯冲下来
+    const S = V(F.x - dir.x * .8, F.y + 4.6 * q, F.z - .6), E = V(F.x, F.y + H * .45, F.z), path = (k, ph, out) => {
+      if (k < .42) { const u = k / .42; out.lerpVectors(p0, S, u); out.y += Math.sin(u * Math.PI) * .8; } else { const u = (k - .42) / .58; out.lerpVectors(S, E, u * u * (3 - 2 * u)); }
+      const a = k * 15 + ph, w = .5 * q * Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k * k * .85); return out.add(V(Math.cos(a) * w, Math.sin(a) * w * .4, Math.sin(a) * w));
     };
-    for (let i = 0; i < NS; i++) beams.push(kit.energyBeam(P[i + 1], P[i], { col: DR.v, col2: i % 2 ? DR.d : DR.d2, width: .16 + .6 * Math.pow(1 - i / NS, 1.2), life: 1.15, grow: 0, taper: .01, noise: .8, cover: .9 }));
-    if (kit.q !== 'low') {
-      kit.trail(() => live && wl, { col: DR.g, col2: '#ffffff', width: .07, life: .2, cover: .45, max: 2 });
-      kit.trail(() => live && wr, { col: DR.g, col2: '#ffffff', width: .07, life: .2, cover: .45, max: 2 });
-    }
-    // 龙头和头上的光也按远近缩放。龙头要先登记：特效每帧从后往前更新，后登记的光晕先更新（设好自己的大小），龙头再把它乘上倍数
-    const hd = kit.orb(DR.p, .17);
-    let hg = null;
-    kit.addFx(hd, 2, o => { o.position.copy(head); const s = dk(head); o.scale.setScalar(s); if (hg && hg.parent) hg.scale.multiplyScalar(s); return !live; });
-    hg = kit.glow(head, { col: DR.p, size: 1.1, life: 1.1, follow: () => live && head, cover: .35 });
-    place();
-    return {
-      at(v) {
-        u = v; place();
-        curve.getTangentAt(Math.min(1, u), tan);
-        wv.crossVectors(tan, V(0, 1, 0)); if (wv.lengthSq() < 1e-4) wv.set(1, 0, 0); wv.normalize();
-        wl.copy(head).addScaledVector(wv, .17); wl.y += .07; wr.copy(head).addScaledVector(wv, -.17); wr.y += .07;
-        // 火鬃（往后飘的紫粉火）+ 金粉
-        kit.emit(1, () => ({ pos: head.clone().add(kit.sph(.08)), vel: tan.clone().multiplyScalar(-.6).add(kit.sph(.3)), col: pick([DR.p, DR.v, DR.l]), size: kit.rnd(.3, .45), life: .3, grow: 1.6, tex: 'smoke', spin: kit.rnd(-3, 3), cover: .6 }));
-        if (u >= gl) { gl += .06; kit.emit(2, () => ({ pos: head.clone().add(kit.sph(.2)), vel: kit.sph(.5), col: pick([DR.g, DR.l, DR.p]), size: .2, life: .45, grow: .3, tex: 'star', spin: 7, cover: .35 })); }
-      },
-      dive() {
-        live = false;
-        const u0 = u;
-        kit.tween(160, k => { u = u0 + LEN * k; place(); }).then(() => beams.forEach(m => { if (m.parent) m.visible = false; }));
-      },
-    };
+    const ms = 620; [0, Math.PI].forEach((ph, i) => {
+      const p = V(0, 0, 0); let live = true; kit.ribbon((t, out) => path(t, ph, out), { col: i ? '#7a3ae0' : '#2f5af0', col2: i ? '#ffb8e0' : '#c0e8ff', width: .62 * q, life: ms / 1000 * 1.45, tail: .45, cover: .75, ease: false });   // 头正好在 ms 时扎进它身体（life = ms ×（1 + tail））；尾巴短一点，扎进去以后光龙在它身上只留约 0.28 秒（以前 tail .65、留 0.4 秒，把它整个盖住）
+      const hd = kit.paint('darkflame', path(0, ph, p).clone(), { size: 1.15 * q, life: ms / 1000 + .1, fadeOut: .95, center: true, spin: 8, col: i ? '#7a3ae0' : '#2f5af0', col2: i ? '#ffd0ec' : '#d8f2ff', mix: .85 }); let lk = 0;
+      kit.tween(ms, k => { if (!live) return; hd.move(path(k, ph, p)); if (k - lk > .035) { lk = k; kit.sprites(['scale', 'flame1', 'star4'], 3, () => ({ at: p.clone().add(kit.sph(.12)), vel: kit.sph(.5), size: rnd(.18, .4), life: rnd(.35, .6), spin: 5, ...(i ? DF : DR) })); } }).then(() => { live = false; hd.stop(.03); });
+    });
+    kit.circle(other, { type: 'dragon', ...DR, r: 1.5 * q, life: 1.5, wall: .6 });
+    await wait(ms - 10); kit.sfx('dragon', 'impact', 0);
+    // 3. 蓝紫色的大爆炸 + 一圈龙焰
+    kit.pillar(F, { style: 'fire', r: .5 * q, h: 3.6 * q, life: .85, reveal: .1, col: '#4a3ae0', col2: '#ffb0e0' });   // 一冲上去就从中间让开，看得见里面挨打的是谁
+    kit.paints('darkflame', 10, i => { const p = kit.around(F, .7 * q, i, 10), v = p.clone().sub(F).setY(0).normalize().multiplyScalar(rnd(1.4, 2.4)); return { at: p, vel: v, drag: 3, size: rnd(.9, 1.4) * q, from: .25, life: rnd(.55, .85), mirror: i % 2 > 0, col: i % 2 ? '#7a3ae0' : '#2f5af0', col2: '#ffc0e4', mix: .85 }; });
+    kit.shake(.36);
   }
   T.dragon = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    generic: { wave: false }, lunge: t => (t === 0 ? { to: .72, ms: 170, stay: 170, col: '#a8b4ff' } : false),
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .2, h = hOf(kit, side);
-      flameRing(kit, kit.feet(side), qn(kit, [2, 4, 6][t]), h * .45 + .2, .45 + t * .12, life, { rise: .25 });
-      scaleGlints(kit, kit.center(side), [6, 10, 18][t], life);
+      const { side, tier: t } = ctx, { rnd, f, h } = on(kit, ctx), n = 3 + t * 2;
+      kit.paints('darkflame', n, i => ({ at: kit.around(side, .5 + h * .18, i, n), size: rnd(.34, .5) * (1 + t * .2), from: .2, life: rnd(.4, .6) + t * .15, delay: rnd(0, .15), mirror: i % 2 > 0, col: '#4a3ae0', col2: '#c0b8ff', mix: .85 }));
+      kit.sprites(['scale', 'spark'], 8 + t * 8, () => ({ at: f, orbit: [rnd(.5, .9), rnd(0, TAU), rnd(.7, 1.8), rnd(3, 5), .5], size: rnd(.12, .26), spin: 6, life: rnd(.45, .75), delay: rnd(0, .15 + t * .25), ...DR }));
+      if (t === 2) ctx._orb = orbOver(kit, side, 'fireball', { size: 1.3, life: 2.3, spin: 6, bits: ['scale', 'flame1', 'star4'], col: '#4a3ae0', col2: '#ffb0e0' });
     },
-    async release(kit, ctx) {
-      const { a, b, tier: t } = ctx, { V } = kit;
-      if (t === 0) {
-        // Scale Swipe：一道月牙刃（凸的一边朝前）飞过去，路上掉龙鳞金粉
-        const ang = screenAng(kit, a, b) - Math.PI / 2, size = .5;
-        const blade = moonBlade(kit, .6, (o, k) => { face(kit, o, ang); o.scale.setScalar(size * (.5 + .5 * kit.EZ.out(Math.min(1, k * 5)))); });
-        kit.trail(() => blade.parent && blade.position, { col: DR.v, col2: DR.p, width: .42, life: .13, cover: .55 });
-        await kit.fly(a, b, 230, blade, p => kit.emit(2, () => ({ pos: p.clone().add(kit.sph(.15)), vel: kit.sph(.6), col: pick([DR.g, DR.p]), size: .18, life: .35, tex: 'star', spin: 8, cover: .35 })), { arc: .08 });
-      } else if (t === 1) {
-        // Drake Flame：嘴边先亮，然后喷出一股紫粉龙焰
-        const m = headOf(kit, ctx.side, ctx.dir), d = b.clone().sub(m);
-        kit.glow(m, { col: DR.p, size: .45, grow: 2, life: .3, cover: .3 });
-        inward(kit, m, .8, 14, .12, [DR.p, DR.v, DR.g], { size: .22 });
-        await kit.sleep(120);
-        kit.energyBeam(m, b, { col: DR.v, col2: DR.li, width: .44, life: .62, grow: .21, noise: 1.8, taper: .35, cover: .75 });
-        tick(kit, .42, () => { kit.emit(3, () => ({ pos: m.clone().add(kit.sph(.06)), vel: d.clone().multiplyScalar(kit.rnd(1.7, 2.3)).add(kit.sph(.5)), col: pick([DR.v, DR.p, DR.l]), size: kit.rnd(.4, .6), life: kit.rnd(.4, .55), grow: 1.8, drag: .4, tex: 'smoke', spin: kit.rnd(-3, 3), cover: .55 })); });
-        kit.light(m, { col: DR.p, intensity: 7, life: .5 });
-        await kit.sleep(140);
-      } else {
-        // Legend Roar：先吼出两圈声波，然后龙魂从身后盘旋升起、越过场地、螺旋俯冲到对手身上
-        // 镜头一开始就往后拉（整条弧线都在画面里）；我方出招时龙魂从离镜头远的那一侧升起（第二个点换到另一侧：过肩机位就在我方身后右边，
-        // 从镜头这一侧升起会贴着镜头掠过去，画面被一大团白粉色的身子填满）；身子离镜头近的几节变细（serpent 里按距离调）
-        camFrame(kit, ctx, { k: -.03, kNear: -.02, lk: .4, lookUp: .6, up: .25, fov: 44, ms: 480 });
-        const m = headOf(kit, ctx.side, ctx.dir);
-        for (let i = 0; i < 2; i++) {
-          kit.shockwave(m, { col: DR.v, col2: DR.p, flat: false, r0: .15, r1: .85 + i * .4, life: .32, thick: .1, cover: .7, push: .25 });
-          if (!i) kit.shake(.16);
-          await kit.sleep(60);
-        }
-        const A = kit.center(ctx.side), B = kit.center(ctx.other), d = ctx.dir.clone(), s = V(-d.z, 0, d.x), mid = A.clone().lerp(B, .5), hb = hOf(kit, ctx.other), sg = ctx.side === 'me' ? -1 : 1;
-        const curve = new kit.T3.CatmullRomCurve3([
-          A.clone().addScaledVector(d, -.6).add(V(0, -.2, 0)),
-          A.clone().addScaledVector(s, .85 * sg).add(V(0, .5, 0)),
-          A.clone().addScaledVector(d, -.25).addScaledVector(s, -.6).add(V(0, 1.15, 0)),
-          mid.clone().addScaledVector(s, .45).add(V(0, 1.55, 0)),
-          B.clone().addScaledVector(s, -.75).addScaledVector(d, -.2).add(V(0, Math.max(1.1, hb * 1.1), 0)),
-          B.clone().addScaledVector(s, .5).addScaledVector(d, .15).add(V(0, .5, 0)),
-          B.clone(),
-        ], false, 'centripetal');
-        const sn = serpent(kit, curve);
-        await kit.tween(700, k => sn.at(Math.min(1, .45 * k + .55 * k * k)));
-        sn.dive();
-        kit.light(b, { col: DR.p, intensity: 12, life: .45 });
-        kit.shake(.32);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx, f = kit.feet(other);
-      groundWave(kit, ctx, DR.v, DR.p);
-      if (t === 0) {
-        // 命中处一道更大的月牙一闪 + 龙鳞碎片
-        const ang = Math.random() * 6.28, sz = .75;
-        moonBlade(kit, .22, (o, k) => { o.position.copy(b); face(kit, o, ang); o.scale.set(sz * (1 + k * .3), sz * (1 - k * .6), 1); o.children.forEach(c => { c.material.opacity = (1 - k) * .95; }); });
-        kit.chunks(() => scaleGeo(kit), pick([DR.v, DR.p]), qn(kit, 6), b, .15, .7);
-        scaleGlints(kit, b, 10, .5);
-        return;
-      }
-      // 龙焰围成一圈烧（半径比对手大一点：围着它，不把它整个盖住）
-      flameRing(kit, f, qn(kit, t === 2 ? 7 : 5), (t === 2 ? .85 : .5) * nearK(ctx) + .1, (t === 2 ? .85 : .75) * nearK(ctx), t === 2 ? .75 : .65, { cover: .78 });
-      if (t === 1) kit.flame(f.clone().add(kit.cam.position.clone().sub(f).setY(0).normalize().multiplyScalar(.3)), { col: DR.v, col2: DR.li, size: .8, life: .5, push: .35, cover: .75 });
-      puff(kit, b, [DR.v, DR.d, DR.li], t === 2 ? 10 : 7, 1.6, .45, .5, { up: 1.2, cover: .8 });
-      kit.emit(t === 2 ? 30 : 14, () => ({ pos: f.clone().add(kit.V(kit.rnd(-.6, .6), kit.rnd(0, .3), kit.rnd(-.6, .6))), vel: kit.V(kit.rnd(-.4, .4), kit.rnd(1.2, 2.6), kit.rnd(-.4, .4)), col: pick([DR.p, DR.g, DR.l]), size: kit.rnd(.12, .22), life: kit.rnd(.6, 1), drag: .6, cover: .2 }));
-      if (t === 2) {
-        kit.chunks(() => scaleGeo(kit), pick([DR.v, DR.p, DR.g]), qn(kit, 12), b, .2, .9, () => kit.sph(kit.rnd(1.5, 3)).setY(kit.rnd(2, 4)));
-        scaleGlints(kit, b, 20, .8);
-      }
-    },
-    after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t === 1) kit.decal(kit.feet(other), { kind: 'scorch', col: DR.v, col2: DR.p, r: .75, life: 1.8 });
-      if (t === 2) kit.decal(kit.feet(other), { kind: 'scorch', col: DR.v, col2: DR.p, r: 1.1, life: 2.4 });
-    },
+    release: (kit, ctx) => [scaleSwipe, drakeFlame, legendRoar][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F, q } = on(kit, ctx); scales(kit, B, 6 + t * 9); if (t) { kit.shockwave(F, { ...DR, r1: 1.5 + t * .75, life: .5, thick: .16, cover: .6 }); if (t === 1) kit.stage.scar(F, { kind: 'scorch', r: .8 * q }); } },
+    async after(kit, ctx) { const t = ctx.tier, { V, rnd, F, q, wait } = on(kit, ctx); await wait(300); if (t) kit.paints('darkflame', 1 + t * 2, i => ({ at: kit.around(F, rnd(.5, .9) * q, i, 1 + t * 2), size: rnd(.3, .5) * q, from: .3, life: rnd(.8, 1.3), col: '#4a3ae0', col2: '#ffb0e0', mix: .85, mirror: i % 2 > 0 })); kit.sprites('scale', 3 + t * 5, () => ({ at: V(F.x + rnd(-.8, .8), F.y + rnd(1, 2.2), F.z + rnd(-.6, .6)), vel: V(rnd(-.3, .3), -rnd(.4, .8), 0), size: rnd(.1, .18), spin: 4, life: rnd(1, 1.5), ...DR })); },
   };
 
-  // ======================================================================
-  // 幽灵 ghost：黑紫影子、青色鬼火、忽隐忽现；大招入夜、影沼里伸出影子之手
-  // ======================================================================
-  // 往上飘的黑紫烟丝（围着 side 的脚下）
-  function wisps(kit, side, n, life) {
-    const f = kit.feet(side), r = hOf(kit, side) * .45 + .2;
-    kit.emit(n, () => { const an = kit.rnd(0, 6.28), rr = r * kit.rnd(.6, 1.1); return { pos: f.clone().add(kit.V(Math.cos(an) * rr, kit.rnd(0, .4), Math.sin(an) * rr)), vel: kit.V(kit.rnd(-.15, .15), kit.rnd(.6, 1.3), kit.rnd(-.15, .15)), col: pick([GH.s, GH.d, GH.v]), size: kit.rnd(.4, .7), life: life * kit.rnd(.7, 1.1), grow: 1.5, fade: .2, drag: .4, tex: 'smoke', spin: kit.rnd(-2, 2), cover: .85, alpha: .85 }; });
+  // ======================= 幽灵 =======================
+  const GH = { col: '#6a3fd0', col2: '#d8c0ff' }, GG = { col: '#2fa88a', col2: '#c8ffe8' };
+  function spookyTap(kit, ctx) {
+    const { A, B, q, rnd } = on(kit, ctx);
+    return kit.volley(A, B, { name: 'darkflame', n: 3, gap: 80, ms: 330, on: 1, size: .75 * q, spin: 0, rot: null, curve: .9, arc: .3, spread: .12, trail: { names: ['wisp1', 'wisp2'], every: 24, size: .32, life: .45, ...GH, drift: 1 }, ribbon: { ...GH, width: .18 },
+      onHit(p, i) { kit.sprite(i === 1 ? 'eye' : 'wisp2', p, { size: (i === 1 ? .9 : .7) * q, from: .4, life: .3, ...GH, layer: 'top', push: .7 }); kit.sprites('wisp1', 4, () => ({ at: p, vel: kit.sph(rnd(.6, 1.6)), drag: 1, size: rnd(.2, .4), life: rnd(.4, .6), ...GH })); } });
   }
-  // 青色鬼火绕着 getC() 转：n 团、半径 r
-  function spirits(kit, getC, n, r, life, o) {
-    o = o || {};
-    for (let i = 0; i < n; i++) {
-      const ph = i / n * 6.28, sp = (o.sp || 4) * (1 + i * .15), tilt = kit.rnd(-.3, .3), p = kit.V(0, 0, 0);
-      let t = 0;
-      const pos = () => { const c = getC(); if (!c) return null; const an = ph + t * sp; return p.copy(c).add(kit.V(Math.cos(an) * r, Math.sin(an * 1.3) * .15 + tilt * Math.sin(an) * r, Math.sin(an) * r)); };
-      tick(kit, life, (k, dt) => { t += dt; });
-      pos();
-      kit.glow(p, { col: GH.c, size: o.size || .32, life, follow: pos, cover: .35 });
-      kit.trail(pos, { col: GH.c, col2: '#ffffff', width: .07, life: .18, max: life, cover: .4 });
-    }
+  async function ghostLantern(kit, ctx) {
+    const { V, rnd, A, F, H, q, wait } = on(kit, ctx), N = 6, c = V(F.x, F.y + H * .5, F.z), ls = [], p = V(0, 0, 0); let R = 1.25 * q;
+    kit.mood(.45, { ms: 260, hold: 900 });
+    // 灯笼一盏一盏飘过去，围成一圈
+    for (let i = 0; i < N; i++) { const hd = kit.paint('darkflame', A, { size: .68 * q, from: .2, life: 1.3, fadeOut: .95, center: true, push: 0 }), gl = kit.sprite('glow', A, { size: 1.1 * q, life: 1.3, opacity: .6, ...GH, push: -.2 }); ls.push({ i, hd, gl }); }
+    const put = (k, spin, r) => ls.forEach(l => { const a = l.i / N * TAU + spin, e = Math.min(1, Math.max(0, k * 1.5 - l.i * .08)); p.set(c.x + Math.cos(a) * r, c.y + Math.sin(a * 2) * .25, c.z + Math.sin(a) * r * .8); p.lerp(A, 1 - kit.EZ.io(e)); p.y += Math.sin(e * Math.PI) * .4; l.hd.move(p); l.gl.move(p); if (Math.random() < .25) kit.sprite(pick(['wisp1', 'wisp2']), p, { size: rnd(.18, .32), vel: V(0, .7, 0), life: .45, ...GH }); });
+    await kit.tween(430, k => put(k, k * 2.2, R)); kit.circle(ctx.other, { type: 'ghost', ...GH, r: 1.25 * q, life: .9, wall: .5 });
+    // 转快、一起扑上去
+    await kit.tween(250, k => put(1, 2.2 + k * k * 5, R * (1 - k * k * .9))); ls.forEach(l => { l.hd.stop(.03); l.gl.stop(.06); });
+    kit.paint('wisps', c, { size: 2.4 * q, from: .3, life: .6, spin: 2, push: .4 });
   }
-  // 忽隐忽现：怪兽隐身一下下（减少动态效果时不做）
-  function blink(kit, side, times, life) {
-    const m = kit.mon(side); if (!m || kit.RM || !m.root.visible) return;
-    const root = m.root, at = [];
-    for (let i = 0; i < times; i++) at.push(.3 + i * .3);
-    tick(kit, life, k => { root.visible = !at.some(x => k >= x && k < x + .07); }, () => { root.visible = true; });
-  }
-  // 影沼（大招，蓄力时就开始）：对手脚下一片黑紫的影子水洼 + 符文圈，冒黑烟；返回 { end() }
-  function shadowPool(kit, ctx) {
-    const st = { done: false, end() { st.done = true; } }, f = kit.feet(ctx.other), r = 1.25;
-    kit.decal(f, { kind: 'splash', col: GH.s, col2: GH.v, r, life: 3.2 });
-    kit.groundCircle(ctx.other, { col: GH.v, col2: GH.c, runes: true, r: 1.15, life: 2.6, spin: -.8, cover: .5 });
-    let acc = 0;
-    tick(kit, 4, (k, dt) => {
-      if (st.done) return true;
-      acc += dt * 26 * (QN[kit.q] || 1);
-      while (acc >= 1) { acc--; const an = kit.rnd(0, 6.28), rr = r * Math.sqrt(Math.random()); kit.emit(1, () => ({ pos: f.clone().add(kit.V(Math.cos(an) * rr, .05, Math.sin(an) * rr)), vel: kit.V(0, kit.rnd(.4, 1), 0), col: pick([GH.s, GH.d]), size: kit.rnd(.35, .6), life: kit.rnd(.5, .8), grow: 1.6, fade: .2, tex: 'smoke', spin: kit.rnd(-2, 2), cover: .85, alpha: .7 })); }
-    });
-    return st;
+  async function phantomNight(kit, ctx) {
+    const { V, rnd, other, F, H, q, wait, up, scr } = on(kit, ctx), c = V(F.x, F.y + H * .5, F.z), orb = ctx._orb; ctx._orb = null; if (orb) orb.stop(.2);
+    // 1. 天黑下来，脚下开一个洞
+    up(.7, 420); kit.circle(other, { type: 'ghost', ...GH, r: 1.6 * q, life: 1.9, wall: .7 }); kit.sprite('void', F.clone().setY(F.y + .05), { flat: true, size: 3.2 * q, from: .1, life: 1.7, fadeOut: .85, spin: -2, col: '#1a0f36', col2: '#8a5aff', cover: 1 });
+    await wait(170);
+    // 2. 鬼影一只只从洞里冒出来，黑地里睁开一双双眼睛
+    kit.paints('darkflame', 9, i => ({ at: kit.around(F, 1.05 * q, i, 9), size: rnd(.9, 1.4) * q, from: .1, life: 1.1, delay: i * .03, mirror: i % 2 > 0 }));
+    for (let i = 0; i < 5; i++) kit.later(60 + i * 70, () => { const a = i / 5 * TAU, r = 1.35 * q; kit.paint('wisps', V(F.x + Math.cos(a) * r, F.y + .3, F.z + Math.sin(a) * r * .7), { size: 1.2 * q, from: .2, vel: V(0, 2.4, 0), drag: 1, life: .75, spin: i % 2 ? 1 : -1 }); kit.sprite('eye', c.clone().add(scr(Math.cos(a * 1.3 + .6) * 1.5 * q, Math.sin(a * 1.3 + .6) * .9 * q + .35)), { size: rnd(.6, .85) * q, from: .1, life: .62, fadeIn: .12, col: '#8a4dff', col2: '#f2e2ff', layer: 'top', push: 1 }); });
+    await wait(480); kit.sfx('ghost', 'impact', 0);
+    // 3. 四面八方一起穿过去
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3, s = c.clone().add(V(Math.cos(a) * 2.2 * q, rnd(.1, .7), Math.sin(a) * 1.6 * q)), e = c.clone().multiplyScalar(2).sub(s); kit.later(i * 45, () => kit.volley(s, e, { name: 'darkorb', ms: 300, size: .9 * q, spin: 9, trail: { names: ['wisp1', 'wisp2'], every: 20, size: .34, life: .35, ...GH }, ribbon: { ...GH, width: .32 } })); }
+    await wait(330);
+    kit.paint('darkburst', c, { size: 3.2 * q, from: .15, life: .7, rot: rnd(0, 6), spin: 1, push: -.8 }); kit.sprites(['wisp1', 'wisp2'], 24, () => ({ at: c, vel: kit.sph(rnd(1.6, 3.6)).add(V(0, 1, 0)), drag: 1.4, size: rnd(.3, .6), life: rnd(.6, 1.1), ...GH })); kit.shake(.3);
   }
   T.ghost = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    generic: { wave: false },
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .2;
-      wisps(kit, side, [8, 14, 22][t], life);
-      spirits(kit, () => kit.center(side), t + 1, hOf(kit, side) * .55 + .15, life);
-      if (t >= 1) blink(kit, side, t, life);
-      if (t === 2) { kit.flash(GH.night, { strength: .4, ms: 1000 }); ctx._pool = shadowPool(kit, ctx); }
+      const { side, tier: t } = ctx, { rnd, f, h } = on(kit, ctx), n = 2 + t * 2;
+      kit.paints('darkflame', n, i => ({ at: kit.around(side, .6 + h * .18, i, n, .2), size: rnd(.3, .45), from: .2, life: rnd(.5, .7) + t * .15, delay: rnd(0, .15), vel: kit.V(0, .5, 0), mirror: i % 2 > 0 }));
+      kit.sprites(['wisp1', 'wisp2'], 8 + t * 7, () => ({ at: f, orbit: [rnd(.5, .95), rnd(0, TAU), rnd(.6, 1.6), rnd(-3, 3), .4], size: rnd(.18, .36), life: rnd(.5, .8), delay: rnd(0, .15 + t * .25), ...GH }));
+      if (t === 2) ctx._orb = orbOver(kit, side, 'darkorb', { size: 1.25, life: 2.3, spin: 4, bits: ['wisp1', 'wisp2', 'star4'], glow: '#7a4ae0' });
     },
-    async release(kit, ctx) {
-      const { a, b, tier: t } = ctx, { V } = kit, s = V(-ctx.dir.z, 0, ctx.dir.x);
-      if (t === 0) {
-        // Spooky Tap：一团鬼火摇摇晃晃地飘过去（左右摆、往上拱），身后拖着黑烟
-        const o = kit.orb(GH.c, .075), p = a.clone(), sw = sgn();
-        kit.addFx(o, 1, () => !o.userData.on);
-        o.userData.on = true; o.position.copy(a);
-        kit.glow(p, { col: GH.v, size: .7, life: .4, follow: () => o.userData.on && o.position, cover: .5 });
-        kit.trail(() => o.userData.on && o.position, { col: GH.s, col2: GH.v, width: .22, life: .22, cover: .85 });
-        await kit.tween(300, k => {
-          p.lerpVectors(a, b, k).addScaledVector(s, Math.sin(k * Math.PI * 2) * .3 * sw * (1 - k)); p.y += Math.sin(k * Math.PI) * .28;
-          o.position.copy(p);
-          if (Math.random() < .5) kit.emit(1, () => ({ pos: p.clone(), vel: kit.V(0, .4, 0).add(kit.sph(.2)), col: pick([GH.s, GH.d]), size: .3, life: .35, grow: 1.6, tex: 'smoke', cover: .85 }));
-        });
-        o.userData.on = false;
-      } else if (t === 1) {
-        // Ghost Lantern：身前聚起一盏幽灵灯笼（黑核 + 紫晕 + 小火苗绕着转），然后飞过去
-        const T3 = kit.T3, at = a.clone().addScaledVector(ctx.dir, .2).add(V(0, .08, 0)), sg = sphG(kit);
-        const orb = new T3.Group(), core = new T3.Mesh(sg, kit.glowMat(GH.s, .97)), rim = new T3.Mesh(sg, kit.glowMat(GH.v, .55, false)), hal = new T3.Mesh(sg, kit.glowMat(GH.l, .35, true));
-        rim.scale.setScalar(1.22); hal.scale.setScalar(1.55); hal.renderOrder = 1; rim.renderOrder = 2; core.renderOrder = 3;
-        orb.add(hal, rim, core); orb.position.copy(at);
-        let R = 0;
-        kit.addFx(orb, 1.2, (o, k) => { o.scale.setScalar(R * (1 + .06 * Math.sin(k * 60))); });
-        inward(kit, at, .9, 16, .22, [GH.s, GH.d, GH.v], { size: .45, cover: .85 });
-        spirits(kit, () => orb.parent && orb.position.clone(), 2, .4, .6, { size: .22, sp: 9 });
-        await kit.tween(220, k => { R = .26 * kit.EZ.out(k); });
-        // 身后拖一路黑紫烟（不用拖尾带：它有一道白芯，幽灵灯笼后面拖白线不对味）
-        const lp = at.clone();
-        await kit.fly(at, b, 290, orb, p => {
-          const n = Math.min(5, Math.ceil(p.distanceTo(lp) / (.07 / (QN[kit.q] || 1))));
-          for (let j = 1; j <= n; j++) { const q = lp.clone().lerp(p, j / n); kit.emit(1, () => ({ pos: q.add(kit.sph(.06)), vel: kit.sph(.25).add(kit.V(0, .25, 0)), col: pick([GH.s, GH.s, GH.d, GH.v]), size: kit.rnd(.35, .5), life: .38, grow: 1.4, fade: .3, tex: 'smoke', spin: kit.rnd(-2, 2), cover: .9 })); }
-          lp.copy(p);
-        }, { arc: .12 });
-      } else {
-        // Phantom Night：影沼（蓄力时已经铺好）里伸出几只影子之手，弯过来抓住对手；四周冒青紫鬼火
-        const pool = ctx._pool || (ctx._pool = shadowPool(kit, ctx));
-        camFrame(kit, ctx, { k: .14, kNear: .04, lk: .6, lookUp: .3, fov: 41, ms: 420 });
-        const f = kit.feet(ctx.other), hb = hOf(kit, ctx.other), N = qn(kit, 6), R0 = 1.15, a0 = Math.random() * 6.28, DUR = 520;
-        // 青紫鬼火：在影沼后面那半圈（不挡住对手）
-        const away = Math.atan2(f.z - kit.cam.position.z, f.x - kit.cam.position.x);
-        [-.75, 0, .75].slice(0, qn(kit, 3)).forEach((d, i) => kit.flame(f.clone().add(V(Math.cos(away + d) * R0 * .85, 0, Math.sin(away + d) * R0 * .85)), { col: GH.v, col2: GH.t, size: i === 1 ? .85 : .7, life: .9, rise: .15, cover: .85 }));
-        for (let i = 0; i < N; i++) {
-          const th = a0 + i / N * 6.28, cw = sgn() * .9, H = hb * .95 + .35, tip = V(0, 0, 0), last = V(0, 0, 0), st = { k: 0, on: true };
-          const at = () => { const k = st.k, rr = R0 * (1 - .78 * kit.EZ.io(k)), an = th + cw * k; return tip.set(f.x + Math.cos(an) * rr, .05 + Math.sin(k * Math.PI * .72) * H, f.z + Math.sin(an) * rr); };
-          last.copy(at());
-          kit.glow(tip, { col: GH.c, size: .36, life: (DUR + 120) / 1000, follow: () => st.on && tip, cover: .45 });
-          // 影子之手：指尖走过的地方每隔一小段留一团黑紫烟，连起来就是一条从地里伸出来、越往上越细的影子
-          kit.tween(DUR - i * 25, k => {
-            st.k = k; at();
-            const d = tip.distanceTo(last), n = Math.min(6, Math.ceil(d / (.06 / (QN[kit.q] || 1))));
-            for (let j = 1; j <= n; j++) { const p = last.clone().lerp(tip, j / n); kit.emit(1, () => ({ pos: p, vel: kit.sph(.1), col: Math.random() < .7 ? GH.s : GH.d, size: .5 - .28 * k, life: .42, grow: 1.15, fade: .45, tex: 'smoke', spin: kit.rnd(-2, 2), cover: .95, alpha: 1 })); }
-            last.copy(tip);
-          }).then(() => { st.on = false; });
-          await kit.sleep(30);
-        }
-        await kit.sleep(DUR - N * 30 - 20);
-        kit.light(b, { col: GH.c, intensity: 10, life: .45 });
-        kit.shake(.28);
-        if (pool) setTimeout(() => pool.end(), 250);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx;
-      groundWave(kit, ctx, GH.v, GH.c, { cover: .7 });
-      // 黑烟一圈炸开 + 青色火星。大招的烟在身体外面一圈往外散、淡一点（以前 30 团 + 26 团浓黑烟，命中后半秒对手是一团黑）
-      if (t < 2) puff(kit, b, [GH.s, GH.d, GH.v], [10, 22][t], 1.8 + t * .5, .45 + t * .1, .45 + t * .1, { cover: .88 });
-      else {
-        const hb = hOf(kit, other), vf = b.clone().sub(kit.cam.position).normalize();
-        // 方向去掉朝镜头的分量：烟圈在屏幕上围着身体的轮廓，不挡在身前
-        kit.emit(14, () => { const d = kit.sph(1); d.addScaledVector(vf, -d.dot(vf)); if (d.lengthSq() < 1e-4) d.set(0, 1, 0); d.normalize(); return { pos: b.clone().addScaledVector(d, kit.rnd(.5, .8) * hb), vel: d.multiplyScalar(kit.rnd(1.6, 2.6)), col: pick([GH.s, GH.d, GH.v]), size: kit.rnd(.5, .75), life: kit.rnd(.5, .7), grow: 1.8, fade: .1, drag: 2, tex: 'smoke', spin: kit.rnd(-1.5, 1.5), cover: .6 }; });
-      }
-      kit.emit([6, 12, 24][t], () => ({ pos: b.clone().add(kit.sph(.2)), vel: kit.sph(kit.rnd(1, 2.5 + t)), col: pick([GH.c, '#ffffff', GH.l]), size: kit.rnd(.14, .26), life: kit.rnd(.3, .55), drag: 2, tex: 'star', spin: kit.rnd(-8, 8), cover: .35 }));
-      if (t < 2) kit.shockwave(b, { col: GH.v, col2: GH.l, flat: false, r0: .1, r1: [.7, 1.3][t], life: .3 + t * .05, thick: .09, cover: .6 });
-      if (t === 2) {
-        // 一圈黑烟从脚边往上冲（在身体外面一圈，不糊在身上）
-        const f = kit.feet(other), rr = hOf(kit, other) * .45 + .3;
-        kit.emit(12, () => { const an = kit.rnd(0, 6.28); return { pos: f.clone().add(kit.V(Math.cos(an) * rr, .1, Math.sin(an) * rr)), vel: kit.V(Math.cos(an) * .5, kit.rnd(2.5, 4.5), Math.sin(an) * .5), col: pick([GH.s, GH.d, GH.v]), size: kit.rnd(.45, .7), life: kit.rnd(.4, .6), grow: 1.6, drag: 1.4, tex: 'smoke', spin: kit.rnd(-2, 2), cover: .6, alpha: .85 }; });
-      }
-    },
-    after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t === 0) return;
-      // 几缕鬼魂般的光点慢慢飘上去
-      const c = kit.center(other);
-      kit.emit(t === 2 ? 14 : 6, () => ({ pos: c.clone().add(kit.sph(kit.rnd(.3, .8))), vel: kit.V(kit.rnd(-.15, .15), kit.rnd(.4, .8), kit.rnd(-.15, .15)), col: pick([GH.c, GH.l]), size: kit.rnd(.22, .36), life: kit.rnd(.8, 1.3), grow: .7, fade: .4, drag: .4, cover: .3 }));
-      if (t === 2) kit.decal(kit.feet(other), { kind: 'splash', col: GH.s, col2: GH.v, r: 1, life: 1.6 });
-    },
+    release: (kit, ctx) => [spookyTap, ghostLantern, phantomNight][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F, rnd } = on(kit, ctx); kit.sprites(['wisp1', 'wisp2'], 5 + t * 6, () => ({ at: B, vel: kit.sph(rnd(.8, 2)).add(kit.V(0, .8, 0)), drag: 1.2, size: rnd(.22, .44), life: rnd(.5, .9), ...GH })); if (t) kit.shockwave(F, { ...GH, r1: 1.5 + t * .7, life: .55, thick: .14, cover: .65 }); },
+    async after(kit, ctx) { const t = ctx.tier, { V, rnd, F, q, wait } = on(kit, ctx); await wait(280); kit.paints('darkflame', 1 + t, i => ({ at: kit.around(F, rnd(.6, 1) * q, i, 1 + t, .2), size: rnd(.28, .42) * q, from: .2, vel: V(0, .55, 0), life: rnd(1, 1.5), delay: i * .1, mirror: i % 2 > 0 })); kit.sprites('wisp1', 3 + t * 4, () => ({ at: V(F.x + rnd(-.8, .8), F.y + rnd(.1, .6), F.z + rnd(-.5, .5)), vel: V(0, rnd(.5, .9), 0), size: rnd(.2, .34), life: rnd(.9, 1.4), delay: rnd(0, .3), ...GH })); },
   };
 
-  // ======================================================================
-  // 暗 dark：墨黑斩痕 + 白色刀光 + 淡紫描边；獠牙；大招黑色日食 + 十字斩
-  // ======================================================================
-  // 斩痕：从左尖到右尖 0..2 的月牙（轴心在左尖，放大 x 就是「划出来」）
-  const slashGeo = kit => kit.geo('en_slash', () => crescentGeo(kit.T3, .3, .1).translate(1, -.1, 0));
-  // 一道斩痕（面向镜头）：at 中心、ang 屏幕上的角度、half 半长；先「划」出来（刀光一闪），停一下再变细淡掉
-  function slashMark(kit, at, ang, half, o) {
-    o = o || {};
-    const T3 = kit.T3, g = slashGeo(kit), life = o.life || .55, grp = new T3.Group(), ax = kit.V(0, 0, 0);
-    const mk = (col, op, add, ro) => { const m = new T3.Mesh(g, kit.glowMat(col, op, add)); m.renderOrder = ro; m.frustumCulled = false; grp.add(m); return m; };
-    const edge = mk(o.edge || DK.l, .95, false, 3), core = mk(o.col || DK.b, 1, false, 4), glint = mk('#ffffff', 1, true, 5);
-    edge.scale.set(1.04, 1.7, 1); edge.position.set(-.04, -.03, 0); glint.scale.set(.96, .45, 1); glint.position.set(.04, .02, 0);
-    const pos = o.follow || (() => at);
-    kit.addFx(grp, life, (q, k) => {
-      face(kit, q, ang);
-      ax.set(1, 0, 0).applyQuaternion(q.quaternion);
-      // 早一点开始变细（.3 起），黑芯最多 .75 不透明：斩痕叠在对手身上，命中后 0.5 秒内要看得清是谁挨打了（FX_SPEC §6）
-      const w = kit.EZ.out(Math.min(1, k / .14)), thin = k < .3 ? 1 : 1 - (k - .3) / .7;
-      q.position.copy(pos()).addScaledVector(ax, -half);
-      q.scale.set(half * w, half * (o.thick || 1) * (.35 + .65 * thin), 1);
-      glint.material.opacity = Math.max(0, 1 - k / .35);
-      core.material.opacity = Math.min(.75, thin * 1.6);
-      edge.material.opacity = .95 * Math.min(1, thin * 1.4);
-    });
-    return grp;
+  // ======================= 黑暗 =======================
+  const DK = { col: '#3a2470', col2: '#c88aff' };
+  async function sneakSwipe(kit, ctx) {
+    const { B, q, mir, wait, scr, rnd } = on(kit, ctx);
+    [0, 1].forEach(i => kit.later(i * 95, () => { kit.slash(B.clone().add(scr(0, i ? .12 : -.05)), { ...DK, len: 2 * q, rot: (i ? -.75 : .65) * (mir ? -1 : 1), dir: i ? -1 : 1, life: .34 }); kit.paint('claws', B, { size: (1.4 + i * .5) * q, from: .6, life: .26, mirror: mir !== !!i, ...DK, mix: .9, push: .7 }); kit.sprites(['puff1', 'shadow'], 4, () => ({ at: B, vel: kit.sph(rnd(.8, 1.8)), drag: 1.5, size: rnd(.25, .45), life: .5, col: '#241a3c', col2: '#7a5aa8' })); }));
+    await wait(105);
   }
-  // 一道刀光扫过（白芯拖尾 + 黑影拖尾），沿屏幕角度 ang 穿过 at，ms 毫秒
-  async function sweep(kit, at, ang, half, ms) {
-    const bs = basis(kit, at), ax = bs.r.clone().multiplyScalar(Math.cos(ang)).addScaledVector(bs.u, Math.sin(ang));
-    const p0 = at.clone().addScaledVector(ax, -half * 1.35), p1 = at.clone().addScaledVector(ax, half * 1.35), head = p0.clone();
-    let live = true;
-    kit.trail(() => live && head, { col: DK.b, col2: DK.k, width: .34, life: .12, cover: .9, max: 1 });
-    kit.trail(() => live && head, { col: '#ffffff', col2: DK.l, width: .12, life: .09, cover: .35, max: 1 });
-    await kit.tween(ms, k => { head.lerpVectors(p0, p1, k).addScaledVector(bs.f, -Math.sin(k * Math.PI) * .25); });
-    live = false;
+  async function nightFang(kit, ctx) {
+    const { V, rnd, f, F, H, q, wait, scr } = on(kit, ctx), c = V(F.x, F.y + H * .5, F.z);
+    // 影子贴着地溜过去
+    kit.mood(.5, { ms: 240, hold: 800 });
+    kit.march(f, F, 8, 300, p => { kit.sprite('shadow', p.clone().setY(p.y + .05), { flat: true, size: 1.5 * q, life: .5, col: '#140c26', col2: '#4a2f80', cover: 1 }); kit.paint('darkflame', p, { size: rnd(.45, .7) * q, from: .2, life: .4, ...DK, mix: .7 }); });
+    await wait(290); kit.sprite('void', F.clone().setY(F.y + .05), { flat: true, size: 2.6 * q, from: .2, life: .9, spin: 3, col: '#140c26', col2: '#7a4ad0', cover: 1 });
+    // 一张大嘴：上下两排影子獠牙、一双眼睛，张开、猛地合上
+    const N = 5, up = [], dn = [], at = (s, i, g) => c.clone().add(scr((i - (N - 1) / 2) * .4 * q, s * (g + .1 - Math.abs(i - 2) * .06) * q));
+    for (let i = 0; i < N; i++) [[up, 1], [dn, -1]].forEach(([l, s]) => l.push(kit.paint('darkflame', at(s, i, 1.15), { size: (i === 1 || i === 3 ? 1.15 : .85) * q, from: .2, life: .72, fadeOut: .8, rot: s > 0 ? Math.PI : 0, center: true, col: '#34206e', col2: '#b07aff', mix: .9, push: .8 })));
+    [-1, 1].forEach(s => kit.sprite('eye', c.clone().add(scr(s * .5 * q, 1.55 * q)), { size: .7 * q, from: .1, life: .62, rot: s * .25, col: '#b02fd0', col2: '#ffd0ff', hot: .3, layer: 'top' }));
+    const set = g => { up.forEach((h, i) => h.move(at(1, i, g))); dn.forEach((h, i) => h.move(at(-1, i, g))); };
+    await kit.tween(170, k => set(1.15 + .12 * Math.sin(k * Math.PI))); await kit.tween(90, k => set(1.15 - k * k * .86));
+    kit.paint('cross', c, { size: 2.1 * q, from: .4, life: .3, ...DK, mix: .85, push: .9 });
   }
-  // 黑色日食（大招，蓄力时就开始升起）：对手头上一个黑盘 + 白色亮边 + 淡紫日冕；返回 { pos, end(), drop(to, ms) }
-  function eclipse(kit, ctx) {
-    const T3 = kit.T3, b = kit.center(ctx.other), hb = hOf(kit, ctx.other), sg = sphG(kit), rimG = rimGeo(kit);
-    const P = kit.V(b.x, b.y + Math.max(1.25, hb * .95) + .35, b.z), R = .42;
-    const grp = new T3.Group(), cor = new T3.Mesh(sg, kit.glowMat(DK.l, .55, false)), disc = new T3.Mesh(sg, kit.glowMat(DK.b, 1)), rim = new T3.Mesh(rimG, kit.glowMat('#ffffff', .95, true));
-    cor.scale.setScalar(1.28); cor.renderOrder = 2; disc.renderOrder = 3; rim.renderOrder = 4;
-    grp.add(cor, disc, rim);
-    const st = { pos: P, done: false, s: 0, end() { st.done = true; } };
-    let fade = 1, fl = 0;
-    grp.position.copy(P);
-    kit.addFx(grp, 5, (o, k, dt) => {
-      if (st.done) { fade -= dt / .25; if (fade <= 0) return true; }
-      st.s = Math.min(1, st.s + dt / .45);
-      const s = R * kit.EZ.out(st.s) * (st.done ? fade : 1);
-      o.scale.setScalar(Math.max(.001, s));
-      rim.quaternion.copy(kit.cam.quaternion);
-      cor.material.opacity = .55 * fade * (.85 + .15 * Math.sin(k * 40));
-      fl -= dt;
-      if (fl <= 0 && !st.done && st.s > .6) { fl = kit.rnd(.25, .4); kit.shockwave(o.position, { col: DK.l, col2: '#ffffff', flat: false, r0: R * 1.1, r1: R * 2.6, life: .35, thick: .06, cover: .45, push: -.05 }); }
-    });
-    st.grp = grp;
-    st.drop = (to, ms) => kit.tween(ms, k => { grp.position.lerpVectors(P, to, k * k); });
-    // 日食下面一圈往上飘的黑紫烟（暗下来的感觉）
-    kit.emit(14, () => ({ pos: P.clone().add(kit.sph(R * 1.3)), vel: kit.sph(.25), col: pick([DK.b, DK.k]), size: kit.rnd(.4, .7), life: kit.rnd(.8, 1.2), grow: 1.5, fade: .2, tex: 'smoke', spin: kit.rnd(-1, 1), cover: .85, alpha: .7 }));
-    return st;
-  }
-  // 獠牙：上排 4 颗往下、下排 3 颗往上，面向镜头；返回 { open 张开的进度, snap 合上的进度 }（0–1，外面改）
-  function fangs(kit, at, size, life) {
-    const T3 = kit.T3, cone = fangGeo(kit), moon = moonGeo(kit);
-    const grp = new T3.Group(), up = new T3.Group(), lo = new T3.Group(), st = { open: 0, snap: 0 };
-    // 牙用不受光的纯色（受光的话被地面的绿光一照会发绿）
-    const tooth = (g, x, y, rz, s) => { const m = new T3.Mesh(cone, kit.glowMat('#fbf8ff', 1, false)); m.position.set(x, y, 0); m.rotation.z = rz; m.scale.setScalar(s); m.renderOrder = 2; g.add(m); return m; };
-    // 牙床：上颚是往上拱的月牙、下颚翻过来往下拱；后面垫一圈淡紫描边
-    const jaw = (g, upper) => { const sy = upper ? 1 : -1; const m = new T3.Mesh(moon, kit.glowMat(DK.b, .95)); m.scale.set(.62, .9 * sy, 1); m.renderOrder = 1; g.add(m); const e = new T3.Mesh(moon, kit.glowMat(DK.l, .9, false)); e.scale.set(.68, 1.25 * sy, 1); e.position.set(0, -.03 * sy, -.01); e.renderOrder = 0; g.add(e); };
-    [-.33, -.11, .11, .33].forEach((x, i) => tooth(up, x, -.02 - (i === 0 || i === 3 ? .02 : 0), Math.PI + x * .6, i === 0 || i === 3 ? 1.25 : .9));
-    [-.22, 0, .22].forEach((x, i) => tooth(lo, x, .02, -x * .6, i === 1 ? .8 : .95));
-    jaw(up, true); jaw(lo, false);
-    grp.add(up, lo);
-    kit.addFx(grp, life, (o, k) => {
-      o.position.copy(at); face(kit, o);
-      const gap = .62 * st.open * (1 - st.snap) + .06;
-      up.position.y = gap * .55 + .16; lo.position.y = -gap * .45 - .16;
-      o.scale.setScalar(size * (.6 + .4 * st.open));
-      const fd = k > .75 ? (1 - k) / .25 : 1;
-      o.traverse(c => { if (c.material) c.material.opacity = .95 * fd; });
-    });
-    return st;
+  async function darkEclipse(kit, ctx) {
+    const { V, rnd, other, F, H, q, wait, up } = on(kit, ctx), orb = ctx._orb; ctx._orb = null; if (orb) orb.stop(.2);
+    // 1. 天全黑，黑太阳在它头上升起来，光往里吸
+    up(1.15, 420); kit.mood(.9, { col: '#150d28', ms: 320, hold: 1100 }); const sun = V(F.x, F.y + H + 1.9 * q, F.z);
+    const ring = kit.paint('ringlow', sun, { size: 2.6 * q, from: .2, life: 1, fadeOut: .95, spin: 1.5, center: true, col: '#8a3ae0', col2: '#ffd8ff', mix: .9, push: -.3 }), disc = kit.paint('darkorb', sun, { size: 2 * q, from: .15, life: 1, fadeOut: .97, spin: -3, push: 0 });
+    kit.sprites('flare', 2, i => ({ at: sun, size: (2.8 - i) * q, from: .2, life: .9, rot: i, col: '#8a3ae0', col2: '#ffe0ff', layer: 'top', opacity: .7 }));
+    kit.sprites(['star4', 'wisp1', 'shadow'], 34, i => ({ at: sun, suck: [rnd(1.2, 2.6) * q, rnd(0, TAU), rnd(-.8, .8), rnd(3, 6)], size: rnd(.16, .36), life: rnd(.35, .6), delay: rnd(0, .4), spin: 4, ...DK }));
+    kit.circle(other, { type: 'dark', ...DK, r: 1.5 * q, life: 1.6, wall: .6 });
+    await wait(470); kit.sfx('dark', 'impact', 0);
+    // 2. 黑太阳压下来
+    const p = V(0, 0, 0), e = V(F.x, F.y + H * .5, F.z); await kit.tween(210, k => { p.lerpVectors(sun, e, k * k); disc.move(p); ring.move(p); }); disc.stop(.04); ring.stop(.04);
+    // 3. 炸成一片黑：黑火柱 + 四道刀光
+    kit.pillar(F, { style: 'fire', r: .55 * q, h: 3.4 * q, life: .8, col: '#3a2080', col2: '#e0a0ff' });
+    [0, 1, 2, 3].forEach(i => kit.later(i * 55, () => kit.slash(e, { ...DK, len: 3.2 * q, rot: i * .8 - 1.2, dir: i % 2 ? -1 : 1, life: .36 })));
+    kit.paints('darkflame', 9, i => { const g = kit.around(F, .7 * q, i, 9), v = g.clone().sub(F).setY(0).normalize().multiplyScalar(rnd(1.4, 2.4)); return { at: g, vel: v, drag: 3, size: rnd(.8, 1.3) * q, from: .25, life: rnd(.55, .85), ...DK, mix: .6, mirror: i % 2 > 0 }; }); kit.shake(.34);
   }
   T.dark = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    physical: false, generic: { wave: false }, lunge: t => (t === 0 ? { to: .78, ms: 130, stay: 190, arc: 0, col: '#7a5ad0' } : false),
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .2;
-      // 脚下贴地的黑烟
-      const f = kit.feet(side), r = hOf(kit, side) * .5 + .25;
-      kit.emit([8, 14, 20][t], () => { const an = kit.rnd(0, 6.28); return { pos: f.clone().add(kit.V(Math.cos(an) * r, .08, Math.sin(an) * r)), vel: kit.V(-Math.cos(an) * .3, kit.rnd(.1, .4), -Math.sin(an) * .3), col: pick([DK.b, DK.k]), size: kit.rnd(.4, .65), life: life * kit.rnd(.7, 1), grow: 1.6, fade: .2, tex: 'smoke', spin: kit.rnd(-1.5, 1.5), cover: .85, alpha: .85 }; });
-      // 眼里寒光一闪：只在脸朝着镜头的时候（我方过肩机位时镜头在它身后，星星会画到后脑勺上）
-      if (t >= 1) kit.sleep(life * 650).then(() => {
-        if (!kit.mon(side)) return;
-        const e = headOf(kit, side, ctx.dir), toCam = kit.cam.position.clone().sub(e).setY(0).normalize();
-        if (toCam.dot(ctx.dir) > .2) kit.impactStar(e, { col: '#ffffff', col2: DK.l, size: .5, spikes: 4, life: .26, push: .15 });
-      });
-      if (t === 2) { kit.flash(DK.night, { strength: .4, ms: 1000 }); ctx._ecl = eclipse(kit, ctx); }
+      const { side, tier: t } = ctx, { rnd, f, h } = on(kit, ctx); kit.sprite('shadow', f.clone().setY(f.y + .05), { flat: true, size: 1.6 + h * .5, from: .3, life: .6 + t * .3, col: '#140c26', col2: '#4a2f80', cover: 1 });
+      kit.sprites(['puff1', 'wisp2', 'star4'], 8 + t * 8, i => ({ at: f, orbit: [rnd(.5, .95), rnd(0, TAU), rnd(.5, 1.6), rnd(3, 5), .3], size: rnd(.16, .36), life: rnd(.5, .8), delay: rnd(0, .15 + t * .25), spin: 3, ...(i % 3 ? { col: '#2a1c4a', col2: '#8a68c8' } : DK) }));
+      if (t === 2) ctx._orb = orbOver(kit, side, 'darkorb', { size: 1.25, life: 2.3, spin: -4, bits: ['shadow', 'star4', 'wisp1'], glow: '#5a3ab0' });
     },
-    async release(kit, ctx) {
-      const { b, tier: t } = ctx, hb = hOf(kit, ctx.other);
-      if (t === 0) {
-        // Sneak Swipe：对手身边冒一下黑影，一道黑影刀光斜着掠过，留下一道斩痕
-        const fb = front(kit, b, hb * .55 + .1);
-        puff(kit, b.clone().add(kit.sph(.4)), [DK.b, DK.k], 6, .6, .45, .35, { cover: .85 });
-        await kit.sleep(60);
-        const ang = kit.rnd(.45, .75) * sgn(), half = Math.max(.55, hb * .6) * nearK(ctx);
-        await sweep(kit, fb, ang, half, 110);
-        slashMark(kit, fb, ang, half, { life: .5 });
-      } else if (t === 1) {
-        // Night Fang：上下两排獠牙张开、一口咬合
-        const at = front(kit, b, hb * .55 + .15), st = fangs(kit, at, Math.max(1, hb * 1.15) * nearK(ctx), .62);
-        kit.glow(at, { col: DK.l, size: 1.4, life: .35, cover: .3 });
-        await kit.tween(150, k => { st.open = kit.EZ.out(k); });
-        await kit.sleep(40);
-        await kit.tween(110, k => { st.snap = k * k * k; });
-        kit.shake(.16);
-      } else {
-        // Dark Eclipse：日食（蓄力时已升起）→ 四道斩痕交叉劈下 → 日食砸下来、一个巨大的十字斩
-        const ecl = ctx._ecl || (ctx._ecl = eclipse(kit, ctx));
-        camFrame(kit, ctx, { k: .12, kNear: .03, lk: .6, lookUp: .55, fov: 43, ms: 420 });
-        const half = Math.max(.75, hb * .8) * nearK(ctx), base = Math.random() * 3.14, angs = [.62, -.62, 1.45, -.1].map(x => x + base * .1), fb = front(kit, b, hb * .55 + .1);
-        for (let i = 0; i < 4; i++) {
-          const p = fb.clone().add(kit.sph(.12));
-          await sweep(kit, p, angs[i], half, 85);
-          slashMark(kit, p, angs[i], half, { life: .55 - i * .05 });   // 命中后很快淡掉（最后一道命中后约 0.25 秒就没了）
-          kit.sfx('dark', 'impact', 0);
-          kit.shake(.1);
-          kit.emit(6, () => ({ pos: p.clone(), vel: kit.sph(kit.rnd(1.5, 3)), col: pick([DK.l, '#ffffff']), size: .2, life: .3, tex: 'star', spin: 9, cover: .35 }));
-          await kit.sleep(25);
-        }
-        await ecl.drop(b, 130);
-        ecl.end();
-        // 最后的大十字斩：短一点、细一点（以前命中后 0.4 秒还把对手整个盖住）
-        slashMark(kit, fb, .78, half * 1.2, { life: .36, thick: 1.1 });
-        slashMark(kit, fb, -.78, half * 1.2, { life: .36, thick: 1.1 });
-        kit.light(b, { col: DK.l, intensity: 10, life: .4 });
-        kit.shake(.34);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx;
-      groundWave(kit, ctx, DK.k, DK.l, { cover: .85 });
-      puff(kit, b, [DK.b, DK.k], [6, 12, 26][t], 1.4 + t * .6, .4 + t * .12, .4 + t * .1, { cover: .9 });
-      kit.emit([8, 14, 26][t], () => ({ pos: b.clone().add(kit.sph(.2)), vel: kit.sph(kit.rnd(1.5, 3 + t)), col: pick([DK.l, '#ffffff', DK.l]), size: kit.rnd(.14, .26), life: kit.rnd(.25, .45), drag: 2, tex: 'star', spin: kit.rnd(-10, 10), cover: .35 }));
-      if (t >= 1) {
-        kit.chunks(() => shardGeo(kit), DK.b, qn(kit, t === 2 ? 10 : 6), b, .2, .8);
-      }
-    },
-    after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t === 2) kit.decal(kit.feet(other), { kind: 'crack', col: DK.k, r: 1.25, life: 2.4 });
-      else if (t === 1) kit.decal(kit.feet(other), { kind: 'crack', col: DK.k, r: .6, life: 1.4 });
-    },
+    release: (kit, ctx) => [sneakSwipe, nightFang, darkEclipse][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F, rnd } = on(kit, ctx); kit.sprites(['shadow', 'star4', 'puff1'], 6 + t * 7, () => ({ at: B, vel: kit.sph(rnd(1, 2.8)), drag: 1.8, size: rnd(.16, .36), life: rnd(.45, .8), ...DK })); if (t) kit.shockwave(F, { ...DK, r1: 1.5 + t * .75, life: .52, thick: .17, cover: .8 }); },
+    async after(kit, ctx) { const t = ctx.tier, { V, rnd, F, wait } = on(kit, ctx); await wait(260); kit.sprites(['puff1', 'puff2'], 3 + t * 4, () => ({ at: V(F.x + rnd(-.8, .8), F.y + rnd(.1, .5), F.z + rnd(-.5, .5)), vel: V(0, rnd(.4, .8), 0), size: rnd(.35, .6), grow: 1.6, life: rnd(.9, 1.4), fadeIn: .2, opacity: .75, col: '#241a3c', col2: '#7a5aa8' })); },
   };
 
-  // ======================================================================
-  // 毒 poison：品紫毒液、泡泡、毒雾、水洼；大招毒沼冒泡 + 毒雾旋风 → 泡泡一起爆开
-  // ======================================================================
-  // 毒液团：深紫的卡通小球 + 左上一点白色高光（黏糊糊、亮晶晶）
-  function blobMesh(kit, col, s) {
-    const m = new kit.T3.Mesh(sphG(kit), kit.toonMat(col, { emissive: PO.em }));
-    const hl = new kit.T3.Mesh(sphG(kit), kit.glowMat('#ffffff', .85, false)); hl.scale.setScalar(.24); hl.position.set(-.38, .42, .5); m.add(hl);
-    m.scale.setScalar(s);
-    return m;
+  // ======================= 毒 =======================
+  const PO = { col: '#8a3fd0', col2: '#e8b8ff' }, PG = { col: '#5fae1a', col2: '#e2ff9a' };
+  const goo = (kit, at, n, sp) => { const { rnd, V } = kit; kit.sprites(['goo', 'bubble', 'goo'], n, i => ({ at, vel: kit.sph(rnd(1, 2.8) * (sp || 1)).add(V(0, 1.2, 0)), grav: i % 3 === 1 ? -1 : -7, drag: 1, size: rnd(.12, .28), life: rnd(.5, .9), ...(i % 4 ? PO : PG) })); };
+  function toxicDrop(kit, ctx) {
+    const { A, B, F, q } = on(kit, ctx);
+    return kit.volley(A, B, { name: 'goo', art: 'sprite', ms: 310, arc: .85, size: .85 * q, spin: 4, ...PO, trail: { names: ['goo', 'bubble'], every: 26, size: .18, life: .45, ...PO, grav: -5 },
+      onHit(p) { kit.paint('poison', p.clone().setY(p.y - .2), { size: 1.7 * q, from: .25, life: .5, center: true, ...PO, mix: .9, reveal: true }); goo(kit, p, 9); kit.stage.scar(F, { kind: 'poison', r: .6 * q, life: 8 }); } });
   }
-  // 溅开：往外飞、往下掉的毒液点（不透明的深紫，亮背景上看得清）
-  function splash(kit, at, n, sp, o) {
-    o = o || {};
-    kit.emit(n, () => ({ pos: at.clone().add(kit.sph(.08)), vel: kit.sph(kit.rnd(.5, 1) * sp).add(kit.V(0, sp * .55, 0)), col: pick([PO.goo, PO.d, PO.p]), size: kit.rnd(.16, .32) * (o.s || 1), life: kit.rnd(.35, .6), grav: -9, drag: .8, cover: .9 }));
+  async function sludgeSpray(kit, ctx) {
+    const { V, rnd, dir, A, B, F, q, wait } = on(kit, ctx), n = 12, ms = 380;
+    // 一股毒浆连着喷：大泡大块往它脸上糊
+    for (let i = 0; i < n; i++) kit.later(i * ms / n, () => { const fl = .32; kit.sprites(['goo', 'splash2', 'goo'], 3, j => ({ at: A.clone().add(kit.sph(.05)), vel: dir.clone().multiplyScalar(A.distanceTo(B) / fl).add(V(rnd(-.4, .4), 1.1 + rnd(-.3, .4), rnd(-.4, .4))), grav: -6.5, size: rnd(.3, .62) * q, grow: 1.5, rot: rnd(0, 6), spin: rnd(-6, 6), life: fl + .06, ...(j === 2 ? PG : PO) })); if (i % 3 === 0) kit.paint('poison', A, { size: .8 * q, vel: dir.clone().multiplyScalar(A.distanceTo(B) / fl), life: fl, center: true, rot: rnd(0, 6), ...PO, mix: .9 }); });
+    await wait(330); kit.sfx('poison', 'impact', 0);
+    kit.paints('poison', 3, i => ({ at: kit.around(F, .55 * q, i, 3), size: rnd(1.3, 1.8) * q, from: .15, life: .85, delay: i * .05, ...(i === 1 ? PG : PO), mix: .85, mirror: i % 2 > 0 })); kit.stage.scar(F, { kind: 'poison', r: q, life: 9 });
+    await wait(170);
   }
-  // 溅起一圈「皇冠」：贴着地面往外飞的毒液点
-  function crown(kit, at, n, sp) {
-    kit.emit(n, i => { const an = i / n * 6.28 + kit.rnd(-.2, .2); return { pos: at.clone().add(kit.V(Math.cos(an) * .15, .05, Math.sin(an) * .15)), vel: kit.V(Math.cos(an) * sp, kit.rnd(1.6, 2.6), Math.sin(an) * sp), col: pick([PO.goo, PO.d]), size: kit.rnd(.18, .3), life: kit.rnd(.4, .55), grav: -10, drag: .5, cover: .92 }; });
-  }
-  // 毒沼（大招，蓄力时就开始）：对手脚下一大片毒水 + 一直冒泡；返回 { end() }
-  function swamp(kit, ctx) {
-    const st = { done: false, end() { st.done = true; } }, f = kit.feet(ctx.other), r = 1.3;
-    kit.decal(f, { kind: 'splash', col: PO.p, col2: PO.l, r, life: 3.2 });
-    kit.decal(f, { kind: 'glow', col: PO.p, r: r * .9, life: 2.4, opacity: .6 });
-    let acc = 0;
-    tick(kit, 4, (k, dt) => {
-      if (st.done) return true;
-      acc += dt * 30 * (QN[kit.q] || 1);
-      while (acc >= 1) { acc--; bubbles(kit, f.clone().setY(.08), r * .9, 1, .9, { s: 1.2, up: .8 }); }
-    });
-    return st;
+  async function venomStorm(kit, ctx) {
+    const { V, rnd, other, F, H, q, wait, up } = on(kit, ctx), orb = ctx._orb, p0 = orb ? orb.top() : kit.center(ctx.side), sky = V(F.x, F.y + 3.4 * q + .5, F.z); ctx._orb = null; if (orb) orb.stop(); up(1, 400);
+    // 1. 毒球抛上天炸成毒云，毒龙卷从脚下卷起来
+    kit.volley(p0, sky, { name: 'goo', art: 'sprite', ms: 240, size: 1, spin: 8, ...PO, trail: { names: ['goo', 'bubble'], every: 20, size: .28, life: .4, ...PO } });
+    kit.stage.scar(F, { kind: 'poison', r: 1.4 * q, life: 10 }); kit.circle(other, { type: 'poison', ...PO, r: 1.35 * q, life: 1.8, wall: .5 });
+    await wait(230);
+    kit.sprites(['puff1', 'puff2', 'puff3'], 16, i => { const a = i / 16 * TAU, r = rnd(.4, 1.6) * q; return { at: V(sky.x + Math.cos(a) * r, sky.y + rnd(-.1, .25), sky.z + Math.sin(a) * r * .7), size: rnd(1, 1.6) * q, from: .4, life: 1.3, fadeOut: .7, spin: rnd(-.4, .4), col: i % 3 ? '#5a2f8a' : '#4a7a1f', col2: i % 3 ? '#c89af0' : '#c8f07a', push: 0 }; });
+    kit.twister(F, { col: '#5f2aa0', col2: '#c08af0', r: .85 * q, h: 2.4 * q, foot: .45, life: .85, spin: 8, dust: '#8a5ac0' }); kit.paint('tornado', F, { size: 2.6 * q, from: .3, life: .7, fadeOut: .7, col: '#6a30b0', col2: '#d0a0ff', mix: .95, hot: .15, opacity: .8, push: -.5 });
+    kit.sprites(['bubble', 'goo'], 26, () => ({ at: F, orbit: [rnd(.5, 1) * q, rnd(0, TAU), rnd(1, 3), rnd(6, 9), 1], size: rnd(.14, .34), life: rnd(.4, .7), delay: rnd(0, .4), ...(Math.random() < .3 ? PG : PO) }));
+    // 2. 酸雨砸下来，地上一朵朵毒花溅开
+    kit.sprites('drop', 40, i => ({ at: V(F.x + rnd(-1.2, 1.2) * q, sky.y - rnd(0, .4), F.z + rnd(-.9, .9) * q), vel: V(0, -8, 0), grav: -6, stretch: .16, size: rnd(.12, .22), life: .36, delay: .05 + i * .012, ...(i % 3 ? PO : PG) }));
+    for (let i = 0; i < 6; i++) kit.later(260 + i * 45, () => kit.paint('poison', kit.around(F, rnd(.5, 1.2) * q, i, 6), { size: rnd(.6, .9) * q, from: .2, life: .4, ...(i % 2 ? PO : PG), mix: .85 }));
+    await wait(520); kit.sfx('poison', 'impact', 0);
+    kit.paints('poison', 5, i => ({ at: kit.around(F, .75 * q, i, 5), size: rnd(1.5, 2.1) * q, from: .12, life: rnd(.8, 1.1), delay: i * .03, ...(i % 2 ? PO : PG), mix: .85, mirror: i % 2 > 0 })); goo(kit, V(F.x, F.y + H * .5, F.z), 18, 1.5); kit.shake(.3);
   }
   T.poison = {
-    generic: { wave: false },   // 脚下的冲击波自己画（groundWave），见上面的说明
+    generic: { wave: false },
     charge(kit, ctx) {
-      const { side, tier: t } = ctx, life = CH_MS[t] / 1000 + .2;
-      kit.decal(kit.feet(side), { kind: 'splash', col: PO.p, col2: PO.l, r: .55 + t * .15, life: 1.2 + t * .4 });
-      bubbles(kit, kit.feet(side).setY(.1), hOf(kit, side) * .45 + .2, [8, 14, 22][t], life + .2, { up: 1.2 });
-      if (t === 2) ctx._swamp = swamp(kit, ctx);
+      const { side, tier: t } = ctx, { rnd, f } = on(kit, ctx); kit.sprites(['bubble', 'goo', 'bubble'], 9 + t * 8, i => ({ at: f, orbit: [rnd(.4, .9), rnd(0, TAU), rnd(.5, 1.6), rnd(-2, 2), .4], size: rnd(.14, .32), life: rnd(.5, .9), delay: rnd(0, .15 + t * .25), ...(i % 4 ? PO : PG) }));
+      if (t) { kit.stage.scar(f, { kind: 'poison', r: .7 + t * .15, life: 3 }); kit.paint('poison', side, { size: 1.3 + t * .3, from: .3, life: .55 + t * .2, ...PO, mix: .85, push: -.5 }); }
+      if (t === 2) ctx._orb = orbOver(kit, side, 'waterorb', { size: 1.2, life: 2.3, spin: 4, bits: ['goo', 'bubble'], ...PO });
     },
-    async release(kit, ctx) {
-      const { a, b, tier: t } = ctx, { V } = kit;
-      if (t === 0) {
-        // Toxic Drop：一颗大毒液滴抛过去（飞的时候一伸一缩），一路往下滴
-        const d = blobMesh(kit, PO.goo, .16);
-        kit.addFx(d, 1, (o, k) => { const w = Math.sin(k * 40) * .12; o.scale.set(.16 * (1 - w), .16 * (1 + w), .16 * (1 - w)); return !o.userData.on; }); d.userData.on = true;
-        await kit.fly(a, b, 320, d, p => { if (Math.random() < .6) kit.emit(1, () => ({ pos: p.clone(), vel: kit.V(0, -.5, 0), col: pick([PO.goo, PO.d]), size: .14, life: .35, grav: -6, cover: .9 })); }, { arc: .28 });
-        d.userData.on = false;
-      } else if (t === 1) {
-        // Sludge Spray：一串大小不一的污泥团喷过去，带着毒雾
-        const n = qn(kit, 12), MS = 300, GAP = 24;
-        kit.glow(a, { col: PO.p, size: .6, life: .35, cover: .4 });
-        for (let i = 0; i < n; i++) {
-          const m = blobMesh(kit, i % 3 ? PO.goo : PO.d, kit.rnd(.07, .13));
-          kit.fly(a.clone().add(kit.sph(.06)), b.clone().add(kit.sph(.22)), MS + kit.rnd(-30, 30), m, p => { if (Math.random() < .3) kit.emit(1, () => ({ pos: p.clone(), vel: kit.sph(.3), col: pick([PO.p, PO.d, PO.goo]), size: .38, life: .4, grow: 1.7, tex: 'smoke', cover: .75, alpha: .75 })); }, { arc: kit.rnd(.15, .35) }).then(() => splash(kit, m.position.clone(), 3, 1.6));
-          if (i === Math.floor(n / 2)) kit.decal(kit.feet(ctx.other), { kind: 'splash', col: PO.p, col2: PO.l, r: .85, life: 1.8 });
-          await kit.sleep(GAP);
-        }
-        await kit.sleep(Math.max(30, MS - n * GAP * .5));
-      } else {
-        // Venom Storm：毒沼（蓄力时已铺好）里鼓起一个个大泡泡，毒雾绕着对手转成旋风 → 泡泡一起爆开
-        const sw = ctx._swamp || (ctx._swamp = swamp(kit, ctx)), f = kit.feet(ctx.other), hb = hOf(kit, ctx.other);
-        camFrame(kit, ctx, { k: .14, kNear: .04, lk: .6, lookUp: .35, fov: 42, ms: 420 });
-        const N = qn(kit, 7), bs = [], T3 = kit.T3, sg = sphG(kit), DUR = .8;
-        for (let i = 0; i < N; i++) {
-          const an = i / N * 6.28 + kit.rnd(-.3, .3), rr = kit.rnd(.5, 1.05), p0 = f.clone().add(V(Math.cos(an) * rr, .05, Math.sin(an) * rr)), R = kit.rnd(.17, .3) * nearK(ctx), dl = i * .05;
-          const m = new T3.Mesh(sg, kit.toonMat(i % 2 ? PO.goo : '#a259e0', { transparent: true, opacity: .72, emissive: PO.em }));
-          const hl = new T3.Mesh(sg, kit.glowMat('#ffffff', .85, false)); hl.scale.setScalar(.22); hl.position.set(-.35, .4, .45); m.add(hl);
-          m.position.copy(p0); m.scale.setScalar(.001);
-          const st = { m, R, pop: false };
-          kit.addFx(m, DUR + .3, (o, k, dt) => {
-            if (st.pop) return true;
-            const g = Math.max(0, Math.min(1, (k * (DUR + .3) - dl) / (DUR - dl)));
-            o.scale.setScalar(Math.max(.001, R * kit.EZ.out(g) * (1 + .06 * Math.sin(k * 50 + i))));
-            o.position.y = p0.y + R * .7 * g + g * g * .35;
-          });
-          bs.push(st);
-        }
-        // 毒雾旋风：三股毒气绕着对手螺旋往上（拖尾带，紫里带一点荧光绿）+ 跟着转的紫雾
-        const NH = qn(kit, 3), H = hb * 1.5 + .5;
-        for (let i = 0; i < NH; i++) {
-          const ph0 = i / NH * 6.28, p = V(0, 0, 0);
-          let tt = 0;
-          const hp = () => { const y = kit.EZ.sine(Math.min(1, tt / DUR)) * H, an = ph0 + tt * 9, r = .95 - y / H * .35; return p.set(f.x + Math.cos(an) * r, .1 + y, f.z + Math.sin(an) * r); };
-          tick(kit, DUR + .1, (k, dt) => { tt += dt; });
-          kit.trail(() => (tt < DUR ? hp() : null), { col: PO.p, col2: i ? PO.d : PO.g, width: .2, life: .16, cover: .75, max: 2 });
-        }
-        let ph = Math.random() * 6.28, acc = 0;
-        const rate = 60 * (QN[kit.q] || 1);
-        tick(kit, DUR, (k, dt) => {
-          ph += dt * 8; acc += dt * rate;
-          while (acc >= 1) {
-            acc--;
-            const y = kit.rnd(0, H), r = .9 - y / H * .3, an = ph + kit.rnd(-.5, .5);
-            kit.emit(1, () => ({ pos: f.clone().add(V(Math.cos(an) * r, y, Math.sin(an) * r)), vel: V(-Math.sin(an) * 1.6, .7, Math.cos(an) * 1.6), col: Math.random() < .12 ? PO.g : pick([PO.p, PO.d, PO.goo]), size: kit.rnd(.35, .55), life: kit.rnd(.3, .42), grow: 1.5, fade: .2, drag: .5, tex: 'smoke', spin: kit.rnd(-3, 3), cover: .8, alpha: .9 }));
-          }
-        });
-        await kit.sleep(DUR * 1000);
-        // 一起爆开
-        bs.forEach(st => {
-          const p = st.m.position.clone();
-          st.pop = true;
-          kit.emit(1, () => ({ pos: p.clone(), vel: kit.V(0, 0, 0), col: PO.p, size: st.R * 2, life: .16, grow: 1.4, tex: 'ring', cover: .85 }));
-          splash(kit, p, 5, 2.2);
-        });
-        kit.light(kit.center(ctx.other), { col: PO.p, intensity: 10, life: .45 });
-        kit.shake(.3);
-        setTimeout(() => sw.end(), 300);
-      }
-    },
-    impact(kit, ctx) {
-      const { b, tier: t, other } = ctx, f = kit.feet(other), fb = front(kit, b, hOf(kit, other) * .45);
-      groundWave(kit, ctx, PO.p, PO.l);
-      splash(kit, fb, [18, 24, 34][t], 2.4 + t * .5, { s: 1.15 + t * .1 });
-      crown(kit, f.clone().setY(.1), [10, 14, 22][t], 1.6 + t * .5);
-      bubbles(kit, b.clone().add(kit.V(0, -.2, 0)), .5, [6, 8, 10][t], .9, { up: 1.3, cover: .75 });
-      puff(kit, b, [PO.p, PO.d, PO.goo], [4, 8, 14][t], 1 + t * .5, .45 + t * .08, .5 + t * .1, { cover: .85, up: .5, alpha: .9 });
-      if (t === 0) { kit.decal(f, { kind: 'splash', col: PO.p, col2: PO.l, r: .55, life: 1.3 }); return; }
-      if (t === 2) {
-        kit.emit(10, () => ({ pos: b.clone().add(kit.sph(.4)), vel: kit.sph(kit.rnd(1, 2.2)), col: PO.g, size: .18, life: .5, drag: 1.5, tex: 'star', spin: 6, cover: .4 }));
-      }
-    },
-    after(kit, ctx) {
-      const { tier: t, other } = ctx;
-      if (t === 2) kit.decal(kit.feet(other), { kind: 'splash', col: PO.p, col2: PO.l, r: 1.5, life: 2.4 });
-      // 余毒：脚下还冒几个泡泡
-      const f = kit.feet(other).setY(.1);
-      kit.sleep(200).then(() => bubbles(kit, f, .6, [4, 8, 14][t], 1, { up: .7 }));
-    },
+    release: (kit, ctx) => [toxicDrop, sludgeSpray, venomStorm][ctx.tier](kit, ctx),
+    impact(kit, ctx) { const { tier: t } = ctx, { B, F } = on(kit, ctx); goo(kit, B, 6 + t * 7, 1 + t * .2); if (t) kit.shockwave(F, { ...PO, r1: 1.5 + t * .7, life: .52, thick: .16, cover: .7 }); },
+    async after(kit, ctx) { const t = ctx.tier, { V, rnd, F, wait } = on(kit, ctx); for (let i = 0; i < 2 + t; i++) { await wait(260); kit.sprites('bubble', 3 + t * 2, () => ({ at: V(F.x + rnd(-.7, .7), F.y + .08, F.z + rnd(-.5, .5)), vel: V(0, rnd(.5, 1), 0), size: rnd(.12, .26), grow: 1.3, life: rnd(.6, 1), delay: rnd(0, .2), ...PO })); } },
   };
-
-  // ---------- 开场预热（battle3d.js 的 warm，FX_SPEC §7.1）：共用几何体先建好（一步一个），放招的那一帧不用现算 ----------
-  (BFX.warm = BFX.warm || []).push(...[haloGeo, rimGeo, fangGeo, shardGeo, moonGeo, scaleGeo, slashGeo].map(g => kit => { g(kit); }));
 })();

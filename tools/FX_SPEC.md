@@ -16,7 +16,7 @@
   - `battle-fx-elements.js`：fire water grass ice ground rock
   - `battle-fx-energy.js`：spark psychic dragon ghost dark poison
   - `battle-fx-physical.js`：normal fight flying bug steel + 17 个属性的**辅助招式**特效
-  - `battle-sfx.js`：合成音效（`window.BattleSFX`）
+  - `battle-sfx.js`：合成音效（`window.BattleSFX`；检查 `node tools/battle/sfx.js`，改配方后跑 `--levels` 重算音量校正）
   - 每个文件往 `window.BattleFX` 里登记：`BattleFX.types[type] = { charge?, release, impact?, after? }`、`BattleFX.support[type] = fn`。没登记的属性用 battle3d 里保底的老特效。
 - `index.html` 在 `battle3d.js` 后面依次加载这四个文件；`tools/fx.html` 也加载。
 
@@ -233,3 +233,113 @@ attack() 自动调的音效：蓄力 `sfx(type,'charge',tier)`、出招 `'launch
   - 用 Playwright 的假时钟一步步拨时间，所以软件渲染再慢，截到的时刻、命中时刻、时长都是准的；**CSS 动画 / 过渡不归假时钟管**（浏览器合成器按真实时间跑），DOM 过场要截得准就用 JS 按 `performance.now()` 驱动。浏览器里有报错 / 警告会列出来，退出码 1。
   - 一招大约 5–15 秒（截 40 张左右），`all` 十几分钟。开始前先等开场预热做完（`FXT.state().warm`）。
 - `node tools/perf/fxprof.js normal-2 grass-2`（或 `all`、`idle`、`sum fire-2 ghost-2`）：真显卡 + CPU 降速 4 倍，一招一招放，同时录 Chrome 的 trace——超过 33 毫秒的任务各在干什么（脚本 / 排版 / 画 / 解码图片 / 垃圾回收、最费时间的函数）、这一招里着色器程序 / 几何体 / 贴图多了几个；`--gfx mid`、`--rig 1`（会动的模型）、`--sfx 1`。
+
+## 9. 工具箱第三版（battle-fx-kit.js，2026-12）
+
+老的 kit（§3.1）都还在；下面这些由 `BattleFX.tools(kit)` 造出来、并进同一个 kit。看样子：`tools/fx.html` 最下面一行按钮，或 `node tools/fx-shots.js demo <名字>`。
+
+### 9.1 共同的规矩
+- **在哪**：`at` 可以是 `Vector3`、`[x, y, z]`、`'me'` / `'foe'`（怪兽身体正中；贴地的东西自动落到它脚下）。贴地的都问 `kit.stage.y(x, z)`，地不平也跟着走。
+- **颜色**：`col` 主色、`col2` 亮色（不给就自动配一个更亮的）。**给饱和的颜色**，别给接近白的：白芯、深边由着色器自己加，`#ff6a1a` 比 `#ffd9b0` 好看，白天也看得清。
+- **盖住多少**：`cover` 0 = 纯叠加、1 = 盖住背景（和 §3.1 一样的混合）；每样都有合适的默认值，一般不用给。`opacity` 整体浓淡。`delay` 晚几秒开始（精灵、翻页、碎块、地刺有）。时间都是**秒**，只有 `meteor` / `rain` / `wave` 的 `ms` 和 `later` 是毫秒。
+- **不糊白**：一层白就够。同一个地方别叠三个以上白芯（`orb` `flare` `star8` `glow` `blast1`）；大的一团用 `flip`，星星点点才用 `sprite`。
+- **看得清谁挨打**（§6）：`flip` 给 `reveal: true`，`pillar` 默认就有——烧到一小半，火会让到怪兽身后 / 从中间让开。`boom`、`rain` 已经带上。长时间罩住怪兽的东西（柱子、龙卷、`wrap`）别超过 1.5 秒。
+- **别太闪**：白芯大的爆炸（`boom` tier 1、2）一秒最多 3 个；密的用 `rain`（它的落点都小）。工具箱自己从不做全屏的闪。
+- **画质**：一批里的个数按画质自动减（high 1、mid .7、low .45），「减弱动态效果」再乘 .6、不抖。4 个以下不减。所以 `n` 照 high 写就行。
+- **次数**：同一种的（一整批精灵、40 块碎块、28 根刺）都是一次 draw call；同时放十个 `flip('boom')` 也是一次。不同的网格（球壳、柱子……）一个一次。
+- `'me'` / `'foe'` 那边没有怪兽（还没上场、已经收场）也不报错；`await kit.meteor(…)` / `kit.rain(…)` 等到一半战斗结束了照样会 resolve，后面再调工具箱是安全的，但 `kit.feet` / `kit.center` 这些老函数会报错——等完要找位置就直接写 `'foe'`。
+- **收拾**：到时间自己没，不用管；要提前收，用返回的把手 `h.stop(.2)`（.2 秒淡掉）。`sprite` / `flip` 的把手还能 `h.move(点)`。不要对工具箱返回的 `h.obj` 调 `dispose`。
+- 图没到（第一次进战斗、`file://`）时先用画布现画的替身，名字一样，图到了自动换上；不用等。
+
+### 9.2 精灵和翻页
+```
+kit.sprite(name, at, { size = 1, life = .5, col, col2, rot, spin, vel, grav, drag, grow = 1（最后变成几倍）, fadeIn, fadeOut（从几成开始淡）, push（往镜头挪，只改深浅）,
+                       stretch（沿着飞的方向拉长；true 或倍数）, flat（平铺在地上）, aspect, anchor, layer: 'back'|'main'|'top', hot（白芯 0–1.2）, erode（收尾时从薄处烂掉）, soft（挨地的边烂开）,
+                       orbit: [半径, 角度, 往上多快, 转多快, 最后半径几倍], suck: [从多远, 角度, 高低, 转多快] }) → { move, stop }
+  例：kit.sprite('star8', 'foe', { size: 1.6, col: '#ffb31f', life: .25, push: 1 });
+kit.sprites(name | [名字…], n, (i, n) => ({ at, …同上, 可以再给 name })) → 真的放了几个
+  例：kit.sprites(['leaf1', 'leaf2'], 30, i => ({ at: 'foe', vel: kit.sph(3), grav: -3, drag: 1, size: .3, spin: 5, life: 1, col: '#4fb83a' }));
+kit.flip(name, at, { size, life, col, col2, push, rot, flat, delay, grow, vel, drag, opacity, reveal }) → { move, stop }      // 36 格翻页动画，相邻两格混着走
+  例：kit.flip('splash', 'foe', { size: 1.8, col: '#2f9bf0' });
+```
+- 精灵名字（`BattleFX.SPRITES`）：flame1–3 fireball blast1–2 embers puff1–3 dust1–2 smokering splash1–2 drop wave bubble foam shard1–2 crystal flake frost arc1–3 spark orb swirl flare streak star4 star8 halo hit1–3 slash1–2 claw crack leaf1–2 petal1–2 vine feather wisp1–2 eye void circle1–4 goo scale ring shadow glow speed chip ripple。
+- 翻页（`BattleFX.FLIPS`）：`boom` `burst` `zap` 以 `at` 为中心；`smoke` `splash` `dust` `frost` 底边落在 `at`（给 `'foe'` 就是它脚下）。`dust` 不给颜色就用这块地的土色。
+- `add` 不用给：默认就是「加亮 + 按 cover 盖住」。要糊住背景的烟给 `cover: 1`。
+
+### 9.3 成形的网格（都返回 { obj, done, stop(秒) }）
+```
+kit.shell(at, { col, col2, r0 = .2, r1 = 1, life = .5, noise = .6, rim（0–1，越大中间越透）, hold（撑住再散）, spin, follow: () => 点 })
+  例：kit.shell('me', { col: '#5fd0ff', r0: .4, r1: 1.3, life: .9, hold: .6 });            // 能量罩 / 炸开的球壳
+kit.dome(at, { col, col2, r = 2, h = .5, life = .55 })
+  例：kit.dome('foe', { col: '#c08a48', r: 2.4 });                                          // 贴地推开的冲击波
+kit.pillar(at, { col, col2, r = .5, h = 3, life = 1, spin, style: 'light'|'fire'|'water', rise, follow, reveal = true })
+  例：kit.pillar('foe', { style: 'fire', col: '#ff5a1a', col2: '#ffc93a', r: .6, h: 3.4, life: 1.1 });
+kit.twister(at, { col, col2, r = .9（上口）, h = 2.6, life = 1.6, spin, foot（下口是上口几成）, to: 走到哪, lit（受环境光：沙、土）, dust: false | 颜色 })      // 多给一个 h.pos()
+  例：kit.twister('me', { to: 'foe', col: '#7fa9c9', col2: '#eaf7ff' });
+kit.slash(at, { col, col2, len = 1.6, width, rot, life = .34, arc = 2.3, tilt, dir: ±1, vel, push })
+  例：kit.slash('foe', { col: '#ff4a4a', len: 2.4, rot: -.5 });  kit.later(120, () => kit.slash('foe', { col: '#ffb02e', len: 2.4, rot: .7, dir: -1 }));
+kit.beam2(a, b, { col, col2, width = .5, life = 1, wobble = .35, rings = 4（绕着钻的光带，最多 6）, ringSize, grow = .12（几秒打到）, hit = 3.1（打中的光斑几倍宽） })   // a、b 可以是函数（跟着动）
+  例：kit.beam2('me', 'foe', { col: '#2f6bff', col2: '#a6e4ff', width: .6, life: 1.2 });
+kit.ribbon([点…] | (t, out) => 点, { col, col2, width = .22, life = .8, tail = .75, live（每帧重新问，跟着会动的东西） })
+  例：kit.ribbon([kit.center('me'), kit.V(0, 2, .5), kit.center('foe')], { col: '#27b36a', width: .3 });
+kit.circle(side | at, { type: 属性名 | 1–4, col, col2, r, life = 1.4, layers = 2, spin, wall = .5（往上飘的光墙，0 不要） })
+  例：kit.circle('me', { type: 'psychic', life: 1.6 });                                     // 给属性名就不用给颜色
+kit.burstLines(at, { col, r = 1.6, n = 22, life = .38, width, r0 = .16, flat, push })
+  例：kit.burstLines('foe', { col: '#ff6a1a', r: 1.9 });
+kit.wave(from, to, { style: 'water'|'sand'|'fire', col, col2, w, h, ms, out, curl, ease })   // 多给 h.pos()；h.at = 现在推到哪（每帧更新，别改）
+  例：kit.wave(kit.V(-3.4, 0, 0), kit.V(2.6, 0, 0), { style: 'water', w: 3, h: 1.6, ms: 1100 });
+kit.wrap(side | at, { style: 'aura'|'shield'|'ice', type, col, col2, w, h, life = 1.2, pull, motes })
+  例：kit.wrap('me', { style: 'shield', col: '#2f8fff', life: 1.4 });                        // 跟着怪兽走
+```
+
+### 9.4 实心的
+```
+kit.debris(at, n（最多 40）, { geo: 'rock'|'ice'|'wood'|'metal'|'crystal'|'shard', col, col2, speed, up, size, life, bounce, grav, dir, spread, delay, glow }) → 几块
+  例：kit.debris('foe', 14, { geo: 'ice', speed: 2.4, up: 3.5 });                            // 落到 stage.y 上弹几下、滚停、缩没
+kit.spikes(at, { geo: 'ice'|'rock'|'crystal'|'metal'|'bone'|'vine', n = 9（最多 28）, r, h = 1.2, col, col2, life = 1.1, dir（给了就是一排，往这边一根根冒）, len, step, thick, inward（往里歪 = 夹住）, shatter（收尾碎掉）, delay, dust, crack }) → [根部的点…]
+  例：kit.spikes('foe', { geo: 'ice', n: 10, r: .9, h: 1.5, shatter: true });  kit.spikes('me', { geo: 'rock', dir: kit.V(1, 0, 0), len: 2.8, n: 9 });
+```
+
+### 9.5 现成的大件（几样工具配好的，直接用）
+```
+await kit.meteor(from, to, { col, col2, size = 1, ms = 620, trail = true, head: 'rock'|'ice'|'energy', smoke, smoke2, onStart: h => … }) → 落点      // 只管飞过去，落地的爆炸自己接
+  例：const p = await kit.meteor(kit.V(-1.5, 6, -1), 'foe', { col: '#ff5a1a', size: .8 }); kit.boom(p, { tier: 2, r: 1.1 });
+kit.boom(at, { col, col2, r = 1, tier: 0|1|2, flip: 'boom'|'burst'|…, smoke: false | 颜色, smoke2, geo: false | 哪种碎块, chunkCol, dustCol, scar: false | 'scorch'|'frost'|'crack'|'poison'|…, ground, shake, star = 3（第一下那颗白星有几个 r 大；镜头贴得近、怪兽小的时候调小，不然满屏是白的） })
+  例：kit.boom('foe', { tier: 1, r: .8, col: '#8a4dff', col2: '#f0b8ff', flip: 'burst', smoke: '#5d4a78', geo: 'crystal' });
+  // 白芯 → 火球 → 球壳 + 放射线 → 贴地冲击波 → 火星碎块 → 烟；有 kit.light / distort / stage.shock / stage.scar 就一起用上。碎块默认是这块地的（雪地掉冰、木地板掉木头）
+kit.charge(side, { type, col, col2, life = .8, tier = 1, r, orb（光球多大，0 不要）, at（光球在哪；默认身前）, circle: false }) → { stop(秒) }
+  例：const c = kit.charge('me', { type: 'fire', tier: 2, life: 1.1 });  …出招那一刻 c.stop(.1);
+await kit.rain(side | at, { name = 'fireball'|'shard1'|'crystal'|'star4'|'drop'|'slash2'|'scale'|…, n = 14, r = 1.5, h = 4.5, ms = 1200, fall = .42, size, col, col2, slant, stretch, hit: 翻页名 | null, onHit: (点, 第几个, 一共) => … })
+  例：await kit.rain('foe', { name: 'shard1', n: 18, col: '#5cbcf2', col2: '#dff8ff', onHit: (p, i) => i % 4 === 0 && kit.debris(p, 4, { geo: 'ice' }) });
+kit.later(毫秒, fn)          // 核心自带；战斗结束了就不做
+kit.wide() → true / false     // 核心给的：露出来的那一块是横的。大招自己抬镜头时横屏要少抬、站远一点，不然怪兽掉到画面下面去
+kit.ambient(r, g, b | '#hex') // 烟、土、碎块受多少环境光（1 = 白天）；洞里、晚上、mood 变暗时由核心调
+```
+
+### 9.5b 手画的图和招式积木（2026-12-18 第三版特效用的）
+```
+kit.paint(name, at, { 和 sprite 一样，另外：from（从几成大小长到 size，默认 1）, mirror（左右翻）, reveal（烧到一小半退到怪兽身后）, col / col2 + mix（照明暗重新上色，换掉几成）, center（不要底边落地） }) → { move, stop }
+kit.paints(name | [名字…], n, (i, n) => ({ at, …同上 })) → 真的放了几个
+  例：kit.paints('flame', 8, i => ({ at: kit.around('foe', .6, i, 8), size: .8, from: .25, life: .6, mirror: i % 2 > 0 }));
+```
+- 图（`BattleFX.PAINTS`，assets/fx/paint.webp 8×6 格、paint.json 同顺序，`fx-shots.js` 每次核对）：flame fireball explosion embers smokecol dustlow smokering flare | wave waterorb splash spray waterspout icecrystal snowburst iceshards | bolt elecorb elecburst arcs tornado windblade gust slash | leafswirl vine petals seedorb rockspikes boulder rockburst steelburst | darkorb darkflame darkburst wisps holyburst sparkswirl shield poison | hitstar hitburst claws cross ringlow crater pillar speedlines。
+- 自己带颜色，直接用最好看；要换颜色给 `col`、`col2`、`mix`（毒的原图是绿的、`gust` 偏绿，飞行用要染成蓝白）。给了颜色白芯自动减半（`hot` .45）。
+- 底边贴地的（flame wave splash waterspout icecrystal tornado smokecol dustlow poison pillar vine rockspikes darkflame bolt）给 `'foe'` 或地上的点就站在地上；放在半空要 `center: true`。三层：`pback`（烟、石头、坑，受环境光）、`paint`、`ptop`（星光），一层一次 draw call。
+- 显存：high 2048×1536（约 17 MB 带 mip），mid / low 用一半大的。图没到时用小图集现拼的替身。
+```
+kit.volley(from, to, { n, gap, ms, on（第几个打中算命中）, name | [名字…], art: 'sprite'（默认 paint）, size, from, spread, arc, curve, spin, rot（null = 按飞的方向转）, col, col2, mix,
+                      trail: { names, every 毫秒, size, life, art, col, col2, grav, drift }, ribbon: { col, col2, width }, onHit(点, i, n) }) → 第 on 个打中的那一刻 resolve
+kit.march(from, to, n, ms, (点, i, n) => …) → 走完 resolve         // 沿地一路冒过去（火浪、冰晶、地裂）
+kit.around(at, r, i, n, dy) → 脚下一圈的第 i 个点（贴地）          kit.aim(方向) → 画面上的角度（朝右画的图对准飞的方向）
+BattleFX.on(kit, ctx) → { A, B, f, F, h, H, q（对手多大，图乘它）, dir, lat, mir, scr(x, y), wait(ms), up(抬多少, ms) }   // 三个特效库开头都这样取
+BattleFX.orbOver(kit, side, 图名, { size, life, spin, col, col2, glow, bits }) → { top(), stop(秒) }   // 大招蓄力时头顶越滚越大的一团（存在 ctx._orb，release 里接着用）
+```
+- 每种属性的大中小招、辅助招式写在三个特效库文件头上；命中的主图在 battle3d.js 的 `HITS`（`p` / `pc` / `pm`）。
+
+### 9.6 给核心和大地图的
+- `BattleFX.preload(quality)`：进地图空闲时调一次，九张图（图集、手绘图集、七张翻页，共约 2.6 MB）先下好；`quality` 要给真在用的那一档（`high` / `mid` / `low`，world.js 传 `gfxTier()`，不是设置里的「自动」），缓存的名字按档分；不调也行，第一场会先用替身。
+- `BattleFX.tools(kit)` 一场（一套渲染器）只调一次；销毁时调 `kit.fxDispose()`。预热步骤已经登记在 `BattleFX.warm`。
+- 画序 `renderOrder` 用 19–25，全部 `depthTest` 开、`depthWrite` 关（碎块、地刺写深度），**从不写 alpha 通道**（`blendSrcAlpha 200 / blendDstAlpha 201`）。材质的 `userData.pool = 'bfk'`：核心的 `releaseObj` 看到它就别 `dispose`。
+- 显存（按贴图大小算的、含 mipmap，没拿显卡工具量；2026-12-18 加了手绘图集以后重算）：high 约 57 MB、mid 约 36 MB、low 约 20 MB。哪张按一半解码看 `battle-fx-kit.js` 的 `halfOf`：图集只在 low 缩，手绘图集 mid / low 缩，翻页里爆炸、浓烟两张 1024 的 mid / low 缩，别的五张发布时就是 512。
+- 检查：`node tools/fx-shots.js demo all`；`--leak demo [--q mid]`（演示全放一遍填满池子，再放几遍，几何体和贴图不许再多；顺便报每样最多几次 draw call）；`--perf boom,rain [--q mid] [--cpu 4]`（真时钟，402×874、DPR 2、CPU 慢 4 倍，报每帧毫秒）；`--ground sand|grass|cave`（高低不平的试验场地：两种白天、一种黑）；`tools/fx.html?bloom=0` 关掉老发光看本来的颜色。
+- 图从哪来：`node tools/battle/bake.js`（翻页，自己写的着色器烘的；爆炸、浓烟存 1024，别的存 512）、`node tools/battle/bake-atlas.js`（图集，代码画的）、`python tools/battle/paint-atlas.py art/fx/raw assets/fx`（手绘图集：六张母版是 Gemini 只凭文字生成的，提示词和母版的 SHA-256 在 `tools/battle/paint-prompts.txt`，母版不进仓库）。图集的格子顺序写死在 `battle-fx-kit.js` 的 `CELLS`，改了图集要一起改（`fx-shots.js` 每次都核对）。
