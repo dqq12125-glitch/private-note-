@@ -1916,7 +1916,7 @@
     // 「去用一下」插进来的几处（x.hooks，teach/errand.js 给）；平常没有，什么都不做。
     // turn(这一步, x) 每一步开始以前（开场挑贝壳）；react(这一步, 结果) 他回了话以后（贝壳打开）；openq(那句) 给了 true = 下一个人那句留到东西打开以后再说（end 的 own.oq）
     const H = x.hooks || {};
-    const hookReact = async r => { if (H.react && !x.dead) await H.react(turn, r, x); };
+    const hookReact = async r => { if (H.react && !x.dead) await H.react(turn, r, x, () => clearPane(x)); };
     const openQ = async q => { if (H.openq && await H.openq(q)) return; await showOpenQ(x, scr, q); };
 
     let autoOpen = false;
@@ -2270,11 +2270,25 @@
   }
 
   /* ==================== 12. 收尾（end） ==================== */
+  // 「去用一下」东西打开的那一下（teach/errand.js 的 react / end 叫）：说话那一块当场收掉——沙丘里的「你想说」、线轮、话筒、按钮，
+  // 嘴边的小喇叭——沙丘交出去放打开的东西自己的那一句。天上那串风筝（这座岛的课）留着。返回沙丘里面那一层（.te-in），没有 → null
+  function clearPane(x) {
+    if (!x || x.dead || !x.K_root) return null;
+    x.K_root.querySelectorAll('.te-mouth').forEach(n => { n.hidden = true; });
+    const all = x.K_root.querySelectorAll('.te-scr'), s = all[all.length - 1], d = s && s.querySelector('.te-dune > .te-in');
+    if (!d) return null;
+    d.innerHTML = '';
+    d.style.minHeight = '';
+    x.syncDune();
+    return d;
+  }
+
   async function end(x, step) {
     const sum = step.sum || {};
     const kind = sum.kind || (x.job && x.job.kind) || 'lesson';
     // 「去用一下」（teach/errand.js）：东西打开、写什么、两个按钮由它给；开场接着往下演时（skip）不出这一页
-    const own = kind === 'use' && x.hooks && x.hooks.end ? await x.hooks.end(sum) : null;
+    // 第二个参数：东西打开的那一下把说话那一块收掉（clearPane），不然最后一句的「你想说」和话筒一直留到这一页出来
+    const own = kind === 'use' && x.hooks && x.hooks.end ? await x.hooks.end(sum, () => clearPane(x), x) : null;
     if (own && own.skip) return { go: own.skip };
     const scr = x.screen({ sand: true, grass: false });
     const who = (x.job && x.job.who) || x.lessonWho();

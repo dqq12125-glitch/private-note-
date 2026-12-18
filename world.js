@@ -247,6 +247,7 @@
   let raf = 0, running = false, lastNow = 0;
   const PL = { x: 0, y: 0, fx: 0, fy: 0, dir: 'up', moving: false, t0: 0, dur: STEP_MS, jump: false };
   const FL = { x: 0, y: 0, fx: 0, fy: 0 };
+  let PAL = null;         // 新教学（teach/errand.js）让跟着走的怪兽站在哪一格、脸朝镜头：{ x, y, map }；平常 null，什么都不变
   let held = null, dlg = null, busy = false, wipeT = 0;
   const $ = id => document.getElementById(id);
   // 新画风的户外地图可以转镜头（world3d-open.js 的 orbit）：摇杆 / 方向键 / 键盘按的「上」是朝镜头看过去的方向走。
@@ -1072,6 +1073,7 @@
     return f && !f.follower ? Object.assign(f, { at: f.n ? [f.n.x, f.n.y] : [PL.x + dx, PL.y + dy] }) : null;
   }
   const showFol = () => !PL.surf && Math.hypot(FR.gx - FR.hx, FR.gy - FR.hy) > .5;
+  const palOn = () => !!(PAL && M && PAL.map === M.id);   // 新教学让它站好了（换了地图就不算）
   // 转身对着它；人也转过来看着主角（n.yaw 是准的角度，n.face 还是四个方向）
   function faceThing(f) {
     if (!f || !f.at) return;
@@ -2754,14 +2756,14 @@
         px: x, py: y, hop, pdir: PL.dir, pmoving: PL.moving || FR.sp > .15,
         fx: FR.gx, fy: FR.gy, fhop: onL ? Math.sin(clamp(FR.gy - gc[1] + .5, 0, 1) * Math.PI) * .5 : 0, showF: !!lead && showFol(),
         inGrass: FR.sp < .3 && !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: FR.gsp < .3 && tile(gc[0], gc[1]) === ',',
-        free: true, pyaw: FR.yaw, pspeed: FR.sp, fyaw: FR.gyaw, fspeed: FR.gsp, fmoving: FR.gsp > .15,
+        free: true, pyaw: FR.yaw, pspeed: FR.sp, fyaw: FR.gyaw, fspeed: FR.gsp, fmoving: FR.gsp > .15, fcam: palOn(),
       });
     }
     return Object.assign(viewMap(now, hint, lead), {
       px: PL.fx + (PL.x - PL.fx) * prog, py: PL.fy + (PL.y - PL.fy) * prog, hop, pdir: PL.dir, pmoving: PL.moving,
       fx: FL.fx + (FL.x - FL.fx) * prog, fy: FL.fy + (FL.y - FL.fy) * prog, fhop: Math.abs(FL.y - FL.fy) + Math.abs(FL.x - FL.fx) > 1 ? Math.sin(prog * Math.PI) * .5 : 0,
       showF: !(FL.x === PL.x && FL.y === PL.y) && !!lead,
-      inGrass: !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: !PL.moving && tile(FL.x, FL.y) === ',',
+      inGrass: !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: !PL.moving && tile(FL.x, FL.y) === ',', fcam: palOn(),
     });
   }
   // 和主角怎么走没关系的那些：人、道具、石头、门……
@@ -3721,6 +3723,16 @@
       // 画面上那几个按钮、提示（小地图、菜单）藏起来 / 放回来：演的时候屏幕给人和下面的字
       calm: on => { const w = $('world'); if (w) w.classList.toggle('w-teach', !!on); },
       tier: () => gfxTier(),
+      tile: (x, y) => tile(x, y),
+      // 跟着走的怪兽站到 (x, y) 那一格、脸朝镜头（开场贝壳打开的那一下）；pal(null) 放开，接着跟着走。那一格站不了 → false
+      pal: o => {
+        if (!o) { if (PAL) { PAL = null; if (FR.on) { FR.aside = null; FR.trail = [[FR.gx, FR.gy], [FR.cx, FR.cy]]; } } return true; }
+        if (!M || !walkable(o.x, o.y) || (o.x === PL.x && o.y === PL.y)) return false;
+        PAL = { x: o.x, y: o.y, map: M.id };
+        FL.x = FL.fx = o.x; FL.y = FL.fy = o.y;
+        if (FR.on) { FR.aside = { x: o.x, y: o.y }; FR.gx = o.x; FR.gy = o.y; FR.gsp = 0; FR.trail = [[o.x, o.y]]; }
+        return true;
+      },
       // 这张地图在新画风里画不画得出「去用一下」多出来的东西（户外画，屋里不画）
       gifts: id => { const m = EM.get(id); return !!(m && window.EchoWorldOpen && EchoWorldOpen.on && EchoWorldOpen.supports(m)); },
       visited: z => !!(WS().visited || {})[z],

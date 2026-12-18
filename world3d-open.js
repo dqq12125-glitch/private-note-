@@ -3686,7 +3686,7 @@
           // 一格跟一格地走时，它正好在主角身后 = 挡在镜头和主角中间：往旁边让开大半格（哪边能走让哪边），慢慢挪过去
           const rx = fx - px, rz = fz - pz, al = rx * so + rz * co, la = rx * co - rz * so;
           let wantO = 0;
-          if (al > .15 && Math.abs(la) < .85) {
+          if (al > .15 && Math.abs(la) < .85 && !V.fcam) {
             const s0 = fol.sideS || (la >= 0 ? 1 : -1), free = s => { const c = tIn(Math.floor(px + rx * .55 + co * s * .85), Math.floor(pz + rz * .55 - so * s * .85)); return WALKY.includes(c); };
             const s1 = free(s0) ? s0 : free(-s0) ? -s0 : 0; fol.sideS = s1 || s0; wantO = s1 * .88 - la * Math.abs(s1);
           }
@@ -3703,6 +3703,7 @@
         let want = fol.yaw;
         if (fB) want = fB.yaw;
         else if (V.surf) want = V.pyaw != null ? V.pyaw : DIRYAW[V.pdir] || 0;
+        else if (V.fcam) want = Math.atan2(camera.position.x - fx, camera.position.z - fz);   // 新教学让它站好了（world.js 的 teach.pal）：脸朝镜头
         else if (V.fyaw != null) want = V.fyaw;
         else if (moving) { want = Math.atan2(mvx, mvz); fol.still = 0; }
         else { fol.still += dt; if (fol.still > .3) { const dx = px - fx, dz = pz - fz; if (dx * dx + dz * dz > .2) want = Math.atan2(dx, dz); } }
@@ -4040,7 +4041,7 @@
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
         people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray().concat(f.n)),
-        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
+        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, fol: fol.root.visible ? { at: fol.root.position.toArray(), yaw: fol.yaw } : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,
         facing: { player: player.root.rotation.y, people: spriteList.filter(s => s.root.visible && !s.inst).map(s => s.root.rotation.y), marks: spriteList.filter(s => s.root.visible).map(s => (s.quest && s.quest.visible ? s.quest : s.alert && s.alert.visible ? s.alert : null)).filter(Boolean).map(o => o.rotation.y + o.parent.rotation.y), hint: hintS.rotation.y, picks: pickS.filter(p => p.o.visible).map(p => p.o.rotation.y) }, hole: U.uHole.value.toArray(), alerts: spriteList.filter(s => s.alert && s.alert.visible && s.root.visible).length, buildings: BLD.length, faded: BLD.filter(b => b.cur > .4).length,

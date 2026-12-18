@@ -257,6 +257,7 @@
       go = 'quit';
     } finally {
       box.remove();
+      palFree();
       if (w) w.calm(false);
       if (cur === c) cur = null;
       if (c.n && c.n.id === 'techo' && SC.flag('starter')) SC.remove(c.n);
@@ -375,34 +376,82 @@
         if (c.mode === 'lesson' && !c.looked && !(S().player && S().player.gender)) { c.looked = true; await pickLookIn(x); }
         if (turn && turn.node === sh.pick && c.shell == null) await pickShell(x);
       },
-      // 开场：对着贝壳说了，它打开 → 第一只怪兽
-      react: async (turn, r) => {
+      // 开场：对着贝壳说了，它打开 → 第一只怪兽。pane()（steps.js 的 clearPane）：说话那一块当场收掉、换成打开的东西自己的那一句
+      react: async (turn, r, x, pane) => {
         if (!inf.opening || !turn || turn.node !== sh.open || !r || !r.ok) return;
-        const E = ET().E, G = grant(S(), inf, hand(inf));
+        const E = ET().E, G = grant(S(), inf, hand(inf)), w = EW();
+        const d = !c.paned && pane ? pane() : null;
+        if (d) { c.paned = true; rewardPane(d, x, inf, G.rec); }
         if (G.fresh) {
           note('give:partner'); if (E.SFX && E.SFX.win) E.SFX.win(); if (E.confetti) E.confetti(160);
-          const w = EW(); if (c.mode === 'world' && w) w.hud();
+          if (c.mode === 'world' && w) w.hud();
         }
+        if (c.mode === 'world' && w && G.rec && G.rec.sp) palShow(c, w, d);
       },
       // 挑错了：他照错的做了（上课那边已经念出他挑的那个），马上能改
       did: id => { note('did:' + id); },
       // 下一个人那句留到东西打开以后（end 那一页挂在天上）
       openq: q => { c.oq = q; return true; },
-      end: async () => end(c),
+      end: async (sum, pane, x) => end(c, pane, x),
     };
   }
+  // 东西打开的那一下，下面那块放什么：它自己的那一句（和收尾那一页的大字是同一句），伙伴带它的图；[今天不去] 跟着收起来（这一节已经记成用过了）
+  function rewardPane(d, x, inf, rec) {
+    if (!d || !x || !x.K) return false;
+    doc().querySelectorAll('.te-er-not').forEach(b => { b.hidden = true; });
+    const o = { t: headText(inf, rec), hole: 'left' };
+    if (inf.in === 'partner' && rec && rec.sp) o.pic = 'assets/mon2d/' + rec.sp + '.webp';
+    const tg = x.K.tag(o); tg.classList.add('te-er-got');
+    d.appendChild(tg);
+    x.syncDune();
+    return true;
+  }
+  // 贝壳打开的那一下：伙伴站到看得见的地方、脸朝镜头（跟着走的时候它在主角身后 = 挡在镜头前面，还被下面那块盖住半截）。
+  // 主角周围两格里挑一格：整只在画面里、不压在下面那块上（横屏是右边那一块）、不压在主角和博士身上；差不多的时候挑近的、不站进长草。
+  // 演完（练三下以前）w.pal(null) 放开，接着跟着走
+  function palShow(c, w, dune) {
+    if (!w || !w.pal || !w.screen || !w.player) return null;
+    const p = w.player(), n = c.n, d = doc(), win = root;
+    const box = dune && dune.closest ? dune.closest('.te-dune') || dune : null, pr = box ? box.getBoundingClientRect() : null;
+    const bar = d.querySelector('#teach-errand .te-bar'), top = bar ? bar.getBoundingClientRect().bottom + 4 : 64;
+    const vw = win.innerWidth || 390, vh = win.innerHeight || 844;
+    // 一个人（或者它）在画面上占的框：脚 h = 0、头 h = 多高；k = 半宽 / 高
+    const body = (x, y, h, k) => { const f = w.screen(x, y, 0), t = w.screen(x, y, h); if (!f || !t) return null; const hp = Math.max(8, f.y - t.y), hw = hp * k; return { l: f.x - hw, r: f.x + hw, t: t.y - hp * .1, b: f.y + hp * .08 }; };
+    const over = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    const ppl = [body(p.x, p.y, 1.75, .26), n ? body(n.x, n.y, 1.75, .26) : null].filter(Boolean);
+    const pane = pr ? { l: pr.left, r: pr.right, t: pr.top, b: pr.bottom } : null;
+    let best = null;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = p.x + dx, y = p.y + dy;
+      if ((!dx && !dy) || (n && x === n.x && y === n.y) || !w.walkable(x, y)) continue;
+      const b = body(x, y, 1.15, .5); if (!b) continue;
+      const area = Math.max(1, (b.r - b.l) * (b.b - b.t));
+      const out = b.l < 4 || b.r > vw - 4 || b.t < top || b.b > vh - 4 || (pane && over(b, pane) > 0);
+      const hide = ppl.reduce((s, q) => s + over(b, q), 0) / area;
+      const s = (out ? 100 : 0) + hide * 12 + Math.hypot(dx, dy) + (w.tile && w.tile(x, y) === ',' ? 1.5 : 0);
+      if (!best || s < best.s) best = { x, y, s, out, hide: Math.round(hide * 100) };
+    }
+    if (!best) { note('pal:none'); return null; }
+    w.pal({ x: best.x, y: best.y });
+    note('pal:' + best.x + ',' + best.y + (best.out ? ':out' : '') + (best.hide ? ':hide' + best.hide : ''));
+    return best;
+  }
+  const palFree = () => { const w = EW(); if (w && w.pal) w.pal(null); };
   // 东西打开（75–90 秒）→ 开场再练三下、走到岛门口 → 收尾那一页写什么、两个按钮
-  async function end(c) {
+  async function end(c, pane, x) {
     const inf = c.inf, E = ET().E, w = EW(), world = c.mode === 'world';
     const G = grant(S(), inf, hand(inf)), rec = G.rec;
     note('open:' + inf.thing);
     // 东西已经打开、这一节记成用过了：右上角的 [今天不去] 收起来（收尾那一页只留 [今天够了] [现在就学 / 去玩]）
     doc().querySelectorAll('.te-er-not').forEach(b => { b.hidden = true; });
     if (G.fresh || inf.opening) {
+      // 打开的那一下：最后一句的「你想说」、话筒不再留在下面（开场在 react 里已经换过了）
+      const d = !c.paned && pane ? pane() : null;
+      if (d) { c.paned = true; rewardPane(d, x, inf, rec); }
       if (E.SFX && E.SFX.ok) E.SFX.ok(3);
       if (world) await openInWorld(c, rec);
       else if (!T_.fast) await sleep(600);
-      if ((inf.in === 'bag' || inf.in === 'rod') && E.toast) E.toast(bagText(rec), 'gold');
+      if ((inf.in === 'bag' || inf.in === 'rod') && E.toast && !d) E.toast(bagText(rec), 'gold');
     }
     // 老开场会写的剧情旗标（开场看过、有伙伴、有名字）：伙伴一给就写，练三下的时候回了首页也不缺
     const s = S();
@@ -447,6 +496,7 @@
   async function practice(c) {
     const SC = c.SC, G = MG(), box = doc().getElementById('teach-errand'), w = EW();
     if (box) box.hidden = true;
+    palFree();
     note('practice');
     c.fight = true;
     try {
