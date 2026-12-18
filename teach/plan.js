@@ -143,7 +143,8 @@
     }
     const fits = run => run.v === (C.v || 0) && (!run.job.lesson || !!C.lesson(run.job.lesson)) && run.q.every(s => [s.id, s.ln, s.t, s.hear].every(x => !x || !!C.get(x)));
 
-    const notToday = () => { T().nouse = day(); };
+    // 今天不去：首页今天不再催；说到一半的那段（「去用一下」）也不留着接着说——下次遇到那个人从头说
+    const notToday = () => { const t = T(); t.nouse = day(); if (t.at && t.at.run && t.at.run.job && t.at.run.job.kind === 'use') letGo(); };
     const skipBack = () => { K.touch(); endBack(); };
     // 「去用一下」做完（在大地图里演的也从这里记）：最后一步岛民问的那句，就是明天大按钮上「谁在等」
     function used(les, res) {

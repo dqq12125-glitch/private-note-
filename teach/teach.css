@@ -358,8 +358,8 @@
   min-height: 44px; padding: 8px 16px; border: 2px solid #3b2a20; border-radius: 22px; background: #fffaec; color: #1f2d3a;
   font: 700 16px/1.2 "Nunito", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; box-shadow: 0 3px 0 rgba(59, 42, 32, .32); cursor: pointer;
 }
-/* 横屏：右边是沙丘那一栏（上面有「你想说」的牌子），[今天不去] 挪到左下角的大地图上 */
-#teach-errand:has(.te-w) .te-er-not { top: auto; right: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); }
+/* 横屏：右边那一栏上面有「你想说」的牌子、左下角挂着明天教你答的牌子，[今天不去] 挪到右下角（那一栏下面是空的） */
+#teach-errand:has(.te-w) .te-er-not { top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
 #teach .te-er-not.in { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); min-height: 40px; font-size: 14px; opacity: .92; }
 /* 跑过去的时候：只有脚印，没有字 */
 .te-er-feet { position: absolute; left: 50%; bottom: calc(18% + env(safe-area-inset-bottom, 0px)); width: 132px; height: 52px; margin-left: -66px; pointer-events: none; }

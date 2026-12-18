@@ -93,8 +93,10 @@ if (!ONLY.length || want('node')) {
     C.lessons.slice(0, 2).forEach(l => { S.teach.done[l.id] = { a: K.day(), b: K.day() }; l.items.forEach(id => K.mark(id, { skill: 'say', rung: 3, ok: true, help: 1, where: 'lesson' })); });
     S.teach.did = K.day(); S.teach.done['0.1'].u = K.day();
     ok(P.owes('0.2') && ER.owed(P, '0.2') && P.today().kind === 'use', '上完了：欠着一次，首页「去告诉 Hugo」', P.today());
+    S.teach.at = { l: '0.2', d: K.day(), run: { v: C.v || 0, job: { kind: 'use', lesson: '0.2', talk: 'en.0.2.use' }, q: [] } };   // 说到一半
+    ok(P.today().kind === 'use' && P.today().resume, '说到一半：首页接着说（上课那套的老规矩）');
     P.notToday();
-    ok(P.owes('0.2') && P.today().kind !== 'use', '今天不去：首页今天不再催，但还欠着（遇到 Hugo 照样能说）', P.today());
+    ok(P.owes('0.2') && P.today().kind !== 'use' && !S.teach.at, '今天不去：首页今天不再催，但还欠着（遇到 Hugo 照样能说）', P.today());
     now += 86400000 * 1.2;
     ok(P.today().kind === 'use' || P.owes('0.2'), '第二天：还在（不锁死）');
     P.used('0.2', { turns: [] });
