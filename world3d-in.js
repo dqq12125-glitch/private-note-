@@ -61,6 +61,12 @@
   const HOLE_CUT = '  if (vDep < uHole.w && vWp.y > uHoleY) { float hd = length(gl_FragCoord.xy - uHole.xy) / uHole.z; if (hd < 1.0 && bayer4(gl_FragCoord.xy) > smoothstep(0.68, 1.0, hd)) discard; }';
 
 
+  const AR = window.EchoArena && EchoArena.on ? EchoArena : null;   // 在原地打（world3d-battle.js，和户外共用）：着色器里的几段、挑地方、战斗时的镜头
+  // 挡住的东西淡掉时，大地图那边在地上留一条边（草丛里看不见）；屋里地是平的，桌腿、踢脚线剩一截很难看：竖着的面一直淡到底，贴着地的（地毯）照样留着。
+  // 镜头这一侧的雕像、摆件多让开一格（1.85–2.45），结算转镜头时不挡主角；怪兽身后的桌子、书架照旧留着当背景
+  const CUT = k => AR.GLSL[k].replace('float ah = smoothstep(uArC.y + 0.02, uArC.y + 0.06, vWp.y);', 'float ah = max(smoothstep(uArC.y + 0.02, uArC.y + 0.05, vWp.y), step(abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y), 0.5));').replace('smoothstep(0.85, 1.35, arSeg(vWp.xz))', 'smoothstep(mix(0.9, 1.85, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), mix(1.4, 2.45, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), arSeg(vWp.xz))');
+  const ARC = ['set', 'thing', 'dec', 'glow', 'decg', 'prop', 'bike'];   // 打起来时，挡住镜头的、落在场地里的用网点淡掉的那几种（墙、石头另外管，人另外管）
+
   function create(view, tier, A) {
     const T3 = window.THREE;
     if (!T3) return null;
@@ -114,8 +120,9 @@
       uFogC: { value: C('#2a2c44') }, uFogP: { value: new T3.Vector3(50, 60, 0) },                          // 远处化进去的颜色；离主角多远开始、多远化完、最多化几成
       uLp: { value: Array.from({ length: NL }, () => new T3.Vector4(0, 0, 0, 1)) }, uLc: { value: Array.from({ length: NL }, () => new T3.Vector3()) },   // 灯：在哪、照多远；颜色 × 强弱。第 0 盏是主角身边的
       uNoise: { value: null }, uSunC: { value: C('#ffffff') }, uAO: { value: null }, uAOs: { value: new T3.Vector4(1, 1, 0, 0) },                        // 墙根、家具脚下暗一圈（一张小图）
-      uCaus: { value: 0 }, uFloorL: { value: .7 },                                                          // 海底的水光；人物最暗暗到几成
+      uCaus: { value: 0 }, uFloorL: { value: .7 }, uBtl: { value: 0 }, uWp: { value: new T3.Vector4() }, uRm: { value: new T3.Vector2(999, 999) },                                                          // 海底的水光；人物最暗暗到几成；打起来几成了（墙矮到底，别在怪兽前面留半截）
     };
+    if (AR) Object.assign(U, AR.uniforms(T3));   // 打起来的时候改的那一组数（平常全是 0）：一开始就接进每种材质，开战时不重新编译
 
     // 明暗的台阶。硬的三档（房子、物件）：背光 0、半亮、亮面 1，档和档之间只留很窄的一点过渡（像手绘的色块边）；
     // 软的两档（地面、草、树冠、山）：暗面和亮面之间是一条宽宽的、柔和的过渡带，圆的东西看起来就是软的一团
@@ -167,9 +174,13 @@
     //   有方向的是外墙：这面墙背后就是镜头（朝屋里的方向和「主角 → 镜头」相反）→ 矮到只剩墙根；方向长度是 2 的是挂在墙上的东西，跟着矮、再低一点点（缩进墙里看不见）
     //   没方向的是中间的墙、石头：这一格比主角离镜头近 → 矮下去（方向长 0.06 的是摆在它们顶上的东西，缩到里面去）；x < -900 的不动
     //   矮下去以后原来高的还是高一点点（0.04–0.05 × 原来的高度）：都压到一样平的话，柜子顶和里面的书、墙头和墙头的边会叠在一起闪。牌子、电脑、电视不矮（压扁了认不出来），挡住主角时靠圆窗
-    const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; attribute vec4 aLow;\n' +
-      'float lowK(vec3 p, float rk) { if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw); if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return smoothstep(mix(0.1, 0.02, rk), mix(0.8, 0.4, rk), dot(q, bk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x))))); }\n' +
-      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : nn > 0.01 ? 0.2 + 0.04 * p.y : nn > 0.001 ? 0.12 : mix(0.24 + 0.05 * p.y, 0.3 + 0.12 * fract(p.y * 3.7), rk), k); }\n';
+    const LOWV = 'uniform vec2 uBc; uniform vec3 uHero; uniform float uBtl; uniform vec2 uRm; attribute vec4 aLow;\n' +
+      'float lowK(vec3 p, float rk) { float a0 = 0.0; if (aLow.x < -900.0) return 0.0; vec2 bk = vec2(uBc.y, uBc.x); float nn = dot(aLow.zw, aLow.zw);' + (AR ? ' if (uArC.w > 0.0 && rk < 0.5 && nn < 0.5) { float ak = 1.75 * uArC.w - arSeg(aLow.xy); a0 = smoothstep(0.0, 0.3, ak); }' : '') + ' if (nn > 0.01) return smoothstep(0.07, 0.3, -dot(aLow.zw, bk) / sqrt(nn)); vec2 q = mix(aLow.xy, p.xz, rk) - uHero.xz; return max(a0, smoothstep(mix(0.1, 0.02, rk), mix(0.8, 0.4, rk), dot(q, bk) + uBtl * 0.95 * (1.0 - rk)) * (1.0 - smoothstep(5.5, 7.0, abs(dot(q, vec2(bk.y, -bk.x)))))); }\n' +
+      'float lowL(float k, float rk, vec3 p) { float nn = dot(aLow.zw, aLow.zw); return mix(nn > 0.01 ? 5.4 : 3.4, nn > 2.0 ? -0.06 : mix(nn > 0.01 ? 0.2 + 0.04 * p.y : nn > 0.001 ? 0.12 : mix(0.24 + 0.05 * p.y, 0.3 + 0.12 * fract(p.y * 3.7), rk), mix(nn < 0.01 && uRm.x < 900.0 ? -0.06 : 0.004, 0.1 + 0.08 * fract(p.y * 3.7), rk), uBtl), k); }\n';
+    // 打起来时屋子四面的墙往外退（uWp = 北、东、南、西各退几格，uRm = 屋子多大）：场地贴着墙也铺得开，背后还是这面墙，不是挖一个洞。
+    //   外墙和挂在上面的东西整面退，和它相接的两面墙、地板跟着拉长；靠墙那一排的家具跟着走。机关、牌子（不带 aLow，有的还是单独一个会动的物件）照它现在站在哪算
+    const WPUSH = 'uniform vec4 uWp;\nvec2 wEnd(vec2 p, float e) { return vec2((p.x > uRm.x - e ? uWp.y : 0.0) - (p.x < e ? uWp.w : 0.0), (p.y > uRm.y - e ? uWp.z : 0.0) - (p.y < e ? uWp.x : 0.0)); }\n';
+    const WPUSHL = WPUSH + 'vec2 wPush(vec2 p) { float nn = dot(aLow.zw, aLow.zw); if (nn < 0.5) return wEnd(aLow.x < -900.0 ? (modelMatrix * vec4(p.x, 0.0, p.y, 1.0)).xz : aLow.xy, 1.9); vec2 a = step(0.5, aLow.zw), b = step(0.5, -aLow.zw); vec2 r = vec2(b.x * uWp.y - a.x * uWp.w, b.y * uWp.z - a.y * uWp.x); if (nn < 1.5) r += wEnd(p, 1.3) * (a + b).yx; return r; }\n';
     const LAMPS = 'uniform vec4 uLp[' + NL + ']; uniform vec3 uLc[' + NL + '];\n' +
       'vec3 lampAt(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < ' + NL + '; i++) { vec3 d = uLp[i].xyz - p; float l = length(d); float a = clamp(1.0 - l / max(uLp[i].w, 0.01), 0.0, 1.0); s += uLc[i] * a * a * (0.3 + 0.7 * smoothstep(-0.15, 0.55, dot(n, d / max(l, 0.001)))); } return s; }\n';
     const CAUS = 'uniform float uCaus;\nfloat causAt(vec2 p) { vec2 q = p * 0.2; float a = texture2D(uNoise, q + vec2(uTime * 0.018, uTime * 0.011)).r, b = texture2D(uNoise, q * 1.3 - vec2(uTime * 0.014, -uTime * 0.017) + 0.37).g; return pow(clamp(1.0 - abs(a - b) * 3.4, 0.0, 1.0), 7.0); }\n';
@@ -180,22 +191,33 @@
         const u = sh.uniforms;
         Object.keys(U).forEach(k => { u[k] = U[k]; });
         if (mat.userData.u) Object.assign(u, mat.userData.u);
+        if (o.stg) u.uDu = uDu;
         const v = ['#include <begin_vertex>'];
         if (o.low) v.push('float lk = lowK(position, ' + rk + '); transformed.y = min(transformed.y, lowL(lk, ' + rk + ', position));');
+        if (o.low && !o.rock) v.push('transformed.xz += wPush(position.xz);');
+        if (o.key === 'floor') v.push('{ vec2 wp = wEnd(position.xz, 1.3); transformed.xz += wp;', '#ifdef USE_MAP', 'vMapUv += wp * vec2(0.5, -0.5);', '#endif', '}');
         if (o.wall) v.push('#ifdef USE_MAP', 'vMapUv.y = min(transformed.y * ' + (1 / WTH).toFixed(5) + ', 0.95);', '#endif');
         if (o.ray) v.push('vColor.rgb *= 1.0 - lk;');
         if (o.rock) v.push('vNy = normal.y;');
+        if (o.key === 'glow') v.push('vColor.rgb *= 1.0 - 0.62 * uBtl * step(abs(dot(aLow.zw, aLow.zw) - 1.0), 0.1);');   // 打起来时屋里暗下来，门外那一大片白光跟着暗，不然从旁边看是一块白板（墙上的灯不变）
+        // 洞里的石头往外鼓，会鼓进场地里：开打时把它们往外推一推，绕着场地让出一圈（不是挖一个洞）
+        if (AR && o.rock) v.push('if (uArC.w > 0.0) { vec2 aq = transformed.xz - uArC.xz; vec2 an = aq - uArX.xy * clamp(dot(aq, uArX.xy), -uArX.z, uArX.z); float al = length(an) / uArX.w; an += vec2(uArX.y, -uArX.x) * uArX.w * 0.9 * max(0.0, 1.0 - al / 1.6); al = length(an) / uArX.w; if (al < 3.0) transformed.xz += an * (mix(1.75, 3.0, al / 3.0) - al) / max(al, 0.05) * uArC.w; }');
         if (o.sway) v.push('#ifdef USE_INSTANCING', 'float sph = instanceMatrix[3].x * 1.3 + instanceMatrix[3].z * 0.9;', '#else', 'float sph = 0.0;', '#endif',
           'transformed.x += sin(uTime * 0.9 + sph + position.y * 1.6) * ' + o.sway.toFixed(3) + ' * position.y * position.y; transformed.z += cos(uTime * 0.7 + sph * 1.4 + position.y * 1.2) * ' + (o.sway * .7).toFixed(3) + ' * position.y * position.y;');
+        if (AR && o.sway) v.push('#ifdef USE_INSTANCING', '{ vec4 ip = instanceMatrix[3]; vec3 oW = vec3(0.0); float ph = sph, wy = position.y * position.y * 2.4;', AR.GLSL.windMove, 'transformed += oW;',
+          'if (uArC.w > 0.0) { float lo = min(smoothstep(0.95, 2.1, arSeg(ip.xz)), min(arLow(ip.xyz, 1.25), smoothstep(0.9, 2.0, length(ip.xz - cameraPosition.xz)))); lo = mix(1.0, lo, uArC.w); transformed *= vec3(mix(0.55, 1.0, lo), lo, mix(0.55, 1.0, lo)) * smoothstep(0.06, 0.16, lo); } }', '#endif');   // 海草跟着浪和风倒
         let vs = sh.vertexShader;
         if (o.low && !basic) vs = vs.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  { float k0 = lowK(position, ' + rk + '); if (position.y > lowL(k0, ' + rk + ', position)) objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), k0)); }');
         // 矮下去的石头、墙头不接影子：压平了的小东西还在原来的高度投影子，会留下一块没来由的黑影
         if (o.low && !basic) vs = vs.replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n  vDirectionalShadowCoord[ 0 ].z -= lk;\n#endif');
-        sh.vertexShader = 'uniform highp float uTime; varying highp float vDep; varying highp vec3 vWp;\n' + (o.low ? LOWV : '') + (o.rock ? 'varying float vNy;\n' : '') +
+        sh.vertexShader = 'uniform highp float uTime; varying highp float vDep; varying highp vec3 vWp;\n' + (AR && (o.sprite || o.sway || o.low || o.rock) ? AR.GLSL.vpars : '') + (o.low ? LOWV : '') + (o.low && !o.rock ? WPUSHL : o.key === 'floor' ? 'uniform vec2 uRm;\n' + WPUSH : '') + (o.rock ? 'varying float vNy;\n' : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') +
           vs.replace('#include <begin_vertex>', v.join('\n')).replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
-            'mvPosition = modelMatrix * mvPosition; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
-        let f = 'uniform highp float uTime; uniform vec3 uSunC; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise; uniform sampler2D uAO; uniform vec4 uAOs; uniform float uFloorL;\n' + 'uniform vec3 uHero; varying highp float vDep; varying highp vec3 vWp;\n' + BAYER + HOLE + LAMPS + CAUS + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
+            'mvPosition = modelMatrix * mvPosition; vWp = mvPosition.xyz;' + (AR && o.sprite ? ' vPf = uArC.w > 0.0 ? arPerson((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz) : 0.0;' : ''), 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
+        let f = 'uniform highp float uTime; uniform vec3 uSunC; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise; uniform sampler2D uAO; uniform vec4 uAOs; uniform float uFloorL;\n' + 'uniform vec3 uHero; varying highp float vDep; varying highp vec3 vWp;\n' + BAYER + HOLE + LAMPS + CAUS + (o.ground ? 'uniform vec2 uBc; uniform float uBtl; uniform vec4 uWp; uniform vec2 uRm;\n' : '') + (AR ? AR.GLSL.fpars + (o.water ? AR.GLSL.waterPars : '') : '') + (AR && o.sprite ? 'varying float vPf;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT);
+        if (o.stg) f = 'uniform float uDu;\n' + f.replace('void main() {', 'void main() {\n  if (bayer4(gl_FragCoord.xy) >= uDu) discard;');   // 打起来时才有的布景：用网点显出来
+        if (AR && (o.rock || o.wall || ARC.includes(o.key))) f = f.replace('void main() {', 'void main() {\n' + (o.rock ? AR.GLSL.fcutRock.replace('smoothstep(0.85, 1.35, arSeg', 'smoothstep(0.4, 0.8, arSeg') : o.wall ? AR.GLSL.fcutRock : CUT('fcut')));
+        if (AR && o.sprite) f = f.replace('void main() {', 'void main() {\n  if (vPf > 0.02 && bayer4(gl_FragCoord.xy + 1.0) < vPf) discard;');
         const cf = ['#include <color_fragment>'];
         if (o.rock) cf.push(
           '  { float st = vWp.y * 3.1 + texture2D(uNoise, vWp.xz * 0.11 + vWp.y * 0.07).r * 1.7; float bd = fract(st); float id = floor(st);',
@@ -205,7 +227,8 @@
           '    float tk = smoothstep(0.55, 0.9, vNy); diffuseColor.rgb *= 1.0 + tk * (0.3 * (texture2D(uNoise, vWp.xz * 0.13).r - 0.5) + 0.22 * (texture2D(uNoise, vWp.xz * 0.9 + 0.3).g - 0.5)); }');
         if (o.ground) cf.push(   // 地面：深浅一块块地变一点点；墙根和家具脚下暗一圈
           '  { float g1 = texture2D(uNoise, vWp.xz * 0.07).a, g2 = texture2D(uNoise, vWp.xz * 0.5).g; diffuseColor.rgb *= 1.0 + ' + o.ground.toFixed(2) + ' * (0.6 * (g1 - 0.5) + 0.5 * (g2 - 0.5)); }',
-          '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, vWp.xz * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y));');
+          '  vec2 aoP = vWp.xz; { vec2 a = uRm - 1.6; if (aoP.y < 1.6) aoP.y = min(1.6, aoP.y + uWp.x); if (aoP.x < 1.6) aoP.x = min(1.6, aoP.x + uWp.w); if (aoP.y > a.y) aoP.y = max(a.y, aoP.y - uWp.z); if (aoP.x > a.x) aoP.x = max(a.x, aoP.x - uWp.y); }',   // 墙退开了，墙根那圈暗的跟着走
+          '  diffuseColor.rgb *= 1.0 - 0.6 * texture2D(uAO, aoP * uAOs.xy + uAOs.zw).r * (1.0 - smoothstep(0.1, 0.5, vWp.y)) * (1.0 - uBtl * smoothstep(0.2, 1.2, dot(vWp.xz - uHero.xz, uBc.yx)));');   // （打起来时靠镜头那边的家具、墙都缩没了，它们脚下那圈暗的也收掉）
         if (o.wall) cf.push('  diffuseColor.rgb *= 0.72 + 0.28 * smoothstep(0.0, 0.55, vWp.y);');
         if (o.ice) cf.push('  { float w1 = texture2D(uNoise, vWp.xz * 0.21).r, w2 = texture2D(uNoise, vWp.xz * 0.9 + 0.4).g; float cr = smoothstep(0.02, 0.0, abs(texture2D(uNoise, vWp.xz * 0.07 + 0.7).g - 0.5)) ; diffuseColor.rgb = mix(diffuseColor.rgb * 0.9, vec3(0.82, 0.94, 1.0), smoothstep(0.25, 0.8, w1 * 0.8 + w2 * 0.2) * 0.75); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.96, 0.99, 1.0), cr * 0.34);',
           '    vec2 vd = normalize(vWp.xz - cameraPosition.xz); float gl = texture2D(uNoise, vec2(dot(vWp.xz, vec2(-vd.y, vd.x)) * 0.22, dot(vWp.xz, vd) * 0.03)).r; diffuseColor.rgb += 0.13 * smoothstep(0.5, 0.95, gl); }');
@@ -213,7 +236,7 @@
           '  { vec2 q = vWp.xz * 0.22; float a = texture2D(uNoise, q + vec2(uTime * 0.02, uTime * 0.013)).r, b = texture2D(uNoise, q * 1.4 - vec2(uTime * 0.016, uTime * 0.021)).g; float ln = pow(clamp(1.0 - abs(a - b) * 4.0, 0.0, 1.0), 5.0);',
           '    if (uHot > 0.5) { float cr = smoothstep(0.42, 0.66, a * 0.65 + b * 0.35); diffuseColor.rgb = mix(vec3(1.0, 0.36, 0.06), vec3(0.28, 0.07, 0.05), cr * 0.9) + vec3(1.0, 0.75, 0.2) * ln * 0.7; }',
           '    else { diffuseColor.rgb = mix(diffuseColor.rgb, uTop, 0.35 * a) + vec3(0.6, 0.85, 0.95) * ln * 0.4; }',
-          '    if (uFall > 0.5) { float s = texture2D(uNoise, vec2(vWp.x * 0.9, vWp.z * 0.16 - uTime * 0.55)).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), smoothstep(0.45, 0.75, s)); } }');
+          '    if (uFall > 0.5) { float s = texture2D(uNoise, vec2(vWp.x * 0.9, vWp.z * 0.16 - uTime * 0.55)).b; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.98, 1.0), smoothstep(0.45, 0.75, s)); } }' + (AR ? '\n  if (uArC.w > 0.0) { vec3 ss = arShock(vWp.xz); diffuseColor.rgb = mix(diffuseColor.rgb, uHot > 0.5 ? vec3(1.0, 0.8, 0.35) : vec3(0.92, 0.98, 1.0), smoothstep(0.2, 0.75, ss.z) * 0.7); }' : ''));
         f = f.replace('#include <color_fragment>', cf.join('\n'));
         if (o.water) f = 'uniform float uHot; uniform float uFall; uniform vec3 uTop;\n' + f;
         if (!basic) {
@@ -229,10 +252,12 @@
         }
         if (o.sprite) f = f.replace('#include <opaque_fragment>', ['outgoingLight = clamp(outgoingLight, diffuseColor.rgb * uFloorL, diffuseColor.rgb * 1.12);'].concat(o.prim ? [
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.5) * smoothstep(-0.1, 0.6, (vec4(normal, 0.0) * viewMatrix).y); outgoingLight += (diffuseColor.rgb * 0.5 + vec3(0.4, 0.36, 0.28)) * rk * ' + o.prim.toFixed(2) + ' * uFloorL; }'] : [], ['#include <opaque_fragment>']).join('\n'));
-        f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; ' + (o.wall ? 'fk = max(fk, smoothstep(' + (WH + .1).toFixed(2) + ', ' + (WT - .25).toFixed(2) + ', vWp.y)); ' : '') + (o.add ? 'gl_FragColor.rgb *= 1.0 - fk;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk);') + ' }')
+        f = f.replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; ' + (o.wall ? 'fk = max(fk, smoothstep(' + (WH + .1).toFixed(2) + ', ' + (WT - .25).toFixed(2) + ', vWp.y)); ' : '') + (o.add ? 'gl_FragColor.rgb *= 1.0 - fk;' : 'gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk);') + ' }' +
+          // 打起来：大招时世界暗下来（自己发光的灯、水晶、屏幕只暗一半，黑里的亮点好看），特效的光照在地上和墙上
+          (!AR ? '' : o.beam ? '' : o.add ? '\n  gl_FragColor.rgb *= 1.0 - 0.7 * uArM.w;' : basic ? '\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, arMood(gl_FragColor.rgb, 0.0), 0.5);' : '\n' + AR.GLSL.fend))
           .replace('#include <fog_fragment>', '');
         if (o.add && !Q.post) f = f.replace('#include <colorspace_fragment>', '');   // 省电档直接往画布上加光：画布里已经是 sRGB，照样转一遍再加会亮三四倍
-        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + ';');
+        if (!o.trans) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = ' + flag.toFixed(2) + (AR && flag > 0 ? ' * (1.0 - uArC.w * max(smoothstep(0.15, 0.7, smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z), min(1.0, uArM.w * 3.0) * smoothstep(3.0, 5.5, length(vWp.xz - uHero.xz))))' : '') + ';');   // 打起来时远处淡进雾里的东西，描边也跟着淡掉（不然雕像、鱼只剩一圈线）；放大招四周暗下去时，远一点的也不描
         sh.fragmentShader = f;
       };
       mat.customProgramCacheKey = () => 'in:' + o.key;
@@ -433,10 +458,15 @@
     // ---------- 贴图：墙面、地板（按这张地图的颜色现画）、16 格小贴画 ----------
     const TX = Q.tex;
     const mix = (a, b, k) => '#' + _a.set(a).lerp(_b.set(b), k).getHexString();
-    const tileTex = (w, h, fn) => { const t = canvasTex(w, h, fn); t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = Q.aniso; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; own.push(t); return t; };
+    // 墙、地、洞里的地各留一张画布，换地图就在原来那张上重画：丢掉的贴图会被影子那一遍翻出来再传一次（three 记着上回的 map），来回走一趟漏一张
+    const tiles = {};
+    const tileTex = (k, w, h, fn) => {
+      let t = tiles[k]; if (t) { const c = t.image; c.width = w; fn(c.getContext('2d'), w, h); t.needsUpdate = true; return t; }   // 重设宽 = 擦干净、画笔也还原
+      t = tiles[k] = canvasTex(w, h, fn); t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = Q.aniso; t.generateMipmaps = true; t.minFilter = T3.LinearMipmapLinearFilter; keep.push(t); return t;
+    };
     const WTH = 2.6, WH = 2.6, WT = 4.6, PH = 1.2;   // 墙贴图一张多高（宽 2 格）；外墙到木线多高、木线上面再往上化进黑里到多高；中间的墙多高
     function wallTex(style, wc, tc, ac) {
-      return tileTex(TX, TX, (g, w, h) => {
+      return tileTex('wall', TX, TX, (g, w, h) => {
         const X = v => v * w / 2, Y = v => h - v * h / WTH, R = (c, x0, y0, x1, y1) => { g.fillStyle = c; g.fillRect(X(x0), Y(y1), X(x1) - X(x0), Y(y0) - Y(y1)); };
         const ln = (c, lw, x0, y0, x1, y1) => { g.strokeStyle = c; g.lineWidth = lw * w / 512; g.beginPath(); g.moveTo(X(x0), Y(y0)); g.lineTo(X(x1), Y(y1)); g.stroke(); };
         const dk = k => A.shade(wc, k), r = (a, b) => hash2(a * 7 + 3, b * 13 + 5);
@@ -474,7 +504,7 @@
       });
     }
     function floorTex(style, c1, c2, ac) {
-      return tileTex(TX, TX, (g, w) => {
+      return tileTex('floor', TX, TX, (g, w) => {
         const X = v => v * w / 2, R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(X(x), X(y), X(a), X(b)); }, r = (a, b) => hash2(a * 11 + 1, b * 5 + 7), lw = w / 512;
         const grain = (x, y, a, b, n, sd, hor) => { g.save(); g.beginPath(); g.rect(X(x), X(y), X(a), X(b)); g.clip(); g.globalAlpha = .13; g.strokeStyle = '#5a3414'; g.lineWidth = 1.6 * lw; for (let i = 0; i < n; i++) { const q = r(i, sd); g.beginPath(); if (hor) { g.moveTo(X(x + a * r(i, sd + 3) * .7), X(y + b * q)); g.quadraticCurveTo(X(x + a * .5), X(y + b * q) + 5 * lw, X(x + a * (.4 + r(i, sd + 5) * .6)), X(y + b * q)); } else { g.moveTo(X(x + a * q), X(y)); g.lineTo(X(x + a * q) + 3 * lw, X(y + b)); } g.stroke(); } g.restore(); };
         R(c2, 0, 0, 2, 2);
@@ -1137,7 +1167,7 @@
     }
     // 地的细节：小石子、裂纹、深浅的块（白底，乘上地的颜色）
     function earthTex(kind, c1, c2) {
-      return tileTex(TX, TX, (g, w) => {
+      return tileTex('earth', TX, TX, (g, w) => {
         const r = (a, b) => hash2(a * 17 + 3, b * 11 + 5), k = w / 512, wrap = (x, y, R, fn) => { for (const dx of [-w, 0, w]) for (const dy of [-w, 0, w]) if (x + dx > -R && x + dx < w + R && y + dy > -R && y + dy < w + R) { g.save(); g.translate(x + dx, y + dy); fn(); g.restore(); } };
         g.fillStyle = c1; g.fillRect(0, 0, w, w);
         for (let i = 0; i < 46; i++) { const R = (26 + r(i, 1) * 60) * k; wrap(r(i, 2) * w, r(i, 3) * w, R, () => { g.globalAlpha = .16; g.fillStyle = i % 2 ? c2 : A.shade(c1, 1.12); g.beginPath(); g.ellipse(0, 0, R, R * (.5 + r(i, 4) * .4), r(i, 5) * 3, 0, 7); g.fill(); }); }
@@ -1396,13 +1426,15 @@
       MOOD = MOODS[DARK ? 'dark' : lava ? 'lava' : ice ? 'ice' : KIND] || MOODS.room;
       hemi.color.set(MOOD[0]); hemi.groundColor.set(MOOD[1]); hemi.intensity = Math.PI * MOOD[2]; sun.color.set(MOOD[3]); sun.intensity = Math.PI * MOOD[4];
       if (SP.grand) { hemi.intensity *= .92; sun.intensity *= 1.05; }
+      STG.h0 = hemi.intensity; STG.s0 = sun.intensity;
       U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI); U.uFloorL.value = MOOD[5]; U.uCaus.value = MOOD[6]; if (post) { const c = new T3.Color(MOOD[9] || '#ffffff'); post.comp.uniforms.uGlowC.value.set(c.r, c.g, c.b); }
       slots[0].c = C(MOOD[7][0]); INFO.mood = DARK ? 'dark' : lava ? 'lava' : ice ? 'ice' : KIND;
     }
     function load(map) {
       if (map === m && world && !gl.lost) { buildOver(); return; }   // 同一张地图再来一次：只是机关地板换了（world.js 的 refresh）
       const t0 = performance.now();
-      m = map; clear();
+      if (arena.on()) arena.reset();
+      m = map; lastV = null; clear();
       SP = styleOf(); KIND = SP.kind; DARK = !!m.dark; PAL = m.pal || {};
       INFO = { kind: KIND, style: SP.wall || KIND, hall: !!SP.hall, dark: DARK };
       setMood();
@@ -1412,6 +1444,7 @@
       [[WB, wallMat, true, true], [S, setMat, true, true], [TH, thingMat, true, true], [G, glowMat], [D, decMat, false, true], [DG, decGMat], [RY, rayMat]].forEach(q => { if (!q[0].p.length) return; const g = bakeL(q[0]); own.push(g); const o = add(new T3.Mesh(g, q[1]), q[2], !!q[3]); if (q[0] === RY) o.renderOrder = 3; still(o); });
       BAGS = []; buildMovables(); buildOver();
       LIM = KIND === 'room' ? [1, 1, m.W - 1, m.H - 1] : [0, 0, m.W, m.H];
+      battleMap();
       world.add(blobs); m.npcs.forEach(addPerson);
       world.add(player.root, fol.root, bike, ripple, hintS); if (gfx) world.add(gfx.group); sparkS.forEach(sp => world.add(sp));
       hintS.visible = false; bike.visible = false; ripple.visible = false; INFO.lamps = lampList.length;
@@ -1426,6 +1459,7 @@
         sun.position.copy(KEY_DIR).multiplyScalar(24); sun.target.position.set(0, 0, 0);
         renderer.compile(scene, camera); if (Q.shadow) renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera);
       } catch (e) { glCheck(); }
+      if (STG.g) { STG.g.visible = false; if (STG.surf) STG.surf.visible = false; } STG.lit = false; STG.fog0.copy(U.uFogP.value); STG.fc0.copy(U.uFogC.value);   // 布景跟着画了这一遍（数据先传给显卡），平常收着
       fc.forEach(o => { o.frustumCulled = true; });
       try { renderer.setRenderTarget(null); } catch (e) { /* 忽略 */ }
       buildMs = Math.round(performance.now() - t0);
@@ -1570,7 +1604,8 @@
         g.fillStyle = fill || '#ffffff'; A.circ(g, 32, 32, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke();
         g.fillStyle = col; g.font = '900 30px "Baloo 2", Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
       });
-      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
+      // 和大地图一样：alpha 按盖住多少清掉，后期描边就不会画到牌子上
+      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
       keep.push(t, mt);
       return mt;
     }
@@ -1611,7 +1646,8 @@
     const uMonF = { value: .6 };
     function monLit(mat) {
       const old = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey.call(mat) : '';
-      mat.onBeforeCompile = function (sh, r) { if (old) old.call(this, sh, r); sh.uniforms.uMonF = uMonF; sh.fragmentShader = 'uniform float uMonF;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * uMonF);\n#include <opaque_fragment>'); };
+      mat.onBeforeCompile = function (sh, r) { if (old) old.call(this, sh, r); sh.uniforms.uMonF = uMonF; if (AR) AR.bind(sh.uniforms, U);
+        sh.fragmentShader = 'uniform float uMonF;\n' + (AR ? AR.GLSL.fpars : '') + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * uMonF);\n' + (AR ? 'outgoingLight = arMood(outgoingLight, 0.0);\n' : '') + '#include <opaque_fragment>'); };
       mat.customProgramCacheKey = () => 'inmon:' + key; mat.needsUpdate = true;
     }
     // 会动的怪兽模型（没下载好、没有这只的模型都给 null，先用图标）。k：比模型自己的大小缩多少，lo / hi：最矮、最高多少格
@@ -1677,28 +1713,31 @@
         fragmentShader: 'uniform sampler2D tDiffuse; uniform vec2 uDir; varying vec2 vUv;\nvoid main(){ vec3 c = texture2D(tDiffuse, vUv).rgb * 0.227; c += (texture2D(tDiffuse, vUv + uDir * 1.3846).rgb + texture2D(tDiffuse, vUv - uDir * 1.3846).rgb) * 0.3162; c += (texture2D(tDiffuse, vUv + uDir * 3.2308).rgb + texture2D(tDiffuse, vUv - uDir * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }',
       });
       const comp = new T3.ShaderMaterial({
-        uniforms: { tDiffuse: { value: rt.texture }, tDepth: { value: dtex }, tBloom: { value: null }, uPx: { value: new T3.Vector2(1, 1) }, uNF: { value: new T3.Vector2(.5, 600) }, uBloom: { value: Q.bloom ? .32 : 0 }, uLine: { value: dtex ? 1 : 0 }, uGlow: { value: new T3.Vector3(.08, 1.06, 1) }, uGlowC: { value: new T3.Vector3(1, .85, .6) } },
+        uniforms: { tDiffuse: { value: rt.texture }, tDepth: { value: dtex }, tBloom: { value: null }, uPx: { value: new T3.Vector2(1, 1) }, uNF: { value: new T3.Vector2(.5, 600) }, uBloom: { value: Q.bloom ? .32 : 0 }, uLine: { value: dtex ? 1 : 0 }, uGlow: { value: new T3.Vector3(.08, 1.06, 1) }, uGlowC: { value: new T3.Vector3(1, .85, .6) }, ...(AR ? AR.postUniforms(T3) : {}) },
         vertexShader: VS, depthTest: false, depthWrite: false,
         fragmentShader: [
-          'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform sampler2D tBloom; uniform vec2 uPx; uniform vec2 uNF; uniform float uBloom; uniform float uLine; uniform vec3 uGlow; uniform vec3 uGlowC; varying vec2 vUv;',
+          'uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform sampler2D tBloom; uniform vec2 uPx; uniform vec2 uNF; uniform float uBloom; uniform float uLine; uniform vec3 uGlow; uniform vec3 uGlowC; varying vec2 vUv;', AR ? AR.GLSL.post : '',
           'void main(){',
-          '  vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;',
+          '  vec2 uvF = vUv;' + (AR ? ' if (uFx > 0.5) uvF = clamp(fxWarp(vUv), 0.001, 0.999);' : ''),   // uvF：打起来时画面被冲击波、热浪拧过以后，这一点该取哪里
+          '  vec4 c = texture2D(tDiffuse, uvF); vec3 col = c.rgb;',
           '  if (uLine > 0.0) {',
           // 描边：深度在这一点「拐弯」（左右或上下两边的差不一样）就是轮廓；平的地面再斜也不会拐弯。只描近处那个面认的（alpha = 1）
           '    vec2 ox = vec2(uPx.x, 0.0), oy = vec2(0.0, uPx.y);',
-          '    float d0 = texture2D(tDepth, vUv).x, dl = texture2D(tDepth, vUv - ox).x, dr = texture2D(tDepth, vUv + ox).x, du = texture2D(tDepth, vUv + oy).x, dd = texture2D(tDepth, vUv - oy).x;',
+          '    float d0 = texture2D(tDepth, uvF).x, dl = texture2D(tDepth, uvF - ox).x, dr = texture2D(tDepth, uvF + ox).x, du = texture2D(tDepth, uvF + oy).x, dd = texture2D(tDepth, uvF - oy).x;',
           '    float fN = c.a, dm = d0, a;',
-          '    a = texture2D(tDiffuse, vUv - ox).a; if (dl < dm) { dm = dl; fN = a; } a = texture2D(tDiffuse, vUv + ox).a; if (dr < dm) { dm = dr; fN = a; }',
-          '    a = texture2D(tDiffuse, vUv + oy).a; if (du < dm) { dm = du; fN = a; } a = texture2D(tDiffuse, vUv - oy).a; if (dd < dm) { dm = dd; fN = a; }',
+          '    a = texture2D(tDiffuse, uvF - ox).a; if (dl < dm) { dm = dl; fN = a; } a = texture2D(tDiffuse, uvF + ox).a; if (dr < dm) { dm = dr; fN = a; }',
+          '    a = texture2D(tDiffuse, uvF + oy).a; if (du < dm) { dm = du; fN = a; } a = texture2D(tDiffuse, uvF - oy).a; if (dd < dm) { dm = dd; fN = a; }',
           '    float sc = 1.0 - dm * (1.0 - uNF.x / uNF.y);',                    // ≈ 近平面 / 距离
           '    float e = max(abs(dl + dr - 2.0 * d0), abs(du + dd - 2.0 * d0)) / (0.022 * sc);',
           '    float z = uNF.x / max(sc, 0.0001);',
           '    float k = smoothstep(1.0, 2.4, e) * fN * (1.0 - smoothstep(26.0, 120.0, z)) * uLine;',
           '    col = mix(col, col * vec3(0.30, 0.27, 0.42), k * 0.82);',
           '  }',
-          '  col += texture2D(tBloom, vUv).rgb * uBloom;',
+          AR ? '  if (uFx > 0.5) col = fxCol(tDiffuse, uvF, col);' : '',
+          '  col += texture2D(tBloom, uvF).rgb * uBloom;',
           // 光照进来的那一边罩着一片淡淡的光。uGlow = (在画面上的位置，出了画面就贴在边上, 有多强)，uGlowC 颜色：屋里是窗外的暖光，海底是水面的青光；洞穴、基地没有天光，不画（drawFrame 里每帧算）
           '  vec2 gq = (vUv - uGlow.xy) * vec2(1.0, 1.5); col += uGlowC * pow(clamp(1.0 - length(gq), 0.0, 1.0), 2.2) * 0.22 * uGlow.z;',
+          AR ? '  if (uFx > 0.5) col = fxVeil(col, vUv);' : '',
           // 调色（在显示的那个亮度曲线上做）：一条很缓的 S 形，亮部偏暖、暗部偏冷，饱和一点点，四角极轻的压暗
           '  vec3 gc = pow(clamp(col, 0.0, 1.0), vec3(0.4545));',
           '  gc = mix(gc, gc * gc * (3.0 - 2.0 * gc), 0.24);',
@@ -1781,9 +1820,10 @@
       if (s) { CAM.orbT = CAM.orb = wrapA(+s.to || 0); CAM.tilt = +s.tilt || 0; CAM.q = (s.q | 0) & 3; }
       return { to: CAM.orbT, tilt: CAM.tilt, q: CAM.q };
     }
+    const FAR = 70;
     const camT = new T3.Vector3(-999, 0, 0), look = new T3.Vector2(), _v = new T3.Vector3();
     const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
-    let VW = 1, VH = 1, bufW = 1, bufH = 1, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1];
+    let VW = 1, VH = 1, bufW = 1, bufH = 1, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1], baseFov = 58, lastV = null;
     function resize() {
       VW = Math.max(1, view.clientWidth); VH = Math.max(1, view.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr), a = VW / VH;
@@ -1795,8 +1835,9 @@
       const k = sstep(.75, 1.6, a), fov = lerp(58, 42, k), py = lerp(.55, .62, k), frac = lerp(.136, .215, k), tH = Math.tan(fov / 2 * Math.PI / 180);
       CAM.phi = Math.atan((2 * py - 1) * tH); CAM.dl = lerp(.65, .57, k) + CAM.phi; CAM.D = PERSON / (2 * tH * frac); CAM.frac = frac; CAM.hw = CAM.D * tH * a; CAM.hd = CAM.D * tH / Math.sin(CAM.dl) * .8;
       bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
-      camera.aspect = a; camera.fov = fov; camera.near = .5; camera.far = 70;
+      camera.aspect = a; camera.fov = baseFov = fov; camera.near = AR ? AR.NEARW : .5; camera.far = FAR;
       camera.updateProjectionMatrix();
+      if (arena.on()) arena.base();
       if (rt) {
         const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
         rt.setSize(w, h);
@@ -1812,6 +1853,317 @@
       const p = clamp((z - st.z0) / 2, 0, 1);
       return lerp(st.y0, LAND.at(x, st.z0 + 2), p);
     }
+    // ---------- 在原地打（对战第三版）：这间屋子 / 这个洞借给战斗用。怎么挑地方、镜头怎么接、挡着的怎么让开都在 world3d-battle.js，这里只告诉它「这里长什么样」 ----------
+    // 屋里的墙、洞里的石头本来就会在靠镜头那边矮下去（lowK）：打起来时那个「主角」换成场地正中、「镜头」换成战斗的镜头，就一直看得进来。
+    const onWet = (x, y) => '~D'.includes(tIn(x, y) || ' ');
+    const solidAt = (x, y) => (KIND === 'cave' || KIND === 'sea' ? rockAt(x, y) : KIND === 'room' ? 'WX'.includes(tIn(x, y) || 'W') : 'XWR'.includes(tIn(x, y) || 'X'));
+    let obstNow = [];   // 挡路的、还没清掉的（小树、裂石、大石头）站在哪
+    // 这一格能不能打：0 空地 / 1 会让开的东西 / 2 不行。wet = 在水上打。机关门、雕像、大石头这些谜题的东西一律不占
+    function cellKind(x, z, wet) {
+      const ix = Math.floor(x), iz = Math.floor(z); if (ix < 0 || iz < 0 || ix >= m.W || iz >= m.H) return 2;
+      const c = m.grid[iz][ix];
+      if (c === '~' || c === 'D') return wet && c === '~' && !INFO.lava ? 0 : 2;
+      if (wet || 'XWRL|ZOnbr'.includes(c)) { if (!wet && 'nb'.includes(c) && lastV && lastV.cleared && lastV.cleared.has(ix + ',' + iz)) return 0; return 2; }
+      for (let i = 0; i < obstNow.length; i++) if (obstNow[i].x === ix && obstNow[i].y === iz) return 2;
+      if ('e^v<>%Uo'.includes(c)) return 1;                                  // 出口、楼梯、光圈、道具：能站，最好别占着
+      if (c === ',' && KIND === 'sea') return 0;                              // 海草：自己会倒、会让开
+      if (EchoMaps.WALK.includes(c) || (c >= '1' && c <= '9')) return 0;
+      return SP.hall || 'QPk'.includes(c) ? 2 : 1;                            // 家里的桌椅盆栽：屋子小，让开（网点淡掉）；柜台、电脑、书架不占
+    }
+    function battleDesc(wet) {
+      obstNow = lastV ? lastV.obst.map(b => ({ x: Math.round(b.x), y: Math.round(b.y) })) : [];
+      const D = {
+        cls: (x, z) => cellKind(x, z, wet),
+        ground: (x, z) => { const ix = Math.floor(x), iz = Math.floor(z); if (onWet(ix, iz)) return -.5; return KIND !== 'room' && solidAt(ix, iz) && !(arena.c && arena.seg(x, z) < 1.75) ? .42 : LAND.at(x, z); },   // 石头矮下去以后还有这么高：镜头别钻进去
+        water: () => LAND.waterLevel(),
+        y: (x, z) => (onWet(Math.floor(x), Math.floor(z)) ? LAND.waterLevel() : LAND.at(x, z)),
+        top: (x, z) => (solidAt(Math.floor(x), Math.floor(z)) ? .4 : -99),
+        tree: () => false, wet: (x, z) => onWet(Math.floor(x), Math.floor(z)),
+        people: lastV ? lastV.npcs.map(q => ({ x: q.x + .5, z: q.y + .5 })) : [],
+      };
+      return D;
+    }
+    // 窄走廊尽头（基地门口那两三格）：附近实在没有一块放得下的，就沿着路往前挪几步再问（第 3、5、7、9 步各问一次）
+    function nearBy(o) {
+      const seen = new Set([o.x + ',' + o.y]), out = []; let q = [[o.x, o.y]];
+      for (let d = 1; d <= 9 && q.length; d++) {
+        const nx = [];
+        for (const [x, y] of q) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const X = x + a, Y = y + b, k = X + ',' + Y; if (seen.has(k) || cellKind(X + .5, Y + .5, false) === 2) continue; seen.add(k); nx.push([X, Y]); }
+        q = nx; if (d > 1 && d % 2 && q.length) out.push({ x: q[0][0], y: q[0][1] });
+      }
+      return out;
+    }
+    // 脚下是什么：尘土、飞起来的小块用什么颜色
+    function battleGround(x, z, wet) {
+      const c = tIn(Math.floor(x), Math.floor(z)), P = m.pal || {}, sh = (a, k) => A.shade(a, k), S1 = (name, a, b, k) => ({ name, dust: [a, b], chunk: k });
+      if (wet) return S1('water', '#dff4fb', '#8fd0e6', '#bfeaf6');
+      if (KIND === 'sea') return S1('seabed', '#fff0cc', '#d9c08c', '#c9b07c');
+      if (c === 'I' || INFO.mood === 'ice') return S1('ice', '#eaf6ff', '#b9dcf0', '#cfeaff');
+      if (INFO.mood === 'lava') return S1('ash', '#a58a7c', '#5e463c', '#4a342c');
+      if (KIND === 'cave') { const f = P.floor || '#8a7560'; return S1('rock', sh(f, 1.25), sh(f, .8), sh(f, .68)); }
+      if (KIND === 'base' || KIND === 'temple') { const f = P.floor || '#9aa1ad'; return S1('tile', sh(f, 1.12), sh(f, .78), sh(f, .66)); }
+      return 'wood court parquet'.includes(SP.floor || 'wood') ? S1('wood', mix(SP.fc, '#ffffff', .35), sh(SP.fc, .82), sh(SP.fc, .64)) : S1('tile', mix(SP.fc, '#ffffff', .4), sh(SP.fc, .82), sh(SP.fc, .7));
+    }
+    // ---------- 打起来时才有的布景：顶上的灯架 / 洞顶 / 水面、打下来的光柱、地上的光、空气里飘的东西、屋子外面的地 ----------
+    // 屋里平常从上往下看，顶上、屋子外面都是黑的；打起来镜头放低了，那两片就空着——这里给它们盖上真的东西（不是背景板：全是场地周围的几何体，镜头绕着转一样对）。
+    // 进地图时就搭好、编译好，平常整组藏着（visible = false，一点不画）；开战时按场地的位置和朝向摆过去，用网点一点点显出来。坐标是战斗单位：原点在两只怪兽正中，+x 自己 → 对手，+z 平常镜头那边。
+    const uDk = { value: 0 }, uDu = { value: 0 }, uMv = { value: 1 }, uPx = { value: 400 }, uBz = { value: -9 };   // 地上的显出来几成；顶上的显出来几成（镜头从高处往下看时收掉）；动不动（少动效时 0）；离镜头 1 格远的 1 格有几个像素；背后的墙在哪（灯、光柱不能伸进墙里）
+    const ADDB = { transparent: true, depthWrite: false, side: T3.DoubleSide, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 201, blendSrcAlpha: 200, blendDstAlpha: 201 };   // 只加颜色、不碰 alpha（alpha 是描边的开关）。数字 = CustomBlending / Add / One / One / Zero / One（裁过的 three 没有导出这几个名字）
+    const CSP = Q.post ? '\n#include <colorspace_fragment>' : ' gl_FragColor.rgb *= 0.7;';
+    function stageMat(vs, fs, u, add) {
+      const U1 = { uTime: U.uTime, uNoise: U.uNoise, uHero: U.uHero, uFogC: U.uFogC, uFogP: U.uFogP, uDk, uDu, uMv, uPx, uBz }; AR.bind(U1, U); Object.assign(U1, u || {});
+      const mt = new T3.ShaderMaterial(Object.assign({ uniforms: U1, vertexShader: 'uniform highp float uTime; uniform float uMv;\n' + vs, fragmentShader: 'uniform highp float uTime; uniform float uDk; uniform float uDu; uniform float uMv; uniform vec3 uHero; uniform vec3 uFogC; uniform vec3 uFogP; uniform sampler2D uNoise;\n' + BAYER + AR.GLSL.fpars + fs }, add ? ADDB : {}));
+      keep.push(mt); return mt;
+    }
+    let stgMat = null;
+    const STG = { g: null, tr: null, gm: null, st: null, at: null, lit: false, rc: new T3.Vector4(), surf: null, h0: 1, s0: 1, wp: new T3.Vector4(), fog0: new T3.Vector3(), fc0: new T3.Color() };
+    function stageMats() {
+      if (stgMat) return stgMat;
+      return (stgMat = {
+        set: toon({}, { key: 'stg', stg: true, rim: .25, flag: .35 }), rock: toon({ gradientMap: softTex }, { key: 'stgr', stg: true, rock: true, flag: 0 }),
+        glow: glowy({}, { key: 'stgg', stg: true, flag: 0, beam: true }), dec: toon({ gradientMap: softTex, alphaTest: .4, side: T3.DoubleSide }, { key: 'stgd', stg: true, flag: 0 }),
+        // 光柱：一头细一头粗的圆筒，正对着看的那一片亮、边上化掉；里面有慢慢飘的灰。所有光柱一次画完
+        beam: stageMat('attribute vec3 aA; attribute vec3 aB; attribute vec3 aC; attribute vec4 aP; uniform float uBz; varying vec3 vC; varying vec3 vN2; varying vec3 vV; varying vec2 vT; varying float vFl;\n' +
+          'void main() { float ph = aP.z; vec3 a0 = aA; a0.z = max(a0.z, uBz + 0.3); vec3 b = aB + vec3(sin(uTime * 0.43 + ph), 0.0, cos(uTime * 0.31 + ph * 1.7)) * aP.w * uMv; b.z = max(b.z, uBz + aP.y * 0.55); vec3 ax = normalize(b - a0); vec3 u = normalize(cross(ax, vec3(0.13, 0.05, 1.0))), w = cross(u, ax); vec3 rd = u * position.x + w * position.z;\n' +
+          '  vec3 p = mix(a0, b, position.y) + rd * mix(aP.x, aP.y, position.y); vec4 wp = modelMatrix * vec4(p, 1.0); vN2 = (modelMatrix * vec4(normalize(rd * length(b - a0) - ax * (aP.y - aP.x)), 0.0)).xyz; vV = cameraPosition - wp.xyz; vC = aC; vT = vec2(atan(position.z, position.x), position.y); vFl = ph; gl_Position = projectionMatrix * viewMatrix * wp; }',
+          'varying vec3 vC; varying vec3 vN2; varying vec3 vV; varying vec2 vT; varying float vFl;\n' +
+          'void main() { float l = length(vV); float f = abs(dot(normalize(vN2), vV / l)); f = f * f * (0.35 + 0.65 * f); float t = vT.y; float n = texture2D(uNoise, vec2(vT.x * 0.12 + vFl, t * 0.55 - uTime * 0.016 * uMv)).r, n2 = texture2D(uNoise, vec2(vT.x * 0.35 - uTime * 0.008 * uMv + vFl, t * 0.16)).g;\n' +
+          '  float a = f * smoothstep(0.0, 0.035, t) * (1.0 - t * 0.62) * smoothstep(1.0, 0.8, t) * (0.45 + 0.75 * n) * (0.62 + 0.7 * smoothstep(0.35, 0.72, n2)) * smoothstep(0.5, 2.5, l) * uDu;\n' +
+          '  gl_FragColor = vec4(vC * a * (1.0 + 0.35 * uArM.w), 1.0);' + CSP + '\n}', null, true),
+        // 空气里飘的东西：一把点，位置全在着色器里算。浪经过时被推开
+        mote: stageMat('attribute vec4 aR; uniform vec3 uBx; uniform vec4 uMt; uniform vec4 uMs; uniform float uPx; varying float vA; varying float vS; varying float vR;\n' + AR.GLSL.waterPars +
+          'void main() { float t = uTime * uMv; float h = fract(aR.y + t * uMt.x * (0.45 + aR.w) / uBx.y); vec3 p = vec3(position.x + sin(t * (0.3 + aR.w * 0.5) + aR.z * 40.0) * uMt.y, h * uBx.y, position.z + cos(t * (0.24 + aR.w * 0.4) + aR.x * 31.0) * uMt.y);\n' +
+          '  float gl = step(1.0 - uMs.z, aR.x); p.y = mix(p.y, 0.15 + aR.y * aR.y * uMs.w, gl); vec4 wp = modelMatrix * vec4(p, 1.0); vec3 ss = arShock(wp.xz); wp.xz += ss.xy * 0.5; wp.y += ss.z * 0.25; vec4 mv = viewMatrix * wp; float d = -mv.z;\n' +
+          '  float tw = 0.5 + 0.5 * sin(uTime * mix(0.4, 1.0, uMv) * (1.1 + 2.6 * aR.w) + aR.z * 60.0); vA = mix(smoothstep(0.0, 0.08, h) * smoothstep(1.0, 0.82, h) * mix(1.0, tw, uMs.y), tw * tw * tw * tw, gl) * smoothstep(1.2, 2.6, d); vS = mix(uMt.w, 2.0, gl); vR = aR.w;\n' +
+          '  gl_PointSize = clamp(uMt.z * (0.45 + aR.z * 0.9) * (1.0 + gl * 2.6) * uPx / max(d, 0.2), 1.0, uPx * 0.05); gl_Position = projectionMatrix * mv; }',
+          'uniform vec3 uA; uniform vec3 uB; uniform vec4 uMs; varying float vA; varying float vS; varying float vR;\n' +
+          'void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q), a;\n' +
+          '  if (vS < 0.5) { a = 1.0 - smoothstep(0.1, 1.0, r); a *= a; }\n' +                                                                                  // 灰尘
+          '  else if (vS < 1.5) { a = smoothstep(0.6, 0.86, r) * (1.0 - smoothstep(0.88, 1.0, r)) * (0.55 - 0.45 * q.y) + 0.9 * (1.0 - smoothstep(0.0, 0.22, length(q - vec2(-0.36, -0.4)))) + 0.10 * (1.0 - smoothstep(0.8, 0.95, r)); }\n' +   // 气泡：一圈边 + 左上一点亮
+          '  else if (vS < 2.5) { vec2 k = abs(q); a = max(0.0, 1.0 - k.x * 1.02) * max(0.0, 1.0 - k.y * 9.0) + max(0.0, 1.0 - k.y * 1.02) * max(0.0, 1.0 - k.x * 9.0); a = a * a + (1.0 - smoothstep(0.0, 0.34, r)); }\n' +   // 闪一下的亮点
+          '  else { a = 1.0 - smoothstep(0.35, 0.6, abs(q.x) * 0.9 + abs(q.y) * 0.65 * (1.0 + 0.5 * vR)); }\n' +                                             // 火星：小菱形
+          '  gl_FragColor = vec4(mix(uA, uB, fract(vR * 7.3)) * a * vA * uMs.x * uDk, 1.0);' + CSP + '\n}',
+          { uBx: { value: new T3.Vector3(7, 5, 6) }, uMt: { value: new T3.Vector4() }, uMs: { value: new T3.Vector4() }, uA: { value: C('#ffffff') }, uB: { value: C('#ffffff') } }, true),
+        // 地上的光：灯打出来的图案、从洞顶漏下来的一片、水光、扫来扫去的警戒灯。vQ = 战斗单位的 (x, z)
+        pool: stageMat('varying vec2 vQ; varying vec3 vWp;\nvoid main() { vQ = position.xz; vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+          'uniform float uKd; uniform vec3 uA; uniform vec3 uB; varying vec2 vQ; varying vec3 vWp;\n' +
+          'float ring(float r, float R, float w) { float aa = fwidth(r) + 0.004; return 1.0 - smoothstep(w, w + aa, abs(r - R)); }\n' +
+          'void main() { float r = length(vQ), an = atan(vQ.y, vQ.x), t = uTime * uMv; vec2 m1 = vQ - vec2(-1.75, 0.0), m2 = vQ - vec2(1.75, 0.0); float sp = exp(-dot(m1, m1) * 1.05) + exp(-dot(m2, m2) * 1.05); float n = texture2D(uNoise, vQ * 0.11 + 0.3).r, n2 = texture2D(uNoise, vQ * 0.31 - t * 0.01).g; vec3 c;\n' +
+          // 1 场馆：两团聚光、打在地上的一圈花样
+          '  if (uKd < 1.5) { float sl = smoothstep(0.35, 0.5, abs(fract((an + t * 0.05) * 6.0 / 6.28318) - 0.5)); float tk = step(0.86, fract((an - t * 0.03) * 36.0 / 6.28318)) * ring(r, 3.34, 0.09); float star = pow(abs(cos((an + t * 0.05) * 4.0)), 24.0) * smoothstep(2.5, 0.5, r) * smoothstep(0.25, 0.6, r);\n' +
+          '    float g = ring(r, 2.96, 0.028) + ring(r, 3.62, 0.06) * sl + tk * 0.8 + ring(r, 0.62, 0.02) * 0.8 + star * 0.35; float hal = exp(-abs(r - 2.96) * 5.5) * 0.10 + exp(-abs(r - 3.62) * 7.0) * 0.07; c = uA * sp * 0.46 + uB * (g * 1.05 + hal * 2.2) * (0.75 + 0.5 * n) * (0.92 + 0.08 * sin(t * 1.7)); c += uA * 0.12 * smoothstep(4.6, 1.0, r); }\n' +
+          // 2 从洞顶漏下来的光：边上不齐；石缝里一圈圈往外亮的细纹
+          '  else if (uKd < 2.5) { float e = smoothstep(3.7 + 1.4 * (n - 0.5), 0.9, r); vec2 q = vQ * 0.13 + 0.17; float v = abs(texture2D(uNoise, q).r - 0.5), v2 = abs(texture2D(uNoise, q * 2.3 + 0.4).g - 0.5); float vein = pow(clamp(1.0 - v * 13.0, 0.0, 1.0), 3.0) + 0.5 * pow(clamp(1.0 - v2 * 11.0, 0.0, 1.0), 3.0); float run = 0.45 + 0.55 * sin(r * 2.6 - t * 1.5 + n * 5.0);\n' +
+          '    c = uA * e * (0.22 + 0.10 * n) + uA * sp * 0.20 + uB * vein * run * smoothstep(5.0, 2.6, r) * smoothstep(0.5, 1.8, r) * 0.6; }\n' +
+          // 3 海底：密密的水光
+          '  else if (uKd < 3.5) { vec2 q = vWp.xz * 0.24; float a = texture2D(uNoise, q + vec2(t * 0.022, t * 0.014)).r, b = texture2D(uNoise, q * 1.27 - vec2(t * 0.017, -t * 0.02) + 0.37).g; float k = pow(clamp(1.0 - abs(a - b) * 3.6, 0.0, 1.0), 6.0); c = (uB * k * 0.85 + uA * 0.10) * smoothstep(5.2, 1.4, r); }\n' +
+          // 4 基地：转圈扫的雷达
+          '  else if (uKd < 4.5) { float sw = fract((an + t * 0.6) / 6.28318); vec2 g = abs(fract(vQ) - 0.5); float ln = smoothstep(0.47, 0.49, max(g.x, g.y)); c = uB * (ring(r, 3.2, 0.025) + ring(r, 3.5, 0.012) + ring(r, 1.0, 0.012) * 0.6) * 0.8 + uB * pow(sw, 5.0) * smoothstep(3.2, 3.1, r) * (0.16 + 0.5 * ln) + uA * sp * 0.22; }\n' +
+          // 5 神殿：太阳纹
+          '  else if (uKd < 5.5) { float seg = fract(an * 12.0 / 6.28318 + 0.5) - 0.5; float ry = smoothstep(0.34, 0.26, abs(seg) * (1.0 + r * 0.35)) * smoothstep(2.3, 2.36, r) * smoothstep(3.1, 3.04, r); c = uB * (ring(r, 2.18, 0.035) + ring(r, 3.24, 0.05) + ry * 0.6) * 0.5 * (0.5 + 0.8 * n) + uA * sp * 0.3 + uA * 0.12 * smoothstep(4.4, 1.0, r); }\n' +
+          // 6 岩浆洞：地缝里透出来的红光
+          '  else if (uKd < 6.5) { float cr = pow(clamp(1.0 - abs(texture2D(uNoise, vQ * 0.16).r - 0.5) * 9.0, 0.0, 1.0), 4.0) * (0.55 + 0.45 * sin(t * 1.3 + n * 14.0)); c = uB * cr * smoothstep(5.0, 2.0, r) * smoothstep(0.6, 2.4, r) * 0.9 + uA * 0.16 * smoothstep(5.0, 0.5, r); }\n' +
+          // 7 家里：吊灯下面两团暖光
+          '  else { c = uA * (exp(-dot(m1, m1) * 0.42) + exp(-dot(m2, m2) * 0.42)) * 0.30; }\n' +
+          '  if (bayer4(gl_FragCoord.xy) >= uDk) discard; gl_FragColor = vec4(c * (1.0 - 0.45 * uArM.w), 1.0);' + CSP + '\n}',
+          { uKd: { value: 1 }, uA: { value: C('#ffffff') }, uB: { value: C('#ffffff') } }, true),
+        // 屋子外面的地（uKd 0）：比屋里的地低一截，屋子就像一个台子；越远越暗。海底往上看的水面（uKd 1）：一张晃动的亮网
+        far: stageMat('varying vec3 vWp;\nvoid main() { vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+          'uniform float uKd; uniform vec3 uA; uniform vec3 uB; uniform vec4 uRc; varying vec3 vWp;\n' +
+          'void main() { if (bayer4(gl_FragCoord.xy) >= uDk) discard; float r = length(vWp.xz - uHero.xz), t = uTime * uMv; vec3 c;\n' +
+          '  if (uKd < 0.5) { vec2 o = max(max(uRc.xy - vWp.xz, vWp.xz - uRc.zw), 0.0); float e = length(o); float n = texture2D(uNoise, vWp.xz * 0.09).r; vec2 g = abs(fract(vWp.xz * 0.5) - 0.5); float ln = smoothstep(0.478, 0.494, max(g.x, g.y)) * smoothstep(16.0, 5.0, r); vec2 id = floor(vWp.xz * 0.5); float tn = fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.5);\n' +
+          '    c = uA * 0.5 * (0.10 + 0.90 * exp(-r * r * 0.012)) * (0.8 + 0.26 * tn) * (0.86 + 0.28 * n) * (1.0 - 0.35 * ln); c *= 0.45 + 0.55 * smoothstep(0.0, 1.5, e);\n' +
+          '    vec3 v = normalize(vWp - cameraPosition); float fr = pow(clamp(1.0 + v.y, 0.0, 1.0), 5.0); c += uA * fr * 0.5 * (0.6 + 0.8 * texture2D(uNoise, vec2(dot(vWp.xz, vec2(v.z, -v.x)) * 0.16, r * 0.02)).g) * exp(-r * 0.11);\n' +   // 抛过光的地：贴着看时映一点亮
+          '    c += uB * (step(0.001, e) * exp(-e * 13.0) * 0.6 + exp(-e * 2.2) * 0.05); c = mix(c, uFogC, smoothstep(6.0, 17.0, r)); }\n' +
+          '  else { vec2 q = vWp.xz * 0.085; float a = texture2D(uNoise, q + vec2(t * 0.012, t * 0.008)).r, b = texture2D(uNoise, q * 1.3 - vec2(t * 0.01, -t * 0.011) + 0.37).g; float k = pow(clamp(1.0 - abs(a - b) * 3.2, 0.0, 1.0), 5.0); float s = smoothstep(15.0, 0.0, length(vWp.xz - uHero.xz - vec2(-3.0, -5.0))); c = mix(uFogC, uA, s * 0.62) + uB * k * (0.18 + 0.7 * s); c = mix(c, uFogC, smoothstep(9.0, 24.0, r)); }\n' +
+          '  c = arMood(c, 0.0); if (uArN > 0.5) c += (c * 1.5 + 0.03) * arLit(vWp, vec3(0.0, 1.0, 0.0)); gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n  gl_FragColor.a = 0.0; }',
+          { uKd: { value: 0 }, uA: { value: C('#ffffff') }, uB: { value: C('#ffffff') }, uRc: { value: STG.rc } }, false),
+      });
+    }
+    // 每种地方打起来时的灯光和布景。天光、主灯是「平常的几成」；灯 = 场地正中上面那盏 [颜色, 多远, 多亮, 多高]；雾 = 从几格到几格、几成；边光 = 怪兽身上勾边的光；飘 = [几个, 往上多快, 飘多宽, 多大, 样子, 多亮, 一闪一闪几成, 亮点占几成, 亮点最高多高, 颜色, 颜色]；地 = [哪一种, 颜色, 颜色]；
+    // 侧 = 后面两边贴着地往上打的两盏色光 [颜色, 多远, 多亮, 多高, 左右多远, 前后]；fc = 远处、墙顶化进去的颜色（不写 = 屋里本来的）；外 = 屋子外面的地 [颜色, 沿着屋边的亮边]；gem = 场地后面立几簇发光的石头
+    function stageStyle() {
+      const ac = SP.accent || '#4f8fd0', gold = SP.gold || mix(ac, '#ffe0a0', .7), hot = mix(ac, '#ffffff', .35);
+      if (KIND === 'room') {
+        if (SP.grand) return { k: 'champ', hemi: .27, sun: .2, fc: mix(mix(SP.f2, ac, .4), '#08060c', .86), lamp: ['#fff0cc', 6.4, 1.15, 3.6], side: [mix(gold, '#ffb060', .4), 4.4, .75, .5, 4.2, -3.4], fog: [5.5, 15, .9], rim: [gold, 1.2], mote: [170, -.2, .55, .05, 3, .95, .75, .16, 3.6, '#ffe7b0', gold], pool: [1, '#fff2d4', gold], far: [mix(SP.f2, '#14101c', .62), gold] };
+        if (SP.hall) return { k: 'hall', hemi: .28, sun: .2, fc: mix(ac, '#070914', .88), lamp: ['#fff2d8', 6.4, 1.05, 3.6], side: [mix(ac, '#ffffff', .12), 4.4, .9, .5, 4.2, -3.4], fog: [5.5, 17, .9], rim: [hot, 1.15], mote: [170, .07, .5, .038, 0, 1.15, .5, .12, 3, '#fff3d6', hot], pool: [1, '#fff4dc', mix(ac, '#ffffff', .08)], far: [mix(SP.fc, '#12131f', .7), hot] };
+        return { k: 'house', hemi: .62, sun: .62, fc: mix(mix(SP.fc, ac, .3), '#120d10', .8), lamp: ['#ffdca6', 6.5, .5, 3], fog: [7, 17, .75], rim: ['#ffe2b4', .85], mote: [90, .05, .4, .032, 0, 1, .4, 0, 2, '#ffe9c4', '#ffd7a0'], pool: [7, '#ffd69a', '#ffd69a'], far: [mix(SP.fc, '#181420', .66), '#ffcf90'] };
+      }
+      if (KIND === 'sea') return { k: 'sea', hemi: .8, sun: .85, lamp: ['#d8fff2', 8, .34, 4], fog: [7.5, 22, .92], rim: ['#b8fff4', 1.1], mote: [170, .75, .22, .085, 1, 1, 0, 0, 2, '#dffcff', '#9fe9ff'], pool: [3, '#8fe6ff', '#e8fff2'], far: ['#8fe9f4', '#f4fffa'] };
+      if (INFO.mood === 'lava') return { k: 'lava', hemi: .85, sun: .75, lamp: ['#ff9a54', 8, .75, 1.6], side: ['#ff5a1e', 4.6, 1, .4, 4.2, -2.8], fog: [8, 19, 1], rim: ['#ff8a3c', 1.4], mote: [190, .62, .5, .04, 3, 1.6, .35, 0, 2, '#ffb04a', '#ff5a26'], pool: [6, '#ff7a34', '#ffb04a'], far: ['#2a0c08', '#ff5a20'], gem: '#ff9a3c' };
+      if (INFO.mood === 'ice') return { k: 'ice', hemi: .5, sun: .42, lamp: ['#dff2ff', 7.5, .55, 3.6], side: ['#4fb0ff', 5, .6, .5, 4.2, -3], fog: [8, 19, 1], rim: ['#c8ecff', 1.2], mote: [150, -.16, .6, .036, 0, 1.2, .5, .3, 3.2, '#f2fbff', '#a8dcff'], pool: [2, '#9fd4ff', '#e6f8ff'], far: ['#16314c', '#6fc4ff'], gem: '#8fe0ff' };
+      if (KIND === 'base') return { k: 'base', hemi: .86, sun: .76, fc: '#2a2754', lamp: ['#c9c4ff', 7, .75, 3.2], side: ['#ff4f70', 4.4, .7, .6, 4.2, -3], fog: [9, 19, 1], rim: ['#b9a2ff', 1.25], mote: [100, .06, .5, .03, 0, 1, .5, .1, 3, '#c9c0ff', '#ff8aa0'], pool: [4, '#b8b4ff', '#ff6f86'], far: ['#34324e', '#8a6bff'] };
+      if (KIND === 'temple') return { k: 'temple', hemi: .6, sun: .58, lamp: ['#ffe6b0', 7.5, .8, 3.4], side: ['#ffb050', 4.4, .6, .5, 4.2, -3], fog: [9, 19, 1], rim: ['#ffe2a0', 1.2], mote: [170, .08, .5, .04, 0, 1.25, .6, .16, 3, '#ffeabc', '#ffd27a'], pool: [5, '#ffe6b4', '#ffcf6a'], far: ['#3a2c1a', '#ffcf6a'] };
+      const gem = GEMS[(m.z || 0) % 13];
+      return { k: DARK ? 'dark' : 'cave', hemi: DARK ? 2.6 : .9, sun: DARK ? 4.6 : .85, lamp: [DARK ? '#c6d8ff' : '#e6ecff', 8, DARK ? 1.05 : .8, 3.8], side: [gem, 4.6, 1, .5, 4.2, -2.8], fog: DARK ? [8.5, 18, 1] : [9, 19, 1], rim: [mix(gem, '#dfe9ff', .4), 1.4], mote: [170, .07, .55, .04, 0, 1.25, .7, .28, 2.6, mix(gem, '#ffffff', .5), '#e8f0ff'], pool: [2, mix('#bcd2ff', gem, .12), gem], far: [mix(PAL.wall || '#2a2638', '#0a0a14', .7), gem], gem };
+    }
+    // 一根根光柱 → 一个网格。每根：[从哪, 到哪, 上头多粗, 下头多粗, 颜色, 多亮, 晃多远]
+    function beamGeo(list) {
+      const N = tier === 'low' ? 12 : 22, p = [], a = [], b = [], c = [], q = [], ix = [];
+      list.forEach((B, i) => {
+        const col = C(B[4]), o = i * (N + 1) * 2;
+        for (let k = 0; k <= N; k++) for (let j = 0; j < 2; j++) { const t = k / N * 6.28319; p.push(Math.cos(t), j, Math.sin(t)); a.push(...B[0]); b.push(...B[1]); c.push(col.r * B[5], col.g * B[5], col.b * B[5]); q.push(B[2], B[3], i * 2.39, B[6] || 0); }
+        for (let k = 0; k < N; k++) ix.push(o + k * 2, o + k * 2 + 1, o + k * 2 + 2, o + k * 2 + 1, o + k * 2 + 3, o + k * 2 + 2);
+      });
+      const g = new T3.BufferGeometry(); [['position', p, 3], ['aA', a, 3], ['aB', b, 3], ['aC', c, 3], ['aP', q, 4]].forEach(v => g.setAttribute(v[0], new T3.Float32BufferAttribute(v[1], v[2]))); g.setIndex(ix); return g;
+    }
+    function gemStand(g, k, st, mesh, rr) {
+      const was = [S, G, D, BAGS, TH], q = mkBag(); S = TH = mkBag(); G = q; D = mkBag(); BAGS = [S, G, D];
+      [[0, 0, 1.15, 0], [.34, .14, .7, 1.3], [-.36, .1, .62, 2.2], [.08, .36, .42, .6]].forEach(v => place(v[0], 0, v[1], v[3], null, () => K.crystal(v[2], st.gem)));
+      [S, G, D, BAGS, TH] = was; const geo = bakeL(q); own.push(geo);
+      const im = STG.gm = new T3.InstancedMesh(geo, stageMats().glow, 8); own.push(im); im.frustumCulled = false; im.count = 0; g.add(still(im));
+    }
+    function gemPlace(a) {
+      const im = STG.gm; if (!im) return; let n = 0; const c = Math.cos(a.yaw), s = Math.sin(a.yaw), solid = (x, z) => solidAt(Math.floor(a.cx + (x * c + z * s) * a.s), Math.floor(a.cz + (z * c - x * s) * a.s)), o = new T3.Object3D();
+      for (let i = 0; i < 9 && n < 8; i++) {
+        const t = -2.98 + i * .35 + (rnd(i, 3, a.cx | 0) - .5) * .16, X = Math.cos(t), Z = Math.sin(t); let r = 2.2;
+        while (r < 5.4 && !solid(X * r, Z * r)) r += .2;
+        if (r >= 5.4 && i % 3) continue; const x = X * (r - .66), z = Z * (r - .66); if (z > -1.5 || (Math.abs(x) > 2.3 && Math.abs(x) < 4.3 && z > -2.1)) continue;   // 训练师站的地方空出来
+        o.position.set(x, -.03, z); o.rotation.set(0, i * 2.1, 0); o.scale.setScalar(.75 + rnd(i, 7, a.cz | 0) * .75); o.updateMatrix(); im.setMatrixAt(n++, o.matrix);
+      }
+      im.count = n; im.instanceMatrix.needsUpdate = true;
+    }
+    function battleMap() {
+      STG.gm = null; STG.g = null; STG.at = null; STG.surf = null; STG.st = null; if (!AR) return;
+      const M1 = stageMats(), st = STG.st = stageStyle(), wc = C(SP.wc || '#808080'), dim = lerp(1.05, .62, sstep(.25, .8, wc.r * .3 + wc.g * .59 + wc.b * .11)), g = STG.g = new T3.Group(), k = st.k, ac = SP.accent || '#4f8fd0', gold = SP.gold || mix(ac, '#ffe0a0', .7), was = [S, TH, G, D, BAGS], R = mkBag(), beams = [], sd = (m.W * 7 + m.H * 13 + (m.z || 0) * 31) % 97, rr = (i, s) => rnd(i * 3 + 1, s, sd + 77);
+      S = mkBag(); G = mkBag(); D = mkBag(); BAGS = [S, G, D, R]; TH = S;
+      // 一盏聚光灯：吊在灯架上，灯口朝着 (tx, tz)
+      const can = (x, y, z, tx, tz, col) => place(x, y, z, Math.atan2(tx - x, tz - z), null, () => { rod(S, [0, 0, 0], [0, -.2, 0], .035, '#2a2f3c', 5); put(S, new T3.CylinderGeometry(.13, .2, .42, seg(12)).rotateX(-.62).translate(0, -.38, .06), '#39414f', 0, 0, 0); put(G, new T3.CylinderGeometry(.165, .165, .03, seg(12)).rotateX(-.62).translate(0, -.56, .19), c => c.set(col).multiplyScalar(1.9), 0, 0, 0); });
+      // 灯架：上下两根管子，中间一根根斜撑
+      const truss = (a, b, c, w) => { const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / .8)), at = (t, u) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) + u, lerp(a[2], b[2], t)]; rod(S, a, b, .05, c, 6); rod(S, at(0, w), at(1, w), .05, c, 6); for (let i = 0; i < n; i++) rod(S, at(i / n, i % 2 ? 0 : w), at((i + 1) / n, i % 2 ? w : 0), .028, mix(c, '#000000', .18), 5); };
+      if (k === 'hall' || k === 'champ') stageHall(k === 'champ', { ac, gold, can, truss, beams, rr, dim }); if (st.k !== 'house' && KIND === 'room') st.lamp[2] *= .5 + dim * .5;
+      else if (k === 'house') {   // 房梁 + 两盏吊灯
+        const w = A.shade(WOOD || '#b98a58', .8); [-5.4, -2.6, .4].forEach(z => rbox(S, 15, .24, .24, w, 0, 4.1 + (z + 5) * .05, z, .04)); [-5, 5].forEach(x => rbox(S, .2, .2, 8, A.shade(w, .86), x, 4.36, -2.2, .03));
+        [-1.9, 1.9].forEach((x, i) => {
+          const z = -1.15, y = 3.05, cA = C(i ? SP.accent : '#f3d9a0'); rod(S, [x, y + .2, z], [x, 4.3, z], .014, '#4a3b30', 4);
+          put(S, new T3.CylinderGeometry(.09, .36, .28, seg(16), 1, true).translate(0, .14, 0), (o, nx, ny, nz, px, py) => o.copy(cA).multiplyScalar(.62 + py * 1.4), x, y, z); sph(G, .115, '#fff3cf', x, y + .03, z); put(G, new T3.CylinderGeometry(.33, .33, .012, seg(16)), '#ffd88e', x, y + .02, z);
+          beams.push([[x, y, z], [x * .95, 0, z + .75], .3, 1.5, '#ffd493', .24, 0]);
+        });
+      } else if (k === 'base') {   // 钢架、管子、警戒灯
+        const steel = '#4a4866', Y = 5; truss([-7, Y, -4.4], [7, Y, -4.4], steel, .42); truss([-7, Y, 1.6], [-7, Y, -4.4], steel, .42); truss([7, Y, 1.6], [7, Y, -4.4], steel, .42);
+        [-6.8, -6.4, -1.4, -1].forEach((z, i) => rod(S, [-9, Y + .7 + (i % 2) * .22, z], [9, Y + .7 + (i % 2) * .22, z], .13 + (i % 2) * .05, ['#5c5880', '#3f3d58', '#6a5570', '#4b4968'][i], 8));
+        [[-3.4, -1.75, 0, '#dcd6ff'], [3.4, 1.75, 0, '#dcd6ff'], [-5.6, -3.6, -2.6, '#ff5f7c'], [5.6, 3.6, -2.6, '#ff5f7c'], [0, 0, -4, '#9a7bff']].forEach(q => can(q[0], Y, -4.4, q[1], q[2], q[3]));
+        beams.push([[-3.4, 4.55, -4.2], [-1.75, 0, 0], .1, 1.05, '#cfc8ff', .5, 0], [[3.4, 4.55, -4.2], [1.75, 0, 0], .1, 1.05, '#cfc8ff', .5, 0], [[-5.6, 4.55, -4.2], [-3.4, 0, -2.6], .07, .75, '#ff4f70', .55, 1.5], [[5.6, 4.55, -4.2], [3.4, 0, -2.6], .07, .75, '#ff4f70', .55, 1.5], [[0, 4.55, -4.2], [0, 0, -4.2], .07, .9, '#8a6bff', .45, 1.1]);
+        for (let i = 0; i < 9; i++) { const x = -10.4 + i * 2.6 + rr(i, 1) * .5, z = -8.2 - rr(i, 3) * 1.6, h = 3 + rr(i, 4) * 2.2, w = 1.5 + rr(i, 5) * .5; rbox(S, w, h, 1.1, i % 2 ? '#39375a' : '#322f4c', x, 0, z, .06); for (let j = 0; j < 4; j++) rbox(S, w - .24, .05, .04, '#23213a', x, h - .55 - j * .62, z + .56, .01); for (let j = 0; j < 9; j++) if (rr(i * 9 + j, 6) > .35) { const c = ['#ff6f86', '#7ff0e0', '#b69aff', '#ffd27a'][Math.floor(rr(i * 9 + j, 7) * 4)]; put(G, new T3.BoxGeometry(rr(j, i) > .6 ? .26 : .09, .06, .03), c, x - w / 2 + .3 + (j % 3) * .34, h - .8 - Math.floor(j / 3) * .62, z + .58); } }   // 后面一排机柜，小灯亮着
+        for (let i = 0; i < 4; i++) { const x = -6 + i * 4, y = Y - .5 - rr(i, 2) * .5; rod(S, [x, Y + .4, -4.4], [x + 1.1, y, -4.2], .03, '#2c2a3e', 5); rod(S, [x + 1.1, y, -4.2], [x + 2.4, Y + .4, -4.4], .03, '#2c2a3e', 5); }
+      } else if (k === 'temple') {   // 后面两排大石柱，断掉的石梁、垂下来的藤，几道斜斜的阳光
+        const sc = mix(PAL.wallTop || '#b8a888', '#fff0d0', .2);
+        for (let i = 0; i < 11; i++) {
+          const z = i % 2 ? -8.4 : -11.2, x = -11 + i * 2.2, h = rr(i, 11) > .3 ? 7.2 : 3 + rr(i, 12) * 1.6, R0 = i % 2 ? .5 : .6, c0 = C(A.shade(sc, .66)), c1 = C(A.shade(sc, .98));
+          const shaft = new T3.CylinderGeometry(R0 * .86, R0, h, seg(16)), ps = shaft.attributes.position; for (let j = 0; j < ps.count; j++) { const a = Math.atan2(ps.getZ(j), ps.getX(j)), f = 1 - .09 * (Math.round(a / Math.PI * 8) % 2 ? 1 : 0); ps.setX(j, ps.getX(j) * f); ps.setZ(j, ps.getZ(j) * f); } shaft.computeVertexNormals();
+          put(S, shaft.translate(0, h / 2, 0), (c, nx, ny, nz, px, py) => c.copy(c0).lerp(c1, clamp(py / 5, 0, 1)), x, 0, z); rbox(S, R0 * 2.7, .42, R0 * 2.7, A.shade(sc, .74), x, 0, z, .07); put(S, new T3.CylinderGeometry(R0 * 1.25, R0 * 1.05, .22, seg(16)), A.shade(sc, .86), x, .55, z); if (h > 6) { put(S, new T3.CylinderGeometry(R0 * 1.3, R0 * .9, .4, seg(16)), A.shade(sc, .9), x, h, z); rbox(S, R0 * 2.8, .3, R0 * 2.8, A.shade(sc, .96), x, h + .2, z, .05); }
+        } [[-6.4, 5.5], [-3.2, 5.2]].forEach((q, j) => { for (let i = 0; i < 7; i++) if (rr(i, j + 3) > .14) rbox(S, 2.3, .62, .8, A.shade(sc, .62 + rr(i, j) * .24), -7.2 + i * 2.4 + rr(i, 9) * .1, q[1] + (rr(i, 5) - .5) * .12, q[0], .07); });
+        for (let i = 0; i < 12; i++) { const x = -7 + i * 1.25 + rr(i, 6) * .6, z = -3 - (i % 2) * 3, L2 = .5 + rr(i, 7) * 1.7; let p = [x, 5.2, z]; for (let j = 1; j <= 4; j++) { const q = [x + Math.sin(j * 1.3 + i) * .09, 5.2 - L2 * j / 4, z + .05]; rod(S, p, q, .022, '#4f6f3c', 4); sph(S, .09, j % 2 ? '#6d9a4c' : '#84b25a', q[0] + (j % 2 ? .08 : -.08), q[1], q[2] + .04, 1, .5, .8); p = q; } }
+        beams.push([[-5.4, 7.6, -5.6], [-1.6, 0, .1], .45, 1.3, '#ffe2a6', .42, 0], [[-1.6, 7.8, -6], [1.7, 0, 0], .4, 1.25, '#ffe2a6', .46, 0], [[2.6, 7.6, -6.2], [5, 0, -1.6], .3, .85, '#ffdc98', .32, 0], [[-8.4, 7.4, -6], [-5, 0, -1.8], .25, .8, '#ffdc98', .28, 0]);
+      } else if (k === 'sea') {   // 从水面照下来的光，场地后面两侧几丛长得很高的海带
+        for (let i = 0; i < 8; i++) { const x = -8.5 + i * 2.35 + rr(i, 1) * 1.1, z = -5.5 + rr(i, 2) * 5.5, w = .5 + rr(i, 3) * .75; beams.push([[x - 3.2, 8.2, z - 2.2], [x + .8, -.2, z + .4], w * .55, w * 1.5, i % 3 ? '#b8fbff' : '#eafff2', .17 + rr(i, 4) * .16, .5]); }
+        const k1 = C('#3fa06a'), k2 = C('#8fd67a'), k3 = C('#2c7f5a'), k4 = C('#5fb06a');
+        for (let i = 0; i < 12; i++) { const a = -2.75 + i / 11 * 2.35 + rr(i, 5) * .08, d = 7.2 + rr(i, 6) * 2.6, x = Math.cos(a) * d * 1.05, z = Math.sin(a) * d * .72 - .6, h = 2.2 + rr(i, 7) * 2.6; let p = [x, 0, z]; const NJ = 11; for (let j = 1; j <= NJ; j++) { const q = [x + Math.sin(j * .55 + i) * .05 * j, h * j / NJ, z + Math.cos(j * .4 + i) * .03 * j]; rod(S, p, q, .05 - j * .003, '#2c7f5a', 5); for (const e of [1, -1]) { const w = (.34 + .3 * Math.sin(j / NJ * 3.14)) * e, u = .1 + .16 * rr(i * 12 + j, e + 2), a1 = [q[0], q[1] - .13, q[2]], m1 = [q[0] + w * .55, q[1] - .02 + u * .3, q[2] + .07], b1 = [q[0] + w * 1.25, q[1] + u + .12, q[2] + .02], c1 = [q[0], q[1] + .13, q[2]]; tri(S, a1, m1, c1, k1, k4, k1); tri(S, m1, b1, c1, k4, k2, k1); tri(S, c1, m1, a1, k3, k4, k3); tri(S, c1, b1, m1, k3, k2, k4); } p = q; } }
+      } else stageCave(k, st, { R, beams, rr, sd });
+      const gt = STG.tr = new T3.Group(), mesh = (geo, mat, ord, to) => { own.push(geo); const o = new T3.Mesh(geo, mat); o.frustumCulled = false; o.renderOrder = ord || 0; (to || g).add(still(o)); return o; }; g.add(still(gt));   // gt：顶上的架子，整个可以往前挪（背后的墙近的时候）
+      M1.dec.map = decMat.map || null;
+      if (S.p.length) mesh(bakeL(S), M1.set, 0, gt); if (R.p.length) mesh(bakeL(R), M1.rock, 0, gt); if (G.p.length) mesh(bakeL(G), M1.glow, 0, gt); if (D.p.length && M1.dec.map) mesh(bakeL(D), M1.dec, 0, gt);
+      [S, TH, G, D, BAGS] = was;
+      if (st.gem) gemStand(g, k, st, mesh, rr);
+      if (beams.length) mesh(beamGeo(beams), M1.beam, 4);
+      const n = k === 'sea' ? 9 : 10.5, pu = M1.pool.uniforms; mesh(new T3.PlaneGeometry(n, n * .9).rotateX(-Math.PI / 2).translate(0, .034, 0), M1.pool, 2); pu.uKd.value = st.pool[0]; pu.uA.value.set(st.pool[1]); pu.uB.value.set(st.pool[2]);
+      {   // 飘的东西。海底的气泡一串一串地从几个地方冒上来
+        const q = st.mote, nn = Math.max(12, Math.round(q[0] * (tier === 'high' ? 1 : tier === 'mid' ? .7 : .35))), p = [], r4 = [], bx = k === 'sea' ? [8, 7, 7] : [7.5, 5.6, 6];
+        for (let i = 0; i < nn; i++) { const a = [rnd(i, 1, 7), rnd(i, 2, 5), rnd(i, 3, 3), rnd(i, 4, 9)]; let x = (a[0] - .5) * 2 * bx[0], z = (a[2] - .62) * 1.6 * bx[2]; if (k === 'sea' && i % 3) { const c = i % 5; x = [-6.2, -3.6, 4.1, 6.4, 1][c] + (a[0] - .5) * .5; z = [-3.2, -5, -4.4, -2.4, -6][c] + (a[2] - .5) * .5; } else if (k !== 'sea' && i % 2 && q[7] > 0) { x = (i % 4 === 1 ? -1.75 : 1.75) + (a[0] - .5) * 2; z = (a[2] - .6) * 2.4; } p.push(x, 0, z); r4.push(a[0], a[1], a[2], a[3]); }
+        const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(p, 3)); pg.setAttribute('aR', new T3.Float32BufferAttribute(r4, 4)); own.push(pg);
+        const o = new T3.Points(pg, M1.mote), u = M1.mote.uniforms; o.frustumCulled = false; o.renderOrder = 5; g.add(still(o)); u.uBx.value.set(bx[0], bx[1], bx[2]); u.uMt.value.set(q[1], q[2], q[3], q[4]); u.uMs.value.set(q[5], q[6], q[7], q[8]); u.uA.value.set(q[9]); u.uB.value.set(q[10]);
+      }
+      if (st.far) {
+        const sea = k === 'sea', fg = new T3.PlaneGeometry(64, 64).rotateX(sea ? Math.PI / 2 : -Math.PI / 2), u = M1.far.uniforms, o = STG.surf = new T3.Mesh(fg, M1.far); own.push(fg); o.frustumCulled = false; o.renderOrder = sea ? 0 : 1; world.add(still(o));
+        u.uKd.value = sea ? 1 : 0; u.uA.value.set(st.far[0]); u.uB.value.set(st.far[1]); if (KIND === 'room') STG.rc.set(.93, .93, m.W - .93, m.H - .93); else STG.rc.set(-5, -5, m.W + 5, m.H + 5);
+      }
+      world.add(still(g));
+    }
+    // 挑战馆、冠军赛：灯架、聚光灯、挂下来的长旗、拉到四角的小三角旗
+    function stageHall(champ, o) {
+      const { ac, gold, can, truss, beams, rr, dim } = o, steel = champ ? mix(gold, '#6a4a20', .35) : '#4a5364', Y = 4.75, w1 = '#fff1d2', a1 = mix(ac, '#ffffff', .3), g1 = champ ? gold : mix(ac, '#ffffff', .2), cA = C(ac), cD = C(A.shade(ac, .72)), cG = C(gold);
+      truss([-6.6, Y, -4.2], [6.6, Y, -4.2], steel, .36); truss([-6.2, Y + .1, -4.4], [-6.2, Y + .1, 2.2], steel, .32); truss([6.2, Y + .1, -4.4], [6.2, Y + .1, 2.2], steel, .32);
+      [[-3.6, -1.75, 0, w1], [3.6, 1.75, 0, w1], [-5.5, -4, -3, g1], [5.5, 4, -3, g1], [-1.3, -1.6, -3.6, a1], [1.3, 1.6, -3.6, a1]].forEach(q => can(q[0], Y, -4.2, q[1], q[2], q[3]));
+      beams.push([[-3.6, 4.3, -4], [-1.75, 0, 0], .1, 1.15, w1, .62 * dim, 0], [[3.6, 4.3, -4], [1.75, 0, 0], .1, 1.15, w1, .62 * dim, 0], [[-5.5, 4.3, -4], [-4.2, 0, -3], .08, .95, g1, .75 * dim, .7], [[5.5, 4.3, -4], [4.2, 0, -3], .08, .95, g1, .75 * dim, .7], [[-1.3, 4.3, -4], [-2, 0, -3.8], .07, .7, a1, .7 * dim, .9], [[1.3, 4.3, -4], [2, 0, -3.8], .07, .7, a1, .7 * dim, .9]);
+      const flag = (x, y, z, w, h) => place(x, y - h, z, 0, null, () => {
+        const X = w / 2, uv = CELL(0); rod(S, [-X - .06, h, .02], [X + .06, h, .02], .03, gold, 6); quad(S, [-X, .12, -.012], [X, .12, -.012], [X, h, -.012], [-X, h, -.012], cD, cD, cA, cA); tri(S, [-X, .12, -.012], [0, -.2, -.012], [X, .12, -.012], cD);
+        [-1, 1].forEach(e => quad(S, [e * X - .03, .12, .004], [e * X + .03, .12, .004], [e * X + .03, h, .004], [e * X - .03, h, .004], cG)); dquad(D, uv, [[-w * .46, h * .34, .006], [w * .46, h * .34, .006], [w * .46, h * .34 + w * .92, .006], [-w * .46, h * .34 + w * .92, .006]], [0, 0, 1]);
+      });
+      flag(-2.45, Y - .05, -4.2, .82, 1.9); flag(2.45, Y - .05, -4.2, .82, 1.9); flag(0, Y - .05, -4.25, 1.05, 1.55); if (!champ) { flag(-4.6, Y - .05, -4.2, .7, 1.5); flag(4.6, Y - .05, -4.2, .7, 1.5); }
+      const cols = [ac, gold, '#fff6e4'].map(c => C(c)), n = 11;
+      [[-6.2, 2.2], [6.2, 2.2], [-6.2, -4.2], [6.2, -4.2]].forEach((q, j) => {
+        const pt = t => [lerp(q[0], 0, t), lerp(Y + .2, Y + 1, t) - Math.sin(t * Math.PI) * .75, lerp(q[1], -1, t)];
+        for (let i = 0; i < n; i++) { const a = pt(i / n), b = pt((i + 1) / n), mid = [(a[0] + b[0]) / 2, Math.min(a[1], b[1]) - .34, (a[2] + b[2]) / 2], cc = cols[(i + j) % 3]; rod(S, a, b, .012, '#e9dcc0', 4); tri(S, a, mid, b, cc); tri(S, b, mid, a, cc); }
+      });
+      if (champ) for (let i = 0; i < 9; i++) sph(G, .05 + rr(i, 1) * .03, '#ffe9a8', lerp(-5.6, 5.6, i / 8), Y + .58, -4.2);
+    }
+    // 洞：头顶一圈石头，正中开一个口子，光从口子里照下来；石头上倒挂着石笋（冰洞是冰溜子），几簇亮晶晶的石头。石头只有朝下的一面：镜头升到上面往下看时自己就看不见了
+    function stageCave(k, st, o) {
+      const { R, beams, rr, sd } = o, lava = k === 'lava', ice = k === 'ice', wl = PAL.wall || '#5c4a3c', tp = PAL.wallTop || '#7a6a58', hi = mix(tp, ice ? '#eaf8ff' : lava ? '#ff9a5a' : '#cfe0ff', ice ? .45 : .26), lo = mix(wl, ice ? '#2c5478' : '#141220', ice ? .3 : .45), gem = st.gem || (lava ? '#ff9a3c' : '#9fe4ff');
+      const NA = tier === 'low' ? 20 : 34, RR = [2.7, 3.5, 4.8, 6.6, 9, 12.5], yy = (r, a, j) => 6.5 - (r - 2.7) * .16 + (vnoise(Math.cos(a) * r * .5 + 9, Math.sin(a) * r * .5 + sd) - .5) * 1.5 + (j ? 0 : .5), cH = C(hi), cL = C(lo), cc = RR.map((r, j) => cH.clone().lerp(cL, Math.min(1, j * .3))), V = [], at = (j, i) => V[j * (NA + 1) + i];
+      RR.forEach((r, j) => { for (let i = 0; i <= NA; i++) { const a = i / NA * 6.28319, q = r * (1 + (j < 3 ? (vnoise(Math.cos(a) * 2.2 + 4, Math.sin(a) * 2.2 + sd) - .5) * .6 : 0)); V.push([Math.cos(a) * q, yy(r, a, j), Math.sin(a) * q]); } });
+      for (let j = 0; j < RR.length - 1; j++) for (let i = 0; i < NA; i++) quad(R, at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i), cc[j], cc[j], cc[j + 1], cc[j + 1]);
+      for (let i = 0; i < NA; i++) { const a = V[i], b = V[i + 1]; quad(R, [a[0] * 1.03, a[1] + 1.6, a[2] * 1.03], [b[0] * 1.03, b[1] + 1.6, b[2] * 1.03], b, a, cL, cL, cH, cH); }   // 口子的内壁
+      const bag = ice ? S : R, cT = C(ice ? '#e4f6ff' : hi), cB = C(ice ? '#86c4ea' : lo), cone = (w, h, x, y, z) => put(bag, new T3.ConeGeometry(w, h, 7).rotateX(Math.PI).translate(0, -h / 2, 0), (c, nx, ny, nz, px, py) => c.copy(cB).lerp(cT, clamp(-py / h, 0, 1)), x, y, z);
+      for (let i = 0; i < (tier === 'low' ? 14 : 30); i++) { const a = i * 2.4 + rr(i, 1), r = 3.4 + Math.pow(rr(i, 2), .8) * 6.2, h = (.5 + rr(i, 3) * 1.5) * (ice ? 1.15 : 1), w = h * (ice ? .13 : .19) + .05, x = Math.cos(a) * r, z = Math.sin(a) * r, y = yy(r, a, 1) + .22; if (z > 4.5) continue; cone(w, h, x, y, z); cone(w * .6, h * .5, x + w * 1.2, y, z + w * .4); }
+      for (let i = 0; i < 7; i++) { const a = -2.9 + i * .44 + rr(i, 4) * .2, r = 5.2 + rr(i, 5) * 2.4; place(Math.cos(a) * r, yy(r, a, 1) + .1, Math.sin(a) * r, i, null, () => { const i0 = G.p.length; K.crystal(.55 + rr(i, 6) * .4, gem); for (let j = i0; j < G.p.length; j += 3) { G.p[j + 1] *= -1; G.p[j + 2] *= -1; G.n[j + 1] *= -1; G.n[j + 2] *= -1; } }); }
+      if (lava) { beams.push([[0, 7.4, -1.6], [0, 0, -.6], 2.2, 2.9, '#ff7a3a', .2, 0], [[-5.2, 0, -4.2], [-5.6, 5, -4.6], .7, 1.6, '#ff5a1e', .3, .3], [[5.4, 0, -4], [5.8, 5, -4.4], .7, 1.6, '#ff5a1e', .3, .3]); return; }
+      const sh = ice ? '#cdeeff' : k === 'dark' ? '#b4cbff' : '#dbe6ff'; beams.push([[.7, 8, -2.2], [.1, 0, -.1], 1.5, 2.7, sh, .4, 0], [[-.9, 8, -1.9], [-1.9, 0, -.2], .35, .8, sh, .4, .12], [[1.9, 8, -2.4], [1.8, 0, -.4], .28, .62, sh, .42, .1]);
+      if (ice) beams.push([[-4.4, 7.6, -5], [-3.4, 0, -3.4], .3, .8, '#b4e6ff', .32, .15], [[4.8, 7.6, -5.4], [4, 0, -3.6], .3, .8, '#b4e6ff', .32, .15]);
+    }
+    // 摆到场地上、显出来 / 收起来；屋里的天光、主灯、雾跟着变（bk = 镜头换过去多少）
+    const _eu = new T3.Euler(), _cs = new T3.Color(), _s3 = new T3.Vector3(), calmQ = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    function stageStep(bk) {
+      const g = STG.g, st = STG.st; if (!g) return;
+      const a = arena.c, on = !!a && bk > .001; g.visible = on; if (STG.surf) STG.surf.visible = on;
+      if (on) {
+        if (STG.at !== a) {
+          STG.at = a; gemPlace(a); g.matrix.makeRotationFromEuler(_eu.set(0, a.yaw, 0)).scale(_s3.set(a.s, a.s, a.s)).setPosition(a.cx, a.cy, a.cz); g.matrixWorldNeedsUpdate = true;
+          // 背后的墙离场地多远：灯架、光柱、挂旗都摆在墙前面
+          const wp = STG.wp; wp.set(0, 0, 0, 0); if (KIND === 'room') U.uRm.value.set(m.W, m.H); else U.uRm.value.set(999, 999);
+          if (KIND === 'room') {   // 四面墙各要退多少：平常两只怪兽连着训练师要 3 格左右、背后要 3 格多；朝着镜头那边的墙本来就矮下去了，不用退
+            const sx = Math.sin(a.yaw), cx = Math.cos(a.yaw), side = (ox, oz, d) => { const f = ox * sx + oz * cx, ax = Math.abs(ox * cx - oz * sx); return f > .35 ? 0 : clamp((Math.max(ax * 2.6 + Math.max(0, -f) * 2.2, Math.max(0, -f) * 3.2) + .55) * a.s - d, 0, 3.2); };
+            wp.set(side(0, -1, a.cz - 1), side(1, 0, m.W - 1 - a.cx), side(0, 1, m.H - 1 - a.cz), side(-1, 0, a.cx - 1));
+          }
+          const solidP = (x, z) => solidAt(Math.floor(x < 1 ? (x < 1 - wp.w ? .5 : 1.5) : x > m.W - 1 ? (x > m.W - 1 + wp.y ? m.W - .5 : m.W - 1.5) : x), Math.floor(z < 1 ? (z < 1 - wp.x ? .5 : 1.5) : z > m.H - 1 ? (z > m.H - 1 + wp.z ? m.H - .5 : m.H - 1.5) : z));
+          let zb = 6; if (KIND === 'room') { const c = Math.cos(a.yaw) * a.s, n = Math.sin(a.yaw) * a.s; out: for (let z = 1.4; z < 6; z += .2) for (const x of [-2.6, -1.3, 0, 1.3, 2.6]) if (solidP(a.cx + x * c - z * n, a.cz - z * c - x * n)) { zb = z; break out; } }
+          uBz.value = -zb; STG.tr.matrix.makeTranslation(0, 0, KIND === 'room' && st.k !== 'house' ? Math.max(0, 4.5 - zb) : 0); STG.tr.matrixWorldNeedsUpdate = true;
+          if (STG.surf) { STG.surf.matrix.makeTranslation(a.cx, KIND === 'sea' ? a.cy + 8 : KIND === 'room' ? -.2 : -.12, a.cz); STG.surf.matrixWorldNeedsUpdate = true; }
+        }
+        const e = sstep(.08, .8, bk); uDk.value = e * 1.02; uDu.value = e * (1 - sstep(4.1, 5.2, (camera.position.y - a.cy) / a.s)) * 1.02; uMv.value = calmQ && calmQ.matches ? 0 : 1; uPx.value = bufH / 2 / Math.tan(camera.fov * Math.PI / 360);
+      } else STG.at = null;
+      STG.lit = on; const e = on ? bk : 0; U.uBtl.value = e; if (on) U.uWp.value.copy(STG.wp).multiplyScalar(sstep(.05, .9, bk)); else U.uWp.value.set(0, 0, 0, 0);
+      hemi.intensity = STG.h0 * lerp(1, st.hemi, e); sun.intensity = STG.s0 * lerp(1, st.sun, e); U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity / Math.PI);
+      if (!DARK) { const f = U.uFogP.value, f0 = STG.fog0; f.set(lerp(Math.min(f0.x, 30), st.fog[0], e), lerp(Math.min(f0.y, 40), st.fog[1], e), lerp(f0.z, st.fog[2], e)); if (!on) f.copy(f0); }
+      if (on) { const c = U.uLc.value[0], p = U.uLp.value[0], L = st.lamp; _cs.set(L[0]).multiplyScalar(L[2]); c.x = lerp(c.x, _cs.r, bk); c.y = lerp(c.y, _cs.g, bk); c.z = lerp(c.z, _cs.b, bk); p.y = lerp(p.y, a.cy + L[3] * a.s, bk); p.w = lerp(p.w, L[1] * a.s, bk);
+        const D2 = st.side; if (D2) for (let j = 0; j < 2 && j + 1 < NL; j++) { const c2 = U.uLc.value[j + 1], p2 = U.uLp.value[j + 1], n = Math.max(D2[5], uBz.value + .7), x = (j ? 1 : -1) * D2[4], C0 = Math.cos(a.yaw), S0 = Math.sin(a.yaw); _cs.set(D2[0]).multiplyScalar(D2[2] * bk); c2.set(_cs.r, _cs.g, _cs.b); p2.set(a.cx + (x * C0 + n * S0) * a.s, a.cy + D2[3] * a.s, a.cz + (n * C0 - x * S0) * a.s, D2[1] * a.s); }
+      }
+      if (st.fc) U.uFogC.value.copy(STG.fc0).lerp(_cs.set(st.fc), e);
+      // 底色跟着一起变暗（和着色器里的 arMood 一个式子）：不然放大招时四周暗了、最远处还亮着一条边
+      _cs.copy(U.uFogC.value); const M = U.uArM && U.uArM.value;
+      if (on && M && M.w > 0) { const l = (_cs.r * .3 + _cs.g * .59 + _cs.b * .11) * .42 + .012, k = M.w * (2 - M.w); _cs.setRGB(lerp(_cs.r, _cs.r * .15 + M.x * l, k), lerp(_cs.g, _cs.g * .15 + M.y * l, k), lerp(_cs.b, _cs.b * .15 + M.z * l, k)); }
+      renderer.setClearColor(_cs, Q.post ? 0 : 1);
+    }
+    const hexC = c => '#' + c.getHexString();
+    const actx = {
+      T3, renderer, camera, tier, U, far: 70, sun: [KEY_DIR.x, KEY_DIR.z],
+      map: () => m && m.id, size: () => ({ w: VW, h: VH, dpr: bufW / VW }), base: () => baseFov, orb: () => CAM.orb,
+      hero: () => ({ x: player.root.position.x, y: player.root.position.y, z: player.root.position.z, h: player.inst ? player.inst.height * P3S || 1.24 : 1.24, yaw: lastV && lastV.pyaw != null ? lastV.pyaw : DIRYAW[lastV ? lastV.pdir : 'down'] || 0, pal: fol.root.visible ? { x: fol.root.position.x, z: fol.root.position.z, yaw: fol.yaw } : null }),
+      wantWater: o => (onWet(Math.round(o.x), Math.round(o.y)) ? true : o.hab === 'water' && KIND !== 'sea' ? 'any' : false),
+      desc: battleDesc, surface: battleGround,
+      light: () => battleLight(), lowCam: .06, highCam: 1.2,
+      // 镜头能去的范围：墙和石头在靠镜头那边会矮下去，所以可以退到墙外面几格；再远就只剩黑的了
+      rect: (S, loc) => { const a = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 }, o = {}, g = KIND === 'room' ? 9 : 8; [[-g, -g], [m.W + g, -g], [-g, m.H + g], [m.W + g, m.H + g]].forEach(([x, z]) => { loc(x, 0, z, o); a.x0 = Math.min(a.x0, o.x); a.x1 = Math.max(a.x1, o.x); a.z0 = Math.min(a.z0, o.z); a.z1 = Math.max(a.z1, o.z); }); return a; },
+      home: () => { const a = VW / Math.max(1, VH), r = clamp(6.9 * (1 + .8 * (1 - a) / .54), 6.9, 12.6); return { a: 0, r, h: .9 + r * .2 }; },
+      onReset: () => { snapKey = ''; },
+    };
+    const arena = AR ? AR.create(actx) : { k: 0, on: () => false, live: () => false, hidden: () => false, isFoe: () => false, back: () => null, seg: () => 99, blk: () => 0, reset() {}, destroy() {}, base() {} };
+    // 怪兽身上的光：天光跟屋里一样的颜色，主灯照旧从左上来；边光用这个地方自己的颜色（洞里的水晶、岩浆、聚光灯）。亮度是定的，黑洞里也看得清
+    function battleLight() { const st = STG.st; return { hemi: [hexC(hemi.color.clone().lerp(WHITE, DARK ? .35 : 0)), hexC(hemi.groundColor.clone().lerp(WHITE, DARK ? .2 : 0)), 1.45], sun: [hexC(sun.color.clone().lerp(WHITE, .3)), 1.25, KEY_DIR.toArray()], rim: [st ? st.rim[0] : '#ffffff', st ? st.rim[1] : .6], amb: 1 }; }
+    const inRing = (x, z) => arena.on() && arena.seg(x, z) < 2.3;
+    // 藏起来的、这一帧不动的人，连骨头带动作都不算（three 每帧会把每根骨头走一遍，看不看得见都走）
+    const NOOP = () => {};
+    const doze = (root, on) => { if (on === !!root.userData.zz) return; root.userData.zz = on; if (on) root.updateMatrixWorld = NOOP; else delete root.updateMatrixWorld; };
     function draw(now, V) {
       if (gl.lost) return;   // 画面丢了：等 world.js 重建
       // 画到一半抛了异常：画面其实已经丢了（事件还没到，见 glCheck）就记成丢了、不往外抛；别的错照原样交给 world.js（它记一笔，连着几帧都这样就重建）
@@ -1823,7 +2175,10 @@
       const t = now / 1000, L = LAND, M3 = window.Mon3D;
       U.uTime.value = t;
       renderer.info.reset();
-      nBlob = 0;
+      nBlob = 0; lastV = V;
+      const tF = performance.now();
+      if (arena.on()) arena.step(now, dt);   // 在原地打：战斗自己先走一步（动作、特效、它的镜头），下面的镜头、灯、墙都跟着它
+      const bt = arena.on(), bk = bt ? arena.k : 0;
       // 镜头绕着主角转到哪了：按键、回正是慢慢转过去的（拖是当场到位，见 orbit）。(so, co) 从主角指向镜头，(-so, -co) 是镜头看过去的方向，(co, -so) 是画面的右边
       const snapCam = camT.x < -900;
       { const dO = angd(CAM.orbT, CAM.orb); CAM.orb = snapCam || Math.abs(dO) < .002 ? CAM.orbT : wrapA(CAM.orb + dO * (1 - Math.exp(-dt * 12))); }
@@ -1833,42 +2188,48 @@
       const px = V.px + .5, pz = V.py + .5, wl = V.surf ? L.waterLevel(Math.round(V.px), Math.round(V.py)) : 0;
       const py = V.surf ? wl : hopY(jumpP, V.hop, px, pz, L.at(px, pz));
       setLook(player, V.plook);
-      player.root.position.set(px, py, pz);
+      const hB = bt ? arena.back('me', px, pz) : null;   // 打完了：主角从战斗里站的地方跑回来
+      player.root.visible = !arena.hidden('me'); doze(player.root, !player.root.visible);
+      if (bt) U.uArP.value.set(hB ? hB.x : px, hB ? hB.z : pz, 1e4, 1e4);
+      player.root.position.set(hB ? hB.x : px, hB ? L.at(hB.x, hB.z) : py, hB ? hB.z : pz);
       player.root.rotation.y = player.inst ? 0 : CAM.orb;   // 纸片人正对镜头（3D 小人自己管朝向）
-      if (player.inst) {
+      if (player.inst && player.root.visible) {
         // 踏浪：站在怪兽背上；骑车：坐在车上；跳台阶：world.js 只给了离地多高，上升还是下落看它比上一帧高了还是低了；冰面上滑的时候不迈步
         const hN = clamp(V.hop / .55, 0, 1), rising = V.hop >= (player.hop0 || 0), tc = tIn(Math.round(V.px), Math.round(V.py));
         player.hop0 = V.hop;
-        animate3(player, dt, px, pz, V.pdir, V.pmoving && tc !== 'I' && tc !== 'w', V.surf ? 'surf' : V.bike ? 'bike' : V.hop > .002 ? 'hop' : '', V.hop > .002 ? (rising ? Math.asin(hN) / Math.PI : 1 - Math.asin(hN) / Math.PI) : null, heroYaw, V.free ? V.pspeed : null);
+        if (hB) animate3(player, dt, hB.x, hB.z, V.pdir, true, '', null, hB.yaw, hB.v);
+        else animate3(player, dt, px, pz, V.pdir, V.pmoving && tc !== 'I' && tc !== 'w', V.surf ? 'surf' : V.bike ? 'bike' : V.hop > .002 ? 'hop' : '', V.hop > .002 ? (rising ? Math.asin(hN) / Math.PI : 1 - Math.asin(hN) / Math.PI) : null, heroYaw, V.free ? V.pspeed : null);
         player.inst.root.position.y = V.hop + (V.surf ? (fol.R ? clamp(fol.tall * .5, .26, .6) : .34) + Math.sin(t * 2.2) * .03 : V.bike && !bikeM ? .16 : 0);
-      } else {
+      } else if (player.mesh) {
         setFrame(player, scrDir(V.pdir), V.pmoving ? 1 + (Math.floor(now / 85) % 2) : 0);
         player.mesh.position.y = V.hop + (V.surf ? .36 + Math.sin(t * 2.2) * .03 : V.bike ? .16 : 0);
       }
-      if (!V.surf) blobAt(px, py, pz, .78 - V.hop * .35, .46 - V.hop * .2);
-      bike.visible = !!V.bike;
+      if (!V.surf && player.root.visible) blobAt(player.root.position.x, player.root.position.y, player.root.position.z, .78 - V.hop * .35, .46 - V.hop * .2);
+      bike.visible = !!V.bike && player.root.visible && !hB;
       if (V.bike) { bike.position.set(px, py, pz); bike.rotation.y = lastYaw; }
       if (V.bike && bikeM && player.inst) { const P = player.inst; bike.position.y = py + V.hop; bike.scale.setScalar(P.height / 1.24 * P3S); bike.rotation.y = P.pivot ? P.pivot.rotation.y : bike.rotation.y; bikeM.tick(dt, V.pmoving ? player.spd / (P.height / 1.24) : 0, P.crank); }   // 车头跟着人转，脚蹬和脚一起转
-      ripple.visible = !!V.surf;
+      ripple.visible = !!V.surf && player.root.visible;
       if (V.surf) { ripple.position.set(px, wl + .03, pz); ripple.scale.setScalar(1 + Math.sin(now / 250) * .08); }
       for (let i = 0; i < gateM.length; i++) { const o = gateM[i], open = V.open && V.open.has(o.key); o.g.position.y += ((open ? o.y0 - 1.25 : o.y0) - o.g.position.y) * .2; o.g.visible = o.g.position.y > o.y0 - 1.15; }
       for (let i = 0; i < obstM.length; i++) obstM[i].g.visible = !V.cleared || !V.cleared.has(obstM[i].key);
       for (let i = 0; i < V.obst.length && i < bouldM.length; i++) { const b = V.obst[i], g = bouldM[i]; g.position.x += (b.x + .5 - g.position.x) * .3; g.position.z += (b.y + .5 - g.position.z) * .3; g.position.y = L.ground(g.position.x, g.position.z); }
-      for (let i = 0; i < sparkS.length; i++) { const sp = sparkS[i], h = V.sparkles[i]; sp.visible = !!h; if (h) { sp.rotation.y = CAM.orb; sp.position.set(h.x + .5, L.at(h.x + .5, h.y + .5) + .28, h.y + .5); sp.material.opacity = .4 + .6 * (Math.sin(now / 230 + i * 2) + 1) / 2; sp.scale.setScalar(.7 + .5 * (Math.sin(now / 300 + i) + 1) / 2); } }
+      for (let i = 0; i < sparkS.length; i++) { const sp = sparkS[i], h = V.sparkles[i]; sp.visible = !!h && !bt; if (h) { sp.rotation.y = CAM.orb; sp.position.set(h.x + .5, L.at(h.x + .5, h.y + .5) + .28, h.y + .5); sp.material.opacity = .4 + .6 * (Math.sin(now / 230 + i * 2) + 1) / 2; sp.scale.setScalar(.7 + .5 * (Math.sin(now / 300 + i) + 1) / 2); } }
       // 跟着走的怪兽
-      const showF = V.showF || (V.surf && !!V.lead);
-      fol.root.visible = showF;
+      const showF = (V.showF || (V.surf && !!V.lead)) && !arena.hidden('pal');
+      fol.root.visible = showF; doze(fol.root, bt && !showF);
       if (showF) {
         folSet(V.lead);
         let fx = V.fx + .5, fz = V.fy + .5, fy;
         if (V.surf) { fx = px + so * .05; fz = pz + co * .05; fy = wl - (fol.R ? fol.tall * .45 : .22); }
         else fy = hopY(jumpF, V.fhop, fx, fz, L.at(fx, fz));
+        const fB = bt ? arena.back('pal', fx, fz) : null; if (fB) { fx = fB.x; fz = fB.z; fy = L.at(fx, fz); }
         fol.root.position.set(fx, fy + V.fhop, fz);
         // 朝向：走的时候朝着走的方向；停下来过一会儿慢慢转向主角
-        const mvx = fx - fol.lx, mvz = fz - fol.lz, moving = V.free && V.fmoving != null ? V.fmoving && !V.surf : mvx * mvx + mvz * mvz > 1e-7 && V.pmoving && !V.surf;
+        const mvx = fx - fol.lx, mvz = fz - fol.lz, moving = fB ? true : V.free && V.fmoving != null ? V.fmoving && !V.surf : mvx * mvx + mvz * mvz > 1e-7 && V.pmoving && !V.surf;
         fol.lx = fx; fol.lz = fz;
         let want = fol.yaw;
-        if (V.surf) want = lastYaw;
+        if (fB) want = fB.yaw;
+        else if (V.surf) want = lastYaw;
         else if (moving) { want = V.free && V.fyaw != null ? V.fyaw : Math.atan2(mvx, mvz); fol.still = 0; }
         else { fol.still += dt; if (fol.still > .3) { const dx = px - fx, dz = pz - fz; if (dx * dx + dz * dz > .2) want = Math.atan2(dx, dz); } }
         let dy = want - fol.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -1895,43 +2256,58 @@
       for (let i = 0; i < V.npcs.length; i++) {
         const q = V.npcs[i], s = sprites.get(q.n) || addPerson(q.n);   // 剧情里临时出现的人现加
         s.seen = seenTick;
+        // 在原地打：正在打的训练师由战斗自己画；镜头背后的人不画；旁边的人转过来看，远一点的三帧动一次
+        const foeB = bt && arena.isFoe(q.x, q.y); if (foeB && arena.hidden('foe')) { s.root.visible = false; doze(s.root, true); continue; }
         if (q.mon) monSet(s, q.mon); else setLook(s, q.look);
         s.rx += (q.x - s.rx) * kN; s.ry += (q.y - s.ry) * kN;
-        const sx = s.rx + .5, sz = s.ry + .5, sy = L.at(sx, sz), walking = Math.abs(q.x - s.rx) + Math.abs(q.y - s.ry) > .05;
-        if (q.mon && s.R) monStep(s, dt, t, q.yaw != null ? q.yaw : DIRYAW[q.face] || 0, walking);
+        let sx = s.rx + .5, sz = s.ry + .5;
+        if (bt && !foeB) {
+          const ax = sx - camera.position.x, az = sz - camera.position.z, e = camera.matrixWorld.elements, off = ax * -e[8] + az * -e[10] < -1.2;
+          s.nap = off || (bk > .95 && (i + seenTick) % 3 !== 0 && Math.hypot(ax, az) > 6); doze(s.root, s.nap); if (off) { s.root.visible = false; s.late = 0; s.lx = null; continue; }
+        } else { s.nap = false; doze(s.root, false); }
+        const dtN = dt + (s.late || 0); s.late = s.nap ? dtN : 0;
+        const nB = foeB ? arena.back('foe', sx, sz) : null; if (nB) { sx = nB.x; sz = nB.z; }
+        if (foeB) { U.uArP.value.z = sx; U.uArP.value.w = sz; }
+        const watch = bk > .2 && !foeB && !q.mon && Math.hypot(sx - arena.c.cx, sz - arena.c.cz) < 11 ? Math.atan2(arena.c.cx - sx, arena.c.cz - sz) : null;
+        const sy = L.at(sx, sz), walking = nB ? true : Math.abs(q.x - s.rx) + Math.abs(q.y - s.ry) > .05;
+        if (s.nap) { /* 这一帧不动 */ }
+        else if (q.mon && s.R) monStep(s, dt, t, q.yaw != null ? q.yaw : DIRYAW[q.face] || 0, walking);
         else if (q.mon) { if (s.mesh) s.mesh.position.y = Math.abs(Math.sin(now / 110)) * .12; }
-        else if (s.inst) animate3(s, dt, sx, sz, q.face, null, talking && q.x === talkX && q.y === talkY ? 'talk' : '', null, q.yaw != null ? q.yaw : q.n && q.n.yaw != null ? q.n.yaw : null);
-        else setFrame(s, scrDir(q.face), walking ? 1 + (Math.floor(now / 90) % 2) : 0);
+        else if (s.inst && (nB || watch != null)) animate3(s, dtN, sx, sz, q.face, nB ? true : null, '', null, nB ? nB.yaw : watch, nB ? nB.v : undefined);
+        else if (s.inst) animate3(s, dtN, sx, sz, q.face, null, talking && q.x === talkX && q.y === talkY ? 'talk' : '', null, q.yaw != null ? q.yaw : q.n && q.n.yaw != null ? q.n.yaw : null);
+        else setFrame(s, scrDir(watch != null ? ['down', 'right', 'up', 'left'][((Math.round(watch / (Math.PI / 2)) % 4) + 4) % 4] : q.face), walking ? 1 + (Math.floor(now / 90) % 2) : 0);
         s.root.position.set(sx, sy, sz);
         s.root.rotation.y = s.inst || s.R ? 0 : CAM.orb;   // 纸片（人、怪兽的图标）正对镜头；3D 小人不转，只转 TA 头上的牌子
         const mY = s.inst || s.R ? CAM.orb : 0;
         s.root.visible = true;
-        if (s.R) blobAt(sx, sy, sz, s.tall * .95, s.tall * .6); else blobAt(sx, sy, sz, .76, .44);
+        if (bk > .5 && (arena.seg(sx, sz) < 2.7 || arena.blk(sx, sy + 1, sz))) { /* 站在场地里、挡着镜头的：人淡掉了，影子也不画 */ }
+        else if (s.R) blobAt(sx, sy, sz, s.tall * .95, s.tall * .6); else blobAt(sx, sy, sz, .76, .44);
         // 离镜头远的牌子放大一点，不然看不清
         const bs = clamp(((cpx - sx) * so + (cpz - sz) * co) / 8, 1, 1.9);
-        if (q.alert) { if (!s.alert) { s.alert = bubble(alertMat); s.root.add(s.alert); } s.alert.visible = true; s.alert.position.set(0, headTop(s) + .3 + .2 * bs, 0); s.alert.scale.setScalar(bs); s.alert.rotation.y = mY; }
+        if (q.alert && !bt) { if (!s.alert) { s.alert = bubble(alertMat); s.root.add(s.alert); } s.alert.visible = true; s.alert.position.set(0, headTop(s) + .3 + .2 * bs, 0); s.alert.scale.setScalar(bs); s.alert.rotation.y = mY; }
         else if (s.alert) s.alert.visible = false;
         // 这个人有委托：头上一个金色的「?」，轻轻上下浮（「!」出来时先让开）
-        if (q.quest && !q.alert) { if (!s.quest) { s.quest = bubble(questMat); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, headTop(s) + .32 + .22 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.quest.scale.setScalar(bs); s.quest.rotation.y = mY; }
+        if (q.quest && !q.alert && !bt) { if (!s.quest) { s.quest = bubble(questMat); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, headTop(s) + .32 + .22 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.quest.scale.setScalar(bs); s.quest.rotation.y = mY; }
         else if (s.quest) s.quest.visible = false;
       }
       for (let i = 0; i < spriteList.length; i++) { const s = spriteList[i]; if (s.seen !== seenTick) { s.root.visible = false; if ((s.inst || s.R) && seenTick - (s.seen || 0) > 600) { dropMesh(s); s.key = ''; } } }   // 很久没露面的（剧情里走掉的、被藏起来的）：把 3D 小人收掉，回来再建
       // 地上的道具
       for (let i = 0; i < pickS.length; i++) {
-        const ps = pickS[i], on = V.picks.includes(ps.p);
+        const ps = pickS[i], on = V.picks.includes(ps.p) && !(bk > .5 && inRing(ps.p.x + .5, ps.p.y + .5));
         ps.o.visible = on;
         if (on) { const gy = L.at(ps.p.x + .5, ps.p.y + .55); ps.o.position.y = gy + .03 + Math.sin(now / 320 + ps.p.x) * .04; ps.o.rotation.y = CAM.orb; blobAt(ps.p.x + .5, gy, ps.p.y + .55, .44, .26); }
       }
       // A 键提示
-      hintS.visible = !!V.hint;
-      if (V.hint) {
+      hintS.visible = !!V.hint && !bt;
+      if (V.hint && !bt) {
         const hx = V.hint.x + .5, hz = V.hint.y + .5, hc = tIn(V.hint.x, V.hint.y) || ' ';
         let top = 'kW'.includes(hc) ? 1.5 : 'QdY'.includes(hc) ? .95 : hc === 'o' || hc === '%' ? .7 : 1.25;   // 提示的是一个人：放在 TA 头顶上面
         for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === V.hint.x && V.npcs[i].y === V.hint.y) { const hs = sprites.get(V.npcs[i].n); if (hs) top = headTop(hs); break; }
         hintS.position.set(hx, L.at(hx, hz) + top + .42 + Math.sin(now / 220) * .06, hz);
         hintS.rotation.y = CAM.orb;
       }
-      if (gfx) gfx.draw(V, now, px, pz, CAM.orb, n => { const s = sprites.get(n); return s ? headTop(s) : 1.3; });
+      if (gfx) gfx.group.visible = !bt;   // 打起来时不指路
+      if (gfx && !bt) gfx.draw(V, now, px, pz, CAM.orb, n => { const s = sprites.get(n); return s ? headTop(s) : 1.3; });
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true;
 
       // 镜头：稍微慢半拍跟上，往主角面朝的方向多看一点；屋子小就往屋子中间收，不把半个画面留给墙外面
@@ -1963,27 +2339,41 @@
       const ya = CAM.orb + CAM.yaw, ch = Math.cos(CAM.cur) * CAM.D, cx = camT.x + Math.sin(ya) * ch, cz = camT.z + Math.cos(ya) * ch, cy = fy0 + Math.sin(CAM.cur) * CAM.D;
       camera.position.set(cx, cy, cz);
       camera.rotation.set(-(Math.atan2(cy - fy0, ch) - CAM.phi), ya, 0);
-      U.uBc.value.set(Math.cos(ya), Math.sin(ya)); U.uHero.value.set(px, py, pz);
-      if (DARK) { const a = V.flash ? 8.5 : 3.6, b = V.flash ? 15 : 7.4, f = U.uFogP.value, kf = snapCam ? 1 : 1 - Math.exp(-dt * 3); f.x += (a - f.x) * kf; f.y += (b - f.y) * kf; }
-      stepLamps(dt, t, px, py, pz, !!V.flash, snapCam); stepLives(t, camT.x, camT.z);
+      // 在原地打：上面那个是「平常的镜头」，这里换成战斗的（刚开始时从平常的飞过去，收摊时飞回来）。下面凡是「围着主角、顺着镜头」的都改成围着场地、顺着现在这个镜头：
+      //   (vx, vy, vz) 围着哪一点，(vso, vco) 从那一点指向镜头，vya 镜头朝哪
+      let vx = px, vy = py, vz = pz, vso = Math.sin(ya), vco = Math.cos(ya), lx = camT.x, lz = camT.z;
+      if (bt) {
+        arena.aim(dt);
+        const a = arena.c; vx = lerp(px, a.cx, bk); vy = lerp(py, a.cy, bk); vz = lerp(pz, a.cz, bk); lx = lerp(lx, a.cx, bk); lz = lerp(lz, a.cz, bk);
+        // 墙矮哪一边看的是「从场地正中往镜头」的方向（不是镜头朝哪）：镜头贴着一只怪兽看过去时两个差得远
+        const dx = camera.position.x - a.cx, dz = camera.position.z - a.cz, l = Math.hypot(dx, dz) || 1, e = sstep(.1, .7, bk); vso = lerp(vso, dx / l, e); vco = lerp(vco, dz / l, e); const l2 = Math.hypot(vso, vco) || 1; vso /= l2; vco /= l2;
+      }
+      U.uBc.value.set(vco, vso); U.uHero.value.set(vx, vy, vz);
+      if (DARK) { const a = lerp(V.flash ? 8.5 : 3.6, 9, bk), b = lerp(V.flash ? 15 : 7.4, 18, bk), f = U.uFogP.value, kf = snapCam ? 1 : 1 - Math.exp(-dt * (bt ? 8 : 3)); f.x += (a - f.x) * kf; f.y += (b - f.y) * kf; }
+      stepLamps(dt, t, vx, vy, vz, !!V.flash, snapCam); stepLives(t, lx, lz);
+      if (bt || STG.lit) stageStep(bk);   // 打起来时才有的布景和灯光
       // 主角在画面上的位置（给「圆窗」用）：圆心在主角腰上
       camera.updateMatrixWorld();
       _v.set(px, py + .62 + V.hop, pz).applyMatrix4(camera.matrixWorldInverse);
       const pd = -_v.z;
       _v.applyMatrix4(camera.projectionMatrix);
       U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .72 * bufH, pd - .6); U.uHoleY.value = py + .42;
+      if (bt) { if (bk > .25) U.uHole.value.w = -1; else U.uHole.value.z *= 1 - bk * 4 + .001; }   // 打起来：主角身上那扇「圆窗」收掉
       // 影子：范围跟着镜头走，按 4 格对齐，挪了、转了（墙矮下去了）才重画
       if (Q.shadow) {
-        const sx = Math.round((camT.x - so * 2) / 4) * 4, sz = Math.round((camT.z - co * 2) / 4) * 4, key = sx + ',' + sz + ',' + gateM.map(g => (g.g.visible ? 1 : 0)).join('') + obstM.map(g => (g.g.visible ? 1 : 0)).join('') + ',' + bouldM.map(g => Math.round(g.position.x * 4) + '.' + Math.round(g.position.z * 4)).join('');
+        // （打起来的时候范围固定在场地上，镜头绕着转也不重画）
+        const ab = bk > .35 ? arena.c : null, sx = ab ? Math.round(ab.cx) : Math.round((camT.x - so * 2) / 4) * 4, sz = ab ? Math.round(ab.cz) : Math.round((camT.z - co * 2) / 4) * 4, key = sx + ',' + sz + ',' + gateM.map(g => (g.g.visible ? 1 : 0)).join('') + obstM.map(g => (g.g.visible ? 1 : 0)).join('') + ',' + bouldM.map(g => Math.round(g.position.x * 4) + '.' + Math.round(g.position.z * 4)).join('');
         if (key !== snapKey) { snapKey = key; sun.target.position.set(sx, 0, sz); sun.position.set(sx + KEY_DIR.x * 24, KEY_DIR.y * 24, sz + KEY_DIR.z * 24); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
       }
       if (post) {
         const gw = MOOD[8] || 0, g = post.comp.uniforms.uGlow.value, tH = Math.tan(camera.fov * Math.PI / 360);
         _v.copy(KEY_DIR).transformDirection(camera.matrixWorldInverse);   // 光从哪边来（主灯的方向）：到了镜头背后就没有
-        g.set(_v.x >= 0 ? .92 : .08, 1.06, gw * sstep(.02, .42, Math.abs(_v.x)));
-        const q = post.quad;
+        g.set(_v.x >= 0 ? .92 : .08, 1.06, gw * sstep(.02, .42, Math.abs(_v.x)) * (bt ? 1 - .8 * U.uArM.value.w : 1));
+        const q = post.quad, cu = post.comp.uniforms;
+        if (AR) { arena.fx(cu); cu.uBloom.value = (Q.bloom ? .32 : 0) * (bt ? cu.bloomK : 1); }
         renderer.setRenderTarget(rt);
         renderer.render(scene, camera);
+        if (bt) arena.paintB(rt);   // 战斗：画到同一个缓冲、同一份深度上
         if (post.a) {
           q.material = post.bright; renderer.setRenderTarget(post.a); renderer.render(post.scene, post.cam);
           q.material = post.blur; post.blur.uniforms.tDiffuse.value = post.a.texture; post.blur.uniforms.uDir.value.set(bloomPx[0], 0); renderer.setRenderTarget(post.b); renderer.render(post.scene, post.cam);
@@ -1992,12 +2382,14 @@
         }
         q.material = post.comp; renderer.setRenderTarget(null);
         renderer.render(post.scene, post.cam);
-      } else renderer.render(scene, camera);
+      } else { if (AR) arena.fx(null); renderer.render(scene, camera); if (bt) { arena.paintB(null); arena.flat(); } }
+      if (bt) arena.count(renderer.info.render.calls, renderer.info.render.triangles, performance.now() - tF);
     }
 
     function destroy() {
       // 拆到一半出了错（画面已经丢了的时候可能）也要把画布拿掉：旧画布留在页面上会盖住后面新建的那张
       try {
+        arena.destroy();
         clear();
         scene.remove(world);
         folDrop(); dropMesh(fol.icon); dropMesh(player);
@@ -2050,10 +2442,21 @@
 
     return {
       kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb,
+      // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
+      battle(o) {
+        if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null;
+        const H = arena.begin(o); if (H || !o || o.same || o.x == null) return H;
+        for (const q of nearBy(o)) { const N = arena.begin(Object.assign({}, o, q)); if (N) { const p = N.toLocal(o.x, o.y); if (N.at.me) { N.at.me.x = p.x; N.at.me.z = p.z; } return N; } }   // 主角还是从自己站的地方走过去
+        return null;
+      },
+      lendBattle: () => (AR && !gl.lost && m ? arena.lend() : null),   // 第一次开打之前的预热用
+      arenaCam: () => camera, arenaU: () => U, hiddenHero: () => !player.root.visible,   // 测试用
+      spotAt: o => { if (!AR || !m) return null; const r = arena.probe(o); if (r && r.spot) return r; for (const q of nearBy(o)) { const n = arena.probe(Object.assign({}, o, q)); if (n && n.spot) return n; } return r; },   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots-in.js）
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
       // 测试和 tools/look 用：这张图建成了什么样、人和牌子在哪、灯、镜头、门沉没沉下去
       probe: () => ({
+        arena: arena.c ? (a => ({ map: m && m.id, x: +a.cx.toFixed(2), y: +a.cy.toFixed(2), z: +a.cz.toFixed(2), yaw: +a.yaw.toFixed(3), s: a.s, k: +arena.k.toFixed(3), water: a.water, phase: a.phase, find: Math.round(a.find), score: +a.spot.score.toFixed(2), loose: a.spot.loose, surface: a.H.surface.name, info: a.info, why: a.spot.why, B: !!a.B }))(arena.c) : null,   // 在原地打的那一场
         texMB: texMB(), buildMs, line: !!(post && post.line), tier, look: INFO, at: (x, z) => LAND.at(x, z), ground: () => 0,
         player: player.root.position.toArray(), hop: player.inst ? player.inst.root.position.y : player.mesh ? player.mesh.position.y : 0,
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, mons: spriteList.filter(s => s.root.visible && s.R).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },

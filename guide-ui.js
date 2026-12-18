@@ -201,7 +201,8 @@
       g.fillStyle = '#ffc93c'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(150,84,0,.75)'; g.stroke();
       g.fillStyle = '#ffffff'; g.beginPath(); g.arc(48, 44, 11, 0, 7); g.fill();
     });
-    const mm = new T3.MeshBasicMaterial({ map: mt, transparent: true, depthTest: false, alphaTest: .04 });   // 隔着房子也看得见；自己写深度，后面的描边就不会画到它上面来
+    // 隔着房子也看得见（不比深度，也就不写深度）；alpha 按盖住多少清掉（ZERO / ONE_MINUS_SRC_ALPHA）：后期描边认 alpha，后面的草和树就不会描到它上面来
+    const mm = new T3.MeshBasicMaterial({ map: mt, transparent: true, depthTest: false, alphaTest: .04, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
     const mg = new T3.PlaneGeometry(.52, .607), mark = new T3.Mesh(mg, mm); mark.renderOrder = 9; mark.visible = false; mark.rotation.x = o.lean || 0;
     const group = new T3.Group(); group.add(trail, dots, mark);
     let ver = -1; const M16 = trail.instanceMatrix.array, D16 = dots.instanceMatrix.array;

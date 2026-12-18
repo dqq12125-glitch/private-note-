@@ -77,11 +77,14 @@ H.fx      = {                 // 战斗每帧往里写，HOST 照着画；写 0 
   radial:  { x, y, z, k },  chroma: 0–1,  bloom: 1 = 平常 … 3,  veil: { col, k }（全屏淡色，限频由战斗管）,
   lights:  [ { x, y, z, r, col, k } × ≤3 ],       // 特效的光照到世界的地、草、树、房子上
 }
-H.shock(x, z, { r, amt, ms, dir })   // 草从中心往外一圈圈倒、再弹回来；水面起一圈浪
+H.shock(x, z, { r, amt, ms, dir })   // 草从中心往外一圈圈倒、再弹回来；水面起一圈浪。dir：[x, z] 或者 { x, z } 都行
 H.wind(dx, dz, amt, ms)              // 一阵风
 H.rect = { x0, x1, z0, z1 }          // 镜头能去的范围（屋里），户外很大；H.lowCam / H.highCam = 俯角的上下限
 H.clear(x, y, z) → 0–1               // 从这里看场地中心挡不挡（地形、房子），战斗挑镜头时问
 H.info()                             // { calls, tris, ms }
+H.hide = { me, foe, pal }            // attach 以后世界里藏不藏这几个人（战斗自己画他们）
+H.out  = null | { me, foe, pal }     // 战斗摘下来的那一刻写上：三个人在战斗坐标里站在哪、朝哪；世界里的人从那里跑回原来的地方，不闪一下
+R.lendBattle() → 假的 H              // 给 Battle3D.warmUp 用：灯、画质、渲染器是真的，别的什么都不往世界里写
 H.end(ms = 700) → Promise            // 收摊：镜头飞回主角背后，草长回来、淡掉的树回来、路人回来
 ```
 ### 3.2 HOST 自己要办好的
@@ -114,7 +117,12 @@ B3.setTrainer(side, look | null)                    // 站一个人（EchoPeople
 B3.cue(side, 'command' | 'cheer' | 'sad' | 'throw') // 训练师做一个动作
 B3.hurry(on = true)                                 // 这一招剩下的按 3 倍速放完（点一下屏幕跳过）；这一招完了自动恢复
 B3.show(on)                                         // 出招表演中：true 时把 frame 收到 0（HUD 会同时收面板），false 回来
-B3.screenPos(side) / B3.act(side) / B3.active()
+B3.screenPos(side, head)                            // head = true 给头旁边那一点（伤害数字挂在那里，不盖住脸）
+B3.finale(side)                                     // 结算：镜头转到赢的那一只正面，主人走到它旁边举手；再叫一次 show / frame 不会把它转走
+B3.act(side) / B3.active()
+Battle3D.warmUp(H, { quality, shadows, dpr, look, sps, sfx }) → { stop, done } | null
+                                                    // 先打一场看不见的：进地图 5 秒后 world.js 的 warmBattle 叫一次（每个渲染器一次），画进 8×8 的离屏缓冲。
+                                                    // 第一场要用的着色器全在后台编译好；没有它，第一次开战镜头甩出去那一下停约半秒
 ```
 给特效库的屏幕级工具（挂在 kit 上）：
 ```
@@ -163,5 +171,7 @@ kit.spikes(at, { geo, n, r, h, col, life, dir })                // 从地里顶�
 
 - 真显卡 + CPU 降速 4 倍，竖屏 402×874、像素比 2，**世界 + 战斗加起来**：待机一帧 ≤ 11 毫秒，放大招时一帧平均 ≤ 16 毫秒、最长 ≤ 33 毫秒；战斗自己的 draw call ≤ 90；连打 10 场显存不涨。战斗时世界可以少画一点（草的密度、远处的树），看不出来就行。
 - 闪屏限频照旧（每秒 ≤ 3 次、单次 ≤ .55、不用饱和红）；`mood` 变暗变亮不算闪屏，但一秒内不能来回两次。
-- `node tools/battle/shots.js` 真的游戏页截图；`node tools/fx-shots.js <属性> <档>` 一招截 12 帧；`node tests/battle.test.js` 等老测试都要过。
+- 量出来的（2026-12-17，`node tools/battle/perf.js`，上面的条件，精美档，1 号路草地）：待机平均 9.6 / 最长 15.5 毫秒，小招 10.3 / 23.1，中招 10.4 / 29.8，大招 10.3 / 30.6，开战 10.4 / 31.3，进地图后悄悄预热的那十几秒 7.6 / 26.6；战斗时世界 + 战斗一共 80–92 次 draw call、73–87 万三角形；连打 10 场几何体、贴图、着色器一个不多。
+- `tools/battle/perf.js`：`--only warm,walk,enter,idle,small,mid,ult,end` 只量几段，`--prof ult` 列出最长的几帧是谁花的，`--leak 10` 连打几场，`--map --x --y --type --gfx --vp --cpu` 换地方、招式、画质。
+- `node tools/battle/shots.js` 真的游戏页截图（`--only 地方 --view port,land --phases …`，十一个地方）；`node tools/fx-shots.js <属性> <档>` 一招截 12 帧；`node tests/battle.test.js` 等老测试都要过。
 - 交活前自己把截图一张张看过，丑就接着改。「能跑」不算做完。

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>在原地打 · 预览</title>
+<link rel="stylesheet" href="../../style.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0e1420; overflow: hidden; font: 13px/1.5 system-ui, sans-serif; }
+  #box { position: fixed; inset: 0; overflow: hidden; }
+  #battle-host { position: absolute; inset: 0; }
+  #ui { position: fixed; z-index: 50; color: #fff; background: rgba(12, 20, 40, .55); backdrop-filter: blur(6px); display: none; overflow: auto; box-sizing: border-box; padding: 8px 10px; }
+  body.panel #ui { display: block; }
+  #ui button { font: inherit; font-size: 12px; margin: 2px; padding: 4px 8px; border: 0; border-radius: 8px; background: #ffffffd8; color: #123; }
+  #ui b { margin-right: 4px; }
+  #st { opacity: .8; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="box"><div id="battle-host"></div></div>
+<div id="ui"><div id="st"></div><div id="btns"></div></div>
+<script>window.ECHO_BASE = '../../';</script>
+<script src="../../vendor/three.min.js"></script>
+<script src="../../dex.js"></script>
+<script src="../../people.js"></script>
+<script src="../../people3d.js"></script>
+<script src="../../monster3d.js"></script>
+<script src="../../battle3d.js"></script>
+<script src="../../battle-fx-kit.js"></script>
+<script src="../../battle-fx-elements.js"></script>
+<script src="../../battle-fx-energy.js"></script>
+<script src="../../battle-fx-physical.js"></script>
+<script src="../../battle-sfx.js"></script>
+<script src="fakehost.js"></script>
+<script>
+// 在原地打的预览页：假的大地图（fakehost.js）+ 真的 battle3d.js。截图脚本从 window.LIVE 里放招
+// 网址：?q=high|mid|low  &surf=grass|sand|snow|rock  &me= &foe=  &yaw=  &own=1（没有世界，自己的布景）  &panel=1（下面 / 右边盖一块面板）  &rm=1  &tr=0（不放训练师）  &room=1
+const q = new URLSearchParams(location.search), box = document.getElementById('box'), host = document.getElementById('battle-host');
+const tier = ['high', 'mid', 'low'].includes(q.get('q')) ? q.get('q') : 'high', own = q.get('own') === '1';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+var W = null, H = null, B3 = null, busy = false;
+// 选招时界面盖住多少：竖屏下面 45%，横屏右边 42%
+const insets = () => { const w = box.clientWidth, h = box.clientHeight; return w > h ? { top: 40, right: w * .42, bottom: 0, left: 0 } : { top: 92, right: 0, bottom: h * .45, left: 0 }; };
+const looks = () => { const P = window.EchoPeople; if (!P) return [null, null]; const a = P.LOOKS && (P.LOOKS[0] || Object.values(P.LOOKS)[0]), t = P.TRAINERS && (Array.isArray(P.TRAINERS) ? P.TRAINERS[3][1] : null); return [a, t]; };
+const LIVE = window.LIVE = {
+  get B3() { return B3; }, get W() { return W; }, get H() { return H; },
+  async boot() {
+    const ids = [q.get('me') || 'emberpup', q.get('foe') || 'bubbly']; LIVE.ids = ids;
+    const [a, b] = looks(); LIVE.looks = [a, b];
+    await Promise.all([Mon3D.ready, Mon3D.preload(ids.map(i => DEX.byId[i])), window.EchoPeople3D && EchoPeople3D.preload ? EchoPeople3D.preload([a, b]) : null].map(p => Promise.resolve(p).catch(() => {})));
+    if (!own) W = FakeHost.create(box, { tier, surf: q.get('surf') || 'grass', yaw: q.get('yaw') ? +q.get('yaw') : undefined, s: q.get('s') ? +q.get('s') : undefined, room: q.get('room') === '1', dpr: +q.get('dpr') || 0, foe: q.get('kind') !== 'wild' });
+    document.body.dataset.ready = '1';
+  },
+  // 开战（不等怪兽上场）
+  start(o) {
+    o = o || {};
+    H = W ? W.battle() : null;
+    B3 = Battle3D.create(host, { quality: tier, dpr: +q.get('dpr') || 2, sfx: () => q.get('sfx') === '1', shadows: tier !== 'low', world: H, kind: q.get('kind') || 'trainer', theme: undefined });
+    if (o.frame !== false) B3.frame(insets(), 0);
+    if (q.get('tr') !== '0') { B3.setTrainer('me', LIVE.looks[0]); if (q.get('kind') !== 'wild') B3.setTrainer('foe', LIVE.looks[1]); }
+    return B3;
+  },
+  // 整段开场：镜头甩过来，两边的怪兽跳上来
+  async opening() {
+    LIVE.start(); B3.intro(); await wait(350);
+    B3.setMon('foe', DEX.byId[LIVE.ids[1]], true); const f = B3.enter('foe'); await wait(700);
+    B3.cue('me', 'throw'); B3.setMon('me', DEX.byId[LIVE.ids[0]], true); await Promise.all([f, B3.enter('me', true)]);
+  },
+  stand() { LIVE.start(); B3.setMon('me', DEX.byId[LIVE.ids[0]]); B3.setMon('foe', DEX.byId[LIVE.ids[1]]); },
+  async move(type, t, side, o) {
+    o = o || {}; side = side || 'me'; const sup = !!o.support, mv = DEX.MOVES[type][t];
+    B3.show(true); B3.cue(side, 'command');
+    await B3.attack(side, type, t, sup, sup ? null : { name: mv[0], zh: mv[1], sp: DEX.byId[LIVE.ids[side === 'me' ? 0 : 1]] });
+    LIVE.hitAt = performance.now();
+    if (!sup) B3.hit(side === 'me' ? 'foe' : 'me', { crit: t === 2, ko: !!o.ko, tier: t });
+    if (o.ko) { await wait(500); await B3.faint(side === 'me' ? 'foe' : 'me'); }
+    if (o.keep !== true) { setTimeout(() => B3 && B3.show(false), o.ko ? 900 : 700); }
+  },
+  async end() { if (B3) B3.destroy(); B3 = null; if (H) await H.end(); H = null; },
+  stats: () => Object.assign({}, B3 ? B3.fxStats() : {}, { world: W ? Object.assign({}, W.ms) : null }),
+};
+const T = Object.keys(DEX.TYPES);
+function ui() {
+  const el = document.getElementById('ui'), w = box.clientWidth, h = box.clientHeight;
+  el.style.cssText += w > h ? ';top:0;right:0;bottom:0;width:42%' : ';left:0;right:0;bottom:0;height:45%';
+  const b = document.getElementById('btns'); b.innerHTML = '';
+  const add = (t, f) => { const x = document.createElement('button'); x.textContent = t; x.onclick = async () => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } }; b.append(x); };
+  add('开场', async () => { if (B3) await LIVE.end(); await LIVE.opening(); }); add('收场', () => LIVE.end());
+  ['hero', 'rush', 'impact', 'wide', 'top', 'orbit'].forEach(n => add('镜头 ' + n, async () => { B3.kit.shot(n, { side: 'me' }); await wait(1800); B3.kit.shot('home'); }));
+  add('对手倒下', () => LIVE.move('fire', 1, 'me', { ko: true }));
+  T.forEach(t => DEX.MOVES[t] && [0, 1, 2].forEach(k => add((DEX.TYPES[t].zh || t) + '·' + '小中大'[k], () => LIVE.move(t, k, 'me'))));
+}
+LIVE.boot().then(() => { if (q.get('panel') === '1') { document.body.classList.add('panel'); ui(); LIVE.opening(); setInterval(() => { const s = LIVE.stats(); document.getElementById('st').textContent = B3 ? '一帧 ' + (s.world && s.world.n ? ((s.world.step + s.world.draw) / s.world.n).toFixed(1) : '-') + ' ms · 战斗 draw ' + (s.world ? s.world.bcalls : s.calls) : ''; if (W) W.resetMs(); }, 1000); } });
+</script>
+</body>
+</html>
