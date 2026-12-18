@@ -500,11 +500,12 @@
     note('practice');
     c.fight = true;
     try {
-      if (!T_.fast && E_toast()) ET().E.toast(t('e.prac'));
+      // 「和博士的小怪兽练三下」写在对战的说话框里（开场那一句），不再弹 3 秒就没了的提示条；博士那句「X，该你了」就不说了（TEACH.md §2.1 最多 90 个词）
+      const prac = String(t('e.prac')).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
       // 大地图被收掉（回首页）时对战不会自己结束：abort() 叫 c.fightEnd('gone')，这里就不再往下走
       // 博士的名字和上课时一样（自己的语言：回声博士 / エコーはかせ），不是对战表里的英文名
       const who = (ET().name && ET().name('echo')) || 'Professor Echo';
-      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: who, img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3 }).then(res); });
+      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: who, img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3, tag: { msg: prac } }).then(res); });
       c.fightEnd = null;
       note('fight:' + r);
       if (r === 'gone' || c.quit) return;
@@ -514,7 +515,6 @@
       note('gate');
     } finally { c.fight = false; if (box) box.hidden = false; }
   }
-  const E_toast = () => !!(ET().E && ET().E.toast);
 
   // 挑贝壳：三个，点一个（哪个里面是谁，打开才知道）
   function pickShell(x) {

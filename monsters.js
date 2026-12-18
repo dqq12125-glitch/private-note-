@@ -1329,7 +1329,8 @@
         if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
         return E.say('Look out! Here comes ' + sf.en + '!');
       }
-      msg(hx('b.in.foe', { who: b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z), name: spN(sf) }));
+      // 开场练三下（b.turns）：说话框里写这一场是干什么的（teach/errand.js 给的 tag.msg），代替「X：“Y，该你了！”」
+      msg(b.turns && b.tag && b.tag.msg ? b.tag.msg : hx('b.in.foe', { who: b.kind === 'trainer' ? trN(b.trainer.name) : bossName(b.z), name: spN(sf) }));
       return E.say("Let's battle! " + sf.en + ', your turn!', undefined, 'm');
     };
     let said = null;
@@ -1363,13 +1364,14 @@
     }
     const canCatch = B.kind === 'wild' && !B.noCatch && B.foeHp <= stats(f).hp * 0.6;
     const others = B.team.some((u, k) => k !== B.ti && B.hp[u] > 0);
-    msg(hx('b.menu', { name: nm(m) }));
-    // 新教学的开场练三下（B.turns）：第一下自己挑招式，后两下直接用同一招，不再出挑招式那一屏（TEACH.md §2.1 最多 8 屏）
-    if (B.turns && B.moves > 0 && !B.pickMv) {
+    // 新教学的开场练三下（B.turns）：三下都直接用第一个普通招式，不出挑招式那一屏，也不写「念对英语就出招」——
+    // 答题面板上写着「说出来，发动 X」（TEACH.md §2.1 最多 8 屏、自己语言最多 90 个词；tests/teach-opening.test.js 量）
+    if (B.turns && !B.pickMv) {
       const k = B.lastMv != null ? B.lastMv : movesOf(m).findIndex(mv => !mv.sup && mv.tier < 2);
       const mv = movesOf(m)[k];
       if (mv && !(mv.tier === 2 && B.energy < 3)) { onMove(k); return; }
     }
+    msg(hx('b.menu', { name: nm(m) }));
     // 新教学：这一回合一定改成听（还没同意、手机没有本机识别……E.aiDown）——招式上就写「听一听，点出意思」，不写「说单词」
     const teachHear = !!(E.teach && E.speakMode() === 'sr' && E.aiDown && E.aiDown());
     panel('<div class="moves">' + movesOf(m).map((mv, i) => {
@@ -1574,7 +1576,9 @@
     const t = B.task, sr = E.speakMode() === 'sr', mv = B.mv ? mvName(B.mv) : ['', ''], esc = E.esc, rb = s => (E.lang ? E.ruby(s) : esc(s));
     const tint = ' style="' + (B.mv && t.kind !== 'catch' && t.kind !== 'wake' ? tcs(B.mv.type) : t.kind === 'wake' ? tcs('psychic') : '--tc:#7a52d8;--t2:#ffe08a') + '"';   // 面板染上这一招的属性色
     const wm = '<span class="t-wm" aria-hidden="true">' + (t.kind === 'catch' ? UICO.ball : TICON[B.mv && t.kind !== 'wake' ? B.mv.type : 'psychic']) + '</span>';   // 面板底纹：这一招的属性图标
-    const back = t.kind === 'wake' ? '<span class="t-gap"></span>' : capBtn('back', 'bBack', UICO.back, hx('b.back.move'));
+    // 开场练三下（B.turns）：只练今天那几句，没有「换个技能」
+    const back = t.kind === 'wake' || B.turns ? '<span class="t-gap"></span>' : capBtn('back', 'bBack', UICO.back, hx('b.back.move'));
+    const nocrit = B.turns ? '' : '<small>' + hx('b.nocrit') + '</small>';   // 练三下没有暴击，提示按钮下面不写「不能暴击」
     const hear = (act, k) => capBtn('hear', act, E.SPK, hx(k), hx(k));
     let head, body = '', side = '', cols = '';   // cols：横屏分两栏（左边选项、右边话筒）
     if (t.listen) {   // AI 打分用不了：听音选招（不能暴击）
@@ -1599,7 +1603,7 @@
     const mask = s => '<div class="say-text mask" id="b-say">' + esc(s) + '</div>';
     const pic = t.em && t.kind === 'word' ? '<div class="say-emoji">' + t.em + '</div>' : '';
     // 提示（看 / 听一下答案，这次就不能暴击了）：整句话在按钮的说明里，按钮下面写短的
-    const hint = k => capBtn('hint', 'bHint', '💡', hx('b.hint.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx(k))));
+    const hint = k => capBtn('hint', 'bHint', '💡', hx('b.hint.s') + nocrit, noEmo(noTag(hx(k))));
     // 新手照顾：这一题整句 / 整个词亮着（没学过、刚学的）——先自动念一遍，跟着念
     let teach = false;
     if (t.kind === 'word' && t.fade < 2) {
@@ -1625,7 +1629,7 @@
       body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line blur" id="b-q">' + rb(t.prompt) + '</span></div>' +
         '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
       cols = hid ? '' : ' cols';
-      side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + '<small>' + hx('b.nocrit') + '</small>', noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : sr ? '<small class="tip t-gap">' + hx('b.optHear') + '</small>' : '<span class="t-gap"></span>';
+      side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + nocrit, noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : sr ? '<small class="tip t-gap">' + hx('b.optHear') + '</small>' : '<span class="t-gap"></span>';
     } else if (t.kind === 'wake') {
       head = hx('b.t.wake');
       body = full() + zhLine();
@@ -2050,8 +2054,8 @@
     let mult = score >= 85 ? 1.3 : score >= 55 ? 1 : score >= 30 ? 0.6 : 0;
     if (rule('clear')) mult = score >= 85 ? 1.6 : score >= 55 ? 0.8 : score >= 30 ? 0.4 : 0;
     if (B.hinted) mult = Math.min(mult, 1);
-    // 暴击：念得很准（每个词都对，打分最多 84 分就不会到 85）而且没看提示
-    const crit = score >= 85 && !B.hinted && !mvo.sup;
+    // 暴击：念得很准（每个词都对，打分最多 84 分就不会到 85）而且没看提示；开场练三下（B.turns）没有暴击
+    const crit = score >= 85 && !B.hinted && !mvo.sup && !B.turns;
     // 🔥 不看字念：中招念对伤害 ×1.5（念不好就按普通的算，不额外扣）
     const blind = B.blind && !B.hinted && score >= 55 && !mvo.sup;
     if (blind) mult *= 1.5;
@@ -2072,7 +2076,9 @@
       await supEffect('me', 'foe', mvo.sup);
       return;
     }
-    const { dmg, e } = damage('me', 'foe', mvo, mult);
+    let { dmg, e } = damage('me', 'foe', mvo, mult);
+    // 开场练三下：博士的小怪兽要挨满三下（不然念对一两句它就累倒了，练不够三句）——每下最多打掉三分之一
+    if (B.turns && dmg) dmg = Math.min(dmg, Math.max(1, Math.floor((stats(foe()).hp - 1) / B.turns)));
     if (mvo.tier === 2) B.energy = 0; else if (mult) addEnergy(1);
     const labels = [];
     if (crit && dmg) labels.push(tx('b.crit'));
@@ -2081,6 +2087,7 @@
     await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
     if (!live(b)) return;
     addHp('foe', -dmg);
+    if (B.turns) B.foeHp = Math.max(1, B.foeHp);
     if (dmg && foe().st === 'frz' && mvo.type === 'fire') { foe().st = null; }
     updHp();
     msg(dmg ? hx(crit ? (blind ? 'b.hit.critBlind' : 'b.hit.crit') : blind ? 'b.hit.blind' : mult < 1 ? 'b.hit.graze' : 'b.hit.ok') + (e > 1 ? hx('b.hit.weak') : e < 1 ? hx('b.hit.low') : '') : hx('b.miss', { why: why || tx('b.why.miss') }));
@@ -2110,6 +2117,8 @@
     return dmgMv.length ? pick(dmgMv) : { type: SPECIES[f.sp].types[0], tier: 0 };
   }
   async function foeAct(b) {
+    // 开场练三下（B.turns）：博士的小怪兽只陪你练，不还手、不用药（不出防守那一屏；TEACH.md §2.1「三句都是今天学的」）
+    if (B.turns) return;
     const f = foe(), sf = SPECIES[f.sp];
     // 训练师和岛主体力低的时候会用药
     if (B.fpot > 0 && B.foeHp < stats(f).hp * .3 && Math.random() < .7) {
@@ -2460,6 +2469,13 @@
     if (B3 && B3.finale) B3.finale('me');   // 镜头转到自己的怪兽身上（不然它在面板外面，画面里只有一块空地）
     msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
     cue('me', 'cheer'); cue('foe', 'sad');
+    // 开场练三下：不出结算页（没有金币、经验，「胜利」和「继续冒险」也不用点）——博士夸一句、撒彩纸，2.2 秒后自己接着往岛门口走
+    if (drill && B.onEnd) {
+      panel('');
+      const b0 = B;
+      setTimeout(() => { if (B === b0) actions.bEnd(); E.checkAch(); }, 2200);
+      return;
+    }
     panel(resHTML(caught ? 'caught' : B.kind === 'leader' ? 'leader' : drill ? 'drill' : 'win', hx(caught ? 'b.res.caught' : B.kind === 'leader' ? 'b.res.leader' : 'b.win'), lines,
       B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.res.go') + '</button>'
         : (B.kind === 'wild' ? '<button class="btn" data-act="mWild" data-z="' + z + '">' + hx('b.res.again') + '</button>' : '') + '<button class="btn ghost" data-act="bHome">' + hx('b.res.home') + '</button>'), 'res');
