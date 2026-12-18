@@ -7,7 +7,7 @@ require('../../dex.js');
 const D = window.DEX;
 const ROOT = path.join(__dirname, '..', '..');
 
-const STYLE = "Original creature design for a kids' monster-collecting adventure game (NOT from any existing franchise; must not resemble any existing Pokemon or other known character). " +
+const STYLE = "Original creature design for a kids' monster-collecting adventure game (NOT from any existing franchise; must not resemble any existing monster-game creature or other known character). " +
   "Style: polished 2D game creature illustration, clean cel shading with 2-3 tones, soft rim light, bold dark-brown outline of even weight, rounded friendly shapes, big expressive eyes with highlights, vibrant but not neon colors. " +
   "IMPORTANT (the art will be turned into 3D models): every creature is drawn FULL BODY, standing on the ground, facing the viewer in a front three-quarter view (body turned about 25 degrees to the viewer's left, face looking at the viewer, both eyes visible), " +
   "symmetrical relaxed pose, legs and arms clearly separated from the body, chunky round volume (not flat, not a side view), no motion, no action pose. " +
@@ -68,7 +68,7 @@ const families = fams.map((ids, i) => {
 fs.mkdirSync(path.join(ROOT, 'art', 'gemini'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'art', 'gemini', 'families.json'), JSON.stringify(families, null, 1));
 
-// 13 座岛 + 洞穴 + 冠军赛的对战场地背景（参考《宝可梦 冠军》那种每个地区不同风格的场馆）
+// 13 座岛 + 洞穴 + 冠军赛的对战场地背景（每个地区不同风格的场馆）
 const ASTYLE = 'Wide panoramic painted background for the battle arena of a cheerful kids\' monster-collecting adventure game. Stylized painterly anime game art, bright and clear, soft atmospheric perspective, rich but friendly colors. ' +
   'Composition: eye-level view; horizon line at about 55% from the top; show only DISTANT and MID-DISTANCE scenery; the bottom 35% of the image is plain, empty, flat ground that continues toward the viewer with no objects on it (the 3D battle field will be placed there). ' +
   'At the far left and far right edges, low spectator stands decorated with banners in the island\'s colors, like a small local battle stadium. No creatures, no people, no characters, no text, no letters, no logos, no UI. 16:9 landscape image, as wide as possible.';

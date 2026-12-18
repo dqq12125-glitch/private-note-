@@ -41,7 +41,16 @@ ANIM_OPTS = {
     'stride_scale': '步幅微调倍数（默认 1.0）',
     'roll_mode': 'roll 步态模式（roll 整圈翻滚 / wobble 摇晃小蹦）',
     'idle_sec': '待机循环时长（秒，默认 3.0）',
+    'plant': '脚踩进地里就提回地面（True；见 kit/motion.py，下面几个也是）',
+    'arms_wide': '放招、高兴时举起的胳膊往两边张开（True）',
+    'punch': "attack_style='swipe' 时平着往前出拳（True）",
+    'level_feet': "走路时脚掌放平（True 或 ('walk', 'run')；要有 toe.* 骨头）",
+    'faint_props': "倒下时飘着的道具缩没（'shrink'）",
+    'fx': '逐帧小改动列表：[fx_buzz(…), fx_lag(…), fx_tail_attack(…)]',
 }
+
+# 写每个动作之前要跑的补丁：fn(cw)，由 kit/motion.py 登记（每只怪兽自己开，不开不动）
+PRE_COMMIT = []
 
 X_AXIS = (1.0, 0.0, 0.0)
 Y_AXIS = (0.0, 1.0, 0.0)
@@ -421,6 +430,8 @@ class _ClipWriter:
         """写入 Blender Action（仅活跃通道 + RDP 抽稀 + LINEAR 插值）并挂入 NLA 轨道，返回秒数"""
         import bpy
 
+        for fn in PRE_COMMIT:                      # 先让这只怪兽开了的补丁改一遍逐帧姿势
+            fn(self)
         arm = self.arm
         arm.animation_data_create()
         act = bpy.data.actions.new(self.name)
@@ -1441,16 +1452,21 @@ def _make_attack(info):
         # 重型怪兽略缩小前窜距离、加深落地压扁
         if h > 1.2:
             y_off *= 0.85
+        # 身子横着的（四脚兽）：前倾会让鼻子扎进地里，身子只倾一点，头反过来抬起，脸朝前扑
+        if info.body_horiz and style in ('lunge', 'swipe'):
+            k_b, k_s, k_h = 0.30, 0.15, -0.20
+        else:
+            k_b, k_s, k_h = 1.0, 0.35, (0.70 if style != 'stomp' else 0.55)
         # 落地型避免蓄力阶段把脚压穿地板
         root_z = max(0.0, info.hover + z_off) if not info.airborne else (info.hover + z_off)
         cw.set(f, 'root', loc=(0.0, y_off, root_z))
         cw.set(f, info.body,
-               rot=[(X_AXIS, math.radians(lean * _clamp(e, 0.6, 1.3))), (Z_AXIS, math.radians(yaw_body))],
+               rot=[(X_AXIS, math.radians(lean * k_b * _clamp(e, 0.6, 1.3))), (Z_AXIS, math.radians(yaw_body))],
                squash=sq)
         for sn in info.spines:
-            cw.set(f, sn, rot=[(X_AXIS, math.radians(lean * 0.35)), (Z_AXIS, math.radians(yaw_body * 0.6))])
+            cw.set(f, sn, rot=[(X_AXIS, math.radians(lean * k_s)), (Z_AXIS, math.radians(yaw_body * 0.6))])
 
-        _apply_neck_head(cw, f, info, pit_deg=(lean * 0.70 if style != 'stomp' else lean * 0.55),
+        _apply_neck_head(cw, f, info, pit_deg=lean * k_h,
                          yaw_deg=-yaw_body * 0.45)
         if info.jaw:
             cw.set(f, info.jaw, rot=[(X_AXIS, math.radians(jaw_open))])
@@ -2023,7 +2039,9 @@ def make_anims(arm, mon):
     _, durs['attack'] = _make_attack(info)
     _, durs['cast'] = _make_cast(info)
     _, durs['hit'] = _make_hit(info)
-    _, durs['faint'] = _make_faint(info)
+    # 盘在地上的蛇有自己的倒下（kit/motion.py 的 coil_anim 放在 anim_hooks['faint_clip']）
+    make_faint = (getattr(mon, 'anim_hooks', None) or {}).get('faint_clip') or _make_faint
+    _, durs['faint'] = make_faint(info)
     _, durs['happy'] = _make_happy(info)
 
     if arm.animation_data:

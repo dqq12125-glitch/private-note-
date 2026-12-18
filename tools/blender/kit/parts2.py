@@ -1,11 +1,11 @@
 # 回声岛 · 怪兽零件库（二）：石木机械、器皿建筑、服饰配饰、徽章挂件与组装工具
 #
 # 对外接口（零重名碰撞，全部返回闭合实体 Part 或 list[Part]）：
-#   石砖机械 : rock_slab, boulder, brick_block, brick_wall, metal_plate, gear, pipe,
+#   石砖机械 : rock_slab, boulder, brick_block, brick_wall, metal_plate, pipe,（齿轮在 bird.gear）
 #              lamp, bulb, plug_cable, candle
 #   器皿建筑 : cake_tier, pot, balloon, basket, hourglass, kite, ship_hull, castle_tower, scroll
 #   服饰帽具 : scarf, bow, neckerchief, crown, tiara, cap, police_cap, chef_hat, straw_hat,
-#              graduation_cap, pirate_hat, helmet, goggles, glasses, headphones, satchel,
+#              graduation_cap, pirate_hat, helmet, goggles, headphones,（眼镜、挎包在 bird.py）
 #              belt, boxing_glove, shield
 #   挂件飘物 : medal, bell, halo, star_prop, crescent, gem, badge
 #   组装摆放 : along_curve, in_ring, on_point, pair, xform_part
@@ -23,12 +23,11 @@ from .parts import (
 )
 
 __all__ = [
-    'rock_slab', 'boulder', 'brick_block', 'brick_wall', 'metal_plate', 'gear', 'pipe',
+    'rock_slab', 'boulder', 'brick_block', 'brick_wall', 'metal_plate', 'pipe',
     'lamp', 'bulb', 'plug_cable', 'candle',
     'cake_tier', 'pot', 'balloon', 'basket', 'hourglass', 'kite', 'ship_hull', 'castle_tower', 'scroll',
     'scarf', 'bow', 'neckerchief', 'crown', 'tiara', 'cap', 'police_cap', 'chef_hat', 'straw_hat',
-    'graduation_cap', 'pirate_hat', 'helmet', 'goggles', 'glasses', 'headphones', 'satchel',
-    'belt', 'boxing_glove', 'shield',
+    'graduation_cap', 'pirate_hat', 'helmet', 'goggles', 'headphones', 'belt', 'boxing_glove', 'shield',
     'medal', 'bell', 'halo', 'star_prop', 'crescent', 'gem', 'badge',
     'along_curve', 'in_ring', 'on_point', 'pair', 'xform_part',
 ]
@@ -198,59 +197,6 @@ def metal_plate(at=(0, 0, 0), dir=None, rot=None, size=(0.28, 0.22, 0.045), curv
         Vr, Fr, UVr = _merge_raw(r_items)
         parts.append(_wrap_part(f'{name}_rivets', Vr, Fr, UVr, sk_r, at=at, dir=dir, rot=rot, bone=bone))
     return parts if len(parts) > 1 else parts[0]
-
-
-def gear(at=(0, 0, 0), dir=None, rot=None, size=0.28, teeth=8, thick=0.06, hole=0.34,
-         skin=None, col=None, bone=None, name='gear'):
-    """实心穿孔倒角齿轮（真通孔 + 梯形粗齿 + 中央凸轮毂，sharp=28，齿轮甲虫/猫头鹰同款）"""
-    sk = _make_skin(skin, col, lambda: Skin('#e5aa38', tip('#ffd970', start=0.65, soft=0.22),
-                                            root('#a8721b', end=0.25, soft=0.18)))
-    R = float(size) * 0.5
-    n_t = max(5, int(teeth))
-    r_tip = R
-    r_root = R * 0.76
-    r_hole = R * float(np.clip(hole, 0.16, 0.55))
-    h = float(thick) * 0.5
-    bv = min(h * 0.26, (r_tip - r_root) * 0.28)
-
-    # 每齿 4 个角度点构成外轮廓（根→前坡→顶→后坡），总共 K = 4 * n_t 个顶点
-    K = 4 * n_t
-    step = 2.0 * math.pi / n_t
-    outer = []
-    inner = []
-    for i in range(n_t):
-        a0 = i * step
-        for frac, rad in ((0.0, r_root), (0.18, r_tip), (0.52, r_tip), (0.70, r_root)):
-            a = a0 + frac * step
-            outer.append([rad * math.cos(a), rad * math.sin(a)])
-            inner.append([r_hole * math.cos(a), r_hole * math.sin(a)])
-    O = np.asarray(outer, dtype=float)
-    I = np.asarray(inner, dtype=float)
-    O_in = O * ((r_root - bv) / r_root)
-    I_out = I * ((r_hole + bv) / r_hole)
-
-    # 8 圈环形截面闭合扫掠（绕截面闭合）：底外→侧下→侧上→顶外→顶内→孔上→孔下→底内
-    ring_specs = [
-        (O_in, -h), (O, -h + bv), (O, h - bv), (O_in, h),
-        (I_out, h), (I, h - bv), (I, -h + bv), (I_out, -h),
-    ]
-    R_arr = np.asarray([np.column_stack([xy, np.full(K, z)]) for xy, z in ring_specs], dtype=float)
-    # 沿环面轴：M=8（截面闭合），K=周向；把 (M, K, 3) 转成沿截面闭合的扫掠
-    verts = R_arr.reshape(len(ring_specs) * K, 3)
-    M = len(ring_specs)
-    faces = []
-    for i in range(M):
-        i1 = (i + 1) % M
-        for j in range(K):
-            j1 = (j + 1) % K
-            faces.append([i * K + j, i * K + j1, i1 * K + j1, i1 * K + j])
-    faces = _ensure_outward(verts, faces)
-    # 径向 u（中心到齿尖 0..1）
-    r_d = np.linalg.norm(verts[:, :2], axis=1)
-    u = np.clip((r_d - r_hole) / max(r_tip - r_hole, 1e-4), 0.0, 1.0)
-    v = (np.arctan2(verts[:, 1], verts[:, 0]) / (2.0 * math.pi)) % 1.0
-    UV = np.column_stack([u, v]).astype(F32)
-    return _wrap_part(name, verts, faces, UV, sk, at=at, dir=dir, rot=rot, bone=bone, sharp=28.0)
 
 
 def pipe(at=(0, 0, 0), dir=None, rot=None, pts=None, size=0.40, r=0.048, flanges=True,
@@ -1199,37 +1145,6 @@ def goggles(at=(0, 0, 0), dir=None, rot=None, width=0.24, lens_r=0.068, strap=Tr
     ]
 
 
-def glasses(at=(0, 0, 0), dir=None, rot=None, width=0.24, lens_r=0.062, temples=True,
-            skin=None, col=None, lens_skin=None, bone='head', name='glasses'):
-    """粗黑圆框玩具眼镜（粗圆镜框 + 鼻桥 + 两侧镜腿 + 微凸透亮镜片）"""
-    sk_f = _make_skin(skin, col, lambda: Skin('#38343a'))
-    sk_l = lens_skin or Skin('#d9f5ff', tip('#ffffff', start=0.55, soft=0.35), glow=0.20)
-    W = float(width)
-    lr = float(lens_r)
-    hx = W * 0.5
-    f_items, l_items = [], []
-    for sgn in (1.0, -1.0):
-        Vr, Fr, UVr = _torus_mesh(R=lr, r=lr * 0.18, maj_segs=12, min_segs=6)
-        Vr = _xform_raw(Vr, R=_rot_mat((90.0, 0.0, 0.0)), t=(sgn * hx, 0.0, 0.0))
-        f_items.append((Vr, Fr, UVr))
-        Vl, Fl, UVl = _sphere_mesh((0, 0, 0), lr * 0.90, rings=4, segs=10, sz=0.22)
-        Vl = _xform_raw(Vl, R=_rot_mat((90.0, 0.0, 0.0)), t=(sgn * hx, 0.0, 0.0))
-        l_items.append((Vl, Fl, UVl))
-        if temples:
-            t_pts = [[sgn * (hx + lr * 0.96), 0.0, lr * 0.15],
-                     [sgn * (hx + lr * 1.12), lr * 2.2, lr * 0.18],
-                     [sgn * (hx + lr * 1.05), lr * 2.9, -lr * 0.25]]
-            f_items.append(_tube_mesh(t_pts, lr * 0.14, segs=5, samples=6))
-    f_items.append(_tube_mesh([[-hx + lr * 0.85, 0, lr * 0.12], [0, -lr * 0.08, lr * 0.22],
-                               [hx - lr * 0.85, 0, lr * 0.12]], lr * 0.14, segs=5, samples=5))
-    Vf, Ff, UVf = _merge_raw(f_items)
-    Vl, Fl, UVl = _merge_raw(l_items)
-    return [
-        _wrap_part(f'{name}_frame', Vf, Ff, UVf, sk_f, at=at, dir=dir, rot=rot, bone=bone),
-        _wrap_part(f'{name}_lens', Vl, Fl, UVl, sk_l, at=at, dir=dir, rot=rot, bone=bone, glow=0.20, line=0.0),
-    ]
-
-
 def headphones(at=(0, 0, 0), dir=None, rot=None, width=0.34, cup_r=0.088,
                skin=None, col=None, pad_skin=None, bone='head', name='headphones'):
     """头戴式大耳机（粗圆弧头梁 + 左右厚耳罩与软垫，回声蝠同款）"""
@@ -1256,30 +1171,6 @@ def headphones(at=(0, 0, 0), dir=None, rot=None, width=0.34, cup_r=0.088,
     return [
         _wrap_part(f'{name}_band', Vh, Fh, UVh, sk, at=at, dir=dir, rot=rot, bone=bone),
         _wrap_part(f'{name}_pads', Vp, Fp, UVp, sk_p, at=at, dir=dir, rot=rot, bone=bone),
-    ]
-
-
-def satchel(at=(0, 0, 0), dir=None, rot=None, size=0.24, strap=True, strap_r=0.22,
-            skin=None, col=None, buckle_skin=None, bone='body', name='satchel'):
-    """斜挎小邮差包（鼓鼓包身 + 弧形翻盖 + 金搭扣 + 可选背带）"""
-    sk = _make_skin(skin, col, lambda: Skin('#9e6238', tip('#c48454', start=0.68, soft=0.22),
-                                            root('#6b3d1e', end=0.22)))
-    sk_b = buckle_skin or Skin('#f2c03d')
-    L = float(size)
-    b_items = [
-        _box_mesh((0, 0, L * 0.38), (L * 0.50, L * 0.24, L * 0.38), bevel=L * 0.10, segs=2),
-        _box_mesh((0, -L * 0.08, L * 0.56), (L * 0.52, L * 0.22, L * 0.22), bevel=L * 0.08, segs=2),
-    ]
-    if strap:
-        sr = float(strap_r)
-        angs = np.linspace(0.0, math.pi, 13)
-        s_pts = [[sr * 0.92 * math.cos(a), 0.0, L * 0.64 + sr * 1.45 * math.sin(a)] for a in angs]
-        b_items.append(_tube_mesh(s_pts, L * 0.055, ry=L * 0.030, segs=7, samples=14))
-    Vb, Fb, UVb = _merge_raw(b_items)
-    Vk, Fk, UVk = _box_mesh((0.0, -L * 0.30, L * 0.36), (L * 0.12, L * 0.045, L * 0.10), bevel=L * 0.02, segs=1)
-    return [
-        _wrap_part(f'{name}_bag', Vb, Fb, UVb, sk, at=at, dir=dir, rot=rot, bone=bone),
-        _wrap_part(f'{name}_buckle', Vk, Fk, UVk, sk_b, at=at, dir=dir, rot=rot, bone=bone, sharp=30.0),
     ]
 
 

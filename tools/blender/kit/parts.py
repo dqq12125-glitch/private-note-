@@ -1,14 +1,14 @@
 # 回声岛 · 怪兽零件库（一）：生物有机零件与基础闭合几何构造
 #
 # 对外接口（全部返回闭合实体 Part 或 list[Part]，带默认 Skin、沿长度 u∈[0,1] 的 uv、外法线与骨骼链权重）：
-#   植物叶花 : leaf, leaf_pair, sprout, clover, vine, petal, flower, rose, lotus, sunflower, daisy
+#   植物叶花 : leaf, leaf_pair, sprout, clover, vine, petal, flower, lotus, sunflower, daisy（照原画的玫瑰在 bug.rose）
 #   水生鱼鳍 : fin, ear_fin, fish_tail, whale_fluke
-#   羽毛翅膀 : feather, feather_fan, feather_wing, feather_crest,
+#   羽毛翅膀 : feather, feather_wing, feather_crest,（尾羽扇在 bird.feather_fan）
 #              bat_wing, dragon_wing, insect_wing, butterfly_wing, moth_wing, beetle_cover
 #   角刺水晶 : horn, ram_horn, unicorn_horn, antler, crystal_cluster, ice_cluster, back_spikes, back_plates
-#   爪蹄钳触 : claw, toes, paw, hoof, bird_foot, pincer, tentacle, beak, whiskers
+#   爪蹄钳触 : claw, toes, paw, hoof, pincer, tentacle, whiskers（鸟脚、鸟喙在 bird.py）
 #   各式尾巴 : fluffy_tail, pom_tail, striped_tail, flame_tail, bulb_tail, plug_tail, club_tail
-#   火云毛鬃 : flame, spark, cloud_puff, wool_curl, mane, ruff, fur_tuft
+#   火云毛鬃 : flame, spark, cloud_puff, wool_curl, mane, fur_tuft（颈毛一圈在 quad.fur_ring）
 #   甲壳护甲 : snail_shell, turtle_shell, beetle_shell, hermit_shell, armour_segments, woodlouse_shell
 
 import math
@@ -18,15 +18,15 @@ from .paint import gradient, root, scutes, speckles, spots, stripes, tip
 
 __all__ = [
     'leaf', 'leaf_pair', 'sprout', 'clover', 'vine',
-    'petal', 'flower', 'rose', 'lotus', 'sunflower', 'daisy',
+    'petal', 'flower', 'lotus', 'sunflower', 'daisy',
     'fin', 'ear_fin', 'fish_tail', 'whale_fluke',
-    'feather', 'feather_fan', 'feather_wing', 'feather_crest',
+    'feather', 'feather_wing', 'feather_crest',
     'bat_wing', 'dragon_wing', 'insect_wing', 'butterfly_wing', 'moth_wing', 'beetle_cover',
     'horn', 'ram_horn', 'unicorn_horn', 'antler',
     'crystal_cluster', 'ice_cluster', 'back_spikes', 'back_plates',
-    'claw', 'toes', 'paw', 'hoof', 'bird_foot', 'pincer', 'tentacle', 'beak', 'whiskers',
+    'claw', 'toes', 'paw', 'hoof', 'pincer', 'tentacle', 'whiskers',
     'fluffy_tail', 'pom_tail', 'striped_tail', 'flame_tail', 'bulb_tail', 'plug_tail', 'club_tail',
-    'flame', 'spark', 'cloud_puff', 'wool_curl', 'mane', 'ruff', 'fur_tuft',
+    'flame', 'spark', 'cloud_puff', 'wool_curl', 'mane', 'fur_tuft',
     'snail_shell', 'turtle_shell', 'beetle_shell', 'hermit_shell', 'armour_segments', 'woodlouse_shell',
 ]
 
@@ -786,47 +786,6 @@ def daisy(at=(0, 0, 0), dir=None, rot=None, size=0.24, petals=8,
     ]
 
 
-def rose(at=(0, 0, 0), dir=None, rot=None, size=0.26, sepals=True,
-         skin=None, col=None, sepal_skin=None, bone=None, name='rose'):
-    """层叠卷瓣玫瑰（3 层螺旋包瓣 + 可选底萼片，风格照玫瑰花怪）"""
-    R = float(size) * 0.5
-    sk_p = _make_skin(skin, col, lambda: Skin('#e6455d', tip('#ff8aa0', start=0.62, soft=0.25),
-                                            root('#a61f38', end=0.28, soft=0.18)))
-    items = []
-    # 花心紧卷圆苞 + 三层错位螺旋花瓣（中心饱满隆起，像玫瑰花怪蓬蓬大花）
-    Vb, Fb, UVb = _sphere_mesh((0, 0, R * 0.56), R * 0.30, rings=5, segs=8, sz=1.12)
-    items.append((Vb, Fb, UVb))
-    layers = [
-        (4, R * 0.68, 0.98, 0.16, 16.0, 0.38, 0.18, 0.0, 0.28),
-        (5, R * 0.86, 0.94, 0.26, 34.0, 0.42, 0.34, 36.0, 0.20),
-        (6, R * 0.96, 0.88, 0.36, 54.0, 0.36, 0.46, 18.0, 0.12),
-    ]
-    for cnt, plen, w_r, r_off, tilt, cup_v, curl_v, ph, z0 in layers:
-        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=w_r, thick=0.17, cup=cup_v, curl=curl_v,
-                                    pointed=0.12, nu=5, segs_v=6)
-        for i in range(cnt):
-            a = ph + 360.0 * i / cnt
-            rad = math.radians(a)
-            # Rx(-tilt) 让花瓣向上往外敞开，内弧抱住花心、瓣尖向外卷
-            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 0.0))
-            t = (-math.sin(rad) * R * r_off, math.cos(rad) * R * r_off, R * z0)
-            items.append((_xform_raw(Vp0, R=Rp, t=t), Fp0, UVp0))
-    Vp, Fp, UVp = _merge_raw(items)
-    parts = [_wrap_part(f'{name}_bloom', Vp, Fp, UVp, sk_p, at=at, dir=dir, rot=rot, bone=bone)]
-    if sepals:
-        sk_s = sepal_skin or Skin('#4aa844', tip('#78d45c', start=0.6))
-        Vs0, Fs0, UVs0 = _leaf_raw(size=R * 0.72, width=0.52, thick=0.16, fold=0.15, curl=0.25, stem=False, nu=5)
-        s_items = []
-        for i in range(5):
-            a = 360.0 * i / 5 + 20.0
-            rad = math.radians(a)
-            Rs = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-84.0, 0.0, 0.0))
-            s_items.append((_xform_raw(Vs0, R=Rs, t=(-math.sin(rad) * R * 0.18, math.cos(rad) * R * 0.18, R * 0.08)), Fs0, UVs0))
-        Vs, Fs, UVs = _merge_raw(s_items)
-        parts.append(_wrap_part(f'{name}_sepals', Vs, Fs, UVs, sk_s, at=at, dir=dir, rot=rot, bone=bone))
-    return parts
-
-
 def lotus(at=(0, 0, 0), dir=None, rot=None, size=0.28,
           skin=None, col=None, pod_skin=None, bone=None, name='lotus'):
     """莲花（金色莲蓬 + 两层尖瓣向上合抱盛放）"""
@@ -877,10 +836,52 @@ def sunflower(at=(0, 0, 0), dir=None, rot=None, size=0.30, petals=12,
     ]
 
 
+# 简单的玫瑰（只给 flower(style='rose') 用；照原画做的玫瑰用 bug.rose）
+def _rose_simple(at=(0, 0, 0), dir=None, rot=None, size=0.26, sepals=True,
+                 skin=None, col=None, sepal_skin=None, bone=None, name='rose'):
+    """层叠卷瓣玫瑰（3 层螺旋包瓣 + 可选底萼片，风格照玫瑰花怪）"""
+    R = float(size) * 0.5
+    sk_p = _make_skin(skin, col, lambda: Skin('#e6455d', tip('#ff8aa0', start=0.62, soft=0.25),
+                                            root('#a61f38', end=0.28, soft=0.18)))
+    items = []
+    # 花心紧卷圆苞 + 三层错位螺旋花瓣（中心饱满隆起，像玫瑰花怪蓬蓬大花）
+    Vb, Fb, UVb = _sphere_mesh((0, 0, R * 0.56), R * 0.30, rings=5, segs=8, sz=1.12)
+    items.append((Vb, Fb, UVb))
+    layers = [
+        (4, R * 0.68, 0.98, 0.16, 16.0, 0.38, 0.18, 0.0, 0.28),
+        (5, R * 0.86, 0.94, 0.26, 34.0, 0.42, 0.34, 36.0, 0.20),
+        (6, R * 0.96, 0.88, 0.36, 54.0, 0.36, 0.46, 18.0, 0.12),
+    ]
+    for cnt, plen, w_r, r_off, tilt, cup_v, curl_v, ph, z0 in layers:
+        Vp0, Fp0, UVp0 = _petal_raw(size=plen, width=w_r, thick=0.17, cup=cup_v, curl=curl_v,
+                                    pointed=0.12, nu=5, segs_v=6)
+        for i in range(cnt):
+            a = ph + 360.0 * i / cnt
+            rad = math.radians(a)
+            # Rx(-tilt) 让花瓣向上往外敞开，内弧抱住花心、瓣尖向外卷
+            Rp = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-tilt, 0.0, 0.0))
+            t = (-math.sin(rad) * R * r_off, math.cos(rad) * R * r_off, R * z0)
+            items.append((_xform_raw(Vp0, R=Rp, t=t), Fp0, UVp0))
+    Vp, Fp, UVp = _merge_raw(items)
+    parts = [_wrap_part(f'{name}_bloom', Vp, Fp, UVp, sk_p, at=at, dir=dir, rot=rot, bone=bone)]
+    if sepals:
+        sk_s = sepal_skin or Skin('#4aa844', tip('#78d45c', start=0.6))
+        Vs0, Fs0, UVs0 = _leaf_raw(size=R * 0.72, width=0.52, thick=0.16, fold=0.15, curl=0.25, stem=False, nu=5)
+        s_items = []
+        for i in range(5):
+            a = 360.0 * i / 5 + 20.0
+            rad = math.radians(a)
+            Rs = _rot_mat((0.0, 0.0, a)) @ _rot_mat((-84.0, 0.0, 0.0))
+            s_items.append((_xform_raw(Vs0, R=Rs, t=(-math.sin(rad) * R * 0.18, math.cos(rad) * R * 0.18, R * 0.08)), Fs0, UVs0))
+        Vs, Fs, UVs = _merge_raw(s_items)
+        parts.append(_wrap_part(f'{name}_sepals', Vs, Fs, UVs, sk_s, at=at, dir=dir, rot=rot, bone=bone))
+    return parts
+
+
 def flower(at=(0, 0, 0), dir=None, rot=None, size=0.26, style='daisy',
            skin=None, col=None, bone=None, name='flower', **kw):
     """统一花朵入口（style='daisy' / 'rose' / 'lotus' / 'sunflower'）"""
-    fn = {'rose': rose, 'lotus': lotus, 'sunflower': sunflower, 'daisy': daisy}.get(style, daisy)
+    fn = {'rose': _rose_simple, 'lotus': lotus, 'sunflower': sunflower, 'daisy': daisy}.get(style, daisy)
     return fn(at=at, dir=dir, rot=rot, size=size, skin=skin, col=col, bone=bone, name=name, **kw)
 
 
@@ -1067,28 +1068,6 @@ def feather(at=(0, 0, 0), dir=None, rot=None, size=0.26, width=0.34, thick=0.10,
     sk = _make_skin(skin, col, lambda: Skin('#e89448', tip('#ffd466', start=0.64, soft=0.18),
                                             root('#a85624', end=0.22, soft=0.15)))
     V, F, UV = _feather_raw(size=size, width=width, thick=thick, curl=curl, notch=notch)
-    return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, bones=bones)
-
-
-def feather_fan(at=(0, 0, 0), dir=(0, 1, 0.25), rot=None, size=0.32, count=5,
-                spread=76.0, curl=0.18, skin=None, col=None, bone=None, bones=None, name='feather_fan'):
-    """层叠扇形尾羽（中间长、两边略短，扇面饱满交错）"""
-    sk = _make_skin(skin, col, lambda: Skin('#d96838', tip('#ffd854', start=0.68, soft=0.14),
-                                            root('#8c391e', end=0.20, soft=0.14)))
-    L = float(size)
-    n_f = max(3, int(count))
-    items = []
-    for i in range(n_f):
-        f = (i / (n_f - 1)) * 2.0 - 1.0  # -1..+1
-        ang = f * float(spread) * 0.5
-        flen = L * (1.0 - 0.16 * (f * f))
-        Vf, Ff, UVf = _feather_raw(size=flen, width=0.36, thick=0.10, curl=curl, notch=(i % 2 == 0), nu=7)
-        # 微微错开厚度层，避免重叠闪烁
-        z_lay = (1.0 - abs(f)) * L * 0.032
-        Rf = _rot_mat((0.0, ang, 0.0))
-        Vf = _xform_raw(Vf, R=Rf, t=(0.0, z_lay, 0.0))
-        items.append((Vf, Ff, UVf))
-    V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, bones=bones)
 
 
@@ -1833,37 +1812,6 @@ def hoof(at=(0, 0, 0), dir=None, rot=None, size=0.14, cloven=True,
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone, sharp=38.0)
 
 
-def bird_foot(at=(0, 0, 0), dir=None, rot=None, size=0.18,
-              skin=None, col=None, claw_skin=None, bone=None, name='bird_foot'):
-    """鸟爪（三前趾一后趾 + 弧形小尖爪，踩平 z=0）"""
-    sk = _make_skin(skin, col, lambda: Skin('#e8a23c', root('#c77d24', end=0.25, soft=0.16)))
-    sk_c = claw_skin or Skin('#4d3c32', tip('#2e221c', start=0.6))
-    L = float(size)
-    r_a = L * 0.13
-    t_items = [_tube_mesh([[0, 0, L * 0.36], [0, 0, L * 0.12]], [r_a * 0.88, r_a], segs=8, samples=4)]
-    c_items = []
-    # 三前趾（朝 -Y）+ 一后趾（朝 +Y）
-    specs = [(-0.48, 0.85, -1.0), (0.0, 1.0, -1.0), (0.48, 0.85, -1.0), (0.0, 0.60, 1.0)]
-    for ang, lf, fwd in specs:
-        tl = L * 0.68 * lf
-        rt = L * 0.11
-        dx, dy = math.sin(ang) * tl, fwd * math.cos(ang) * tl
-        p0 = [0.0, 0.0, rt * 1.05]
-        p1 = [dx * 0.55, dy * 0.55, rt * 1.05]
-        p2 = [dx, dy, rt * 0.90]
-        t_items.append(_tube_mesh([p0, p1, p2], [rt * 1.05, rt * 0.95, rt * 0.78], segs=7, samples=6))
-        # 弯曲小爪
-        c_end = [dx * 1.32, dy * 1.32, rt * 0.28]
-        c_items.append(_tube_mesh([p2, [(p2[0] + c_end[0]) * 0.5, (p2[1] + c_end[1]) * 0.5, rt * 0.78], c_end],
-                                  [rt * 0.55, rt * 0.34, rt * 0.10], segs=6, samples=5))
-    Vt, Ft, UVt = _merge_raw(t_items)
-    Vc, Fc, UVc = _merge_raw(c_items)
-    return [
-        _wrap_part(f'{name}_toes', Vt, Ft, UVt, sk, at=at, dir=dir, rot=rot, bone=bone),
-        _wrap_part(f'{name}_claws', Vc, Fc, UVc, sk_c, at=at, dir=dir, rot=rot, bone=bone),
-    ]
-
-
 def pincer(at=(0, 0, 0), dir=None, rot=None, size=0.26, open_ang=24.0,
            skin=None, col=None, bone=None, name='pincer.L'):
     """厚实大蟹钳（粗圆掌 + 上主钳弯钩 + 下动指，张开可爱 C 形口）"""
@@ -1941,32 +1889,6 @@ def tentacle(at=(0, 0, 0), dir=None, rot=None, size=0.42, r=0.058, curl=0.65,
         parts.append(_wrap_part(f'{name}_suckers', Vs, Fs, UVs, sk_s, at=at, dir=dir, rot=rot,
                                 bone=bone, bones=bones, u_override=np.concatenate(u_s)))
     return parts if len(parts) > 1 else parts[0]
-
-
-def beak(at=(0, 0, 0), dir=(0, -1, 0), rot=None, size=0.14, style='songbird',
-         skin=None, col=None, bone='head', name='beak'):
-    """鸟喙（style='songbird' 短圆小嘴 / 'hooked' 猛禽钩喙 / 'duck' 扁圆鸭嘴）"""
-    sk = _make_skin(skin, col, lambda: Skin('#f5b233', tip('#ffd966', start=0.65, soft=0.20),
-                                            root('#c77b1a', end=0.22, soft=0.15)))
-    L = float(size)
-    if style == 'hooked':
-        up_pts = [[0, 0, 0], [0, L * 0.08, L * 0.45], [0, -L * 0.04, L * 0.82], [0, -L * 0.28, L * 0.96]]
-        V1, F1, UV1 = _tube_mesh(up_pts, [L * 0.34, L * 0.28, L * 0.16, L * 0.05],
-                                 ry=[L * 0.32, L * 0.26, L * 0.14, L * 0.04], segs=9, samples=9)
-        lo_pts = [[0, -L * 0.12, 0], [0, -L * 0.14, L * 0.45], [0, -L * 0.10, L * 0.64]]
-        V2, F2, UV2 = _tube_mesh(lo_pts, [L * 0.24, L * 0.18, L * 0.08],
-                                 ry=[L * 0.16, L * 0.12, L * 0.06], segs=8, samples=6)
-        V, F, UV = _merge_raw([(V1, F1, UV1), (V2, F2, UV2)])
-    elif style == 'duck':
-        pts = [[0, 0, 0], [0, -L * 0.02, L * 0.50], [0, 0.0, L]]
-        # up=(1,0,0) 保证宽轴沿局部 ±X、扁厚轴沿局部 ±Y（转到 -Y 前朝向后为宽扁鸭嘴）
-        V, F, UV = _tube_mesh(pts, [L * 0.50, L * 0.56, L * 0.42],
-                              ry=[L * 0.18, L * 0.15, L * 0.09], segs=12, samples=7, up=(1.0, 0.0, 0.0))
-    else:
-        pts = [[0, 0, 0], [0, -L * 0.02, L * 0.52], [0, -L * 0.06, L]]
-        V, F, UV = _tube_mesh(pts, [L * 0.36, L * 0.24, L * 0.06],
-                              ry=[L * 0.30, L * 0.20, L * 0.05], segs=10, samples=7)
-    return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 
 
 def whiskers(at=(0, 0, 0), dir=None, rot=None, size=0.16, count=3, spread=22.0,
@@ -2360,39 +2282,6 @@ def mane(at=(0, 0, 0), dir=None, rot=None, radius=0.26, lock_len=0.24, count=10,
             pos = np.array([math.cos(a) * rad_ly, y_off, math.sin(a) * rad_ly])
             Vl = _xform_raw(Vl, R=_dir_mat(out_dir), t=pos)
             items.append((Vl, Fl, UVl))
-    V, F, UV = _merge_raw(items)
-    return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
-
-
-def ruff(at=(0, 0, 0), dir=None, rot=None, radius=0.22, lock_len=0.19, count=8,
-         curl=0.22, skin=None, col=None, bone='body', name='ruff'):
-    """蓬松颈圈领毛（厚软领环 + 一圈密叠微垂胖毛尖，温暖饱满）"""
-    sk = _make_skin(skin, col, lambda: Skin('#fff6e5', root('#e3d4bc', end=0.25, soft=0.18)))
-    R0 = float(radius)
-    L = float(lock_len)
-    cnt = max(6, int(count))
-    th_m = np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)
-    ph_m = np.linspace(0.0, 2.0 * math.pi, 7, endpoint=False)
-    rt = L * 0.34
-    base_rings = []
-    for a in th_m:
-        ca, sa = math.cos(a), math.sin(a)
-        ctr = np.array([R0 * 0.96 * ca, R0 * 0.96 * sa, L * 0.08])
-        rd = np.array([ca, sa, 0.0])
-        zd = np.array([0.0, 0.0, 1.0])
-        base_rings.append(ctr[None, :] + rd[None, :] * (rt * np.cos(ph_m))[:, None]
-                          + zd[None, :] * (rt * 0.90 * np.sin(ph_m))[:, None])
-    items = [_sweep_rings(np.asarray(base_rings, dtype=float), closed_u=True, cap0=False, cap1=False)]
-    for i in range(cnt):
-        a = 2.0 * math.pi * i / cnt
-        front_b = 1.0 + 0.34 * max(0.0, -math.sin(a))
-        ll = L * front_b
-        lw = (2.0 * math.pi * R0 / cnt) * 1.68
-        Vl, Fl, UVl = _fur_lock_raw(length=ll, width=lw, thick=lw * 0.68, curl=curl, nu=5, segs_v=6)
-        out_dir = unit([math.cos(a) * 0.72, math.sin(a) * 0.72, -0.68])
-        pos = np.array([math.cos(a) * R0 * 0.94, math.sin(a) * R0 * 0.94, L * 0.04])
-        Vl = _xform_raw(Vl, R=_dir_mat(out_dir), t=pos)
-        items.append((Vl, Fl, UVl))
     V, F, UV = _merge_raw(items)
     return _wrap_part(name, V, F, UV, sk, at=at, dir=dir, rot=rot, bone=bone)
 

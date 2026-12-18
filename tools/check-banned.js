@@ -14,8 +14,6 @@ const SKIP_DIR = [
   'android/app/build', 'android/.gradle', 'android/build',
   'server/node_modules', 'server/logs', 'server/debug',
   'tests/screenshots',
-  'tools/mon3d',      // 美术复核清单和出图提示词：要写清楚「别像哪个现成角色」，仓库不公开
-  'tools/blender',    // Blender 的接口名（Strength 之类）
   'ios/www', 'ios/Generated', 'ios/.sales-web',   // iPhone 版打包时生成的网页拷贝和配置（不进仓库）
   'cloud/dist',       // 公开版服务器打包出来的（wrangler 生成，不进仓库）
   'dist',             // 课程包、课程内容、别的语言的配音：都是从源文件生成的（不进仓库）；发过的旧版本课程包留着当时的文字，不能改
