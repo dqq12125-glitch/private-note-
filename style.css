@@ -823,7 +823,7 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
 .b-pop.num u { margin: 0 -.5px; color: #fff; animation: digIn .38s cubic-bezier(.2, 1.7, .4, 1) both; animation-delay: calc(var(--i) * 40ms); }
 .b-pop.dmg { --ol: #4a1420; } .b-pop.dmg u { color: #fffaf0; }
 .b-pop.weak { --ol: #8c1d05; font-size: 62px; } .b-pop.weak.num u { color: #ffd84a; }
-.b-pop.low { --ol: #33415f; font-size: 38px; } .b-pop.low.num u { color: #d5e0f2; }
+.b-pop.low { --ol: #1f2a44; font-size: 38px; } .b-pop.low.num u { color: #eef3fc; }   /* 不太管用：小一号、颜色淡一点，但描边要深，浅色的水、天上也看得清 */
 .b-pop.block { --ol: #12467a; font-size: 36px; } .b-pop.block.num u { color: #bfe9ff; }
 .b-pop.crit { --ol: #7a0030; font-size: 74px; rotate: -7deg; } .b-pop.crit.num u { color: #fff07a; }
 .b-pop.heal { --ol: #0a5a35; font-size: 48px; } .b-pop.heal.num u { color: #8dffbd; }

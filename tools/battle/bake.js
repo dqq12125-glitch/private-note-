@@ -1,5 +1,6 @@
 // 回声岛 · 烘翻页动画（对战第三版，BATTLE.md §5、§6）：真显卡的无头浏览器里用体积噪声着色器一帧一帧画，
-// 拼成 6×6 = 36 帧的图集，存到 assets/fx/flip-<名字>.webp（1024×1024）。全部是这里写的着色器算出来的，没有别人的素材。
+// 拼成 6×6 = 36 帧的图集，存到 assets/fx/flip-<名字>.webp。全部是这里写的着色器算出来的，没有别人的素材。
+// 爆炸、浓烟两张大的存 1024×1024（精致档用原图）；别的五张哪一档都只用一半，直接存 512×512（battle-fx-kit.js 的 halfOf）
 //
 // 用法：node tools/battle/bake.js [boom,smoke,…|all] [--q 质量] [--prev 目录]
 //   --prev：顺便把每一张按游戏里的上色办法放大涂好存成 jpg，给人看（不进仓库）
@@ -224,7 +225,7 @@ if (require.main === module) (async () => {
     fs.mkdirSync(OUT, { recursive: true });
     const raw = path.join(os.tmpdir(), 'echo-flip-' + process.pid + '.raw'), out = path.join(OUT, 'flip-' + n + '.webp');
     fs.writeFileSync(raw, Buffer.from(b64, 'base64'));
-    const r = spawnSync('python', [PY, raw, '1024', out, opt.q, opt.aq, opt.prev ? path.join(opt.prev, 'flip-' + n + '.jpg') : ''], { encoding: 'utf8' });
+    const r = spawnSync('python', [PY, raw, '1024', out, opt.q, opt.aq, opt.prev ? path.join(opt.prev, 'flip-' + n + '.jpg') : '', n === 'boom' || n === 'smoke' ? '1024' : '512'], { encoding: 'utf8' });
     fs.unlinkSync(raw);
     if (r.status) { console.log('FAIL', n, r.stderr); process.exitCode = 1; continue; }
     console.log(n.padEnd(8), (fs.statSync(out).size / 1024).toFixed(0) + ' KB', ((Date.now() - t0) / 1000).toFixed(1) + ' 秒', r.stdout.trim());

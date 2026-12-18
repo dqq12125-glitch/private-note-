@@ -1657,7 +1657,7 @@
       let R = null;
       try { R = M3.build(sp); } catch (e) { R = null; }
       if (!R || !R.rig) { if (R) monDrop(R); return null; }
-      const tall = clamp(R.height * k, lo, hi);
+      const tall = Math.min(clamp(R.height * k, lo, hi), hi * 1.03 * R.height / (R.top || R.height));   // 新模型连耳朵、翅膀一共（R.top）也不超过上限多少
       R.root.scale.multiplyScalar(tall / R.height);
       R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; if (o.material && o.material.isMeshToonMaterial && o.material.userData.own) monLit(o.material); } });
       return { R, tall };

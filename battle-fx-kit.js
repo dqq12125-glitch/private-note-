@@ -27,6 +27,9 @@
     'leafswirl vine petals seedorb rockspikes boulder rockburst steelburst darkorb darkflame darkburst wisps holyburst sparkswirl shield poison hitstar hitburst claws cross ringlow crater pillar speedlines').split(' ');
   const PCELL = {}; PCELLS.forEach((n, i) => { PCELL[n] = [i % 8, i >> 3]; });
   const IMG = {};   // 名字 → { img, wait: [回调…], bad }
+  // 哪张图按一半解码（qi：0 省电、1 标准、2 精致）：图集只在省电档缩；手绘图集省电、标准档缩；翻页动画里只有爆炸、浓烟两张是 1024 的大图，标准档以下缩，
+  // 别的五张发布时就只有 512（哪一档都用一半，tools/battle/bake.js），不再缩。texOf 和 preload 都按它，缓存的名字才对得上
+  const halfOf = (name, qi) => (name === 'atlas' ? qi === 0 : name === 'paint' ? qi < 2 : (name === 'boom' || name === 'smoke') && qi < 2);
   // 在后台线程解码（createImageBitmap），不行就退回 <img>；half = 省电档缩一半
   function loadImg(name, half, cb) {
     const key = name + (half ? '@' : ''), I = IMG[key] || (IMG[key] = { img: null, wait: null, bad: LOCAL });
@@ -441,7 +444,7 @@ void main() {
     float ed = smoothstep(.95, .2, fc), th = bd(.5, m, .05); c = mix(mix(uC, deep(uC) * 2.2, ed * .55 * (1. - th)), uC2, th * .55); c = mix(c, uH, bd(.7, m, .05) * .75); if (inn > .5) c = mix(uC, uC2, th);
     a = (inn > .5 ? .1 + .26 * th : .07 + .72 * ed + .36 * th * mix(.55, 1., ed)) * (vL < .5 ? .75 : 1.) * smoothstep(1., .3, y) * smoothstep(1., .8, uK); a = max(a, (1. - smoothstep(0., .05, y)) * .9 * (1. - inn)) ;
   }
-  if (vL > .5) a *= 1. - uF.x * smoothstep(.15, .75, fc) * (inn > .5 ? .95 : .82) * smoothstep(1., .55, y);   // uF.x：前面这层让开多少（中间先开，看得见里面的怪兽）
+  if (vL > .5) a *= 1. - uF.x * smoothstep(.15, .75, fc) * (inn > .5 ? .95 : .93) * smoothstep(1., .55, y);   // uF.x：前面这层让开多少（中间先开，看得见里面的怪兽；外层以前只让开 .82，挨打的那只还是埋在火里）
   a *= smoothstep(0., .02, y);
   fxOut(c, a * uOp, uCv);
 }`,
@@ -785,8 +788,8 @@ void main() {
       let t = TX[name]; if (t) return t;
       const file = name === 'atlas' || name === 'paint' ? name : 'flip-' + name;
       t = TX[name] = { u: { value: null }, real: false };
-      // 翻页动画的轮廓是「离边多远」，缩一半边缘照样干脆：标准档都缩；精致档也只有最大的两张（爆炸、浓烟）用原图，显存省一大截
-      const half = name === 'atlas' ? qi === 0 : name === 'paint' ? qi < 2 : qi < 2 || name !== 'boom' && name !== 'smoke';
+      // 翻页动画的轮廓是「离边多远」，缩一半边缘照样干脆：大的两张（爆炸、浓烟）标准档以下缩，别的五张本来就是一半大（halfOf）
+      const half = halfOf(name, qi);
       loadImg(file, half, im => {
         if (gone.v) return;
         const nt = tex(im, true), old = t.u.value, put = () => { if (gone.v) return; t.u.value = nt; t.real = true; if (old) { old.dispose(); const i = own.indexOf(old); if (i >= 0) own.splice(i, 1); } touch(name); };
@@ -962,7 +965,7 @@ void main() {
       return play('pillar', o, life, (u, k, t, dt, m) => {
         if (!t) { if (!sty && o.cover == null) u.uCv.value = .78; m.position.copy(p).y -= .02; u.uP.value.set(r, h, o.spin == null ? (sty ? 2.4 : .7) : o.spin, sty === 0 ? .9 : sty === 1 ? .22 : .6); }
         if (o.follow) { const q = o.follow(); if (q) m.position.set(q.x, gy(q.x, q.z) - .02, q.z); }
-        u.uF.value.x = o.reveal === false ? 0 : sm(.28, .5, k);   // 烧一会儿就从中间让开，看清里面是谁
+        u.uF.value.x = o.reveal === false ? 0 : typeof o.reveal === 'number' ? sm(o.reveal, o.reveal + .22, k) : sm(.28, .5, k);   // 烧一会儿就从中间让开，看清里面是谁（reveal 给数 = 烧到几成开始让）
         u.uQ.value.set(Math.max(.02, eo(t / rise)), (.55 + .45 * eo(t / .12)) * (1 - .85 * sm(.78, 1, k)), sty === 2 ? .8 : sty === 1 ? .22 : .4, sty);
       });
     };
@@ -1157,19 +1160,20 @@ void main() {
     const alive = { v: true };
     const after = (s, fn) => later(s, () => { if (alive.v && !gone.v) fn(); });
     // 爆炸：白芯闪 → 火球（翻页动画，大招再炸两三朵）→ 球壳 + 放射线 → 贴地冲击波 → 火星、碎块 → 往上翻的烟 → 光、抖动、焦痕
+    // back：炸在一只怪兽身上（大招打中）——火球、星、放射线从一开始就在它身后，挨打的那只的轮廓一直挡在前面看得清；前面只留一小团一闪就没的白芯，球壳淡一点、灯暗一点
     const boom = (at, o) => {
-      o = Object.assign({ col: '#ff6a1a', col2: '#ffd34a', r: 1, tier: 1 }, o); const p = P(at), r = o.r, T = o.tier, g = gy(p.x, p.z), low = o.ground !== false && p.y - g < r * 1.3, c = { col: o.col, col2: o.col2 };
-      sprite('blast1', p, Object.assign({ size: r * 1.2, grow: 1.7, life: .11, hot: .55, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * (o.star || 3), grow: 1.2, life: .16, push: r, rot: rn(0, 1), layer: 'top' }, c));
-      const K2 = o.flip || 'boom'; flip(K2, p, Object.assign({ size: r * 3.1, life: .8 + r * .12, rot: rn(-.4, .4), push: r * .8, reveal: true }, c));
-      if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: r, reveal: true }, c)); } }
-      if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: .55, opacity: .85 }, c));
-      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .07 }, c));
+      o = Object.assign({ col: '#ff6a1a', col2: '#ffd34a', r: 1, tier: 1 }, o); const p = P(at), r = o.r, T = o.tier, g = gy(p.x, p.z), low = o.ground !== false && p.y - g < r * 1.3, c = { col: o.col, col2: o.col2 }, bk = !!o.back, pb = -Math.max(1, r * 1.2);
+      sprite('blast1', p, Object.assign({ size: r * (bk ? .7 : 1.2), grow: 1.7, life: bk ? .08 : .11, hot: .55, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * (o.star || 3), grow: 1.2, life: .16, push: bk ? pb : r, rot: rn(0, 1), layer: 'top' }, c));
+      const K2 = o.flip || 'boom'; flip(K2, p, Object.assign({ size: r * 3.1, life: (bk ? .5 : .8) + r * .12, rot: rn(-.4, .4), push: bk ? pb : r * .8, reveal: !bk }, c));
+      if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: bk ? pb : r, reveal: !bk }, c)); } }
+      if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: bk ? .2 : .55, opacity: bk ? .5 : .85 }, c));
+      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .07 }, bk ? { push: pb } : {}, c));
       if (low) { if (T > 0) dome(p, { col: o.dustCol || o.col, col2: o.col2, r: r * (2 + T * .4), life: .5, h: .38, opacity: .8 }); sprite('ring', V(p.x, g + .06, p.z), Object.assign({ flat: true, size: r * 1.2, grow: 4.2, life: .42, layer: 'main' }, c)); }
       sprites(['streak'], 10 + T * 7, i => { const a = rn(0, TAU), e = rn(-.15, 1.2), s = r * rn(2.6, 5.4); return Object.assign({ at: p, vel: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 1, Math.sin(a) * Math.cos(e) * s), grav: -7, drag: 1.4, size: r * rn(.16, .3), stretch: .34, life: rn(.4, .8), layer: 'top', aspect: .8 }, c); });
       sprites(['embers', 'spark', 'star4'], 8 + T * 6, i => Object.assign({ at: V(p.x + rn(-.5, .5) * r, p.y + rn(-.3, .4) * r, p.z + rn(-.5, .5) * r), vel: V(rn(-1, 1), rn(.8, 2.6), rn(-1, 1)), drag: 1, size: r * (i % 3 ? rn(.08, .16) : rn(.5, .9)), life: rn(.6, 1.2), delay: rn(.05, .25), spin: rn(-3, 3) }, c));
       if (o.smoke !== false) { const s1 = o.smoke || '#9d8f88', s2 = o.smoke2 || '#e6dcd0'; const n = 5 + T * 4; sprites(['puff1', 'puff2', 'puff3'], n, i => { const a = i / n * TAU, d = r * rn(.3, 1); return { at: V(p.x + Math.cos(a) * d, p.y + rn(-.2, .4) * r, p.z + Math.sin(a) * d), vel: V(Math.cos(a) * r * rn(.5, 1.5), rn(.5, 1.5) * r, Math.sin(a) * r * rn(.5, 1.5)), drag: 2.2, grav: .5, size: r * rn(.7, 1.2), grow: 1.75, life: rn(.8, 1.35), delay: rn(.12, .28), fadeIn: .12, col: s1, col2: s2, spin: rn(-.6, .6), push: -.9 }; }); if (T > 1) flip('smoke', V(p.x, p.y + r * .2, p.z), { size: r * 2.5, life: 1.3, opacity: .94, delay: .26, grow: 1.45, vel: V(0, r * 1.2, 0), drag: 1, col: s1, col2: s2, push: -1.2, fadeOut: .5, anchor: 0 }); }
       const ck = chunk(); if (o.geo !== false) debris(V(p.x, Math.max(p.y, g + .15), p.z), 7 + T * 7, { geo: o.geo || ck.geo, col: o.chunkCol || (o.geo ? undefined : ck.col), speed: r * 2.6, up: 3 + r * 1.3, size: .1 + r * .09, life: 1.35 });
-      safe('light', p, { col: o.col, r: r * 4, k: 1, intensity: 10, life: .5 }); safe('distort', p, { r: r * 2, amt: .5 + T * .25, life: .45, ring: true });
+      safe('light', p, { col: o.col, r: r * 4, k: 1, intensity: bk ? 3 : 10, life: .5 }); safe('distort', p, { r: r * 2, amt: .5 + T * .25, life: .45, ring: true });
       if (low) { stage('shock', p, { r: r * 3, amt: .4 + T * .3 }); if (o.scar !== false && T > 0) stage('scar', p, { kind: o.scar || 'scorch', r: r * 1.15, col: o.col }); }
       if (o.shake !== false && !calm()) safe('shake', .05 + T * .05 + r * .03);
     };
@@ -1275,7 +1279,7 @@ void main() {
   // 预热：一步做一样（核心按顺序叫，kit 上没有 fxWarm 的老核心就跳过）
   for (let i = 0; i < 4 + 2 + FLIPS.length + Object.keys(KIND).length + Object.keys(DEB).length + Object.keys(SPK).length; i++) BFX.warm.push(kit => (kit.fxWarm && kit.fxWarm[i] ? kit.fxWarm[i]() : null));
   // 先把图下好、解好码（进大地图时可以早点叫，开战就不用等）：half = 省电档
-  BFX.preload = quality => { const no = () => {}; loadImg('atlas', quality === 'low', no); loadImg('paint', quality === 'low' || quality === 'mid', no); FLIPS.forEach(n => loadImg('flip-' + n, quality === 'low' || quality === 'mid' || n !== 'boom' && n !== 'smoke', no)); };
+  BFX.preload = quality => { const no = () => {}, qi = quality === 'low' ? 0 : quality === 'mid' ? 1 : 2; loadImg('atlas', halfOf('atlas', qi), no); loadImg('paint', halfOf('paint', qi), no); FLIPS.forEach(n => loadImg('flip-' + n, halfOf(n, qi), no)); };
   // ---------- 特效库开头都要的几样：两边的位置、身高、方向 ----------
   //   A 出招点、B 命中点、f / F 自己 / 对手的脚下、h / H 自己 / 对手多高、q 对手多大（画多大的图就乘它）、lat 左右方向、mir 朝左打（朝右画的图要翻）、
   //   scr(x, y) 画面上往右 x、往上 y 是世界里的哪个方向、wait 按特效时间等、up(抬多少, 毫秒) 大招时镜头抬头看天上

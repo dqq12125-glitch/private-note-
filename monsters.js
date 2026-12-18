@@ -1947,30 +1947,54 @@
   // 跳出来的数字和牌子。cls：dmg 掉血 / crit 暴击 / weak 打中弱点 / low 不太管用 / block 挡住了 / heal 回血 / miss 没打中 / lbl 牌子（k：从数字往上第几块）
   // 数字一个一个蹦出来；描边是后面垫的一层（data-t），老 WebView 也有
   // at：从哪冒出来（不写 = 那只怪兽现在的位置）；同一下打出来的数字和牌子用同一个点，怪兽被打飞了也不散开
-  function pop(id, text, cls, k, at) {
+  // tr = { side, a, dx }：3D 战场里跟着那只怪兽在画面上走（a = 命中那一刻它头顶外侧在哪）。镜头命中后还在推近、怪兽被打飞时，
+  // 数字和牌子一起挪，一直冒在头顶外侧（以前只在命中那一刻算一次，横屏推近以后「-35 / 不太管用」压在它胸口上）。
+  // 横屏矮：头顶高过名牌那么高时数字被「别压到名牌」挡下来，会落到它身上——这时整组往它身子旁边让（dx，数字定、牌子跟着），哪边放得下放哪边
+  const POPS = []; let popRaf = 0;
+  function popAt(q, snap) {
+    let c = null, b = null; try { c = B3.screenPos(q.side, true); b = q.num && B3.screenBox ? B3.screenBox(q.side) : null; } catch (e) { c = null; }
+    if (!c) return;
+    const t = q.tr, x = q.cx(q.x0 + c[0] - q.a[0]), y = q.cy(q.y0 + c[1] - q.a[1]);
+    if (q.num) {
+      let want = 0;
+      if (b && y > b[1] + (b[3] - b[1]) * .15 && y < b[3] && x > b[0] - q.hw && x < b[2] + q.hw) {
+        const L = b[0] - q.hw - 8, R = b[2] + q.hw + 8, okL = L >= q.hw, okR = R <= q.xm;
+        if (okL && (q.side === 'me' || !okR)) want = L - x; else if (okR) want = R - x;
+      }
+      t.dx = snap || t.dx == null ? want : t.dx + (want - t.dx) * .3;   // 慢慢滑过去，不一下跳开
+    }
+    q.s.style.translate = (Math.max(q.hw, Math.min(q.xm, x + (t.dx || 0))) - q.x).toFixed(1) + 'px ' + (y - q.y).toFixed(1) + 'px';
+  }
+  function popTrack() {
+    popRaf = 0;
+    for (let i = POPS.length - 1; i >= 0; i--) { const q = POPS[i]; if (!q.s.isConnected || !B3) POPS.splice(i, 1); else popAt(q); }
+    if (POPS.length) popRaf = requestAnimationFrame(popTrack);
+  }
+  function pop(id, text, cls, k, at, tr) {
     const arena = $('b-arena'), hud = arena && arena.querySelector('.b-hud'); if (!arena || !$(id)) return;
     let [x, y] = at || center(id);
     const s = document.createElement('span'), num = /^[-+]\d+$/.test(text), W = arena.clientWidth, H = arena.clientHeight;
     const fr = B && !B.away && LANDQ.matches ? W - $('b-panel').offsetLeft : 0, top = hud ? hud.offsetTop + hud.offsetHeight : 0;
     s.className = 'b-pop ' + (cls || '') + (num ? ' num' : ' tag');
     s.innerHTML = (cls && /crit/.test(cls) && num ? '<span class="pop-star"></span>' : '') + (num ? [...text].map((c, i) => '<u data-t="' + c + '" style="--i:' + i + '">' + c + '</u>').join('') : '<u data-t="' + E.esc(text) + '">' + E.esc(text) + '</u>');
-    const half = num ? 34 + text.length * 12 : 60;
-    x = Math.max(half, Math.min(W - fr - half, x));
-    y = Math.max(top + 104, Math.min(H - 90, y - 40)) - (num ? 0 : 50 + (k || 0) * 32);   // 牌子从数字往上摞，最上面那块也不压到名牌
+    const half = num ? 34 + text.length * 12 : 60, up = num ? 0 : 50 + (k || 0) * 32;
+    const cx = v => Math.max(half, Math.min(W - fr - half, v)), cy = v => Math.max(top + 104, Math.min(H - 90, v - 40)) - up;   // 牌子从数字往上摞，最上面那块也不压到名牌
+    const x0 = x, y0 = y; x = cx(x0); y = cy(y0);
     s.style.left = x.toFixed(0) + 'px'; s.style.top = y.toFixed(0) + 'px';
     arena.appendChild(s);
+    if (tr && B3 && B3.screenPos && typeof requestAnimationFrame === 'function') { const q = { s, tr, side: tr.side, a: tr.a, x0, y0, x, y, cx, cy, num, hw: half, xm: W - fr - half }; popAt(q, true); POPS.push(q); if (!popRaf) popRaf = requestAnimationFrame(popTrack); }   // 晚冒出来的牌子一出来就在挪过以后的地方
     setTimeout(() => s.remove(), 1200);
   }
   // 打中那一下：数字的样子跟着结果走（暴击 > 挡住了 > 打中弱点 > 不太管用），牌子一块一块往上摞
   function popHit(id, dmg, labels) {
     const has = key => labels.includes(tx(key)), kind = l => (l === tx('b.crit') ? ' crit' : l === tx('b.eff.weak') ? ' weak' : l === tx('b.lbl.block') ? ' block' : l === tx('b.lbl.mem') ? ' mem' : ' low');
     if (!(dmg > 0)) { pop(id, 'MISS', 'miss'); return; }
-    const b = B, at = $(id) ? center(id, true) : null;   // 3D 战场里冒在头顶外侧，不压在脸上
+    const b = B, at = $(id) ? center(id, true) : null, tr = at && B3 ? { side: id === 'b-foe' ? 'foe' : 'me', a: at.slice() } : null;   // 3D 战场里冒在头顶外侧，不压在脸上；跟着它在画面上走（tr）
     if (at && B3) at[1] += 26;
     sfxCue('number', { n: has('b.crit') ? 4 : has('b.eff.weak') ? 2 : 0 });
-    pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''), 0, at);
+    pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''), 0, at, tr);
     if (at) at[1] -= has('b.crit') ? 16 : has('b.eff.weak') ? 8 : 0;   // 数字越大，牌子让得越高
-    labels.forEach((l, k) => setTimeout(() => { if (live(b)) pop(id, l, 'lbl' + kind(l), k, at); }, 160 + k * 160));
+    labels.forEach((l, k) => setTimeout(() => { if (live(b)) pop(id, l, 'lbl' + kind(l), k, at, tr); }, 160 + k * 160));
   }
   // 轮到谁：3D 战场里它脚下的光圈亮着（null = 都不亮）
   function glowTurn(side) { if (B3 && B3.turn) { try { B3.turn(side); } catch (e) { /* 忽略 */ } } }

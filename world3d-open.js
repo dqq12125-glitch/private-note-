@@ -2889,8 +2889,8 @@
         let R = null;
         try { R = M3.build(sp); } catch (e) { R = null; }
         if (R && R.rig) {
-          // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多
-          const tall = clamp(R.height * .7, .55, 1.02);
+          // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多；新模型连耳朵、翅膀一共（R.top）也不超过上限多少
+          const tall = Math.min(clamp(R.height * .7, .55, 1.02), 1.05 * R.height / (R.top || R.height));
           R.root.scale.multiplyScalar(tall / R.height);
           R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
           fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';
@@ -3645,16 +3645,18 @@
       const px = V.px + .5, pz = V.py + .5, wl = V.surf ? L.waterLevel(Math.round(V.px), Math.round(V.py)) : 0;
       const py = V.surf ? wl : hopY(jumpP, V.hop, px, pz, L.at(px, pz));
       setLook(player, V.plook);
-      const hB = bt ? arena.back('me', px, pz) : null;   // 打完了：主角从战斗里站的地方跑回来
+      let hB = bt ? arena.back('me', px, pz) : null;   // 打完了：主角从战斗里站的地方跑回来
+      // 踏浪时打完：不在水面上跑回来，直接骑在跟着游回来的那只背上（它从战斗里站的地方游回主角脚下；它倒下了就直接在原地）
+      if (hB && V.surf) { const q = arena.back('pal', px + so * .05, pz + co * .05); hB = q ? { x: q.x - so * .05, z: q.z - co * .05, yaw: q.yaw, v: 0, ride: true } : null; }
       player.root.visible = !arena.hidden('me'); doze(player.root, !player.root.visible);
       if (bt) U.uArP.value.set(hB ? hB.x : px, hB ? hB.z : pz, 1e4, 1e4);
-      player.root.position.set(hB ? hB.x : px, hB ? L.at(hB.x, hB.z) : py, hB ? hB.z : pz);
+      player.root.position.set(hB ? hB.x : px, hB && !hB.ride ? L.at(hB.x, hB.z) : py, hB ? hB.z : pz);
       player.root.rotation.y = player.inst ? 0 : CAM.orb;   // 纸片人正对镜头（3D 小人自己管朝向）
       if (player.inst && player.root.visible) {
         // 踏浪：站在怪兽背上；骑车：坐在车上；跳台阶：world.js 只给了离地多高，上升还是下落看它比上一帧高了还是低了；冰面上滑的时候不迈步
         const hN = clamp(V.hop / .55, 0, 1), rising = V.hop >= (player.hop0 || 0), tc = tIn(Math.round(V.px), Math.round(V.py));
         player.hop0 = V.hop;
-        if (hB) animate3(player, dt, hB.x, hB.z, V.pdir, true, '', null, hB.yaw, hB.v);
+        if (hB) animate3(player, dt, hB.x, hB.z, V.pdir, !hB.ride, hB.ride ? 'surf' : '', null, hB.yaw, hB.v);
         else animate3(player, dt, px, pz, V.pdir, V.pmoving && tc !== 'I' && tc !== 'w', V.surf ? 'surf' : V.bike ? 'bike' : V.hop > .002 ? 'hop' : '', V.hop > .002 ? (rising ? Math.asin(hN) / Math.PI : 1 - Math.asin(hN) / Math.PI) : null, V.pyaw, V.pspeed);
         player.inst.root.position.y = V.hop + (V.surf ? (fol.R ? clamp(fol.tall * .5, .26, .6) : .34) + Math.sin(t * 2.2) * .03 : V.bike && !bikeM ? .16 : 0);
       } else if (player.mesh) {
@@ -3666,7 +3668,7 @@
       if (V.bike) { bike.position.set(px, py, pz); bike.rotation.y = V.pyaw != null ? V.pyaw : V.pdir === 'left' || V.pdir === 'right' ? Math.PI / 2 : 0; }
       if (V.bike && bikeM && player.inst) { const P = player.inst; bike.position.y = py + V.hop; bike.scale.setScalar(P.height / 1.24 * P3S); bike.rotation.y = P.pivot ? P.pivot.rotation.y : bike.rotation.y; bikeM.tick(dt, V.pmoving ? player.spd / (P.height / 1.24) : 0, P.crank); }   // 车头跟着人转，脚蹬和脚一起转
       ripple.visible = !!V.surf && player.root.visible;
-      if (V.surf) { ripple.position.set(px, wl + .03, pz); ripple.scale.setScalar(1 + Math.sin(now / 250) * .08); }
+      if (V.surf) { ripple.position.set(player.root.position.x, wl + .03, player.root.position.z); ripple.scale.setScalar(1 + Math.sin(now / 250) * .08); }
       for (let i = 0; i < spinners.length; i++) spinners[i].rotation.z = now / 900;
       for (let i = 0; i < gateM.length; i++) { const o = gateM[i], open = V.open && V.open.has(o.key); o.g.position.y += ((open ? o.y0 - 1.25 : o.y0) - o.g.position.y) * .2; o.g.visible = o.g.position.y > o.y0 - 1.15; }
       for (let i = 0; i < obstM.length; i++) obstM[i].g.visible = !V.cleared || !V.cleared.has(obstM[i].key);
@@ -3693,7 +3695,7 @@
           { const k2 = Math.min(1, Math.abs(fol.off) / .88) * Math.max(0, al) * .4; fx -= so * k2; fz -= co * k2; }
           fy = hopY(jumpF, V.fhop, fx, fz, L.at(fx, fz));
         }
-        const fB = bt ? arena.back('pal', fx, fz) : null; if (fB) { fx = fB.x; fz = fB.z; fy = L.at(fx, fz); }
+        const fB = bt ? arena.back('pal', fx, fz) : null; if (fB) { fx = fB.x; fz = fB.z; if (!V.surf) fy = L.at(fx, fz); }   // 踏浪：游回来，还是半截在水里
         fol.root.position.set(fx, fy + V.fhop, fz);
         // 朝向：走的时候朝着走的方向；停下来过一会儿慢慢转向主角
         const mvx = fx - fol.lx, mvz = fz - fol.lz, moving = fB ? true : V.fmoving != null ? !!V.fmoving && !V.surf : mvx * mvx + mvz * mvz > 1e-7 && V.pmoving && !V.surf;

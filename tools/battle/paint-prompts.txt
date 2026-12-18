@@ -1,0 +1,47 @@
+# 对战手绘特效图集（assets/fx/paint.webp）六张母版是怎么来的
+# 2026-12-17（悉尼时间）上午用 Antigravity CLI（agy，Gemini 出图）生成，只给了下面的文字，没有给任何参考图。
+# 生成出来的图原样存成 art/fx/raw/<名字>.jpg（不进仓库），再用 tools/battle/paint-atlas.py 抠成透明底、拼成 paint.webp + paint.json。
+# 每张后面是母版文件的 SHA-256，可以核对 art/fx/raw 里的就是这一张。
+
+== fire.jpg（2026-12-16T23:29:01Z，sha256 580232779bbb294862ab899b63e528b784c5bf153e42856caa08936d0b9aa37a）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Request the widest panorama you can (aspect ratio 21:9) and the highest resolution available (2K or larger).
+Image: a sheet of hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters. Glowing, crisp painterly shapes with bright white-hot cores and smooth falloff to black.
+Row 1: a tall curling flame tongue; a round fireball with swirling fire; a big cartoon explosion burst seen from the front; a cluster of flying embers.
+Row 2: a thick billowing smoke puff in light grey; a low wide dust cloud in light grey; a smoke ring in light grey; a soft round light flare.
+Reply with only the absolute file path and the pixel size.
+
+== water.jpg（2026-12-16T23:30:32Z，sha256 88bbaa9a7dc6aa9b86ad6d3adb10dd7d5d65a9bfbd3093e222fa81755911f3bd）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Wide 16:9, the highest resolution available.
+Image: a sheet of original hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters, no logos. Crisp painterly cel-shaded shapes with bright cores and clean silhouettes, two or three tone bands.
+Row 1: a tall curling water wave crest with foam; a round swirling water orb; a big water splash crown seen from the side; a spray of flying droplets. Row 2: a tall spiralling water column; a large sharp ice crystal cluster growing from the ground; a six-armed snow crystal burst; a shower of flying ice shards.
+Reply with only the absolute file path.
+
+== storm.jpg（2026-12-16T23:31:15Z，sha256 6cd479eed7f5bfddac4454d2cdd891aad0bf96668e8c71267dcd2ac1b1955a08）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Wide 16:9, the highest resolution available.
+Image: a sheet of original hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters, no logos. Crisp painterly cel-shaded shapes with bright cores and clean silhouettes, two or three tone bands.
+Row 1: a thick branching yellow-white lightning bolt, vertical; a round crackling electric orb; an electric impact burst seen from the front; a cluster of small electric arcs. Row 2: a tall pale green wind tornado; a crescent-shaped wind blade; a spiral gust swirl seen from the front; a curved white speed slash arc.
+Reply with only the absolute file path.
+
+== earth.jpg（2026-12-16T23:31:54Z，sha256 45bd25bffc8c75ba8a9a83f1303682458a78cf42233a87d7a79d4f4b5e3a2e9c）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Wide 16:9, the highest resolution available.
+Image: a sheet of original hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters, no logos. Crisp painterly cel-shaded shapes with bright cores and clean silhouettes, two or three tone bands.
+Row 1: a swirl of green leaves; a thick thorny vine whip, curved; a burst of flower petals seen from the front; a glowing green seed orb. Row 2: a pile of jagged brown rock spikes rising from the ground; a single large flying boulder; a burst of rock debris and dust seen from the front; a burst of shiny steel shards.
+Reply with only the absolute file path.
+
+== astral.jpg（2026-12-16T23:32:37Z，sha256 4ad5ddaa2f44a50f7236f7e8753b229a62ec8357c84c10bcbc928a30f125a751）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Wide 16:9, the highest resolution available.
+Image: a sheet of original hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters, no logos. Crisp painterly cel-shaded shapes with bright cores and clean silhouettes, two or three tone bands.
+Row 1: a dark purple energy orb with wisps; a purple shadow flame, tall; a dark violet impact burst seen from the front; a cluster of small ghostly purple wisps. Row 2: a radiant golden light burst with long rays seen from the front; a pink magical sparkle swirl; a glowing round energy shield bubble, pale blue, thin rim; a thick bubbling green poison splash.
+Reply with only the absolute file path.
+
+== hits.jpg（2026-12-16T23:33:15Z，sha256 18ee197bd8b48b6f1dba77f72f8b538cc12eb2e7e4c8860e56d3bad5587d0771）
+Create exactly ONE image with your image generator, then stop. No code, no commands, no other files.
+Wide 16:9, the highest resolution available.
+Image: a sheet of original hand-painted anime game VFX sprites on a PURE BLACK background (#000000), arranged in a clean 4 columns by 2 rows grid with generous black space between them, every sprite fully inside its own cell, no borders, no text, no numbers, no characters, no logos. Crisp painterly cel-shaded shapes with bright cores and clean silhouettes, two or three tone bands.
+Row 1: a white and yellow star-shaped punch impact seen from the front; a white and orange spiky comic-style impact burst without any letters; three parallel curved claw slash marks, white; a crossed double slash, white. Row 2: a bright white ring shockwave seen at a low angle; a cracked ground impact crater seen at a low angle with glowing cracks; a tall vertical pillar of white energy; a bundle of straight radial speed lines, white, empty centre.
+Reply with only the absolute file path.

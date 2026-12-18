@@ -1,0 +1,1624 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>怪兽模型检查台（look.html）</title>
+<style>
+  body { margin: 8px; background: #1c2430; color: #dfe8ee; font: 12px/1.4 sans-serif; }
+  canvas { background: #9fc98a; display: block; margin: 4px 0; }
+</style>
+<div id="info">由 tools/mon3d/look.js 驱动（window.LOOK）。</div>
+<script>window.ECHO_BASE = '/';</script>
+<script src="/vendor/three.min.js"></script>
+<script src="/monster3d.js"></script>
+<script>
+// 怪兽模型拍照与自动体检页面（由 tools/mon3d/look.js 在无头浏览器中调用）
+// 支持：主检查拼图（约 2000px 宽）、原画比例网格（--art）、12 角度转盘（--turn）、动作胶片条（--strip）、16 项几何/动画/画面检查
+(function () {
+  'use strict';
+  const T3 = window.THREE;
+  const CELL = 328;
+  const GAP = 6;
+  const BG_BATTLE = '#9fc98a';
+  const BG_WORLD = '#88bf6b';
+  const MODEL_SCALE = 1.15; // monster3d.js buildRig 里固定的缩放倍数
+
+  // 共享渲染器：主渲染器（328×328）+ 轮廓搜索/破洞检查用的小渲染器
+  const cvMain = document.createElement('canvas');
+  const renderer = new T3.WebGLRenderer({ canvas: cvMain, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(CELL, CELL, false);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = T3.NoToneMapping;
+
+  const cvSmall = document.createElement('canvas');
+  const rSmall = new T3.WebGLRenderer({ canvas: cvSmall, antialias: false, alpha: true, preserveDrawingBuffer: true });
+  rSmall.setPixelRatio(1);
+  rSmall.setSize(192, 192, false);
+  rSmall.setClearColor(0x000000, 0);
+  rSmall.toneMapping = T3.NoToneMapping;
+
+  // ---------- 灯光：战斗（与 battle3d.js 一致）+ 大地图（与 world3d-open.js 一致） ----------
+  const scBattle = new T3.Scene();
+  scBattle.add(new T3.HemisphereLight(0xeaf6ff, 0x9fcf7a, 1.5));
+  const dBattle = new T3.DirectionalLight(0xfff1d8, 2.2);
+  dBattle.position.set(-3, 7, 4);
+  scBattle.add(dBattle);
+
+  const scWorld = new T3.Scene();
+  scWorld.add(new T3.HemisphereLight(0xdce1ff, 0xefe2c4, Math.PI * 0.52));
+  const dWorld = new T3.DirectionalLight(0xfff0b8, Math.PI * 0.84);
+  dWorld.position.set(-0.64, 0.66, 0.4).normalize().multiplyScalar(20);
+  scWorld.add(dWorld);
+
+  const scCheck = new T3.Scene();
+
+  // 地平线参照圆盘（挂在场景里按需显示，方便肉眼核对脚落地与倒下穿地）
+  function makeGroundDisc() {
+    const grp = new T3.Group();
+    const disc = new T3.Mesh(
+      new T3.CylinderGeometry(1.15, 1.15, 0.004, 36),
+      new T3.MeshBasicMaterial({ color: '#6b9e56', transparent: true, opacity: 0.45, depthWrite: false })
+    );
+    disc.position.y = -0.002;
+    const ring = new T3.Mesh(
+      new T3.TorusGeometry(0.62, 0.007, 4, 48),
+      new T3.MeshBasicMaterial({ color: '#2b4d24', transparent: true, opacity: 0.55 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.001;
+    grp.add(disc, ring);
+    grp.visible = false;
+    return grp;
+  }
+  const gndBattle = makeGroundDisc();
+  const gndWorld = makeGroundDisc();
+  scBattle.add(gndBattle);
+  scWorld.add(gndWorld);
+
+  // ---------- 复刻 battle3d.js 的战斗材质补丁（与真实战斗完全一致） ----------
+  const B3_LK = (() => {
+    const C0 = h => new T3.Color(h);
+    const mx = c => { const m = Math.max(c.r, c.g, c.b, 0.001); return c.multiplyScalar(1 / m); };
+    const li = mx(C0(0xfff1d8)).lerp(C0('#ffffff'), 0.5).multiplyScalar(1.07);
+    const sh = mx(C0(0xeaf6ff)).lerp(C0('#ffffff'), 0.3).multiply(new T3.Color(0.60, 0.65, 0.90));
+    return {
+      uSh: { value: sh },
+      uLi: { value: li },
+      uRimC: { value: C0(0xfff0cf) },
+      uRimD: { value: new T3.Vector3(-0.42, 0.62, -0.28).normalize() },
+      uRimK: { value: 0.55 },
+      uGlC: { value: C0('#000000') },
+    };
+  })();
+  const B3_PARS = '\nuniform vec3 uSh; uniform vec3 uLi; uniform vec3 uRimC; uniform vec3 uRimD; uniform float uRimK; uniform vec3 uGlC;\n';
+  const B3_MAIN = `
+  {
+    vec3 bd = diffuseColor.rgb, bn = normal, bv = normalize(vViewPosition);
+    float blit = 1.0; vec3 bpt = vec3(0.0);
+    #if NUM_DIR_LIGHTS > 0
+      float bnl = dot(bn, directionalLights[0].direction);
+      blit = 0.74 * smoothstep(-0.16, 0.14, bnl) + 0.26 * smoothstep(0.34, 0.62, bnl);
+    #endif
+    float bwy = cameraPosition.y + dot(viewMatrix[1].xyz, -vViewPosition);
+    float bao = mix(0.74, 1.0, smoothstep(-0.02, 0.42, bwy));
+    float bf = 1.0 - clamp(dot(bn, bv), 0.0, 1.0);
+    float brim = smoothstep(0.42, 0.78, bf) * smoothstep(-0.15, 0.45, dot(bn, uRimD));
+    outgoingLight = bd * mix(uSh, uLi, blit) * bao + (bd * 0.55 + 0.45) * uRimC * brim * uRimK + totalEmissiveRadiance * (0.22 + 1.1 * bf * sqrt(bf));
+  }
+#include <opaque_fragment>`;
+
+  function applyBattleLook(R) {
+    R.root.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || !m || !m.isMeshToonMaterial || m.userData.b3look) return;
+      m.userData.b3look = true;
+      const prev = m.onBeforeCompile, k0 = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+      m.onBeforeCompile = function (sh, r) {
+        if (prev) prev.call(this, sh, r);
+        Object.assign(sh.uniforms, B3_LK);
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>' + B3_PARS)
+          .replace('#include <opaque_fragment>', B3_MAIN);
+      };
+      m.customProgramCacheKey = () => k0 + '|look-b3';
+      m.needsUpdate = true;
+    });
+  }
+
+  // ---------- 破洞检查用的双面正反着色材质（正面绿、背面洋红） ----------
+  let holeMatCache = null;
+  function getHoleMat() {
+    if (holeMatCache) return holeMatCache;
+    const m = new T3.MeshBasicMaterial({ side: T3.DoubleSide });
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'gl_FragColor = gl_FrontFacing ? vec4(0.0, 1.0, 0.0, 1.0) : vec4(1.0, 0.0, 1.0, 1.0);'
+      );
+    };
+    m.customProgramCacheKey = () => 'look-hole-chk';
+    holeMatCache = m;
+    return m;
+  }
+
+  // ---------- 工具函数：骨骼姿势、顶点读取、包围盒、相机取景 ----------
+  const _v = new T3.Vector3();
+  const _n = new T3.Vector3();
+
+  function mainMeshes(R) {
+    const out = [];
+    R.root.traverse(o => {
+      if (o.isMesh && o.geometry && (!o.material || o.material.side !== T3.BackSide)) out.push(o);
+    });
+    return out;
+  }
+
+  function setPose(R, clipName, frac) {
+    if (!R.mixer || !R.acts) return false;
+    R.mixer.stopAllAction();
+    const a = R.acts[clipName];
+    if (!a) return false;
+    const dur = a.getClip().duration;
+    a.reset();
+    a.setLoop(T3.LoopRepeat, Infinity);
+    a.clampWhenFinished = true;
+    a.setEffectiveWeight(1);
+    a.setEffectiveTimeScale(1);
+    a.play();
+    a.time = Math.max(0, Math.min(dur, dur * frac));
+    R.mixer.update(0);
+    R.root.updateMatrixWorld(true);
+    R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.update(); });
+    return true;
+  }
+
+  // 保存模型刚建好时（动画未更新前）的原始骨骼局部变换，绝不调用 skeleton.pose()（posPack 压缩模型的逆绑定矩阵含缩放，pose() 会把骨头缩错）
+  function saveRestPose(R) {
+    const map = new Map();
+    R.root.traverse(o => {
+      if (o.isBone) map.set(o, { p: o.position.clone(), q: o.quaternion.clone(), s: o.scale.clone() });
+    });
+    R._restBones = map;
+  }
+  function setRestPose(R) {
+    if (R.mixer) R.mixer.stopAllAction();
+    if (R._restBones) {
+      for (const [b, tr] of R._restBones) {
+        b.position.copy(tr.p); b.quaternion.copy(tr.q); b.scale.copy(tr.s);
+      }
+    }
+    R.root.updateMatrixWorld(true);
+    R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.update(); });
+  }
+
+  // 按当前姿势在模型自身空间（除以 MODEL_SCALE = 原始 GLB 单位）计算所有顶点的包围盒
+  function poseBBox(R, stride, skipMask) {
+    R.root.updateMatrixWorld(true);
+    const inv = new T3.Matrix4().copy(R.root.matrixWorld).invert();
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    let count = 0;
+    const st = stride || 1;
+    const ms = mainMeshes(R);
+    let globalBase = 0;
+    for (const o of ms) {
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.update();
+      const n = o.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += st) {
+        if (skipMask && skipMask[globalBase + i]) continue;
+        if (o.isSkinnedMesh) o.getVertexPosition(i, _v);
+        else _v.fromBufferAttribute(o.geometry.attributes.position, i);
+        _v.applyMatrix4(o.matrixWorld).applyMatrix4(inv).divideScalar(MODEL_SCALE);
+        if (!isFinite(_v.x)) continue;
+        if (_v.x < x0) x0 = _v.x; if (_v.x > x1) x1 = _v.x;
+        if (_v.y < y0) y0 = _v.y; if (_v.y > y1) y1 = _v.y;
+        if (_v.z < z0) z0 = _v.z; if (_v.z > z1) z1 = _v.z;
+        count++;
+      }
+      globalBase += n;
+    }
+    if (!count) return { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5], size: [1, 1, 1], center: [0, 0.5, 0] };
+    return {
+      min: [x0, y0, z0],
+      max: [x1, y1, z1],
+      size: [x1 - x0, y1 - y0, z1 - z0],
+      center: [(x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5],
+    };
+  }
+
+  // 根据世界坐标下的 bbox 定好相机位置，支持 yaw（绕Y）、pitch（俯仰角，度）、缩放余量 pad
+  function placeCam(cam, bbox, pitchDeg, pad, centerOverride) {
+    const cx = (centerOverride ? centerOverride[0] : bbox.center[0]) * MODEL_SCALE;
+    const cy = (centerOverride ? centerOverride[1] : bbox.center[1]) * MODEL_SCALE;
+    const cz = (centerOverride ? centerOverride[2] : bbox.center[2]) * MODEL_SCALE;
+    const sx = bbox.size[0] * MODEL_SCALE, sy = bbox.size[1] * MODEL_SCALE, sz = bbox.size[2] * MODEL_SCALE;
+    const rad = Math.max(sy, Math.hypot(sx, sz) * 0.85, 0.65) * 0.5 * (pad || 1.24);
+    const fovRad = cam.fov * Math.PI / 180;
+    const dist = rad / Math.tan(fovRad * 0.5) + Math.max(sx, sz) * 0.35;
+    const pRad = (pitchDeg || 0) * Math.PI / 180;
+    cam.position.set(cx, cy + Math.sin(pRad) * dist, cz + Math.cos(pRad) * dist);
+    cam.lookAt(cx, cy, cz);
+    cam.updateProjectionMatrix();
+  }
+
+  // 渲染一帧，返回像素 RGBA（自上而下，便于 canvas 处理）
+  function renderView(rend, sc, cam, R, yawDeg, w, h, groundDisc) {
+    if (w && h) rend.setSize(w, h, false);
+    const prevY = R.root.rotation.y;
+    R.root.rotation.y = (yawDeg || 0) * Math.PI / 180;
+    if (groundDisc) groundDisc.visible = true;
+    sc.add(R.root);
+    rend.render(sc, cam);
+    sc.remove(R.root);
+    if (groundDisc) groundDisc.visible = false;
+    R.root.rotation.y = prevY;
+  }
+
+  // 把 WebGL 画布像素读出（从上到下）
+  function readTopDown(rend, w, h) {
+    const gl = rend.getContext();
+    const raw = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, raw);
+    const out = new Uint8Array(w * h * 4);
+    const rowBytes = w * 4;
+    for (let y = 0; y < h; y++) {
+      out.set(raw.subarray((h - 1 - y) * rowBytes, (h - y) * rowBytes), y * rowBytes);
+    }
+    return out;
+  }
+
+  // 取非透明包围盒
+  function alphaBBox(rgba, w, h, thr) {
+    const aT = thr == null ? 24 : thr;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (rgba[(y * w + x) * 4 + 3] > aT) {
+          if (x < x0) x0 = x; if (x > x1) x1 = x;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 < x0) return null;
+    return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+
+  // 把 RGBA 图像按紧包围盒等比归放到 S×S 正方形（底边对齐、水平居中）→ 返回 canvas 与二值掩码
+  function normalizeCanvas(srcCanvasOrImg, S, padFrac) {
+    const tmp = document.createElement('canvas');
+    const sw = srcCanvasOrImg.naturalWidth || srcCanvasOrImg.width;
+    const sh = srcCanvasOrImg.naturalHeight || srcCanvasOrImg.height;
+    tmp.width = sw; tmp.height = sh;
+    const tg = tmp.getContext('2d');
+    tg.drawImage(srcCanvasOrImg, 0, 0);
+    const imgd = tg.getImageData(0, 0, sw, sh);
+    const bb = alphaBBox(imgd.data, sw, sh, 24);
+    const out = document.createElement('canvas');
+    out.width = S; out.height = S;
+    const og = out.getContext('2d');
+    if (!bb) return { canvas: out, mask: new Uint8Array(S * S), bb: null };
+    const pad = Math.round(S * (padFrac == null ? 0.08 : padFrac));
+    const avail = S - 2 * pad;
+    const scale = Math.min(avail / bb.w, avail / bb.h);
+    const dw = Math.max(1, Math.round(bb.w * scale));
+    const dh = Math.max(1, Math.round(bb.h * scale));
+    const dx = Math.round((S - dw) * 0.5);
+    const dy = S - pad - dh;
+    og.imageSmoothingEnabled = true;
+    og.imageSmoothingQuality = 'high';
+    og.drawImage(tmp, bb.x, bb.y, bb.w, bb.h, dx, dy, dw, dh);
+    const od = og.getImageData(0, 0, S, S).data;
+    const mask = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) mask[i] = od[i * 4 + 3] > 28 ? 1 : 0;
+    return { canvas: out, mask, bb, rect: { dx, dy, dw, dh } };
+  }
+
+  // 从 Uint8Array RGBA（自上而下）快速算 96×96 归一化掩码（供轮廓搜索用，不走 drawImage 更快）
+  function normMaskFromRgba(rgba, w, h, M) {
+    const bb = alphaBBox(rgba, w, h, 24);
+    const mask = new Uint8Array(M * M);
+    if (!bb) return mask;
+    const pad = Math.round(M * 0.08);
+    const avail = M - 2 * pad;
+    const scale = Math.min(avail / bb.w, avail / bb.h);
+    const dw = Math.max(1, Math.round(bb.w * scale));
+    const dh = Math.max(1, Math.round(bb.h * scale));
+    const dx = Math.round((M - dw) * 0.5);
+    const dy = M - pad - dh;
+    for (let y = 0; y < dh; y++) {
+      const sy = Math.min(h - 1, bb.y + Math.floor((y + 0.5) / scale));
+      const rowO = (dy + y) * M + dx;
+      const rowS = sy * w;
+      for (let x = 0; x < dw; x++) {
+        const sx = Math.min(w - 1, bb.x + Math.floor((x + 0.5) / scale));
+        if (rgba[(rowS + sx) * 4 + 3] > 24) mask[rowO + x] = 1;
+      }
+    }
+    return mask;
+  }
+
+  function calcIoU(a, b) {
+    let inter = 0, uni = 0;
+    for (let i = 0; i < a.length; i++) {
+      const x = a[i], y = b[i];
+      if (x & y) inter++;
+      if (x | y) uni++;
+    }
+    return uni ? inter / uni : 0;
+  }
+
+  // 自动搜最佳 yaw / pitch 匹配原画轮廓（原画通常侧身约 ±25°）
+  function matchDrawingAngle(R, bbox, artImg) {
+    if (!artImg) return { yaw: -25, pitch: 10, iou: null };
+    const M = 96;
+    const artNorm = normalizeCanvas(artImg, M, 0.08);
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    rSmall.setSize(M, M, false);
+
+    const evalAngle = (yaw, pitch) => {
+      placeCam(cam, bbox, pitch, 1.25);
+      renderView(rSmall, scBattle, cam, R, yaw, M, M, null);
+      const px = readTopDown(rSmall, M, M);
+      const mask = normMaskFromRgba(px, M, M, M);
+      return calcIoU(artNorm.mask, mask);
+    };
+
+    // 粗搜：yaw -65..+65 步长 10°，pitch 0..24 步长 8°
+    const scores = [];
+    for (let yaw = -65; yaw <= 65; yaw += 10) {
+      for (let pitch = 0; pitch <= 24; pitch += 8) {
+        const iou = evalAngle(yaw, pitch);
+        const prior = 0.0015 * Math.exp(-Math.pow((Math.abs(yaw) - 25) / 35, 2));
+        scores.push({ yaw, pitch, iou, score: iou + prior });
+      }
+    }
+    scores.sort((a, b) => b.score - a.score);
+    const seeds = [scores[0]];
+    for (const s of scores) {
+      if (Math.abs(s.yaw - seeds[0].yaw) >= 20) { seeds.push(s); break; }
+    }
+
+    // 精搜：围绕前两个峰步长 2° 细化
+    let best = seeds[0];
+    const seen = new Set();
+    for (const sd of seeds) {
+      for (let dy = -8; dy <= 8; dy += 2) {
+        for (let dp = -6; dp <= 6; dp += 2) {
+          const y = Math.max(-75, Math.min(75, sd.yaw + dy));
+          const p = Math.max(-4, Math.min(30, sd.pitch + dp));
+          const k = y + ',' + p;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          const iou = evalAngle(y, p);
+          const prior = 0.0015 * Math.exp(-Math.pow((Math.abs(y) - 25) / 35, 2));
+          if (iou + prior > best.score) best = { yaw: y, pitch: p, iou, score: iou + prior };
+        }
+      }
+    }
+    return { yaw: best.yaw, pitch: best.pitch, iou: best.iou };
+  }
+
+  // 生成轮廓叠加图（原画青蓝、新模型橙红、重合亮绿，再描出双方外轮廓）
+  function makeOverlayCanvas(artNorm, modNorm, S, yaw, pitch, iou) {
+    const c = document.createElement('canvas');
+    c.width = S; c.height = S;
+    const g = c.getContext('2d');
+    const im = g.createImageData(S, S);
+    const o = im.data, A = artNorm.mask, B = modNorm.mask;
+    const edgeOf = (m, x, y) => {
+      if (!m[y * S + x]) return false;
+      return (x === 0 || !m[y * S + x - 1] || x === S - 1 || !m[y * S + x + 1] ||
+              y === 0 || !m[(y - 1) * S + x] || y === S - 1 || !m[(y + 1) * S + x]);
+    };
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const i = y * S + x, p = i * 4;
+        const a = A[i], b = B[i];
+        let r = 30, gr = 41, bl = 59; // 深蓝灰底，轮廓最醒目
+        if (a && b) { r = 110; gr = 205; bl = 135; }
+        else if (a) { r = 56; gr = 178; bl = 235; }
+        else if (b) { r = 245; gr = 130; bl = 65; }
+        if (edgeOf(A, x, y)) { r = 125; gr = 230; bl = 255; }
+        if (edgeOf(B, x, y)) { r = 255; gr = 185; bl = 90; }
+        o[p] = r; o[p + 1] = gr; o[p + 2] = bl; o[p + 3] = 255;
+      }
+    }
+    g.putImageData(im, 0, 0);
+    // 顶部图例与重合度数字（留出底部给 drawCell 的标签栏，不遮挡）
+    g.fillStyle = 'rgba(15,23,42,0.82)';
+    g.fillRect(6, 6, S - 12, 42);
+    g.font = 'bold 13px sans-serif';
+    g.fillStyle = '#86efac';
+    g.fillText('重合 ' + (iou * 100).toFixed(1) + '%', 12, 22);
+    g.fillStyle = '#cbd5e1';
+    g.font = '12px sans-serif';
+    g.fillText('yaw ' + yaw + '°  pitch ' + pitch + '°', 110, 22);
+    g.font = '11px sans-serif';
+    g.fillStyle = '#7de6ff'; g.fillText('■ 原画', 12, 40);
+    g.fillStyle = '#ffb95a'; g.fillText('■ 新模型', 72, 40);
+    g.fillStyle = '#86efac'; g.fillText('■ 重合', 142, 40);
+    return c;
+  }
+
+  // ---------- 找最佳动作帧：眨眼 / 攻击命中 / 施法 / 受击 / 高兴 ----------
+  function findPeakFrame(R, clipName, mode) {
+    const a = R.acts && R.acts[clipName];
+    if (!a) return null;
+    if (mode === 'blink') {
+      if (R.acts.blink) return { clip: 'blink', frac: 0.5, hasLid: true };
+      const lids = [];
+      R.root.traverse(o => { if (o.isBone && /^lid(\.|[LR]|_|$)/i.test(o.name)) lids.push(o); });
+      if (!lids.length) return { clip: 'idle', frac: 0.72, hasLid: false };
+      setPose(R, 'idle', 0);
+      const baseSc = lids.map(b => b.scale.x + b.scale.y + b.scale.z);
+      const basePos = lids.map(b => b.position.clone());
+      const baseQ = lids.map(b => b.quaternion.clone());
+      let bestF = 0.72, bestDiff = -1;
+      for (let i = 1; i <= 60; i++) {
+        const f = i / 60;
+        setPose(R, 'idle', f);
+        let diff = 0;
+        lids.forEach((b, k) => {
+          diff += Math.abs((b.scale.x + b.scale.y + b.scale.z) - baseSc[k]);
+          diff += b.position.distanceTo(basePos[k]) * 10;
+          diff += (1 - Math.abs(b.quaternion.dot(baseQ[k]))) * 4;
+        });
+        if (diff > bestDiff) { bestDiff = diff; bestF = f; }
+      }
+      return { clip: 'idle', frac: bestF, hasLid: true };
+    }
+    if (mode === 'attack') {
+      let bestF = 0.48, bestZ = -1e9;
+      for (let i = 4; i <= 15; i++) {
+        const f = i / 20;
+        setPose(R, clipName, f);
+        const bb = poseBBox(R, 8);
+        if (bb.max[2] > bestZ) { bestZ = bb.max[2]; bestF = f; }
+      }
+      return { clip: clipName, frac: bestF };
+    }
+    if (mode === 'hit') {
+      let bestF = 0.27, bestZ = 1e9;
+      for (let i = 2; i <= 10; i++) {
+        const f = i / 20;
+        setPose(R, clipName, f);
+        const bb = poseBBox(R, 8);
+        if (bb.center[2] < bestZ) { bestZ = bb.center[2]; bestF = f; }
+      }
+      return { clip: clipName, frac: bestF };
+    }
+    if (mode === 'happy') {
+      let bestF = 0.5, bestY = -1e9;
+      for (let i = 4; i <= 16; i++) {
+        const f = i / 20;
+        setPose(R, clipName, f);
+        const bb = poseBBox(R, 8);
+        if (bb.min[1] > bestY) { bestY = bb.min[1]; bestF = f; }
+      }
+      return { clip: clipName, frac: bestF };
+    }
+    if (mode === 'cast') return { clip: clipName, frac: 0.55 };
+    return { clip: clipName, frac: 0.5 };
+  }
+
+  // ---------- 自动检查（全部基于真实加载后的蒙皮网格与渲染像素） ----------
+  function checkGeometryAndRig(R, meta) {
+    setRestPose(R);
+    R.root.updateMatrixWorld(true);
+    const inv = new T3.Matrix4().copy(R.root.matrixWorld).invert();
+
+    const ms = mainMeshes(R);
+    const pos = []; // 平铺的 [x,y,z,...]（原始 GLB 单位）
+    const nrm = [];
+    const tris = []; // 平铺的 [a,b,c,...]
+    const overlay = [];   // 跟着表情骨头的点
+    let unweighted = 0, unnorm = 0, badJoint = 0, nanW = 0, totalVerts = 0, boneCount = 0;
+
+    for (const o of ms) {
+      if (o.isSkinnedMesh && o.skeleton) {
+        o.skeleton.update();
+        boneCount = Math.max(boneCount, o.skeleton.bones.length);
+      }
+      const g = o.geometry;
+      const pAttr = g.attributes.position;
+      const nAttr = g.attributes.normal;
+      const si = g.attributes.skinIndex;
+      const sw = g.attributes.skinWeight;
+      const vOff = pos.length / 3;
+      const nv = pAttr.count;
+      totalVerts += nv;
+      const wm = new T3.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+
+      for (let i = 0; i < nv; i++) {
+        if (o.isSkinnedMesh) o.getVertexPosition(i, _v);
+        else _v.fromBufferAttribute(pAttr, i);
+        _v.applyMatrix4(wm).divideScalar(MODEL_SCALE);
+        pos.push(_v.x, _v.y, _v.z);
+        overlay.push(!!(si && o.skeleton && /^(lid|prop\.?(hit|faint))/i.test((o.skeleton.bones[si.getX(i)] || { name: '' }).name)));
+
+        if (nAttr) {
+          _n.fromBufferAttribute(nAttr, i).transformDirection(wm);
+          nrm.push(_n.x, _n.y, _n.z);
+        } else {
+          nrm.push(0, 1, 0);
+        }
+
+        if (o.isSkinnedMesh && si && sw) {
+          const w0 = sw.getX(i), w1 = sw.getY(i), w2 = sw.getZ(i), w3 = sw.getW(i);
+          const j0 = si.getX(i), j1 = si.getY(i), j2 = si.getZ(i), j3 = si.getW(i);
+          const s = w0 + w1 + w2 + w3;
+          if (!isFinite(s)) nanW++;
+          else if (s < 0.01) unweighted++;
+          else if (Math.abs(s - 1.0) > 0.03) unnorm++;
+          const ws = [w0, w1, w2, w3], js = [j0, j1, j2, j3];
+          for (let k = 0; k < 4; k++) {
+            if (ws[k] > 1e-4 && (js[k] < 0 || js[k] >= boneCount)) { badJoint++; break; }
+          }
+        }
+      }
+
+      if (g.index) {
+        const idx = g.index.array;
+        for (let i = 0; i + 2 < idx.length; i += 3) {
+          tris.push(vOff + idx[i], vOff + idx[i + 1], vOff + idx[i + 2]);
+        }
+      } else {
+        for (let i = 0; i + 2 < nv; i += 3) {
+          tris.push(vOff + i, vOff + i + 1, vOff + i + 2);
+        }
+      }
+    }
+
+    const nV = pos.length / 3;
+    const nT = tris.length / 3;
+
+    // 按顶点位置焊接（容差 0.0005），不让 UV 接缝把同一块零件拆成多块
+    const keyMap = new Map();
+    const weldOf = new Int32Array(nV);
+    let nW = 0;
+    for (let i = 0; i < nV; i++) {
+      const kx = Math.round(pos[i * 3] * 2000);
+      const ky = Math.round(pos[i * 3 + 1] * 2000);
+      const kz = Math.round(pos[i * 3 + 2] * 2000);
+      const k = kx + ',' + ky + ',' + kz;
+      let id = keyMap.get(k);
+      if (id === undefined) { id = nW++; keyMap.set(k, id); }
+      weldOf[i] = id;
+    }
+
+    // 建邻接表找连通分量 + 同时统计法线朝外与闭合体有向体积
+    const adj = Array.from({ length: nW }, () => []);
+    let flippedTris = 0, validTris = 0;
+    for (let t = 0; t < nT; t++) {
+      const a = tris[t * 3], b = tris[t * 3 + 1], c = tris[t * 3 + 2];
+      const wa = weldOf[a], wb = weldOf[b], wc = weldOf[c];
+      if (wa !== wb) { adj[wa].push(wb); adj[wb].push(wa); }
+      if (wb !== wc) { adj[wb].push(wc); adj[wc].push(wb); }
+      if (wc !== wa) { adj[wc].push(wa); adj[wa].push(wc); }
+
+      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+      const bx = pos[b * 3] - ax, by = pos[b * 3 + 1] - ay, bz = pos[b * 3 + 2] - az;
+      const cx = pos[c * 3] - ax, cy = pos[c * 3 + 1] - ay, cz = pos[c * 3 + 2] - az;
+      const fx = by * cz - bz * cy, fy = bz * cx - bx * cz, fz = bx * cy - by * cx;
+      const fl = Math.hypot(fx, fy, fz);
+      if (fl > 1e-10) {
+        validTris++;
+        const nx = nrm[a * 3] + nrm[b * 3] + nrm[c * 3];
+        const ny = nrm[a * 3 + 1] + nrm[b * 3 + 1] + nrm[c * 3 + 1];
+        const nz = nrm[a * 3 + 2] + nrm[b * 3 + 2] + nrm[c * 3 + 2];
+        if (fx * nx + fy * ny + fz * nz < 0) flippedTris++;
+      }
+    }
+
+    const compOfWeld = new Int32Array(nW).fill(-1);
+    const comps = [];
+    for (let i = 0; i < nW; i++) {
+      if (compOfWeld[i] >= 0) continue;
+      const cid = comps.length;
+      const q = [i]; compOfWeld[i] = cid;
+      let head = 0;
+      while (head < q.length) {
+        const u = q[head++];
+        const nb = adj[u];
+        for (let k = 0; k < nb.length; k++) {
+          const v = nb[k];
+          if (compOfWeld[v] < 0) { compOfWeld[v] = cid; q.push(v); }
+        }
+      }
+      comps.push({ id: cid, verts: [], tris: [], min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9], vol: 0, edgeCnt: new Map() });
+    }
+    for (let i = 0; i < nV; i++) {
+      const c = comps[compOfWeld[weldOf[i]]];
+      c.verts.push(i);
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      if (x < c.min[0]) c.min[0] = x; if (x > c.max[0]) c.max[0] = x;
+      if (y < c.min[1]) c.min[1] = y; if (y > c.max[1]) c.max[1] = y;
+      if (z < c.min[2]) c.min[2] = z; if (z > c.max[2]) c.max[2] = z;
+    }
+    for (let t = 0; t < nT; t++) {
+      const a = tris[t * 3], b = tris[t * 3 + 1], c = tris[t * 3 + 2];
+      const cp = comps[compOfWeld[weldOf[a]]];
+      cp.tris.push(t);
+      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
+      const bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
+      const cx = pos[c * 3], cy = pos[c * 3 + 1], cz = pos[c * 3 + 2];
+      cp.vol += (ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6.0;
+      const ws = [weldOf[a], weldOf[b], weldOf[c]];
+      for (let k = 0; k < 3; k++) {
+        const u = ws[k], v = ws[(k + 1) % 3];
+        const ek = u < v ? u + ':' + v : v + ':' + u;
+        cp.edgeCnt.set(ek, (cp.edgeCnt.get(ek) || 0) + 1);
+      }
+    }
+
+    // 检查闭合分量体积是否朝外（负体积说明整块翻面）
+    const insideOutComps = [];
+    for (const cp of comps) {
+      if (cp.tris.length < 20) continue;
+      let shared = 0;
+      for (const cnt of cp.edgeCnt.values()) if (cnt >= 2) shared++;
+      const closedRatio = cp.edgeCnt.size ? shared / cp.edgeCnt.size : 0;
+      if (closedRatio > 0.94 && cp.vol < -1e-5) {
+        insideOutComps.push({ id: cp.id, tris: cp.tris.length, vol: +cp.vol.toFixed(5) });
+      }
+    }
+
+    // 判断哪些连通分量互相挨着/穿插（零件本身可能和主体拓扑断开，但几何上贴着或插进身体不算游离）
+    const TOUCH_GAP = 0.024;
+    const aabbNear = (A, B, pad) =>
+      A.min[0] - pad <= B.max[0] && A.max[0] + pad >= B.min[0] &&
+      A.min[1] - pad <= B.max[1] && A.max[1] + pad >= B.min[1] &&
+      A.min[2] - pad <= B.max[2] && A.max[2] + pad >= B.min[2];
+
+    // 点到三角形的精确平方距离（3D）
+    function ptTriDistSq(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) {
+      const abx = bx - ax, aby = by - ay, abz = bz - az;
+      const acx = cx - ax, acy = cy - ay, acz = cz - az;
+      const apx = px - ax, apy = py - ay, apz = pz - az;
+      const d1 = abx * apx + aby * apy + abz * apz;
+      const d2 = acx * apx + acy * apy + acz * apz;
+      if (d1 <= 0 && d2 <= 0) return apx * apx + apy * apy + apz * apz;
+      const bpx = px - bx, bpy = py - by, bpz = pz - bz;
+      const d3 = abx * bpx + aby * bpy + abz * bpz;
+      const d4 = acx * bpx + acy * bpy + acz * bpz;
+      if (d3 >= 0 && d4 <= d3) return bpx * bpx + bpy * bpy + bpz * bpz;
+      const vc = d1 * d4 - d3 * d2;
+      if (vc <= 0 && d1 >= 0 && d3 <= 0) {
+        const v = d1 / (d1 - d3);
+        const dx = apx - v * abx, dy = apy - v * aby, dz = apz - v * abz;
+        return dx * dx + dy * dy + dz * dz;
+      }
+      const cpx = px - cx, cpy = py - cy, cpz = pz - cz;
+      const d5 = abx * cpx + aby * cpy + abz * cpz;
+      const d6 = acx * cpx + acy * cpy + acz * cpz;
+      if (d6 >= 0 && d5 <= d6) return cpx * cpx + cpy * cpy + cpz * cpz;
+      const vb = d5 * d2 - d1 * d6;
+      if (vb <= 0 && d2 >= 0 && d6 <= 0) {
+        const w = d2 / (d2 - d6);
+        const dx = apx - w * acx, dy = apy - w * acy, dz = apz - w * acz;
+        return dx * dx + dy * dy + dz * dz;
+      }
+      const va = d3 * d6 - d5 * d4;
+      if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) {
+        const w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        const dx = bpx - w * (cx - bx), dy = bpy - w * (cy - by), dz = bpz - w * (cz - bz);
+        return dx * dx + dy * dy + dz * dz;
+      }
+      const denom = 1 / (va + vb + vc);
+      const v = vb * denom, w = vc * denom;
+      const dx = apx - abx * v - acx * w, dy = apy - aby * v - acy * w, dz = apz - abz * v - acz * w;
+      return dx * dx + dy * dy + dz * dz;
+    }
+
+    function compDist(A, B) {
+      // 小的分量取顶点去查大分量的近邻三角形
+      const small = A.verts.length <= B.verts.length ? A : B;
+      const big = small === A ? B : A;
+      let minSq = 1e9;
+      const thrSq = TOUCH_GAP * TOUCH_GAP;
+      // 过滤出落在 small 膨胀包围盒里的 big 三角形，速度极快
+      const candTris = [];
+      const pad = TOUCH_GAP * 2.5;
+      for (let ti = 0; ti < big.tris.length; ti++) {
+        const t = big.tris[ti];
+        const i0 = tris[t * 3] * 3, i1 = tris[t * 3 + 1] * 3, i2 = tris[t * 3 + 2] * 3;
+        const x0 = Math.min(pos[i0], pos[i1], pos[i2]), x1 = Math.max(pos[i0], pos[i1], pos[i2]);
+        if (x1 < small.min[0] - pad || x0 > small.max[0] + pad) continue;
+        const y0 = Math.min(pos[i0 + 1], pos[i1 + 1], pos[i2 + 1]), y1 = Math.max(pos[i0 + 1], pos[i1 + 1], pos[i2 + 1]);
+        if (y1 < small.min[1] - pad || y0 > small.max[1] + pad) continue;
+        const z0 = Math.min(pos[i0 + 2], pos[i1 + 2], pos[i2 + 2]), z1 = Math.max(pos[i0 + 2], pos[i1 + 2], pos[i2 + 2]);
+        if (z1 < small.min[2] - pad || z0 > small.max[2] + pad) continue;
+        candTris.push(t);
+      }
+      if (!candTris.length) {
+        // 退回点对点下界估算（只为了报告实际间距）
+        const stepS = Math.max(1, Math.floor(small.verts.length / 80));
+        const stepB = Math.max(1, Math.floor(big.verts.length / 200));
+        for (let i = 0; i < small.verts.length; i += stepS) {
+          const vi = small.verts[i] * 3;
+          const px = pos[vi], py = pos[vi + 1], pz = pos[vi + 2];
+          for (let j = 0; j < big.verts.length; j += stepB) {
+            const vj = big.verts[j] * 3;
+            const d2 = (px - pos[vj]) ** 2 + (py - pos[vj + 1]) ** 2 + (pz - pos[vj + 2]) ** 2;
+            if (d2 < minSq) minSq = d2;
+          }
+        }
+        return Math.sqrt(minSq);
+      }
+      const stepV = Math.max(1, Math.floor(small.verts.length / 160));
+      for (let i = 0; i < small.verts.length; i += stepV) {
+        const vi = small.verts[i] * 3;
+        const px = pos[vi], py = pos[vi + 1], pz = pos[vi + 2];
+        for (let k = 0; k < candTris.length; k++) {
+          const t = candTris[k];
+          const i0 = tris[t * 3] * 3, i1 = tris[t * 3 + 1] * 3, i2 = tris[t * 3 + 2] * 3;
+          const d2 = ptTriDistSq(px, py, pz, pos[i0], pos[i0 + 1], pos[i0 + 2], pos[i1], pos[i1 + 1], pos[i1 + 2], pos[i2], pos[i2 + 1], pos[i2 + 2]);
+          if (d2 < minSq) { minSq = d2; if (minSq <= thrSq) return Math.sqrt(minSq); }
+        }
+      }
+      return Math.sqrt(minSq);
+    }
+
+    const cAdj = Array.from({ length: comps.length }, () => []);
+    for (let i = 0; i < comps.length; i++) {
+      for (let j = i + 1; j < comps.length; j++) {
+        if (!aabbNear(comps[i], comps[j], TOUCH_GAP)) continue;
+        if (compDist(comps[i], comps[j]) <= TOUCH_GAP) {
+          cAdj[i].push(j); cAdj[j].push(i);
+        }
+      }
+    }
+    // 找最大接触团（主身体）
+    const cVis = new Uint8Array(comps.length);
+    const clusters = [];
+    for (let i = 0; i < comps.length; i++) {
+      if (cVis[i]) continue;
+      const cl = []; const q = [i]; cVis[i] = 1;
+      while (q.length) {
+        const u = q.pop(); cl.push(u);
+        for (const v of cAdj[u]) if (!cVis[v]) { cVis[v] = 1; q.push(v); }
+      }
+      const nVerts = cl.reduce((s, cid) => s + comps[cid].verts.length, 0);
+      clusters.push({ comps: cl, nVerts });
+    }
+    clusters.sort((a, b) => b.nVerts - a.nVerts);
+    const mainSet = new Set(clusters.length ? clusters[0].comps : []);
+
+    // 读取 export.py json 里的 loose 零件（Blender 坐标 (x,y,z) → glTF (x, z, -y)）
+    const markedLooseBoxes = ((meta && meta.parts) || []).filter(p => p.loose && p.bbox).map(p => ({
+      name: p.name,
+      min: [p.bbox.min[0], p.bbox.min[2], -p.bbox.max[1]],
+      max: [p.bbox.max[0], p.bbox.max[2], -p.bbox.min[1]],
+    }));
+
+    const looseSkipMask = new Uint8Array(nV);
+    const looseUnmarked = [];
+    const looseMarked = [];
+    for (let i = 0; i < comps.length; i++) {
+      if (mainSet.has(i)) continue;
+      const cp = comps[i];
+      if (cp.verts.every(vi => overlay[vi])) { for (const vi of cp.verts) looseSkipMask[vi] = 1; continue; }   // 眨眼、挨打、晕倒的贴片平时藏在头里
+      const ctr = [(cp.min[0] + cp.max[0]) * 0.5, (cp.min[1] + cp.max[1]) * 0.5, (cp.min[2] + cp.max[2]) * 0.5];
+      const hit = markedLooseBoxes.find(lb =>
+        ctr[0] >= lb.min[0] - 0.08 && ctr[0] <= lb.max[0] + 0.08 &&
+        ctr[1] >= lb.min[1] - 0.08 && ctr[1] <= lb.max[1] + 0.08 &&
+        ctr[2] >= lb.min[2] - 0.08 && ctr[2] <= lb.max[2] + 0.08
+      );
+      if (hit) {
+        looseMarked.push({ name: hit.name, verts: cp.verts.length });
+        for (const vi of cp.verts) looseSkipMask[vi] = 1;
+      } else {
+        // 算一下和主团的最小距离，方便定位
+        let minGap = 99;
+        for (const mi of mainSet) {
+          const d = compDist(cp, comps[mi]);
+          if (d < minGap) minGap = d;
+        }
+        looseUnmarked.push({
+          id: cp.id, verts: cp.verts.length, tris: cp.tris.length,
+          center: ctr.map(v => +v.toFixed(3)), gap: +minGap.toFixed(4),
+        });
+      }
+    }
+
+    // 静息（绑定姿势）高度（排除标明 loose 的飘浮件）
+    const restBBox = poseBBox(R, 1, looseMarked.length ? looseSkipMask : null);
+
+    // 循环动作首尾闭合检查（idle / walk / run）
+    const loopResults = {};
+    for (const cname of ['idle', 'walk', 'run']) {
+      if (!R.acts || !R.acts[cname]) continue;
+      const samplePos = frac => {
+        setPose(R, cname, frac);
+        const invM = new T3.Matrix4().copy(R.root.matrixWorld).invert();
+        const pts = [];
+        for (const o of ms) {
+          const n = o.geometry.attributes.position.count;
+          const st = Math.max(1, Math.floor(n / 400));
+          for (let i = 0; i < n; i += st) {
+            if (o.isSkinnedMesh) o.getVertexPosition(i, _v);
+            else _v.fromBufferAttribute(o.geometry.attributes.position, i);
+            _v.applyMatrix4(o.matrixWorld).applyMatrix4(invM).divideScalar(MODEL_SCALE);
+            pts.push(_v.x, _v.y, _v.z);
+          }
+        }
+        return pts;
+      };
+      const p0 = samplePos(0.0);
+      const p1 = samplePos(0.9999);
+      let maxD = 0;
+      for (let i = 0; i < p0.length; i += 3) {
+        const d = Math.hypot(p0[i] - p1[i], p0[i + 1] - p1[i + 1], p0[i + 2] - p1[i + 2]);
+        if (d > maxD) maxD = d;
+      }
+      loopResults[cname] = +maxD.toFixed(4);
+    }
+
+    // idle 脚接地检查 + faint 穿地检查 + attack 前扑方向检查
+    let idleMinY = 1e9, idleMaxOfMinY = -1e9;
+    if (R.acts && R.acts.idle) {
+      for (let i = 0; i <= 8; i++) {
+        setPose(R, 'idle', i / 8);
+        const b = poseBBox(R, 2, looseMarked.length ? looseSkipMask : null);
+        if (b.min[1] < idleMinY) idleMinY = b.min[1];
+        if (b.min[1] > idleMaxOfMinY) idleMaxOfMinY = b.min[1];
+      }
+    } else {
+      idleMinY = idleMaxOfMinY = restBBox.min[1];
+    }
+
+    let faintMinY = 1e9, faintWorstT = 0;
+    if (R.acts && R.acts.faint) {
+      for (const f of [0.25, 0.5, 0.75, 0.9, 0.98, 1.0]) {
+        setPose(R, 'faint', f);
+        const b = poseBBox(R, 2, looseMarked.length ? looseSkipMask : null);
+        if (b.min[1] < faintMinY) { faintMinY = b.min[1]; faintWorstT = f; }
+      }
+    } else {
+      faintMinY = 0;
+    }
+
+    let attackDeltaZ = 0;
+    if (R.acts && R.acts.attack && R.acts.idle) {
+      setPose(R, 'idle', 0);
+      const b0 = poseBBox(R, 4);
+      let maxZ = b0.center[2];
+      for (let i = 4; i <= 15; i++) {
+        setPose(R, 'attack', i / 20);
+        const b = poseBBox(R, 4);
+        if (b.center[2] > maxZ) maxZ = b.center[2];
+      }
+      attackDeltaZ = +(maxZ - b0.center[2]).toFixed(4);
+    }
+
+    // 动作时长列表
+    const clips = {};
+    if (R.acts) {
+      for (const k of Object.keys(R.acts).sort()) {
+        clips[k] = +R.acts[k].getClip().duration.toFixed(3);
+      }
+    }
+
+    return {
+      tris: nT,
+      verts: totalVerts,
+      bones: boneCount,
+      components: comps.length,
+      looseUnmarked,
+      looseMarked,
+      weights: { unweighted, unnorm, badJoint, nanW },
+      normals: { flippedTris, validTris, flippedRatio: validTris ? +(flippedTris / validTris).toFixed(4) : 0, insideOutComps },
+      restBBox,
+      idleFeet: { minY: +idleMinY.toFixed(4), maxOfMinY: +idleMaxOfMinY.toFixed(4) },
+      faintGround: { minY: +faintMinY.toFixed(4), worstFrac: faintWorstT },
+      attackDeltaZ,
+      loops: loopResults,
+      clips,
+    };
+  }
+
+  // ---------- 破洞检查（9 个视角，双面正反着色：洋红像素 = 可见内壁/背面） ----------
+  function checkHoles(R, bbox) {
+    setPose(R, 'idle', 0.1);
+    const M = 192;
+    rSmall.setSize(M, M, false);
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    const holeMat = getHoleMat();
+    const saved = [];
+    R.root.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.material && o.material.side === T3.BackSide) {
+        saved.push([o, o.material, o.visible]);
+        o.visible = false;
+      } else {
+        saved.push([o, o.material, o.visible]);
+        o.material = holeMat;
+      }
+    });
+
+    const angles = [
+      [0, 6], [45, 6], [90, 6], [135, 6], [180, 6], [225, 6], [270, 6], [315, 6], [25, 62],
+    ];
+    let worstRatio = 0, worstPx = 0, worstAng = '0°', totalMag = 0;
+    for (const [yaw, pitch] of angles) {
+      placeCam(cam, bbox, pitch, 1.25);
+      renderView(rSmall, scCheck, cam, R, yaw, M, M, null);
+      const px = readTopDown(rSmall, M, M);
+      let fg = 0, mag = 0;
+      for (let i = 0; i < M * M; i++) {
+        const a = px[i * 4 + 3];
+        if (a < 128) continue;
+        fg++;
+        if (px[i * 4] > 180 && px[i * 4 + 1] < 80 && px[i * 4 + 2] > 180) mag++;
+      }
+      totalMag += mag;
+      const ratio = fg ? mag / fg : 0;
+      if (ratio > worstRatio) {
+        worstRatio = ratio;
+        worstPx = mag;
+        worstAng = yaw + '°/' + pitch + '°';
+      }
+    }
+    for (const [o, m, vis] of saved) { o.material = m; o.visible = vis; }
+    return { worstRatio: +worstRatio.toFixed(5), worstPx, worstAng, totalMag };
+  }
+
+  // ---------- 背面无脸检查（比较背面、侧面、正面内部深色高反差像素占比，剔除外描边） ----------
+  function analyzeDarkFeatures(rgba, w, h) {
+    const mask = new Uint8Array(w * h);
+    let y0 = h, y1 = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (rgba[(y * w + x) * 4 + 3] > 200) {
+          mask[y * w + x] = 1;
+          if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (y1 <= y0) return { ratio: 0, symScore: 0, interior: 0 };
+
+    // 腐蚀 8 像素，彻底去掉外围深色描边与贴边阴影
+    const R_ERODE = 8;
+    const inner = new Uint8Array(w * h);
+    const luma = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        luma[i] = 0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2];
+        if (!mask[i]) continue;
+        let ok = true;
+        for (let dy = -R_ERODE; dy <= R_ERODE && ok; dy += 2) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) { ok = false; break; }
+          for (let dx = -R_ERODE; dx <= R_ERODE; dx += 2) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w || !mask[yy * w + xx]) { ok = false; break; }
+          }
+        }
+        if (ok) inner[i] = 1;
+      }
+    }
+
+    // 积分图求 5×5 实心核平均亮度与 23×23 周围背景平均亮度（只平均前景像素）
+    // 用 5×5 实心暗斑而非单像素，可避开 1-2px 尾巴内描边或龟壳花纹细缝，专门抓背面长出来的黑眼珠/嘴块
+    const W1 = w + 1;
+    const sumL = new Float64Array(W1 * (h + 1));
+    const sumC = new Int32Array(W1 * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let rl = 0, rc = 0;
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (mask[i]) { rl += luma[i]; rc += 1; }
+        const idx = (y + 1) * W1 + (x + 1);
+        sumL[idx] = sumL[y * W1 + (x + 1)] + rl;
+        sumC[idx] = sumC[y * W1 + (x + 1)] + rc;
+      }
+    }
+    const boxAvg = (x, y, rad) => {
+      const ax = Math.max(0, x - rad), bx = Math.min(w, x + rad + 1);
+      const ay = Math.max(0, y - rad), by = Math.min(h, y + rad + 1);
+      const sl = sumL[by * W1 + bx] - sumL[ay * W1 + bx] - sumL[by * W1 + ax] + sumL[ay * W1 + ax];
+      const sc = sumC[by * W1 + bx] - sumC[ay * W1 + bx] - sumC[by * W1 + ax] + sumC[ay * W1 + ax];
+      return sc > 0 ? sl / sc : 128;
+    };
+
+    // 只看上半身 65%（头与后脑勺区），统计实心黑斑且与周围形成强反差的像素
+    const yCut = y0 + Math.round((y1 - y0) * 0.65);
+    let interior = 0, darkHC = 0;
+    let xMin = w, xMax = -1;
+    const hcMask = new Uint8Array(w * h);
+    for (let y = y0; y <= yCut; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!inner[i]) continue;
+        interior++;
+        if (x < xMin) xMin = x; if (x > xMax) xMax = x;
+        const core = boxAvg(x, y, 2);   // 5×5 实心核：排除 1-2px 细线
+        const ring = boxAvg(x, y, 12);  // 25×25 周边肤色
+        const drop = ring - core;
+        if ((core < 68 && drop > 52) || (core < 46 && drop > 36)) {
+          darkHC++;
+          hcMask[i] = 1;
+        }
+      }
+    }
+    // 左右对称成对黑斑得分（背面上画两只对称眼睛时极高）
+    let symHits = 0;
+    const cx = (xMin + xMax) * 0.5;
+    if (darkHC > 0 && xMax > xMin + 20) {
+      for (let y = y0; y <= yCut; y++) {
+        for (let x = xMin; x <= Math.floor(cx) - 4; x++) {
+          if (!hcMask[y * w + x]) continue;
+          const mx = Math.round(2 * cx - x);
+          if (mx >= 0 && mx < w && (hcMask[y * w + mx] || hcMask[y * w + Math.max(0, mx - 1)] || hcMask[y * w + Math.min(w - 1, mx + 1)])) {
+            symHits++;
+          }
+        }
+      }
+    }
+    return {
+      ratio: interior ? +(darkHC / interior).toFixed(5) : 0,
+      symScore: interior ? +((symHits * 2) / interior).toFixed(5) : 0,
+      interior,
+      darkHC,
+    };
+  }
+
+  // ---------- 辅助绘图：往总表画一格（带底色、标题栏） ----------
+  function drawCell(g, x, y, w, h, bg, imgOrCanvas, label, badge, badgeColor) {
+    g.fillStyle = bg;
+    g.fillRect(x, y, w, h);
+    if (imgOrCanvas) g.drawImage(imgOrCanvas, x, y, w, h);
+    // 底部标签条
+    g.fillStyle = 'rgba(15,23,42,0.78)';
+    g.fillRect(x, y + h - 24, w, 24);
+    g.fillStyle = '#f1f5f9';
+    g.font = 'bold 13px sans-serif';
+    g.fillText(label, x + 8, y + h - 8);
+    if (badge) {
+      g.font = 'bold 12px sans-serif';
+      const tw = g.measureText(badge).width + 12;
+      g.fillStyle = badgeColor || '#334155';
+      g.fillRect(x + w - tw - 6, y + h - 21, tw, 18);
+      g.fillStyle = '#fff';
+      g.fillText(badge, x + w - tw, y + h - 8);
+    }
+  }
+
+  async function loadImg(url) {
+    if (!url) return null;
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.src = url;
+    try { await im.decode(); return im; } catch (e) { return null; }
+  }
+
+  // 拷贝当前 WebGL canvas 为独立 2D canvas（便于复用像素）
+  function snapCanvas(rend, w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(rend.domElement, 0, 0, w, h);
+    return c;
+  }
+
+  // ---------- 1. 主模式：单只完整检查拼图 + 全部自动检查 ----------
+  async function inspect(req) {
+    await Mon3D.ready;
+    const { id, hasOld, artUrl, meta, displayName, legend } = req;
+    const spNew = { id: id + '__new', stage: 2, sz: 1 };
+    const spOld = hasOld ? { id: id + '__old', stage: 2, sz: 1 } : null;
+    await Mon3D.preload(spOld ? [spNew, spOld] : [spNew]);
+    if (!Mon3D.isLoaded(spNew)) return { err: '新模型加载失败：' + id };
+
+    const R = Mon3D.build(spNew, { unique: true });
+    if (!R.rig) { Mon3D.dispose(R); return { err: '不是蒙皮模型：' + id }; }
+    const Rw = Mon3D.build(spNew, { unique: true }); // 大地图材质实例（不加 battle3d lookPatch）
+    saveRestPose(R);
+    saveRestPose(Rw);
+    applyBattleLook(R);
+
+    let Rold = null;
+    if (spOld && Mon3D.isLoaded(spOld)) {
+      Rold = Mon3D.build(spOld, { unique: true });
+      if (Rold.rig) applyBattleLook(Rold); else { Mon3D.dispose(Rold); Rold = null; }
+    }
+
+    const artImg = await loadImg(artUrl);
+
+    // A) 几何、权重、法线、动作检查（用未修改的 Rw 跑）
+    const geomChk = checkGeometryAndRig(Rw, meta);
+    const holeChk = checkHoles(Rw, geomChk.restBBox);
+
+    // B) 摆回待机 0.2 帧，求基准包围盒 + 自动匹配原画角度
+    setPose(R, 'idle', 0.2);
+    setPose(Rw, 'idle', 0.2);
+    if (Rold) setPose(Rold, 'idle', 0.2);
+    const idleBox = poseBBox(R, 2);
+    const match = matchDrawingAngle(R, idleBox, artImg);
+
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    const snap = (sc, targetR, yaw, pitch, box, pad, gnd, size) => {
+      const sz = size || CELL;
+      placeCam(cam, box || idleBox, pitch, pad || 1.24);
+      renderView(renderer, sc, cam, targetR, yaw, sz, sz, gnd || null);
+      return { canvas: snapCanvas(renderer, sz, sz), rgba: readTopDown(renderer, sz, sz) };
+    };
+
+    // Row 1：原画 / 同角度新模型（战斗光）/ 轮廓叠加 / 旧模型 / 大地图光 / 96px 大地图实寸
+    const artNorm = artImg ? normalizeCanvas(artImg, CELL, 0.08) : null;
+    const newMatchShot = snap(scBattle, R, match.yaw, match.pitch, idleBox, 1.24, null);
+    const newMatchNorm = normalizeCanvas(newMatchShot.canvas, CELL, 0.08);
+    const fullIoU = artNorm ? calcIoU(artNorm.mask, newMatchNorm.mask) : null;
+    const overlayCanvas = artNorm ? makeOverlayCanvas(artNorm, newMatchNorm, CELL, match.yaw, match.pitch, fullIoU) : null;
+
+    let oldMatchNorm = null;
+    if (Rold) {
+      const oldBox = poseBBox(Rold, 2);
+      const oldShot = snap(scBattle, Rold, match.yaw, match.pitch, oldBox, 1.24, null);
+      oldMatchNorm = normalizeCanvas(oldShot.canvas, CELL, 0.08);
+    }
+
+    const worldShot = snap(scWorld, Rw, match.yaw, match.pitch, idleBox, 1.24, gndWorld);
+    const world96Shot = snap(scWorld, Rw, match.yaw, match.pitch + 6, idleBox, 1.28, gndWorld, 96);
+    renderer.setSize(CELL, CELL, false);
+
+    // 合成 96px 小尺寸预览格（左 1:1 真实 96px，右 2× 放大看清像素可读性）
+    const world96Cell = document.createElement('canvas');
+    world96Cell.width = CELL; world96Cell.height = CELL;
+    const g96 = world96Cell.getContext('2d');
+    g96.fillStyle = BG_WORLD; g96.fillRect(0, 0, CELL, CELL);
+    g96.fillStyle = 'rgba(0,0,0,0.12)';
+    g96.fillRect(14, 70, 96, 96);
+    g96.drawImage(world96Shot.canvas, 14, 70, 96, 96);
+    g96.fillStyle = '#143018'; g96.font = 'bold 12px sans-serif';
+    g96.fillText('1:1 (96px)', 30, 184);
+    g96.imageSmoothingEnabled = false;
+    g96.drawImage(world96Shot.canvas, 124, 48, 192, 192);
+    g96.fillText('2× 像素预览', 180, 256);
+
+    // Row 2：6 个标准角度（正面、前45°、侧面、背面、后45°、俯视）
+    const turnShots = [
+      { lbl: '正面 0°', yaw: 0, pitch: 8 },
+      { lbl: '前 45°', yaw: -45, pitch: 8 },
+      { lbl: '侧面 90°', yaw: -90, pitch: 8 },
+      { lbl: '背面 180°', yaw: 180, pitch: 8 },
+      { lbl: '后 45°', yaw: 135, pitch: 8 },
+      { lbl: '俯视', yaw: -25, pitch: 65 },
+    ].map(v => Object.assign({}, v, snap(scBattle, R, v.yaw, v.pitch, idleBox, 1.24, null)));
+
+    // 背面无脸分析（用正面 0°、侧面 90°、背面 180°）
+    const featFront = analyzeDarkFeatures(turnShots[0].rgba, CELL, CELL);
+    const featSide = analyzeDarkFeatures(turnShots[2].rgba, CELL, CELL);
+    const featBack = analyzeDarkFeatures(turnShots[3].rgba, CELL, CELL);
+
+    // Row 3 & 4：动作姿势（待机、走A、走B、攻击命中、施法、受击、倒下侧、倒下正、眨眼、高兴）
+    const poseYaw = match.yaw < 0 ? -38 : 38;
+    const poseSnap = (clipName, frac, yaw, pitch, fallbackLbl) => {
+      if (!R.acts || !R.acts[clipName]) {
+        const c = document.createElement('canvas'); c.width = CELL; c.height = CELL;
+        const g = c.getContext('2d'); g.fillStyle = '#334155'; g.fillRect(0, 0, CELL, CELL);
+        g.fillStyle = '#94a3b8'; g.font = 'bold 16px sans-serif'; g.fillText('缺少动作：' + clipName, 88, CELL / 2);
+        return { canvas: c, missing: true, lbl: fallbackLbl };
+      }
+      setPose(R, clipName, frac);
+      const pb = poseBBox(R, 3);
+      // 用待机和当前姿势的并集包住，保持地面 y=0 在画面里稳稳可见
+      const unionBox = {
+        min: [Math.min(idleBox.min[0], pb.min[0]), Math.min(0, pb.min[1]), Math.min(idleBox.min[2], pb.min[2])],
+        max: [Math.max(idleBox.max[0], pb.max[0]), Math.max(idleBox.max[1], pb.max[1]), Math.max(idleBox.max[2], pb.max[2])],
+      };
+      unionBox.size = [unionBox.max[0] - unionBox.min[0], unionBox.max[1] - unionBox.min[1], unionBox.max[2] - unionBox.min[2]];
+      unionBox.center = [(unionBox.min[0] + unionBox.max[0]) * 0.5, (unionBox.min[1] + unionBox.max[1]) * 0.5, (unionBox.min[2] + unionBox.max[2]) * 0.5];
+      return Object.assign({ missing: false }, snap(scBattle, R, yaw, pitch, unionBox, 1.28, gndBattle));
+    };
+
+    const pkAtk = findPeakFrame(R, 'attack', 'attack') || { clip: 'attack', frac: 0.48 };
+    const pkCast = findPeakFrame(R, 'cast', 'cast') || { clip: 'cast', frac: 0.55 };
+    const pkHit = findPeakFrame(R, 'hit', 'hit') || { clip: 'hit', frac: 0.27 };
+    const pkHappy = findPeakFrame(R, 'happy', 'happy') || { clip: 'happy', frac: 0.5 };
+    const pkBlink = findPeakFrame(R, 'idle', 'blink') || { clip: 'idle', frac: 0.72, hasLid: false };
+
+    const poses = [
+      { lbl: '待机 idle', shot: poseSnap('idle', 0.25, poseYaw, 10) },
+      { lbl: '走 A (25%)', shot: poseSnap('walk', 0.25, -62, 10) },
+      { lbl: '走 B (75%)', shot: poseSnap('walk', 0.75, -62, 10) },
+      { lbl: '攻击命中 attack', shot: poseSnap(pkAtk.clip, pkAtk.frac, -55, 10), tag: Math.round(pkAtk.frac * 100) + '%' },
+      { lbl: '施法 cast', shot: poseSnap(pkCast.clip, pkCast.frac, poseYaw, 10), tag: Math.round(pkCast.frac * 100) + '%' },
+      { lbl: '受击 hit', shot: poseSnap(pkHit.clip, pkHit.frac, poseYaw, 10), tag: Math.round(pkHit.frac * 100) + '%' },
+      { lbl: '倒下·侧 faint', shot: poseSnap('faint', 0.99, -85, 10) },
+      { lbl: '倒下·正 faint', shot: poseSnap('faint', 0.99, 0, 12) },
+      { lbl: '眨眼 blink', shot: poseSnap(pkBlink.clip, pkBlink.frac, -16, 8), tag: pkBlink.hasLid ? Math.round(pkBlink.frac * 100) + '%' : '无眼皮' },
+      { lbl: '高兴 happy', shot: poseSnap(pkHappy.clip, pkHappy.frac, -22, 10), tag: Math.round(pkHappy.frac * 100) + '%' },
+    ];
+
+    // 拼出最终总检查图（6 列 × 4 行，宽 = 6*328 + 7*6 = 2010px）
+    const COLS = 6, ROWS = 4, HEAD_H = 56;
+    const W = COLS * CELL + (COLS + 1) * GAP;
+    const H = HEAD_H + ROWS * CELL + (ROWS + 1) * GAP;
+    const out = document.createElement('canvas');
+    out.width = W; out.height = H;
+    const g = out.getContext('2d');
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, W, H);
+
+    const cellXY = (r, c) => [GAP + c * (CELL + GAP), HEAD_H + GAP + r * (CELL + GAP)];
+
+    // Row 0
+    let [x, y] = cellXY(0, 0);
+    drawCell(g, x, y, CELL, CELL, BG_BATTLE, artNorm ? artNorm.canvas : null, '原画', artImg ? artImg.naturalWidth + 'px' : '无原画');
+    [x, y] = cellXY(0, 1);
+    drawCell(g, x, y, CELL, CELL, BG_BATTLE, newMatchNorm.canvas, '新模型 · 同角度（战斗光）', match.yaw + '°/' + match.pitch + '°');
+    [x, y] = cellXY(0, 2);
+    drawCell(g, x, y, CELL, CELL, '#1e293b', overlayCanvas, '轮廓叠加', fullIoU != null ? (fullIoU * 100).toFixed(1) + '%' : '—', fullIoU != null && fullIoU >= 0.72 ? '#15803d' : '#b45309');
+    [x, y] = cellXY(0, 3);
+    drawCell(g, x, y, CELL, CELL, BG_BATTLE, oldMatchNorm ? oldMatchNorm.canvas : null, '旧模型 · 同角度', oldMatchNorm ? '参照' : '无旧版');
+    [x, y] = cellXY(0, 4);
+    drawCell(g, x, y, CELL, CELL, BG_WORLD, worldShot.canvas, '大地图光（world3d-open）', '野外');
+    [x, y] = cellXY(0, 5);
+    drawCell(g, x, y, CELL, CELL, BG_WORLD, world96Cell, '大地图实寸 96px', '96px');
+
+    // Row 1（6 角度）
+    turnShots.forEach((ts, ci) => {
+      const [tx, ty] = cellXY(1, ci);
+      drawCell(g, tx, ty, CELL, CELL, BG_BATTLE, ts.canvas, ts.lbl);
+    });
+
+    // Row 2（前 6 姿势）
+    poses.slice(0, 6).forEach((ps, ci) => {
+      const [px, py] = cellXY(2, ci);
+      drawCell(g, px, py, CELL, CELL, BG_BATTLE, ps.shot.canvas, ps.lbl, ps.tag);
+    });
+
+    // Row 3（后 4 姿势 + 右侧两格体检摘要区，先留给 Node 传检查结果后再写，或者直接返回 canvas + 检查指标）
+    poses.slice(6, 10).forEach((ps, ci) => {
+      const [px, py] = cellXY(3, ci);
+      drawCell(g, px, py, CELL, CELL, BG_BATTLE, ps.shot.canvas, ps.lbl, ps.tag);
+    });
+
+    // 保存画布引用，等 Node 汇总 16 项检查结果后再把标题栏与右下摘要栏画完整并导出 PNG
+    window._lastSheet = { canvas: out, W, H, HEAD_H, cellXY, CELL, GAP, id, displayName, legend, fullIoU, match, geomChk };
+
+    Mon3D.dispose(R);
+    Mon3D.dispose(Rw);
+    if (Rold) Mon3D.dispose(Rold);
+
+    return {
+      ok: true,
+      match: { yaw: match.yaw, pitch: match.pitch, iou: fullIoU != null ? +fullIoU.toFixed(4) : null },
+      geom: geomChk,
+      holes: holeChk,
+      backFace: { front: featFront, side: featSide, back: featBack },
+    };
+  }
+
+  // 在主检查拼图顶部和右下 2 格写入最终 16 项自动检查摘要并导出 PNG
+  function finalizeSheet(summary) {
+    const s = window._lastSheet;
+    if (!s) return '';
+    const { canvas, W, HEAD_H, cellXY, CELL, GAP, id, displayName, fullIoU, match, geomChk } = s;
+    const g = canvas.getContext('2d');
+    // 顶部标题栏
+    g.fillStyle = '#1e293b'; g.fillRect(0, 0, W, HEAD_H);
+    const nFail = summary.checks.filter(c => c.status === 'fail').length;
+    const nWarn = summary.checks.filter(c => c.status === 'warn').length;
+    const statusCol = nFail ? '#dc2626' : nWarn ? '#d97706' : '#16a34a';
+    const statusTxt = nFail ? ('✗ 失败 ' + nFail + ' 项') : nWarn ? ('⚠ 通过（告警 ' + nWarn + '）') : '✓ 全部通过';
+    g.fillStyle = statusCol;
+    g.fillRect(14, 12, 168, 32);
+    g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif';
+    g.fillText(statusTxt, 24, 34);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 20px sans-serif';
+    g.fillText(id + (displayName ? ' · ' + displayName : ''), 196, 35);
+    g.fillStyle = '#94a3b8'; g.font = '14px sans-serif';
+    const stats = [
+      geomChk.tris + ' 三角',
+      geomChk.bones + ' 骨',
+      (summary.texW || '?') + '×' + (summary.texH || '?'),
+      Math.round((summary.fileBytes || 0) / 1024) + ' KB',
+      '高 ' + geomChk.restBBox.size[1].toFixed(2),
+      fullIoU != null ? ('轮廓 ' + (fullIoU * 100).toFixed(1) + '% (' + match.yaw + '°/' + match.pitch + '°)') : '',
+    ].filter(Boolean).join('   |   ');
+    g.fillText(stats, 560, 34);
+
+    // 右下两格（Row 3, Col 4-5）：16 项检查明细面板
+    const [bx, by] = cellXY(3, 4);
+    const bw = CELL * 2 + GAP, bh = CELL;
+    g.fillStyle = '#1e293b'; g.fillRect(bx, by, bw, bh);
+    g.fillStyle = '#334155'; g.fillRect(bx, by, bw, 28);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 14px sans-serif';
+    g.fillText('自动体检清单（共 ' + summary.checks.length + ' 项）', bx + 10, by + 19);
+
+    const rowsPerCol = Math.ceil(summary.checks.length / 2);
+    const colW = (bw - 20) / 2;
+    const rowH = Math.min(34, Math.floor((bh - 38) / Math.max(1, rowsPerCol)));
+    summary.checks.forEach((ck, i) => {
+      const ci = Math.floor(i / rowsPerCol);
+      const ri = i % rowsPerCol;
+      const rx = bx + 10 + ci * colW;
+      const ry = by + 36 + ri * rowH;
+      const icon = ck.status === 'fail' ? '✗' : ck.status === 'warn' ? '⚠' : ck.status === 'skip' ? '–' : '✓';
+      const col = ck.status === 'fail' ? '#f87171' : ck.status === 'warn' ? '#fbbf24' : ck.status === 'skip' ? '#94a3b8' : '#4ade80';
+      g.fillStyle = col; g.font = 'bold 13px sans-serif';
+      g.fillText(icon + ' ' + ck.label, rx, ry + 13);
+      g.fillStyle = '#cbd5e1'; g.font = '11px sans-serif';
+      g.fillText(String(ck.msg).slice(0, 38), rx + 14, ry + 27);
+    });
+    window._lastSheet = null;
+    return canvas.toDataURL('image/png');
+  }
+
+  // ---------- 2. --art 模式：原画 + 0..1 比例网格（脚底 0 到头顶 1，x 从中线起算） ----------
+  async function renderArtGrid(req) {
+    const im = await loadImg(req.artUrl);
+    if (!im) return { err: '找不到原画：' + req.id };
+    const W = 900, H = 980;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 0, W, H);
+
+    // 读出原画的非透明包围盒 + 水平质心 + 主色色板
+    const tmp = document.createElement('canvas');
+    tmp.width = im.naturalWidth; tmp.height = im.naturalHeight;
+    const tg = tmp.getContext('2d');
+    tg.drawImage(im, 0, 0);
+    const idata = tg.getImageData(0, 0, tmp.width, tmp.height).data;
+    const bb = alphaBBox(idata, tmp.width, tmp.height, 20);
+    if (!bb) return { err: '原画全透明：' + req.id };
+
+    let sumX = 0, cntA = 0;
+    const hist = new Map();
+    for (let y = bb.y; y < bb.y + bb.h; y++) {
+      for (let x = bb.x; x < bb.x + bb.w; x++) {
+        const p = (y * tmp.width + x) * 4;
+        if (idata[p + 3] <= 128) continue;
+        sumX += x; cntA++;
+        // 量化取主色调（避开极深描边）
+        const r = idata[p], gr = idata[p + 1], b = idata[p + 2];
+        if (r + gr + b < 110) continue;
+        const k = ((r >> 4) << 8) | ((gr >> 4) << 4) | (b >> 4);
+        const cur = hist.get(k);
+        if (cur) { cur.n++; cur.r += r; cur.g += gr; cur.b += b; }
+        else hist.set(k, { n: 1, r, g: gr, b });
+      }
+    }
+    const cxImg = bb.x + bb.w * 0.5;
+    const comXImg = cntA ? sumX / cntA : cxImg;
+    const swatches = [];
+    for (const v of [...hist.values()].sort((a, b) => b.n - a.n)) {
+      const r = Math.round(v.r / v.n), gr = Math.round(v.g / v.n), b = Math.round(v.b / v.n);
+      if (swatches.some(s => Math.hypot(s.r - r, s.g - gr, s.b - b) < 42)) continue;
+      swatches.push({ r, g: gr, b, hex: '#' + [r, gr, b].map(u => u.toString(16).padStart(2, '0')).join('') });
+      if (swatches.length >= 7) break;
+    }
+
+    // 比例坐标系：y=0 在脚底，y=1 在最高处，x=0 在宽的中心，横纵等比（0.1 单位像素数相同）
+    const footH = 82, topBar = 52;
+    const padSide = 88, padTop = topBar + 42, padBot = footH + 46;
+    const availH = H - padTop - padBot;
+    const availW = W - padSide * 2;
+    const aspect = bb.w / bb.h;
+    const xSpan = Math.ceil((Math.max(aspect * 0.5, 0.5) + 0.1) * 10) / 10;
+    const unitPx = Math.min(availH / 1.15, availW / (xSpan * 2));
+    const gridH = 1.15 * unitPx;
+    const gridTop = padTop + (availH - gridH) * 0.5;
+    const x0Px = W * 0.5;
+    const y0Px = gridTop + 1.10 * unitPx; // y=1.10 在 gridTop，y=-0.05 在 gridTop+gridH
+    const toPx = (ux, uy) => [x0Px + ux * unitPx, y0Px - uy * unitPx];
+
+    // 标题栏
+    g.fillStyle = '#1e293b'; g.fillRect(0, 0, W, topBar);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 18px sans-serif';
+    g.fillText(req.id + (req.displayName ? ' · ' + req.displayName : '') + '  原画比例图（脚底 y=0 → 头顶 y=1，中线 x=0）', 16, 33);
+
+    // 柔和草绿背板（网格范围）
+    const [gx0, gy1] = toPx(-xSpan, 1.1);
+    const [gx1, gy0] = toPx(xSpan, -0.05);
+    g.fillStyle = '#d7eccd'; g.fillRect(gx0, gy1, gx1 - gx0, gy0 - gy1);
+
+    // 先画底层浅网格，再画原画，再叠加半透明标线与刻度
+    const drawGrid = alpha => {
+      g.save();
+      for (let iy = 0; iy <= 22; iy++) {
+        const uy = iy * 0.05;
+        const [, py] = toPx(0, uy);
+        const major = iy % 2 === 0;
+        const bold = iy === 0 || iy === 20;
+        g.strokeStyle = bold ? `rgba(185,28,28,${alpha})` : major ? `rgba(15,118,110,${alpha * 0.72})` : `rgba(15,118,110,${alpha * 0.28})`;
+        g.lineWidth = bold ? 2 : 1;
+        g.setLineDash(major ? [] : [4, 4]);
+        g.beginPath(); g.moveTo(gx0, py); g.lineTo(gx1, py); g.stroke();
+      }
+      const stepsX = Math.round(xSpan / 0.05);
+      for (let ix = -stepsX; ix <= stepsX; ix++) {
+        const ux = ix * 0.05;
+        const [px] = toPx(ux, 0);
+        const major = ix % 2 === 0;
+        const bold = ix === 0;
+        g.strokeStyle = bold ? `rgba(29,78,216,${alpha})` : major ? `rgba(15,118,110,${alpha * 0.72})` : `rgba(15,118,110,${alpha * 0.28})`;
+        g.lineWidth = bold ? 2 : 1;
+        g.setLineDash(major ? [] : [4, 4]);
+        g.beginPath(); g.moveTo(px, gy1); g.lineTo(px, gy0); g.stroke();
+      }
+      g.restore();
+    };
+
+    drawGrid(0.7);
+    // 画原画（底边严丝合缝落在 y=0，顶边落在 y=1）
+    const drawW = bb.w / bb.h * unitPx;
+    const drawH = unitPx;
+    g.drawImage(tmp, bb.x, bb.y, bb.w, bb.h, x0Px - drawW * 0.5, y0Px - drawH, drawW, drawH);
+    drawGrid(0.38);
+
+    // 若质心与宽中点偏离 > 0.03，画一条橙色短虚线标出躯干重心 x
+    const comUx = (comXImg - cxImg) / bb.h;
+    if (Math.abs(comUx) > 0.03) {
+      const [cpx] = toPx(comUx, 0);
+      g.save();
+      g.strokeStyle = 'rgba(234,88,12,0.85)'; g.lineWidth = 1.5; g.setLineDash([6, 4]);
+      g.beginPath(); g.moveTo(cpx, gy1); g.lineTo(cpx, gy0); g.stroke();
+      g.fillStyle = '#c2410c'; g.font = 'bold 11px sans-serif';
+      g.fillText('重心 ' + comUx.toFixed(2), cpx + 4, gy1 + 14);
+      g.restore();
+    }
+
+    // 四周刻度字
+    g.fillStyle = '#0f172a'; g.font = 'bold 12px monospace';
+    for (let iy = 0; iy <= 11; iy++) {
+      const uy = iy * 0.1;
+      const [, py] = toPx(0, uy);
+      const t = uy.toFixed(1);
+      g.fillText(t, gx0 - 30, py + 4);
+      g.fillText(t, gx1 + 8, py + 4);
+    }
+    const maxMajX = Math.round(xSpan * 10);
+    for (let ix = -maxMajX; ix <= maxMajX; ix++) {
+      const ux = ix * 0.1;
+      const [px] = toPx(ux, 0);
+      const t = (ux > 0 ? '+' : '') + ux.toFixed(1);
+      g.fillText(t, px - 14, gy0 + 18);
+      g.fillText(t, px - 14, gy1 - 8);
+    }
+
+    // 底部信息与主色色卡
+    g.fillStyle = '#1e293b'; g.fillRect(0, H - 86, W, 86);
+    g.fillStyle = '#e2e8f0'; g.font = '13px sans-serif';
+    g.fillText('宽高比 W/H = ' + aspect.toFixed(3) + '（宽 -' + (aspect * 0.5).toFixed(2) + ' .. +' + (aspect * 0.5).toFixed(2) + '）   |   原图有效区 ' + bb.w + '×' + bb.h + ' px', 16, H - 58);
+    g.fillText('主要取色：', 16, H - 24);
+    swatches.forEach((sw, i) => {
+      const sx = 92 + i * 112;
+      g.fillStyle = sw.hex; g.fillRect(sx, H - 38, 26, 22);
+      g.strokeStyle = '#94a3b8'; g.strokeRect(sx, H - 38, 26, 22);
+      g.fillStyle = '#f8fafc'; g.font = '12px monospace';
+      g.fillText(sw.hex, sx + 32, H - 22);
+    });
+
+    return { ok: true, dataUrl: c.toDataURL('image/png') };
+  }
+
+  // ---------- 3. --turn 模式：12 角度转盘（每 30° 一张） ----------
+  async function renderTurn(req) {
+    await Mon3D.ready;
+    const sp = { id: req.id + '__new', stage: 2, sz: 1 };
+    await Mon3D.preload([sp]);
+    if (!Mon3D.isLoaded(sp)) return { err: '模型加载失败：' + req.id };
+    const R = Mon3D.build(sp, { unique: true });
+    applyBattleLook(R);
+    setPose(R, 'idle', 0.2);
+    const box = poseBBox(R, 2);
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    const COLS = 4, ROWS = 3, S = 380, HEAD = 46;
+    const c = document.createElement('canvas');
+    c.width = COLS * S + (COLS + 1) * GAP;
+    c.height = HEAD + ROWS * S + (ROWS + 1) * GAP;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1e293b'; g.fillRect(0, 0, c.width, HEAD);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 18px sans-serif';
+    g.fillText(req.id + (req.displayName ? ' · ' + req.displayName : '') + '  12 角度转盘（每 30°）', 14, 30);
+
+    for (let i = 0; i < 12; i++) {
+      const deg = i * 30;
+      placeCam(cam, box, 10, 1.24);
+      renderView(renderer, scBattle, cam, R, deg, S, S, gndBattle);
+      const x = GAP + (i % COLS) * (S + GAP);
+      const y = HEAD + GAP + Math.floor(i / COLS) * (S + GAP);
+      drawCell(g, x, y, S, S, BG_BATTLE, renderer.domElement, deg + '°');
+    }
+    renderer.setSize(CELL, CELL, false);
+    Mon3D.dispose(R);
+    return { ok: true, dataUrl: c.toDataURL('image/png') };
+  }
+
+  // ---------- 4. --strip <clip> 模式：动作胶片条 ----------
+  async function renderStrip(req) {
+    await Mon3D.ready;
+    const sp = { id: req.id + '__new', stage: 2, sz: 1 };
+    await Mon3D.preload([sp]);
+    if (!Mon3D.isLoaded(sp)) return { err: '模型加载失败：' + req.id };
+    const R = Mon3D.build(sp, { unique: true });
+    applyBattleLook(R);
+    const clip = req.clip || 'walk';
+    if (!R.acts || !R.acts[clip]) { Mon3D.dispose(R); return { err: '缺少动作 ' + clip + '（已有：' + Object.keys(R.acts || {}).join(', ') + '）' }; }
+    const dur = R.acts[clip].getClip().duration;
+    const N = Math.max(4, Math.min(16, req.frames || 8));
+    const yaw = req.yaw != null ? req.yaw : (clip === 'faint' ? -75 : -45);
+
+    // 扫一遍动作求全局并集包围盒，保证整条胶片相机固定、位移一目了然
+    let min = [1e9, 0, 1e9], max = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < N; i++) {
+      const f = N === 1 ? 0 : i / (N - 1);
+      setPose(R, clip, f);
+      const b = poseBBox(R, 3);
+      for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], b.min[k]); max[k] = Math.max(max[k], b.max[k]); }
+    }
+    const uBox = { min, max, size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]], center: [(min[0] + max[0]) * 0.5, (min[1] + max[1]) * 0.5, (min[2] + max[2]) * 0.5] };
+
+    const S = Math.max(220, Math.min(320, Math.floor(2000 / Math.min(N, 8))));
+    const COLS = Math.min(N, 8), ROWS = Math.ceil(N / COLS), HEAD = 46;
+    const c = document.createElement('canvas');
+    c.width = COLS * S + (COLS + 1) * GAP;
+    c.height = HEAD + ROWS * S + (ROWS + 1) * GAP;
+    const g = c.getContext('2d');
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#1e293b'; g.fillRect(0, 0, c.width, HEAD);
+    g.fillStyle = '#f8fafc'; g.font = 'bold 18px sans-serif';
+    g.fillText(req.id + '  动作胶片：' + clip + '（' + dur.toFixed(2) + 's，共 ' + N + ' 帧，yaw ' + yaw + '°）', 14, 30);
+
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    for (let i = 0; i < N; i++) {
+      const f = N === 1 ? 0 : i / (N - 1);
+      setPose(R, clip, f);
+      placeCam(cam, uBox, 10, 1.28);
+      renderView(renderer, scBattle, cam, R, yaw, S, S, gndBattle);
+      const x = GAP + (i % COLS) * (S + GAP);
+      const y = HEAD + GAP + Math.floor(i / COLS) * (S + GAP);
+      drawCell(g, x, y, S, S, BG_BATTLE, renderer.domElement, '#' + (i + 1) + '  t=' + (dur * f).toFixed(2) + 's', Math.round(f * 100) + '%');
+    }
+    renderer.setSize(CELL, CELL, false);
+    Mon3D.dispose(R);
+    return { ok: true, dataUrl: c.toDataURL('image/png') };
+  }
+
+  // ---------- 5. 自选镜头（--shots）和给人看的对比图（--show） ----------
+  // shots: [{ art:true } 或 { clip, frac, yaw, pitch, zoom, cy, label }]；zoom 大于 1 拉近，cy = 镜头对着多高（0..1）
+  async function renderShots(req) {
+    await Mon3D.ready;
+    const sp = { id: req.id + (req.old ? '__old' : '__new'), stage: 2, sz: 1 };
+    await Mon3D.preload([sp]);
+    if (!Mon3D.isLoaded(sp)) return { err: '模型加载失败：' + req.id };
+    const R = Mon3D.build(sp, { unique: true });
+    applyBattleLook(R);
+    setPose(R, 'idle', 0);
+    const idle = poseBBox(R, 2);
+    const S = req.size || 396, COLS = req.cols || 4, ROWS = Math.ceil(req.shots.length / COLS), GAPS = req.clean ? 4 : GAP, HEAD = req.title ? 52 : 0;
+    const bg = req.bg || BG_BATTLE;
+    const c = document.createElement('canvas');
+    c.width = COLS * S + (COLS + 1) * GAPS; c.height = HEAD + ROWS * S + (ROWS + 1) * GAPS;
+    const g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.fillStyle = req.clean ? '#ffffff' : '#0f172a'; g.fillRect(0, 0, c.width, c.height);
+    if (req.title) { g.fillStyle = '#24352a'; g.font = 'bold 26px sans-serif'; g.textAlign = 'left'; g.fillText(req.title, 16, 36); }
+    const art = req.artUrl ? await loadImg(req.artUrl) : null;
+    const cam = new T3.PerspectiveCamera(30, 1, 0.05, 100);
+    for (let i = 0; i < req.shots.length; i++) {
+      const q = req.shots[i], x = GAPS + (i % COLS) * (S + GAPS), y = HEAD + GAPS + Math.floor(i / COLS) * (S + GAPS);
+      g.fillStyle = bg; g.fillRect(x, y, S, S);
+      if (q.art) {
+        if (art) g.drawImage(art, x + S * .05, y + S * .04, S * .9, S * .9 * art.height / art.width);
+      } else {
+        if (!setPose(R, q.clip || 'idle', q.frac || 0)) continue;
+        const pb = poseBBox(R, 3), box = { min: [], max: [] };
+        for (let k = 0; k < 3; k++) { box.min[k] = Math.min(idle.min[k], pb.min[k]); box.max[k] = Math.max(idle.max[k], pb.max[k]); }
+        box.size = box.max.map((v, k) => v - box.min[k]); box.center = box.max.map((v, k) => (v + box.min[k]) / 2);
+        placeCam(cam, q.clip && !q.zoom ? box : idle, q.pitch == null ? 8 : q.pitch, 1.16 / (q.zoom || 1), q.cy != null ? [0, q.cy, 0] : null);
+        renderView(renderer, scBattle, cam, R, q.yaw || 0, S * 2, S * 2, q.clip && !q.zoom ? gndBattle : null);
+        g.drawImage(renderer.domElement, x, y, S, S);
+      }
+      if (q.label) { g.fillStyle = 'rgba(30,50,36,.72)'; g.font = '18px sans-serif'; g.textAlign = 'left'; g.fillText(q.label, x + 12, y + S - 14); }
+    }
+    renderer.setSize(CELL, CELL, false);
+    Mon3D.dispose(R);
+    return { ok: true, dataUrl: req.clean ? c.toDataURL('image/jpeg', .92) : c.toDataURL('image/png') };
+  }
+
+  window.LOOK = { inspect, finalizeSheet, renderArtGrid, renderTurn, renderStrip, renderShots };
+  document.body.appendChild(cvMain);
+})();
+</script>

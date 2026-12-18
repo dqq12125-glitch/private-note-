@@ -337,9 +337,9 @@ BattleFX.orbOver(kit, side, 图名, { size, life, spin, col, col2, glow, bits })
 - 每种属性的大中小招、辅助招式写在三个特效库文件头上；命中的主图在 battle3d.js 的 `HITS`（`p` / `pc` / `pm`）。
 
 ### 9.6 给核心和大地图的
-- `BattleFX.preload(quality)`：进地图空闲时调一次，八张图（共约 2 MB）先下好；不调也行，第一场会先用替身。
+- `BattleFX.preload(quality)`：进地图空闲时调一次，九张图（图集、手绘图集、七张翻页，共约 2.6 MB）先下好；`quality` 要给真在用的那一档（`high` / `mid` / `low`，world.js 传 `gfxTier()`，不是设置里的「自动」），缓存的名字按档分；不调也行，第一场会先用替身。
 - `BattleFX.tools(kit)` 一场（一套渲染器）只调一次；销毁时调 `kit.fxDispose()`。预热步骤已经登记在 `BattleFX.warm`。
 - 画序 `renderOrder` 用 19–25，全部 `depthTest` 开、`depthWrite` 关（碎块、地刺写深度），**从不写 alpha 通道**（`blendSrcAlpha 200 / blendDstAlpha 201`）。材质的 `userData.pool = 'bfk'`：核心的 `releaseObj` 看到它就别 `dispose`。
-- 显存（按贴图大小算的，没拿显卡工具量）：high 约 39 MB、mid 约 30 MB、low 约 14 MB。
+- 显存（按贴图大小算的、含 mipmap，没拿显卡工具量；2026-12-18 加了手绘图集以后重算）：high 约 57 MB、mid 约 36 MB、low 约 20 MB。哪张按一半解码看 `battle-fx-kit.js` 的 `halfOf`：图集只在 low 缩，手绘图集 mid / low 缩，翻页里爆炸、浓烟两张 1024 的 mid / low 缩，别的五张发布时就是 512。
 - 检查：`node tools/fx-shots.js demo all`；`--leak demo [--q mid]`（演示全放一遍填满池子，再放几遍，几何体和贴图不许再多；顺便报每样最多几次 draw call）；`--perf boom,rain [--q mid] [--cpu 4]`（真时钟，402×874、DPR 2、CPU 慢 4 倍，报每帧毫秒）；`--ground sand|grass|cave`（高低不平的试验场地：两种白天、一种黑）；`tools/fx.html?bloom=0` 关掉老发光看本来的颜色。
-- 图是自己烘的：`node tools/battle/bake.js`（翻页）、`node tools/battle/bake-atlas.js`（图集）。图集的格子顺序写死在 `battle-fx-kit.js` 的 `CELLS`，改了图集要一起改（`fx-shots.js` 每次都核对）。
+- 图从哪来：`node tools/battle/bake.js`（翻页，自己写的着色器烘的；爆炸、浓烟存 1024，别的存 512）、`node tools/battle/bake-atlas.js`（图集，代码画的）、`python tools/battle/paint-atlas.py art/fx/raw assets/fx`（手绘图集：六张母版是 Gemini 只凭文字生成的，提示词和母版的 SHA-256 在 `tools/battle/paint-prompts.txt`，母版不进仓库）。图集的格子顺序写死在 `battle-fx-kit.js` 的 `CELLS`，改了图集要一起改（`fx-shots.js` 每次都核对）。

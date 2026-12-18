@@ -47,9 +47,10 @@
       const g = V(F.x + dx, 0, F.z + dz); g.y = kit.stage.y(g.x, g.z) + .04; const top = V(F.x + dx * .4 + rnd(-.3, .3), sky.y - .1, F.z + dz * .4), d = top.y - g.y;
       kit.lightning(top, g, { col: '#ffcf1a', width: w, branches: big ? 5 : 3, life: big ? .36 : .24, jag: .32 });
       // 手画的闪电叠在上面：下半截碰地
-      kit.paint('bolt', g, { size: d * 1.05, from: .85, aspect: big ? .62 : .44, life: big ? .34 : .22, fadeOut: .45, mirror: Math.random() < .5, push: -.1 });
-      kit.paint('elecburst', g.clone().setY(g.y + .15), { size: (big ? 1.6 : 1.1) * q, from: .3, life: .3, rot: rnd(0, 6), push: .1, opacity: big ? .8 : .9 }); kit.sprite('ring', g, { flat: true, size: .8, grow: big ? 5 : 3, life: .4, ...EL });
-      kit.light(g.clone().setY(g.y + .6), { col: '#ffd23a', intensity: big ? 7 : 5, dist: 5, life: .22 }); kit.stage.scar(g, { kind: 'scorch', r: big ? .9 * q : .4 }); kit.stage.shock(g, { r: big ? 4 : 1.8, amt: big ? .9 : .5 });
+      // 劈中它的那一道（big）：手画的闪电和炸开的光都放在它身后，粗光柱不从它身上横穿过去（以前白光柱盖住它约 0.3 秒）
+      kit.paint('bolt', g, { size: d * 1.05, from: .85, aspect: big ? .62 : .44, life: big ? .34 : .22, fadeOut: .45, mirror: Math.random() < .5, push: big ? -.6 * q : -.1 });
+      kit.paint('elecburst', g.clone().setY(g.y + .15), { size: (big ? 1.6 : 1.1) * q, from: .3, life: .3, rot: rnd(0, 6), push: big ? -.5 : .1, opacity: big ? .8 : .9 }); kit.sprite('ring', g, { flat: true, size: .8, grow: big ? 5 : 3, life: .4, ...EL });
+      kit.light(g.clone().setY(g.y + .6), { col: '#ffd23a', intensity: big ? 4 : 5, dist: 5, life: .22 }); kit.stage.scar(g, { kind: 'scorch', r: big ? .9 * q : .4 }); kit.stage.shock(g, { r: big ? 4 : 1.8, amt: big ? .9 : .5 });
     };
     // 1. 电球窜上天，乌云压下来
     kit.paint('elecorb', p0, { size: 1.1, life: .28, vel: V(ctx.dir.x * 4, 14, ctx.dir.z * 4), spin: 16, center: true });
@@ -59,7 +60,7 @@
     // 2. 两道先劈在两边，最粗的一道劈中它（隔开 200 多毫秒，一秒不超过三下）
     bolt(-.85 * q, -.35, .09); kit.sfx('spark', 'impact', 0); await wait(210);
     bolt(.85 * q, .3, .1); await wait(250);
-    bolt(0, 0, .2, true); kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.2 + i * .35), F.z), size: 1.5 * q, from: .5, rot: i * 2, spin: i % 2 ? 6 : -6, life: .55, delay: .08 + i * .07, opacity: .8, push: i % 2 ? .6 : -.2 }));   // 晚一点、淡一点：和命中的那一团错开，黄光不糊满屏
+    bolt(0, 0, .2, true); kit.paints('arcs', 3, i => ({ at: V(F.x, F.y + H * (.2 + i * .35), F.z), size: 1.5 * q, from: .5, rot: i * 2, spin: i % 2 ? 6 : -6, life: .55, delay: .08 + i * .07, opacity: .8, push: -.2 - i * .15 }));   // 晚一点、淡一点、都在它身后：和命中的那一团错开，黄光不糊满屏、不盖住它
     kit.shake(.32);
   }
   T.spark = {
@@ -103,16 +104,17 @@
     // 1. 罩进一个星空球里，浮起来；一圈大星星绕着它
     kit.circle(other, { type: 'psychic', ...PV, r: 1.5 * q, life: 1.6, wall: .8 });
     kit.shell(c, { ...PV, r0: .4, r1: 1.25 * q, life: 1.05, noise: .35, hold: 1, opacity: .6, cover: .45 });
-    const stars = [0, 1, 2, 3, 4, 5].map(i => ({ i, h: kit.paint('hitstar', c, { size: .85 * q, from: .2, life: 1, fadeOut: .95, spin: 5, center: true, push: 0, col: RAINBOW[i % 5], col2: '#ffd8ee', mix: .9, hot: .3 }) })); const pos = V(0, 0, 0);
+    // 大星星不发白、转得慢一点：横屏镜头近，六颗白芯的大星星又自转又飞快地绕，半秒多里一成多的画面每帧忽明忽暗（像一大片在闪）
+    const stars = [0, 1, 2, 3, 4, 5].map(i => ({ i, h: kit.paint('hitstar', c, { size: .62 * q, from: .2, life: 1, fadeOut: .95, spin: 1.6, center: true, push: 0, col: RAINBOW[i % 5], col2: '#ffd8ee', mix: .9, hot: 0, opacity: .85 }) })); const pos = V(0, 0, 0);
     const place = (rr, an) => stars.forEach(s => { const a = an + s.i / 6 * TAU; s.h.move(pos.set(c.x + Math.cos(a) * rr, c.y + Math.sin(a * 2) * .22 * q, c.z + Math.sin(a) * rr * .8)); });
-    kit.sprites(['star4', 'star8'], 26, i => ({ at: V(F.x, F.y + .1, F.z), orbit: [rnd(.8, 1.7) * q, rnd(0, TAU), rnd(.2, 2.2), rnd(4, 7), .6], size: rnd(.12, .3), spin: 4, life: rnd(.5, .9), delay: rnd(0, .3), col: pick(RAINBOW), col2: '#fff3fb' }));
-    await kit.tween(520, k => { place(R * (.4 + .6 * kit.EZ.out(Math.min(1, k * 2))), k * 5); if (!kit.RM) mon.off.y = .35 * kit.EZ.out(k); });
+    kit.sprites(['star4', 'star8'], 16, i => ({ at: V(F.x, F.y + .1, F.z), orbit: [rnd(.8, 1.7) * q, rnd(0, TAU), rnd(.2, 2.2), rnd(2.5, 4), .6], size: rnd(.12, .26), spin: 1.5, life: rnd(.5, .9), delay: rnd(0, .3), col: pick(RAINBOW), col2: '#fff3fb' }));
+    await kit.tween(520, k => { place(R * (.4 + .6 * kit.EZ.out(Math.min(1, k * 2))), k * 2.6); if (!kit.RM) mon.off.y = .35 * kit.EZ.out(k); });
     // 2. 越转越快、往里一收
     kit.sfx('psychic', 'impact', 0);
-    await kit.tween(240, k => { place(R * (1 - k * k * .92), 5 + k * k * 7); if (!kit.RM) mon.off.y = .35 + .08 * k; });
+    await kit.tween(240, k => { place(R * (1 - k * k * .92), 2.6 + k * k * 3.4); if (!kit.RM) mon.off.y = .35 + .08 * k; });
     stars.forEach(s => s.h.stop(.02));
     // 3. 一起炸开
-    kit.paints('sparkswirl', 2, i => ({ at: c, size: 3.4 * q, from: .15, life: .7, rot: i * 1.8, spin: i ? -3 : 3, push: i ? .4 : -1, ...(i ? PV : PS), mix: .85 }));
+    kit.paints('sparkswirl', 2, i => ({ at: c, size: 3.4 * q, from: .15, life: .7, rot: i * 1.8, spin: i ? -3 : 3, push: i ? -.5 : -1, ...(i ? PV : PS), mix: .85 }));   // 两圈都在它身后炸开（以前一圈在前面，整整 0.7 秒盖在它身上）
     kit.sprites('star8', 20, i => { const a = i / 20 * TAU; return { at: c, vel: V(Math.cos(a) * rnd(3, 5), Math.sin(a) * rnd(2, 4), Math.sin(a * 3) * 2), drag: 2, size: rnd(.22, .48), spin: rnd(-8, 8), life: rnd(.6, 1.1), col: pick(RAINBOW), col2: '#ffffff' }; });
     kit.tween(120, k => { if (!kit.RM) mon.off.y = .43 * (1 - k * k); }); kit.shake(.3);
   }
@@ -159,14 +161,14 @@
       const a = k * 15 + ph, w = .5 * q * Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k * k * .85); return out.add(V(Math.cos(a) * w, Math.sin(a) * w * .4, Math.sin(a) * w));
     };
     const ms = 620; [0, Math.PI].forEach((ph, i) => {
-      const p = V(0, 0, 0); let live = true; kit.ribbon((t, out) => path(t, ph, out), { col: i ? '#7a3ae0' : '#2f5af0', col2: i ? '#ffb8e0' : '#c0e8ff', width: .62 * q, life: ms / 1000 * 1.65, tail: .65, cover: .75, ease: false });
+      const p = V(0, 0, 0); let live = true; kit.ribbon((t, out) => path(t, ph, out), { col: i ? '#7a3ae0' : '#2f5af0', col2: i ? '#ffb8e0' : '#c0e8ff', width: .62 * q, life: ms / 1000 * 1.45, tail: .45, cover: .75, ease: false });   // 头正好在 ms 时扎进它身体（life = ms ×（1 + tail））；尾巴短一点，扎进去以后光龙在它身上只留约 0.28 秒（以前 tail .65、留 0.4 秒，把它整个盖住）
       const hd = kit.paint('darkflame', path(0, ph, p).clone(), { size: 1.15 * q, life: ms / 1000 + .1, fadeOut: .95, center: true, spin: 8, col: i ? '#7a3ae0' : '#2f5af0', col2: i ? '#ffd0ec' : '#d8f2ff', mix: .85 }); let lk = 0;
       kit.tween(ms, k => { if (!live) return; hd.move(path(k, ph, p)); if (k - lk > .035) { lk = k; kit.sprites(['scale', 'flame1', 'star4'], 3, () => ({ at: p.clone().add(kit.sph(.12)), vel: kit.sph(.5), size: rnd(.18, .4), life: rnd(.35, .6), spin: 5, ...(i ? DF : DR) })); } }).then(() => { live = false; hd.stop(.03); });
     });
     kit.circle(other, { type: 'dragon', ...DR, r: 1.5 * q, life: 1.5, wall: .6 });
     await wait(ms - 10); kit.sfx('dragon', 'impact', 0);
     // 3. 蓝紫色的大爆炸 + 一圈龙焰
-    kit.pillar(F, { style: 'fire', r: .5 * q, h: 3.6 * q, life: .85, col: '#4a3ae0', col2: '#ffb0e0' });
+    kit.pillar(F, { style: 'fire', r: .5 * q, h: 3.6 * q, life: .85, reveal: .1, col: '#4a3ae0', col2: '#ffb0e0' });   // 一冲上去就从中间让开，看得见里面挨打的是谁
     kit.paints('darkflame', 10, i => { const p = kit.around(F, .7 * q, i, 10), v = p.clone().sub(F).setY(0).normalize().multiplyScalar(rnd(1.4, 2.4)); return { at: p, vel: v, drag: 3, size: rnd(.9, 1.4) * q, from: .25, life: rnd(.55, .85), mirror: i % 2 > 0, col: i % 2 ? '#7a3ae0' : '#2f5af0', col2: '#ffc0e4', mix: .85 }; });
     kit.shake(.36);
   }

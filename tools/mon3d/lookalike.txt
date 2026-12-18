@@ -1,16 +1,16 @@
-thunderwing 闪电尾像皮卡丘
+thunderwing 闪电尾像现成角色
 songwing 冠羽和配色像比比鸟
 peeplet 像波波（而且尾巴分离，需重做）
 flamewolf 火焰鬃毛狮子像火炎狮
 rivershark 有点像巨牙鲨
 bigtooth 像拉达（门牙鼠）
-stormwing 黄色雷鸟，可能像闪电鸟
-frostwing 冰蓝长尾鸟，可能像急冻鸟
-blazewing 火鸟，可能像火焰鸟
-boltkite 黄鸟＋闪电尾像皮卡丘尾巴 → 重画尾巴
+stormwing 黄色雷鸟，可能像现成角色
+frostwing 冰蓝长尾鸟，可能像现成角色
+blazewing 火鸟，可能像现成角色
+boltkite 黄鸟＋闪电尾像现成角色尾巴 → 重画尾巴
 cometdrake 蓝蛇龙白肚皮像哈克龙 → 重画
 magmaheart 红蜥蜴脸略像小火龙（轻）
-bulbling 黄身体＋闪电尾像皮卡丘
+bulbling 黄身体＋闪电尾像现成角色
 cometdragon 深蓝带翼喷火龙体型像超级喷火龙X（家族 164 已在 redo）
 lampkit 红猫尾尖火苗（轻）
 brookrunner 橙色蹼耳鳍（轻）
@@ -18,10 +18,10 @@ aurorakit/aurorahare 大耳朵毛领狐兔像伊布/冰伊布 → 家族 203 重
 kelplet 绿蛇头顶叶子（轻，像藤藤蛇）
 museumowl 棕猫头鹰领结（轻，像木木枭）
 echobat/echowing 紫蝙蝠大耳朵（轻，像嗡蝠）
-radarwing 尾巴末端黄色闪电像皮卡丘尾巴 → 待重画尾巴
+radarwing 尾巴末端黄色闪电像现成角色尾巴 → 待重画尾巴
 polarcub 浅蓝小熊（轻）
 proudshell 蓝色大圆耳头顶尖刺像尼多后 → 家族 187 重画
-radiohound 黄黑＋闪电尾像皮卡丘/雷电狗 → 重画
+radiohound 黄黑＋闪电尾像现成角色/雷电狗 → 重画
 seasonkid 棕色斑点小鹿＋季节，像四季鹿 → 重画
 plugpup 黄白小狗（轻，像来电汪）
 sunpainter 画家主题＋画笔尾巴，和图图犬同一创意（外形不同，轻）
