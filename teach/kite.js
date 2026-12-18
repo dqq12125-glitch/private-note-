@@ -1649,6 +1649,8 @@
       el.hint = h => { inkedAll = false; inkedSet.clear(); st.hint = h; paint(); dirtyDraw = true; if (!rafId) drawThreads(clockNow()); return el; };
       el.set = next => {
         Object.assign(st, next || {});
+        // 换提示的程度（比如拼完以后「不看字说一遍」换成 hint 2）：拼的时候整句点亮过的墨要清掉，不然字又全亮出来（和 el.hint 一样）
+        if (next && next.hint != null) { inkedAll = false; inkedSet.clear(); }
         if (next && next.fill != null) curFill = clamp(+next.fill, 0, 1);
         if (next && next.tilt != null) at(el, { r: +next.tilt || 0 });
         paint();

@@ -741,6 +741,29 @@ function check(ok, msg, detail) {
       '速度感（ear 实测 ' + envEdgeRes.earLatency + 'ms）、双击防重、零表情符号装饰',
       JSON.stringify(envEdgeRes));
     check(envEdgeRes.needsFormOk && envEdgeRes.firstHas0 === false, '西语分男女形询问与第一天录音接口正常', JSON.stringify(envEdgeRes));
+    // 拼完以后「不看字说一遍」：风筝上的字真的藏起来了（2026-12-18 复查：拼的时候整句点亮过的墨没清掉，整句又亮出来，
+    // 却照「凭记忆说的」记分）。开口那一刻数一数风筝上的字：藏着的格子（.gp）一个都没亮（.in）
+    const blind = await page.evaluate(async () => {
+      const out = [];
+      for (const [lang, ml] of [['en', 'zh'], ['es', 'en'], ['ja', 'zh'], ['zh', 'en']]) {
+        const env = await window.makeEnv(lang, ml, { seed: 11 });
+        for (const l of env.course.lessons.slice(0, 3)) {
+          env.dayRef.day += 2;
+          const job = { kind: 'lesson', lesson: l.id, unit: l.z, part: 'all', talk: l.talk, who: l.who || env.course.get(l.talk).who, min: 8, also: [] };
+          await window.playRun(env, job, {
+            hear: (expected, step) => {
+              if (step && step.kind === 'build' && step.speak) {
+                const k = [...document.querySelectorAll('#stage .te-kite')].find(e => e.querySelector('.gp'));
+                out.push({ l: lang + ' ' + l.id, gp: k ? k.querySelectorAll('.gp').length : 0, lit: k ? k.querySelectorAll('.gp.in').length : -1, txt: k ? k.innerText.replace(/\s+/g, ' ').slice(0, 60) : '' });
+              }
+              return window.goodLineFor(env.course, env.S.teach.own, expected, step);
+            },
+          });
+        }
+      }
+      return out;
+    });
+    check(blind.length >= 4 && blind.every(b => b.gp > 0 && b.lit === 0), '拼完以后「不看字说一遍」：开口时风筝上的字都藏着（' + blind.length + ' 次）', JSON.stringify(blind.filter(b => !(b.gp > 0 && b.lit === 0)).slice(0, 4).concat(blind.length < 4 ? [{ n: blind.length }] : [])));
     check(pageErrs.length === 0, '全程零浏览器报错', pageErrs.join('; '));
 
     console.log('\n汇总：通过 ' + passed + ' 项，失败 ' + fails + ' 项');
