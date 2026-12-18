@@ -513,6 +513,8 @@ s: {
 "It is on a beach. Go west from the town.":"牠在一片海灘上。從小鎮往西走。",
 "It is in the woods. Go north from the town.":"牠在一片樹林裡。從小鎮往北走。",
 "It is on a road. It is far from the town. Walk through the woods first.":"牠在一條路上。牠離小鎮比較遠，要先穿過一片樹林。",
-"Something rare is close!":"這附近有稀有怪獸的氣息！"
+"Something rare is close!":"這附近有稀有怪獸的氣息！",
+"Hello! I'm Captain Polly. Can you talk to me?":"你好！我是鸚鵡船長。你能和我說說話嗎？",
+"I'm Crabby the rainbow crab. What colour is my shell?":"我是彩虹蟹。我的殼是什麼顏色？"
 }
 }); });

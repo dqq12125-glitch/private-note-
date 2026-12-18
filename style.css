@@ -2204,6 +2204,7 @@ body.pl-on { overflow: hidden; }
 /* ---------- iPhone 版（ios/ 的壳子在 <html> 上加 class="echo-ios"；安卓 APK 和网页版没有这个 class，下面这些都不起作用） ----------
    网页铺满整个屏幕（viewport-fit=cover）。竖屏的上下前面已经让开了；横屏时左右两边各约 59px 是灵动岛 / 摄像头和圆角、下面约 21px 是底部横条，
    原来贴着边的首页、做题、能力检测、家长首次设置、反馈条、弹窗和对战最下面一排按钮要让开（tools/ios/safearea.js 量出来的） */
+html.ui-wait #app { visibility: hidden; }   /* 公开版打开的那一下：index.html 里写死的中文先藏着，game.js 的 shellUi() 换成界面语言以后再显示（index.html 头上那段） */
 html.echo-ios [data-act] { cursor: pointer; }   /* iPhone 上只有「看起来能点」的元素才把点击交给 document 上统一接的 ACT */
 html.echo-ios .tk-type input { font-size: 16px; }   /* 小于 16px 的输入框一点就把整页放大 */
 @media (orientation: landscape) and (max-height: 600px) {

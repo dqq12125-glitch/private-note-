@@ -1,0 +1,1406 @@
+{
+ "note": "tests/teach-days.test.js 写的：新玩家头 8 天取过的键、台词、名字（七种界面语言各走一遍）",
+ "walked": [
+  {
+   "ui": "zh",
+   "course": "en",
+   "days": 8,
+   "events": 6390
+  },
+  {
+   "ui": "en",
+   "course": "es",
+   "days": 8,
+   "events": 6293
+  },
+  {
+   "ui": "es",
+   "course": "en",
+   "days": 8,
+   "events": 6317
+  },
+  {
+   "ui": "pt",
+   "course": "en",
+   "days": 8,
+   "events": 6411
+  },
+  {
+   "ui": "ja",
+   "course": "en",
+   "days": 8,
+   "events": 6356
+  },
+  {
+   "ui": "zh-Hant",
+   "course": "en",
+   "days": 8,
+   "events": 6390
+  },
+  {
+   "ui": "id",
+   "course": "en",
+   "days": 8,
+   "events": 6311
+  }
+ ],
+ "keys": [
+  "ac.set.btn",
+  "ac.set.out",
+  "ac.set.row",
+  "b.back",
+  "b.back.move",
+  "b.bag",
+  "b.bag.p",
+  "b.bag.t",
+  "b.boss",
+  "b.catch",
+  "b.catch.weak",
+  "b.close",
+  "b.crit",
+  "b.def.ans",
+  "b.def.h",
+  "b.def.late",
+  "b.def.msg",
+  "b.def.ok",
+  "b.def.okHit",
+  "b.dex.back",
+  "b.dex.lock",
+  "b.dex.none",
+  "b.dex.p",
+  "b.dex.page",
+  "b.dex.seen",
+  "b.dex.t",
+  "b.eff.barely",
+  "b.eff.low",
+  "b.eff.weak",
+  "b.energy",
+  "b.eor.brn",
+  "b.faster",
+  "b.foeLeft",
+  "b.foePotion",
+  "b.fr",
+  "b.go",
+  "b.got",
+  "b.hab.grass",
+  "b.hab.more",
+  "b.hab.one",
+  "b.hab.t",
+  "b.hearAgain",
+  "b.hit.low",
+  "b.hit.ok",
+  "b.hit.weak",
+  "b.hp",
+  "b.hpOf",
+  "b.in.foe",
+  "b.in.next",
+  "b.in.shiny",
+  "b.in.shinyToast",
+  "b.in.wild",
+  "b.inTeam",
+  "b.item.antidote",
+  "b.item.ball",
+  "b.item.potion",
+  "b.item.rod",
+  "b.item.superpotion",
+  "b.l.hit",
+  "b.l.owe",
+  "b.l.right",
+  "b.lbl.block",
+  "b.lbl.mem",
+  "b.lead",
+  "b.leave",
+  "b.lvup",
+  "b.md.line.left",
+  "b.menu",
+  "b.menu.c",
+  "b.more",
+  "b.mv.low",
+  "b.mv.strong",
+  "b.nick.btn",
+  "b.res.go",
+  "b.res.leader",
+  "b.rev.hear",
+  "b.sep.comma",
+  "b.sep.list",
+  "b.sep.semi",
+  "b.shiny",
+  "b.sk.hint",
+  "b.sk.lock",
+  "b.sk.orig",
+  "b.sk.row",
+  "b.st.brn",
+  "b.sum.atk",
+  "b.sum.def",
+  "b.sum.evo",
+  "b.sum.evoLv",
+  "b.sum.hp",
+  "b.sum.moves",
+  "b.sum.next",
+  "b.sum.spd",
+  "b.sum.xp",
+  "b.switch",
+  "b.talk.go",
+  "b.task",
+  "b.team.p",
+  "b.team.t",
+  "b.tier",
+  "b.tired",
+  "b.title.leader",
+  "b.title.trainer",
+  "b.title.wild",
+  "b.title.zone",
+  "b.type",
+  "b.use",
+  "b.used",
+  "b.win",
+  "b.win.badge",
+  "b.win.balls",
+  "b.win.coins",
+  "b.win.leader",
+  "b.win.obey",
+  "b.win.trainer",
+  "b.win.unlock",
+  "b.win.xp",
+  "b.xp",
+  "b.zhName",
+  "fd.menu",
+  "g.bak.before",
+  "g.bak.d1",
+  "g.bak.d2.pub",
+  "g.bak.export",
+  "g.bak.h",
+  "g.bak.last",
+  "g.bak.restore",
+  "g.bak.used",
+  "g.book.hj7a",
+  "g.close",
+  "g.err.d.pub",
+  "g.err.h",
+  "g.err.look",
+  "g.err.week",
+  "g.home.isle.no",
+  "g.home.streak.off",
+  "g.home.streak.on",
+  "g.ls.btn",
+  "g.set.ctl",
+  "g.set.ctl.joy",
+  "g.set.ctl.joy.d",
+  "g.set.ctl.pad",
+  "g.set.dev",
+  "g.set.dev.again",
+  "g.set.dev.none",
+  "g.set.env.nat",
+  "g.set.env.sr.web",
+  "g.set.env.tip",
+  "g.set.gentle",
+  "g.set.gentle.d",
+  "g.set.gfx",
+  "g.set.gfx.2d",
+  "g.set.gfx.auto",
+  "g.set.gfx.auto.d",
+  "g.set.gfx.high",
+  "g.set.gfx.low",
+  "g.set.gfx.mid",
+  "g.set.gfx.now",
+  "g.set.h",
+  "g.set.lic",
+  "g.set.look",
+  "g.set.look.d",
+  "g.set.look.new",
+  "g.set.look.std",
+  "g.set.mic",
+  "g.set.mic.btn",
+  "g.set.mic.btn.c",
+  "g.set.mine",
+  "g.set.mix",
+  "g.set.mix.a",
+  "g.set.mix.b",
+  "g.set.mix.c",
+  "g.set.mix.d",
+  "g.set.mix.none",
+  "g.set.mode.auto",
+  "g.set.mode.self",
+  "g.set.mt",
+  "g.set.mt.btn",
+  "g.set.mu",
+  "g.set.mu.high",
+  "g.set.mu.low",
+  "g.set.mu.mid",
+  "g.set.mu.off",
+  "g.set.off",
+  "g.set.on",
+  "g.set.pin",
+  "g.set.pin.lock",
+  "g.set.pin.web.none",
+  "g.set.priv",
+  "g.set.priv.consent",
+  "g.set.priv.doc",
+  "g.set.rate",
+  "g.set.reset",
+  "g.set.reset.btn",
+  "g.set.reset.d",
+  "g.set.route",
+  "g.set.route.d",
+  "g.set.saf",
+  "g.set.saf.d",
+  "g.set.saf.info",
+  "g.set.saf.look",
+  "g.set.say",
+  "g.set.say.d",
+  "g.set.sc.mode",
+  "g.set.sc.mode.d",
+  "g.set.sfx",
+  "g.set.slow",
+  "g.set.slow.d",
+  "g.set.slow.off",
+  "g.set.slow.on",
+  "g.set.starter",
+  "g.set.starter.d",
+  "g.set.stop",
+  "g.set.try",
+  "g.set.tts",
+  "g.set.tts.auto",
+  "g.set.tts.d",
+  "g.set.tts.device",
+  "g.set.tts.online",
+  "g.set.unl",
+  "g.set.unl.0",
+  "g.set.unl.1",
+  "g.set.unl.d",
+  "g.shell.ach",
+  "g.shell.coins",
+  "g.shell.foot",
+  "g.shell.foot.c",
+  "g.shell.foot.c",
+  "g.shell.next",
+  "g.shell.pet",
+  "g.shell.quests",
+  "g.shell.quit",
+  "g.shell.report",
+  "g.shell.review",
+  "g.shell.settings",
+  "g.shell.shop",
+  "g.shell.streak",
+  "g.shell.tabs",
+  "g.shell.title",
+  "g.title.1",
+  "g.unit.no",
+  "g.ver.web.name",
+  "g.wd.back",
+  "g.wd.cards",
+  "g.wd.h",
+  "g.wd.legend",
+  "g.wd.say",
+  "g.wd.sents",
+  "g.wd.slow",
+  "g.wd.st.new",
+  "g.wd.words",
+  "gd.at",
+  "gd.n",
+  "gd.set.label",
+  "gd.set.note",
+  "gd.set.off",
+  "gd.set.on",
+  "lv.cefr",
+  "lv.n0",
+  "lv.tag",
+  "pk.name.es",
+  "place.done",
+  "place.learner.kid",
+  "place.learner.open",
+  "place.learner.open.note",
+  "place.set.learner",
+  "place.set.more",
+  "place.set.note",
+  "place.set.open",
+  "place.set.row",
+  "place.set.ui",
+  "si.end.win",
+  "si.row.new",
+  "si.row.new.c",
+  "si.row.none",
+  "si.tag.msg",
+  "si.tag.sub",
+  "si.tag.sub.c",
+  "si.title",
+  "st.go.1",
+  "st.gym.0",
+  "st.gym.0.c",
+  "st.isle.1",
+  "st.obj.gym",
+  "st.step.0.mom",
+  "st.step.0.prof",
+  "st.step.1.hush",
+  "st.step.look",
+  "te.back",
+  "te.br.big",
+  "te.br.go",
+  "te.br.l",
+  "te.br.obj",
+  "te.br.obj.big",
+  "te.close",
+  "te.e.bag",
+  "te.e.coins",
+  "te.e.look",
+  "te.e.now",
+  "te.e.partner",
+  "te.e.play",
+  "te.e.prac",
+  "te.e.road",
+  "te.e.shell",
+  "te.e.world",
+  "te.home.adv",
+  "te.home.asked",
+  "te.home.enough",
+  "te.home.have",
+  "te.home.isl",
+  "te.home.isl.go",
+  "te.home.learn",
+  "te.home.met",
+  "te.home.min",
+  "te.home.more",
+  "te.home.not",
+  "te.home.owe",
+  "te.home.play",
+  "te.home.say",
+  "te.home.short",
+  "te.home.talk",
+  "te.home.talk.p",
+  "te.home.tell",
+  "te.home.today",
+  "te.home.tomorrow",
+  "te.l.again",
+  "te.l.blind",
+  "te.l.build",
+  "te.l.card",
+  "te.l.choose",
+  "te.l.close",
+  "te.l.cmp",
+  "te.l.ear",
+  "te.l.either",
+  "te.l.end.all",
+  "te.l.end.done",
+  "te.l.end.got",
+  "te.l.end.mine",
+  "te.l.end.next",
+  "te.l.end.not",
+  "te.l.end.talk",
+  "te.l.form",
+  "te.l.go",
+  "te.l.goal",
+  "te.l.heard",
+  "te.l.here",
+  "te.l.hint",
+  "te.l.later",
+  "te.l.listen",
+  "te.l.look",
+  "te.l.loud",
+  "te.l.mic.allow",
+  "te.l.mic.on",
+  "te.l.mic.read",
+  "te.l.mic.say",
+  "te.l.mic.stop",
+  "te.l.mic.tap",
+  "te.l.mic.turn",
+  "te.l.models",
+  "te.l.name",
+  "te.l.name.ok",
+  "te.l.name.ph",
+  "te.l.near",
+  "te.l.of",
+  "te.l.pick",
+  "te.l.quiet",
+  "te.l.redo",
+  "te.l.reply",
+  "te.l.self",
+  "te.l.sign",
+  "te.l.sign.in",
+  "te.l.slow",
+  "te.l.sorry",
+  "te.l.start",
+  "te.l.swap",
+  "te.l.undo",
+  "te.l.wish",
+  "te.l.x",
+  "te.lang.en",
+  "te.lang.es",
+  "te.lang.ja",
+  "te.lang.none",
+  "te.lang.q",
+  "te.lang.ui",
+  "te.lang.zh",
+  "te.me",
+  "te.me.acc",
+  "te.me.deaf",
+  "te.me.hear",
+  "te.me.learn",
+  "te.me.mean",
+  "te.me.music",
+  "te.me.mute",
+  "te.me.off",
+  "te.me.old",
+  "te.me.on",
+  "te.me.parent",
+  "te.me.say",
+  "te.me.set",
+  "te.me.slow",
+  "te.me.talks",
+  "te.much.lots",
+  "te.much.none",
+  "te.much.q",
+  "te.much.some",
+  "te.terms",
+  "te.terms.a",
+  "te.terms.b",
+  "te.who.adult",
+  "te.who.age",
+  "te.who.q",
+  "w.aiskip",
+  "w.ans.down",
+  "w.ball1",
+  "w.close",
+  "w.coins",
+  "w.dlg.hear",
+  "w.dlg.zh.aria",
+  "w.dlg.zh.btn",
+  "w.goal.go.map",
+  "w.goal.toast",
+  "w.help.cam",
+  "w.help.joy.run",
+  "w.help.p1",
+  "w.help.p2",
+  "w.help.title",
+  "w.hud.a",
+  "w.hud.bike",
+  "w.hud.chat",
+  "w.hud.chat.c",
+  "w.hud.goal",
+  "w.hud.home",
+  "w.hud.menu",
+  "w.hud.north",
+  "w.hud.wild",
+  "w.lang.say",
+  "w.md.chip",
+  "w.menu.back",
+  "w.menu.badges",
+  "w.menu.bag",
+  "w.menu.dex",
+  "w.menu.go",
+  "w.menu.goal",
+  "w.menu.help",
+  "w.menu.home",
+  "w.menu.quests",
+  "w.menu.settings",
+  "w.menu.skills",
+  "w.menu.team",
+  "w.menu.title",
+  "w.menu.words",
+  "w.mic.aria",
+  "w.mic.down",
+  "w.ok",
+  "w.pad.down",
+  "w.pad.left",
+  "w.pad.right",
+  "w.pad.up",
+  "w.place.isle",
+  "w.place.town",
+  "w.q.count",
+  "w.q.find",
+  "w.q.here",
+  "w.q.intro",
+  "w.q.intro.c",
+  "w.q.lock.badges",
+  "w.q.lock.pre",
+  "w.q.noai",
+  "w.q.none",
+  "w.q.rw.coins",
+  "w.q.rw.egg",
+  "w.q.st.lock",
+  "w.q.st.open",
+  "w.q.st.open.c",
+  "w.q.tip",
+  "w.q.tip.c",
+  "w.q.title",
+  "w.q.town",
+  "w.q.unseen",
+  "w.q.who",
+  "w.q.why",
+  "w.room.H",
+  "w.run.label",
+  "w.run.note",
+  "w.run.off",
+  "w.run.on",
+  "w.sep",
+  "w.sk.cut.what",
+  "w.sk.cut.who",
+  "w.sk.dive.what",
+  "w.sk.dive.who",
+  "w.sk.falls.what",
+  "w.sk.falls.who",
+  "w.sk.flash.what",
+  "w.sk.flash.who",
+  "w.sk.fly.what",
+  "w.sk.fly.who",
+  "w.sk.intro",
+  "w.sk.intro.c",
+  "w.sk.lv",
+  "w.sk.noshell",
+  "w.sk.smash.what",
+  "w.sk.smash.who",
+  "w.sk.strength.what",
+  "w.sk.strength.who",
+  "w.sk.surf.what",
+  "w.sk.surf.who",
+  "w.sk.title",
+  "w.skip",
+  "w.who.nar",
+  "w.who.sign",
+  "w.who.statue",
+  "w.zh.always",
+  "w.zh.auto",
+  "w.zh.label",
+  "w.zh.note",
+  "w.zh.tap"
+ ],
+ "lines": [],
+ "means": [
+  {
+   "k": "gloss",
+   "en": "A man in a grey hoodie took our Color Crystal. He ran into the Graffiti Woods!",
+   "zh": "一个穿灰色连帽衫的人偷走了我们的颜色水晶，跑进涂鸦森林了！"
+  },
+  {
+   "k": "gloss",
+   "en": "And this pen? It's... mmm... dollars.",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "And what's your name?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "And where are you from?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "Beat the Isle Master, and the guard will let you go north.",
+   "zh": "打败岛主，守卫就会让你往北走。"
+  },
+  {
+   "k": "gloss",
+   "en": "Body Bump",
+   "zh": "肚皮撞"
+  },
+  {
+   "k": "gloss",
+   "en": "Bookworm lives in libraries. It reads a book every day.",
+   "zh": "书虫虫住在图书馆里，每天读一本书。"
+  },
+  {
+   "k": "gloss",
+   "en": "Bubble Shot",
+   "zh": "泡泡弹"
+  },
+  {
+   "k": "gloss",
+   "en": "Buzz Nip",
+   "zh": "嗡嗡咬"
+  },
+  {
+   "k": "gloss",
+   "en": "Can you go for me? Ask me what my bag looks like!",
+   "zh": "你能替我去吗？先问问我的书包长什么样吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "Can you say it with me? \"Red, yellow, blue and green!\"",
+   "zh": "和我一起说：「红、黄、蓝、绿！」"
+  },
+  {
+   "k": "gloss",
+   "en": "Can you say it?",
+   "zh": "你能跟我说一遍吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Can you take it back for me? Ask me about the owner!",
+   "zh": "你能帮我送回去吗？问问我失主是谁吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "Clear Way",
+   "zh": "开路"
+  },
+  {
+   "k": "gloss",
+   "en": "Clear Way 2",
+   "zh": "开路 2 级"
+  },
+  {
+   "k": "gloss",
+   "en": "Clear Way 3",
+   "zh": "开路 3 级"
+  },
+  {
+   "k": "gloss",
+   "en": "Emberpup has a little fire on its tail. It is warm to hug.",
+   "zh": "火苗狗的尾巴上有一小团火。抱起来暖暖的。"
+  },
+  {
+   "k": "gloss",
+   "en": "Every colour is beautiful. Keep your world colourful!",
+   "zh": "每种颜色都很美。让你的世界一直多彩吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "Good afternoon! Do you like fishing?",
+   "zh": "下午好！你喜欢钓鱼吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Good afternoon! Squawk!",
+   "zh": "说对了！下午三点，太阳很大。门开了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Good evening! Squawk!",
+   "zh": "说对了！晚上七点，太阳下山了。门开了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Good job!",
+   "zh": "说得真好！"
+  },
+  {
+   "k": "gloss",
+   "en": "Good job! Here are 10 coins.",
+   "zh": "说得真好！送你 10 个金币。"
+  },
+  {
+   "k": "gloss",
+   "en": "Good job! The captain is waiting.",
+   "zh": "干得好！船长在等你。"
+  },
+  {
+   "k": "gloss",
+   "en": "Good morning! Squawk!",
+   "zh": "说对了！早上七点，太阳刚升起来。门开了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Great answer! See you tomorrow.",
+   "zh": "回答得真好！明天再来吧。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello again, Ana! How is your monster?",
+   "zh": "又见面了，Ana！你的怪兽还好吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! Can you answer my question?",
+   "zh": "你好！你能回答我的问题吗？答对了今天有礼物哦。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! Can you answer my question?",
+   "zh": "你好！你能回答我的问题吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! How are you?",
+   "zh": "你好！你好吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! I am the island guard. You need the Hello Badge to go north.",
+   "zh": "你好！我是岛上的守卫。要有「你好徽章」才能往北走。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! I'm Captain Polly. Can you talk to me?",
+   "zh": "我是鹦鹉船长！想拿本镇的徽章，就先打败我！"
+  },
+  {
+   "k": "gloss",
+   "en": "Hello! I'm Captain Polly. Can you talk to me?",
+   "zh": "又来挑战我了？好，再比一场！"
+  },
+  {
+   "k": "gloss",
+   "en": "Here, take my old fishing rod. Face the water and press A!",
+   "zh": "给，这根旧钓竿送你。对着水按 A 就能钓鱼！"
+  },
+  {
+   "k": "gloss",
+   "en": "Hi!",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hi! I'm Mr Costa. Where are you from?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hi! My name is Sam. What is your name?",
+   "zh": "嗨！我叫 Sam。你叫什么名字？"
+  },
+  {
+   "k": "gloss",
+   "en": "Hi! You must be Ana! Mom told me about you.",
+   "zh": "嗨！你就是 Ana 吧！妈妈跟我说过你。"
+  },
+  {
+   "k": "gloss",
+   "en": "Hot Nip",
+   "zh": "烫烫咬"
+  },
+  {
+   "k": "gloss",
+   "en": "I am fine, thank you. And you?",
+   "zh": "我很好，谢谢。你呢？"
+  },
+  {
+   "k": "gloss",
+   "en": "I have a ruler, two pens and an eraser.",
+   "zh": "我有一把尺子、两支钢笔和一块橡皮。"
+  },
+  {
+   "k": "gloss",
+   "en": "I keep them in my pencil box.",
+   "zh": "我把它们放在铅笔盒里。"
+  },
+  {
+   "k": "gloss",
+   "en": "I know the owner, but my legs are tired today.",
+   "zh": "我知道失主是谁，可是我今天腿脚不方便。"
+  },
+  {
+   "k": "gloss",
+   "en": "I will train harder. See you on the next island!",
+   "zh": "我也要更努力地训练。下个岛见！"
+  },
+  {
+   "k": "gloss",
+   "en": "I'm Mia. I want to be the English Champion!",
+   "zh": "我叫 Mia，我的梦想是当上英语冠军！"
+  },
+  {
+   "k": "gloss",
+   "en": "Iron Tap",
+   "zh": "铁拳轻敲"
+  },
+  {
+   "k": "gloss",
+   "en": "Is this your pencil?",
+   "zh": "这是你的铅笔吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "It was pink! But now it's grey. Everything is grey!",
+   "zh": "它本来是粉色的！可现在是灰色。所有东西都变灰了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Let's see how strong your monster is!",
+   "zh": "来看看你的怪兽有多厉害吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "Light Up",
+   "zh": "点灯"
+  },
+  {
+   "k": "gloss",
+   "en": "Listen carefully when a fish bites!",
+   "zh": "鱼咬钩的时候要仔细听哦！"
+  },
+  {
+   "k": "gloss",
+   "en": "Look! My house is pink again! The sky is blue! Thank you, Ana!",
+   "zh": "你看！我的房子又是粉色的了！天空是蓝色的！谢谢你，Ana！"
+  },
+  {
+   "k": "gloss",
+   "en": "Monsters on these islands understand English.",
+   "zh": "这些岛上的怪兽都听得懂英语。"
+  },
+  {
+   "k": "gloss",
+   "en": "No, it is not. My pencil is yellow.",
+   "zh": "不是。我的铅笔是黄色的。"
+  },
+  {
+   "k": "gloss",
+   "en": "Not now. Please come back later.",
+   "zh": "这个委托先留着，随时可以回来。"
+  },
+  {
+   "k": "gloss",
+   "en": "Now, can you say this to me?",
+   "zh": "现在，你能对我说这句话吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Oh dear! Somebody left a blue cap on the beach.",
+   "zh": "哎呀！有人把一顶蓝帽子落在沙滩上了。"
+  },
+  {
+   "k": "gloss",
+   "en": "Oh no! I can't find my schoolbag!",
+   "zh": "糟了！我的书包不见了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Oh! A trainer! Look around you. What colour is my house?",
+   "zh": "啊！是训练师！你看看周围。我的房子是什么颜色的？"
+  },
+  {
+   "k": "gloss",
+   "en": "People are forgetting the colour words... Do you still remember them?",
+   "zh": "大家都快忘了颜色怎么说了……你还记得吗？"
+  },
+  {
+   "k": "gloss",
+   "en": "Perfect! Here is an Echo Ball for you.",
+   "zh": "太棒了！送你一个回声球。"
+  },
+  {
+   "k": "gloss",
+   "en": "Quick Punch",
+   "zh": "快拳"
+  },
+  {
+   "k": "gloss",
+   "en": "Red, yellow, blue and green!",
+   "zh": "一起大声说！"
+  },
+  {
+   "k": "gloss",
+   "en": "Sky Ride",
+   "zh": "乘风"
+  },
+  {
+   "k": "gloss",
+   "en": "Sneak Swipe",
+   "zh": "偷袭抓"
+  },
+  {
+   "k": "gloss",
+   "en": "Something rare is close!",
+   "zh": "这附近有稀有怪兽的气息！"
+  },
+  {
+   "k": "gloss",
+   "en": "Speak clearly, and your monsters will be strong!",
+   "zh": "英语说得越清楚，你的怪兽就越强！"
+  },
+  {
+   "k": "gloss",
+   "en": "Spooky Tap",
+   "zh": "幽灵轻拍"
+  },
+  {
+   "k": "gloss",
+   "en": "Squawk! It is seven a.m. now. Say the right greeting!",
+   "zh": "嘎！现在是早上七点，太阳刚升起来。选出正确的问候语，再大声说出来！"
+  },
+  {
+   "k": "gloss",
+   "en": "Squawk! It is seven p.m. now. Say the right greeting!",
+   "zh": "嘎！现在是晚上七点，太阳下山了。选出正确的问候语，再大声说出来！"
+  },
+  {
+   "k": "gloss",
+   "en": "Squawk! It is three p.m. now. Say the right greeting!",
+   "zh": "嘎！现在是下午三点，太阳很大。选出正确的问候语，再大声说出来！"
+  },
+  {
+   "k": "gloss",
+   "en": "Squawk! Look at the window. What time is it?",
+   "zh": "嘎！看看窗外。现在是什么时候？"
+  },
+  {
+   "k": "gloss",
+   "en": "Take these. Now go and see the Rainbow Crab at the Challenge Hall!",
+   "zh": "这些送给你。现在去挑战馆找彩虹蟹吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "The Graffiti Woods are north of the town.",
+   "zh": "涂鸦森林就在小镇北边。"
+  },
+  {
+   "k": "gloss",
+   "en": "The road to the north is open now.",
+   "zh": "现在北边的路已经为你打开了！"
+  },
+  {
+   "k": "gloss",
+   "en": "The sea is calm today. Good luck!",
+   "zh": "今天海面很平静。祝你好运！"
+  },
+  {
+   "k": "gloss",
+   "en": "There are three bags at the lost and found, but I am too shy to ask.",
+   "zh": "失物招领处有三个书包，可我不好意思去问。"
+  },
+  {
+   "k": "gloss",
+   "en": "Toxic Drop",
+   "zh": "毒液滴"
+  },
+  {
+   "k": "gloss",
+   "en": "Very good! Here are 10 coins.",
+   "zh": "说得很好！送你 10 个金币。"
+  },
+  {
+   "k": "gloss",
+   "en": "Visit the Challenge Hall and beat Captain Polly first!",
+   "zh": "先去挑战馆打败鹦鹉船长吧！"
+  },
+  {
+   "k": "gloss",
+   "en": "Water Way",
+   "zh": "水路"
+  },
+  {
+   "k": "gloss",
+   "en": "Water Way 2",
+   "zh": "水路 2 级"
+  },
+  {
+   "k": "gloss",
+   "en": "Water Way 3",
+   "zh": "水路 3 级"
+  },
+  {
+   "k": "gloss",
+   "en": "What colour is an apple?",
+   "zh": "苹果是什么颜色的？选出回答，再大声说出来。🍎"
+  },
+  {
+   "k": "gloss",
+   "en": "What colour is the sea?",
+   "zh": "大海是什么颜色的？🌊"
+  },
+  {
+   "k": "gloss",
+   "en": "What's your...?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
+   "en": "Wild monsters live in the tall grass on the road north.",
+   "zh": "北边的路上有草丛，里面住着野生怪兽。"
+  },
+  {
+   "k": "gloss",
+   "en": "Wing Slap",
+   "zh": "翅膀拍击"
+  },
+  {
+   "k": "gloss",
+   "en": "Wow, Ana! That is a cool name!",
+   "zh": "哇，Ana！好酷的名字！"
+  },
+  {
+   "k": "gloss",
+   "en": "Wow, you are good! Your English is so clear!",
+   "zh": "哇，你好厉害！你的英语说得真清楚！"
+  },
+  {
+   "k": "gloss",
+   "en": "Yes! You remember! Please get our crystal back!",
+   "zh": "对！你还记得！请把我们的水晶抢回来！"
+  },
+  {
+   "k": "gloss",
+   "en": "You beat me! Here is my badge.",
+   "zh": "你赢了！这枚徽章给你。"
+  },
+  {
+   "k": "gloss",
+   "en": "You got Fishing Rod!",
+   "zh": "得到了钓竿！"
+  },
+  {
+   "k": "label",
+   "en": "7A Unit 1 Friendship",
+   "zh": "七上 Unit 1 友谊"
+  },
+  {
+   "k": "label",
+   "en": "島1",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "島2",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "第 1 岛",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "第 1 島",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "第 2 岛",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "第 2 島",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "你好岛",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "你好岛",
+   "zh": "岛主：鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "你好島",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "你好島",
+   "zh": "岛主：鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "七上 Unit 1 Friendship",
+   "zh": "七上 Unit 1 友谊"
+  },
+  {
+   "k": "label",
+   "en": "Big Potion",
+   "zh": "大瓶药水"
+  },
+  {
+   "k": "label",
+   "en": "Bug",
+   "zh": "虫"
+  },
+  {
+   "k": "label",
+   "en": "Burn",
+   "zh": "烧伤"
+  },
+  {
+   "k": "label",
+   "en": "Captain Polly",
+   "zh": "鹦鹉船长 Captain Polly"
+  },
+  {
+   "k": "label",
+   "en": "Captain Polly",
+   "zh": "鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "Count the Stock",
+   "zh": "帮 Ms Pen 点货"
+  },
+  {
+   "k": "label",
+   "en": "Crayon Beach",
+   "zh": "蜡笔海滩"
+  },
+  {
+   "k": "label",
+   "en": "Crayon Island",
+   "zh": "彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "Crimson",
+   "zh": "绯红"
+  },
+  {
+   "k": "label",
+   "en": "Echo Ball",
+   "zh": "回声球"
+  },
+  {
+   "k": "label",
+   "en": "Fire",
+   "zh": "火"
+  },
+  {
+   "k": "label",
+   "en": "Fishing Rod",
+   "zh": "钓竿"
+  },
+  {
+   "k": "label",
+   "en": "Flying",
+   "zh": "飞行"
+  },
+  {
+   "k": "label",
+   "en": "Frost",
+   "zh": "霜银"
+  },
+  {
+   "k": "label",
+   "en": "Ghost",
+   "zh": "幽灵"
+  },
+  {
+   "k": "label",
+   "en": "Gold",
+   "zh": "金辉"
+  },
+  {
+   "k": "label",
+   "en": "Gold Echo Ball",
+   "zh": "金回声球"
+  },
+  {
+   "k": "label",
+   "en": "Graffiti Woods",
+   "zh": "涂鸦森林"
+  },
+  {
+   "k": "label",
+   "en": "Hello Hall",
+   "zh": "你好岛挑战馆"
+  },
+  {
+   "k": "label",
+   "en": "Hello Island",
+   "zh": "你好岛"
+  },
+  {
+   "k": "label",
+   "en": "Ilha 1",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "Ilha 2",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "Ilha Hello",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "Ilha Hello",
+   "zh": "岛主：鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "Isla 1",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "Isla 2",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "Isla Hola",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "Isla Hola",
+   "zh": "岛主：鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "Jade",
+   "zh": "翡翠"
+  },
+  {
+   "k": "label",
+   "en": "Kungfu",
+   "zh": "功夫"
+  },
+  {
+   "k": "label",
+   "en": "Leaf Tune",
+   "zh": "嫩叶曲"
+  },
+  {
+   "k": "label",
+   "en": "Lucy's Lost Schoolbag",
+   "zh": "找回 Lucy 的书包"
+  },
+  {
+   "k": "label",
+   "en": "Midnight",
+   "zh": "暗夜"
+  },
+  {
+   "k": "label",
+   "en": "Mint Tea",
+   "zh": "薄荷茶"
+  },
+  {
+   "k": "label",
+   "en": "Normal",
+   "zh": "普通"
+  },
+  {
+   "k": "label",
+   "en": "Poison",
+   "zh": "毒"
+  },
+  {
+   "k": "label",
+   "en": "Potion",
+   "zh": "药水"
+  },
+  {
+   "k": "label",
+   "en": "Pulau 1",
+   "zh": "第 1 岛 · 你的家"
+  },
+  {
+   "k": "label",
+   "en": "Pulau 2",
+   "zh": "第 2 岛"
+  },
+  {
+   "k": "label",
+   "en": "Pulau Hello",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "Pulau Hello",
+   "zh": "岛主：鹦鹉船长"
+  },
+  {
+   "k": "label",
+   "en": "Route 1",
+   "zh": "1 号路"
+  },
+  {
+   "k": "label",
+   "en": "Route 12 · Waterfall River",
+   "zh": "12 号路"
+  },
+  {
+   "k": "label",
+   "en": "Route 2",
+   "zh": "2 号路"
+  },
+  {
+   "k": "label",
+   "en": "Sakura",
+   "zh": "樱粉"
+  },
+  {
+   "k": "label",
+   "en": "Sea Route 8",
+   "zh": "8 号水路"
+  },
+  {
+   "k": "label",
+   "en": "Seaside Cliff",
+   "zh": "海边悬崖"
+  },
+  {
+   "k": "label",
+   "en": "Shadow",
+   "zh": "暗"
+  },
+  {
+   "k": "label",
+   "en": "Steel",
+   "zh": "钢"
+  },
+  {
+   "k": "label",
+   "en": "Water",
+   "zh": "水"
+  },
+  {
+   "k": "label",
+   "en": "Welcome the Visitor",
+   "zh": "接待新来的客人"
+  },
+  {
+   "k": "label",
+   "en": "Who Is in the Photo?",
+   "zh": "照片里都是谁"
+  },
+  {
+   "k": "label",
+   "en": "Whose Cap Is It?",
+   "zh": "帽子是谁的"
+  },
+  {
+   "k": "label",
+   "en": "あいさつの島",
+   "zh": "你好岛 → 彩色文具岛"
+  },
+  {
+   "k": "label",
+   "en": "あいさつの島",
+   "zh": "岛主：鹦鹉船长"
+  }
+ ],
+ "missing": {
+  "zh": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "en": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "es": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "pt": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "ja": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "zh-Hant": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  },
+  "id": {
+   "keys": [],
+   "lines": [],
+   "names": []
+  }
+ }
+}

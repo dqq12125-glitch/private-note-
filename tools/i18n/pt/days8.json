@@ -19,5 +19,12 @@
   "g.wd.back": "← Voltar",
   "lv.cefr": "mais ou menos nível {c} do QECR",
   "g.book.hj7a": "7A",
-  "n:Who Is in the Photo?": "Quem está na foto?"
+  "n:Who Is in the Photo?": "Quem está na foto?",
+  "b.fx.perfect": "Perfeito!",
+  "b.fx.good": "Bem dito!",
+  "b.fx.combo": "{n} vezes seguidas",
+  "b.nocrit": "sem golpe crítico",
+  "b.hint.s": "Dica",
+  "b.opts.s": "Ver respostas",
+  "g.unit.no": "Unidade {n}"
 }

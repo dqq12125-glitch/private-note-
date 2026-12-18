@@ -8170,6 +8170,7 @@
     if (RT.bornNew && (cloudOn() || TE)) S.settings.ui = devUi();
     if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');   // 界面语言（<html lang> 也跟着换）
     shellUi();   // index.html 里写死的字按界面语言写一遍
+    document.documentElement.classList.remove('ui-wait');   // 公开版：写完了再显示（index.html 头上藏起来的）
     applyOrient();
     trackDay();
     weeklyRoll();

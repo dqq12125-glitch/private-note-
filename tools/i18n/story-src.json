@@ -370,6 +370,8 @@
 "Listen again: {x1}": {"zh":"再听一遍：{x1}（{…}）","file":"isles/a-hello-crayon.js","who":"Rainbow Crab","note":"{…} 照样留着","h":"u6imut"},
 "Oops! {x1}": {"zh":"踩错颜色啦！这一段只能踩{…}。回到起点重来！","file":"isles/a-hello-crayon.js","who":"Rainbow Crab","note":"{…} 照样留着","h":"1vau7qw"},
 "Great! You walked on {x1}! The gate is open!": {"zh":"太棒了！你只踩了{…}！门开了！","file":"isles/a-hello-crayon.js","who":"Rainbow Crab","note":"{…} 照样留着","h":"10ian4s"},
+"Hello! I'm Captain Polly. Can you talk to me?": {"zh":"你好！我是鹦鹉船长。你能和我说说话吗？","file":"data.js","who":"Captain Polly","kind":"岛主开场白","h":"kfz0ku"},
+"I'm Crabby the rainbow crab. What colour is my shell?": {"zh":"我是彩虹蟹。我的壳是什么颜色？","file":"data.js","who":"Crabby","kind":"岛主开场白","h":"1eijxtm"},
 "Emberpup has a little fire on its tail. It is warm to hug.": {"zh":"火苗狗的尾巴上有一小团火。抱起来暖暖的。","file":"dex.js","kind":"怪兽介绍","who":"Emberpup","h":"1akm1xn"},
 "Blazehound runs very fast. Its mane burns like the sun.": {"zh":"烈焰犬跑得飞快，它的鬃毛像太阳一样燃烧。","file":"dex.js","kind":"怪兽介绍","who":"Blazehound","h":"78tuaz"},
 "Bubbly blows bubbles when it is happy. It sings in the rain.": {"zh":"泡泡鱼开心的时候会吹泡泡，下雨时还会唱歌。","file":"dex.js","kind":"怪兽介绍","who":"Bubbly","h":"1y391ve"},

@@ -2618,6 +2618,8 @@ s: {
 "It is on a road. It is far from the town.":"道の上にいます。町からは遠いです。",
 "It is on a road. It is far from the town. Walk along a road first.":"道の上にいます。町から遠いので、先に道を歩いてみましょう。",
 "It is on a road. The way in is in the town.":"道の上にいます。入口は町の中にあります。",
-"Something rare is close!":"めずらしいものが、近くにいます！"
+"Something rare is close!":"めずらしいものが、近くにいます！",
+"Hello! I'm Captain Polly. Can you talk to me?":"こんにちは！船長のポリーです。わたしと話せますか？",
+"I'm Crabby the rainbow crab. What colour is my shell?":"ぼくはにじいろガニのクラビー。ぼくのこうらは何色かな？"
 }
 }); });

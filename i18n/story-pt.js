@@ -513,6 +513,8 @@ s: {
 "It is on a beach. Go west from the town.":"Fica em uma praia. Vá para o oeste a partir da cidade.",
 "It is in the woods. Go north from the town.":"Fica no bosque. Vá para o norte a partir da cidade.",
 "It is on a road. It is far from the town. Walk through the woods first.":"Fica em uma trilha. É longe da cidade. Antes, atravesse o bosque.",
-"Something rare is close!":"Algo raro está perto!"
+"Something rare is close!":"Algo raro está perto!",
+"Hello! I'm Captain Polly. Can you talk to me?":"Olá! Eu sou o Capitão Polly. Você pode conversar comigo?",
+"I'm Crabby the rainbow crab. What colour is my shell?":"Eu sou o Crabby, o caranguejo arco-íris. De que cor é a minha carapaça?"
 }
 }); });

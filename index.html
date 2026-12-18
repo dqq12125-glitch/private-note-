@@ -10,6 +10,22 @@
 <title>回声岛 Echo Island</title>
 <link rel="stylesheet" href="style.css">
 <script src="errlog.js"></script>
+<script>/* 新教学开着（公开版，tools/teach/TEACH.md §15）、界面语言不是简体中文时：下面写死的中文先藏着，game.js 的 shellUi() 按界面语言写完再显示（4 秒兜底）。
+   开不开照 teach/app.js 的 EchoTeach.on 算（这时 DEX、EchoCloud 还没加载，按它们的来源自己看一遍）；新教学关着时什么都不做 */
+try { (function () {
+  var W = window, L = localStorage, q = location.search, P = new URLSearchParams(q), m = /[?&]teach=([01])\b/.exec(q), t = L.getItem('echo-teach'), B = W.__ECHO_BOOT || {}, ed = '';
+  if (t === 'off' || (m && m[1] === '0')) return;
+  if (!(t === 'on' || (m && m[1] === '1') || W.__echoTeach)) {
+    if (navigator.webdriver) return;
+    try { ed = (W.EchoNative && W.EchoNative.edition && W.EchoNative.edition()) || ''; } catch (e) { }
+    ed = ed || W.ECHO_EDITION || P.get('edition') || L.getItem('echo-edition') || '';
+    if (String(ed).toLowerCase() !== 'sales' || !(B.cloudUrl || W.ECHO_CLOUD_URL || P.get('cloud') || L.getItem('echo-cloud-url'))) return;
+  }
+  var c = L.getItem('echo-course') || 'en', s = L.getItem('echo-island-v1' + (c === 'en' ? '' : '@' + c)) || L.getItem('echo-island-v1'), n = navigator, d = String((n.languages && n.languages[0]) || n.language || '');
+  if (s ? !/"ui":"(en|es|pt|ja|zh-Hant|id)"/.test(s) : /^zh/i.test(d) && !/^zh-(tw|hk|mo|hant)/i.test(d)) return;
+  var h = document.documentElement; h.classList.add('ui-wait'); setTimeout(function () { h.classList.remove('ui-wait'); }, 4000);
+})(); } catch (e) { }
+</script>
 </head>
 <body>
 <div id="app">

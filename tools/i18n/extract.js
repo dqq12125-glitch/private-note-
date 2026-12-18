@@ -153,6 +153,13 @@ COURSE.lines.concat(COURSE.templates).forEach(x => {
 function f0(s) { return s; }
 // world.js 里 { zh, en } 写在对象里的几页（深海、瀑布、机关门……）
 pairs('world.js').forEach(p => { if (/[.!?…]$/.test(p.en) && !/\{name\}.*Champion/.test(p.en)) story(p.en, p.zh, 'world.js'); });
+// 岛主开口的第一句（data.js 的 boss.hello）：公开版头 8 天走得到第 0 座岛的挑战馆（第 1 座的也收上）。
+// world.js 里中文界面配的是另写的一句（「我是鹦鹉船长！想拿本镇的徽章，就先打败我！」），不是这句的意思；这里的中文是给翻译的人看的意思
+{
+  require(R('data.js'));
+  const ZH = ['你好！我是鹦鹉船长。你能和我说说话吗？', '我是彩虹蟹。我的壳是什么颜色？'];
+  [0, 1].forEach(z => { const b = (win.WORLDS[z] || {}).boss; if (b && b.hello) story(b.hello, ZH[z], 'data.js', { who: b.en, kind: '岛主开场白' }); });
+}
 // 怪兽的介绍：公开版第 0、1 座岛草丛里、洞里、水里会出的，两位岛主的，三只伙伴；连它们长大以后的样子
 {
   const MG = win.MonsterGame, seen = [];

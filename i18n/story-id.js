@@ -1,6 +1,8 @@
 // 台词的意思 · id（tools/i18n/build.js 打的，别手改；源文件 tools/i18n/id.json）
 (function (f) { if (typeof module !== 'undefined' && module.exports) module.exports = f; else if (window.EchoI18n) f(window.EchoI18n); })(function (I) { I.put("id", {
 s: {
+"Hello! I'm Captain Polly. Can you talk to me?":"Halo! Aku Kapten Polly. Kamu bisa bicara denganku?",
+"I'm Crabby the rainbow crab. What colour is my shell?":"Aku Crabby, si kepiting pelangi. Apa warna cangkangku?",
 "Professor Echo lives next door. Go and say hello!":"Profesor Echo tinggal di sebelah. Ayo, sapa dia!",
 "Welcome home, {name}! You look tired.":"Selamat datang di rumah, {name}! Kamu kelihatan capek.",
 "Let your monsters have a good rest.":"Biarkan monstermu istirahat yang cukup.",

@@ -2617,6 +2617,8 @@ s: {
 "It is on a road. It is far from the town.":"Está en una ruta. Queda lejos del pueblo.",
 "It is on a road. It is far from the town. Walk along a road first.":"Está en una ruta. Queda lejos del pueblo, así que primero recorre una ruta.",
 "It is on a road. The way in is in the town.":"Está en una ruta. La entrada está en el pueblo.",
-"Something rare is close!":"¡Se siente un monstruo raro cerca!"
+"Something rare is close!":"¡Se siente un monstruo raro cerca!",
+"Hello! I'm Captain Polly. Can you talk to me?":"¡Hola! Soy el capitán Polly. ¿Puedes hablar conmigo?",
+"I'm Crabby the rainbow crab. What colour is my shell?":"Soy Crabby, el cangrejo arcoíris. ¿De qué color es mi caparazón?"
 }
 }); });

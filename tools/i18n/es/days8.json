@@ -19,5 +19,13 @@
   "g.wd.back": "← Volver",
   "lv.cefr": "aprox. nivel {c} del MCER",
   "g.book.hj7a": "7A",
-  "n:Who Is in the Photo?": "¿Quién sale en la foto?"
+  "n:Who Is in the Photo?": "¿Quién sale en la foto?",
+  "b.fx.perfect": "¡Perfecto!",
+  "b.fx.good": "¡Bien dicho!",
+  "b.fx.combo": "{n} veces seguidas",
+  "b.nocrit": "sin golpe crítico",
+  "b.hint.s": "Pista",
+  "b.opts.s": "Ver respuestas",
+  "b.mv.low": "Poco eficaz",
+  "g.unit.no": "Unidad {n}"
 }

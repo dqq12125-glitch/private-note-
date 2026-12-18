@@ -1193,7 +1193,20 @@
     if (E.lang) pages.forEach(p => { if (p.en0 === undefined) { p.en0 = p.en; p.target0 = p.target; } });
     pages.forEach(p => ['en', 'zh', 'ui', 'target', 'who'].forEach(k => { p[k] = fill(p[k]); }));
     if (E.lang) pages.forEach(langPage);
+    if (E.teach) pages = untold(pages);
     dlg = { pages, i: 0, onDone, tries: 0 }; showPage();
+  }
+  // 新教学（公开版，tools/teach/TEACH.md §15「第一批还要有」）：剧情台词还没翻成界面语言的，这一段不放，不拿英文顶上。
+  // 一段 = 一次 talk() 的几页：有一页没翻，这一段里只给人看的台词都不放；要答、要选、要说的页照放，不放的页的 onShow 照做（给东西、记旗标）。
+  // 中文、英语界面学英语的不用翻。英语课：台词本身是要学的话，下面那行意思（glOf）没有就算没翻；
+  // 别的课：翻成这门课的台词（pg.tl）是要学的话，照放；没翻、界面语言里也没有那一句的（langPage 记的 pg.untold）算没翻
+  function untold(pages) {
+    if (!E.lang && (!I18N || I18N.lang() === 'en' || I18N.lang() === 'zh')) return pages;   // 剧情本来就是中英文写的
+    const line = pg => !pg.kind && !!pg.en && !pg.hideEn && (pg.ui == null || !!pg.plain || !!pg.tl);
+    const bad = pg => line(pg) && /\p{L}/u.test(pg.en) && (E.lang ? !!pg.untold : pg.ui == null && !glOf(pg));
+    if (!pages.some(bad)) return pages;
+    pages.filter(line).forEach(pg => { if (pg.onShow) pg.onShow(); });
+    return pages.filter(pg => !line(pg));
   }
   // ---------- 别的语言的课：代码里写死的英语台词（tools/course/ENGINE.md §5）----------
   // 有台词翻译表（E.lineOf，tools/course/SPEC.md §8）的：
@@ -1217,7 +1230,7 @@
   function langPage(pg) {
     if (!pg || pg.lang) return;
     pg.lang = true;
-    const zhUi = !I18N || I18N.lang() === 'zh', uiText = ownText(pg) || cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
+    const zhUi = !I18N || I18N.lang() === 'zh', own = ownText(pg), uiText = own || cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
     const en0 = pg.en0 !== undefined ? pg.en0 : pg.en, t0 = pg.target0 !== undefined ? pg.target0 : pg.target;
     const tl = (en, x) => (E.lineOf && en ? E.lineOf(en, Object.assign({ fill }, x)) : null);
     // 台词这一行：课程内容（原文 + 意思）或者翻好的（译文 + 意思）→ true；都不是 → false
@@ -1232,7 +1245,7 @@
       pg.en = ln.t; pg.gl = pg.glOwn || ln.mean || (pg.zhOwn && zhUi && pg.zh ? cw(pg.zh, true) : null); pg.tl = true;
       return true;
     };
-    const plain = () => { pg.en = uiText; pg.ui = ''; pg.hideEn = false; pg.plain = true; };
+    const plain = () => { pg.en = uiText; pg.ui = ''; pg.hideEn = false; pg.plain = true; pg.untold = !own && !zhUi && I18N.lang() !== 'en'; };   // untold：另外五种界面语言里没有这一句（显示的是英文）
     if (pg.kind === 'choice' || pg.kind === 'custom') { if (pg.en && !main()) plain(); return; }
     if (pg.kind === 'speak') {
       const same = en0 === t0;   // 台词那一行就是要说的那句（技能指令、选伙伴、孵蛋）
@@ -1437,7 +1450,7 @@
     E.stopListening();
     if (d && d.onDone) d.onDone();
   }
-  function insertPages(extra) { if (extra && extra.length) { if (E.lang) extra.forEach(langPage); dlg.pages.splice(dlg.i + 1, 0, ...extra); } }
+  function insertPages(extra) { if (extra && extra.length) { if (E.lang) extra.forEach(langPage); if (E.teach) extra = untold(extra); dlg.pages.splice(dlg.i + 1, 0, ...extra); } }
   function passTask(score) {
     const pg = page();
     E.S.stats.spoken++; E.qProg('spoken', 1);

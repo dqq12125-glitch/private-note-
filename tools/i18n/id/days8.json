@@ -18,5 +18,12 @@
   "g.wd.back": "← Kembali",
   "lv.cefr": "kira-kira setara CEFR {c}",
   "g.book.hj7a": "7A",
-  "n:Who Is in the Photo?": "Siapa Saja di Foto Ini?"
+  "n:Who Is in the Photo?": "Siapa Saja di Foto Ini?",
+  "b.fx.perfect": "Sempurna!",
+  "b.fx.good": "Bagus sekali!",
+  "b.fx.combo": "{n} kali beruntun",
+  "b.nocrit": "tanpa serangan kritis",
+  "b.hint.s": "Petunjuk",
+  "b.opts.s": "Lihat jawaban",
+  "g.unit.no": "Unit {n}"
 }
