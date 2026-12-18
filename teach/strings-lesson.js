@@ -42,7 +42,7 @@
   W('tone', '只看字对不对，不看声调', "Only the words are checked, not the tones", 'Se revisan las palabras, no los tonos', 'Só as palavras são conferidas, não os tons', '見るのはことばだけ。声調は見ません', '只看字對不對，不看聲調', 'Yang diperiksa katanya, bukan nadanya');
 
   /* ---------- 见、听懂、说 ---------- */
-  W('near', '差一点，算你说对了', 'Nearly. That counts!', 'Casi. ¡Cuenta!', 'Quase. Valeu!', 'おしい！でも伝わりました', '差一點，算你說對了', 'Hampir. Itu sudah cukup!');
+  W('near', '差一点，算你说对了', 'Nearly. That counts!', 'Casi. ¡Cuenta!', 'Quase. Conta como certo!', 'おしい！でも伝わりました', '差一點，算你說對了', 'Hampir. Itu sudah cukup!');
   W('try', '再试一次，开头是这样', "Try again. It starts like this.", 'Otra vez. Empieza así.', 'De novo. Começa assim.', 'もう一度。はじめはこう', '再試一次，開頭是這樣', 'Coba lagi. Awalnya begini.');
   W('show', '是这样说的，跟着说一遍', 'It goes like this. Say it with me.', 'Se dice así. Repítela.', 'É assim. Repita.', 'こう言います。まねしてみよう', '是這樣說的，跟著說一遍', 'Begini caranya. Ayo ikuti.');
   W('rest', '没关系，一会儿再来一次', "That's fine. We'll come back to it.", 'No pasa nada. Volveremos a ella.', 'Tudo bem. Voltamos a ela depois.', 'だいじょうぶ。あとでもう一度', '沒關係，一會兒再來一次', 'Tidak apa-apa. Nanti kita ulangi.');
@@ -57,17 +57,17 @@
   W('blind', '不看字，说一遍', 'Now say it without looking', 'Ahora dila sin mirar', 'Agora fale sem olhar', '見ないで言ってみよう', '不看字，說一遍', 'Sekarang ucapkan tanpa melihat');
   W('pick', '挑出这句话', 'Pick this line', 'Elige esta frase', 'Escolha esta frase', '合うことばをえらぼう', '挑出這句話', 'Pilih kalimat ini');
   W('reply', '听一听，回答', 'Listen and answer', 'Escucha y responde', 'Ouça e responda', '聞いて答えよう', '聽一聽，回答', 'Dengarkan, lalu jawab');
-  W('look', '下一只怎么写？', 'What comes next?', '¿Cómo sigue?', 'Como é a próxima?', '次はどれ？', '下一隻怎麼寫？', 'Mana yang berikutnya?');
+  W('look', '下一个怎么写？', 'What comes next?', '¿Cómo sigue?', 'Como é a próxima?', '次はどれ？', '下一個怎麼寫？', 'Mana yang berikutnya?');
   W('rule', '看看规矩', 'See the pattern', 'Ver la regla', 'Ver a regra', 'きまりを見る', '看看規矩', 'Lihat polanya');
   W('pair', '听到的是哪个？', 'Which one did you hear?', '¿Cuál oíste?', 'Qual você ouviu?', 'どちらが聞こえた？', '聽到的是哪個？', 'Mana yang kamu dengar?');
   W('letters', '听到的是哪个字？', 'Which letter did you hear?', '¿Qué letra oíste?', 'Qual letra você ouviu?', 'どの文字が聞こえた？', '聽到的是哪個字？', 'Huruf mana yang kamu dengar?');
 
   /* ---------- 目标、说下来 ---------- */
-  W('goal', '今天，你会说下来这一段', "Today you'll have this conversation", 'Hoy tendrás esta conversación', 'Hoje você vai ter esta conversa', '今日、この会話ができるようになります', '今天，你會說下來這一段', 'Hari ini kamu akan bisa percakapan ini');
+  W('goal', '今天，你会说下来这一段', "Today you'll have this conversation", 'Hoy tendrás esta conversación', 'Hoje você vai ter esta conversa', '今日、この会話ができるようになります', '今天，你會說下來這一段', 'Hari ini kamu akan bisa bercakap seperti ini');
   W('start', '直接开始', 'Skip', 'Saltar', 'Pular', 'スキップ', '直接開始', 'Lewati');
   W('wish', '你想说', 'You want to say', 'Quieres decir', 'Você quer dizer', '言いたいこと', '你想說', 'Yang ingin kamu katakan');
   W('heard', '我听到：', 'I heard:', 'Oí:', 'Ouvi:', '聞こえたのは：', '我聽到：', 'Terdengar:');
-  W('here', '这儿试试说：', 'Here, try to say:', 'Aquí intenta decir:', 'Aqui, tente dizer:', 'ここではこう言ってみよう：', '這裡試試說：', 'Di sini, coba katakan:');
+  W('here', '这儿用{lang}说：', 'Here, say it in {lang}:', 'Aquí dilo en {lang}:', 'Aqui, diga em {lang}:', 'ここでは{lang}で：', '這裡用{lang}說：', 'Di sini, ucapkan dalam bahasa {lang}:');
   W('rude', '差一点，再来', 'Not quite, once more', 'Casi, una vez más', 'Quase, mais uma vez', 'おしい、もう一度', '差一點，再來', 'Belum pas, sekali lagi');
   W('sorry', '没听清，慢慢再来一遍', "Didn't catch that. Once more, slowly.", 'No se entendió. Otra vez, despacio.', 'Não deu para entender. De novo, devagar.', '聞きとれませんでした。ゆっくりもう一度', '沒聽清，慢慢再來一遍', 'Tidak tertangkap. Sekali lagi, pelan-pelan.');
   W('models', '可以这样说', 'You can say', 'Puedes decir', 'Você pode dizer', 'こう言えます', '可以這樣說', 'Kamu bisa bilang');
@@ -105,9 +105,9 @@
   W('either', '都行', 'Either', 'Cualquiera', 'Tanto faz', 'どちらでも', '都行', 'Yang mana saja');
 
   /* ---------- 收尾 ---------- */
-  W('end.mine', '{n} 个现在是你的了', ['{n} is yours now', '{n} are yours now'], ['{n} ya es tuya', '{n} ya son tuyas'], ['{n} já é sua', '{n} já são suas'], '{n}つがあなたのことばになりました', '{n} 個現在是你的了', '{n} sekarang milikmu');
+  W('end.mine', '{n} 个现在是你的了', ['{n} is yours now', '{n} are yours now'], ['{n} ya es tuyo', '{n} ya son tuyos'], ['{n} já é seu', '{n} já são seus'], '{n}つがあなたのことばになりました', '{n} 個現在是你的了', '{n} sekarang milikmu');
   W('end.talk', '去找{who}说', 'Go and talk to {who}', 'Ve a hablar con {who}', 'Vá falar com {who}', '{who}と話しに行く', '去找{who}說', 'Temui {who}');
-  W('end.not', '今天不去', 'Not today', 'Hoy no', 'Hoje não', '今日は行かない', '今天不去', 'Tidak hari ini');
+  W('end.not', '今天不去', 'Not today', 'Hoy no', 'Hoje não', '今日はやめておく', '今天不去', 'Tidak hari ini');
   W('end.done', '好了', 'Done', 'Listo', 'Pronto', 'できた', '好了', 'Selesai');
   W('end.half', '上半节好了，下半节明天接着上', "First half done. The rest can wait until tomorrow.", 'Primera mitad lista. El resto puede esperar a mañana.', 'Primeira metade pronta. O resto pode ficar para amanhã.', '前半ができました。残りは明日でもだいじょうぶ', '上半節好了，下半節明天接著上', 'Paruh pertama selesai. Sisanya bisa besok.');
   W('end.back', '捡回来 {n} 个', ['{n} is back', '{n} are back'], ['{n} de vuelta', '{n} de vuelta'], ['{n} de volta', '{n} de volta'], '{n}つもどってきました', '撿回來 {n} 個', '{n} sudah kembali');

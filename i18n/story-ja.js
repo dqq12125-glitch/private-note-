@@ -464,7 +464,7 @@ s: {
 "It is a Ghost monster.":"ゴーストタイプのモンスターです。",
 "It is a Grass monster.":"くさタイプのモンスターです。",
 "It is a Kungfu monster.":"カンフータイプのモンスターです。",
-"It is a Mind monster.":"ねんりきタイプのモンスターです。",
+"It is a Mind monster.":"こころタイプのモンスターです。",
 "It is a Normal monster.":"ノーマルタイプのモンスターです。",
 "It is a Poison monster.":"どくタイプのモンスターです。",
 "It is a Rock monster.":"いわタイプのモンスターです。",

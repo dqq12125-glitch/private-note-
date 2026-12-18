@@ -396,6 +396,8 @@
     const inf = c.inf, E = ET().E, w = EW(), world = c.mode === 'world';
     const G = grant(S(), inf, hand(inf)), rec = G.rec;
     note('open:' + inf.thing);
+    // 东西已经打开、这一节记成用过了：右上角的 [今天不去] 收起来（收尾那一页只留 [今天够了] [现在就学 / 去玩]）
+    doc().querySelectorAll('.te-er-not').forEach(b => { b.hidden = true; });
     if (G.fresh || inf.opening) {
       if (E.SFX && E.SFX.ok) E.SFX.ok(3);
       if (world) await openInWorld(c, rec);
@@ -419,7 +421,8 @@
   }
   function headText(inf, rec) {
     const G = MG(), I = root.EchoI18n, w = EW();
-    if (inf.in === 'partner') { const sp = rec.sp && G ? G.species(rec.sp) : null; return t('e.partner', { name: sp ? (I && I.label ? I.label(sp) : sp.en) : '' }); }
+    // 伙伴的名字和对战里叫的一样（这门课的写法：英语课 Sprouty、中文课 小芽芽）：不用界面语言的名字表（日语、葡语这些没有怪兽名，会退成英文——第三种语言）
+    if (inf.in === 'partner') { const sp = rec.sp && G ? G.species(rec.sp) : null, E = ET().E; return t('e.partner', { name: sp ? (E && E.lang && E.termOf ? E.termOf('monster', sp.en) : sp.en) : '' }); }
     if (inf.in === 'road') return t('e.road', { who: ET().name ? ET().name(inf.who) : inf.who, place: w && rec.to ? w.place(rec.to) : rec.to || '' });
     if (inf.in === 'bag' || inf.in === 'rod') return bagText(rec);
     return t('e.world', { who: ET().name ? ET().name(inf.who) : inf.who });
@@ -449,7 +452,9 @@
     try {
       if (!T_.fast && E_toast()) ET().E.toast(t('e.prac'));
       // 大地图被收掉（回首页）时对战不会自己结束：abort() 叫 c.fightEnd('gone')，这里就不再往下走
-      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: 'Professor Echo', img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3 }).then(res); });
+      // 博士的名字和上课时一样（自己的语言：回声博士 / エコーはかせ），不是对战表里的英文名
+      const who = (ET().name && ET().name('echo')) || 'Professor Echo';
+      const r = await new Promise(res => { c.fightEnd = res; SC.battle('trainer', { foes: [G.newMon('nibbler', 3)], trainer: { name: who, img: SC.portrait(SC.LOOKS.prof) }, noWhiteout: true, turns: 3 }).then(res); });
       c.fightEnd = null;
       note('fight:' + r);
       if (r === 'gone' || c.quit) return;

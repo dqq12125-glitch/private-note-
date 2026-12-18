@@ -334,7 +334,7 @@ s: {
 "{mon}, light up the cave!":"{mon}，把洞穴照亮！",
 "{mon}, smash the rock!":"{mon}，把岩石打碎！",
 "{mon}, push the rock!":"{mon}，把岩石推開！",
-"{mon}, let's surf!":"{mon}，我們來衝浪吧！",
+"{mon}, let's surf!":"{mon}，我們走水路吧！",
 "{mon}, fly me there!":"{mon}，帶我飛過去吧！",
 "{mon}, dive down!":"{mon}，潛下去吧！",
 "{mon}, climb the waterfall!":"{mon}，爬上瀑布吧！",

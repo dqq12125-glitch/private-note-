@@ -363,7 +363,7 @@
 #teach .te-er-not.in { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); min-height: 40px; font-size: 14px; opacity: .92; }
 /* 跑过去的时候：只有脚印，没有字 */
 .te-er-feet { position: absolute; left: 50%; bottom: calc(18% + env(safe-area-inset-bottom, 0px)); width: 132px; height: 52px; margin-left: -66px; pointer-events: none; }
-.te-er-feet[hidden] { display: none; }
+.te-er-feet[hidden], .te-er-not[hidden], #teach .te-er-not[hidden] { display: none; }
 .te-er-feet i { position: absolute; bottom: 0; width: 18px; height: 28px; border-radius: 50% 50% 46% 46%; background: rgba(255, 250, 236, .92); box-shadow: 0 2px 0 rgba(59, 42, 32, .35); opacity: 0; animation: te-er-step 1.2s infinite; }
 .te-er-feet i:nth-child(1) { left: 6px; bottom: 2px; transform: rotate(-8deg); animation-delay: 0s; }
 .te-er-feet i:nth-child(2) { left: 40px; bottom: 18px; transform: rotate(8deg); animation-delay: .3s; }
