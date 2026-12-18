@@ -628,9 +628,10 @@
   // 单元号（英语课「Unit 3」；别的课按界面语言，game.js 的 unitNo）
   const unitNo = n => (E && E.unitNo ? E.unitNo(n) : 'Unit ' + n);
   const goalUnit = o => { const u = o && o.go === 'unit' && (E.WX || [])[o.wi]; return u ? (u.bshort ? u.bshort + ' ' : '') + unitNo(u.n) : ''; };
-  const goalGoLabel = o => (goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx(GD && GD.can() ? 'gd.go.map' : 'w.goal.go.map'));
+  const goalGoLabel = o => (o && o.go === 'teach' && E.teach ? E.esc(E.teach.goText()) : goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx(GD && GD.can() ? 'gd.go.map' : 'w.goal.go.map'));
   function goalGo(from) {
     const o = objective();
+    if (o && o.go === 'teach' && E.teach) { E.closeModal(); E.teach.go(o.lesson); return; }   // 新教学：离开大地图，打开那一节
     if (o && goalUnit(o) && E.goUnit) { E.closeModal(); E.goUnit(o.wi); return; }
     if (from === 'hud') { if (!GD || !GD.go('hud')) menuSheet(); return; }   // 指路开着：先亮出脚印、整句展开，再点一下才是冒险菜单
     E.closeModal();
@@ -1294,6 +1295,7 @@
   const zhMode = () => { const m = E.S.settings.storyZh; return m === 'always' || m === 'tap' ? m : 'auto'; };
   function zhFolded(pg) {
     const m = zhMode();
+    if (E.teach && m !== 'always' && !pg.kind && pg.en && pg.ui == null && !pg.hideEn && glOf(pg)) return E.teach.lineMode(pg) === 'target';   // 新教学：九成教过的台词，意思点一下才出
     if (m === 'always' || pg.ui != null || !glOf(pg) || !pg.en || pg.kind || pg.hideEn || pg.zhKeep || !pg.look) return false;
     if (M && M.kind === 'inside' && M.room === 'G') return false;
     if (m === 'tap') return true;
@@ -1341,8 +1343,9 @@
           : '<div class="mic-hint" id="w-hint">' + hx('w.self.hint') + '</div><button class="btn leaf" data-act="wSelfDone">' + hx('w.self.done') + '</button>') +
         '<button class="link" data-act="wSkip" id="w-skip"' + (sr ? ' hidden' : '') + '>' + hx('w.skip') + '</button>' + (sr ? aiSkip : '') + '</div></div>';
     } else if (pg.kind === 'answer') {
-      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="opts list" data-n="' + pg.opts.length + '">' + pg.opts.map((o, k) => '<button class="opt en" data-act="wOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div><div class="d-act">' +
-        (dlg.aiTap ? '<small class="tip" id="w-hint">' + hx('w.ans.down') + '</small>'
+      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="opts list" data-n="' + pg.opts.length + '">' + pg.opts.map((o, k) => '<button class="opt' + (pg.pickMean ? '' : ' en') + '" data-act="wOpt" data-i="' + k + '"><span class="o-t">' + (pg.pickMean ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div><div class="d-act">' +
+        (pg.pickMean ? '<small class="tip" id="w-hint">' + esc(E.teach ? E.teach.t('br.pick') : '') + '</small>'   // 新教学：听，点出意思（不说）
+          : dlg.aiTap ? '<small class="tip" id="w-hint">' + hx('w.ans.down') + '</small>'
           : sr ? '<small class="tip">' + hx('w.ans.sr') + '</small><button class="mic" id="w-mic" data-act="wMic" aria-label="' + hx('w.mic.aria') + '">' + E.MIC + '</button><div class="mic-hint" id="w-hint"></div><div class="heard" id="w-heard"></div>'
           : '<small class="tip" id="w-hint">' + hx('w.ans.self') + '</small>') +
         '<button class="link" data-act="wSkip" id="w-skip"' + (sr ? ' hidden' : '') + '>' + hx('w.skip') + '</button></div></div>';
@@ -1351,6 +1354,8 @@
     } else if (pg.kind === 'custom') body += '<div class="d-task" id="w-custom">' + pg.html + '</div>';
     else body += '<span class="d-next">▼</span>';
     box.innerHTML = body;
+    if (E.teach) box.classList.toggle('te-own', !!(zl && !pg.kind && pg.en && !pg.hideEn && !zhFolded(pg) && E.teach.lineMode(pg) === 'own'));   // 新教学：自己的语言大字、要学的小字
+    if (E.teach) box.classList.toggle('te-ui', !!(zl && !pg.kind && !pg.en));   // 新教学：只有自己语言那一行（岛主说还差哪一节）：照大字显示
     if (pg.kind === 'custom' && pg.mount) pg.mount($('w-custom'), extra => { if (page() !== pg) return; insertPages(extra); pg.kind = null; nextPage(); });
     box.classList.toggle('task', !!pg.kind);
     box.hidden = false;
@@ -1443,6 +1448,16 @@
     pg.kind = null;
     nextPage();
   }
+  // 新教学：点对了意思（听懂了）——和 passTask 一样往下走，只是不算「开口说了一句」
+  function passHear() {
+    const pg = page();
+    if (pg.q && E.revRight) E.revRight(pg.q);
+    E.SFX.ok(2);
+    insertPages(pg.pass ? pg.pass(70) : null);
+    E.save();
+    pg.kind = null;
+    nextPage();
+  }
   function failTask() {
     const pg = page();
     if (pg.q) E.addWrong(pg.q);
@@ -1519,6 +1534,15 @@
   function onOpt(i) {
     const pg = page();
     if (!pg || pg.kind !== 'answer') return;
+    if (pg.pickMean) {   // 新教学：点出意思（听懂了就过，不用说）
+      if (dlg.picked) return;
+      dlg.picked = true;
+      const ok = !!pg.opts[i].c;
+      markOpts(ok ? i : pg.opts.findIndex(o => o.c), ok ? undefined : i);
+      if (!ok) E.SFX.bad();
+      setTimeout(() => { if (page() === pg) { if (ok) passHear(); else failTask(); } }, ok ? 700 : 1100);
+      return;
+    }
     if (dlg.aiTap) {   // AI 用不了：直接点出正确的回答
       if (dlg.picked) return;
       dlg.picked = true;
@@ -1670,6 +1694,7 @@
       shopSheet();
     } else if (n.role === 'leader') {
       const b = w.boss, had = !!E.S.mon.badges[z], g = had ? null : gymNeed(z);
+      if (g && !g.ok && E.teach) { leaderTeach(P, n, b, g, z); return; }   // 新教学：还差哪一节 / 还没有内容的岛先问 10 句
       // 挑战馆跟着课本进度开：前几个课本单元的 BOSS 关没过，岛主不接受挑战
       if (g && !g.ok) {
         // @i18n-content 拼的是下面那页台词的中文意思（中文界面才显示）
@@ -1718,6 +1743,20 @@
           fail: () => [P('Hmm, not quite. You can say: "' + it[1] + '"', '差一点。可以这样回答：“' + it[1] + '”')],
         }),
       ]);
+    } else if (n.role === 'gift' && E.teach) {
+      // 新教学（TEACH.md §11）：他说一个教过的词，点出意思（听，选意思）；答对每天送一瓶药水
+      const sr = E.src(z), L = sr.d.words, k = (n.seed + new Date().getDate()) % L.length, it = L[k], m = x => E.meanOf(x);
+      const others = L.filter((x, j) => j !== k && x[0] !== it[0] && (!m(it) || (m(x) && m(x) !== m(it)))).sort(() => Math.random() - .5).slice(0, 2);
+      const opts = [{ c: true, t: m(it) || it[0] }, ...others.map(o => ({ t: m(it) ? m(o) : o[0] }))].sort(() => Math.random() - .5);
+      talk([P(it[0], '', {
+        ui: E.teach.t('br.pick'), kind: 'answer', pickMean: true, opts, pic: it[2] || null, q: { kind: 'word', w: sr.w, i: k, skill: 'hear' },
+        pass: () => {
+          if (dailyDone(dk)) return [P('Yes! You know it well.', '对！你记得真牢。')];
+          markDaily(dk); MG.addItem('potion', 1);
+          return [P('Right! Take this potion.', '答对了！这瓶药水送给你。', { onShow: () => { E.SFX.coin(); E.toast(tx('w.potion1'), 'gold'); } })];
+        },
+        fail: () => [P(it[0], '', { ui: m(it) || '' })],
+      })]);
     } else if (n.role === 'gift') {
       // 看图说单词，答对每天送一瓶药水
       // 界面语言里没有意思可看的时候（英语界面学英语），问「这是什么」的那个词要图够直接（E.picOk）：轮到的那个不够，就在够直接的里按日子挑；
@@ -2024,10 +2063,35 @@
       '<button class="btn ghost wide" data-act="close">' + hx('w.shop.bye', { w: uiW('Thank you!') }) + '</button>');
   }
 
+  // ---------- 新教学：岛主（TEACH.md §11）----------
+  // 有内容的岛：这座岛的大聊天没过 → 说还差哪一节，可以当场去上；过了照平常开打（npcTalk 那一段）。
+  // 还没有内容的岛（probe）：用说 / 选的对话页问 10 句以前学过的，对 7 句当场开打；错的按答错记进记忆（今天的复习里有），马上可以再来
+  function leaderTeach(P, n, b, g, z) {
+    // 岛主先用要学的语言打招呼；「还差哪一节」「问你几句」这些是用学的人自己的语言说的（en 空着：不朗读、只有一行）
+    const T = E.teach, emo = { emo: b.emoji, zhKeep: true }, hi = P(b.hello, '', { emo: b.emoji }), say = ui => P('', '', Object.assign({ ui }, emo));
+    const goPage = () => P('', '', { kind: 'choice', opts: [{ html: E.esc(T.goText()), cls: 'sun' }, { html: E.esc(T.t('skip')) }], pick: i => { if (!i) setTimeout(() => T.go(g.lesson || null), 60); return []; } });
+    const qs = g.probe ? T.probe(z, { tap: E.speakMode() !== 'sr' }) : [];
+    if (!qs.length) { talk([hi, say(g.probe ? T.t('br.gate') : T.refuse(g)), goPage()]); return; }
+    let right = 0;
+    const bad = [];   // 错的、跳过的：问完没够数就放进今天要补的
+    const pages = [hi, say(T.t('br.probe.hi', { n: qs.length, k: g.need }))];
+    qs.forEach((x, i) => {
+      const o = { q: x.q, ui: T.t('br.probe.n', { i: i + 1, n: qs.length }), pass: sc => { if (sc) right++; else bad.push(x.id); return null; }, fail: () => { bad.push(x.id); return null; } };   // 先跳过（aiSkipTask 给 0）不算对
+      pages.push(x.kind === 'speak' ? P(x.target, '', Object.assign(o, { kind: 'speak', target: x.target, mean: x.mean }))
+        : P(x.target, '', Object.assign(o, { kind: 'answer', pickMean: true, opts: x.opts })));
+    });
+    talk(pages, () => {
+      const r = T.probeEnd(z, right, qs.length, bad);
+      if (r.pass) talk([say(T.t('br.probe.ok', { a: right }))], () => npcTalk(n));   // 记下了：再找他一次就是平常的开打
+      else talk([say(T.t('br.probe.no', { a: right, k: r.need }))]);
+    });
+  }
+
   // ---------- 挑战馆跟着课本进度开（家长 2026-10-07）：第 z 个岛主要先打败前 ceil((z+1)×16/13) 个课本单元的 BOSS 关 ----------
   // 第 1 个岛主要 2 个单元，第 13 个要 16 个（七上 + 七下），冠军赛大约落在初一下学期末
   const unitsFor = z => Math.ceil((z + 1) * 16 / 13);
   function gymNeed(z) {
+    if (E.teach) return E.teach.gymNeed(z);   // 新教学（TEACH.md §11）：这座岛的大聊天过了才接受挑战
     // 按能力走的学习者（game.js 的 unitSpan，2026-11-19）：门槛从他的起点单元数起（前面的已免修），只数开放的单元；
     // 按课本走是 { from: 0, end: 全部单元 }，和以前一样
     const NB = E.W.length, units = (E.WX || []).slice(NB), sp = E.unitSpan ? E.unitSpan() : { from: 0, end: units.length };
@@ -2049,6 +2113,7 @@
   // 重赛出题：全部换成课本最近学的单元（正在学的这一个和前两个）。战斗期间临时换掉 E.src，打完（或回首页）换回来
   let srcBak = null;
   function useRecentSrc(on) {
+    if (E.teach) return;   // 新教学：出题本来就是最近两节占三成（bridge.js）
     if (on && !srcBak && E.src) {
       srcBak = E.src;
       const orig = srcBak;
@@ -2116,10 +2181,10 @@
   function fish() {
     const sr = E.src ? E.src(M.z) : { w: M.z, d: E.W[M.z] }, w = sr.d, k = Math.floor(Math.random() * w.words.length), it = w.words[k];
     // 别的课：按界面语言里的意思去重（中文课的第 1 格是空的）
-    const others = w.words.filter((x, j) => j !== k && (E.lang ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
+    const others = w.words.filter((x, j) => j !== k && (E.lang || E.teach ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
     const opts = [{ c: true, t: it[1], e: it[2], w: it[0] }, ...others.map(o => ({ t: o[1], e: o[2], w: o[0] }))].sort(() => Math.random() - .5);
     // 选项：中文界面是「图 + 中文意思」（听英文选意思）；英语界面没有可用的意思，换成「图 + 英文词」（听出是哪个词）
-    const optTxt = o => { const g = gloss({ zh: o.t }); return g != null ? g : o.w; };
+    const optTxt = o => { if (E.teach) { const tm = E.meanOf(w.words.find(x => x[0] === o.w)); if (tm) return tm; } const g = gloss({ zh: o.t }); return g != null ? g : o.w; };   // 新教学：意思
     let hooked = false;
     talk([{
       who: tx('w.who.nar'), emo: '🎣', en: 'You cast your line...', zh: '甩出鱼线……', kind: 'custom',
@@ -2141,7 +2206,8 @@
             const ok = i >= 0 && opts[i].c;
             box.querySelectorAll('.opt').forEach((b, j) => b.classList.add(opts[j].c ? 'right' : j === i ? 'wrong' : 'dim'));
             hooked = ok;
-            if (ok) { E.SFX.ok(2); E.S.stats.listen = (E.S.stats.listen || 0) + 1; E.qProg('listen', 1); } else { E.SFX.bad(); E.addWrong({ kind: 'word', w: sr.w, i: k }); }
+            if (ok) { E.SFX.ok(2); E.S.stats.listen = (E.S.stats.listen || 0) + 1; E.qProg('listen', 1); } else { E.SFX.bad(); E.addWrong(E.teach ? { kind: 'word', w: sr.w, i: k, skill: 'hear' } : { kind: 'word', w: sr.w, i: k }); }
+            if (ok && E.teach) E.revRight({ kind: 'word', w: sr.w, i: k, skill: 'hear' });   // 新教学：听懂了记一次
             setTimeout(() => done([{ who: tx('w.who.nar'), emo: ok ? '🐟' : '💨', en: ok ? 'You hooked a monster!' : 'It got away...', zh: ok ? '钓上来了！是一只怪兽！' : '鱼跑掉了……它说的是 ' + it[0] + ' = ' + it[1] }]), 700);
           };
           box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('#fish-hear')) { E.say(it[0], .8); return; } const b = e.target.closest('.opt'); if (b && !b.classList.contains('dim') && !b.classList.contains('right')) finish(+b.dataset.i); });
@@ -2181,7 +2247,7 @@
   // ---------- 战斗 ----------
   // 现在脚下遇到的野生怪兽算哪种栖息地：水上、海底是 water，洞穴是 cave，其余是 grass（地图可以用 hab 另外指定）
   const wildHab = () => (PL.surf || M.kind === 'under' ? 'water' : M.hab || (M.kind === 'cave' ? 'cave' : 'grass'));
-  function encounter() { battle('wild', { lvBonus: M.lvBonus || 0, hab: wildHab() }); }
+  function encounter() { if (E.teach && !E.teach.canFight()) return; battle('wild', { lvBonus: M.lvBonus || 0, hab: wildHab() }); }
   // 在原地打（对战第三版，tools/battle/BATTLE.md §3.4）：新画风的大地图上开战不黑屏、不换画面——镜头从主角身后绕到侧面，两只怪兽就在草地上打，
   // 大地图的循环照样每帧画世界，战斗画在同一张画布里。LB = 这一场：{ H 渲染器借出来的那一份, req 怎么要的, flat 打到一半画面丢了、只能退回单独一张画布 }
   let LB = null;
@@ -3438,7 +3504,7 @@
     wDexClaim: t => { if (MG.claimArea(M.z, t.dataset.hab)) hud(); else dexSheet(); },
     wGoal: () => { if (!dlg && !overlay && !busy) goalGo('hud'); },
     wGoalGo: () => { if (!dlg && !overlay && !busy) goalGo('menu'); },
-    wGoalHome: t => { if (E.goUnit) E.goUnit(+t.dataset.w); },   // 首页「继续冒险」下面那行 📍 的「去闯关练习」
+    wGoalHome: t => { if (t.dataset.l != null && E.teach) E.teach.go(t.dataset.l); else if (E.goUnit) E.goUnit(+t.dataset.w); },   // 首页「继续冒险」下面那行 📍 的「去闯关练习」
     wZh: () => showZh(),
     // 剧情中文的设置按钮（EchoWorld.storyZhHTML() 给设置页用）：就地换高亮，不用重画整个设置页
     wZhMode: t => {

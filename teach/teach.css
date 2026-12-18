@@ -336,3 +336,10 @@
 .te.te-still *, .te.te-still *::before, .te.te-still *::after { animation: none !important; transition: none !important; }
 .te.te-still .te-reel[data-st=listen] .ring { opacity: .55; transform: scale(1.06); }
 .te.te-still .te-mouth.talk .arc g { opacity: .85; }
+
+/* ---------- 大地图台词：没教到九成的那句（bridge.js 的 lineMode = 'own'）：自己的语言大字在上，要学的那句小字在下、照念 ---------- */
+#w-dlg.te-own .d-zh { order: -1; font-size: 19px; line-height: 1.3; color: var(--ink); font-family: var(--f-display); }
+#w-dlg.te-own .d-en { font-size: 15px; font-family: inherit; color: var(--ink-2); min-height: 0; }
+#w-dlg.te-own .d-zh.wait { opacity: 1; }
+#w-dlg.te-ui .d-zh { font-size: 19px; line-height: 1.3; color: var(--ink); font-family: var(--f-display); }
+#w-dlg.te-ui .d-zh.wait { opacity: 1; }

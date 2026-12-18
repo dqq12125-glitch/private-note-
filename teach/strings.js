@@ -132,6 +132,29 @@
     ['ad.read', '先看一下这几条：', 'Please read this first:', 'Lee esto primero:', 'Leia isto primeiro:', 'はじめにお読みください：', '先看一下這幾條：', 'Baca ini dulu:'],
     ['ad.note', '这一步会连到服务器，把你说的这句话发过去处理，用完不留着。', 'This step sends what you say to the server to process it, and does not keep it.', 'Este paso envía lo que dices al servidor para procesarlo y no lo guarda.', 'Esta etapa envia o que você fala ao servidor para processar e não guarda.', 'この機能では話した内容をサーバーで処理し、保存しません。', '這一步會連到伺服器，把你說的這句話送過去處理，用完不留著。', 'Langkah ini mengirim ucapanmu ke server untuk diproses dan tidak menyimpannya.'],
     ['ad.agree', '我看过了，同意', 'I have read this and I agree', 'Lo leí y acepto', 'Li e concordo', '読みました。同意します', '我看過了，同意', 'Sudah kubaca dan aku setuju'],
+
+    // ---------- 大世界、对战（teach/bridge.js；TEACH.md §11）----------
+    ['br.go', '去上课', 'Go to the lesson', 'Ir a la lección', 'Ir para a lição', 'レッスンへ', '去上課', 'Ke pelajaran'],
+    ['br.big', '{isle}的大聊天', 'The big talk on {isle}', 'La gran charla de {isle}', 'A grande conversa de {isle}', '{isle}の大きな会話', '{isle}的大聊天', 'Obrolan besar di {isle}'],
+    ['br.obj', '先上完「{l}」，{who}才接受挑战', 'Finish "{l}" first, then {who} will battle you', 'Termina «{l}» y {who} aceptará el reto', 'Termine "{l}" e {who} aceita o desafio', '「{l}」を終えたら、{who}が勝負してくれる', '先上完「{l}」，{who}才接受挑戰', 'Selesaikan "{l}" dulu, lalu {who} mau bertanding'],
+    ['br.obj.big', '先在「{l}」里聊下来，{who}才接受挑战', 'Get through "{l}" first, then {who} will battle you', 'Supera «{l}» y {who} aceptará el reto', 'Passe por "{l}" e {who} aceita o desafio', '「{l}」を話しきったら、{who}が勝負してくれる', '先在「{l}」裡聊下來，{who}才接受挑戰', 'Lewati "{l}" dulu, lalu {who} mau bertanding'],
+    ['br.gym', '先去上「{l}」这一节，再来挑战我！', 'Go and do the lesson "{l}", then come back and battle me!', 'Haz la lección «{l}» y vuelve a retarme.', 'Faça a lição "{l}" e volte para me desafiar!', '「{l}」のレッスンをしてから、また来て！', '先去上「{l}」這一節，再來挑戰我！', 'Kerjakan pelajaran "{l}", lalu tantang aku lagi!'],
+    ['br.gym.big', '先在「{l}」里聊下来，再来挑战我！', 'Get through "{l}" first, then come back and battle me!', 'Supera «{l}» y vuelve a retarme.', 'Passe por "{l}" e volte para me desafiar!', '「{l}」を話しきってから、また来て！', '先在「{l}」裡聊下來，再來挑戰我！', 'Lewati "{l}" dulu, lalu tantang aku lagi!'],
+    ['br.probe.hi', '我问你 {n} 句以前学过的。对 {k} 句，我们就开打！', 'I will ask you {n} things you learned. Get {k} right and we battle!', 'Te pregunto {n} cosas que aprendiste. Si aciertas {k}, ¡luchamos!', 'Vou perguntar {n} coisas que você aprendeu. Acerte {k} e a gente luta!', '前に習ったことを {n} 問聞くよ。{k} 問できたら勝負だ！', '我問你 {n} 句以前學過的。對 {k} 句，我們就開打！', 'Aku tanya {n} hal yang sudah kamu pelajari. Benar {k}, kita bertanding!'],
+    ['br.probe.n', '第 {i} 句，一共 {n} 句', '{i} of {n}', '{i} de {n}', '{i} de {n}', '{n} 問中 {i} 問目', '第 {i} 句，一共 {n} 句', '{i} dari {n}'],
+    ['br.probe.ok', '对了 {a} 句！开打！', '{a} right! Let\'s battle!', '¡{a} bien! ¡A luchar!', '{a} certas! Vamos lutar!', '{a} 問正解！勝負だ！', '對了 {a} 句！開打！', '{a} benar! Ayo bertanding!'],
+    ['br.probe.no', '对了 {a} 句，要 {k} 句。错的放进今天的复习了，随时再来！', '{a} right, and you need {k}. The ones you missed are in today\'s review. Come back any time!', '{a} bien y necesitas {k}. Lo que fallaste está en el repaso de hoy. ¡Vuelve cuando quieras!', '{a} certas, e você precisa de {k}. As que errou estão na revisão de hoje. Volte quando quiser!', '{a} 問正解、{k} 問必要。まちがえたのは今日の復習に入れたよ。いつでもまた来て！', '對了 {a} 句，要 {k} 句。錯的放進今天的複習了，隨時再來！', '{a} benar, perlu {k}. Yang salah masuk ulasan hari ini. Datang lagi kapan saja!'],
+    ['br.pick', '听一听，点出意思', 'Listen and tap the meaning', 'Escucha y toca el significado', 'Ouça e toque no significado', '聞いて、意味をタップ', '聽一聽，點出意思', 'Dengarkan, lalu ketuk artinya'],
+    ['br.say', '说出来', 'Say it', 'Dilo', 'Diga', '言ってみて', '說出來', 'Ucapkan'],
+    ['br.l', '👂 听一听，点出意思，发动 {mv}', '👂 Listen and tap the meaning to use {mv}', '👂 Escucha y toca el significado para usar {mv}', '👂 Ouça e toque no significado para usar {mv}', '👂 聞いて意味をタップすると {mv}', '👂 聽一聽，點出意思，發動 {mv}', '👂 Dengarkan dan ketuk artinya untuk memakai {mv}'],
+    ['br.t.say', '🗣 说出来，发动 {mv}', '🗣 Say it to use {mv}', '🗣 Dilo para usar {mv}', '🗣 Diga para usar {mv}', '🗣 言うと {mv}', '🗣 說出來，發動 {mv}', '🗣 Ucapkan untuk memakai {mv}'],
+    ['br.t.pic', '🗣 看图说出来，发动 {mv}', '🗣 Say what the picture shows to use {mv}', '🗣 Di lo que muestra la imagen para usar {mv}', '🗣 Diga o que a imagem mostra para usar {mv}', '🗣 絵を見て言うと {mv}', '🗣 看圖說出來，發動 {mv}', '🗣 Sebutkan gambar ini untuk memakai {mv}'],
+    ['br.t.cue', '🔤 看首字母，说出来，发动 {mv}', '🔤 Use the first letters, say it and use {mv}', '🔤 Con las primeras letras, dilo y usa {mv}', '🔤 Com as primeiras letras, diga e use {mv}', '🔤 最初の文字を見て言うと {mv}', '🔤 看首字母，說出來，發動 {mv}', '🔤 Lihat huruf awalnya, ucapkan, dan pakai {mv}'],
+    ['br.gate', '今天先上一节，再去冒险', 'Do one lesson today, then go on an adventure', 'Haz una lección hoy y luego ve de aventura', 'Faça uma lição hoje e depois vá à aventura', '今日はレッスンを一つしてから冒険へ', '今天先上一節，再去冒險', 'Kerjakan satu pelajaran dulu, lalu berpetualang'],
+    ['br.lg.book', '盖 {n} 个章', 'Get {n} stamps', 'Consigue {n} sellos', 'Ganhe {n} carimbos', 'スタンプを {n} 個', '蓋 {n} 個章', 'Dapatkan {n} cap'],
+    ['br.lg.chat', '聊 {n} 次（哪种都算）', 'Have {n} talks (any kind)', 'Ten {n} charlas (de cualquier tipo)', 'Tenha {n} conversas (de qualquer tipo)', '会話を {n} 回（どれでも）', '聊 {n} 次（哪種都算）', '{n} kali mengobrol (jenis apa saja)'],
+    ['br.lg.streak', '来 {n} 天（不用连着）', 'Visit on {n} days (they don\'t have to be in a row)', 'Ven {n} días (no hace falta seguidos)', 'Venha em {n} dias (não precisa ser seguido)', '{n} 日来る（続けなくていい）', '來 {n} 天（不用連著）', 'Datang {n} hari (tidak harus berturut-turut)'],
+    ['br.lg.recall', '能说的满 {n} 个', 'Be able to say {n} things', 'Saber decir {n} cosas', 'Saber dizer {n} coisas', '言えることを {n} 個に', '能說的滿 {n} 個', 'Bisa mengucapkan {n} hal'],
   ];
   const D = {}; L.forEach(l => { D[l] = {}; });
   R.forEach(r => L.forEach((l, i) => { D[l]['te.' + r[0]] = r[i + 1]; }));

@@ -114,7 +114,7 @@
 
   // ---------- 把别的文件插进来（排在这个文件后面、game.js 前面）----------
   // 加了文件写在这里：bridge / errand / opening 那一轮做完也是加在 home 前面
-  const FILES = ['know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'home'];
+  const FILES = ['know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'home'];
   if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="teach/teach.css">' + FILES.map(f => '<script src="teach/' + f + '.js"></' + 'script>').join(''));
 
   const DAY = 86400000, BUNDLED = ['es', 'ja', 'zh'];
@@ -511,6 +511,8 @@
     if (sum && (sum.kind === 'lesson' || sum.kind === 'use' || sum.kind === 'island') && t.step !== 'done') t.step = 'done';
     safe(() => E.markToday(), 'mark');
     if (sum && sum.kind === 'lesson') safe(() => { const L = E.dayLog(); L.pract = (L.pract || 0) + 1; }, 'pract');
+    // 家长开了「今天先上一节再冒险」（S.settings.teachGate，bridge.js 的 gate）：上完一节、大聊天都算
+    if (sum && (sum.kind === 'lesson' || sum.kind === 'island')) safe(() => { const L = E.dayLog(); L.les = (L.les || 0) + 1; }, 'les');
     if (sum && sum.recall > 0) safe(() => { const L = E.dayLog(); L.recall = (L.recall || 0) + sum.recall; }, 'recall');
     if (sum && sum.lesson && C) { const l = C.lesson(sum.lesson); if (l) contentAdd(l.items.concat(l.lines || [])); }
     M.firstVoice = false; M.save();
@@ -737,7 +739,7 @@
       hear: null, counts, clipKey, tile, parseVoiceIndex, past, adultNeed, guessCountry,
       // 接下来「听到」什么：交给上课那边的 TeachLesson.T.hear
       fakeHear: a => { M.T.hear = !!a; if (a && window.TeachLesson && TeachLesson.T) TeachLesson.T.hear(a); },
-      gymNeed: z => ({ z, ok: gymOK(z) }), lineMode: () => 'own', pick: q => K.pick(q),
+      gymNeed: z => (E && E.teach && E.teach.gymNeed ? E.teach.gymNeed(z) : { z, ok: gymOK(z) }), lineMode: pg => (E && E.teach && E.teach.lineMode ? E.teach.lineMode(pg) : 'own'), pick: q => K.pick(q),
     },
   });
   const getter = (k, f) => Object.defineProperty(M, k, { get: f, enumerable: true });

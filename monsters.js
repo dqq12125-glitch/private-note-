@@ -754,7 +754,8 @@
     const objText = obj && (obj.text || obj.zh);   // story.js 的 objective()：text 是界面语言的那句（老的 zh 字段也是同一句）
     // 要先学课本（挑战馆的门槛）时，后面跟一个「去闯关练习：七下 Unit 1 ›」，点了直接打开那个单元（world.js 的 wGoalHome → game.js goUnit）
     const goU = obj && obj.go === 'unit' && (E.WX || [])[obj.wi], goLab = goU ? (goU.bshort ? goU.bshort + ' ' : '') + (E.unitNo ? E.unitNo(goU.n) : 'Unit ' + goU.n) : '';   // 单元号：别的课按界面语言
-    const objLine = objText ? '<p class="tip obj" style="margin-top:-4px">📍 ' + esc(objText) + (goLab && window.EchoI18n ? ' <button class="link obj-go" data-act="wGoalHome" data-w="' + obj.wi + '">' + EchoI18n.h('w.goal.go.home', { u: goLab }) + '</button>' : '') + '</p>' : '';
+    const objLine = objText ? '<p class="tip obj" style="margin-top:-4px">📍 ' + esc(objText) + (goLab && window.EchoI18n ? ' <button class="link obj-go" data-act="wGoalHome" data-w="' + obj.wi + '">' + EchoI18n.h('w.goal.go.home', { u: goLab }) + '</button>' : '') +
+      (obj.go === 'teach' && E.teach ? ' <button class="link obj-go" data-act="wGoalHome" data-l="' + esc(obj.lesson || '') + '">' + esc(E.teach.goText()) + ' ›</button>' : '') + '</p>' : '';   // 新教学：去上那一节
     const place0 = EW && EW.placeLabel ? EW.placeLabel() : null;
     const top = g.open ? '<button class="btn sun wide world-go" data-act="wEnter">🗺️ ' + (ws.started ? hx('b.home.continue') + (place0 ? ' · ' + place0.name : '') : hx('b.home.go')) + '</button>' + objLine
       : lock + lockedBtn + objLine;
@@ -796,7 +797,7 @@
   // en：英语原文（台词翻译表里有就用翻好的那句，tools/course/SPEC.md §8）；key：没翻的时候按它的哈希挑课程句子（同一个地方每次同一句）
   // zh：这句的中文意思（有的话，中文界面显示在下面；是内容，不进字表）
   // @i18n-content-calls learnL:3
-  const learnL =(key, z, en, zh) => (E.lang && E.learnLine ? E.learnLine(en || key, z == null ? ((E.S.world && E.S.world.z) | 0) : z, 'sent', key, zh) : null);
+  const learnL =(key, z, en, zh) => ((E.lang || E.teach) && E.learnLine ? E.learnLine(en || key, z == null ? ((E.S.world && E.S.world.z) | 0) : z, 'sent', key, zh) : null);
   const meanHTML = ln => (ln && ln.mean ? '<div class="say-zh">' + E.esc(ln.mean) + '</div>' : '');
   // 手册介绍（dexEn）：英语课照旧（英文 + 下面的中文意思）；别的课有翻好的（台词翻译表，SPEC §8）显示那句（标读音）+ 界面语言的意思，
   // 没翻的只显示界面语言那份（中文界面中文、英语界面英文，不朗读，ENGINE.md §5）。spk：跟在句子后面的 🔊 按钮
@@ -1469,7 +1470,7 @@
     else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, target: it[0], zh: it[1], nw: !!p.fresh }; }
     else { const p = pickQ('dlg'), it = p.it; B.task = { kind: 'ult', q: p.q, prompt: it[0], target: it[1], opts: shuffle([{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]) }; }
     const t = B.task;
-    if (E.lang && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.meanText(t.target);   // 别的课：咒语下面的意思（英语界面给英文意思）
+    if ((E.lang || E.teach) && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.meanText(t.target);   // 别的课、新教学（E.teach）：咒语下面的意思（英语界面给英文意思）
     // 新手照顾（t.g）：单词小招也按学过几次撤提示——没学过 / 刚学的整个词亮着跟着念（0）、只给首字母（1）、看图凭记忆说（2）；不开的一律是 2
     // 先教再考（t.mt，不开新手照顾的人）：没学过的词第一次出来也是亮着跟着念（0），学过了就是 2
     t.g = gentle(); t.mt = t.g || meet();
@@ -1504,17 +1505,27 @@
     return true;
   }
   function listenOpts(t) {
+    if (E.teach && (t.kind === 'word' || t.kind === 'sent') && t.d && t.mean) return meanOpts(t);
     let pool = [];
     if ((t.kind === 'word' || t.kind === 'sent') && t.d) pool = (t.kind === 'word' ? t.d.words : t.d.sents).map(x => x[0]);
     else if (E.lang && (t.kind === 'catch' || t.kind === 'wake')) pool = ((E.W[B.z] || E.W[0]).sents || []).map(x => x[0]);   // 别的课：同一座岛课程里的句子
     else if (t.kind === 'catch') pool = CATCH_LINES.slice();
     else if (t.kind === 'wake') { const n = nm(me()); pool = ['Wake up, ' + n + '!', 'Warm up, ' + n + '!', n + ', your turn!', n + ', take a rest!']; }
+    if (E.teach && (t.kind === 'catch' || t.kind === 'wake') && E.src) pool = E.src(B.z).d.sents.map(x => x[0]);   // 新教学：教过的句子
     const others = shuffle([...new Set(pool.filter(x => x && x.toLowerCase() !== t.target.toLowerCase()))]).slice(0, 3);
     return shuffle([{ c: true, t: t.target }].concat(others.map(x => ({ t: x }))));
+  }
+  // 新教学（TEACH.md §11）：听的题选的是意思（o.m），干扰项从同一包里挑意思不一样的；凑不够两个就照老办法选听到的那句
+  function meanOpts(t) {
+    const L = (t.kind === 'word' ? t.d.words : t.d.sents).concat(t.kind === 'word' ? t.d.sents : t.d.words), seen = new Set([t.mean]), others = [];
+    shuffle(L).forEach(x => { const m = E.meanOf(x); if (m && !seen.has(m) && x[0] !== t.target && others.length < 3) { seen.add(m); others.push(m); } });
+    if (others.length < 2) { const tm = t.mean; t.mean = null; const o = listenOpts(t); t.mean = tm; return o; }
+    return shuffle([{ c: true, t: t.mean, m: 1 }].concat(others.map(x => ({ t: x, m: 1 }))));
   }
   function listenPick(i) {
     if (!B || B.turn !== 'task' || !B.task || !B.task.listen) return;
     const t = B.task, o = t.lopts[i]; if (!o) return;
+    if (E.teach && t.q) t.q.skill = 'hear';   // 新教学：改成听的这一题按「听懂」记
     const ci = t.lopts.findIndex(x => x.c);
     document.querySelectorAll('#b-panel .opt').forEach((b, k) => b.classList.add(k === ci ? 'right' : k === i ? 'wrong' : 'dim'));
     const L = E.dayLog && E.dayLog(); if (L) L.aiListen = (L.aiListen || 0) + 1;
@@ -1523,7 +1534,7 @@
     const h = $('b-hint'); if (h) h.textContent = o.c ? tx('b.l.right') : tx('b.l.wrong');
   }
   // 「🔥 不看字念」只给攻击的中招（辅助招式没有伤害）
-  const canBlind = () => !!(B && B.mv && !B.mv.sup && B.mv.tier === 1);
+  const canBlind = () => !E.teach && !!(B && B.mv && !B.mv.sup && B.mv.tier === 1);   // 新教学没有这个按钮：力量跟着提示走（myAttack）
   function onCatch(ball) {
     if (!B || B.turn !== 'me' || B.kind !== 'wild') return;
     const nb = itemCount('ball'), ns = itemCount('superball');
@@ -1557,11 +1568,12 @@
     if (t.listen) {   // AI 打分用不了：听音选招（不能暴击）
       const ult = t.kind === 'ult';
       const I = window.EchoI18n;
-      head = t.fb ? hx(ult ? 'b.g.fb.ult' : 'b.g.fb')   // 新手照顾：两次没念准，这一招改成听
+      head = E.teach && !ult && t.lopts.some(o => o.m) ? esc(E.teach.t('br.l', { mv: mv[0] }))   // 新教学：听一听，点出意思
+        : t.fb ? hx(ult ? 'b.g.fb.ult' : 'b.g.fb')   // 新手照顾：两次没念准，这一招改成听
         : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
         : hx('b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
-        '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt en" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
+        '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt' + (o.m ? '' : ' en') + '" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + (o.m ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div>';
       panel('<div class="task t-listen cols"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
         '<button class="spk" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '">' + E.SPK + '</button><span class="t-gap"></span></div>' +
         '<div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : hx('b.l.owe')) + '</div></div></div>', 'task');
@@ -1581,11 +1593,11 @@
     if (t.kind === 'word' && t.fade < 2) {
       const lv = B.hinted ? 0 : t.fade;
       teach = !lv;
-      head = hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
+      head = E.teach && lv ? esc(E.teach.t('br.t.cue', { mv: mv[0] })) : hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
       body = pic + (lv ? zhLine() + mask(E.cueText(t.target, 1)) : full() + zhLine());
       side = lv ? hint('b.hint.hear') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'word') {
-      head = hx('b.t.word', { mv: mv[0] });
+      head = E.teach ? esc(E.teach.t(t.em ? 'br.t.pic' : 'br.t.say', { mv: mv[0] })) : hx('b.t.word', { mv: mv[0] });   // 新教学：没有图的词写「说出来」
       body = pic + zhLine() + mask(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_'));
       side = hint('b.hint.hear');
     } else if (t.kind === 'sent') {
@@ -2007,6 +2019,9 @@
     // 🔥 不看字念：中招念对伤害 ×1.5（念不好就按普通的算，不额外扣）
     const blind = B.blind && !B.hinted && score >= 55 && !mvo.sup;
     if (blind) mult *= 1.5;
+    // 新教学（TEACH.md §11）：整句亮着 ×1、首字母 ×1.25、凭记忆 ×1.5；看了提示、改成听的按整句亮着算
+    const T0 = B.task, pw = E.teach && !mvo.sup && T0 && mult > 0 ? E.teach.power(B.hinted ? 0 : T0.kind === 'ult' ? (T0.hid && !T0.shown ? 2 : 0) : T0.fade || 0) : 1;
+    mult *= pw;
     if (rule('words') && mvo.tier === 0 && !mvo.sup) mult *= 1.5;
     mult *= hearts(m) >= 5 ? 1.1 : hearts(m) >= 3 ? 1.05 : 1;
     panel('');
@@ -2025,7 +2040,7 @@
     if (mvo.tier === 2) B.energy = 0; else if (mult) addEnergy(1);
     const labels = [];
     if (crit && dmg) labels.push(tx('b.crit'));
-    if (blind && dmg) labels.push(tx('b.lbl.mem'));
+    if ((blind || pw >= 1.5) && dmg) labels.push(tx('b.lbl.mem'));
     if (dmg && effLabel(e)) labels.push(effLabel(e));
     await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
     if (!live(b)) return;
@@ -2093,7 +2108,7 @@
       if (!pre && mv === 1) { mv = 0; pre = pickQ('word', { def: true }); }
       if (!pre) { mv = 0; pre = pickQ('word', { teach: true }); teach = !!(pre && pre.fresh); }
     }
-    if (E.lang) d = langDef(mv, pre);   // 别的语言的课：意思按 E.meanOf（英语界面给英文意思），中文课的条目没有中文意思也挑得出干扰项
+    if (E.lang || E.teach) d = langDef(mv, pre);   // 别的语言的课：意思按 E.meanOf（英语界面给英文意思），中文课的条目没有中文意思也挑得出干扰项
     else if (mv === 0) {
       const p = pre || pickQ('word', SOFT), it = p.it;
       const others = shuffle(p.d.words.filter(x => x !== it && x[1] !== it[1] && (!byEn || x[0] !== it[0]))).slice(0, 2);
@@ -2106,7 +2121,7 @@
     d.mv = mv; d.mvo = mvo; d.type = mvo.type; d.g = G; d.teach = teach; d.em = teach && pre ? pre.it[2] || '' : ''; B.def = d;
     const nm = mvName(mvo);
     msg(hx(mvo.tier === 2 ? 'b.def.msgUlt' : 'b.def.msg', { name: spN(sf), mv: mvN(nm), zh: zhOfL({ zh: nm[1], en: nm[0], c: 'move' }) }));
-    panel('<div class="task def' + (teach ? ' teach' : '') + (mv === 0 ? ' d-word' : '') + '"><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div><div class="task-h"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span>' + hx(teach ? ((E.lang ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</span></div>' +
+    panel('<div class="task def' + (teach ? ' teach' : '') + (mv === 0 ? ' d-word' : '') + '"><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div><div class="task-h"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span>' + hx(teach ? ((E.lang || E.teach ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang || E.teach ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</span></div>' +
       '<div class="t-main">' + (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
       '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang && d.byEn ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div></div>', 'def');   // 选项是意思时不标读音（中文意思「家」碰巧也是日语词，以前被标上了 いえ）
     $('b-foe').classList.add('attack');

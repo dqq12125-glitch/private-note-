@@ -7559,6 +7559,8 @@
       else if (revDone && (exWhy || L.gateEx)) { if (!L.gateEx) L.gateEx = exWhy; open = true; }
       else if (revDone && passWhy && passLeft(L) > 0) { open = true; pass = true; passMin = Math.ceil(passLeft(L) / 60e3); }
     }
+    // 新教学（TEACH.md §11）：家长开的「今天先上一节再冒险」看今天上没上完一节（L.les，app.js 的 afterLesson 记）；不看复习、聊天
+    if (TE) { open = !on || (L.les || 0) > 0; pass = false; }
     if (on && !chatOn && window.ECHO_APP) L.noChat = 1;
     const chatOk = chatDone || !!exWhy || !!L.gateEx || pass;
     return {
