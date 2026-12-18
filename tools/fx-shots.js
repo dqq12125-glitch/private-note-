@@ -94,6 +94,10 @@ async function perf(browser, base, qs) {
   { const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/fx/atlas.json'), 'utf8')), L = await page.evaluate(() => (window.BattleFX && BattleFX.SPRITES) || []);
     const bad = L.filter((n, i) => !J[n] || J[n][0] !== i % 8 || J[n][1] !== i >> 3).concat(Object.keys(J).filter(n => !L.includes(n)));
     if (bad.length) { console.log('FAIL 图集的格子对不上：' + bad.join(' ')); process.exitCode = 1; } }
+  // 手画的大图（paint.webp）也一样：工具箱的 PCELLS 和 paint.json 的顺序要一致
+  { const J = JSON.parse(fs.readFileSync(path.join(__dirname, '../assets/fx/paint.json'), 'utf8')).names, L = await page.evaluate(() => (window.BattleFX && BattleFX.PAINTS) || []);
+    const bad = L.filter((n, i) => !J[n] || J[n].i !== i).concat(Object.keys(J).filter(n => !L.includes(n)));
+    if (bad.length) { console.log('FAIL 手画图的格子对不上：' + bad.join(' ')); process.exitCode = 1; } }
   // 停住时钟：之后只有我们往前拨，时间才会走
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 600);   // 机器忙的时候两句话之间会过去几百毫秒，留够
   await page.clock.runFor(300);   // 先画几帧

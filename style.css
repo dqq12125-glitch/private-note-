@@ -640,7 +640,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .b-msg { position: absolute; z-index: 5; left: var(--sl); right: max(var(--fr), var(--sr)); bottom: calc(var(--fb) + 5px); display: flex; justify-content: center; pointer-events: none; text-align: center; }
 .b-msg .bm { max-width: min(540px, 100%); padding: 6px 28px 7px; font-size: 15px; font-weight: 700; line-height: 1.4; text-wrap: balance; color: #fff; text-shadow: 0 1px 2px rgba(var(--nv), .8);
   background: linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, .55) 50%, transparent 96%) top / 100% 1px no-repeat, linear-gradient(90deg, transparent 4%, rgba(255, 255, 255, .55) 50%, transparent 96%) bottom / 100% 1px no-repeat, linear-gradient(90deg, transparent, rgba(var(--nv), .78) 26px calc(100% - 26px), transparent); animation: bmIn .3s cubic-bezier(.2, .8, .3, 1); }
-.b-msg .bm b { color: #ffe08a; font-weight: 800; white-space: nowrap; }
+.b-msg .bm b { color: #ffe08a; font-weight: 800; overflow-wrap: anywhere; }
 .b-away .b-msg { bottom: calc(var(--sb) + 36px); }
 .b-away .b-msg .bm { font-size: 17px; padding-block: 9px 10px; }
 #battle[data-p=task] .b-msg, #battle[data-p=def] .b-msg { display: none; }   /* 答题时面板自己说了要做什么 */
@@ -713,7 +713,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .task, #battle .b-result { position: relative; display: flex; flex-direction: column; min-height: 0; border-radius: 26px 26px 0 0; color: #fff; text-align: center;
   background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 30%, rgba(22, 34, 74, .80)), rgba(var(--nv), .88) 62%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 0 0 1px rgba(255, 255, 255, .16), 0 -8px 30px rgba(var(--nv), .4); }
 #battle.b-hi .task, #battle.b-hi .b-result { background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 30%, rgba(22, 34, 74, .62)), rgba(var(--nv), .78) 62%); -webkit-backdrop-filter: blur(14px) saturate(1.35); backdrop-filter: blur(14px) saturate(1.35); }
-#battle .task { align-items: stretch; gap: 7px; padding: 11px 16px calc(max(var(--sb) - 6px, 0px) + 10px); }
+#battle .task { max-width: none; align-items: stretch; gap: 7px; padding: 11px 16px calc(max(var(--sb) - 6px, 0px) + 10px); }
 /* 底纹：很大的属性图标 + 右上角一片光 */
 .t-wm { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; background: radial-gradient(90% 70% at 88% 0%, color-mix(in srgb, var(--tc) 62%, transparent), transparent 70%), radial-gradient(70% 60% at 6% 0%, color-mix(in srgb, var(--t2) 26%, transparent), transparent 70%); }
 .t-wm svg { position: absolute; right: 0; top: -30px; width: 190px; height: 190px; color: var(--t2); opacity: .13; -webkit-mask: linear-gradient(#000 30%, transparent 86%); mask: linear-gradient(#000 30%, transparent 86%); }
@@ -828,7 +828,7 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
 .b-pop.crit { --ol: #7a0030; font-size: 74px; rotate: -7deg; } .b-pop.crit.num u { color: #fff07a; }
 .b-pop.heal { --ol: #0a5a35; font-size: 48px; } .b-pop.heal.num u { color: #8dffbd; }
 .b-pop.miss { --ol: #2c3c62; font-size: 38px; font-style: italic; isolation: isolate; } .b-pop.miss u { color: #dfe8fa; } .b-pop.tag.miss { padding: 0; background: none; box-shadow: none; }
-.pop-star { position: absolute; z-index: -2; left: 50%; top: 50%; width: 3.6em; height: 2.6em; border-radius: 50%; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 4deg, #ffb52e 0 8deg, transparent 8deg 18deg, #ff4f6e 18deg 25deg, transparent 25deg 36deg); -webkit-mask: radial-gradient(closest-side, #000 46%, transparent); mask: radial-gradient(closest-side, #000 46%, transparent); animation: starIn .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+.pop-star { position: absolute; z-index: -2; left: 50%; top: 50%; width: 2.9em; height: 1.9em; border-radius: 50%; transform: translate(-50%, -50%); background: repeating-conic-gradient(from 4deg, #ffb52e 0 8deg, transparent 8deg 18deg, #ff4f6e 18deg 25deg, transparent 25deg 36deg); -webkit-mask: radial-gradient(closest-side, #000 46%, transparent); mask: radial-gradient(closest-side, #000 46%, transparent); animation: starIn .4s cubic-bezier(.2, 1.4, .4, 1) both; }
 .b-pop.tag.lbl { padding: 4px 14px 5px; font-size: 19px; border-radius: 6px; color: #fff; background: linear-gradient(95deg, #ff9a2f, #e8345c); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6), 0 4px 12px rgba(var(--nv), .4); rotate: -4deg; animation: tagIn 1.1s cubic-bezier(.2, 1.2, .4, 1) forwards; }
 .b-pop.tag.lbl u::before { display: none; }
 .b-pop.tag.lbl.crit { background: linear-gradient(95deg, #ffd23c, #ff5a2e); color: #5a1200; font-size: 23px; }
@@ -939,6 +939,7 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
 /* ---------- 横屏：名牌在左右两个上角，面板在右边一列 ---------- */
 @media (orientation: landscape) and (max-height: 600px) {
   #battle { --pw: clamp(286px, 39vw, 372px); --pl: var(--sl); --pr: var(--sr); }
+  #battle:is([data-p=task], [data-p=def]) { --pw: clamp(316px, 45vw, 440px); }   /* 答题卡宽一点、字大一点（2026-12-18 老板：横屏的字卡太小） */
   body.scr-battle #battle .p-top { position: static; }
   #battle .p-top .x { position: absolute; z-index: 7; left: calc(var(--pl) + 8px); top: calc(var(--st) + 8px); }
   #battle .p-top .trainer { position: absolute; z-index: 7; left: 50%; top: calc(var(--st) + 6px); margin-left: -19px; }
@@ -961,17 +962,17 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
   #battle .cols .t-ctl .t-btn i { width: 40px; height: 40px; } #battle .cols .mic-hint, #battle .cols .heard { font-size: 12px; line-height: 1.25; }
   #battle .b-msg, #battle[data-p=res] .b-msg { bottom: calc(var(--sb) + 8px); }
   .b-away .b-msg { bottom: calc(var(--sb) + 14px); }
-  .b-msg .bm { font-size: 14.5px; } .b-away .b-msg .bm { font-size: 16px; }
-  #battle .task { gap: 5px; padding: 8px 12px; border-radius: 20px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 26px rgba(var(--nv), .42); } #battle .task-h { font-size: 13px; line-height: 1.3; }
+  .b-msg .bm { font-size: 16px; } .b-away .b-msg .bm { font-size: 18px; }
+  #battle .task { gap: 6px; padding: 10px 14px; border-radius: 20px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .42), inset 0 0 0 1px rgba(255, 255, 255, .2), 0 8px 26px rgba(var(--nv), .42); } #battle .task-h { font-size: 15px; line-height: 1.3; }
   #battle .task .say-emoji { font-size: 50px; } #battle .t-word .say-emoji { width: 78px; height: 78px; border-radius: 22px; } #battle .t-word .say-emoji img, #battle .t-word .say-emoji svg { max-width: 66px; max-height: 66px; }
-  #battle .task .say-text { font-size: 29px; } #battle .task.md .say-text { font-size: 24px; } #battle .task.lg .say-text { font-size: 21px; } #battle .task.xl .say-text { font-size: 18.5px; }
-  #battle .task .say-zh { font-size: 14.5px; } #battle .t-word .say-zh { font-size: 16px; }
+  #battle .task .say-text { font-size: 36px; } #battle .task.md .say-text { font-size: 30px; } #battle .task.lg .say-text { font-size: 25px; } #battle .task.xl .say-text { font-size: 21.5px; }
+  #battle .task .say-zh { font-size: 17px; } #battle .t-word .say-zh { font-size: 19px; }
   #battle .mic { width: 68px; height: 68px; margin: 5px 8px; } #battle .mic svg { width: 34px; height: 34px; }
   .t-btn i { width: 44px; height: 44px; } .t-btn { font-size: 12px; }
-  #battle .mic-hint { font-size: 13px; } #battle .heard { font-size: 13px; }
+  #battle .mic-hint { font-size: 14.5px; } #battle .heard { font-size: 14.5px; }
   #battle .spk { width: 58px; height: 58px; } #battle .spk svg { width: 30px; height: 30px; } #battle .spk.mini { width: 40px; height: 40px; }
-  #battle .opts { gap: 6px; } #battle .opt, #battle .opts.list .opt { min-height: 40px; padding: 4px 12px; font-size: 15px; } #battle .opt.en .o-t { font-size: 16px; } #battle .opts:not(.list) .opt { min-height: 68px; padding: 5px; } #battle .opt .o-e { font-size: 30px; }
-  #battle .hidden-line { font-size: 15.5px; padding: 4px 12px; }
+  #battle .opts { gap: 6px; } #battle .opt, #battle .opts.list .opt { min-height: 44px; padding: 4px 12px; font-size: 17px; } #battle .opt.en .o-t { font-size: 18px; } #battle .opts:not(.list) .opt { min-height: 68px; padding: 5px; } #battle .opt .o-e { font-size: 30px; }
+  #battle .hidden-line { font-size: 17px; padding: 4px 12px; }
   #battle .rate .btn { min-height: 44px; font-size: 14.5px; }
   .res-top { margin-top: -30px; } .res-top .big { width: 66px; height: 66px; } .r-caught .res-top { margin-top: -40px; } .r-caught .res-top .big { width: 84px; height: 84px; } .res-top > b { font-size: 25px; } .r-lose .res-top > b { font-size: 20px; }
   #battle .b-result { gap: 4px; padding: 0 12px 10px; border-radius: 20px; } .res-rows { gap: 3px; } .res-rows li { padding: 3px 10px; font-size: 12.5px; line-height: 1.3; } .res-rows li i { width: 20px; height: 20px; font-size: 12.5px; } .res-exp, .res-exp small { font-size: 12.5px; } .re-pic { width: 32px; height: 32px; } .res-mid { gap: 4px; } #battle .b-result .btn { min-height: 44px; font-size: 17px; }
@@ -1797,19 +1798,19 @@ details.parent[open] > summary { margin-bottom: 10px; }
 /* 大招过场：盖在战场上（血条卡片上面）；尺寸都按战场大小算（容器查询单位 cqw / cqh），竖屏横屏都合适。
    --c1 / --c2 是属性的两个颜色（JS 给），--dk 深色描边、--bd 横幅中段由它们混出来 */
 .b3d-cut { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; container-type: size;
-  --c1: #ffffff; --c2: #ffffff; --dk: color-mix(in srgb, var(--c1) 28%, #0c1124); --bd: color-mix(in srgb, var(--c1) 62%, #0c1124); }
+  --c1: #ffffff; --c2: #ffffff; --dk: color-mix(in srgb, var(--c1) 16%, #070b18); --bd: color-mix(in srgb, var(--c1) 46%, #0c1228); --hi: color-mix(in srgb, var(--c1) 74%, #0f1630); }
 .b3d-cut .bc-dim { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 75% at 50% 50%, rgba(8, 12, 30, .1), rgba(8, 12, 30, .55)); }
-/* 斜切的横幅：比战场宽，沿着自己的方向滑进来、停住、继续滑出去 */
+/* 斜切的横幅：比战场宽，沿着自己的方向滑进来、停住、继续滑出去（字的那一侧背景压深，黄 / 浅蓝 / 灰系的大字照样清楚） */
 .b3d-cut .bc-band { position: absolute; left: -15%; width: 130%; top: 53%; height: 40%; will-change: transform; }
-.b3d-cut .bc-bg { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(90deg, var(--dk) 10%, var(--bd) 48%, var(--c1) 100%);
+.b3d-cut .bc-bg { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(90deg, var(--dk) 6%, var(--hi) 34%, var(--bd) 66%, var(--dk) 100%);
   box-shadow: 0 0 0 3px var(--dk), 0 0 22px 4px color-mix(in srgb, var(--c1) 55%, transparent); }
-.b3d-cut.foe .bc-bg { background: linear-gradient(270deg, var(--dk) 10%, var(--bd) 48%, var(--c1) 100%); }
+.b3d-cut.foe .bc-bg { background: linear-gradient(270deg, var(--dk) 6%, var(--hi) 34%, var(--bd) 66%, var(--dk) 100%); }
 /* 上下两道亮边 */
 .b3d-cut .bc-bg::before, .b3d-cut .bc-bg::after { content: ""; position: absolute; left: 0; right: 0; height: 4px; z-index: 2; background: linear-gradient(90deg, var(--c1), #ffffff 55%, var(--c2)); }
 .b3d-cut .bc-bg::before { top: 0; }
 .b3d-cut .bc-bg::after { bottom: 0; }
 /* 速度线（JS 画的一张能横向平铺的图，按时间滚动；对方出招时整个翻过来往左跑）、网点 */
-.b3d-cut .bc-lines { position: absolute; inset: 0; background-repeat: repeat; background-size: auto 100%; opacity: .7; }
+.b3d-cut .bc-lines { position: absolute; inset: 0; background-repeat: repeat; background-size: auto 100%; opacity: .58; }
 .b3d-cut.foe .bc-lines { transform: scaleX(-1); }
 .b3d-cut .bc-dots { position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 255, 255, .26) 1.3px, transparent 1.9px) 0 0 / 8px 8px;
   -webkit-mask-image: linear-gradient(90deg, #000 5%, transparent 55%); mask-image: linear-gradient(90deg, #000 5%, transparent 55%); }
@@ -1825,22 +1826,22 @@ details.parent[open] > summary { margin-bottom: 10px; }
 .b3d-cut .bc-mon img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform: rotate(7deg) scaleX(-1);
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
 .b3d-cut.foe .bc-mon img { transform: rotate(-7deg); }
-/* 招式名：英文大字（白字、深色描边、属性色光晕，两个词会自动分两行）+ 中文小字胶囊 */
+/* 招式名：英文大字（白字、深色粗描边、属性色光晕，两个词会自动分两行）+ 中文小字胶囊 */
 .b3d-cut .bc-name { position: absolute; left: 48%; right: 13%; top: 50%; display: flex; flex-direction: column; align-items: center; text-align: center; transform: translateY(-50%); will-change: transform, opacity; }
 .b3d-cut.foe .bc-name { left: 13%; right: 48%; }
 .b3d-cut .bc-name b { font-family: var(--f-display); font-weight: 800; font-size: 34px; font-size: min(9.5cqw, 14cqh); line-height: .92; letter-spacing: .01em; color: #fff; text-wrap: balance;
-  -webkit-text-stroke: .09em var(--dk); paint-order: stroke fill; text-shadow: .05em .07em 0 var(--dk), 0 0 .35em color-mix(in srgb, var(--c1) 80%, transparent); }
-.b3d-cut .bc-name small { margin-top: .5em; padding: .15em .8em; border-radius: 99px; background: color-mix(in srgb, var(--dk) 82%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c2) 70%, transparent);
+  -webkit-text-stroke: .13em var(--dk); paint-order: stroke fill; text-shadow: .05em .08em 0 var(--dk), 0 .1em .24em rgba(0, 0, 0, .55), 0 0 .32em color-mix(in srgb, var(--c1) 70%, transparent); }
+.b3d-cut .bc-name small { margin-top: .5em; padding: .15em .8em; border-radius: 99px; background: color-mix(in srgb, var(--dk) 90%, transparent); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c2) 75%, transparent);
   color: #fff; font-weight: 800; font-size: 14px; font-size: max(12px, min(3.8cqw, 5.6cqh)); letter-spacing: .14em; white-space: nowrap; }
 .b3d-cut.rm .bc-lines { opacity: .45; }
 /* 中招：右上角的招式名小横幅（英文名在上、中文名在下），不挡战场 */
 .b3d-ban { position: absolute; z-index: 4; top: 10px; right: 12px; max-width: 46%; pointer-events: none; display: flex; flex-direction: column; align-items: flex-end; padding: 4px 14px 5px 18px; overflow: hidden;
-  --c1: #ffffff; --c2: #ffffff; --dk: color-mix(in srgb, var(--c1) 30%, #0c1124);
-  color: #fff; background: linear-gradient(100deg, var(--dk) 20%, color-mix(in srgb, var(--c1) 70%, #0c1124) 75%, var(--c1));
-  border-left: 5px solid var(--c2); border-radius: 4px 12px 4px 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .2), 0 0 14px color-mix(in srgb, var(--c1) 50%, transparent); will-change: transform, opacity; }
+  --c1: #ffffff; --c2: #ffffff; --dk: color-mix(in srgb, var(--c1) 18%, #070b18);
+  color: #fff; background: linear-gradient(100deg, var(--dk) 15%, color-mix(in srgb, var(--c1) 50%, #0b1022) 72%, color-mix(in srgb, var(--c1) 72%, #0b1022));
+  border-left: 5px solid var(--c2); border-radius: 4px 12px 4px 12px; box-shadow: 0 3px 0 rgba(0, 0, 0, .24), 0 0 14px color-mix(in srgb, var(--c1) 45%, transparent); will-change: transform, opacity; }
 .b3d-ban > b, .b3d-ban > small { position: relative; transform: skewX(12deg); }
-.b3d-ban b { font: 800 19px/1.05 var(--f-display); white-space: nowrap; -webkit-text-stroke: 3px var(--dk); paint-order: stroke fill; }
-.b3d-ban small { font-size: 11px; font-weight: 800; letter-spacing: .12em; opacity: .92; white-space: nowrap; }
+.b3d-ban b { font: 800 19px/1.05 var(--f-display); white-space: nowrap; -webkit-text-stroke: 3.5px var(--dk); paint-order: stroke fill; text-shadow: 0 1.5px 0 var(--dk); }
+.b3d-ban small { font-size: 11px; font-weight: 800; letter-spacing: .12em; opacity: .95; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
 .b3d-ban .bn-sheen { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .5) 50%, transparent 60%) 0 0 / 250% 100% no-repeat; }
 /* 睡着：头上飘起来的 Z */
 .b3d-z { position: absolute; z-index: 3; pointer-events: none; font-family: var(--f-display); font-weight: 800; line-height: 1; color: #eef0ff; -webkit-text-stroke: 3px #3949ab; paint-order: stroke fill; opacity: 0; animation: b3dZ 1.5s ease-out forwards; }

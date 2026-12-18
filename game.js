@@ -3648,6 +3648,9 @@
     // 同一句提示 8 秒内只弹一次，避免连续朗读失败时刷屏
     const now = Date.now();
     if (recentToasts[msg] && now - recentToasts[msg] < 8000) return;
+    // 在原地打完、结算面板开着：提示先攒着，回到地图上再弹（不然正好盖住赢了的怪兽）
+    const bt = document.getElementById('battle');
+    if (document.body.classList.contains('battle-live') && bt && (bt.dataset.p === 'res' || !bt.dataset.p)) { setTimeout(() => toast(msg, cls), 700); return; }
     recentToasts[msg] = now;
     const t = document.createElement('div');
     t.className = 'toast ' + (cls || '');

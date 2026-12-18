@@ -23,6 +23,13 @@ function world(rows) {
 }
 const feet = (S, k) => { const c = Math.cos(S.yaw), n = Math.sin(S.yaw); return { x: S.x + c * A.STAND * S.s * k, z: S.z - n * A.STAND * S.s * k }; };
 const line = (w, S) => { let s = ''; for (let k = -1.15; k <= 1.16; k += .1) { const p = feet(S, k); s += w.at(p.x, p.z); } return s; };
+// 手画的大图：工具箱里 PCELLS 的顺序要和 assets/fx/paint.json 一样，不然画出来张冠李戴（不开浏览器，直接读源码）
+if (want('spot') || want('paint')) {
+  const fs = require('fs'), src = fs.readFileSync(path.join(ROOT, 'battle-fx-kit.js'), 'utf8'), m = src.match(/const PCELLS = \(((?:'[^']*'\s*\+?\s*)+)\)\.split/);
+  const L = m ? m[1].match(/'([^']*)'/g).map(x => x.slice(1, -1)).join('').trim().split(/\s+/) : [], J = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/fx/paint.json'), 'utf8')).names;
+  const bad = L.filter((n, i) => !J[n] || J[n].i !== i).concat(Object.keys(J).filter(n => !L.includes(n)));
+  ok(L.length === 48 && !bad.length, '手画的图 48 格：工具箱的顺序和 paint.json 一样', bad.length ? bad : L.length);
+}
 if (want('spot')) {
   const open = Array(30).fill('.'.repeat(30)), o = { x: 15.5, z: 15.5, dir: [0, -1], foe: null, orb: 0, dist: 10, sun: [-.5, -.5] };
   let w = world(open), S = A.findSpot(w.dry, o);
@@ -176,6 +183,7 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       ok(!q.miss.length && q.rt < 1e-6 && q.ym < .05 && !q.bad.length, '  H 齐了、坐标来回一样、地是平的、脚下没有墙和机关', q);
       ok(q.see[0] && q.see[1] && q.in && q.hid && q.high > q.low, '  两只都在画面里，镜头在 H.rect 里面', q); if (surf) ok(q.surf === surf, '  地面是 ' + surf, q.surf);
       if (foe) ok(q.foe && q.me && q.foe.x > q.me.x, '  对手的主人在他那一边', [q.foe, q.me]);
+      for (let i = 0; i < 12 && (await U0()).btl <= .9; i++) await t.W(250);   // 机器忙的时候场地开得慢一点
       const u1 = await U0(), rm = id[0] === 'i', hall = id.endsWith('G'); ok(u1.btl > .9 && (!hall || u1.wp.some(v => v > .3)) && (rm || u1.wp.every(v => v === 0)), hall ? '  贴着场地的墙往外退了' : rm ? '  场地的光打开了' : '  不是屋子：墙不退', u1);
       ok(JSON.stringify(u1.gates) === JSON.stringify(u0.gates), '  机关门没动', [u0.gates, u1.gates]);
       await t.E(() => __sb.blast('#ffd27a')); await t.W(350); await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'battle-live-in-' + id + '.png') });

@@ -62,8 +62,9 @@
 
 
   const AR = window.EchoArena && EchoArena.on ? EchoArena : null;   // 在原地打（world3d-battle.js，和户外共用）：着色器里的几段、挑地方、战斗时的镜头
-  // 挡住的东西淡掉时，大地图那边在地上留一条边（草丛里看不见）；屋里地是平的，桌腿、踢脚线剩一截很难看：竖着的面一直淡到底，贴着地的（地毯）照样留着
-  const CUT = k => AR.GLSL[k].replace('float ah = smoothstep(uArC.y + 0.02, uArC.y + 0.06, vWp.y);', 'float ah = max(smoothstep(uArC.y + 0.02, uArC.y + 0.05, vWp.y), step(abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y), 0.5));');
+  // 挡住的东西淡掉时，大地图那边在地上留一条边（草丛里看不见）；屋里地是平的，桌腿、踢脚线剩一截很难看：竖着的面一直淡到底，贴着地的（地毯）照样留着。
+  // 镜头这一侧的雕像、摆件多让开一格（1.85–2.45），结算转镜头时不挡主角；怪兽身后的桌子、书架照旧留着当背景
+  const CUT = k => AR.GLSL[k].replace('float ah = smoothstep(uArC.y + 0.02, uArC.y + 0.06, vWp.y);', 'float ah = max(smoothstep(uArC.y + 0.02, uArC.y + 0.05, vWp.y), step(abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y), 0.5));').replace('smoothstep(0.85, 1.35, arSeg(vWp.xz))', 'smoothstep(mix(0.9, 1.85, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), mix(1.4, 2.45, smoothstep(0.2, -0.5, dot(vWp.xz - uArC.xz, uArW.xy))), arSeg(vWp.xz))');
   const ARC = ['set', 'thing', 'dec', 'glow', 'decg', 'prop', 'bike'];   // 打起来时，挡住镜头的、落在场地里的用网点淡掉的那几种（墙、石头另外管，人另外管）
 
   function create(view, tier, A) {
@@ -1603,7 +1604,8 @@
         g.fillStyle = fill || '#ffffff'; A.circ(g, 32, 32, 24); g.fill(); g.lineWidth = 5; g.strokeStyle = col; g.stroke();
         g.fillStyle = col; g.font = '900 30px "Baloo 2", Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 32, 34);
       });
-      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
+      // 和大地图一样：alpha 按盖住多少清掉，后期描边就不会画到牌子上
+      const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
       keep.push(t, mt);
       return mt;
     }
@@ -2447,6 +2449,7 @@
         for (const q of nearBy(o)) { const N = arena.begin(Object.assign({}, o, q)); if (N) { const p = N.toLocal(o.x, o.y); if (N.at.me) { N.at.me.x = p.x; N.at.me.z = p.z; } return N; } }   // 主角还是从自己站的地方走过去
         return null;
       },
+      lendBattle: () => (AR && !gl.lost && m ? arena.lend() : null),   // 第一次开打之前的预热用
       arenaCam: () => camera, arenaU: () => U, hiddenHero: () => !player.root.visible,   // 测试用
       spotAt: o => { if (!AR || !m) return null; const r = arena.probe(o); if (r && r.spot) return r; for (const q of nearBy(o)) { const n = arena.probe(Object.assign({}, o, q)); if (n && n.spot) return n; } return r; },   // 只问「在这里遇上了会在哪打」，不开打（tools/battle/spots-in.js）
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,

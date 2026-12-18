@@ -353,7 +353,6 @@
   const MOVES = D.MOVES;
   const POWER = [1.0, 1.6, 2.6];
   const TASK = k => (I18N ? I18N.raw('b.task') || [] : [])[k] || '';   // 招式按钮上的「说单词 / 念句子 / 对话大招」
-  const DOTS = ['●○○', '●●○', '●●●'];
   const STRONG = {}; D.ORDER.forEach(t => { STRONG[t] = (D.CHART[t].strong || []).slice(); });
   // 属性克制：招式属性打对手（对手可能是双属性）
   const eff = (atkType, defId) => D.eff(atkType, SPECIES[defId].types);
@@ -562,6 +561,13 @@
   // 会动的 3D 模型（assets/mon3d）：出场前先下载，最多等 2.5 秒，没下完就先用程序拼的模型
   const prep = sps => window.Mon3D && Mon3D.preload ? Promise.race([Mon3D.preload(sps).catch(() => {}), sleep(2500)]) : Promise.resolve();
   const teamSps = () => M().team.map(byUid).filter(m => m && !m.egg).map(spOf);
+  // 第一次开打之前先悄悄打一场看不见的（battle3d.js 的 warmUp）：H 是大地图给的假场地
+  function warmBattle(H) {
+    if (B || B3 || !H || !window.Battle3D || !Battle3D.warmUp) return null;
+    const sps = teamSps(); if (!sps.length) return null;   // 还没有伙伴（刚开场）：过一会儿再来
+    const tier = window.EchoWorld && EchoWorld.gfxTier ? EchoWorld.gfxTier() : 'mid';
+    return Battle3D.warmUp(H, { quality: tier, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, look: heroLook(), sps: [sps[0], sps[1] || sps[0]], sfx: () => E.S.settings.sfx !== false });
+  }
   function preloadTeam() { if (window.Mon3D && Mon3D.preload) Mon3D.preload(teamSps()); }
   // 3D 战斗里换上刚下载好的模型（出场前调用，这时候怪兽还藏着）。
   // B.rig3[side]：true 放的是会动的模型；false 放的是程序拼的 / 纸片；没有 = 开战时模型还在下载，先没放（见 renderBattle），这里补上
@@ -958,7 +964,9 @@
       // world：大地图开好的战场（world3d-battle.js 的 H）——有它就在原地打，3D 画在大地图那块画布上；没有就是自己的画布 + 老的 theme 布景
       // quality：特效的粒子上限、点光源、发光后期按画质缩减；sfx：设置里关了音效就不放招式音效
       B.host = document.createElement('div'); B.host.className = 'b3-host';   // 3D 那边要加的小东西（睡觉的 Z、大招横幅）放在这里面，renderBattle 把它放进战场
-      try { B3 = Battle3D.create(B.host, { theme: B.theme, world: opts.world || null, kind, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
+      const types = [...new Set(movesOf(me()).concat(movesOf(foes[0])).map(mv => mv.type))];
+      try { B3 = Battle3D.create(B.host, { theme: B.theme, world: opts.world || null, kind, types, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, quality: tier, sfx: () => E.S.settings.sfx !== false }); } catch (e) { B3 = null; }
+      try { const S = window.BattleSFX; if (S && S.enabled && S.warm && E.S.settings.sfx !== false) S.warm({ types, surface: opts.world && opts.world.surface && opts.world.surface.name }); } catch (e) { /* 忽略 */ }
       B.hi = tier === 'high';
     } else if (window.Battle3D && Battle3D.release) Battle3D.release();   // 这一场用 2D 流畅画面：上一场留着没用的 3D 画面彻底释放（见 battle3d.js 的 park）
     renderBattle();
@@ -1058,6 +1066,9 @@
   }
   // 训练师的动作：'command' 指挥 / 'cheer' 高兴 / 'sad' 难过 / 'throw' 扔
   const cue = (side, k) => { if (B3 && B3.cue) { try { B3.cue(side, k); } catch (e) { /* 没有模型就算了 */ } } };
+  // 战斗第三版新增的界面音效（select / number / ready）
+  const sfxCue = (name, o) => { try { const S = window.BattleSFX; if (S && S.enabled && S.play && S.CUES && S.CUES.includes(name) && E.S.settings.sfx !== false) S.play(name, o); } catch (e) { /* 忽略 */ } };
+  const addEnergy = n => { const was = B.energy; B.energy = Math.min(3, B.energy + n); if (was < 3 && B.energy >= 3) { const u = movesOf(me()).find(x => x.tier === 2); sfxCue('ready', { type: u ? u.type : spOf(me()).types[0] }); } };
   function dressTrainers() {
     if (!B3 || !B3.setTrainer) return;
     try { B3.setTrainer('me', heroLook()); B3.setTrainer('foe', foeLook(B)); } catch (e) { /* 忽略 */ }
@@ -1338,7 +1349,7 @@
   // ---------- 我方回合：选招式 ----------
   function menu() {
     if (!B) return;
-    B.turn = 'me'; B.task = null; B.mv = null;
+    B.turn = 'me'; B.task = null; B.mv = null; glowTurn('me');
     const m = me(), sm = SPECIES[m.sp], f = foe();
     // 睡着 / 冻住：这一回合要先叫醒它
     if (m.st === 'slp' || m.st === 'frz') {
@@ -1452,6 +1463,7 @@
     if (!B || B.turn !== 'me') return;
     const mv = movesOf(me())[i];
     if (!mv || (mv.tier === 2 && B.energy < 3)) return;
+    sfxCue('select');
     B.mv = mv; B.move = mv.tier; B.tries = 0; B.hinted = false; B.blind = false; B.turn = 'task';
     if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
     else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, target: it[0], zh: it[1], nw: !!p.fresh }; }
@@ -1891,8 +1903,8 @@
   }
 
   // ---------- 动画 ----------
-  function center(id) {
-    if (B3) return B3.screenPos(id === 'b-foe' ? 'foe' : 'me');
+  function center(id, head) {
+    if (B3) return B3.screenPos(id === 'b-foe' ? 'foe' : 'me', head);
     const a = $('b-arena').getBoundingClientRect(), r = $(id).getBoundingClientRect();
     return [r.left - a.left + r.width / 2, r.top - a.top + r.height / 2];
   }
@@ -1929,11 +1941,15 @@
   function popHit(id, dmg, labels) {
     const has = key => labels.includes(tx(key)), kind = l => (l === tx('b.crit') ? ' crit' : l === tx('b.eff.weak') ? ' weak' : l === tx('b.lbl.block') ? ' block' : l === tx('b.lbl.mem') ? ' mem' : ' low');
     if (!(dmg > 0)) { pop(id, 'MISS', 'miss'); return; }
-    const b = B, at = $(id) ? center(id) : null;
+    const b = B, at = $(id) ? center(id, true) : null;   // 3D 战场里冒在头顶外侧，不压在脸上
+    if (at && B3) at[1] += 26;
+    sfxCue('number', { n: has('b.crit') ? 4 : has('b.eff.weak') ? 2 : 0 });
     pop(id, '-' + dmg, 'dmg' + (has('b.crit') ? ' crit' : '') + (has('b.lbl.block') ? ' block' : has('b.eff.weak') ? ' weak' : has('b.eff.low') || has('b.eff.barely') ? ' low' : ''), 0, at);
     if (at) at[1] -= has('b.crit') ? 16 : has('b.eff.weak') ? 8 : 0;   // 数字越大，牌子让得越高
     labels.forEach((l, k) => setTimeout(() => { if (live(b)) pop(id, l, 'lbl' + kind(l), k, at); }, 160 + k * 160));
   }
+  // 轮到谁：3D 战场里它脚下的光圈亮着（null = 都不亮）
+  function glowTurn(side) { if (B3 && B3.turn) { try { B3.turn(side); } catch (e) { /* 忽略 */ } } }
   // info = { name, zh, sp }：招式英文名、中文名、出招的物种（3D 战斗的大招过场 / 中招横幅显示）
   async function strike(fromId, toId, type, dmg, labels, tier, info) {
     const crit = labels.includes(tx('b.crit')), to = toId === 'b-me' ? 'me' : 'foe', from = to === 'me' ? 'foe' : 'me';
@@ -1944,8 +1960,9 @@
       if (!B || !$(toId)) return;
       if (dmg > 0) {
         // 受击音效：有战斗合成音效（battle-sfx.js，带儿童安全的滤波和限幅）就用它的「hit」，不再叠一层老的方波 / 锯齿波音效
-        if (window.BattleSFX && BattleSFX.enabled) { if (E.S.settings.sfx !== false) BattleSFX.play(type, 'hit', tier || 0); } else E.SFX.hit();
-        B3.hit(to, { crit });
+        if (window.BattleSFX && BattleSFX.enabled) { if (E.S.settings.sfx !== false) BattleSFX.play(type, 'hit', tier || 0, { side: to }); } else E.SFX.hit();
+        // 这一下会不会打倒它：倒下那一刻放慢、镜头绕着它转（血是打完才扣的，这里先算）
+        B3.hit(to, { crit, tier: tier || 0, ko: dmg >= (to === 'foe' ? B.foeHp : B.hp[me().uid]) });
         jolt();
       }
       popHit(toId, dmg, labels);
@@ -1997,14 +2014,15 @@
     E.say(nm(m) + ', use ' + mv[0] + '!');
     if (mvo.sup) {
       if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mv[0] })); await rest(1000); return; }
-      B.energy = Math.min(3, B.energy + 1);
+      addEnergy(1);
       cue('me', 'command');
       if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1] }) || '', sp: spOf(m) });
+      if (!live(b)) return;
       await supEffect('me', 'foe', mvo.sup);
       return;
     }
     const { dmg, e } = damage('me', 'foe', mvo, mult);
-    if (mvo.tier === 2) B.energy = 0; else if (mult) B.energy = Math.min(3, B.energy + 1);
+    if (mvo.tier === 2) B.energy = 0; else if (mult) addEnergy(1);
     const labels = [];
     if (crit && dmg) labels.push(tx('b.crit'));
     if (blind && dmg) labels.push(tx('b.lbl.mem'));
@@ -2016,7 +2034,7 @@
     updHp();
     msg(dmg ? hx(crit ? (blind ? 'b.hit.critBlind' : 'b.hit.crit') : blind ? 'b.hit.blind' : mult < 1 ? 'b.hit.graze' : 'b.hit.ok') + (e > 1 ? hx('b.hit.weak') : e < 1 ? hx('b.hit.low') : '') : hx('b.miss', { why: why || tx('b.why.miss') }));
     await rest(900);
-    if (dmg) await sideEffect('me', 'foe', mvo);
+    if (dmg && live(b)) await sideEffect('me', 'foe', mvo);   // 停顿的时候离开了对战（B 已经清掉）就不再上状态
   }
   // 叫醒自己的怪兽
   async function resolveWake(score, b) {
@@ -2060,7 +2078,7 @@
     await new Promise(res => { B.defDone = res; foeTurn(b, mvo); });
   }
   async function foeTurn(b, mvo) {
-    B.turn = 'foe';
+    B.turn = 'foe'; glowTurn('foe');
     const f = foe(), sf = SPECIES[f.sp], esc = E.esc;
     let d;
     // 听力防御也先出今天到期的复习题（pickQ），干扰项从同一个小岛 / 单元里挑
@@ -2118,7 +2136,7 @@
     document.querySelectorAll('#b-panel .opt').forEach((btn, k) => btn.classList.add(d.opts[k].c ? 'right' : k === i ? 'wrong' : 'dim'));
     const bar = $('b-timer'); if (bar) { bar.style.transition = 'none'; }
     if (d.g && E.metMark) E.metMark(d.q, ok);   // 新手照顾：听对了记一次，没听懂的退回「刚学」
-    if (ok) { B.energy = Math.min(3, B.energy + 1); E.S.stats.listen++; E.qProg('listen', 1); E.SFX.ok(2); if (E.revRight) E.revRight(d.q); }
+    if (ok) { addEnergy(1); E.S.stats.listen++; E.qProg('listen', 1); E.SFX.ok(2); if (E.revRight) E.revRight(d.q); }
     else { (E.revMiss || E.addWrong)(d.q); E.SFX.bad(); }   // 没听懂：复习本里只降一格
     msg(ok ? hx('b.def.ok') + hx(d.mvo.sup ? 'b.def.okSup' : 'b.def.okHit') : hx(i < 0 ? 'b.def.late' : 'b.def.wrong') + hx('b.def.ans', { ans: d.ans }));
     await sleep(700);
@@ -2128,6 +2146,7 @@
     if (d.mvo.sup) {
       cue('foe', 'command');
       if (B3) await B3.attack('foe', d.type, 0, true, fi);
+      if (!live(b)) return finish();
       if (!ok) await supEffect('foe', 'me', d.mvo.sup);
       return finish();
     }
@@ -2149,6 +2168,7 @@
 
   // ---------- 经验、升级、学新招 ----------
   function gainMonXp(mon, xp, quiet) {
+    const lv0 = mon.lv;
     mon.xp += xp;
     ensureMoves(mon);
     while (mon.xp >= xpNeed(mon.lv) && mon.lv < 100) {
@@ -2160,6 +2180,8 @@
       if (lvEvo(mon) && !pend.includes(mon.uid)) pend.push(mon.uid);
       learnAt(mon, mon.lv);
     }
+    // 对战里场上这只升了级：身上放一次升级的光（连升几级也只放一次）
+    if (mon.lv > lv0 && B && B3 && B3.levelUp && monOf('me') === mon) { try { B3.levelUp('me'); } catch (e) { /* 忽略 */ } }
   }
   // 到了这个等级能学的招式：没满 4 个直接学会，满了就排队问要不要换
   function learnAt(mon, lv) {
@@ -2349,7 +2371,7 @@
 
   // ---------- 结算 ----------
   function win(b, caught) {
-    B.turn = 'done';
+    B.turn = 'done'; glowTurn(null);
     const m = M(), z = B.z, w = E.W[z];
     const topLv = Math.max(...B.foes.map(f => f.lv));
     let coins = 8 + topLv * 2, badge = false;
@@ -2379,6 +2401,7 @@
     E.save(); E.renderTop();
     if (!caught) { E.jingle(badge ? 'badge' : 'win', E.SFX.win); E.confetti(B.kind === 'leader' ? 200 : 90); }
     E.music('victory');   // 号角放完接着放结算画面的音乐
+    if (B3 && B3.finale) B3.finale('me');   // 镜头转到自己的怪兽身上（不然它在面板外面，画面里只有一块空地）
     msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? hx('b.win.trainer', { who: trN(B.trainer.name) }) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍
     cue('me', 'cheer'); cue('foe', 'sad');
     panel(resHTML(caught ? 'caught' : B.kind === 'leader' ? 'leader' : 'win', hx(caught ? 'b.res.caught' : B.kind === 'leader' ? 'b.res.leader' : 'b.win'), lines,
@@ -2411,7 +2434,8 @@
       (w.em ? '<i>' + w.em + '</i>' : '') + '<b>' + (E.lang ? E.ruby(w.t) : E.esc(w.t)) + '</b>' + (w.m ? '<span>' + E.esc(w.m) + '</span>' : '') + '</button>').join('') + '</div></div>';
   }
   function lose() {
-    B.turn = 'done'; B.result = 'lose';
+    B.turn = 'done'; B.result = 'lose'; glowTurn(null);
+    if (B3 && B3.finale) B3.finale('foe');
     writeBack();
     E.jingle('lose'); E.music(null);
     msg(hx('b.lose'));
@@ -2991,7 +3015,7 @@
     healAll,
     anyAlive,
     leadSpecies: () => { const L = lead(); return L ? spOf(L) : null; },
-    preloadTeam,
+    preloadTeam, warmBattle,
     lead: () => lead(),
     nm, spOf, hearts, befriend, talkSheet, nickSheet, daycareSheet, stepHook, hatch, giveEgg, makeEgg,
     habitats: id => habitatsOf(id),

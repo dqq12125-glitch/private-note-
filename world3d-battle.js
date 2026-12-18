@@ -73,7 +73,7 @@
     // 平常给主角让路的那条道（老的规矩）还留几成：两套换手的时候有一段重叠，树不会中间露一下
     'float arOld() { return clamp((1.0 - uArC.w) * 2.2, 0.0, 1.0); }\n' +
     // 看热闹的人离两只怪兽远一点（贴着身后站着，看起来像粘在怪兽头上）
-    'float arPerson(vec2 p) { return min(length(p - uArP.xy), length(p - uArP.zw)) < 0.45 ? 0.0 : max(arRoot(p, 0.3), (1.0 - smoothstep(2.5, 2.8, arSeg(p))) * min(1.0, uArC.w * 2.2)) * uArG.w; }\n';
+    'float arPerson(vec2 p) { return min(length(p - uArP.xy), length(p - uArP.zw)) < 0.45 ? 0.0 : max(max(arRoot(p, 0.3), (1.0 - smoothstep(2.5, 2.8, arSeg(p))) * min(1.0, uArC.w * 2.2)) * uArG.w, (1.0 - smoothstep(2.4, 3.2, length(p - cameraPosition.xz))) * min(1.0, uArC.w * 6.0)); }\n';   // 收摊时人先回来，可镜头飞回去的路上贴着脸的还是藏着
   // 草：接在「缩回地里」后面。场地里剪短（长草剪得多），往外慢慢长回来；夹在镜头和怪兽脚之间的压到视线下面；岩壁顶上挡着的缩没
   GLSL.grass = 'if (uArC.w > 0.0) { float ad = arSeg(ip.xz) + (ic.r - 0.5) * 0.8; float lo = mix(1.0, mix(0.50, 0.17, tallK), 1.0 - smoothstep(1.0, 3.3, ad));\n' +
     '  lo = min(lo, arLow(ip.xyz, mix(0.36, 0.66, tallK) * isc));\n' +
@@ -279,7 +279,7 @@
     const UP = new T3.Vector3(0, 1, 0), _a = V(), _b = V(), _m = new T3.Matrix4(), _c = new T3.Color();
     const calm = () => { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
     let S = null;   // 这一场；null = 没在打
-    const gone = { k: 0 };
+
     const follow = { p: V(), q: Qn(), P: [1, 1, 0, 0] }, last = { p: V(), q: Qn(), P: [1, 1, 0, 0] }, want = { p: V(), q: Qn(), P: [1, 1, 0, 0] }, from = { p: V(), q: Qn(), P: [1, 1, 0, 0] };
     const copy = (a, b) => { a.p.copy(b.p); a.q.copy(b.q); for (let i = 0; i < 4; i++) a.P[i] = b.P[i]; };
     const PI4 = [0, 5, 8, 9];
@@ -382,7 +382,7 @@
           const w = toWorld(x, 0, z), d = p.dir, list = me.shocks;
           if (list.length >= 3) { let i = 0; for (let j = 1; j < 3; j++) if (list[j].t / list[j].ms > list[i].t / list[i].ms) i = j; list.splice(i, 1); }
           const e = { x: w.x, z: w.z, r: (p.r || 5) * s, amt: clamp(p.amt == null ? 1 : p.amt, 0, 2), ms: p.ms || 700, t: 0 };
-          if (d) { const l = Math.hypot(d[0], d[1]) || 1, bx = d[0] / l * .9, bz = d[1] / l * .9; e.x -= (bx * me.c + bz * me.n) * s; e.z -= (bz * me.c - bx * me.n) * s; }   // 有方向的：中心往后挪一点，前面那半圈更有劲
+          if (d) { const dx = d.x == null ? d[0] : d.x, dz = d.z == null ? d[1] : d.z, l = Math.hypot(dx, dz) || 1, bx = dx / l * .9, bz = dz / l * .9; e.x -= (bx * me.c + bz * me.n) * s; e.z -= (bz * me.c - bx * me.n) * s; }   // 有方向的：中心往后挪一点，前面那半圈更有劲
           list.push(e);
         },
         wind(dx, dz, amt, ms) { if (S !== me) return; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; me.gale = { x: dx * me.c + dz * me.n, z: dz * me.c - dx * me.n, amt: clamp(amt == null ? 1 : amt, 0, 1.6), ms: ms || 900, t: 0 }; },
@@ -538,7 +538,7 @@
       for (let i = -1; i <= 1; i += 2) { const x = S.cx + ax * STAND * s * i - c.x, z = S.cz + az * STAND * s * i - c.z, de = x * fx + z * fz; P.push([-x * fz + z * fx, de]); d = Math.min(d, de); }
       const dF = Math.max(.8, d - .6 * s); let lo = 1e9, hi = -1e9;
       P.forEach(([la, de]) => { const q = la * dF / Math.max(.4, de); lo = Math.min(lo, q); hi = Math.max(hi, q); });
-      const w = S.w = { lo: lo - 1.1 * s, hi: hi + 1.1 * s, d: dF, y: S.cy + .05, m: .7 * s };
+      const w = S.w = { lo: lo - 1.35 * s, hi: hi + 1.35 * s, d: dF, y: S.cy + .05, m: .7 * s };
       U.uArW.value.set(fx, fz, dF, .22); U.uArL.value.set(w.lo, w.hi, w.y, w.m);
     }
     // 和着色器里的 arBlk 同一个算法（淡房子用）
@@ -600,9 +600,22 @@
       const w = toWorld(q.x, 0, q.z), e = k * k * (3 - 2 * k); _o.x = lerp(w.x, x, e); _o.z = lerp(w.z, z, e); _o.yaw = Math.atan2(x - w.x, z - w.z); _o.k = k; _o.v = Math.hypot(x - w.x, z - w.z) / (S.endMs / 1000) * 1.2; return _o;
     }
 
+    // 给「先打一场看不见的」（battle3d.js 的 warmUp）用的假场地：渲染器、画质、灯和真的一样，别的什么都不往世界里写
+    function lend() {
+      if (S || !ctx.map()) return null;
+      const li = ctx.light(), hero = ctx.hero(), no = () => {};
+      return {
+        renderer, tier: ctx.tier, s: 1, yaw: 0, center: { x: 0, y: 0, z: 0 }, water: false, warm: true,
+        size: () => ctx.size(), light: { hemi: li.hemi, sun: li.sun, rim: li.rim, amb: li.amb }, surface: ctx.surface(hero.x, hero.z, false), y: () => 0,
+        at: {}, hide: {}, out: null, cam0: { pos: { x: 0, y: 1.6, z: 5 }, look: { x: 0, y: .75, z: 0 }, fov: 50 }, rect: { x0: -30, x1: 30, z0: -30, z1: 30 }, lowCam: .04, highCam: 1.2,
+        attach: no, detach: no, shock: no, wind: no, clear: () => 1, info: () => ({}), active: () => false, end: () => Promise.resolve(),
+        fx: { mood: { k: 0, col: null, sky: null }, distort: [], radial: { x: 0, y: .8, z: 0, k: 0 }, chroma: 0, bloom: 1, veil: { col: null, k: 0 }, lights: [] },
+      };
+    }
+
     Object.defineProperty(C, 'c', { get: () => S });   // 这一场（没在打 = null）
     return Object.assign(C, {
-      k: 0, begin, probe, reset, step, aim, fx, paintB, flat, blk, seg, back, base: copyBase,
+      k: 0, begin, lend, probe, reset, step, aim, fx, paintB, flat, blk, seg, back, base: copyBase,
       on: () => !!S,
       live: () => !!(S && S.phase !== 'out'),
       // 世界里现在藏不藏这个人

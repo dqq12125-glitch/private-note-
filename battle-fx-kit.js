@@ -22,6 +22,10 @@
     'arc1 arc2 arc3 spark orb swirl flare streak star4 star8 halo hit1 hit2 hit3 slash1 slash2 claw crack leaf1 leaf2 petal1 petal2 vine feather wisp1 wisp2 eye void circle1 circle2 circle3 circle4 ' +
     'goo scale ring shadow glow speed chip ripple').split(' ');   // 和 assets/fx/atlas.json 一样的顺序：8 列，从左到右、从上到下（tools/fx-shots.js 核对）
   const CELL = {}; CELLS.forEach((n, i) => { CELL[n] = [i % 8, i >> 3]; });
+  // 手画的大图（assets/fx/paint.webp，48 格，自己带颜色；和 paint.json 一样的顺序，tools/fx-shots.js 每次核对）：kit.paint / kit.paints 用
+  const PCELLS = ('flame fireball explosion embers smokecol dustlow smokering flare wave waterorb splash spray waterspout icecrystal snowburst iceshards bolt elecorb elecburst arcs tornado windblade gust slash ' +
+    'leafswirl vine petals seedorb rockspikes boulder rockburst steelburst darkorb darkflame darkburst wisps holyburst sparkswirl shield poison hitstar hitburst claws cross ringlow crater pillar speedlines').split(' ');
+  const PCELL = {}; PCELLS.forEach((n, i) => { PCELL[n] = [i % 8, i >> 3]; });
   const IMG = {};   // 名字 → { img, wait: [回调…], bad }
   // 在后台线程解码（createImageBitmap），不行就退回 <img>；half = 省电档缩一半
   function loadImg(name, half, cb) {
@@ -40,8 +44,8 @@
       im.onerror = () => done(null); im.src = url;
     };
     if (!window.fetch || !window.createImageBitmap) { byTag(); return; }
-    const full = name === 'atlas' ? 2048 : 1024, o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
-    if (half) { o.resizeWidth = o.resizeHeight = full >> 1; o.resizeQuality = 'medium'; }
+    const full = name === 'atlas' || name === 'paint' ? 2048 : 1024, o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    if (half) { o.resizeWidth = full >> 1; o.resizeHeight = name === 'paint' ? 768 : full >> 1; o.resizeQuality = 'medium'; }
     fetch(url).then(r => { if (!r.ok) throw new Error('没有这张图'); return r.blob(); }).then(b => createImageBitmap(b, o)).then(done).catch(byTag);
   }
 
@@ -114,6 +118,23 @@
       g.restore();
     });
     return STAND = c;
+  }
+  // 手画大图的替身：借小图集里差不多的形状，按明暗上颜色（深边 → 主色 → 亮色 → 白）
+  const PSTAND = 'flame1:f flame1:f blast1:f embers:f puff1:g dust1:g smokering:g orb:y wave:w swirl:w splash1:w splash2:w splash1:w crystal:i flake:i shard1:i arc1:e orb:e arc2:e arc3:e swirl:v slash1:v swirl:v slash1:s leaf1:l vine:l petal1:p leaf2:l crystal:r puff1:r blast1:r star8:s orb:d wisp1:d blast1:d wisp2:d star8:y swirl:p bubble:i goo:t star4:y hit1:f claw:s slash1:s ripple:s crack:r flare:y speed:s'.split(' ').map(q => q.split(':'));
+  const PCOL = { f: ['#8a1c06', '#ff6a1a', '#ffd34a'], g: ['#5c5650', '#a39c94', '#e6e0d8'], y: ['#9a6a08', '#ffc53d', '#fff3c0'], w: ['#0f3f8a', '#2f9bf0', '#d8f4ff'], i: ['#1f5c9a', '#6cc6f2', '#e8fbff'], e: ['#8a5a00', '#ffc21a', '#fff8c8'], v: ['#1f6a4a', '#7fd8a8', '#e8fff2'], s: ['#4a5a78', '#c9d8ea', '#ffffff'], l: ['#1c5a1c', '#4fb83a', '#d4f58a'], p: ['#8a2a5a', '#ff86b8', '#ffe0ee'], r: ['#3a2618', '#9a6a42', '#dcb88a'], d: ['#2a0f5a', '#8a4dff', '#f0d8ff'], t: ['#1a5a10', '#5fd02a', '#e2ff9a'] };
+  let STANDP = null;
+  function standPaint() {
+    if (STANDP) return STANDP;
+    const A = standAtlas(), S = 64, c = document.createElement('canvas'); c.width = S * 8; c.height = S * 6;
+    const g = c.getContext('2d', { willReadFrequently: true }), hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    PSTAND.forEach(([n, k], i) => {
+      const q = CELL[n], x = (i % 8) * S, y = (i >> 3) * S, R = PCOL[k].map(hx).concat([[255, 255, 255]]);
+      g.drawImage(A, q[0] * S, q[1] * S, S, S, x, y, S, S);
+      const d = g.getImageData(x, y, S, S), p = d.data;
+      for (let j = 0; j < p.length; j += 4) { if (!p[j + 3]) continue; const v = Math.min(2.999, p[j] / 255 * 3), m = v | 0, f = v - m; for (let e = 0; e < 3; e++) p[j + e] = R[m][e] + (R[m + 1][e] - R[m][e]) * f; }
+      g.putImageData(d, x, y);
+    });
+    return STANDP = c;
   }
   // 翻页动画的替身：6×6 帧，一团圆的长大、散开（A 里 .5 的地方是轮廓，所以用柔和的圆叠起来正好）
   const STANDF = {};
@@ -258,6 +279,21 @@ void main() {
   if (vQ.y > 0.) { float n = texture2D(uN, vP * .9 + vQ.z).g * .75 + .25 * L, e = vQ.y * 1.15; a *= smoothstep(e - .12, e, n + .02); }
   fxOut(c, a * vC2.a * clamp(vQ.w, 0., 1.), cv);
 }`;
+  // 手画的图：本来就有颜色，直接用；给了 col 就照着明暗重新上色（vR.z = 换掉几成），白芯留着。mip 往清楚的那一级偏半级：放大了也不糊
+  const PAINT_FS = SPR_HEAD + GL_OUT + `
+void main() {
+  vec4 t = texture2D(uTex, vUv, -.6); float a = t.a;
+  if (a * vC2.a < .004) discard;
+  float lit = step(1.5, vC.a), cv = vC.a - lit * 2.;
+  vec3 c = t.rgb * (t.rgb * (t.rgb * .3053 + .6822) + .0125); float L = sqrt(dot(c, vec3(.2126, .7152, .0722)));
+  if (vR.z > .001) {
+    vec3 q = mix(deep(vC.rgb) * 1.3, vC.rgb, smoothstep(.1, .46, L)); q = mix(q, vC2.rgb, smoothstep(.46, .74, L)); q = mix(q, vec3(1.), smoothstep(.78, .99, L) * vQ.x);
+    c = mix(c, q, vR.z);
+  }
+  c *= mix(vec3(1.), uA, lit);
+  if (vQ.y > 0.) { float n = texture2D(uN, vP * .9 + vQ.z).g * .7 + .3 * L, e = vQ.y * 1.15, ed = smoothstep(e - .12, e, n + .02); a *= ed; }
+  fxOut(c, a * vC2.a * clamp(vQ.w, 0., 1.), cv);
+}`;
   // 翻页动画：A 是「离轮廓多远」（.5 正好在线上），两帧先混再切，边缘干脆、不重影；抬高门槛 = 被啃掉
   const FLIP_FS = SPR_HEAD + GL_OUT + `
 void main() {
@@ -296,6 +332,14 @@ void main() {
   def('flake frost arc1 arc2 arc3 swirl circle1 circle2 circle3 circle4 ring ripple slash1 slash2 claw', { layer: 'main', cv: .72, hot: 1 });
   def('star4 star8 hit1 hit2 hit3 spark flare streak halo speed embers', { layer: 'top', cv: .6, hot: 1 });
   def('orb glow', { layer: 'top', cv: .25, hot: 1 });
+  // 手画的：l 在哪一层（pback 实物和烟、paint 主要的、ptop 星光）、cv、lit 受环境光、b 底边落在 at（数 = 底边在格子多高，从 paint.json 的外框来）、erode 收尾时从薄处烂掉
+  const PD = {}, pdef = (names, o) => names.split(' ').forEach(n => { const q = n.split('='); PD[q[0]] = Object.assign({ b: q[1] ? +q[1] : 0 }, o); });
+  pdef('smokecol=.476 dustlow=.175 smokering rockspikes=.426 boulder rockburst', { l: 'pback', cv: 1, lit: 1, erode: .9 });
+  pdef('crater vine=.472', { l: 'pback', cv: 1, erode: .6 });
+  pdef('flame=.476 fireball explosion wave=.468 waterorb splash=.367 spray waterspout=.476 icecrystal=.476 snowburst iceshards tornado=.476 windblade gust slash leafswirl petals seedorb darkflame=.476 wisps poison=.465 claws cross', { l: 'paint', cv: .96, erode: .7 });
+  pdef('hitburst', { l: 'paint', cv: .96, erode: .5 });
+  pdef('bolt=.476 elecorb elecburst arcs steelburst darkorb darkburst shield pillar=.476', { l: 'paint', cv: .8, erode: .4 });
+  pdef('flare embers holyburst sparkswirl hitstar ringlow speedlines', { l: 'ptop', cv: .6, erode: .4 });
   // 竖着画的图（底朝前飞）
   const UPR = {}; 'flame1 flame2 flame3 shard1 shard2 crystal drop leaf1 leaf2 petal1 petal2 feather wisp1 scale chip'.split(' ').forEach(n => { UPR[n] = 1; });
   // 翻页：kd 上色办法、layer 排在第几、cv、life 默认几秒、col / col2 默认颜色、ay 底边在格子多高（贴地的让底边落在 at）、hold 不混帧
@@ -397,7 +441,7 @@ void main() {
     float ed = smoothstep(.95, .2, fc), th = bd(.5, m, .05); c = mix(mix(uC, deep(uC) * 2.2, ed * .55 * (1. - th)), uC2, th * .55); c = mix(c, uH, bd(.7, m, .05) * .75); if (inn > .5) c = mix(uC, uC2, th);
     a = (inn > .5 ? .1 + .26 * th : .07 + .72 * ed + .36 * th * mix(.55, 1., ed)) * (vL < .5 ? .75 : 1.) * smoothstep(1., .3, y) * smoothstep(1., .8, uK); a = max(a, (1. - smoothstep(0., .05, y)) * .9 * (1. - inn)) ;
   }
-  if (vL > .5) a *= 1. - uF.x * smoothstep(.15, .75, fc) * (inn > .5 ? .95 : .82) * smoothstep(1., .55, y);   // uF.x：前面这层让开多少（中间先开，看得见里面的怪兽）
+  if (vL > .5) a *= 1. - uF.x * smoothstep(.15, .75, fc) * (inn > .5 ? .95 : .93) * smoothstep(1., .55, y);   // uF.x：前面这层让开多少（中间先开，看得见里面的怪兽；外层以前只让开 .82，挨打的那只还是埋在火里）
   a *= smoothstep(0., .02, y);
   fxOut(c, a * uOp, uCv);
 }`,
@@ -576,7 +620,7 @@ void main() {
   float r = length(vU), an = atan(vU.y, vU.x) / 6.28318 + .5, N = uP.x, i = floor(an * N), x = fract(an * N) - .5, e = -1.;
   for (int k = -1; k <= 1; k++) {
     float j = mod(i + float(k), N), a = h1(j), b = h1(j + 33.), px = (x - float(k) - (b - .5) * .55) / N * 6.28318 * r;
-    float t = clamp(uK * 1.35 - a * .3, 0., 1.), o = 1. - pow(1. - t, 3.), hd = mix(uP.y, mix(1. - uP.w, .98, a), o), tl = mix(uP.y, hd, smoothstep(.1, 1., t)), L = max(hd - tl, .001), v = (r - tl) / L;
+    float t = clamp(uK * 1.2 + .15 - a * .3, 0., 1.), o = 1. - pow(1. - t, 3.), hd = mix(uP.y, mix(1. - uP.w, .98, a), o), tl = mix(uP.y, hd, smoothstep(.1, 1., t)), L = max(hd - tl, .001), v = (r - tl) / L;
     float w = uP.z * 1.3 * mix(.5, 1.5, b) * min(v * 5., 1.) * max(0., 1. - v) * step(0., v) * (1. - t * .6); e = max(e, w > 0. ? 1. - abs(px) / w : -1.);
   }
   if (e <= 0.) discard; vec3 c = mix(mix(deep(uC) * 1.5, uC, .5), uC, bd(.16, e, .05)); c = mix(c, uC2, bd(.55, e, .06)); c = mix(c, uH, bd(.78, e, .08)); fxOut(c, smoothstep(0., .1, e) * uOp, uCv);
@@ -739,16 +783,16 @@ void main() {
     const noiseTex = () => { if (!uN.value) { noiseStep(); const t = tex({ data: noisePx, width: NS, height: NS }, true); t.wrapS = t.wrapT = T3.RepeatWrapping; uN.value = t; } return uN; };
     function texOf(name) {   // → { u: { value }, real }
       let t = TX[name]; if (t) return t;
-      const file = name === 'atlas' ? 'atlas' : 'flip-' + name;
+      const file = name === 'atlas' || name === 'paint' ? name : 'flip-' + name;
       t = TX[name] = { u: { value: null }, real: false };
       // 翻页动画的轮廓是「离边多远」，缩一半边缘照样干脆：标准档都缩；精致档也只有最大的两张（爆炸、浓烟）用原图，显存省一大截
-      const half = name === 'atlas' ? qi === 0 : qi < 2 || name !== 'boom' && name !== 'smoke';
+      const half = name === 'atlas' ? qi === 0 : name === 'paint' ? qi < 2 : qi < 2 || name !== 'boom' && name !== 'smoke';
       loadImg(file, half, im => {
         if (gone.v) return;
         const nt = tex(im, true), old = t.u.value, put = () => { if (gone.v) return; t.u.value = nt; t.real = true; if (old) { old.dispose(); const i = own.indexOf(old); if (i >= 0) own.splice(i, 1); } touch(name); };
         put();
       });
-      if (!t.u.value) t.u.value = tex(name === 'atlas' ? standAtlas() : standFlip(name), false, false);
+      if (!t.u.value) t.u.value = tex(name === 'atlas' ? standAtlas() : name === 'paint' ? standPaint() : standFlip(name), false, false);
       return t;
     }
     // 图到了就先画一个看不见的点：让显卡这时候收图，不是第一次放特效那一帧
@@ -756,7 +800,7 @@ void main() {
     function touch(name) {
       const r = K.renderer; if (r && r.initTexture) { try { r.initTexture(TX[name].u.value); return; } catch (e) { /* 走下面 */ } }
       pend.push(name); if (pendOn) return; pendOn = true;
-      const next = () => { const n = pend.shift(); if (!n || gone.v) { pendOn = false; return; } const m = warmQuad(n === 'atlas' ? 'spr' : 'flip', n); m.scale.setScalar(1); try { K.addFx(m, .03, null, next); if (!m.parent) pendOn = false; } catch (e) { pendOn = false; } };
+      const next = () => { const n = pend.shift(); if (!n || gone.v) { pendOn = false; return; } const m = warmQuad(n === 'atlas' || n === 'paint' ? 'spr' : 'flip', n); m.scale.setScalar(1); try { K.addFx(m, .03, null, next); if (!m.parent) pendOn = false; } catch (e) { pendOn = false; } };
       Promise.resolve().then(next);
     }
 
@@ -772,14 +816,14 @@ void main() {
       [['aA', 16], ['aB', 16], ['aC', 4]].forEach(([n, s]) => { const a = new T3.InstancedBufferAttribute(new Float32Array(cap * s), s); a.setUsage && a.setUsage(35048); g.setAttribute(n, a); });
       return g;
     };
-    const LAYER = { back: 1.1, main: 2.5, top: 4 }, RO = 20;   // 画的先后：烟和实物 → 网格 → 主要的 → 星光；都在怪兽后面画
-    const sprMat = (name, clock) => { const f = name !== 'atlas', t = texOf(name); return mat({ uniforms: { uT: clock, uG: { value: new T3.Vector4(f ? 6 : 8, f ? 6 : 8, f ? 36 : 0, f && FDEF[name].hold ? 1 : 0) }, uTex: t.u, uN: noiseTex(), uA }, vertexShader: SPR_VS, fragmentShader: f ? FLIP_FS : SPR_FS }, 2); };
+    const LAYER = { back: 1.1, main: 2.5, top: 4, pback: 1.4, paint: 2.7, ptop: 3.8 }, PLAY = { pback: 1, paint: 1, ptop: 1 }, RO = 20;   // 画的先后：烟和实物 → 网格 → 主要的 → 星光；都在怪兽后面画
+    const sprMat = (name, clock) => { const pt = name === 'paint', f = name !== 'atlas' && !pt, t = texOf(name); return mat({ uniforms: { uT: clock, uG: { value: new T3.Vector4(f ? 6 : 8, f || pt ? 6 : 8, f ? 36 : 0, f && FDEF[name].hold ? 1 : 0) }, uTex: t.u, uN: noiseTex(), uA }, vertexShader: SPR_VS, fragmentShader: f ? FLIP_FS : pt ? PAINT_FS : SPR_FS }, 2); };
     function batch(key) {
       let b = BT[key]; if (b) return b;
-      const f = !LAYER[key], cap = f ? [20, 36, 60][qi] : [220, 480, 900][qi], clock = { value: 0 };
-      const g = instGeo(cap), m = new T3.Mesh(g, sprMat(f ? key : 'atlas', clock)); own.push(g, m.material);
+      const f = !LAYER[key], cap = f ? [20, 36, 60][qi] : PLAY[key] ? [60, 110, 180][qi] : [220, 480, 900][qi], clock = { value: 0 };
+      const g = instGeo(cap), m = new T3.Mesh(g, sprMat(f ? key : PLAY[key] ? 'paint' : 'atlas', clock)); own.push(g, m.material);
       m.frustumCulled = false; m.renderOrder = RO + (f ? FDEF[key].ro : LAYER[key]); m.castShadow = m.receiveShadow = false; m.matrixAutoUpdate = false;
-      b = BT[key] = { m, g, cap, clock, dull: key === 'back' || f && FDEF[key].kd > 0 && FDEF[key].kd < 3, head: 0, hi: 0, end: 0, live: false, stamp: new Uint32Array(cap), n: 0, A: g.attributes.aA, B: g.attributes.aB, C: g.attributes.aC };
+      b = BT[key] = { m, g, cap, clock, dull: key === 'back' || key === 'pback' || f && FDEF[key].kd > 0 && FDEF[key].kd < 3, head: 0, hi: 0, end: 0, live: false, stamp: new Uint32Array(cap), n: 0, A: g.attributes.aA, B: g.attributes.aB, C: g.attributes.aC };
       return b;
     }
     function wake(b, end) {
@@ -797,21 +841,21 @@ void main() {
     // 写一个实例；o 的意思见 FX_SPEC §9.1
     const GOLD = 2.39996;
     function write(b, i, name, at, o, D, kd) {
-      const A = b.A.array, B = b.B.array, C = b.C.array, a = i * 16, c = i * 4, f = kd >= 0;
+      const A = b.A.array, B = b.B.array, C = b.C.array, a = i * 16, c = i * 4, pt = kd === -2, f = kd >= 0;
       const col = rgb(o.col || D.col || '#ffffff'), c2 = o.col2 ? rgb(o.col2) : D.col2 && !o.col ? rgb(D.col2) : brighter(col);
-      const life = Math.max(.02, o.life || D.life || .6), size = o.size == null ? 1 : o.size, del = o.delay || 0, vel = o.vel;
+      const life = Math.max(.02, o.life || D.life || .6), fr = o.from, size = (o.size == null ? 1 : o.size) * (fr || 1), del = o.delay || 0, vel = o.vel;
       const mode = o.mode != null ? o.mode : o.suck ? (o.stretch ? 5 : 4) : o.orbit ? 3 : o.flat ? 1 : o.stretch ? 2 : 0;
       let cv = o.cover != null ? o.cover : o.add === false ? Math.max(.95, D.cv) : D.cv; if (lum(col) < .09 && o.cover == null) cv = Math.max(cv, .92);
       const rot = o.rot == null ? (f || mode ? 0 : D.lit ? i * GOLD : 0) : o.rot;
       A[a] = at.x; A[a + 1] = at.y; A[a + 2] = at.z; A[a + 3] = b.clock.value + del;
       const w3 = o.orbit || o.suck; if (w3) { A[a + 4] = w3[0]; A[a + 5] = w3[1]; A[a + 6] = w3[2]; } else if (vel) { A[a + 4] = vel.x; A[a + 5] = vel.y; A[a + 6] = vel.z; } else A[a + 4] = A[a + 5] = A[a + 6] = 0;
-      A[a + 7] = life; A[a + 8] = size; A[a + 9] = o.grow == null ? (f ? 1.06 : 1) : o.grow; A[a + 10] = rot; A[a + 11] = o.spin || 0;
+      A[a + 7] = life; A[a + 8] = size; A[a + 9] = (o.grow == null ? (f ? 1.06 : 1) : o.grow) / (fr || 1); A[a + 10] = rot; A[a + 11] = o.spin || 0;
       A[a + 12] = w3 ? w3[3] || 0 : o.grav || 0; A[a + 13] = w3 ? (w3[4] == null ? 1 : w3[4]) : o.drag || 0; A[a + 14] = o.fadeIn || 0; A[a + 15] = o.fadeOut == null ? (f ? .97 : D.erode ? .7 : .5) : o.fadeOut;
       B[a] = col[0]; B[a + 1] = col[1]; B[a + 2] = col[2]; B[a + 3] = cv + (D.lit && o.lit !== false || o.lit ? 2 : 0);
       B[a + 4] = c2[0]; B[a + 5] = c2[1]; B[a + 6] = c2[2]; B[a + 7] = o.opacity == null ? 1 : o.opacity;
-      const ce = f ? null : CELL[name] || CELL.orb; B[a + 8] = f ? 0 : ce[0]; B[a + 9] = f ? 0 : ce[1]; B[a + 10] = (o.stretch === true ? .12 : o.stretch || 0) * (UPR[name] && !f ? -1 : 1) || (UPR[name] && !f ? -1e-5 : 0); B[a + 11] = mode;
-      B[a + 12] = (o.push || 0) + (o.reveal ? 100 : 0); B[a + 13] = o.hot == null ? (D.hot == null ? 1 : D.hot) : o.hot; B[a + 14] = o.anchor == null ? (f && !o.flat ? D.ay : 0) : o.anchor; B[a + 15] = o.aspect || 1;
-      C[c] = o.erode == null ? D.erode || (f ? .35 : 0) : o.erode; C[c + 1] = o.soft === false || mode === 1 ? -99 : o.soft ? (o.soft === true ? gy(at.x, at.z) : o.soft) : D.lit && !f ? gy(at.x, at.z) : -99; C[c + 2] = Math.random(); C[c + 3] = f ? kd : 0;
+      const ce = f ? null : pt ? PCELL[name] || PCELL.flare : CELL[name] || CELL.orb; B[a + 8] = f ? 0 : ce[0]; B[a + 9] = f ? 0 : ce[1]; B[a + 10] = (o.stretch === true ? .12 : o.stretch || 0) * (UPR[name] && !f ? -1 : 1) || (UPR[name] && !f ? -1e-5 : 0); B[a + 11] = mode;
+      B[a + 12] = (o.push || 0) + (o.reveal ? 100 : 0); B[a + 13] = o.hot == null ? (D.hot == null ? 1 : D.hot) : o.hot; B[a + 14] = o.anchor == null ? (f && !o.flat ? D.ay : 0) : o.anchor; B[a + 15] = (o.aspect || 1) * (o.mirror ? -1 : 1);
+      C[c] = o.erode == null ? D.erode || (f ? .35 : 0) : o.erode; C[c + 1] = o.soft === false || mode === 1 ? -99 : o.soft ? (o.soft === true ? gy(at.x, at.z) : o.soft) : D.lit && !f ? gy(at.x, at.z) : -99; C[c + 2] = Math.random(); C[c + 3] = f ? kd : pt && o.col ? (o.mix == null ? 1 : o.mix) : 0;
       b.stamp[i] = ++b.n;
       return b.clock.value + del + life;
     }
@@ -829,6 +873,22 @@ void main() {
       if (o.flat && typeof at === 'string') p.y += .05;
       const i = slots(b, 1), end = write(b, i, name, p, o, D, -1); mark(b, i, 1);
       return wake(b, end) ? handle(b, i) : NOH;
+    }
+    // 手画的图：参数和 sprite 一样，多几个：from 从几成大小长到 size、mirror 左右翻、reveal 烧到一小半退到怪兽身后、col / col2 重新上色（mix 换掉几成）、center 不要底边落地
+    const pdOf = n => PD[n] || PD.flare;
+    function pat(name, at, o, D) { const gr = o.flat || D.b && !o.center; const p = typeof at === 'string' ? (gr ? G(at) : P(at)) : at; if (o.flat && typeof at === 'string') p.y += .05; return p; }
+    const pfix = (o, D, name) => { const q = Object.assign({}, o); if (q.anchor == null && D.b && !q.flat && !q.center) q.anchor = D.b; if (q.col && q.hot == null) q.hot = .45; if (q.push == null && D.l !== 'pback') q.push = (q.size || 1) * .4; if (q.stretch && !q.flat) q.stretch = q.stretch === true ? .12 : q.stretch; return q; };
+    function paint(name, at, o) {
+      const D = pdOf(name), b = batch((o = pfix(o || {}, D, name)).layer || D.l), i = slots(b, 1), end = write(b, i, name, pat(name, at, o, D), o, D, -2); mark(b, i, 1);
+      return wake(b, end) ? handle(b, i) : NOH;
+    }
+    function paints(name, n, fn) {
+      const names = Array.isArray(name) ? name : [name], m = Math.min(n, cnt(n)), list = [];
+      for (let i = 0, last = -1; i < n; i++) { const q = Math.floor(i * m / n); if (q === last) continue; last = q; const o = fn(i, n); if (o) list.push([o.name || names[i % names.length], o]); }
+      if (!list.length) return 0;
+      const b = batch(list[0][1].layer || pdOf(list[0][0]).l), N = Math.min(list.length, b.cap), s = slots(b, N); let end = 0;
+      for (let i = 0; i < N; i++) { const [nm, o0] = list[i], D = pdOf(nm), o = pfix(o0, D, nm); end = Math.max(end, write(b, s + i, nm, pat(nm, o.at, o, D), o, D, -2)); }
+      mark(b, s, N); wake(b, end); return N;
     }
     // 一批：全在一层里（看第一个名字），一次画完。个数按画质减——均匀地跳过几个，围成一圈的还是一圈
     function sprites(name, n, fn) {
@@ -902,7 +962,7 @@ void main() {
       return play('pillar', o, life, (u, k, t, dt, m) => {
         if (!t) { if (!sty && o.cover == null) u.uCv.value = .78; m.position.copy(p).y -= .02; u.uP.value.set(r, h, o.spin == null ? (sty ? 2.4 : .7) : o.spin, sty === 0 ? .9 : sty === 1 ? .22 : .6); }
         if (o.follow) { const q = o.follow(); if (q) m.position.set(q.x, gy(q.x, q.z) - .02, q.z); }
-        u.uF.value.x = o.reveal === false ? 0 : sm(.28, .5, k);   // 烧一会儿就从中间让开，看清里面是谁
+        u.uF.value.x = o.reveal === false ? 0 : typeof o.reveal === 'number' ? sm(o.reveal, o.reveal + .22, k) : sm(.28, .5, k);   // 烧一会儿就从中间让开，看清里面是谁（reveal 给数 = 烧到几成开始让）
         u.uQ.value.set(Math.max(.02, eo(t / rise)), (.55 + .45 * eo(t / .12)) * (1 - .85 * sm(.78, 1, k)), sty === 2 ? .8 : sty === 1 ? .22 : .4, sty);
       });
     };
@@ -1035,12 +1095,12 @@ void main() {
     // ======================== 实心的：碎块、地刺 ========================
     const SG = {};
     const solidMat = (vs, D, o) => { const m = new T3.ShaderMaterial({ uniforms: { uT: { value: 0 }, uC: { value: V() }, uC2: { value: V() }, uH: { value: V() }, uP: { value: new T3.Vector4() }, uQ: { value: new T3.Vector4() }, uN: noiseTex(), uA }, vertexShader: vs, fragmentShader: SOLID_FS }); blendOn(m); m.blendDst = 200; m.userData.pool = 'bfk'; own.push(m); return m; };
-    const paint = (u, D, o) => { const a = rgb(o.col || D.col), b = o.col2 ? rgb(o.col2) : o.col ? brighter(a).map((x, i) => lerp(a[i], x, .62)) : rgb(D.col2), h = hotOf(b); u.uC.value.set(a[0], a[1], a[2]); u.uC2.value.set(b[0], b[1], b[2]); u.uH.value.set(h[0], h[1], h[2]); u.uP.value.set(o.glow == null ? D.glow : o.glow, D.tex[0], D.tex[1] * (o.texScale || 4), 0); };
+    const dye = (u, D, o) => { const a = rgb(o.col || D.col), b = o.col2 ? rgb(o.col2) : o.col ? brighter(a).map((x, i) => lerp(a[i], x, .62)) : rgb(D.col2), h = hotOf(b); u.uC.value.set(a[0], a[1], a[2]); u.uC2.value.set(b[0], b[1], b[2]); u.uH.value.set(h[0], h[1], h[2]); u.uP.value.set(o.glow == null ? D.glow : o.glow, D.tex[0], D.tex[1] * (o.texScale || 4), 0); };
     const DPOOL = {}, DCAP = 40, mtx = new T3.Matrix4(), qt = new T3.Quaternion(), qs = new T3.Quaternion(), vs3 = V();
     const debMesh = kind => { const p = DPOOL[kind] || (DPOOL[kind] = []); let m = p.pop(); if (m) return m; const D = DEB[kind]; let g = SG['d' + kind]; if (!g) { g = SG['d' + kind] = D.geo(T3); g.userData.shared = true; own.push(g); } m = new T3.InstancedMesh(g, solidMat(DEBRIS_VS), DCAP); m.frustumCulled = false; m.renderOrder = RO - 1; m.userData.kind = kind; m.instanceMatrix.setUsage && m.instanceMatrix.setUsage(35048); own.push(m); return m; };
     // 会落地弹跳的碎块：地有多高问 stage.y，滚几下停住，最后缩没
     const debris = (at, n, o) => {
-      o = o || {}; const kind = DEB[o.geo] ? o.geo : 'rock', D = DEB[kind], p0 = P(at), N = Math.min(DCAP, cnt(n || 14)), m = debMesh(kind), u = m.material.uniforms; paint(u, D, o);
+      o = o || {}; const kind = DEB[o.geo] ? o.geo : 'rock', D = DEB[kind], p0 = P(at), N = Math.min(DCAP, cnt(n || 14)), m = debMesh(kind), u = m.material.uniforms; dye(u, D, o);
       const sp = o.speed == null ? 3 : o.speed, up = o.up == null ? 3.6 : o.up, size = o.size || .2, life = o.life || 1.3, bo = o.bounce == null ? D.m : o.bounce, dir = o.dir, L = [];
       for (let i = 0; i < N; i++) {
         const a = (i + Math.random()) / N * TAU, s = sp * rn(.3, 1.05), v = V(Math.cos(a) * s, up * rn(.5, 1.15), Math.sin(a) * s); if (dir) v.addScaledVector(dir, sp * rn(.2, .9));
@@ -1070,7 +1130,7 @@ void main() {
       const m = new T3.Mesh(h, solidMat(SPIKE_VS)); m.frustumCulled = false; m.renderOrder = RO - 1; m.userData.kind = kind; own.push(h); return m;
     };
     const spikes = (at, o) => {
-      o = o || {}; const kind = SPK[o.geo] ? o.geo : 'rock', D = SPK[kind], p0 = G(at), n = Math.min(SCAP, cnt(o.n || 9)), m = spkMesh(kind), u = m.material.uniforms, Q = m.geometry.attributes.aQ, Z = m.geometry.attributes.aZ, H = o.h || 1.2, r = o.r == null ? .8 : o.r, life = o.life || 1.1, th = o.thick || .42; paint(u, D, Object.assign({ texScale: 2 }, o));
+      o = o || {}; const kind = SPK[o.geo] ? o.geo : 'rock', D = SPK[kind], p0 = G(at), n = Math.min(SCAP, cnt(o.n || 9)), m = spkMesh(kind), u = m.material.uniforms, Q = m.geometry.attributes.aQ, Z = m.geometry.attributes.aZ, H = o.h || 1.2, r = o.r == null ? .8 : o.r, life = o.life || 1.1, th = o.thick || .42; dye(u, D, Object.assign({ texScale: 2 }, o));
       const d = o.dir ? V(o.dir.x, 0, o.dir.z).normalize() : null, pts = []; let step = o.step == null ? .035 : o.step;
       for (let i = 0; i < n; i++) {
         let x, z, lx, lz, h, w, del;
@@ -1097,19 +1157,20 @@ void main() {
     const alive = { v: true };
     const after = (s, fn) => later(s, () => { if (alive.v && !gone.v) fn(); });
     // 爆炸：白芯闪 → 火球（翻页动画，大招再炸两三朵）→ 球壳 + 放射线 → 贴地冲击波 → 火星、碎块 → 往上翻的烟 → 光、抖动、焦痕
+    // back：炸在一只怪兽身上（大招打中）——火球、星、放射线从一开始就在它身后，挨打的那只的轮廓一直挡在前面看得清；前面只留一小团一闪就没的白芯，球壳淡一点、灯暗一点
     const boom = (at, o) => {
-      o = Object.assign({ col: '#ff6a1a', col2: '#ffd34a', r: 1, tier: 1 }, o); const p = P(at), r = o.r, T = o.tier, g = gy(p.x, p.z), low = o.ground !== false && p.y - g < r * 1.3, c = { col: o.col, col2: o.col2 };
-      sprite('blast1', p, Object.assign({ size: r * 1.5, grow: 1.9, life: .13, hot: 1.2, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * 3, grow: 1.2, life: .16, push: r, rot: rn(0, 1), layer: 'top' }, c));
-      const K2 = o.flip || 'boom'; flip(K2, p, Object.assign({ size: r * 3.1, life: .8 + r * .12, rot: rn(-.4, .4), push: r * .8, reveal: true }, c));
-      if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: r, reveal: true }, c)); } }
-      if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: .55, opacity: .85 }, c));
-      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .22 }, c));
+      o = Object.assign({ col: '#ff6a1a', col2: '#ffd34a', r: 1, tier: 1 }, o); const p = P(at), r = o.r, T = o.tier, g = gy(p.x, p.z), low = o.ground !== false && p.y - g < r * 1.3, c = { col: o.col, col2: o.col2 }, bk = !!o.back, pb = -Math.max(1, r * 1.2);
+      sprite('blast1', p, Object.assign({ size: r * (bk ? .7 : 1.2), grow: 1.7, life: bk ? .08 : .11, hot: .55, push: r, rot: rn(0, 6), layer: 'top' }, c)); sprite('star8', p, Object.assign({ size: r * (o.star || 3), grow: 1.2, life: .16, push: bk ? pb : r, rot: rn(0, 1), layer: 'top' }, c));
+      const K2 = o.flip || 'boom'; flip(K2, p, Object.assign({ size: r * 3.1, life: (bk ? .5 : .8) + r * .12, rot: rn(-.4, .4), push: bk ? pb : r * .8, reveal: !bk }, c));
+      if (T > 0) { const n = T > 1 ? 3 : 2; for (let i = 0; i < n; i++) { const a = i / n * TAU + rn(0, 1), d = r * rn(.55, .85); flip(K2, V(p.x + Math.cos(a) * d, Math.max(g + r * .3, p.y + rn(-.2, .5) * r), p.z + Math.sin(a) * d * .6), Object.assign({ size: r * rn(1.3, 1.9), life: rn(.6, .8), delay: .05 + i * .06, rot: rn(0, 6), push: bk ? pb : r, reveal: !bk }, c)); } }
+      if (T > 0) shell(p, Object.assign({ r0: r * .35, r1: r * 1.9, life: .34, noise: .7, cover: bk ? .2 : .55, opacity: bk ? .5 : .85 }, c));
+      burstLines(p, Object.assign({ r: r * (1.7 + T * .25), n: 16 + T * 6, life: .34, r0: .07 }, bk ? { push: pb } : {}, c));
       if (low) { if (T > 0) dome(p, { col: o.dustCol || o.col, col2: o.col2, r: r * (2 + T * .4), life: .5, h: .38, opacity: .8 }); sprite('ring', V(p.x, g + .06, p.z), Object.assign({ flat: true, size: r * 1.2, grow: 4.2, life: .42, layer: 'main' }, c)); }
       sprites(['streak'], 10 + T * 7, i => { const a = rn(0, TAU), e = rn(-.15, 1.2), s = r * rn(2.6, 5.4); return Object.assign({ at: p, vel: V(Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 1, Math.sin(a) * Math.cos(e) * s), grav: -7, drag: 1.4, size: r * rn(.16, .3), stretch: .34, life: rn(.4, .8), layer: 'top', aspect: .8 }, c); });
       sprites(['embers', 'spark', 'star4'], 8 + T * 6, i => Object.assign({ at: V(p.x + rn(-.5, .5) * r, p.y + rn(-.3, .4) * r, p.z + rn(-.5, .5) * r), vel: V(rn(-1, 1), rn(.8, 2.6), rn(-1, 1)), drag: 1, size: r * (i % 3 ? rn(.08, .16) : rn(.5, .9)), life: rn(.6, 1.2), delay: rn(.05, .25), spin: rn(-3, 3) }, c));
       if (o.smoke !== false) { const s1 = o.smoke || '#9d8f88', s2 = o.smoke2 || '#e6dcd0'; const n = 5 + T * 4; sprites(['puff1', 'puff2', 'puff3'], n, i => { const a = i / n * TAU, d = r * rn(.3, 1); return { at: V(p.x + Math.cos(a) * d, p.y + rn(-.2, .4) * r, p.z + Math.sin(a) * d), vel: V(Math.cos(a) * r * rn(.5, 1.5), rn(.5, 1.5) * r, Math.sin(a) * r * rn(.5, 1.5)), drag: 2.2, grav: .5, size: r * rn(.7, 1.2), grow: 1.75, life: rn(.8, 1.35), delay: rn(.12, .28), fadeIn: .12, col: s1, col2: s2, spin: rn(-.6, .6), push: -.9 }; }); if (T > 1) flip('smoke', V(p.x, p.y + r * .2, p.z), { size: r * 2.5, life: 1.3, opacity: .94, delay: .26, grow: 1.45, vel: V(0, r * 1.2, 0), drag: 1, col: s1, col2: s2, push: -1.2, fadeOut: .5, anchor: 0 }); }
       const ck = chunk(); if (o.geo !== false) debris(V(p.x, Math.max(p.y, g + .15), p.z), 7 + T * 7, { geo: o.geo || ck.geo, col: o.chunkCol || (o.geo ? undefined : ck.col), speed: r * 2.6, up: 3 + r * 1.3, size: .1 + r * .09, life: 1.35 });
-      safe('light', p, { col: o.col, r: r * 4, k: 1, intensity: 10, life: .5 }); safe('distort', p, { r: r * 2, amt: .5 + T * .25, life: .45, ring: true });
+      safe('light', p, { col: o.col, r: r * 4, k: 1, intensity: bk ? 3 : 10, life: .5 }); safe('distort', p, { r: r * 2, amt: .5 + T * .25, life: .45, ring: true });
       if (low) { stage('shock', p, { r: r * 3, amt: .4 + T * .3 }); if (o.scar !== false && T > 0) stage('scar', p, { kind: o.scar || 'scorch', r: r * 1.15, col: o.col }); }
       if (o.shake !== false && !calm()) safe('shake', .05 + T * .05 + r * .03);
     };
@@ -1153,19 +1214,53 @@ void main() {
       if (!ob.parent) fin();
     });
 
+    // ======================== 招式积木（三个特效库共用） ========================
+    const wait = ms => K.tween(ms, () => {});
+    // 世界里的方向 v 在画面上是几度（图的右边 = 0）：朝右画的图要对着飞的方向时用
+    const aim = v => { const e = K.cam.matrixWorld.elements; return Math.atan2(v.x * e[4] + v.y * e[5] + v.z * e[6], v.x * e[0] + v.y * e[1] + v.z * e[2]); };
+    // 脚下一圈的第 i 个点（贴地）：r 半径，dy 抬高
+    const around = (at, r, i, n, dy) => { const g = G(at), a = (i + .5) / n * TAU, x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r * .8; return V(x, gy(x, z) + (dy || 0), z); };
+    // 一串东西从 from 飞到 to：{ n 几个, gap 隔多久, ms 飞多久, on 第几个打中算命中, spread 散开, arc 往上拱, curve 往两边拐, size, name（可以是数组）, art: 'sprite' 用灰图,
+    //   rot 在朝向上再转多少（null = 不管朝向）, spin, col, col2, mirror, ease, trail: { names, every 毫秒, size, life, art, col, col2, grav }, ribbon: { col, col2, width }, onHit(落点, 第几个, 一共) } → 打中那一下
+    function volley(from, to, o) {
+      const n = o.n || 1, ms = o.ms || 300, A = typeof from === 'function' ? null : P(from), B = P(to), dir = V().subVectors(B, A || P(from())).setY(0).normalize(), lat = V(-dir.z, 0, dir.x), names = Array.isArray(o.name) ? o.name : [o.name], res = [];
+      const one = i => {
+        if (gone.v) return null;
+        const a = (A || P(from())).clone(), sp = o.spread || 0, b = B.clone().addScaledVector(lat, rn(-sp, sp)); b.y += rn(-sp, sp) * .8;
+        const cv = (o.curve || 0) * (i % 2 ? 1 : -1), up = (o.arc || 0) * rn(.8, 1.2), mid = a.clone().lerp(b, .5).addScaledVector(lat, cv * rn(.7, 1.1)); mid.y += up; const p = a.clone(), q = V();
+        const at = k => { const u = 1 - k; return p.set(u * u * a.x + 2 * u * k * mid.x + k * k * b.x, u * u * a.y + 2 * u * k * mid.y + k * k * b.y, u * u * a.z + 2 * u * k * mid.z + k * k * b.z); };
+        const nm = names[i % names.length], spr = o.art === 'sprite' ? sprite : paint, rot = o.rot === null || o.rot === undefined ? (o.spin ? rn(0, 6) : 0) : aim(q.subVectors(b, a)) + o.rot;
+        const h = spr(nm, p.clone(), { size: (o.size || .8) * rn(.9, 1.1), from: o.from || .5, life: ms / 1000 + .2, fadeOut: .95, erode: 0, rot, spin: o.spin || 0, col: o.col, col2: o.col2, mirror: o.mirror, center: true, push: .3, layer: o.layer, mix: o.mix });
+        const T = o.trail; let acc = 0, lk = 0, live = true;
+        if (o.ribbon && K.trail) K.trail(() => (live ? p : null), Object.assign({ width: .2, life: .22, max: 2, cover: .6 }, o.ribbon));
+        return K.tween(ms, k => {
+          at(o.ease ? o.ease(k) : k); h.move(p); acc += (k - lk) * ms; lk = k;
+          if (T && acc >= (T.every || 24)) { acc = 0; const f = T.art === 'paint' ? paint : sprite, N = Array.isArray(T.names) ? T.names : [T.names]; f(N[Math.random() * N.length | 0], p.clone().add(V(rn(-.07, .07), rn(-.07, .07), rn(-.07, .07))), { size: (T.size || .3) * rn(.75, 1.2), life: T.life || .35, grow: T.grow == null ? .4 : T.grow, rot: rn(0, 6), spin: rn(-4, 4), col: T.col, col2: T.col2, grav: T.grav || 0, vel: T.grav || T.drift ? V(rn(-.4, .4), rn(0, .5), rn(-.4, .4)) : null, push: 0, center: true, cover: T.cover }); }
+        }).then(() => { live = false; h.stop(.04); if (!gone.v && o.onHit) { try { o.onHit(p.clone(), i, n); } catch (e) { /* 忽略 */ } } });
+      };
+      for (let i = 0; i < n; i++) res.push(i && o.gap ? wait(i * o.gap).then(() => one(i)) : one(i));
+      return Promise.resolve(res[Math.min(n - 1, o.on == null ? (n > 2 ? 1 : 0) : o.on)]);
+    }
+    // 沿着地一路冒过去：fn(点, 第几个, 一共)；走完 resolve
+    function march(from, to, n, ms, fn) {
+      const a = G(from), b = G(to);
+      for (let i = 0; i < n; i++) wait(ms * (i + .6) / n).then(() => { if (gone.v) return; const k = (i + 1) / n, x = lerp(a.x, b.x, k), z = lerp(a.z, b.z, k); try { fn(V(x, gy(x, z), z), i, n); } catch (e) { /* 忽略 */ } });
+      return wait(ms);
+    }
+
     // ======================== 预热、收摊 ========================
     // 预热用的替身：同一份着色器 + 同一张图，缩得很小；预热完从场景拿走时自己回池子
     function warmQuad(type, name) {
-      const b = batch(type === 'spr' ? (name === 'atlas' ? 'main' : name) : name), g = instGeo(1), A = g.attributes.aA.array, B = g.attributes.aB.array, C = g.attributes.aC.array; g.instanceCount = 1; g.userData.shared = false;
-      A.set([0, -3, 0, -1, 0, 0, 0, 1e9, .001, 1, 0, 0, 0, 0, 0, 1]); B.set([1, 1, 1, 1, 1, 1, 1, .01, 0, 0, 0, 0, 0, 1, 0, 1]); C.set([0, -99, .5, type === 'spr' ? 0 : FDEF[name].kd]);
+      const b = batch(type === 'spr' ? (name === 'atlas' ? 'main' : name) : name), pt = name === 'paint', g = instGeo(1), A = g.attributes.aA.array, B = g.attributes.aB.array, C = g.attributes.aC.array; g.instanceCount = 1; g.userData.shared = false;
+      A.set([0, -3, 0, -1, 0, 0, 0, 1e9, .001, 1, 0, 0, 0, 0, 0, 1]); B.set([1, 1, 1, 1, 1, 1, 1, .01, 0, 0, 0, 0, 0, 1, 0, 1]); C.set([0, -99, .5, type === 'spr' ? (pt ? 1 : 0) : FDEF[name].kd]);
       // 共用的那几份面片顶点不能跟着一起释放：自己抄一份
       ['position', 'uv'].forEach(n => g.setAttribute(n, g.attributes[n].clone())); g.setIndex(g.index.clone());
       const m = new T3.Mesh(g, b.m.material); m.frustumCulled = false; m.renderOrder = RO; return m;
     }
     const back = (m, fn) => { m.removeFromParent = function () { delete this.removeFromParent; T3.Object3D.prototype.removeFromParent.call(this); fn(m); }; return m; };
     const fxWarm = [
-      () => { noiseStep(NS / 4); texOf('atlas'); FLIPS.forEach(texOf); }, () => { noiseStep(NS / 4); }, () => { noiseStep(NS / 4); }, () => { noiseStep(); noiseTex(); Object.keys(LAYER).forEach(batch); },
-      () => warmQuad('spr', 'atlas'), ...FLIPS.map(n => () => warmQuad('flip', n)),
+      () => { noiseStep(NS / 4); texOf('atlas'); texOf('paint'); FLIPS.forEach(texOf); }, () => { noiseStep(NS / 4); }, () => { noiseStep(NS / 4); }, () => { noiseStep(); noiseTex(); Object.keys(LAYER).forEach(batch); },
+      () => warmQuad('spr', 'atlas'), () => warmQuad('spr', 'paint'), ...FLIPS.map(n => () => warmQuad('flip', n)),
       ...Object.keys(KIND).map(k => () => { const m = take(k), u = m.material.uniforms; u.uT.value = .2; u.uK.value = .3; u.uOp.value = .01; u.uP.value.set(1, 1, 1, 1); u.uQ.value.set(1, 1, 1, 1); u.uF.value.set(0, -3, 0); u.uE.value.set(1, 0, 0); m.position.set(0, -3, 0); if (k === 'ribbon' || k === 'beam2' || k === 'meteor') u.uP.value.set(.001, 0, 0, 0); return back(m, q => { q.position.set(0, 0, 0); give(q); }); }),
       ...Object.keys(DEB).map(k => () => { const m = debMesh(k); m.count = 1; mtx.compose(V(0, -3, 0), qt, vs3.set(.001, .001, .001)); m.setMatrixAt(0, mtx); m.instanceMatrix.needsUpdate = true; return back(m, q => { q.scale.set(1, 1, 1); q.position.set(0, 0, 0); DPOOL[k].push(q); }); }),
       ...Object.keys(SPK).map(k => () => { const m = spkMesh(k); m.geometry.attributes.aQ.array.set([0, -3, 0, 0]); m.geometry.attributes.aZ.array.set([0, 0, .001, .001]); m.geometry.instanceCount = 1; m.material.uniforms.uT.value = .5; m.material.uniforms.uQ.value.set(.1, 99, 0, 0); return back(m, q => { q.scale.set(1, 1, 1); q.position.set(0, 0, 0); q.geometry.instanceCount = 0; SPOOL[k].push(q); }); }),
@@ -1176,11 +1271,32 @@ void main() {
     const fxDispose = () => { gone.v = true; alive.v = false; own.splice(0).forEach(x => { try { x.dispose && x.dispose(); } catch (e) { /* 忽略 */ } }); };
     const fxInfo = () => ({ real: Object.keys(TX).filter(n => TX[n].real), batches: Object.keys(BT).map(k => [k, BT[k].hi, BT[k].live]), made: Object.assign({}, COUNT), own: own.length });
 
-    return { sprite, sprites, flip, shell, dome, pillar, twister, slash, beam2, ribbon, debris, meteor, circle, spikes, boom, charge, burstLines, rain, wave, wrap, ambient, fxWarm, fxDispose, fxInfo, ...(K.later ? null : { later: (ms, fn) => after(ms / 1000, fn) }) };   // later(毫秒, 做什么)：新核心自己有，用它的
+    return { sprite, sprites, paint, paints, aim, volley, march, around, flip, shell, dome, pillar, twister, slash, beam2, ribbon, debris, meteor, circle, spikes, boom, charge, burstLines, rain, wave, wrap, ambient, fxWarm, fxDispose, fxInfo, ...(K.later ? null : { later: (ms, fn) => after(ms / 1000, fn) }) };   // later(毫秒, 做什么)：新核心自己有，用它的
   };
   // 预热：一步做一样（核心按顺序叫，kit 上没有 fxWarm 的老核心就跳过）
-  for (let i = 0; i < 4 + 1 + FLIPS.length + Object.keys(KIND).length + Object.keys(DEB).length + Object.keys(SPK).length; i++) BFX.warm.push(kit => (kit.fxWarm && kit.fxWarm[i] ? kit.fxWarm[i]() : null));
+  for (let i = 0; i < 4 + 2 + FLIPS.length + Object.keys(KIND).length + Object.keys(DEB).length + Object.keys(SPK).length; i++) BFX.warm.push(kit => (kit.fxWarm && kit.fxWarm[i] ? kit.fxWarm[i]() : null));
   // 先把图下好、解好码（进大地图时可以早点叫，开战就不用等）：half = 省电档
-  BFX.preload = quality => { const no = () => {}; loadImg('atlas', quality === 'low', no); FLIPS.forEach(n => loadImg('flip-' + n, quality === 'low' || quality === 'mid' || n !== 'boom' && n !== 'smoke', no)); };
-  BFX.SPRITES = CELLS.slice(); BFX.FLIPS = FLIPS.slice();
+  BFX.preload = quality => { const no = () => {}; loadImg('atlas', quality === 'low', no); loadImg('paint', quality === 'low' || quality === 'mid', no); FLIPS.forEach(n => loadImg('flip-' + n, quality === 'low' || quality === 'mid' || n !== 'boom' && n !== 'smoke', no)); };
+  // ---------- 特效库开头都要的几样：两边的位置、身高、方向 ----------
+  //   A 出招点、B 命中点、f / F 自己 / 对手的脚下、h / H 自己 / 对手多高、q 对手多大（画多大的图就乘它）、lat 左右方向、mir 朝左打（朝右画的图要翻）、
+  //   scr(x, y) 画面上往右 x、往上 y 是世界里的哪个方向、wait 按特效时间等、up(抬多少, 毫秒) 大招时镜头抬头看天上
+  BFX.on = (kit, ctx) => {
+    const { side, other, dir } = ctx, V = kit.V, H = kit.mon(other) ? kit.mon(other).height : 1, h = kit.mon(side) ? kit.mon(side).height : 1;
+    return { V, rnd: kit.rnd, TAU: Math.PI * 2, side, other, dir, A: ctx.a.clone(), B: ctx.b.clone(), F: kit.feet(other), f: kit.feet(side), H, h, q: .55 + H * .42, lat: V(-dir.z, 0, dir.x), mir: side === 'foe', wait: ms => kit.tween(ms, () => {}),
+      scr: (x, y) => { const e = kit.cam.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; return V(e[0] / l * x, y, e[2] / l * x); },
+      up: (lift, ms) => { const near = other === 'me', wide = kit.wide && kit.wide(), g = kit.shotToward(other, near ? .06 : wide ? .04 : .2, .55), y = lift * (near ? .55 : 1) * (wide ? .42 : 1); kit.camTo(() => { const s = g(); s.look.y += y; return s; }, ms || 420, kit.EZ.io); } };
+  };
+  // 大招蓄力时悬在头顶、越滚越大的一团（跟着怪兽浮起来）：name 手画的图，o = { size, spin, col, col2, life, glow 光晕颜色, bits 往里吸的小图 }；返回 { top(), stop(s) }
+  BFX.orbOver = (kit, side, name, o) => {
+    o = Object.assign({ size: 1.1, life: 2.2, spin: 2 }, o); const mm = kit.mon(side), top = () => { const p = mm.root.position; return kit.V(p.x, p.y + mm.height + .22 + o.size * .34, p.z); };
+    const c = { col: o.col, col2: o.col2 }, hs = [kit.paint(name, top(), Object.assign({ size: o.size, from: .12, life: o.life, spin: o.spin, fadeIn: .05, fadeOut: .95, center: true, push: -.2 }, c)), kit.sprite('glow', top(), { size: o.size * 1.7, from: .2, life: o.life, fadeOut: .95, col: o.glow || o.col, push: -.4, opacity: .7 })];
+    let acc = 0, off = false;
+    kit.addFx(new kit.T3.Object3D(), o.life, (q, k, dt) => {
+      if (off) return true; const p = top(); hs.forEach(x => x.move(p)); acc += dt;
+      if (o.bits && acc > .06) { acc = 0; kit.sprites(o.bits, 3, () => ({ at: p, suck: [kit.rnd(.8, 1.5) * o.size, kit.rnd(0, 6.28), kit.rnd(-.6, .7), kit.rnd(2, 5)], size: kit.rnd(.12, .28), life: kit.rnd(.3, .45), fadeIn: .3, fadeOut: .85, spin: 4, col: o.glow || o.col, col2: o.col2 })); }
+      return false;
+    });
+    return { top, stop(s) { off = true; hs.forEach(x => x.stop(s == null ? .08 : s)); } };
+  };
+  BFX.SPRITES = CELLS.slice(); BFX.PAINTS = PCELLS.slice(); BFX.FLIPS = FLIPS.slice();
 })();

@@ -38,7 +38,7 @@
 //       'enter' 怪兽出场落地        'dash' 冲过去        'slash' 刀光        'knock' 被打飞擦着地      'land' 落地      'debris' 碎块（opts.geo）
 //       'crit' 暴击（side = 挨打的一边）    'faint' 倒下    'ko' 最后一击
 //       'catch-open' 海螺打开、往里吸    'catch-wobble' 传出一声回声（opts.n 0 / 1，第二声高一点）    'catch-done' 收服好了
-//       dash / knock / land / enter 可以给 opts.surface（BattleStage 的 surface.name：grass sand snow rock tile wood ash ice water seabed；不给用 BattleSFX.surface，再没有当草地）
+//       dash / knock / land / enter 可以给 opts.surface（场地 H.surface.name：grass sand snow rock tile wood ash ice water seabed；不给用 BattleSFX.surface，再没有当草地）
 //       debris 的 opts.geo：rock ice wood metal crystal shard dirt
 //   hush(on)      当场掐掉全部（25 毫秒淡出，混响尾巴也掐）。hush() 掐一次；hush(true) 掐掉并且一直不出声，到 hush(false) 为止
 //   warm(opts?)   建好 AudioContext、烤公用的声音；opts.types = 这一场用得到的属性，opts.surface = 场地
@@ -1858,7 +1858,7 @@
 
   const api = {
     enabled: !robot && !!AC,
-    surface: '',   // 场地（BattleStage 的 surface.name）：dash / knock / land / enter 没给 opts.surface 时用它
+    surface: '',   // 场地（场地 H.surface.name）：dash / knock / land / enter 没给 opts.surface 时用它
     play, render, warm, hush, setVolume, stopAll, unlock, state,
     TYPES, PHASES, CUES, MAXLEN, LEVELS, GEOS, SURFACES: Object.keys(SURF),
     _debug: () => ({ ctx, M, live, CACHE, norm, kit: ctx ? kitOf(ctx) : null, make, some, kitOf, newOAC }),   // 检查工具用
