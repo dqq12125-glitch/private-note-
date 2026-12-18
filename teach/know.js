@@ -60,7 +60,15 @@
     function touch() {
       const t = T(), d = day();
       if (t.last != null && d - t.last >= AWAY) t.away = { d, n: d - t.last };
-      if (t.last == null || d > t.last || t.last > d + 1) { t.last = d; t.days = (t.days || 0) + 1; }
+      if (t.last == null || d > t.last || t.last > d + 1) {
+        // 来过几天（神兽「来 60 天」看它）：只数比以前到过的最晚一天还晚的日子——把手机的日子往回改、再改回来，不多算。
+        // 以前那一天比今天晚一个月以上（手机的日子曾经错到很远的以后），就当那次是错的，从今天重新往后数
+        let top = t.last == null ? null : Math.max(t.top == null ? t.last : t.top, t.last);
+        if (top != null && top - d > 30) top = d - 1;
+        if (top == null || d > top) t.days = (t.days || 0) + 1;
+        t.top = top == null ? d : Math.max(top, d);
+        t.last = d;
+      }
       return t;
     }
     const daysAway = () => { const t = T(), d = day(); return t.last == null ? 0 : Math.max(0, d - t.last); };

@@ -191,6 +191,16 @@
   }
 
   // 停在沙丘里的提示横幅（中文声调提示、听到的内容、没听清提示）
+  // 说了别的（other）：「这儿用西班牙语说：你好！」——写明用哪门语言说，不然刚开始的人会照着意思用自己的语言说一遍
+  // 西语、葡语句子中间的语言名小写（inglés、japonés）
+  function hereText(x) {
+    const I = root.EchoI18n, code = (x.C && x.C.lang) || 'en';
+    let ln = I && I.t ? I.t('te.lang.' + code) : code;   // 语言名在 te.lang.*（不是上课这套的 te.l.*）
+    if (!ln || ln === 'te.lang.' + code) ln = code;
+    const ui = I && I.lang ? I.lang() : 'en';
+    if (ui === 'es' || ui === 'pt') ln = ln.toLowerCase();
+    return x.t('here', { lang: ln });
+  }
   function makeBanner(x, text) {
     const el = x.K.note(text || '');
     el.hidden = !text;
@@ -504,7 +514,7 @@
         missTries++;
         if (r.band === 'other') {
           if (r.rude) setBanner(x.t('rude'));
-          else setBanner(x.t('heard') + ' “' + r.heard + '” · ' + x.t('here') + ' ' + cueText);
+          else setBanner(x.t('heard') + ' “' + r.heard + '” · ' + hereText(x) + ' ' + cueText);
         }
         if (missTries === 1) {
           if (curHelp === 2) {
@@ -2193,7 +2203,7 @@
             return;
           }
           if (r.band === 'other') {
-            banner.text(r.rude ? x.t('rude') : (x.t('heard') + ' “' + r.heard + '” · ' + x.t('here') + ' ' + wishTxt));
+            banner.text(r.rude ? x.t('rude') : (x.t('heard') + ' “' + r.heard + '” · ' + hereText(x) + ' ' + wishTxt));
             banner.hidden = false;
             hand.say(x.t('mic.tap'));
             x.syncDune();
@@ -2237,13 +2247,21 @@
   }
 
   // 「去用一下」最后一句：下一节的人远远问一句你还不会的话（明天教你答）
+  // 下一个人问的那句挂成风筝：中文、日文课带上读音（拼音 / 假名）——那句还没教，字多半不认识（日本人看「哪」也不认识）。
+  // 读音在对话那句的 p 里（[字, 编号, 读音]）；拼起来和整句对不上就照旧只写字
+  function openKite(q) {
+    const o = { t: q.t };
+    const p = Array.isArray(q.p) ? q.p : null;
+    if (p && p.some(r => r[2]) && p.map(r => String(r[0])).join('').replace(/\s+/g, '') === String(q.t).replace(/\s+/g, '')) o.parts = p.map(r => ({ t: String(r[0]), r: r[2] != null ? String(r[2]) : '' }));
+    return o;
+  }
   async function showOpenQ(x, scr, openq) {
     if (!openq || x.dead) return;
     scr.sky.innerHTML = '';
     scr.dune.innerHTML = '';
     const who = openq.who || x.lessonWho();
     x.st.person(who, 'wave', { side: 'front' });
-    const k = x.K.kite({ t: openq.t, fill: 0, dye: 'plum', pat: 'waves', tilt: 2 });
+    const k = x.K.kite(Object.assign(openKite(openq), { fill: 0, dye: 'plum', pat: 'waves', tilt: 2 }));
     const m = x.K.tag({ t: x.mean.show(openq.id, x.own) || openq.g || '', small: x.t('end.next') });
     scr.sky.append(k, m);
     x.syncDune();
@@ -2286,7 +2304,7 @@
     // 下一个人问的那句（「去用一下」把它留到东西打开以后）：挂在天上，念一遍，写着明天教你答
     if (own && own.oq) {
       const q = own.oq;
-      scr.sky.append(x.K.kite({ t: q.t, fill: 0, dye: 'plum', pat: 'waves', tilt: 2, size: 'mid' }), x.K.tag({ t: x.mean.show(q.id, x.own) || q.g || '', small: x.t('end.next') }));
+      scr.sky.append(x.K.kite(Object.assign(openKite(q), { fill: 0, dye: 'plum', pat: 'waves', tilt: 2, size: 'mid' })), x.K.tag({ t: x.mean.show(q.id, x.own) || q.g || '', small: x.t('end.next') }));
       if (!x.mode.deaf && !x.fast) x.sayLine(q, { who: q.who || useWho });
     }
 

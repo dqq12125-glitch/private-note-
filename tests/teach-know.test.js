@@ -87,6 +87,13 @@ console.log('— 找起点、离开、成串的、老存档');
   const { box, K } = born(), ids = Array.from({ length: 60 }, (_, i) => 'c' + i); K.mark('c0', SAY); eq([K.claim(ids, 14), K.stats().met, K.stats().back, K.stats().say], [59, 60, 1, 0], '跳过的：算见过，不算带回来的、不算能说'); check(K.due().length === 0, '当天不问'); const ds = [1, 7, 14].map(d => { box.t = at(d); return K.due().length; }); check(ds[0] > 0 && ds[0] <= 6 && ds[1] < 40 && ds[2] === 60, '14 天里慢慢混进来', ds);
 }
 {
+  { // 来过几天：手机的日子往回改再改回来，不多算（神兽「来 60 天」）
+    const { box, K } = born(); K.mark('a', SAY); box.t = at(1); K.mark('a', SAY); eq(K.data().days, 2, '来了两天');
+    box.t = at(-5); K.mark('a', SAY); box.t = at(1); K.mark('a', SAY); box.t = at(-5); K.mark('a', SAY); box.t = at(1); K.mark('a', SAY);
+    eq(K.data().days, 2, '日子往回改、再改回来两次：还是两天');
+    box.t = at(2); K.mark('a', SAY); eq(K.data().days, 3, '真到了第二天：三天');
+    box.t = at(400); K.mark('a', SAY); box.t = at(3); K.mark('a', SAY); box.t = at(4); K.mark('a', SAY); eq(K.data().days, 6, '日子曾经错到一年以后又改回来：从今天接着往后数，不卡住');
+  }
   const { box, K } = born(); K.mark('a', SAY); eq(K.daysAway(), 0, '今天来过'); box.t = at(6); eq(K.daysAway(), 6, '6 天没来'); box.t = at(21); K.mark('a', SAY); check(K.data().away && K.data().away.n === 21 && K.data().days === 2, '离开 21 天回来：记着，来过两天');
   const set = ['n.1', 'n.2', 'n.3', 'n.4', 'n.5'], rng = rngOf(1), one = set.map(() => K.draw('num', set, rng)), two = set.map(() => K.draw('num', set, rng)); check(new Set(one).size === 5 && new Set(two.slice(0, 4)).size === 4 && two[0] !== one[4], '成串的：五个都抽到过才有第二圈，接着的不是同一个', [one, two]); eq(K.draw('x', []), null, '不成串的：没有');
   K.heardLine('en.0.1.a'); eq([K.lineDay('en.0.1.a') === K.day(), K.lineDay('en.0.1.b')], [true, -1], '哪句听过、哪天');

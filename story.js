@@ -967,6 +967,14 @@
   // 收服过了：新旗标 ml:id，或者老存档里的 leg:old
   // 新教学（TEACH.md §6.1）：盖了 5 个章、聊过 30 次（哪种都算）、来过 60 天（不用连着）、能说的满 100 个；数从 E.teach.legend 来
   const TQ = C => C.E.teach;
+  // 新教学：条件换了（§6.1：盖章、聊过、来过几天不用连着、能说的），博士打来的电话照新条件、用学的人自己的语言说；
+  // 老的那几句（「七年级上册 8 个单元」「连续打卡 30 天」「300 句」）对新教学的人不对，也不说「连续」（§3.1）
+  const teachCall = (C, q) => {
+    const T = TQ(C), sp = C.MG.species(q.mon) || { en: q.mon }, who = (window.EchoTeach && EchoTeach.name && EchoTeach.name('echo')) || 'Professor Echo';
+    const mon = C.E.termOf ? C.E.termOf('monster', sp.en) : sp.en;
+    return [{ who: tx('st.who.nar'), emo: '📞', en: '', zh: '', ui: T.t('br.lg.ring', { who }), zhKeep: true },
+      prof('', '', { ui: T.t('br.lg.call', { task: taskOf(C, q), mon }), zhKeep: true })];
+  };
   const needOf = (C, m) => (TQ(C) ? TQ(C).LEGEND[m.id] : m.need);
   const haveOf = (C, m) => (TQ(C) ? TQ(C).legend(m.id, m.id === 'chat' ? mile(C).talk : 0) : m.have(C));
   const taskOf = (C, m) => (TQ(C) ? TQ(C).legendTask(m.id) : m.task);
@@ -998,7 +1006,7 @@
     const at = spotNear(C);
     if (!at) return;
     const first = !C.flag('mlseen:' + q.id), sp = C.MG.species(q.mon);
-    if (first) await C.talk(q.call(C));
+    if (first) await C.talk(TQ(C) ? teachCall(C, q) : q.call(C));
     const n = C.spawn({ mon: q.mon, role: 'mlegend', x: at.x, y: at.y, face: 'down' });
     C.E.SFX.win();
     await C.alert(n);

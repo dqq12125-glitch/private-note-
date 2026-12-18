@@ -388,7 +388,10 @@
         const ids = ln ? C.uses(ln) : [id], show = ln || id, e = C.get(show);
         if (silent()) return tiles(s, ids, show, { main: id, speak: false });
         const loose = !ln && !solo(id), set = ln ? [] : C.set(id), n = st.c[id] ? st.c[id][1] : 3;
-        let help = s.h !== undefined ? s.h : clamp(Math.min(...ids.map(K.help)) + st.bias, 0, 2); if (s.a) help = Math.max(0, help - 1); if (loose) help = 0;
+        // 答得顺（st.bias > 0）就少给一点提示；可是只在「认识」时跟着念过一次的（说过不到 2 次），第一次自己说不往上加：
+        // 至少给首字母，不然第 1 节第一道说的题就是一排空线（真正的初学者多半说不出来，§4 要八九成说对）
+        const fresh = ids.some(id => { const r = K.rec(id); return !r || r[6] < 2; });
+        let help = s.h !== undefined ? s.h : clamp(Math.min(...ids.map(K.help)) + (fresh ? Math.min(0, st.bias) : st.bias), 0, 2); if (s.a) help = Math.max(0, help - 1); if (loose) help = 0;
         const cue = n < 2 ? 'mean' : e.pic ? 'pic' : !ln && replyNode(id) ? 'ask' : 'mean';
         return mk(s, 'say', { ids, main: id, show, by: 'voice', skill: 'say', help, rung: help + 1, cue, loose, needs: ln ? [] : needs(id), cards: C.cards(show), draw: set.length ? K.draw(id, set, rng) : null });
       }

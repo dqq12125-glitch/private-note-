@@ -417,7 +417,8 @@
         const m = t0 && s.mon.box && s.mon.box.find(b => b.uid === t0);
         if (m && m.sp) return m.sp;
       } catch (e) { /* 忽略 */ }
-      return 'emberpup';
+      // 还没有伙伴（第 1 节在开场的贝壳以前）：台上不放怪兽（null = stage 收掉它），不拿一只火狗当「你的怪兽」，几分钟后贝壳里却是别的
+      return null;
     };
     const playerLook = () => {
       try { return (E && E.S && E.S.player && E.S.player.gender === 'girl') ? 'girl' : 'boy'; } catch (e) { return 'boy'; }

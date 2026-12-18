@@ -2088,8 +2088,10 @@
   // 有内容的岛：这座岛的大聊天没过 → 说还差哪一节，可以当场去上；过了照平常开打（npcTalk 那一段）。
   // 还没有内容的岛（probe）：用说 / 选的对话页问 10 句以前学过的，对 7 句当场开打；错的按答错记进记忆（今天的复习里有），马上可以再来
   function leaderTeach(P, n, b, g, z) {
-    // 岛主先用要学的语言打招呼；「还差哪一节」「问你几句」这些是用学的人自己的语言说的（en 空着：不朗读、只有一行）
-    const T = E.teach, emo = { emo: b.emoji, zhKeep: true }, hi = P(b.hello, '', { emo: b.emoji }), say = ui => P('', '', Object.assign({ ui }, emo));
+    // 岛主先打招呼；「还差哪一节」「问你几句」这些是用学的人自己的语言说的（en 空着：不朗读、只有一行）。
+    // 打招呼那句九成教过才用要学的语言说；没教过的（刚上完第 1 节就走到挑战馆）用自己的语言大字说，不出一句看不懂、没有意思的话
+    const T = E.teach, emo = { emo: b.emoji, zhKeep: true }, say = ui => P('', '', Object.assign({ ui }, emo));
+    const hi = T.lineMode(b.hello) === 'target' ? P(b.hello, '', { emo: b.emoji }) : say(T.t('br.hi', { who: bossName(b) }));
     const goPage = () => P('', '', { kind: 'choice', opts: [{ html: E.esc(T.goText()), cls: 'sun' }, { html: E.esc(T.t('skip')) }], pick: i => { if (!i) setTimeout(() => T.go(g.lesson || null), 60); return []; } });
     const qs = g.probe ? T.probe(z, { tap: E.speakMode() !== 'sr' }) : [];
     if (!qs.length) { talk([hi, say(g.probe ? T.t('br.gate') : T.refuse(g)), goPage()]); return; }

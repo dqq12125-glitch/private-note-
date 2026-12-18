@@ -600,11 +600,16 @@
       };
       const kid = E() && E().kidMode && E().kidMode();
       const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
-      const noteLines = [kid ? t('ad.kid') : '', t('ad.read'), t('ad.note')].filter(Boolean).join('\n');
+      // 同意的是什么写在这一页上（七种语言）：声音交给谁处理（谷歌的另有一句，和存下来的 docV 的 +gm 对得上）、服务器留什么、
+      // 不满 14 岁要家长（以前的首次设置也是这一条）。孩子：家长看，家长密码在后面
+      const gm = !!(window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini');
+      const noteLines = [kid ? t('ad.kid') : '', t('ad.read'), '· ' + t(gm ? 'ad.note.gm' : 'ad.note'), '· ' + t('ad.keep'), kid ? '' : t('ad.age')].filter(Boolean).join('\n');
+      // 公开版（云端）：pages/privacy.html 是家庭版的（自己的阿里云密钥、没有中转服务器），对公开版不对，不链它；链公开版的条款（账号、数据那一段）
+      const cloud = !!(window.EchoCloud && EchoCloud.on);
       const rows = [
-        { icon: 'eye', t: cap(t('terms.b')), onTap: () => { if (window.EchoSetup && EchoSetup.openDoc) EchoSetup.openDoc('privacy'); } },
+        cloud ? null : { icon: 'eye', t: cap(t('terms.b')), onTap: () => { if (window.EchoSetup && EchoSetup.openDoc) EchoSetup.openDoc('privacy'); } },
         { icon: 'eye', t: cap(t('terms.a')), onTap: () => { if (window.EchoSetup && EchoSetup.openDoc) EchoSetup.openDoc('terms'); } },
-      ];
+      ].filter(Boolean);
       const sh = km.sheet({
         title: whyTxt,
         rows,
