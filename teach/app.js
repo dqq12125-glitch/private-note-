@@ -31,6 +31,7 @@
 //
 // EchoTeach.errand(lesson, done)   「去用一下」。现在 = 在上课的画面里演 use 那段对话；大地图那一轮只换这一个函数
 // EchoTeach.ensureAdult(为什么, 做完以后)   只出还缺的那几页（同意 → 孩子的家长密码 → 登录）；做完才叫后面那个
+// EchoTeach.held()       还没同意（孩子还要家长输过密码）：true 时什么都不出这台手机——account.js / talk.js / packs.js / game.js 自己问它
 //                         为什么：'cloud' 云端识别 | 'chat' AI 聊天 | 'buy' | 'export' | 'parent'（这个不用登录）
 //
 // ==================== 我怎么叫别的文件（它们照这个给）====================
@@ -628,6 +629,8 @@
     return out;
   }
   const adultOk = why => !adultNeed(why).filter(x => x !== 'pin').length;
+  // 同意以前（孩子：同意记录要等家长输对密码才写，见 start.js 的 adult）：声音、听出来的字、名字、年龄、进度都不出这台手机
+  const held = () => !agreed();
   function ensureAdult(why, done) { return window.TeachStart ? TeachStart.adult(why, done || (() => {})) : Promise.resolve(false); }
 
   // ---------- 回来了：过了一天、切回前台、04:00 换日 ----------
@@ -713,7 +716,7 @@
   }
 
   Object.assign(M, {
-    init, start, home, stop, back, open, errand, ensureAdult, adultNeed, agreed, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
+    init, start, home, stop, back, open, errand, ensureAdult, adultNeed, agreed, held, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
     guessCountry, mountStage,
     silent: () => busy() || !!(window.TeachStart && TeachStart.isOpen()),
     courses: () => BUNDLED.slice(),

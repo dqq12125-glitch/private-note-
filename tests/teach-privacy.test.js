@@ -1,0 +1,179 @@
+// 同意以前什么都不离开这台手机（tools/teach/TEACH.md §2「先上课，后同意」）：node tests/teach-privacy.test.js  （--only=kid,adult,ios,old）
+// 公开版（销售版 + 云端 + 课程包）全新打开：选语言 → 谁来学 → 会多少 → 第一节从头到尾 → 收尾 → 去用一下 → 首页，
+// 一直没点过「同意」。这一路上记下页面发出的每一个请求（浏览器的网络记录、WebSocket、sendBeacon、原生桥的联网方法），
+// 云端和课程包的地址指向这里起的一个「记账」小服务器：它收到的每一个请求都算漏出去了。
+//   kid   9–12 岁，网页（安卓那种：没有本机识别，话筒录了只在本机比）
+//   adult 大人，网页，学西语
+//   ios   大人，假的 iPhone 原生桥：口语走手机自己的识别（speechFeed 送的是声音，在手机里）
+//   old   以前登录过（手机里有令牌），还没同意新的条款：带名字的句子没有配音时也不能拿去云端合成
+// 最后两个对照：页面自己 fetch 一下记账服务器，它记得到（证明记账是好的）；old 那一个点了同意以后，同一句话才走云端合成
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const FN = require('./fake-native');
+const ROOT = path.join(__dirname, '..');
+const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
+const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+let fails = 0;
+const check = (ok, what, extra) => { console.log((ok ? '✓ ' : '✗ ') + what + (!ok && extra !== undefined ? '\n    ' + JSON.stringify(extra).slice(0, 900) : '')); if (!ok) fails++; return ok; };
+// 联网的原生方法（安卓、iPhone 同名）：一个都不许叫
+const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', 'iapCurrent', 'appleSignIn'];
+
+(async () => {
+  // 游戏本身的静态文件
+  const srv = http.createServer((q, r) => {
+    const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(ROOT, u === '/' ? 'index.html' : u);
+    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f).slice(1)] || 'application/octet-stream' }); r.end(b); });
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  // 记账的服务器：云端（/v1/…）和课程包都指到这里；收到什么都记下来
+  const got = [];
+  const acct = http.createServer((q, r) => {
+    let body = '';
+    q.on('data', d => { body += d; });
+    q.on('end', () => {
+      got.push({ m: q.method, u: q.url, auth: !!q.headers.authorization, body: body.slice(0, 300) });
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+      if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
+      const j = (st, o) => { r.writeHead(st, Object.assign({ 'Content-Type': 'application/json' }, cors)); r.end(JSON.stringify(o)); };
+      const p = q.url.split('?')[0];
+      if (p === '/v1/health') return j(200, { ok: true, talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'] });
+      if (p === '/v1/me') return q.headers.authorization ? j(200, ME) : j(401, { error: 'auth' });
+      if (p === '/v1/tts') return j(200, { url: base + '/assets/teach/none.ogg' });
+      return j(404, { error: 'none' });
+    });
+  });
+  acct.on('upgrade', (q, sock) => { got.push({ m: 'WS', u: q.url }); sock.destroy(); });
+  await new Promise(r => acct.listen(0, '127.0.0.1', r));
+  const far = 'http://127.0.0.1:' + acct.address().port;
+  const ME = { id: 'u1', email: 'old@example.com', ageGroup: 'adult', plan: 'free', talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'], quota: {} };
+
+  const br = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
+
+  async function run(name, o) {
+    console.log('\n—— ' + name + ' ——');
+    got.length = 0;
+    const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: o.loc || 'zh-CN', hasTouch: true, permissions: ['microphone'] }), p = await ctx.newPage();
+    p.setDefaultTimeout(20000);
+    const errs = [], reqs = [], socks = [];
+    p.on('pageerror', e => errs.push(e.message));
+    ctx.on('request', q => reqs.push({ m: q.method(), u: q.url(), type: q.resourceType(), body: (q.postData() || '').slice(0, 300) }));
+    p.on('websocket', w => socks.push(w.url()));
+    // 浏览器里绕开网络记录的几条路也记下来：sendBeacon、WebSocket、Image、XMLHttpRequest
+    await p.addInitScript(() => {
+      const net = window.__net = [];
+      const nb = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
+      if (nb) navigator.sendBeacon = (u, d) => { net.push({ k: 'beacon', u: String(u) }); return nb(u, d); };
+      const WS = window.WebSocket;
+      window.WebSocket = function (u, pr) { net.push({ k: 'ws', u: String(u) }); return new WS(u, pr); };
+      window.WebSocket.prototype = WS.prototype;
+      ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(k => { window.WebSocket[k] = WS[k]; });
+      const xo = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (m, u) { net.push({ k: 'xhr', m, u: String(u) }); return xo.apply(this, arguments); };
+    });
+    if (o.native) await p.addInitScript(FN.install, o.native);
+    if (o.native && o.native.platform === 'ios') await p.addInitScript(() => { window.ECHO_IOS = 1; });   // 真 App 里 echo-native.js 设的
+    if (o.token) await p.addInitScript(([tk, me]) => { if (!localStorage.getItem('echo-cloud-token')) { localStorage.setItem('echo-cloud-token', tk); localStorage.setItem('echo-cloud-me', JSON.stringify(me)); } }, ['tok-old', ME]);
+    // iPhone：手机自己的识别——这一句要说的话就是画面上那只风筝上的字（对不上也没关系，课照样往下走）
+    if (o.native && o.native.platform === 'ios') {
+      await p.addInitScript(() => {
+        const hook = () => {
+          const N = window.EchoNative, F = window.__fakeNative;
+          if (!N || !F || N.__wrapped) return;
+          const st = N.speechStart.bind(N);
+          N.speechStart = (id, opt) => {
+            const k = [...document.querySelectorAll('#teach .te-kite')].find(e => e.offsetWidth);
+            const want = k ? (k.innerText || '').split('\n')[0].trim() : 'Hi!';
+            F.speech.script = [[150, 'voice', 1], [400, 'partial', want], [700, 'final', want], [900, 'voice', 0]];
+            return st(id, opt);
+          };
+          N.__wrapped = true;
+        };
+        document.addEventListener('DOMContentLoaded', hook);
+        setTimeout(hook, 0);
+      });
+    }
+    const q = '?teach=1&edition=sales&cloud=' + encodeURIComponent(far) + '&packs=' + encodeURIComponent(far + '/packs');
+    await p.goto(base + '/index.html' + q);
+    const tap = async sel => { await p.locator(sel).first().click(); };
+    const kinds = [];
+    try {
+      await p.waitForSelector('#teach-start .te-sh-k0');
+      await p.waitForTimeout(600);
+      await tap('#teach-start [data-lang=' + (o.course || 'en') + ']');
+      await p.waitForTimeout(1200);
+      while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
+      await p.waitForSelector('#teach-start [data-who=' + o.who + ']');
+      await tap('[data-who=' + o.who + ']');
+      await p.waitForSelector('[data-know=none]');
+      await tap('[data-know=none]');
+      // 不用 T.hear、不用 T.fast：话筒、声音、存档都照真的走；卡住的地方点「对的那个 / 主按钮 / 话筒」
+      let last = '', same = 0, home = false;
+      const t0 = Date.now();
+      while (Date.now() - t0 < 420000) {
+        await p.waitForTimeout(300);
+        const s = await p.evaluate(() => {
+          const T = window.TeachLesson && TeachLesson.T, x = T && TeachLesson.busy ? T.state() : null;
+          const h = document.querySelector('#teach-home');
+          return { busy: !!(T && TeachLesson.busy), kind: x && x.kind, view: x && x.view, w: x && x.waiting, home: !!(h && h.offsetHeight > 0) };
+        });
+        if (s.kind && kinds[kinds.length - 1] !== s.kind) kinds.push(s.kind);
+        const key = JSON.stringify(s);
+        if (key !== last) { last = key; same = 0; continue; }
+        same++;
+        if (!s.busy) { if (s.home && same > 4) { home = true; break; } if (same > 40) break; continue; }
+        if (same >= 2) await p.evaluate(() => { const T = TeachLesson.T; for (const x of ['right!', 'go', 'mic']) { try { if (T.tap(x)) return x; } catch (e) { /* 这一屏没有 */ } } return ''; });
+        if (same > 80) break;
+      }
+      check(kinds.includes('meet') && kinds.includes('talk') && kinds.includes('end'), name + '：第一节从头走到收尾', kinds);
+      check(home, name + '：回到首页');
+      const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent), who: s.teach && s.teach.who, name: s.player && s.player.name }; });
+      check(!st.consent, name + '：一路上没有同意过（还在「同意以前」）', st);
+    } catch (e) { check(false, name + '：走一遍出错', e.message.slice(0, 300)); await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-' + name + '.png') }).catch(() => {}); }
+
+    // 看漏了什么
+    const net = await p.evaluate(() => window.__net || []);
+    const nat = o.native ? await p.evaluate(() => (window.__fakeNative.calls || []).map(c => (typeof c === 'string' ? c : c.m || c[0]))) : [];
+    const off = reqs.filter(r => !(r.m === 'GET' && r.u.startsWith(base + '/') && (!r.u.includes('?') || r.u.startsWith(base + '/index.html?'))) && !/^(data|blob):/.test(r.u));
+    check(!got.length, name + '：云端、课程包的服务器一个请求都没收到', got);
+    check(!off.length, name + '：页面只从自己这里读文件（GET、不带参数），没有别的请求（POST、别的地址、带参数的）', off.slice(0, 8));
+    check(!socks.length && !net.filter(x => x.k !== 'xhr' || !String(x.u).startsWith(base)).length, name + '：没有 WebSocket、sendBeacon', { socks, net: net.slice(0, 8) });
+    check(!nat.some(m => NET_NATIVE.includes(m)), name + '：原生桥的联网方法一个都没叫', [...new Set(nat)]);
+    if (o.native && o.native.platform === 'ios') {
+      const sp = await p.evaluate(() => ({ starts: __fakeNative.speech.sessions, feeds: __fakeNative.speech.feeds.length }));
+      check(nat.includes('speechStart') && sp.starts > 0 && sp.feeds > 0, name + '：口语题用的是手机自己的识别，声音一段段交给它（speechFeed），不上网', sp);
+    }
+    check(!errs.length, name + '：没有出错', errs.slice(0, 5));
+    console.log('    （页面一共读了 ' + reqs.length + ' 个文件）');
+
+    // 对照：记账是好的
+    await p.evaluate(u => fetch(u + '/v1/health').catch(() => null), far);
+    await p.waitForTimeout(300);
+    check(got.some(g => g.u === '/v1/health'), name + '：对照——页面自己 fetch 一下，记账服务器收得到');
+
+    if (name === 'old') {
+      // 对照：点了同意以后，同一句没有配音的话（带名字的）才拿去云端合成——是同意把它挡住的，不是别的原因
+      got.length = 0;
+      const before = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
+      await p.waitForTimeout(500);
+      const sent0 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
+      await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family || (s.settings.family = { who: 'open', step: '', done: '' }); f.consent = { at: Date.now(), v: EchoSetup.docV() }; });
+      const after = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
+      await p.waitForTimeout(500);
+      const sent1 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
+      check(before && !sent0 && !after && sent1 === 1, name + '：对照——同意以前这句不出去，同意以后才走云端合成', { before, sent0, after, sent1, got });
+    }
+    await ctx.close();
+  }
+
+  try {
+    if (!only.length || only.includes('kid')) await run('kid', { who: 'kid', loc: 'zh-CN', course: 'en' });
+    if (!only.length || only.includes('adult')) await run('adult', { who: 'adult', loc: 'en-US', course: 'es' });
+    if (!only.length || only.includes('ios')) await run('ios', { who: 'adult', loc: 'zh-CN', course: 'en', native: { platform: 'ios', edition: 'sales', key: null, pin: null, net: 'ok', speech: { state: { auth: 'authorized', mic: 'granted', onDevice: true, available: true, locale: 'en-US' }, start: 'ok', fin: true } } });
+    if (!only.length || only.includes('old')) await run('old', { who: 'adult', loc: 'zh-CN', course: 'en', token: true });
+  } catch (e) { check(false, '出错：' + e.message.slice(0, 400)); }
+  await br.close(); srv.close(); acct.close();
+  console.log(fails ? '\n✗ ' + fails + ' 项没过' : '\n✓ 全部通过');
+  process.exit(fails ? 1 : 0);
+})();

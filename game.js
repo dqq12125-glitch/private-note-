@@ -2413,7 +2413,13 @@
     voicesNow();
     if (!deviceOk()) { silent(res, text); return; }
     const u = new SpeechSynthesisUtterance(text);
-    const v = g === 'f' ? (TTS.vf || TTS.v) : g === 'm' ? (TTS.vm || TTS.v) : TTS.v;
+    let v = g === 'f' ? (TTS.vf || TTS.v) : g === 'm' ? (TTS.vm || TTS.v) : TTS.v;
+    // 新教学里还没同意（EchoTeach.held）：联网的声音（浏览器里 localService 是 false 的那种）会把这句话交出去——换成手机里的，没有就不出声
+    if (v && v.localService === false && window.EchoTeach && EchoTeach.held && EchoTeach.held()) {
+      const want = String(v.lang || '').slice(0, 2).toLowerCase();
+      v = TTS.voices.find(x => x.localService !== false && String(x.lang || '').slice(0, 2).toLowerCase() === want) || null;
+      if (!v) { silent(res, text); return; }
+    }
     if (v) u.voice = v;
     u.lang = v ? v.lang : LANG ? LANG.asr.web : 'en-US';
     // 找不到对应性别的声音时，用音调区分两个角色

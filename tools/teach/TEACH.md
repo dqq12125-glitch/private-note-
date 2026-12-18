@@ -88,6 +88,7 @@ iPhone 模拟器的自动检查没有服务器地址，所以那里默认是关�
 - 不能用（安卓、没给权限、这门语言的模型手机还在下）→ 不叫 `recognize`（叫了会弹登录），走「不打分的跟读 + 拼句子」。
 
 **家长同意、家长密码、登录**：`EchoTeach.ensureAdult(为什么, 做完以后)`。第一次要用云端识别、AI 聊天、买会员、导出存档、家长设置时才打开，只出还缺的那几页（同意 → 孩子的设家长密码 → 登录）。没做完以前一律不碰服务器。
+  怎么做到的（2026-12-18）：`EchoTeach.held()` = 还没同意（孩子：家长输对密码以后才记下同意）。它是 true 时 `account.js` 的 `call()`、`talk.js` 的 `relayUrl / relayPost / cloudTTS / nativePost`、`packs.js` 的目录和下载一律不发，`game.js` 念句子不用浏览器的联网声音；同意以后 `EchoAccount.wake()`、`EchoPacks.wake()` 补上。唯一的例外：同意那一页打开时问一次 `GET /v1/health`（什么都不带，要知道声音交给哪家处理才写得对条款）。`tests/teach-privacy.test.js` 记下整节试听课的每一个请求（孩子、大人、iPhone 本机识别、以前登录过的）。
 
 **名字**：第 1 节里问，什么文字都收，写进 `S.player.name` 和 `S.teach.own.name`。开场故事里已经有名字就跳过「写英文名」和「念通行证」（那里只收英文字母），照片照选。打分时名字那一格不算对错。
 
@@ -639,7 +640,7 @@ teach/teach.css
 7. `recognize` 的 `noCloud`；`gate / playInfo / advEnterOk` 各一行；`courseBoot` 和 `courseGo`（§2）。
 8. `api` 交出去以后 `EchoTeach.init(api)`。
 
-加了文件要一起改：iOS `copy-web.mjs` 和安卓 `copyWeb` 都加 `teach/**`、`i18n/**`（两边要一字不差，`tests/ios.test.js` 会比）；`server/relay.js` 放行的文件夹加 `teach`、`i18n`。
+加了文件要一起改：iOS `copy-web.mjs` 和安卓 `copyWeb` 都加 `teach/**`、`i18n/**`（两边要一字不差，`tests/ios.test.js` 会比）；`server/relay.js` 放行的文件夹加 `teach`、`i18n`。家庭版不带新教学的素材：`FAMILY_EXCLUDE = ['assets/teach/**', 'assets/course/**']`（约 49 MB；两边一字不差，`tests/ios.test.js` 查家庭版的包里没有、公开版的有）；`teach/` 的代码照旧在，`teach/app.js` 在家庭版里什么都不加载。
 
 测试用：`EchoTeach.T = { know, plan, pick, setDay, fakeHear, counts: { taps, words, dialogs }, gymNeed, lineMode }`。新测试 `teach-off.test.js`：关着时 `E` 没有 `teach`、存档没有 `teach`、页面没有 `#teach-home`。
 

@@ -550,20 +550,40 @@
     if (!need.length) return Promise.resolve(fin(true));
 
     const whyTxt = t('ad.' + why);
-    let idx = 0;
+    let idx = 0, said = false;
 
     function runStep() {
       if (idx >= need.length) return Promise.resolve(fin(true));
       const cur = need[idx++];
-      if (cur === 'agree') return askAgree(whyTxt).then(ok => (ok ? runStep() : false));
-      if (cur === 'pin') return askPin(whyTxt).then(ok => (ok ? runStep() : false));
+      // 孩子：点了同意还不算，家长输对密码以后才记下同意（记下以前什么都不出这台手机，EchoTeach.held）
+      if (cur === 'agree') return askAgree(whyTxt).then(ok => { if (!ok) return false; said = true; if (!need.includes('pin')) keepAgree(); return runStep(); });
+      if (cur === 'pin') return askPin(whyTxt).then(ok => { if (!ok) return false; if (said) keepAgree(); return runStep(); });
       if (cur === 'sign') return askSign().then(ok => (ok ? runStep() : false));
       return runStep();
     }
     return runStep();
   }
 
+  // 记下同意，再把同意以前压着的联网的事做了（账号、课程包目录）
+  function keepAgree() {
+    const s = M().S;
+    if (!s) return;
+    const kid = !!(E() && E().kidMode && E().kidMode());
+    const v = window.EchoSetup && EchoSetup.docV ? EchoSetup.docV() : '';
+    const f = s.settings.family && typeof s.settings.family === 'object' ? s.settings.family : (s.settings.family = { who: kid ? 'kid' : 'open', step: '', done: '' });
+    f.consent = { at: Date.now(), v };
+    M().save();
+    try { if (window.EchoAccount && EchoAccount.wake) EchoAccount.wake(); } catch (e) { /* 没有账号模块 */ }
+    try { if (window.EchoPacks && EchoPacks.wake) EchoPacks.wake(); } catch (e) { /* 没有课程包 */ }
+  }
+
+  // 同意那一页要写对声音交给谁处理（阿里云 / 谷歌，setup.js 的 docV）：这时候才问一次服务器（GET /v1/health，什么都不带），最多等 2.5 秒
   function askAgree(whyTxt) {
+    const A = window.EchoAccount;
+    const pub = A && A.askPub ? Promise.race([A.askPub(true), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
+    return pub.then(() => showAgree(whyTxt));
+  }
+  function showAgree(whyTxt) {
     return new Promise(res => {
       const wrap = document.createElement('div');
       wrap.className = 'te';
@@ -590,16 +610,7 @@
         rows,
         go: {
           t: t('ad.agree'),
-          onTap: () => {
-            const s = M().S;
-            if (s) {
-              const v = window.EchoSetup && EchoSetup.docV ? EchoSetup.docV() : '';
-              const f = s.settings.family && typeof s.settings.family === 'object' ? s.settings.family : (s.settings.family = { who: kid ? 'kid' : 'open', step: '', done: '' });
-              f.consent = { at: Date.now(), v };
-              M().save();
-            }
-            done(true);
-          },
+          onTap: () => done(true),   // 记下同意在 adult() 里（孩子要等家长密码）
         },
         onClose: () => done(false),
       });

@@ -179,12 +179,15 @@ tasks.register('salesWeb', Exec) {
 }
 // 课程包模式（给了 ECHO_PACKS_URL）不进包的配音：packs.js 从网上下载。要和 ios/scripts/copy-web.mjs 的 PACKS_EXCLUDE 一字不差（tests/ios.test.js 核对）
 def PACKS_EXCLUDE = ['assets/voice/f/**', 'assets/voice/m/**', 'assets/voice/index.json']
+// 家庭版不进包的：新教学的配音、人物和场景图、打包的课（只有公开版开教学）。要和 ios/scripts/copy-web.mjs 的 FAMILY_EXCLUDE 一字不差（tests/ios.test.js 核对）
+def FAMILY_EXCLUDE = ['assets/teach/**', 'assets/course/**']
 tasks.register('copyWeb', Sync) {
     if (SALES) dependsOn 'salesWeb'
     from(webRoot) {
         include 'index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**', 'teach/**', 'i18n/**'
         exclude 'android/**', 'server/**', 'tools/**', 'tests/**', 'art/**', 'node_modules/**', 'package*.json'
         if (PACKS_URL) exclude PACKS_EXCLUDE
+        if (!SALES) exclude FAMILY_EXCLUDE
         if (SALES) {
             exclude 'dex.js', 'assets/mon3d/index.json', 'assets/mon2d/index.json'
             reservedIds.each { id -> exclude "assets/mon3d/${id}.glb", "assets/mon2d/${id}.webp", "assets/mon3d/${id}_*", "assets/mon2d/${id}_*" }

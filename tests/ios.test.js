@@ -330,7 +330,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) { if (!rel && !['assets', 'vendor', 'isles', 'pages', 'teach', 'i18n'].includes(e.name)) continue; walk(path.join(dir, e.name), r); } else if (e.isFile()) all.push(r); } };
   walk(ROOT, '');
   const ids = CW.reservedIds(ROOT);
-  const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) &&
+  // 家庭版不进包的新教学素材（FAMILY_EXCLUDE）：两边名单一字不差，只在家庭版用
+  const gFam = quoted((gradle.match(/def FAMILY_EXCLUDE = \[([^\]\n]+)\]/) || [])[1] || '');
+  check(same(gFam, CW.FAMILY_EXCLUDE) && /if \(!SALES\) exclude FAMILY_EXCLUDE/.test(copyWeb), 'build.gradle 的 FAMILY_EXCLUDE 和 copy-web.mjs 的一字不差，只在家庭版用', { gradle: gFam, ios: CW.FAMILY_EXCLUDE });
+  const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) && !(!sales && gFam.some(p => ant(p).test(r))) &&
     !(sales && (gSwap.includes(r) || ids.some(id => ['assets/mon3d/' + id + '.glb', 'assets/mon2d/' + id + '.webp', 'assets/mon3d/' + id + '_*', 'assets/mon2d/' + id + '_*'].some(p => ant(p).test(r)))))).sort();
   for (const ed of ['family', 'sales']) {
     const mine = CW.webFiles(ed, { salesDir: path.join(IOS, '.sales-web') }).filter(f => !(ed === 'sales' && CW.SALES_SWAP.includes(f.rel) && f.src.includes('.sales-web'))).map(f => f.rel).sort();
@@ -338,6 +341,20 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     check(JSON.stringify(mine) === JSON.stringify(g), ed + '：copy-web.mjs 复制的文件和 Gradle 的 copyWeb 一模一样（' + mine.length + ' 个）', diff(mine, g));
   }
   check(ids.length > 0 && ids.every(id => /^[a-z]+$/.test(id)), '保留怪兽的 id 从 tools/mon3d/lookalike.txt 读得出来（' + ids.length + ' 只）');
+  // 家庭版里没有新教学的配音、人物和场景图、打包的课；开关 teach/app.js 还在。公开版（销售版）里都有
+  {
+    const teachAsset = r => r.startsWith('assets/teach/') || r.startsWith('assets/course/');
+    for (const packs of [false, true]) {
+      const fam = CW.webFiles('family', { salesDir: path.join(IOS, '.sales-web'), packs }).map(f => f.rel);
+      const sal = CW.webFiles('sales', { salesDir: path.join(IOS, '.sales-web'), packs }).map(f => f.rel);
+      const famG = gradleFiles(false), salG = gradleFiles(true);
+      const tv = sal.filter(r => r.startsWith('assets/teach/voice/')).length, tp = sal.filter(r => r.startsWith('assets/teach/people/')).length;
+      check(!fam.some(teachAsset) && !famG.some(teachAsset) && fam.includes('teach/app.js') && famG.includes('teach/app.js'),
+        '家庭版' + (packs ? '（课程包模式）' : '') + '：iPhone 和安卓的包里都没有 assets/teach、assets/course（开关 teach/app.js 还在）', fam.filter(teachAsset).slice(0, 5).concat(famG.filter(teachAsset).slice(0, 5)));
+      check(tv > 5000 && tp > 100 && sal.includes('assets/course/es.js') && salG.filter(teachAsset).length === sal.filter(teachAsset).length,
+        '公开版' + (packs ? '（课程包模式）' : '') + '：新教学的配音（' + tv + ' 段）、人物图（' + tp + ' 张）、打包的课都在两边的包里', { tv, tp, g: salG.filter(teachAsset).length });
+    }
+  }
   // 课程包模式（tools/pack/SPEC.md §6）：给了 ECHO_PACKS_URL，配音（assets/voice/f、m、index.json）不进包，别的一个不少；packs.js 在包里
   {
     const plain = CW.webFiles('sales', { salesDir: path.join(IOS, '.sales-web') }).map(f => f.rel);
