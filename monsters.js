@@ -1611,11 +1611,11 @@
     if (t.kind === 'word' && t.fade < 2) {
       const lv = B.hinted ? 0 : t.fade;
       teach = !lv;
-      head = E.teach && lv ? esc(E.teach.t('br.t.cue', { mv: mv[0] })) : hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
+      head = E.teach && lv ? esc(E.teach.t('br.t.cue', { mv: E.lang ? mvN(mv) : mv[0] })) : hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
       body = pic + (lv ? zhLine() + mask(E.cueText(t.target, 1)) : full() + zhLine());
       side = lv ? hint('b.hint.hear') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'word') {
-      head = E.teach ? esc(E.teach.t(t.em ? 'br.t.pic' : 'br.t.say', { mv: mv[0] })) : hx('b.t.word', { mv: mv[0] });   // 新教学：没有图的词写「说出来」
+      head = E.teach ? esc(E.teach.t(t.em ? 'br.t.pic' : 'br.t.say', { mv: E.lang ? mvN(mv) : mv[0] })) : hx('b.t.word', { mv: mv[0] });   // 新教学：没有图的词写「说出来」；招式名和「X 使用了 Y」一样用这门课的写法
       body = pic + zhLine() + mask(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_'));
       side = hint('b.hint.hear');
     } else if (t.kind === 'sent') {
