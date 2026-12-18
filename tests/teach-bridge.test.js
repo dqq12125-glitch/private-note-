@@ -352,6 +352,10 @@ if (process.argv.includes('--node')) { console.log(fails ? '\n✗ ' + fails + ' 
       ok(obj && obj.go === 'teach' && obj.lesson === g.lesson && CJK.test(obj.text || obj.zh || JSON.stringify(obj)), view + '：📍 现在要做：去上那一节（go: teach）', obj);
       await t.go('i0G');
       ok(await toLeader(t), view + '：找到岛主');
+      // 第一页：岛主的招呼（Hello! I'm Captain Polly…）第 1 节没教过——用自己的语言说，不出一句没有意思的英语
+      const hi = await t.page(), hiTxt = await t.dlgText();
+      ok(hi && hi.i === 0 && CJK.test(hiTxt) && !/Hello|I'm/.test(hiTxt), view + '：岛主的招呼没教过：用自己的语言说', { hi, hiTxt });
+      if (view === 'port') await t.shot('leader-hi');
       let txt = '';
       for (let i = 0; i < 8 && !(txt = await t.dlgText()).includes(g.title); i++) { await t.A(); await t.W(600); }
       ok(txt.includes(g.title), view + '：岛主说先去上「' + g.title + '」', txt);

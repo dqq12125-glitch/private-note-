@@ -464,8 +464,9 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
         const st = await t.E(() => { const f = EchoGame.S.world.flags; return { owes: EchoTeach.plan.owes('0.1'), u: EchoTeach.S.teach.done['0.1'].u != null, scr: EchoTeach.E.RT.scr, starter: !!f['s:starter'], intro: !!f['s:intro'], name: EchoGame.S.player.name }; });
         ok(!st.owes && st.u && st.scr === 'home' && st.starter && st.intro && st.name === 'Leo', how + '：人在首页；这一节记成用过了，旗标和名字都在', st);
         // 不卡住：「去用一下」还能再开（以前 cur 清不掉，run 一直返回 false）
-        await t.E(() => EchoTeach.errand('0.1'));
-        ok(await t.until(() => TeachErrand.T.log.filter(x => x === 'run:0.1').length === 2 && TeachErrand.busy(), null, 30000), how + '：「去用一下」又能开了（不卡住）', await t.log());
+        // 再开一次要重新载入大地图（软件画图的机器上同步画地形要二十多秒）：放到 setTimeout 里叫，不让 evaluate 一直等着
+        await t.E(() => { setTimeout(() => EchoTeach.errand('0.1'), 0); });
+        ok(await t.until(() => TeachErrand.T.log.filter(x => x === 'run:0.1').length === 2 && TeachErrand.busy(), null, 90000), how + '：「去用一下」又能开了（不卡住）', await t.log());
       }
       ok(!t.errs.length, how + '：没有出错', t.errs.slice(0, 3));
       await t.ctx.close();
