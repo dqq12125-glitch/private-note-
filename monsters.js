@@ -947,7 +947,7 @@
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
       rules: opts.rules || null,
       tag: opts.tag || null,   // 特别的野外对战（今日目击，sighting.js）：{ title 顶上的标题, sub 标题下面的小字, msg 开场那句话前面加的一段 }
-      turns: opts.turns || 0, moves: 0,   // 新教学的开场（teach/errand.js）：和博士的小怪兽练几下就收（输赢都一样往下走）；平常是 0
+      turns: opts.turns || 0, moves: 0,   // 新教学的开场（teach/errand.js）：和博士的小怪兽练几下就收（只陪练、输不了，说满就收）；平常是 0
     };
     if (rule('talk')) B.energy = 3;
     if (B.rules) setTimeout(() => { if (B && B.rules) E.toast(ruleText(ruleNow()), 'gold'); }, 1500);

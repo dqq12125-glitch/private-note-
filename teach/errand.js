@@ -493,7 +493,7 @@
     }
     await sleep(ms / 2);
   }
-  // 开场：和博士的小怪兽练三下，输赢都一样；然后到岛门口，守卫远远地问一句（收尾那一页念）
+  // 开场：和博士的小怪兽练三下（只陪练、输不了，说满三句就收）；然后到岛门口，守卫远远地问一句（收尾那一页念）
   async function practice(c) {
     const SC = c.SC, G = MG(), box = doc().getElementById('teach-errand'), w = EW();
     if (box) box.hidden = true;
@@ -603,7 +603,7 @@
 
   const busy = () => !!cur;
   // 返回键：大地图上演的时候 = 今天不去（上课的画面里由上课那边自己管）；
-  // 和博士练三下的时候 = 对战左上角的 ×（问一句「要走吗」，走了照样往岛门口去，输赢都一样）
+  // 和博士练三下的时候 = 对战左上角的 ×（问一句「要走吗」，走了照样往岛门口去，和练完一样）
   function back() {
     if (!cur || cur.mode !== 'world') return false;
     if (cur.fight) {
