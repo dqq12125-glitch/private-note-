@@ -787,14 +787,53 @@ float dn3(vec3 p) {
     const TW = { me: .6, foe: .6, c: 99, fin: '', fy: 0 };   // fin：结算时镜头看着哪一边（主人站到怪兽旁边、脸朝镜头 fy）
     function placeTr() {
       if (TW.fin || Math.abs(SW.c - TW.c) < .07) return;
-      TW.c = SW.c; const c = Math.cos(SW.c), s = Math.sin(SW.c), t = LAY.k === 't';
+      TW.c = SW.c; const c = Math.cos(SW.c), s = Math.sin(SW.c), t = LAY.k === 't', P = TSE.pose || (TSE.pose = mkPose()), el = elBase(), more = t ? .72 : .9;
       SIDES.forEach((sd, i) => {
         // 怪兽比人的肩膀高（大块头、翅膀、壳）：人再往外挪一点，不然从画面上看只剩一顶帽子
-        const tl = M[sd] ? clamp(((M[sd].top || M[sd].hgt) - .95) * (t ? 1.6 : 1.2), 0, .75) : 0;
-        const o = (i ? 1 : -1) * ((t ? clamp(TW[sd] * .5 + .62, .8, 1.2) : clamp(TW[sd] * .6 + .58, .95, 1.4)) + tl), d = t ? 1.75 : i ? 1.15 : 1.05;   // 竖屏窄，人往后站一大步：从怪兽肩膀上面露出头和胸口
-        TPOS[sd].set(GOAL[sd].x + c * o - s * d, 0, GOAL[sd].z - s * o - c * d);
+        const tl = M[sd] ? clamp(((M[sd].top || M[sd].hgt) - .95) * (t ? 1.6 : 1.2), 0, .75) : 0, sg = i ? 1 : -1;
+        let o = sg * ((t ? clamp(TW[sd] * .5 + .62, .8, 1.2) : clamp(TW[sd] * .6 + .58, .95, 1.4)) + tl); const d = t ? 1.75 : i ? 1.15 : 1.05;   // 竖屏窄，人往后站一大步：从怪兽肩膀上面露出头和胸口
+        // 上面是估的。新做的怪兽翅膀往后、往两边张开（朝镜头的那片翅膀投到画面上比人站的地方还靠外），水上人又泡低了一截：常常只剩一个背包。
+        // 照平常的镜头真的看一眼——镜头来回走的中间、一半和快到两头（怪兽也跟着往镜头转一半；减少动态效果时镜头不走，只看中间）——头和胸口露不出来就再往外挪，最多再挪 more（镜头取景带着人，会跟着退一点）
+        for (let k = 0, n = Math.round(more / .06); ; k++) {
+          TPOS[sd].set(GOAL[sd].x + c * o - s * d, 0, GOAL[sd].z - s * o - c * d);
+          if (k >= n || !M[sd] || (RM ? TSE.az0 : TSE.az).every(f => trSeen(sd, TPOS[sd].x, TPOS[sd].z, homePose(SW.c + f * SW.amp, el, P), 0, (SW.c + f * SW.amp) * .5) === 1)) break;
+          o += sg * .06;
+        }
         if (TR[sd] && !TR[sd].run) TR[sd].go = true;
       });
+    }
+    // 训练师露不露脸：从 pose 看过去，站在 (x, z) 的人，头（和胸口）有没有落在自己怪兽的轮廓里。
+    // 轮廓是一摞按高度分层的盒子（measure 量的 bands：翅膀、耳朵只在上面几层张开，下面几层窄），按这时怪兽转的方向摆好，每层投到画面上取外框。
+    // 1 = 露出来了，0 = 被挡着，2 = 头已经出了画面（lim：画面左右边在投影里多远，0 = 不管；结算的镜头不带着人取景）
+    // tw：怪兽这时多转了多少（镜头绕着走，它跟着往镜头转方位的一半，见 m.aim）；mh / mc：头、胸口外面留多宽的边（世界里的长度，不给就用 TSE 的）
+    // az：镜头来回走到哪几处要看（幅度的几成；最两头停得最久，按 .85 看：再往外人要挪得太远，怪兽跟着变小）；az0：减少动态效果时镜头不走，只看中间
+    // k：每层的四边按几成算（转过去的方盒子角比真的身子靠外）；fc：结算时站到旁边，胸口外面留得宽一些（大半个身子露出来）
+    const TSE = { pose: null, az: [0, -.5, .5, -.85, .85], az0: [0], p: [0, 0, 0], r: new Float32Array(32), head: 1.18, chest: .86, mh: .14, mc: .06, k: .88, fc: .2 };   // 人 1.34 高：头、胸口多高
+    function trSeen(sd, x, z, pose, lim, tw, mh, mc) {
+      const m = M[sd]; if (!m || !m.ext) return 1;
+      const E = m.ext, h = m.top || m.hgt, G = GOAL[sd], g = gy(G.x, G.z), a = m.yaw + homeTurn(m) + (tw || 0), ca = Math.cos(a), sa = Math.sin(a), q = TSE.p, C = pose.pos;
+      let fx = pose.look.x - C.x, fy = pose.look.y - C.y, fz = pose.look.z - C.z; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+      const rl = Math.hypot(fx, fz) || 1, rx = -fz / rl, rz = fx / rl, ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+      const pr = (px, py, pz) => { const ax = px - C.x, ay = py - C.y, az = pz - C.z, w = ax * fx + ay * fy + az * fz; if (w < .2) return false; q[0] = (ax * rx + az * rz) / w; q[1] = (ax * ux + ay * uy + az * uz) / w; q[2] = w; return true; };
+      // 每一层（没量过就整只一层）投到画面上的框
+      const BB = m.bands || [E], nb = BB.length, R4 = TSE.r; let nr = 0;
+      for (let b = 0; b < nb; b++) {
+        const F = BB[b]; if (!F) continue; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let k = 0; k < 8; k++) {
+          const ex = F[k & 1] * TSE.k, ez = F[2 + (k >> 1 & 1)] * TSE.k;
+          if (!pr(G.x + ex * ca + ez * sa, g + h * (b + (k & 4 ? 1 : 0)) / nb, G.z - ex * sa + ez * ca)) return 1;
+          x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+        }
+        R4[nr++] = x0; R4[nr++] = x1; R4[nr++] = y0; R4[nr++] = y1;
+      }
+      const ty = gy(x, z) - (onWater() ? SINK : 0), M2 = [mh == null ? TSE.mh : mh, mc == null ? TSE.mc : mc];
+      for (let j = 0; j < 2; j++) {   // 头留出小半个脑袋宽的边，胸口留一点
+        if (!pr(x, ty + (j ? TSE.chest : TSE.head), z)) return 1;
+        const e = M2[j] / q[2];
+        if (!j && lim && Math.abs(q[0]) + e > lim) return 2;
+        for (let i = 0; i < nr; i += 4) if (q[0] > R4[i] - e && q[0] < R4[i + 1] + e && q[1] > R4[i + 2] - e && q[1] < R4[i + 3] + e) return 0;
+      }
+      return 1;
     }
     function stepPos(dt) { const k = 1 - Math.exp(-dt * 5); for (let i = 0; i < 2; i++) { const p = POS[SIDES[i]], q = GOAL[SIDES[i]]; if (p.distanceToSquared(q) > 1e-6) p.lerp(q, k); } }
     // 朝向：总是侧身朝左右（我方朝右、对手朝左），再由 TURN 往镜头这边转一点露出 3/4 正脸。
@@ -1136,12 +1175,12 @@ float dn3(vec3 p) {
       if (h * wd > 1.75) h = Math.max(.92, 1.75 / wd);
       return h;
     }
-    const BV = new T3.Vector3();
+    const BV = new T3.Vector3(), BANDS = 5;
     // 量一量这只有多宽（放在原地、没缩放时）：算镜头、脚下的影子、近身招停在哪都要用
     function measure(R) {
       const s0 = R.root.scale.x || 1, inv = new T3.Matrix4();
       R.root.updateMatrixWorld(true); inv.copy(R.root.matrixWorld).invert();
-      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9; const pts = [];
       R.root.traverse(o => {
         if (!o.isMesh || !o.geometry || (o.material && o.material.side === T3.BackSide)) return;
         // 隔着取几百个顶点，按骨头现在的姿势算到哪儿（压缩过的模型，顶点是小整数，大小写在骨头的矩阵里——直接看几何体的框是错的）
@@ -1149,13 +1188,21 @@ float dn3(vec3 p) {
         for (let i = 0; i < n; i += st) {
           o.getVertexPosition(i, BV).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
           if (!isFinite(BV.x)) continue;
-          x0 = Math.min(x0, BV.x); x1 = Math.max(x1, BV.x); z0 = Math.min(z0, BV.z); z1 = Math.max(z1, BV.z);
+          x0 = Math.min(x0, BV.x); x1 = Math.max(x1, BV.x); z0 = Math.min(z0, BV.z); z1 = Math.max(z1, BV.z); y0 = Math.min(y0, BV.y); y1 = Math.max(y1, BV.y);
+          pts.push(BV.x, BV.y, BV.z);
         }
       });
       const hu = (R.height / R.size) || 1, w = x1 > x0 ? Math.min(2.4, x1 - x0) : .9, d = z1 > z0 ? Math.min(2.6, z1 - z0) : .9;
       R.wide = Math.max(.5, Math.max(d * .86, w * .62, (d * .78 + w * .45) * .95)) / hu;   // 侧过来一点看到的宽度
       R.foot = Math.max(.42, (w + d) * .5) / hu;
       R.ext = x1 > x0 ? [Math.max(-1.3, x0) / hu, Math.min(1.3, x1) / hu, Math.max(-1.5, z0) / hu, Math.min(1.5, z1) / hu] : [-.45, .45, -.45, .45];   // 脚下那块地方的四边（自己的左右、后前）：尾巴长在后面，算镜头时两边不一样宽
+      // 从下到上切 BANDS 层，每层也记四边：翅膀、耳朵只在上面几层张开（训练师站哪儿要看人头那么高的地方挡不挡，见 trSeen）
+      R.bands = null;
+      if (y1 - y0 > 1e-4) {
+        const B = []; for (let k = 0; k < BANDS; k++) B.push([1e9, -1e9, 1e9, -1e9]);
+        for (let i = 0; i < pts.length; i += 3) { const b = B[Math.min(BANDS - 1, Math.floor((pts[i + 1] - y0) / (y1 - y0) * BANDS))]; b[0] = Math.min(b[0], pts[i]); b[1] = Math.max(b[1], pts[i]); b[2] = Math.min(b[2], pts[i + 2]); b[3] = Math.max(b[3], pts[i + 2]); }
+        R.bands = B.map(b => b[1] >= b[0] ? [Math.max(-1.3, b[0]) / hu, Math.min(1.3, b[1]) / hu, Math.max(-1.5, b[2]) / hu, Math.min(1.5, b[3]) / hu] : null);
+      }
       return s0;
     }
     // ---------- 脚下：软的接触影 + 出招 / 轮到谁时才亮的属性色光圈（一只一块，一次画完） ----------
@@ -1273,7 +1320,7 @@ void main() {
       M[side] = {
         R, sp, side, off: V(0, 0, 0), flash: 0, talk: 0, gone: !!hidden, yaw, turn: TURN[side], spin: 0, tintCol: C('#ffffff'), tintV: 0, tinted: false, occ, shell,
         lu: V(0, 0, 0), kn: V(0, 0, 0), en: V(0, 0, 0), air: 0, leanK: 0, fk: 0, lie: 0, fy: 0, ry: 0, aim: 0, dis: 0, down: false, sqT: 0,   // 扑出去、被打退、出场的位移；离地多高；被打时往后仰；跟着镜头转；化开多少
-        ext: R.ext.map(q => q * hgt), life, hgt, top: hgt * (R.top && R.height ? R.top / R.height : 1), hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
+        ext: R.ext.map(q => q * hgt), bands: R.bands && R.bands.map(b => b && b.map(q => q * hgt)), life, hgt, top: hgt * (R.top && R.height ? R.top / R.height : 1), hw: Math.max(.36, Math.min(.95, R.wide * hgt * .5)), foot: R.foot * hgt * .5, sqx: 1, sqy: 1, lean: 0, roll: 0,
         seed: Math.random() * 10, hopAt: 3 + Math.random() * 5, hopT: -1, look: 0, lookT: 0, lookAt: 2 + Math.random() * 3, bones: life ? lifeBones(R) : null, offTok: 0,
       };
       M[side].mats = mats(side);
@@ -2455,8 +2502,20 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       camTo((q, o) => around(side, (t ? 40 : 50) + Math.sin(q * .42) * 9, 3 + Math.sin(q * .3) * 1.5, (t ? .50 : .58) + Math.min(.05, q * .02), t ? .30 : .50, 0, 40, o), RM ? 300 : 900, EZ.io, { name: 'finale' });
       // 主人从怪兽背后走到它旁边（画面靠左、稍微靠后），不然举起来的手像是从怪兽头上长出来的
       if (TR[side]) {
-        const P = GOAL[side], Q0 = GOAL[other(side)], an = Math.atan2(Q0.x - P.x, Q0.z - P.z) + (side === 'me' ? -1 : 1) * (t ? 40 : 50) * RAD, w = t ? Math.min(.74, TW[side] * .5 + .18) : TW[side] * .5 + .46, bk = t ? .75 : .3, s = Math.sin(an), c = Math.cos(an);
-        TW.fin = side; TW.fy = an; TPOS[side].set(P.x - c * w - s * bk, 0, P.z + s * w - c * bk); TR[side].go = true;
+        const P = GOAL[side], Q0 = GOAL[other(side)], an = Math.atan2(Q0.x - P.x, Q0.z - P.z) + (side === 'me' ? -1 : 1) * (t ? 40 : 50) * RAD, bk = t ? .75 : .3, s = Math.sin(an), c = Math.cos(an);
+        let w = t ? Math.min(.74, TW[side] * .5 + .18) : TW[side] * .5 + .46;
+        // 竖屏只往旁边挪 .74 以内：肩膀宽的（新做的大块头）还是把人挡掉半个身子。照结算的镜头（推到最近、来回走的两头）看一眼，
+        // 头和胸口露不出来就再往旁边挪，最多再挪 .66；头要出画面了就停在前一步（这个镜头不带着人取景）
+        const cp = TSE.pose || (TSE.pose = mkPose()), lim = view.w / 2 / focal(40) * .94, fill = (t ? .50 : .58) + .05;
+        for (let k = 0; k < 12; k++) {
+          TPOS[side].set(P.x - c * w - s * bk, 0, P.z + s * w - c * bk);
+          let hid = false, out = false;
+          for (const f of TSE.az) { const r = trSeen(side, TPOS[side].x, TPOS[side].z, around(side, (t ? 40 : 50) + f * 9, 3, fill, t ? .30 : .50, 0, 40, cp), lim, SW.c * .5, TSE.mh, TSE.fc); if (r === 2) { out = true; break; } if (!r) hid = true; }
+          if (out && k) { w -= .06; TPOS[side].set(P.x - c * w - s * bk, 0, P.z + s * w - c * bk); }
+          if (out || !hid) break;
+          w += .06;
+        }
+        TW.fin = side; TW.fy = an; TR[side].go = true;
       }
       const lv = lvFlush(side, 520);   // 镜头转过来一大半时放升级的金光；放了就不再画结算自己的那一圈（两圈叠在一起）
       if (RM) return;
