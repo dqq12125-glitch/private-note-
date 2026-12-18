@@ -5,43 +5,43 @@
    "ui": "zh",
    "course": "en",
    "days": 8,
-   "events": 6390
+   "events": 6472
   },
   {
    "ui": "en",
    "course": "es",
    "days": 8,
-   "events": 6293
+   "events": 24798
   },
   {
    "ui": "es",
    "course": "en",
    "days": 8,
-   "events": 6317
+   "events": 6330
   },
   {
    "ui": "pt",
    "course": "en",
    "days": 8,
-   "events": 6411
+   "events": 6389
   },
   {
    "ui": "ja",
    "course": "en",
    "days": 8,
-   "events": 6356
+   "events": 6342
   },
   {
    "ui": "zh-Hant",
    "course": "en",
    "days": 8,
-   "events": 6390
+   "events": 6501
   },
   {
    "ui": "id",
    "course": "en",
    "days": 8,
-   "events": 6311
+   "events": 6324
   }
  ],
  "keys": [
@@ -104,7 +104,6 @@
   "b.item.rod",
   "b.item.superpotion",
   "b.l.hit",
-  "b.l.owe",
   "b.l.right",
   "b.lbl.block",
   "b.lbl.mem",
@@ -114,10 +113,12 @@
   "b.md.line.left",
   "b.menu",
   "b.menu.c",
+  "b.menu.c",
   "b.more",
   "b.mv.low",
   "b.mv.strong",
   "b.nick.btn",
+  "b.q",
   "b.res.go",
   "b.res.leader",
   "b.rev.hear",
@@ -141,7 +142,6 @@
   "b.sum.xp",
   "b.switch",
   "b.talk.go",
-  "b.task",
   "b.team.p",
   "b.team.t",
   "b.tier",
@@ -212,10 +212,12 @@
   "g.set.mic",
   "g.set.mic.btn",
   "g.set.mic.btn.c",
+  "g.set.mic.btn.c",
   "g.set.mine",
   "g.set.mix",
   "g.set.mix.a",
   "g.set.mix.b",
+  "g.set.mix.c",
   "g.set.mix.c",
   "g.set.mix.d",
   "g.set.mix.none",
@@ -319,13 +321,16 @@
   "si.end.win",
   "si.row.new",
   "si.row.new.c",
+  "si.row.new.c",
   "si.row.none",
   "si.tag.msg",
   "si.tag.sub",
   "si.tag.sub.c",
+  "si.tag.sub.c",
   "si.title",
   "st.go.1",
   "st.gym.0",
+  "st.gym.0.c",
   "st.gym.0.c",
   "st.isle.1",
   "st.obj.gym",
@@ -337,8 +342,10 @@
   "te.br.big",
   "te.br.go",
   "te.br.l",
+  "te.br.l.ok",
   "te.br.obj",
   "te.br.obj.big",
+  "te.br.pick",
   "te.close",
   "te.e.bag",
   "te.e.coins",
@@ -374,9 +381,6 @@
   "te.l.blind",
   "te.l.build",
   "te.l.card",
-  "te.l.choose",
-  "te.l.close",
-  "te.l.cmp",
   "te.l.ear",
   "te.l.either",
   "te.l.end.all",
@@ -392,7 +396,6 @@
   "te.l.heard",
   "te.l.here",
   "te.l.hint",
-  "te.l.later",
   "te.l.listen",
   "te.l.look",
   "te.l.loud",
@@ -409,13 +412,8 @@
   "te.l.name.ph",
   "te.l.near",
   "te.l.of",
-  "te.l.pick",
   "te.l.quiet",
-  "te.l.redo",
   "te.l.reply",
-  "te.l.self",
-  "te.l.sign",
-  "te.l.sign.in",
   "te.l.slow",
   "te.l.sorry",
   "te.l.start",
@@ -475,11 +473,13 @@
   "w.hud.bike",
   "w.hud.chat",
   "w.hud.chat.c",
+  "w.hud.chat.c",
   "w.hud.goal",
   "w.hud.home",
   "w.hud.menu",
   "w.hud.north",
   "w.hud.wild",
+  "w.lang.ans",
   "w.lang.say",
   "w.md.chip",
   "w.menu.back",
@@ -510,6 +510,7 @@
   "w.q.here",
   "w.q.intro",
   "w.q.intro.c",
+  "w.q.intro.c",
   "w.q.lock.badges",
   "w.q.lock.pre",
   "w.q.noai",
@@ -519,7 +520,9 @@
   "w.q.st.lock",
   "w.q.st.open",
   "w.q.st.open.c",
+  "w.q.st.open.c",
   "w.q.tip",
+  "w.q.tip.c",
   "w.q.tip.c",
   "w.q.title",
   "w.q.town",
@@ -531,6 +534,8 @@
   "w.run.note",
   "w.run.off",
   "w.run.on",
+  "w.self.done",
+  "w.self.hint",
   "w.sep",
   "w.sk.cut.what",
   "w.sk.cut.who",
@@ -543,6 +548,7 @@
   "w.sk.fly.what",
   "w.sk.fly.who",
   "w.sk.intro",
+  "w.sk.intro.c",
   "w.sk.intro.c",
   "w.sk.lv",
   "w.sk.noshell",
@@ -742,11 +748,6 @@
   },
   {
    "k": "gloss",
-   "en": "Hi! I'm Mr Costa. Where are you from?",
-   "zh": "听一听，选出合适的回答，然后说出来。"
-  },
-  {
-   "k": "gloss",
    "en": "Hi! My name is Sam. What is your name?",
    "zh": "嗨！我叫 Sam。你叫什么名字？"
   },
@@ -792,11 +793,6 @@
   },
   {
    "k": "gloss",
-   "en": "Iron Tap",
-   "zh": "铁拳轻敲"
-  },
-  {
-   "k": "gloss",
    "en": "Is this your pencil?",
    "zh": "这是你的铅笔吗？"
   },
@@ -804,6 +800,11 @@
    "k": "gloss",
    "en": "It was pink! But now it's grey. Everything is grey!",
    "zh": "它本来是粉色的！可现在是灰色。所有东西都变灰了！"
+  },
+  {
+   "k": "gloss",
+   "en": "Leaf Cut",
+   "zh": "叶片切"
   },
   {
    "k": "gloss",
@@ -824,6 +825,11 @@
    "k": "gloss",
    "en": "Look! My house is pink again! The sky is blue! Thank you, Ana!",
    "zh": "你看！我的房子又是粉色的了！天空是蓝色的！谢谢你，Ana！"
+  },
+  {
+   "k": "gloss",
+   "en": "Mind Poke",
+   "zh": "意念戳"
   },
   {
    "k": "gloss",
@@ -887,11 +893,6 @@
   },
   {
    "k": "gloss",
-   "en": "Sneak Swipe",
-   "zh": "偷袭抓"
-  },
-  {
-   "k": "gloss",
    "en": "Something rare is close!",
    "zh": "这附近有稀有怪兽的气息！"
   },
@@ -949,11 +950,6 @@
    "k": "gloss",
    "en": "There are three bags at the lost and found, but I am too shy to ask.",
    "zh": "失物招领处有三个书包，可我不好意思去问。"
-  },
-  {
-   "k": "gloss",
-   "en": "Toxic Drop",
-   "zh": "毒液滴"
   },
   {
    "k": "gloss",
@@ -1182,6 +1178,11 @@
   },
   {
    "k": "label",
+   "en": "Grass",
+   "zh": "草"
+  },
+  {
+   "k": "label",
    "en": "Hello Hall",
    "zh": "你好岛挑战馆"
   },
@@ -1257,6 +1258,11 @@
   },
   {
    "k": "label",
+   "en": "Mind",
+   "zh": "心灵"
+  },
+  {
+   "k": "label",
    "en": "Mint Tea",
    "zh": "薄荷茶"
   },
@@ -1264,11 +1270,6 @@
    "k": "label",
    "en": "Normal",
    "zh": "普通"
-  },
-  {
-   "k": "label",
-   "en": "Poison",
-   "zh": "毒"
   },
   {
    "k": "label",
@@ -1324,16 +1325,6 @@
    "k": "label",
    "en": "Seaside Cliff",
    "zh": "海边悬崖"
-  },
-  {
-   "k": "label",
-   "en": "Shadow",
-   "zh": "暗"
-  },
-  {
-   "k": "label",
-   "en": "Steel",
-   "zh": "钢"
   },
   {
    "k": "label",
