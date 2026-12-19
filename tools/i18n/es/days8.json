@@ -1,0 +1,31 @@
+{
+  "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
+  "g.title.1": "Marinero en prácticas",
+  "g.home.streak.off": "Hoy todavía no cuenta para tus días seguidos. Supera cualquier nivel y contará",
+  "g.home.streak.on": {
+    "one": "Hoy ya cuenta: {n} día seguido",
+    "other": "Hoy ya cuenta: {n} días seguidos"
+  },
+  "g.ls.btn": "📘 Qué aprendes aquí",
+  "g.wd.cards": "▶ Repásalas con tarjetas de palabras",
+  "g.wd.h": "Lista de palabras",
+  "g.home.isle.no": "Isla {n}",
+  "g.wd.legend": "🆕 sin practicar · 🔁 en repaso · ✅ aprendida · toca 🔊 para escuchar",
+  "g.wd.words": "Palabras ({n})",
+  "g.wd.st.new": "Aún sin practicar",
+  "g.wd.say": "Escuchar",
+  "g.wd.slow": "Leer despacio",
+  "g.wd.sents": "Frases útiles ({n})",
+  "g.wd.back": "← Volver",
+  "lv.cefr": "aprox. nivel {c} del MCER",
+  "g.book.hj7a": "7A",
+  "n:Who Is in the Photo?": "¿Quién sale en la foto?",
+  "b.fx.perfect": "¡Perfecto!",
+  "b.fx.good": "¡Bien dicho!",
+  "b.fx.combo": "{n} veces seguidas",
+  "b.nocrit": "sin golpe crítico",
+  "b.hint.s": "Pista",
+  "b.opts.s": "Ver respuestas",
+  "b.mv.low": "Poco eficaz",
+  "g.unit.no": "Unidad {n}"
+}

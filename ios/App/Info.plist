@@ -8,6 +8,11 @@
 	<array>
 		<string>en</string>
 		<string>zh-Hans</string>
+		<string>es</string>
+		<string>pt</string>
+		<string>ja</string>
+		<string>zh-Hant</string>
+		<string>id</string>
 	</array>
 	<key>CFBundleDisplayName</key>
 	<string>Echo Island</string>
@@ -28,9 +33,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Echo Island listens to you speak the language you are learning, so it can score your speaking and let you chat with the islanders. Your voice is used only for recognition and scoring.</string>
+	<string>Echo Island listens for scoring and chatting.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Speaking questions use the iPhone's own speech recognition to write down what you say on this phone and score it. Recognition happens on the phone; this audio is not uploaded.</string>
+	<string>Speech becomes text on this phone for scoring, and the audio is not uploaded.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIFileSharingEnabled</key>

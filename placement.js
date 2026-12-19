@@ -424,7 +424,7 @@
     }
     const card = l => { const nm = t('lv.lang.' + l), nat = NATIVE[l] || nm; return '<button class="pl-choice lang' + (l === st().lang ? ' on' : '') + '" data-act="plTarget" data-l="' + l + '"><i>' + esc(HELLO[l] || '') + '</i><b>' + esc(nm) + '</b>' + (nat !== nm ? '<small>' + esc(nat) + '</small>' : '') + '</button>'; };
     paint('<div class="pl-step">' +
-      '<div class="pl-ui"><span>🌐 ' + esc(t('place.lang.ui', null, 'zh')) + ' · ' + esc(t('place.lang.ui', null, 'en')) + '</span><span class="pl-seg">' + I18N.LANGS.map(l => '<button class="' + (l.id === cur ? 'on' : '') + '" data-act="plUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</span></div>' +
+      '<div class="pl-ui"><span>🌐 ' + esc(t('place.lang.ui', null, 'zh')) + ' · ' + esc(t('place.lang.ui', null, 'en')) + '</span><span class="pl-seg"' + (I18N.choices().length > 2 ? ' style="flex-wrap:wrap;border-radius:20px;justify-content:flex-end;flex:0 1 auto"' : '') + '>' + I18N.choices().map(l => '<button class="' + (l.id === cur ? 'on' : '') + '" data-act="plUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</span></div>' +
       '<div class="pl-hero">🌍</div><h2>' + h('place.lang.title') + '</h2>' +
       (pk && pk.on ? '<p id="pl-sub">' + h('place.lang.sub') + '</p>' : '') +   // 老模式（家庭版、网页版）首页没有「正在学」那一条，也只有英语，不写这一句
       '<div class="pl-choices two" id="pl-langs">' + list.map(card).join('') + '</div>' +
@@ -858,7 +858,7 @@
     // 那时不能把这道题停掉（识别自己会结束：说完了、没出声或者到时间）
     try { document.addEventListener('visibilitychange', () => { if (document.hidden && isOpen() && U && U.step === 'q' && !U.listening) pause(); }); } catch (e) { /* 没有页面 */ }
     return {
-      plUi: el => { if (G.setUi) G.setUi(el.dataset.l); pLang(); },
+      plUi: el => { if (G.setUi) G.setUi(el.dataset.l, () => { if (U && U.step === 'lang' && isOpen()) pLang(); }); },
       plTarget: el => { if (targets().includes(el.dataset.l)) { st().lang = el.dataset.l; G.save(); pLang(); } },
       // 选好语言往下走：课程包模式先下这门课（pPack）；选的不是现在这门课就换课（重新打开页面）；不然到「谁在学」
       plGo: el => { if (!U) return; if (el.dataset.to === 'lang') pLang(); else if (U.first && U.step === 'lang' && pPack()) return; else if (U.first && U.step === 'lang' && switchCourse()) return; else pWho(); },

@@ -678,7 +678,7 @@ function serve() {
   }
 
   // =====================================================================================================
-  console.log('\n— 15. 公开版第一次打开：界面语言跟着手机的语言（中文手机 → 中文，别的 → English）；有存档的人、不是云端模式的照旧');
+  console.log('\n— 15. 公开版第一次打开：界面语言跟着手机的语言（七种里的哪一种就用哪一种，别的 → English）；有存档的人、不是云端模式的照旧');
   if (want(15)) {
     const nat = { platform: 'ios', edition: 'sales', pin: null };
     const first = async o => { const T = await open(Object.assign({ edition: 'sales', save: false, native: nat }, o)); await T.until(() => T.E(() => !!document.querySelector('#setup'))); const r = await T.E(() => ({ ui: EchoGame.S.settings.ui || '', html: document.documentElement.lang, txt: (document.querySelector('#setup') || document.body).innerText.slice(0, 400) })); await T.close(); return r; };
@@ -689,7 +689,7 @@ function serve() {
     const zh = await first({ locale: 'zh-CN' });
     check(zh.ui === 'zh' && /欢迎使用回声岛/.test(zh.txt), '中文手机：中文', zh.ui);
     const tw = await first({ locale: 'zh-TW' });
-    check(tw.ui === 'zh' && /欢迎使用回声岛/.test(tw.txt), '繁体中文的手机：也是中文（只有简体这一种）', tw.ui);
+    check(tw.ui === 'zh-Hant' && /歡迎使用回聲島/.test(tw.txt), '繁体中文的手机：繁体中文（2026-12-17 起七种语言）', [tw.ui, tw.txt]);
     const off = await first({ locale: 'en-US', cloud: false, native: Object.assign({ key: 'sk-fake' }, nat) });
     check(off.ui !== 'en' && /欢迎使用回声岛/.test(off.txt), '不是云端模式（上门安装的销售版）：照旧是中文', off.ui);
     // 已经有存档的人（老的测试用户没碰过语言开关，存档里没有 ui）：更新以后不变

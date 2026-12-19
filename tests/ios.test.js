@@ -221,11 +221,19 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const sEn = strs('ios/App/Resources/en.lproj/InfoPlist.strings'), sZh = strs('ios/App/Resources/zh-Hans.lproj/InfoPlist.strings');
   const NEED = ['CFBundleDisplayName', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
   const locs = (plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/) || ['', ''])[1].match(/<string>[^<]+<\/string>/g) || [];
-  check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === '<string>en</string>,<string>zh-Hans</string>' && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
-    '包的底是英文、登记了英文和简体中文两种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
+  check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === ['en', 'zh-Hans', 'es', 'pt', 'ja', 'zh-Hant', 'id'].map(l => '<string>' + l + '</string>').join() && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
+    '包的底是英文、登记了七种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
   check(NEED.every(k => sEn[k] && !/[一-鿿]/.test(sEn[k]) && sEn[k] === pv(k)[1]), 'en.lproj 的三句是英文，和 Info.plist 里的一字不差', NEED.map(k => [k, sEn[k] === pv(k)[1]]));
   check(NEED.every(k => sZh[k] && /[一-鿿]/.test(sZh[k])) && Object.keys(sZh).sort().join() === NEED.slice().sort().join() && Object.keys(sEn).sort().join() === NEED.slice().sort().join(), 'zh-Hans.lproj 的三句是中文；两份都正好是这三个键', [Object.keys(sEn), Object.keys(sZh)]);
   check(sZh.CFBundleDisplayName === '回声岛' && sEn.CFBundleDisplayName === 'Echo Island', '图标下面的名字：中文手机「回声岛」，别的 Echo Island');
+  // 2026-12-17：界面语言变成七种，另外五种也各有一份。弹出来的框要一眼看完：15 个词以内（日文、繁体按字数）
+  const FIVE = { es: /micr|escucha|reconoce/i, pt: /ouve|reconhece/i, ja: /[ぁ-ヿ]/, 'zh-Hant': /聽|說/, id: /ucapan/i };
+  for (const l of Object.keys(FIVE)) {
+    const s = strs('ios/App/Resources/' + l + '.lproj/InfoPlist.strings'), two = [s.NSMicrophoneUsageDescription || '', s.NSSpeechRecognitionUsageDescription || ''];
+    const short = /^(ja|zh)/.test(l) ? two.every(x => x.length >= 15 && x.length <= 60) : two.every(x => x.split(/\s+/).length <= 15 && x.length >= 30);
+    check(Object.keys(s).sort().join() === NEED.slice().sort().join() && short && FIVE[l].test(two.join()) && s.CFBundleDisplayName === (l === 'zh-Hant' ? '回聲島' : 'Echo Island') && !/inglés|inglês|英語|Inggris/.test(two.join()),
+      l + '.lproj：图标名、两句权限说明都有，够短，不写死「英语」', s);
+  }
   const mic = pv('NSMicrophoneUsageDescription');
   check(mic[0] === 'string' && mic[1].length >= 40 && sZh.NSMicrophoneUsageDescription.length >= 15 && !/英语/.test(sZh.NSMicrophoneUsageDescription) && !/English/.test(mic[1]), '麦克风说明中英文都有，不只说「英语」（有四门课）', [mic[1], sZh.NSMicrophoneUsageDescription]);
   // 本机识别第一次要弹「语音识别」的权限框：没有这条说明，requestAuthorization 会让 App 直接崩
@@ -319,10 +327,13 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const ant = p => new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '\u0001').replace(/\*\*/g, '\u0002').replace(/\*/g, '[^/]*').replace(/\?/g, '[^/]').replace(/\u0001/g, '(?:.*/)?').replace(/\u0002/g, '.*') + '$');
   const antDefault = r => r.split('/').some(seg => seg === '.DS_Store' || seg === '.gitignore' || seg === '.gitattributes' || seg.startsWith('._') || seg.endsWith('~') || /^#.*#$/.test(seg) || seg === '.git');
   const all = [];
-  const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) { if (!rel && !['assets', 'vendor', 'isles', 'pages'].includes(e.name)) continue; walk(path.join(dir, e.name), r); } else if (e.isFile()) all.push(r); } };
+  const walk = (dir, rel) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const r = rel ? rel + '/' + e.name : e.name; if (e.isDirectory()) { if (!rel && !['assets', 'vendor', 'isles', 'pages', 'teach', 'i18n'].includes(e.name)) continue; walk(path.join(dir, e.name), r); } else if (e.isFile()) all.push(r); } };
   walk(ROOT, '');
   const ids = CW.reservedIds(ROOT);
-  const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) &&
+  // 家庭版不进包的新教学素材（FAMILY_EXCLUDE）：两边名单一字不差，只在家庭版用
+  const gFam = quoted((gradle.match(/def FAMILY_EXCLUDE = \[([^\]\n]+)\]/) || [])[1] || '');
+  check(same(gFam, CW.FAMILY_EXCLUDE) && /if \(!SALES\) exclude FAMILY_EXCLUDE/.test(copyWeb), 'build.gradle 的 FAMILY_EXCLUDE 和 copy-web.mjs 的一字不差，只在家庭版用', { gradle: gFam, ios: CW.FAMILY_EXCLUDE });
+  const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) && !(!sales && gFam.some(p => ant(p).test(r))) &&
     !(sales && (gSwap.includes(r) || ids.some(id => ['assets/mon3d/' + id + '.glb', 'assets/mon2d/' + id + '.webp', 'assets/mon3d/' + id + '_*', 'assets/mon2d/' + id + '_*'].some(p => ant(p).test(r)))))).sort();
   for (const ed of ['family', 'sales']) {
     const mine = CW.webFiles(ed, { salesDir: path.join(IOS, '.sales-web') }).filter(f => !(ed === 'sales' && CW.SALES_SWAP.includes(f.rel) && f.src.includes('.sales-web'))).map(f => f.rel).sort();
@@ -330,6 +341,20 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     check(JSON.stringify(mine) === JSON.stringify(g), ed + '：copy-web.mjs 复制的文件和 Gradle 的 copyWeb 一模一样（' + mine.length + ' 个）', diff(mine, g));
   }
   check(ids.length > 0 && ids.every(id => /^[a-z]+$/.test(id)), '保留怪兽的 id 从 tools/mon3d/lookalike.txt 读得出来（' + ids.length + ' 只）');
+  // 家庭版里没有新教学的配音、人物和场景图、打包的课；开关 teach/app.js 还在。公开版（销售版）里都有
+  {
+    const teachAsset = r => r.startsWith('assets/teach/') || r.startsWith('assets/course/');
+    for (const packs of [false, true]) {
+      const fam = CW.webFiles('family', { salesDir: path.join(IOS, '.sales-web'), packs }).map(f => f.rel);
+      const sal = CW.webFiles('sales', { salesDir: path.join(IOS, '.sales-web'), packs }).map(f => f.rel);
+      const famG = gradleFiles(false), salG = gradleFiles(true);
+      const tv = sal.filter(r => r.startsWith('assets/teach/voice/')).length, tp = sal.filter(r => r.startsWith('assets/teach/people/')).length;
+      check(!fam.some(teachAsset) && !famG.some(teachAsset) && fam.includes('teach/app.js') && famG.includes('teach/app.js'),
+        '家庭版' + (packs ? '（课程包模式）' : '') + '：iPhone 和安卓的包里都没有 assets/teach、assets/course（开关 teach/app.js 还在）', fam.filter(teachAsset).slice(0, 5).concat(famG.filter(teachAsset).slice(0, 5)));
+      check(tv > 5000 && tp > 100 && sal.includes('assets/course/es.js') && salG.filter(teachAsset).length === sal.filter(teachAsset).length,
+        '公开版' + (packs ? '（课程包模式）' : '') + '：新教学的配音（' + tv + ' 段）、人物图（' + tp + ' 张）、打包的课都在两边的包里', { tv, tp, g: salG.filter(teachAsset).length });
+    }
+  }
   // 课程包模式（tools/pack/SPEC.md §6）：给了 ECHO_PACKS_URL，配音（assets/voice/f、m、index.json）不进包，别的一个不少；packs.js 在包里
   {
     const plain = CW.webFiles('sales', { salesDir: path.join(IOS, '.sales-web') }).map(f => f.rel);

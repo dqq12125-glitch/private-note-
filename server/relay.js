@@ -335,7 +335,7 @@ function serveGame(u, req, res) {
   // 只放白名单里的游戏文件：根目录的 .html/.js/.css，和 assets/ vendor/ isles/ dl/ 下面的文件。
   // （以前是黑名单：android/ 里的签名密码、打包时生成的带密钥的 BuildConfig、文档等都会被隧道放到外网上）
   const relN = file.slice(GAME_ROOT.length).split(path.sep).join('/');
-  const allowed = /^\/[\w.-]+\.(html|js|css)$/.test(relN) || /^\/(assets|vendor|isles|dl)\/[\w./-]+$/.test(relN);
+  const allowed = /^\/[\w.-]+\.(html|js|css)$/.test(relN) || /^\/(assets|vendor|isles|teach|i18n|dl)\/[\w./-]+$/.test(relN);
   if (!file.startsWith(GAME_ROOT + path.sep) || !allowed || /\/\./.test(relN)) { res.writeHead(404); return res.end(); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end(); }

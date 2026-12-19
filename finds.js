@@ -70,7 +70,7 @@
     return { t: w[0], r: '', say: w[0], seg: [[w[0], '']] };
   }
   // 界面语言的意思；界面语言就是要学的语言 = 没有意思（null）
-  const meanOf = (id, course, ui) => (ui === (course || 'en') ? null : ui === 'zh' ? WORDS[id][1] : WORDS[id][0]);
+  const meanOf = (id, course, ui) => (ui === (course || 'en') ? null : ui === 'zh' ? WORDS[id][1] : (I18N && I18N.pick({ zh: WORDS[id][1], en: WORDS[id][0] }, ui)) || WORDS[id][0]);
   const emoji = id => (WORDS[id] || [])[5] || '🧺';
 
   // ---------- 哪座岛多见什么 ----------

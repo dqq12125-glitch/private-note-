@@ -19,6 +19,8 @@
   'use strict';
   const W = window;
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { return ''; } return ''; };
+  // 新教学（teach/app.js）还没同意：true。教学没开（家庭版、老的公开版）永远是 false
+  const held = () => { try { return !!(W.EchoTeach && W.EchoTeach.held && W.EchoTeach.held()); } catch (e) { return false; } };
 
   // ---------- 开关和地址 ----------
   const okUrl = u => /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?(\/[A-Za-z0-9._~\/-]*)?$/.test(u);
@@ -249,8 +251,8 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nat = f => { try { return !!(W.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
   const diag = () => { try { return JSON.parse(EchoNative.diag() || '{}') || {}; } catch (e) { return {}; } };
-  const ui = () => { try { return (G && G.S && G.S.settings.ui) || (I18N && I18N.lang()) || 'zh'; } catch (e) { return 'zh'; } };
-  const loc = () => (ui() === 'zh' ? 'zh-CN' : 'en-GB');
+  const ui = () => { try { return I18N ? I18N.server() : (G && G.S && G.S.settings.ui) || 'zh'; } catch (e) { return 'zh'; } };
+  const loc = () => (I18N ? I18N.locale() : ui() === 'zh' ? 'zh-CN' : 'en-GB');
   const tz = () => -new Date().getTimezoneOffset();
   const kid = () => { try { return !!(G && G.kidMode && G.kidMode()); } catch (e) { return false; } };
   const toast = m => { try { if (G) G.toast(m); } catch (e) { /* 没启动 */ } };
@@ -268,6 +270,8 @@
   async function call(method, path, body, o) {
     o = o || {};
     if (!CLOUD.on) return { ok: false, status: 0, json: null, text: 'no cloud', why: 'network' };
+    // 新教学里还没同意（EchoTeach.held）：一个请求都不发。只有同意那一页自己问的 GET /health（o.pub，什么都不带）例外
+    if (held() && !o.pub) return { ok: false, status: 0, json: null, text: 'held', why: 'held' };
     const tk = token(), h = {};
     if (!o.noAuth) {
       if (!tk) return { ok: false, status: 401, json: { error: 'auth', reason: 'token' }, text: '{"error":"auth","reason":"token"}', why: 'signin' };
@@ -331,9 +335,11 @@
   // 没登录、或者缓存的账号信息还是老服务器给的（没有这个字段）：看 GET /v1/health 给的那一份（askPub，2026-11-21）——
   // 不然没登录的人在别的课里看到的是「这门语言的 AI 聊天还在做」、口语题只能跳过，其实只差登录
   const langList = k => (A.me && Array.isArray(A.me[k]) ? A.me[k] : A.pub && Array.isArray(A.pub[k]) ? A.pub[k] : []);
-  function askPub() {
+  // pub：同意那一页要先知道处理方（teach/start.js 的 askAgree），这时候不算「同意以前」
+  function askPub(pub) {
     if (!CLOUD.on) return Promise.resolve();
-    return call('GET', '/health', undefined, { noAuth: true, ms: 8000 }).then(r => {
+    if (pub === true || !held()) A.pubAsked = true;   // 真的问出去了（wake 不再问第二次）
+    return call('GET', '/health', undefined, { noAuth: true, ms: 8000, pub: pub === true }).then(r => {
       if (!r.ok || !r.json) return;
       const ok = v => (Array.isArray(v) ? v.map(String).filter(x => /^[a-z]{2,3}$/.test(x)).slice(0, 12) : null);
       const pub = { speechLangs: ok(r.json.speechLangs), talkLangs: ok(r.json.talkLangs), questLangs: ok(r.json.questLangs), tipLangs: ok(r.json.tipLangs), ai: provName(r.json.ai) }, before = JSON.stringify(A.pub);
@@ -397,7 +403,7 @@
   }
   // 第一次碰到要 AI 的口语题又没登录：弹一次「登录送 AI」（这次打开 App 只弹一次），题目这边照「AI 用不了」走
   function nudge() {
-    if (!CLOUD.on || signed() || A.nudged || !G) return;
+    if (!CLOUD.on || signed() || A.nudged || !G || held()) return;   // 新教学里还没同意：不自己弹（弹出来也只会先走同意）
     A.nudged = true;
     if (!$('#modal').hidden) return;   // 已经有弹窗（家长密码、麦克风说明）：不叠
     A.pend = null; A.pendF = '';
@@ -406,6 +412,9 @@
 
   // ---------- 登录 ----------
   function signInSheet() {
+    // 新教学里还没同意（EchoTeach.held）：发邮箱给服务器、「通过 Apple 登录」把手机交给 Apple 都算出了这台手机——
+    // 先走同意（孩子还要家长密码），同意以后 ensureAdult 自己再打开这一页
+    if (held() && W.EchoTeach && W.EchoTeach.ensureAdult) { W.EchoTeach.ensureAdult('cloud', () => {}); return; }
     const F = A.form, again = A.again;
     const apple = canApple();
     const form = F.step === 'code'
@@ -452,6 +461,7 @@
   // 通过 Apple 登录：网页生成随机的 nonce 原文，原生把它的 SHA-256 放进请求；原文和身份令牌一起交给服务器（API.md §3）
   async function appleIn() {
     const F = A.form; if (F.busy) return;
+    if (held()) { signInSheet(); return; }   // 还没同意：不叫原生的 Apple 登录
     const b = new Uint8Array(24); crypto.getRandomValues(b);
     const nonce = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
     F.busy = true; F.msg = ''; signInSheet();
@@ -807,7 +817,8 @@
 
   // 打开 App：有令牌就更新账号信息、补交没 finish 的交易；通过 Apple 登录的看一眼授权是不是被停用了
   async function boot() {
-    if (!CLOUD.on || !signed()) return;
+    if (!CLOUD.on || !signed() || held() || A.booted) return;   // 还没同意：等同意以后 wake()；一次打开只做一次（加载时的定时器和 wake 谁先到算谁的）
+    A.booted = true;
     await refresh();
     const au = LS(K.apple);
     if (au && nat('appleCredentialState')) {
@@ -817,6 +828,8 @@
     reconcile();
   }
   W.addEventListener('online', () => { if (CLOUD.on && signed()) refresh(); });
+  // 新教学里刚同意：把同意以前压着的补上（问服务器、账号信息、没做完的购买）
+  function wake() { if (!CLOUD.on || held()) return; if (!A.pubAsked) askPub(); boot(); }
 
   function init(api) {
     G = api;
@@ -849,7 +862,7 @@
   }
 
   W.EchoAccount = {
-    init, cfg: CFG, token, signed, me: () => A.me, refresh, talkLeft, speechLang, talkLang, questLang, tipLang, aiProv, aiK, need, ask, nudge, fix, post, noteQuota, lost,
+    init, cfg: CFG, token, signed, me: () => A.me, refresh, askPub, wake, talkLeft, speechLang, talkLang, questLang, tipLang, aiProv, aiK, need, ask, nudge, fix, post, noteQuota, lost,
     strip, settingsRow, gateWhy, failText, barText, barInfo, setupPage, setupSum, reportSheet, memberSheet, signInSheet, accountSheet,
     reconcile, planName: () => planName(A.me), MIN_START,
   };

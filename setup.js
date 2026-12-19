@@ -64,7 +64,7 @@
   const doneF = () => { if (!sales() || !G) return null; const F = prof(); return F && F.done ? F : null; };
   const selfPath = F => !!(F && F.who === 'open');
   const famOn = () => { const F = doneF(); return F && !selfPath(F) ? F : null; };   // 家庭定制只在「给孩子用」时生效
-  const needed = () => sales() && !doneF();
+  const needed = () => sales() && !doneF() && !(window.EchoTeach && EchoTeach.on);   // 公开版新的教学自己管第一次打开（teach/start.js），不走这个向导
   // 云端模式（公开版，account.js）：没有「粘贴您的 AI 密钥」和百炼开通指南；那一步（id 还叫 'key'，老存档的 F.step 接得上）换成
   // 「AI 和账号」：AI 是什么、登录送每天几分钟、现在登录或以后再说。隐私要点里「用您自己的阿里云账号」那两句也换成走服务器的说法
   const cloud = () => !!(window.EchoCloud && EchoCloud.on && window.EchoAccount);
@@ -471,7 +471,7 @@
   function whoBox(F) {
     const self = selfPath(F), ui = I18N ? I18N.lang() : 'zh';
     return '<div class="su-who" id="su-who">' +
-      (I18N ? '<b>' + h('su.ui') + '</b><div class="seg">' + I18N.LANGS.map(l => '<button class="' + (l.id === ui ? 'on' : '') + '" data-act="suUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' : '') +
+      (I18N ? '<b>' + h('su.ui') + '</b><div class="seg' + (I18N.choices().length > 2 ? ' wrap' : '') + '">' + I18N.choices().map(l => '<button class="' + (l.id === ui ? 'on' : '') + '" data-act="suUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' : '') +
       '<b>' + h('su.who.q') + '</b><div class="seg">' + [['kid', 'su.who.kid'], ['open', 'su.who.open']].map(([m, k]) => '<button class="' + ((self ? 'open' : 'kid') === m ? 'on' : '') + '" data-act="suWho" data-m="' + m + '">' + h(k) + '</button>').join('') + '</div>' +
       '<small class="su-small">' + h((cloud() ? 'ac.' : '') + (self ? 'su.who.open.note' : 'su.who.kid.note')) + '</small></div>';   // 公开版：没有「AI 密钥」这一步，是「AI 账号」
   }
@@ -923,7 +923,7 @@
       suConsent: t => { const F = draft(); F.consent = t.checked ? { at: Date.now(), v: docV() } : null; G.save(); const b = $('#su-next'); if (b) b.disabled = !t.checked; },
       // 第一页：谁来用（换了就要重新勾同意：两条路的同意书说的不是一回事）、界面语言
       suWho: el => { if (WZ.edit || WZ.step !== 'welcome') return; const F = draft(), m = el.dataset.m === 'open' ? 'open' : 'kid'; if ((F.who || 'kid') === m) return; F.who = m; F.consent = null; G.save(); render(); },
-      suUi: el => { if (G.setUi) G.setUi(el.dataset.l); render(); },
+      suUi: el => { if (G.setUi) G.setUi(el.dataset.l, () => { if ($('#su-who')) render(); }); },
       suDoc: t => openDoc(t.dataset.doc),
       suDocClose: () => closeDoc(),
       suPin: t => pinKey(t.dataset.k),

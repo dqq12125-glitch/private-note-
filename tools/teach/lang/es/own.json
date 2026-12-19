@@ -1,0 +1,837 @@
+{
+ "country": {
+  "country.china": {
+   "t": "China",
+   "nat": ["chino", "china"]
+  },
+  "country.hong-kong": {
+   "t": "Hong Kong",
+   "nat": ["hongkonés", "hongkonesa"]
+  },
+  "country.taiwan": {
+   "t": "Taiwán",
+   "nat": ["taiwanés", "taiwanesa"]
+  },
+  "country.japan": {
+   "t": "Japón",
+   "nat": ["japonés", "japonesa"]
+  },
+  "country.korea": {
+   "t": "Corea",
+   "nat": ["coreano", "coreana", "surcoreano", "surcoreana"],
+   "ok": ["Corea del Sur"]
+  },
+  "country.vietnam": {
+   "t": "Vietnam",
+   "nat": ["vietnamita"]
+  },
+  "country.thailand": {
+   "t": "Tailandia",
+   "nat": ["tailandés", "tailandesa"]
+  },
+  "country.indonesia": {
+   "t": "Indonesia",
+   "nat": ["indonesio", "indonesia"]
+  },
+  "country.philippines": {
+   "t": "Filipinas",
+   "nat": ["filipino", "filipina"],
+   "ok": ["las Filipinas"]
+  },
+  "country.malaysia": {
+   "t": "Malasia",
+   "nat": ["malasio", "malasia", "malayo", "malaya"]
+  },
+  "country.singapore": {
+   "t": "Singapur",
+   "nat": ["singapurense"]
+  },
+  "country.india": {
+   "t": "India",
+   "nat": ["indio", "india"],
+   "ok": ["la India"]
+  },
+  "country.pakistan": {
+   "t": "Pakistán",
+   "nat": ["pakistaní"]
+  },
+  "country.nepal": {
+   "t": "Nepal",
+   "nat": ["nepalí", "nepalés", "nepalesa"]
+  },
+  "country.australia": {
+   "t": "Australia",
+   "nat": ["australiano", "australiana"]
+  },
+  "country.new-zealand": {
+   "t": "Nueva Zelanda",
+   "nat": ["neozelandés", "neozelandesa"],
+   "ok": ["Nueva Zelandia"]
+  },
+  "country.usa": {
+   "t": "Estados Unidos",
+   "nat": ["estadounidense", "americano", "americana", "norteamericano", "norteamericana"],
+   "ok": ["los Estados Unidos", "EE. UU.", "EEUU"]
+  },
+  "country.canada": {
+   "t": "Canadá",
+   "nat": ["canadiense"]
+  },
+  "country.mexico": {
+   "t": "México",
+   "nat": ["mexicano", "mexicana"]
+  },
+  "country.colombia": {
+   "t": "Colombia",
+   "nat": ["colombiano", "colombiana"]
+  },
+  "country.peru": {
+   "t": "Perú",
+   "nat": ["peruano", "peruana"]
+  },
+  "country.chile": {
+   "t": "Chile",
+   "nat": ["chileno", "chilena"]
+  },
+  "country.argentina": {
+   "t": "Argentina",
+   "nat": ["argentino", "argentina"],
+   "ok": ["la Argentina"]
+  },
+  "country.brazil": {
+   "t": "Brasil",
+   "nat": ["brasileño", "brasileña", "brasilero", "brasilera"]
+  },
+  "country.spain": {
+   "t": "España",
+   "nat": ["español", "española"]
+  },
+  "country.portugal": {
+   "t": "Portugal",
+   "nat": ["portugués", "portuguesa"]
+  },
+  "country.france": {
+   "t": "Francia",
+   "nat": ["francés", "francesa"]
+  },
+  "country.italy": {
+   "t": "Italia",
+   "nat": ["italiano", "italiana"]
+  },
+  "country.germany": {
+   "t": "Alemania",
+   "nat": ["alemán", "alemana"]
+  },
+  "country.uk": {
+   "t": "Reino Unido",
+   "nat": ["británico", "británica"],
+   "ok": ["el Reino Unido", "Gran Bretaña"],
+   "fuse": {
+    "de": "del Reino Unido"
+   }
+  },
+  "country.england": {
+   "t": "Inglaterra",
+   "nat": ["inglés", "inglesa"]
+  },
+  "country.scotland": {
+   "t": "Escocia",
+   "nat": ["escocés", "escocesa"]
+  },
+  "country.wales": {
+   "t": "Gales",
+   "nat": ["galés", "galesa"]
+  },
+  "country.netherlands": {
+   "t": "Países Bajos",
+   "nat": ["neerlandés", "neerlandesa", "holandés", "holandesa"],
+   "ok": ["los Países Bajos", "Holanda"]
+  },
+  "country.poland": {
+   "t": "Polonia",
+   "nat": ["polaco", "polaca"]
+  },
+  "country.ukraine": {
+   "t": "Ucrania",
+   "nat": ["ucraniano", "ucraniana"]
+  },
+  "country.russia": {
+   "t": "Rusia",
+   "nat": ["ruso", "rusa"]
+  },
+  "country.turkey": {
+   "t": "Turquía",
+   "nat": ["turco", "turca"]
+  },
+  "country.egypt": {
+   "t": "Egipto",
+   "nat": ["egipcio", "egipcia"]
+  },
+  "country.saudi-arabia": {
+   "t": "Arabia Saudita",
+   "nat": ["saudí", "saudita"],
+   "ok": ["Arabia Saudí"]
+  },
+  "country.iran": {
+   "t": "Irán",
+   "nat": ["iraní"]
+  },
+  "country.nigeria": {
+   "t": "Nigeria",
+   "nat": ["nigeriano", "nigeriana"]
+  },
+  "country.south-africa": {
+   "t": "Sudáfrica",
+   "nat": ["sudafricano", "sudafricana", "surafricano", "surafricana"],
+   "ok": ["Suráfrica", "África del Sur"]
+  },
+  "isle.0": {
+   "t": "Isla Hola",
+   "no": "learner"
+  },
+  "isle.1": {
+   "t": "Isla Colores",
+   "no": "learner"
+  }
+ },
+ "lang": {
+  "lang.english": {
+   "t": "inglés"
+  },
+  "lang.spanish": {
+   "t": "español",
+   "ok": ["castellano"]
+  },
+  "lang.japanese": {
+   "t": "japonés"
+  },
+  "lang.chinese": {
+   "t": "chino",
+   "ok": ["mandarín", "chino mandarín"]
+  },
+  "lang.cantonese": {
+   "t": "cantonés"
+  },
+  "lang.portuguese": {
+   "t": "portugués"
+  },
+  "lang.french": {
+   "t": "francés"
+  },
+  "lang.german": {
+   "t": "alemán"
+  },
+  "lang.italian": {
+   "t": "italiano"
+  },
+  "lang.korean": {
+   "t": "coreano"
+  },
+  "lang.vietnamese": {
+   "t": "vietnamita"
+  },
+  "lang.indonesian": {
+   "t": "indonesio"
+  },
+  "lang.thai": {
+   "t": "tailandés"
+  },
+  "lang.hindi": {
+   "t": "hindi"
+  },
+  "lang.arabic": {
+   "t": "árabe"
+  },
+  "lang.russian": {
+   "t": "ruso"
+  }
+ },
+ "thing": {
+  "thing.book": {
+   "t": "libro",
+   "f": {
+    "un": "un libro",
+    "el": "el libro",
+    "pl": "libros"
+   }
+  },
+  "thing.notebook": {
+   "t": "cuaderno",
+   "ok": ["libreta", "una libreta"],
+   "f": {
+    "un": "un cuaderno",
+    "el": "el cuaderno",
+    "pl": "cuadernos"
+   }
+  },
+  "thing.pencil": {
+   "t": "lápiz",
+   "f": {
+    "un": "un lápiz",
+    "el": "el lápiz",
+    "pl": "lápices"
+   }
+  },
+  "thing.cup": {
+   "t": "taza",
+   "f": {
+    "un": "una taza",
+    "el": "la taza",
+    "pl": "tazas"
+   }
+  },
+  "thing.water-bottle": {
+   "t": "botella de agua",
+   "f": {
+    "un": "una botella de agua",
+    "el": "la botella de agua",
+    "pl": "botellas de agua"
+   }
+  },
+  "thing.glasses": {
+   "t": "lentes",
+   "ok": ["unos lentes", "gafas", "unas gafas", "anteojos", "unos anteojos"],
+   "f": {
+    "un": "un par de lentes",
+    "el": "los lentes",
+    "pl": "lentes"
+   }
+  },
+  "thing.wallet": {
+   "t": "billetera",
+   "ok": ["cartera", "una cartera"],
+   "f": {
+    "un": "una billetera",
+    "el": "la billetera",
+    "pl": "billeteras"
+   }
+  },
+  "thing.camera": {
+   "t": "cámara",
+   "f": {
+    "un": "una cámara",
+    "el": "la cámara",
+    "pl": "cámaras"
+   }
+  },
+  "thing.charger": {
+   "t": "cargador",
+   "f": {
+    "un": "un cargador",
+    "el": "el cargador",
+    "pl": "cargadores"
+   }
+  },
+  "thing.toy": {
+   "t": "juguete",
+   "f": {
+    "un": "un juguete",
+    "el": "el juguete",
+    "pl": "juguetes"
+   }
+  },
+  "thing.pen": {
+   "t": "bolígrafo",
+   "ok": ["pluma", "una pluma", "plumas", "lapicero", "un lapicero", "lapiceros", "lapicera", "una lapicera", "lapiceras"],
+   "f": {
+    "un": "un bolígrafo",
+    "el": "el bolígrafo",
+    "pl": "bolígrafos"
+   }
+  },
+  "thing.bag": {
+   "t": "bolsa",
+   "f": {
+    "un": "una bolsa",
+    "el": "la bolsa",
+    "pl": "bolsas"
+   }
+  }
+ },
+ "drink": {
+  "drink.tea": {
+   "t": "té",
+   "ok": ["tés"],
+   "f": {
+    "un": "un té",
+    "el": "el té",
+    "pl": "té"
+   }
+  },
+  "drink.coffee": {
+   "t": "café",
+   "ok": ["cafés"],
+   "f": {
+    "un": "un café",
+    "el": "el café",
+    "pl": "café"
+   }
+  },
+  "drink.milk": {
+   "t": "leche",
+   "ok": ["una leche"],
+   "f": {
+    "un": "leche",
+    "el": "la leche",
+    "pl": "leche"
+   }
+  },
+  "drink.juice": {
+   "t": "jugo",
+   "ok": ["jugos", "zumo", "un zumo"],
+   "f": {
+    "un": "un jugo",
+    "el": "el jugo",
+    "pl": "jugo"
+   }
+  },
+  "drink.cola": {
+   "t": "refresco",
+   "ok": ["gaseosa", "una gaseosa", "soda", "una soda", "cola", "una cola"],
+   "f": {
+    "un": "un refresco",
+    "el": "el refresco",
+    "pl": "refrescos"
+   }
+  },
+  "drink.hot-water": {
+   "t": "agua caliente",
+   "f": {
+    "un": "agua caliente",
+    "el": "el agua caliente",
+    "pl": "agua caliente"
+   }
+  },
+  "drink.beer": {
+   "t": "cerveza",
+   "f": {
+    "un": "una cerveza",
+    "el": "la cerveza",
+    "pl": "cervezas"
+   }
+  },
+  "drink.wine": {
+   "t": "vino",
+   "ok": ["vinos"],
+   "f": {
+    "un": "un vino",
+    "el": "el vino",
+    "pl": "vino"
+   }
+  },
+  "drink.water": {
+   "t": "agua",
+   "ok": ["un agua", "una agua", "aguas"],
+   "f": {
+    "un": "agua",
+    "el": "el agua",
+    "pl": "agua"
+   }
+  }
+ },
+ "food": {
+  "food.bread": {
+   "t": "pan",
+   "ok": ["un pan", "panes"],
+   "f": {
+    "un": "pan",
+    "el": "el pan",
+    "pl": "pan"
+   }
+  },
+  "food.noodles": {
+   "t": "fideos",
+   "f": {
+    "un": "un plato de fideos",
+    "el": "los fideos",
+    "pl": "fideos"
+   }
+  },
+  "food.egg": {
+   "t": "huevo",
+   "f": {
+    "un": "un huevo",
+    "el": "el huevo",
+    "pl": "huevos"
+   }
+  },
+  "food.fish": {
+   "t": "pescado",
+   "ok": ["un pescado"],
+   "f": {
+    "un": "pescado",
+    "el": "el pescado",
+    "pl": "pescado"
+   }
+  },
+  "food.beef": {
+   "t": "carne de res",
+   "ok": ["res", "ternera"],
+   "f": {
+    "un": "carne de res",
+    "el": "la carne de res",
+    "pl": "carne de res"
+   }
+  },
+  "food.pork": {
+   "t": "carne de cerdo",
+   "ok": ["cerdo", "puerco", "chancho"],
+   "f": {
+    "un": "carne de cerdo",
+    "el": "la carne de cerdo",
+    "pl": "carne de cerdo"
+   }
+  },
+  "food.shrimp": {
+   "t": "camarones",
+   "ok": ["gambas"],
+   "f": {
+    "un": "un plato de camarones",
+    "el": "los camarones",
+    "pl": "camarones"
+   }
+  },
+  "food.tofu": {
+   "t": "tofu",
+   "f": {
+    "un": "tofu",
+    "el": "el tofu",
+    "pl": "tofu"
+   }
+  },
+  "food.beans": {
+   "t": "frijoles",
+   "ok": ["porotos", "habichuelas", "judías", "alubias"],
+   "f": {
+    "un": "un plato de frijoles",
+    "el": "los frijoles",
+    "pl": "frijoles"
+   }
+  },
+  "food.cheese": {
+   "t": "queso",
+   "ok": ["un queso", "quesos"],
+   "f": {
+    "un": "queso",
+    "el": "el queso",
+    "pl": "queso"
+   }
+  },
+  "food.soup": {
+   "t": "sopa",
+   "ok": ["sopas"],
+   "f": {
+    "un": "una sopa",
+    "el": "la sopa",
+    "pl": "sopa"
+   }
+  },
+  "food.salad": {
+   "t": "ensalada",
+   "ok": ["ensaladas"],
+   "f": {
+    "un": "una ensalada",
+    "el": "la ensalada",
+    "pl": "ensalada"
+   }
+  },
+  "food.vegetables": {
+   "t": "verduras",
+   "ok": ["verdura", "vegetales"],
+   "f": {
+    "un": "un plato de verduras",
+    "el": "las verduras",
+    "pl": "verduras"
+   }
+  },
+  "food.fruit": {
+   "t": "fruta",
+   "ok": ["frutas"],
+   "f": {
+    "un": "una fruta",
+    "el": "la fruta",
+    "pl": "fruta"
+   }
+  },
+  "food.apple": {
+   "t": "manzana",
+   "f": {
+    "un": "una manzana",
+    "el": "la manzana",
+    "pl": "manzanas"
+   }
+  },
+  "food.banana": {
+   "t": "banana",
+   "ok": ["plátano", "un plátano", "plátanos", "banano", "un banano", "guineo"],
+   "f": {
+    "un": "una banana",
+    "el": "la banana",
+    "pl": "bananas"
+   }
+  },
+  "food.orange": {
+   "t": "naranja",
+   "f": {
+    "un": "una naranja",
+    "el": "la naranja",
+    "pl": "naranjas"
+   }
+  },
+  "food.tomato": {
+   "t": "tomate",
+   "ok": ["jitomate", "un jitomate"],
+   "f": {
+    "un": "un tomate",
+    "el": "el tomate",
+    "pl": "tomates"
+   }
+  },
+  "food.potato": {
+   "t": "papa",
+   "ok": ["patata", "una patata", "patatas"],
+   "f": {
+    "un": "una papa",
+    "el": "la papa",
+    "pl": "papas"
+   }
+  },
+  "food.onion": {
+   "t": "cebolla",
+   "f": {
+    "un": "una cebolla",
+    "el": "la cebolla",
+    "pl": "cebollas"
+   }
+  },
+  "food.sandwich": {
+   "t": "sándwich",
+   "ok": ["sánguche", "emparedado"],
+   "f": {
+    "un": "un sándwich",
+    "el": "el sándwich",
+    "pl": "sándwiches"
+   }
+  },
+  "food.pizza": {
+   "t": "pizza",
+   "f": {
+    "un": "una pizza",
+    "el": "la pizza",
+    "pl": "pizzas"
+   }
+  },
+  "food.ice-cream": {
+   "t": "helado",
+   "f": {
+    "un": "un helado",
+    "el": "el helado",
+    "pl": "helados"
+   }
+  },
+  "food.chocolate": {
+   "t": "chocolate",
+   "ok": ["chocolates"],
+   "f": {
+    "un": "un chocolate",
+    "el": "el chocolate",
+    "pl": "chocolate"
+   }
+  }
+ },
+ "colour": {
+  "colour.red": {
+   "t": "rojo",
+   "f": {
+    "f": "roja",
+    "pl": "rojos",
+    "fpl": "rojas"
+   }
+  },
+  "colour.blue": {
+   "t": "azul",
+   "f": {
+    "f": "azul",
+    "pl": "azules",
+    "fpl": "azules"
+   }
+  },
+  "colour.yellow": {
+   "t": "amarillo",
+   "f": {
+    "f": "amarilla",
+    "pl": "amarillos",
+    "fpl": "amarillas"
+   }
+  },
+  "colour.green": {
+   "t": "verde",
+   "f": {
+    "f": "verde",
+    "pl": "verdes",
+    "fpl": "verdes"
+   }
+  }
+ },
+ "name": {
+  "name.ana": {
+   "t": "Ana"
+  },
+  "name.emma": {
+   "t": "Emma",
+   "ok": ["Ema"]
+  },
+  "name.sofia": {
+   "t": "Sofía"
+  },
+  "name.sara": {
+   "t": "Sara",
+   "ok": ["Sarah"]
+  },
+  "name.mei": {
+   "t": "Mei"
+  },
+  "name.yuki": {
+   "t": "Yuki"
+  },
+  "name.aisha": {
+   "t": "Aisha"
+  },
+  "name.leo": {
+   "t": "Leo"
+  },
+  "name.lucas": {
+   "t": "Lucas"
+  },
+  "name.marco": {
+   "t": "Marco"
+  },
+  "name.david": {
+   "t": "David"
+  },
+  "name.omar": {
+   "t": "Omar"
+  },
+  "name.ken": {
+   "t": "Ken"
+  },
+  "name.ravi": {
+   "t": "Ravi"
+  }
+ },
+ "who": {
+  "who.sam": {
+   "t": "Sam"
+  },
+  "who.costa": {
+   "t": "Costa"
+  },
+  "who.rosa": {
+   "t": "Rosa"
+  },
+  "who.tom": {
+   "t": "Tom"
+  },
+  "who.polly": {
+   "t": "Polly"
+  },
+  "who.echo": {
+   "t": "Echo"
+  },
+  "who.hugo": {
+   "t": "Hugo"
+  },
+  "who.rick": {
+   "t": "Rick"
+  },
+  "who.pen": {
+   "t": "Pen"
+  },
+  "who.lucy": {
+   "t": "Lucy"
+  },
+  "who.clerk": {
+   "t": "Tom"
+  },
+  "who.brush": {
+   "t": "Brush"
+  }
+ },
+ "n": {
+  "n.1": {
+   "t": "uno",
+   "ok": ["una", "un"]
+  },
+  "n.2": {
+   "t": "dos"
+  },
+  "n.3": {
+   "t": "tres"
+  },
+  "n.4": {
+   "t": "cuatro"
+  },
+  "n.5": {
+   "t": "cinco"
+  },
+  "n.6": {
+   "t": "seis"
+  },
+  "n.7": {
+   "t": "siete"
+  },
+  "n.8": {
+   "t": "ocho"
+  },
+  "n.9": {
+   "t": "nueve"
+  },
+  "n.10": {
+   "t": "diez"
+  },
+  "n.11": {
+   "t": "once"
+  },
+  "n.12": {
+   "t": "doce"
+  },
+  "n.13": {
+   "t": "trece"
+  },
+  "n.14": {
+   "t": "catorce"
+  },
+  "n.15": {
+   "t": "quince"
+  },
+  "n.16": {
+   "t": "dieciséis"
+  },
+  "n.17": {
+   "t": "diecisiete"
+  },
+  "n.18": {
+   "t": "dieciocho"
+  },
+  "n.19": {
+   "t": "diecinueve"
+  },
+  "n.20": {
+   "t": "veinte"
+  }
+ },
+ "word": {
+  "word.shell": {
+   "t": "caracol",
+   "f": {
+    "un": "un caracol"
+   }
+  },
+  "word.crayon": {
+   "t": "crayón",
+   "f": {
+    "un": "un crayón"
+   }
+  }
+ }
+}

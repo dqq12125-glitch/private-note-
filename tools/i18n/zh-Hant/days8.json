@@ -1,0 +1,16 @@
+{
+  "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
+  "g.wd.h": "單字表",
+  "g.wd.cards": "▶ 用單字卡過一遍",
+  "g.wd.words": "單字（{n}）",
+  "g.home.streak.off": "今天還沒打卡，完成任何一關就算",
+  "n:Who Is in the Photo?": "照片裡有誰",
+  "b.mv.low": "較弱",
+  "b.fx.perfect": "完美！",
+  "b.fx.good": "說得好！",
+  "b.fx.combo": "{n} 連擊",
+  "b.nocrit": "不會有會心一擊",
+  "b.hint.s": "提示",
+  "b.opts.s": "看選項",
+  "g.unit.no": "第 {n} 單元"
+}

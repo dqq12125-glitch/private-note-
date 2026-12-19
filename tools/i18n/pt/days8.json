@@ -1,0 +1,30 @@
+{
+  "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
+  "g.title.1": "Marinheiro aprendiz",
+  "g.home.streak.off": "Hoje ainda não conta para os seus dias seguidos. Passe qualquer nível e vai contar",
+  "g.home.streak.on": {
+    "one": "Hoje já conta: {n} dia seguido",
+    "other": "Hoje já conta: {n} dias seguidos"
+  },
+  "g.ls.btn": "📘 O que você aprende aqui",
+  "g.wd.cards": "▶ Revise com cartões de palavras",
+  "g.wd.h": "Lista de palavras",
+  "g.home.isle.no": "Ilha {n}",
+  "g.wd.legend": "🆕 ainda não praticada · 🔁 em revisão · ✅ aprendida · toque 🔊 para ouvir",
+  "g.wd.words": "Palavras ({n})",
+  "g.wd.st.new": "Ainda não praticada",
+  "g.wd.say": "Ouvir",
+  "g.wd.slow": "Ler devagar",
+  "g.wd.sents": "Frases úteis ({n})",
+  "g.wd.back": "← Voltar",
+  "lv.cefr": "mais ou menos nível {c} do QECR",
+  "g.book.hj7a": "7A",
+  "n:Who Is in the Photo?": "Quem está na foto?",
+  "b.fx.perfect": "Perfeito!",
+  "b.fx.good": "Bem dito!",
+  "b.fx.combo": "{n} vezes seguidas",
+  "b.nocrit": "sem golpe crítico",
+  "b.hint.s": "Dica",
+  "b.opts.s": "Ver respostas",
+  "g.unit.no": "Unidade {n}"
+}

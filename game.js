@@ -18,7 +18,9 @@
   // ---------- 在学哪门语言（tools/course/ENGINE.md，2026-11-20）----------
   // 只有课程包模式才可能不是英语（EchoPacks.course()，localStorage['echo-course']）；lang-*.js 没登记的语言一律按英语。
   // LANG = 这门语言的模块（lang.js 的接口），英语是 null：凡是「认定在学英语」的地方都看它——英语的路一个字不变，别的语言走 LANG 的打分、提示、词块、读音
-  const COURSE = (() => { try { const P = window.EchoPacks, c = P && P.on ? P.course() : 'en'; return c !== 'en' && window.EchoLang && EchoLang.has(c) ? c : 'en'; } catch (e) { return 'en'; } })();
+  // TE：公开版新的教学（teach/app.js 的 EchoTeach，tools/teach/TEACH.md §13）开着没有；家庭版一直是 false，下面凡是写着 TE 的都不走
+  const TE = !!(window.EchoTeach && EchoTeach.on);
+  const COURSE = (() => { try { const P = window.EchoPacks, b = TE && !(P && P.on) ? localStorage.getItem('echo-course') : '', c = P && P.on ? P.course() : b && EchoTeach.courses().includes(b) ? b : 'en'; return c !== 'en' && window.EchoLang && EchoLang.has(c) ? c : 'en'; } catch (e) { return 'en'; } })();
   const LANG = COURSE === 'en' ? null : EchoLang.get(COURSE);
   // 界面上写着「英语」的那几句换成「.c」的写法（{lang} = 这门语言的名字，packs.js 的 pk.name.*），见 i18n.js 的 variant
   if (LANG && I18N && I18N.variant) I18N.variant('.c', () => ({ lang: I18N.t('pk.name.' + COURSE) }));
@@ -1491,6 +1493,13 @@
     e.zh = zh != null ? zh : (x && x.zh) || '';
     ENTRY.set(t, e);
   }
+  // 教学的内容（teach/data）登记进读音表、打分用的表：桥在出题以前叫。英语课不用。list：[{ t, seg, r, zh, en }]
+  function contentAdd(list) {
+    if (!LANG) return;
+    const n = ENTRY.size;
+    (list || []).forEach(e => { if (e && e.t) entryAdd(e.t, e, e.zh || ''); });
+    if (ENTRY.size !== n || !LEX) LEX = EchoLang.lexicon(COURSE, [...ENTRY.values()]);
+  }
   function entriesOfWorld(w) {
     (w.words || []).forEach(it => entryAdd(it[0], glossObj(it), it[1]));
     (w.sents || []).forEach(it => entryAdd(it[0], glossObj(it), it[1]));
@@ -1798,6 +1807,8 @@
       // 🎯 为你出的题（tools/course/ADAPT.md）：band 难度档 0–4（null = 还没做过，按能力检测的级别起）、n 做过几轮、
       // hist 最近几轮 [{ d 日期, ok 不带提示答对几题, n 共几题, ai 有没有 AI 写的句子, band }]、last 上一轮 AI 写的句子（下一轮别重复）
       adapt: { band: null, n: 0, hist: [], last: [] },
+      // 新的教学（tools/teach/TEACH.md §8）：里面的格子由 teach/know.js、plan.js、app.js 自己补
+      ...(TE ? { teach: { v: 1 } } : null),
     };
   }
   function merge(base, o) {
@@ -1956,8 +1967,8 @@
   }
   // 这台设备上有没有存档（哪门课的、备份都算）
   function anySave() { try { for (let i = 0; i < localStorage.length; i++) if (String(localStorage.key(i)).indexOf('echo-island-v1') === 0) return true; } catch (e) { return true; } return false; }
-  // 手机的语言：中文 → 'zh'，别的 → 'en'
-  function devUi() { let l = ''; try { l = String((navigator.languages && navigator.languages[0]) || navigator.language || ''); } catch (e) { /* 读不到就当不是中文 */ } return /^zh/i.test(l) ? 'zh' : 'en'; }
+  // 手机的语言 → 界面语言（七种里的一种，不认识的 'en'；i18n.js）
+  function devUi() { return window.EchoI18n ? EchoI18n.fromDevice() : 'en'; }
   function load(fallback) {
     const raw = lsGet(KEY);
     RT.lastTxt = raw || '';
@@ -2127,7 +2138,11 @@
     lastTxt: '', posBase: null, posKey: false, walkDirty: false, walkTm: 0, walkFull: null, store: null, lsQuota: 0 };
   let P = null; // 当前关卡
   // 2026-11-19（给所有人用）——界面语言：画面上的字从 i18n.js 的字表里取（tr / trh 在文件开头）
-  if (window.EchoI18n) EchoI18n.use(() => (S && S.settings && S.settings.ui) || 'zh');
+  if (window.EchoI18n) {
+    EchoI18n.use(() => (S && S.settings && S.settings.ui) || 'zh');
+    // 那五种语言的字晚到了（换语言时网络慢、第一次没拿到）：把看得见的几处重画一遍
+    EchoI18n.on(() => { shellUi(); if (!$('#home').hidden) renderHome(); if ($('#set-ui')) settingsSheet(); });
+  }
   // 谁在学：'kid' 孩子（老存档、家庭版都是：学习锁、冒险限时、家长密码）/ 'open' 青少年和成人自己学（这三样都没有，别的一样）
   const kidMode = () => S.settings.learner !== 'open';
   // 按能力走（做过能力检测、课程选的是「按能力」）时现在是第几级；不是就返回 null，一切照旧。分级和内容对照表在 levels.js
@@ -2215,6 +2230,7 @@
     // 两个画面开 / 关的时候各自再调一次这里（placement.js 的 mount / unmount、setup.js 的 open / close）
     if ((window.EchoPlace && EchoPlace.isOpen && EchoPlace.isOpen()) || (window.EchoSetup && EchoSetup.isOpen && EchoSetup.isOpen())) { music(''); return; }
     const s = RT.scr;
+    if (TE && EchoTeach.silent()) { music(''); return; }   // 上课要听得清
     if (s === 'world') { const id = window.EchoWorld && EchoWorld.music ? EchoWorld.music() : ''; if (id) music(id); return; }
     if (s === 'battle') return;
     music(s === 'home' ? 'title' : 'study');
@@ -2333,16 +2349,18 @@
   }
   // 跟着安装包走的一小段配音（路上捡到的东西，finds.js：assets/finds/…）：和 say 走同一条路——打断上一句、音乐压低；
   // 话筒正在听的时候不放（别让识别听到）；放不出来、设置「本机声音」：用手机自带的声音念 text
-  function sayFile(url, text) {
+  // rate、orElse：只有上课用（teach/app.js）——语速、放不出来时改念什么
+  function sayFile(url, text, rate, orElse) {
     if (!text || RT.listening || RT.recording || RT.chkBusy) return Promise.resolve();
-    if (!OGG_OK || S.settings.tts === 'device') return sayUnit(text);
+    const other = orElse || (() => sayUnit(text));
+    if (!OGG_OK || S.settings.tts === 'device') return other();
     const m = MUS(), tok = {};
     if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
     return new Promise(res => {
       if (TTS.ok) speechSynthesis.cancel();
       if (RT.audio) RT.audio.pause();
       const id = RT.sayId = (RT.sayId || 0) + 1;
-      playUrl(text, 0, res, 'f', url, () => { if (RT.sayId !== id) res(); else sayUnit(text).then(res); });
+      playUrl(text, rate || 0, res, 'f', url, () => { if (RT.sayId !== id) res(); else other().then(res); });
     }).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
   }
   function sayRaw(text, rate, g) {
@@ -2395,7 +2413,13 @@
     voicesNow();
     if (!deviceOk()) { silent(res, text); return; }
     const u = new SpeechSynthesisUtterance(text);
-    const v = g === 'f' ? (TTS.vf || TTS.v) : g === 'm' ? (TTS.vm || TTS.v) : TTS.v;
+    let v = g === 'f' ? (TTS.vf || TTS.v) : g === 'm' ? (TTS.vm || TTS.v) : TTS.v;
+    // 新教学里还没同意（EchoTeach.held）：联网的声音（浏览器里 localService 是 false 的那种）会把这句话交出去——换成手机里的，没有就不出声
+    if (v && v.localService === false && window.EchoTeach && EchoTeach.held && EchoTeach.held()) {
+      const want = String(v.lang || '').slice(0, 2).toLowerCase();
+      v = TTS.voices.find(x => x.localService !== false && String(x.lang || '').slice(0, 2).toLowerCase() === want) || null;
+      if (!v) { silent(res, text); return; }
+    }
     if (v) u.voice = v;
     u.lang = v ? v.lang : LANG ? LANG.asr.web : 'en-US';
     // 找不到对应性别的声音时，用音调区分两个角色
@@ -2566,6 +2590,9 @@
   }
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();
+    if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
+    // 新教学里还没同意（EchoTeach.held）：只许手机自己的识别。浏览器自带的识别会把声音交给它自己的服务器（谷歌、微软），云端也不碰
+    if (TE && EchoTeach.held() && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'held' });
     if (langNoCloud() && S.settings.mode !== 'self') { aiNote('nokey'); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'lang' }); }
     // 云端模式还没登录：不开麦克风，走「AI 用不了」那条路；第一次碰到时弹一次「登录，每天免费用 AI」（不是报错）
     // iPhone 的本机识别能用（localSR）：不登录、没网也能打分，不走这条
@@ -2591,7 +2618,7 @@
       // 第二个参数是识别自己给的几种听法（talk.js 的 alts）：和第一种一样有把握的也算「说对了」，当场结束
       const hit = (t, cs) => tg.some(x => earlyMatch(x, t)) || (cs && cs.length > 1 && (r => r.list.some(a => r.cap.get(a) === 100 && tg.some(x => earlyMatch(x, a))))(altList(t, cs)));
       return EchoTalk.listenOnce(Object.assign({ onState: onInterim, units, unitsMax, lack, patient, match: tg.length ? hit : null, short: tg.length > 0 && tg.every(x => (LANG ? LANG.short(x, entryOf(x)) : x.trim().split(/\s+/).length <= 2)) },
-        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, opts && opts.keep ? { keep: true } : null, lo)).then(r => {
+        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, opts && opts.keep ? { keep: true } : null, lo, opts && opts.noCloud ? { noCloud: true } : null)).then(r => {
         RT.listening = false;
         r = r || {};
         const fail = failOf(r);
@@ -2601,6 +2628,7 @@
         else if (r.why === 'preparing') RT.skipTill = Date.now() + 60e3;
         else if (r.text || fail === 'unheard') RT.micFails = RT.skipTill = 0;
         // 本机识别开不起来、云端又用不了（没有密钥 / 没登录）：和上面没有 AI 时一样（先跳过；云端模式请他登录一次）
+        if (fail === 'nokey' && opts && opts.noCloud) return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' };   // 上课：它自己换成点的，不弹登录、不记「AI 用不了」
         if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang' && r.why !== 'preparing') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } if (r.why !== 'preparing') aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
         if (fail === 'mic') {
           if (window.ECHO_APP) { micBlocked(r.why); return { alts: [], err: 'mic', fail, why: r.why || '' }; }   // APK 必须开口：说明为什么要麦克风 +「去打开」
@@ -2665,6 +2693,7 @@
   const aiNoKey = () => cloudOn() ? S.settings.mode !== 'self' && !(ACC() && ACC().signed()) : !!window.ECHO_APP && S.settings.mode !== 'self' && !cloudSR();
   function aiDown() {
     if (speakMode() !== 'sr') return false;
+    if (TE && EchoTeach.held() && !localSR()) return true;   // 新教学里还没同意：打不了分（recognizeRaw 不开识别），和 AI 用不了一样改成听、点
     if (RT.skipTill > Date.now()) return true;  // 麦克风连着两次开不起来 / 不出声，或者这门语言的模型手机还在下（recognizeRaw）
     if (langNoCloud()) return true;             // 别的课在云端模式里，本机识别又用不了（ENGINE.md §6）
     if (aiNoKey() && !localSR()) return true;   // iPhone 的本机识别不要密钥、不要登录
@@ -2736,9 +2765,9 @@
     const tabs = $('#tabs'); if (!tabs) return;
     let box = $('#home-bars');
     if (!box) { box = document.createElement('div'); box.id = 'home-bars'; tabs.parentNode.insertBefore(box, tabs.nextSibling); }
-    const st = aiBarState(), up = updNew(), full = RT.store && RT.store.warn ? RT.store : null;
-    const pk = PK() ? EchoPacks.homeBar() : '';   // 课程包模式：这门课的语音包没下 / 没下完 / 正在下（packs.js）
-    const cur = PK() && EchoPacks.learnBar ? EchoPacks.learnBar() : '';   // 课程包模式：「🌍 正在学：… · 换一门」，一直在最上面
+    const st = TE && !RT.oldHome ? null : aiBarState(), up = updNew(), full = RT.store && RT.store.warn ? RT.store : null;
+    const pk = PK() && !(TE && !RT.oldHome) ? EchoPacks.homeBar() : '';   // 课程包模式：这门课的语音包没下 / 没下完 / 正在下（packs.js）
+    const cur = PK() && EchoPacks.learnBar && !(TE && !RT.oldHome) ? EchoPacks.learnBar() : '';   // 课程包模式：「🌍 正在学：… · 换一门」，一直在最上面
     box.innerHTML = cur + pk + (st ? '<button class="ai-bar" data-act="aiBarInfo" data-cls="' + st.cls + '">' + esc(barText(st)) + '<em>' + esc(tr('g.bar.how')) + '</em></button>' : '') +
       // 存档空间快满了（storeCheck）：还存得进去的时候就说，请家长导出
       (full ? '<button class="ai-bar" data-act="storeInfo" data-cls="store">' + trh('g.store.bar', { pct: full.pct }) + '<em>' + esc(tr('g.bar.how')) + '</em></button>' : '') +
@@ -3834,11 +3863,18 @@
     return { from: S.place.from, end };
   }
   // 换界面语言（设置里、全新开始的语言选择页）
-  function setUi(l) {
+  // 中文、英文当场换；另外五种的字在 i18n/<语言>.js 里，到了才换（cb 在换好以后叫），等的时候画面照旧；又点了别的，以最后一次为准。
+  // 没拿到也换（缺的先出英文），i18n.js 的 set() 会再去拿一次，到了重画
+  function setUi(l, cb) {
     if (!window.EchoI18n) return;
-    S.settings.ui = EchoI18n.LANGS.some(x => x.id === l) ? l : 'zh';
-    EchoI18n.set(S.settings.ui); save();
-    if (typeof shellUi === 'function') shellUi();   // index.html 里写死的字（事件那一段）也换过来
+    const to = EchoI18n.known(l) ? l : 'en', n = RT.uiN = (RT.uiN || 0) + 1;
+    EchoI18n.load(to, () => {
+      if (n !== RT.uiN) return;
+      S.settings.ui = to;
+      EchoI18n.set(to); save();
+      if (typeof shellUi === 'function') shellUi();   // index.html 里写死的字（事件那一段）也换过来
+      if (cb) cb();
+    });
   }
   // 全新开始时选了「谁在学」（placement.js，只在全新的存档上调）：孩子 → 'kid'；青少年 / 成人 → 'open'。
   // 这台设备上有家长密码（安装包打包的 / 网页版设过的）就要输对才换成 'open'，没输（关掉了密码键盘）就还是 'kid'——年龄段照样记着；
@@ -3925,6 +3961,7 @@
     warmHero();
     renderTop();
     homeBars();   // AI 用不了的红条、有新版本
+    if (TE) { EchoTeach.skin(); if (!RT.oldHome) { EchoTeach.home(); return; } }   // 公开版的新首页；「以前的练习」还是下面这一套
     const talkOn = !!(window.EchoTalk && EchoTalk.relayUrl());   // 连得上对话服务才显示「和岛民聊天」
     const tab = S.homeTab === 'talk' && talkOn ? 'talk' : window.MonsterGame && S.homeTab !== 'quiz' ? 'mon' : 'quiz';
     $('#tabs').innerHTML = window.MonsterGame ? '<button class="' + (tab === 'mon' ? 'on' : '') + '" data-act="tab" data-t="mon">' + trh('g.home.tab.mon') + '</button><button class="' + (tab === 'quiz' ? 'on' : '') + '" data-act="tab" data-t="quiz">' + trh('g.home.tab.quiz') + '</button>' +
@@ -3960,14 +3997,16 @@
     if (RT.scr === 'battle' && id === 'world') { RT.battleEnd = Date.now(); setTimeout(advTick, 600); }   // 刚打完一场（护眼提醒、时间到了都等这个时候）
     if (RT.scr === 'world' && id !== 'world') flushWalk();   // 离开大地图（开战、回首页）：走路攒下的先整份存好
     RT.scr = id;
-    ['home', 'play', 'result', 'theater', 'battle', 'world'].forEach(s => { $('#' + s).hidden = s !== id; document.body.classList.toggle('scr-' + s, s === id); });
-    $('#topbar').hidden = id === 'play' || id === 'theater' || id === 'battle' || id === 'world';
+    ['home', 'play', 'result', 'theater', 'battle', 'world'].concat(TE ? ['teach'] : []).forEach(s => { $('#' + s).hidden = s !== id; document.body.classList.toggle('scr-' + s, s === id); });
+    $('#topbar').hidden = id === 'play' || id === 'theater' || id === 'battle' || id === 'world' || id === 'teach';
+    if (TE) EchoTeach.skin();
     document.body.classList.toggle('in-world', id === 'world');
     window.scrollTo(0, 0);
     sceneMusic();
   }
   function goHome(tab) {
     if (typeof tab === 'string') S.homeTab = tab;
+    if (TE) { EchoTeach.stop(); RT.oldHome = false; }
     if (window.MonsterGame) MonsterGame.stop();
     if (window.EchoWorld) EchoWorld.stop();
     if (T) { stopScene(); T = null; }
@@ -4029,7 +4068,7 @@
   const wdBadge = st => '<span class="wd-st st-' + st + '" title="' + esc(tr('g.wd.st.' + st)) + '" aria-label="' + esc(tr('g.wd.st.' + st)) + '">' + WD_ICON[st] + '</span>';
   const SAY_BTN = (t, act) => '<button class="spk mini wd-say" data-act="' + (act || 'wdSay') + '" data-t="' + esc(t) + '" aria-label="' + esc(tr('g.wd.say')) + '">' + SPK + '</button>';
   // 界面语言那一份（数据里 { zh, en } 的说明）：界面语言没有就英文，中文界面没有就不显示（不拿英文顶）
-  const uiPick = o => { if (!o) return ''; const l = I18N ? I18N.lang() : 'zh'; return typeof o[l] === 'string' && o[l] ? o[l] : l === 'zh' ? '' : o.en || ''; };
+  const uiPick = o => { if (!o) return ''; const l = I18N ? I18N.lang() : 'zh'; return typeof o[l] === 'string' && o[l] ? o[l] : l === 'zh' ? '' : (I18N && typeof o.zh === 'string' ? I18N.pick({ zh: o.zh, en: o.en }, l) : o.en) || ''; };
   // ---------- 日语的罗马字（WORDS.md §5）：只在这四样里多一行；单词表顶上的开关 S.settings.romaji（没有 = 开着）----------
   const romaOn = () => COURSE === 'ja' && !!LANG && typeof LANG.romaji === 'function' && S.settings.romaji !== false;
   const RO_TAIL = /[、。！？!?，,…]+$/;
@@ -4282,7 +4321,8 @@
   function sayUnit(text, rate) {
     if (!text) return Promise.resolve();
     const v = unitVoice();
-    if (!v) return say(text, rate, 'f', true);
+    // 新教学里还没同意：联网的声音（localService 是 false 的那种）会把这句话交出去——交给 say()，它换成手机里的声音，没有就不出声
+    if (!v || (v.localService === false && TE && EchoTeach.held())) return say(text, rate, 'f', true);
     const m = MUS(), tok = {};
     if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
     return new Promise(res => {
@@ -5292,7 +5332,7 @@
     const inF = new Set(focus.map(x => x.wi + ':' + x.i)), units = new Set(focus.map(x => x.wi));
     const others = all.filter(x => !inF.has(x.wi + ':' + x.i));
     const known = shuffle(others.filter(x => units.has(x.wi))).concat(shuffle(others.filter(x => !units.has(x.wi)))).slice(0, 40);
-    const raw = { lang: COURSE, ui: I18N ? I18N.lang() : 'zh', band, n: 6, dlg: band >= 3 ? 2 : band >= 1 ? 1 : 0,
+    const raw = { lang: COURSE, ui: I18N ? I18N.server() : 'zh', band, n: 6, dlg: band >= 3 ? 2 : band >= 1 ? 1 : 0,
       focus: focus.map(x => ({ t: x.it[0], m: meanOf(x.it) || '', why: x.why })), known: known.map(x => x.it[0]), avoid: A.last.slice(0, 8) };
     return { band, focus, known, raw };
   }
@@ -6177,7 +6217,7 @@
   const thZh = L => (T && T.zh ? lineMean(L) : null);
   const glossOn = () => (LANG ? glossC({ zh: '·', en: '·' }) : gloss({ zh: '·' })) != null;
   // 日期、时间按界面语言的写法
-  const loc = () => (I18N && I18N.lang() !== 'zh' ? 'en-GB' : 'zh-CN');
+  const loc = () => (I18N ? I18N.locale() : 'zh-CN');
   function gainXp(n) {
     if (!n) return;
     const b = lvInfo(S.xp).lv;
@@ -6498,7 +6538,7 @@
       (PK() ? EchoPacks.settingsRow() : '') +   // 课程包模式：「📦 课程和语音包」
       // 日语、中文课：读音显示 / 不显示（默认显示；西语没有这一项，ENGINE.md §3）
       (LANG && LANG.script !== 'latin' ? '<div class="set" id="set-ruby"><label>' + trh('g.set.ruby') + '</label><div class="seg"><button class="' + (st.ruby !== false ? 'on' : '') + '" data-act="setRuby" data-v="1">' + trh('g.set.ruby.on') + '</button><button class="' + (st.ruby !== false ? '' : 'on') + '" data-act="setRuby" data-v="0">' + trh('g.set.ruby.off') + '</button></div><small>' + trh('g.set.ruby.d') + '</small></div>' : '') +
-      (window.EchoI18n ? '<div class="set" id="set-ui"><label>' + trh('place.set.ui') + '</label><div class="seg">' + EchoI18n.LANGS.map(l => '<button class="' + ((st.ui || 'zh') === l.id ? 'on' : '') + '" data-act="setUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' +
+      (window.EchoI18n ? '<div class="set" id="set-ui"><label>' + trh('place.set.ui') + '</label><div class="seg' + (EchoI18n.choices().length > 2 ? ' wrap' : '') + '">' + EchoI18n.choices().map(l => '<button class="' + ((st.ui || 'zh') === l.id ? 'on' : '') + '" data-act="setUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' +
         (tr('place.lang.partial') ? '<small>' + trh('place.lang.partial') + '</small>' : '') + '</div>' : '') +
       '<div class="set" id="set-learner"><label>' + trh('place.set.learner') + '</label><div class="seg">' + [['kid', 'place.learner.kid'], ['open', 'place.learner.open']].map(([m, k]) => '<button class="' + ((kidMode() ? 'kid' : 'open') === m ? 'on' : '') + '" data-act="setLearner" data-m="' + m + '">' + trh(k) + '</button>').join('') +
         '</div><small>' + trh('place.learner.' + (kidMode() ? 'kid' : 'open') + '.note') + '</small></div>' +
@@ -6512,7 +6552,7 @@
     const cloud = !!(window.EchoTalk && EchoTalk.cloudSR && EchoTalk.cloudSR()), pk = pushKind(st.push);
     const b = [], kid = kidMode();   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
     if (kid) b.push('<div class="set"><label>' + tr('g.set.gate') + '</label><div class="seg">' +
-      [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
+      [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((TE ? st.teachGate === true : st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
       '</div><small>' + tr('g.set.gate.d') + '</small></div>');
     if (kid) b.push('<div class="set"><label>' + tr('g.set.lim') + '</label><div class="say-row"><span class="set-v">' + esc(limText(c)) + '</span><button class="btn small ghost" data-act="limEdit">' + tr('g.set.edit') + '</button></div>' +
       '<small>' + tr('g.set.lim.d') + '</small></div>');
@@ -6743,9 +6783,9 @@
     bookGram: t => { const u = WX[num(t, 'w')], ge = (LANG && u.grammar.en) || {}, gt = LANG ? glossC({ zh: u.grammar.title, en: ge.title }) : gloss({ zh: u.grammar.title }), gp = LANG ? glossC({ zh: u.grammar.tip, en: ge.tip }) : gloss({ zh: u.grammar.tip }); openModal('<div class="big">📐</div><h2>' + (gt == null ? trh('g.ev.gram.h0', { n: u.n }) : trh('g.ev.gram.h', { n: u.n, t: gt })) + '</h2>' + (gp == null ? '' : '<p>' + esc(gp) + '</p>') + '<button class="btn wide" data-act="close" data-focus>' + trh('g.ok') + '</button>'); },
     setBookMix: t => { const m = +t.dataset.m; if (m === S.book.mix) return; parentOk(tr('g.ev.why.mix'), () => { S.book.mix = m; save(); settingsSheet(); }); },
     setGate: t => {
-      const on = t.dataset.m === '1';
-      if (on === (S.settings.gate !== false)) return;
-      const go = () => { S.settings.gate = on; if (!on) dayLog().gateOff = 1; save(); settingsSheet(); };
+      const on = t.dataset.m === '1', cur = TE ? S.settings.teachGate === true : S.settings.gate !== false;
+      if (on === cur) return;
+      const go = () => { if (TE) S.settings.teachGate = on; else { S.settings.gate = on; if (!on) dayLog().gateOff = 1; } save(); settingsSheet(); };
       if (on) go(); else parentOk(tr('g.ev.why.gate'), go);
     },
     goAdventure: () => goHome('mon'),
@@ -6786,7 +6826,7 @@
     },
     setCtl: t => { S.settings.ctl = t.dataset.m; save(); if (window.EchoWorld && EchoWorld.ctlMode) EchoWorld.ctlMode(); settingsSheet(); },
     // 界面语言（i18n.js）
-    setUi: t => { if (t.classList.contains('on')) return; setUi(t.dataset.l); settingsSheet(); if (!$('#home').hidden) renderHome(); },
+    setUi: t => { if (t.classList.contains('on')) return; t.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); setUi(t.dataset.l, () => { if ($('#set-ui')) settingsSheet(); if (!$('#home').hidden) renderHome(); }); },
     setRuby: t => { S.settings.ruby = t.dataset.v === '1'; save(); settingsSheet(); },
     // 谁在学：孩子 → 自己学（没有学习锁、不限时、设置不要家长密码）要输家长密码；换回「孩子」不用
     setLearner: t => {
@@ -6871,7 +6911,7 @@
     // 第一次打开：看完说明，开口模式下接着做「麦克风 + 网络 + 密钥」小检查
     introGo: () => { S.seenIntro = true; save(); closeModal(); primeTTS(); ac(); if (speakMode() === 'sr' && !S.micCheck) setTimeout(checkSheet, 200); },
     // 存档读不出来、用了备份的提示看完了：新存档（一份备份都没有）接着看游戏说明
-    restoredOk: () => { closeModal(); if (!S.seenIntro) introSheet(); },
+    restoredOk: () => { closeModal(); if (!S.seenIntro && !TE) introSheet(); },
     // AI 打分用不了（评估第 3 条）
     aiBarInfo: () => aiBarInfo(),
     storeInfo: () => storeInfo(),
@@ -6892,7 +6932,7 @@
       S.settings.verUrl = v; S.upd = {}; save(); toast(v ? tr('g.ev.ver.new') : tr('g.ev.ver.def')); settingsSheet(); verCheck();
     },
     // 存档备份
-    bakExport: () => exportSave(),
+    bakExport: () => (TE ? EchoTeach.ensureAdult('export', exportSave) : exportSave()),
     bakRestore: () => parentOk(tr('g.ev.why.bak'), restoreSheet),
     bakUse: t => { const txt = bakText(t.dataset.src, t.dataset.k); if (!txt) { toast(tr('g.ev.bak.bad')); return; } restoreConfirm(txt, (t.querySelector('b') || t).textContent); },
     bakFile: () => { RT.pickWait = true; try { EchoNative.backupPick(); } catch (e) { RT.pickWait = false; toast(tr('g.ev.bak.pick')); } },
@@ -7042,8 +7082,8 @@
       const meta = bakMeta(), cur = packBig(JSON.stringify(S)); meta.pre = dayStr(); meta.preWhy = 'reset';
       if (!lsSet(PRE, cur)) { lsDel(BAK[2]); lsSet(PRE, cur); }
       lsSet(BAK_META, JSON.stringify(meta));
-      const keep = S.settings, weekly = S.weekly, maxDay = S.maxDay;
-      S = fresh(); S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; dayLog().reset = 1;
+      const keep = S.settings, weekly = S.weekly, maxDay = S.maxDay, was = S.teach;
+      S = fresh(); S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; if (TE) EchoTeach.wiped(S, was); dayLog().reset = 1;
       if (window.EchoSetup) EchoSetup.apply(false);   // 销售版：家长设好的昵称、形象、伙伴接着用
       save(); closeModal(); renderHome(); toast(tr('g.ev.reset.done'));
     },
@@ -7204,7 +7244,9 @@
     if (seg && r && seg.length === r.length && seg.join('') === t) { x.seg = seg; x.r = r; }
     entryAdd(t, x, zh ? courseWord(zh, 'zh') : '');
     const ui = I18N ? I18N.lang() : 'zh';
-    return { t, seg: x.seg || null, r: x.r || null, en: enF, zh, mean: glossC({ zh: zh ? courseWord(zh, 'zh') : '', en: x.en }) || (ui === 'zh' ? null : x.en) };
+    // 另外五种界面语言：先找这句英语在这门语言里的意思（i18n/story-<语言>.js），没有再照老办法；中文、英文界面 line() 一律 null
+    const own = I18N && (I18N.line(enF, { lang: COURSE }) || I18N.line(en, { lang: COURSE }));
+    return { t, seg: x.seg || null, r: x.r || null, en: enF, zh, mean: (own ? f(own) : null) || glossC({ zh: zh ? courseWord(zh, 'zh') : '', en: x.en }) || (ui === 'zh' ? null : x.en) };
   }
   // ---------- 界面提示里夹着的英语（「📍 现在要做」、挑战馆的玩法、提示条……ENGINE.md §5 第三批）----------
   // hintTx(键, 参数)：英语课就是 I18N.t(键, 参数)，一个字不变。别的课：句子里引着的英语原句换成这门课的那一句（整句表、模板、
@@ -7271,11 +7313,11 @@
   }
   // ---------- 换一门课（ENGINE.md §1）----------
   // 现在能学的课：英语 + 课程包目录里有、course: true、EchoLang 认得的（中文课在中文界面里不列）。老模式只有英语
-  const courseList = () => (PK() && EchoPacks.learnable ? EchoPacks.learnable() : ['en']);
+  const courseList = () => { const a = PK() && EchoPacks.learnable ? EchoPacks.learnable() : ['en']; return TE ? a.concat(EchoTeach.courses().filter(l => !a.includes(l) && window.EchoLang && EchoLang.has(l))) : a; };   // 公开版：包里带着课文的也算
   // 换成 l 这门课：那门课还没有存档就新建一份（fresh() + 现在这份存档的设置：界面语言、谁在学、学习锁、限时、音乐、画质、方向、操作方式、家长密码……；
   // 本机英语声音的名字不抄；别的课 track 固定 'level'），现在这份先存好，再交给 EchoPacks.setCourse 重新打开页面
   function courseGo(l) {
-    if (!PK() || l === COURSE || !courseList().includes(l)) return false;
+    if ((!PK() && !TE) || l === COURSE || !courseList().includes(l)) return false;
     const key = 'echo-island-v1' + (l === 'en' ? '' : '@' + l);
     if (!lsGet(key)) {
       const s = fresh(), keep = JSON.parse(JSON.stringify(S.settings || {}));
@@ -7283,9 +7325,11 @@
       Object.assign(s.settings, keep, { track: l === 'en' ? 'book' : 'level' });
       s.place.lang = l; s.place.who = (S.place && S.place.who) || '';
       if (l !== 'en') s.course = l;
+      if (TE) EchoTeach.carry(s);   // 谁在学、名字、走到第几步：到了那门课不再问
       lsSet(key, JSON.stringify(s));
-    }
+    } else if (TE) { const o = parseSave(lsGet(key)); if (o && EchoTeach.carry(o)) lsSet(key, JSON.stringify(o)); }
     if (!RT.preStart) { flushWalk(); save(); }
+    if (!PK()) { lsSet('echo-course', l); try { location.reload(); } catch (e) { /* 测试里没有页面 */ } return true; }
     return EchoPacks.setCourse(l);
   }
   // 按能力走：对战里要开口的招式，这一回合要不要换成「听一听、点出来」（monsters.js 的 listenIfDown 问；0–1 级有几成这样，别的级别不会）
@@ -7318,7 +7362,7 @@
       // 2026-11-19 按能力安排（placement.js / levels.js）：unitSpan() 挑战馆的课本门槛从哪个单元数到哪个单元（world.js gymNeed）、
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
-      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => S.settings.ui || 'zh',
+      unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => (I18N ? I18N.server() : S.settings.ui || 'zh'),   // 发给服务器的：还只有 zh / en
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); RT.sayId = (RT.sayId || 0) + 1; },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
       save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
@@ -7361,6 +7405,11 @@
         placeJudge: (item, heard, lang) => (window.EchoTalk && EchoTalk.placeJudge ? EchoTalk.placeJudge(item, heard, lang) : Promise.resolve(null)),
       })));
     }
+    // 公开版新的教学（teach/app.js）：放在最后，别的都接好了
+    if (TE) {
+      Object.assign(api, { touch, contentAdd, setUi, settingsSheet, parentSet: () => ACT.parentSet(), storeInfo, musicVol, play: () => { if (ACT.wEnter) ACT.wEnter(document.body); } });
+      Object.assign(ACT, EchoTeach.init(api));
+    }
     // 进大地图 / 乘风之前再看一眼冒险时间（学习锁本身由 world.js 查）；断网放行的 30 分钟从第一次进去时开始算
     for (const k of ['wEnter', 'wFly']) {
       const f = ACT[k];
@@ -7394,6 +7443,7 @@
     }
     try { if (window.EchoTalk && EchoTalk.endIfOpen && EchoTalk.endIfOpen()) return true; } catch (e) { /* 聊天出错就按老办法关 */ }
     const tk = $('#tk-ov'); if (tk && ACT.talk_close) { ACT.talk_close(); return true; }
+    try { if (TE && EchoTeach.back()) return true; } catch (e) { /* 出错就按老办法 */ }
     if ($('#home').hidden) { goHome(); return true; }
     flushWalk(true);   // 已经在首页：APK 接着就退到后台了
     return false;
@@ -7419,6 +7469,7 @@
   // 玩的时间：页面在前台、最近 1 分钟内碰过屏幕才算。做题、复习、对话动画、和岛民聊天算「学习」，冒险和对战算「冒险」，
   // 首页上翻菜单（手册、队伍、商店、设置、周报）两边都不算，只算进总时间
   let lastInput = Date.now();
+  function touch() { lastInput = Date.now(); }   // 上课每听完一句叫一下：光说话不碰屏幕也算在学
   ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
   // 手机日期被往回调（想骗学习锁）：记下见过的最晚日期，比它早就算改过（记在今天，周报上看得到）
   function trackDay() {
@@ -7437,11 +7488,11 @@
     if (Date.now() - lastInput > 5 * 60e3) RT.lastRest = Date.now();   // 停下来 5 分钟以上：护眼的「连续玩了多久」重新算
     if (Date.now() - lastInput > 60000) return;
     const L = dayLog(), dt = 0.25, tk = !!document.getElementById('tk-ov');
-    const learn = tk || RT.scr === 'play' || RT.scr === 'result' || RT.scr === 'theater', play = !tk && (RT.scr === 'world' || RT.scr === 'battle');
+    const learn = tk || RT.scr === 'play' || RT.scr === 'result' || RT.scr === 'theater' || (TE && RT.scr === 'teach'), play = !tk && (RT.scr === 'world' || RT.scr === 'battle');
     L.min = +(L.min + dt).toFixed(2);
     if (learn) L.learn = +((L.learn || 0) + dt).toFixed(2); else if (play) L.play = +((L.play || 0) + dt).toFixed(2);
     if (play && isNight(nowD(), limitCfg())) L.night = 1;   // 很晚还在冒险（学习锁关着、或者家长没限时的时候才可能）
-    if (S.settings.gate === false) L.gateOff = 1;
+    if (S.settings.gate === false && !TE) L.gateOff = 1;
     if (Math.round(L.min * 4) % 4 === 0) save();   // 每分钟存一次
   }, 15000);
   setInterval(() => advTick(), 1000);   // 每秒看一眼：打完一场、说完话的那一刻就停（别让孩子接着又撞进下一场）
@@ -7483,7 +7534,7 @@
     return '';
   }
   function gate() {
-    const today = dayStr(), on = kidMode() && S.settings.gate !== false, L = dayLog();   // 「自己学」没有学习锁
+    const today = dayStr(), on = kidMode() && (TE ? S.settings.teachGate === true : S.settings.gate !== false), L = dayLog();   // 「自己学」没有学习锁
     const back = !!(S.maxDay && today < S.maxDay);
     const due = dueList().length, revDone = due === 0 || (L.revSess || 0) > 0;
     // 别的课：服务器不会用这门语言聊（老服务器、APK 直连）→ 聊天这一项整天免（lang）；会聊就和英语课一样要做（TALK.md §4）
@@ -7508,6 +7559,8 @@
       else if (revDone && (exWhy || L.gateEx)) { if (!L.gateEx) L.gateEx = exWhy; open = true; }
       else if (revDone && passWhy && passLeft(L) > 0) { open = true; pass = true; passMin = Math.ceil(passLeft(L) / 60e3); }
     }
+    // 新教学（TEACH.md §11）：家长开的「今天先上一节再冒险」看今天上没上完一节（L.les，app.js 的 afterLesson 记）；不看复习、聊天
+    if (TE) { open = !on || (L.les || 0) > 0; pass = false; }
     if (on && !chatOn && window.ECHO_APP) L.noChat = 1;
     const chatOk = chatDone || !!exWhy || !!L.gateEx || pass;
     return {
@@ -7576,7 +7629,7 @@
   }
   function playInfo() {
     const c = limitCfg(), d = nowD(), L = dayLog(), wkend = d.getDay() === 0 || d.getDay() === 6;
-    const on = kidMode() && S.settings.gate !== false && c.on !== false;   // 「自己学」不限时
+    const on = kidMode() && (TE || S.settings.gate !== false) && c.on !== false;   // 「自己学」不限时
     const base = wkend ? c.we : c.wd, bonus = bonusMin(L, c), left = base + bonus - (L.play || 0), night = isNight(d, c);
     return { on, base, bonus, used: Math.round(L.play || 0), left: Math.max(0, Math.ceil(left)), night, over: on && (night || left <= 0), wkend, c };
   }
@@ -7599,7 +7652,7 @@
     if (!(S.mon && S.mon.box || []).length) return '';
     const w = advLimitWhy(); if (w) return w;
     const L = dayLog();
-    if (kidMode() && S.settings.gate !== false && L.passAt && !L.gateOpen && !L.gateEx && !passLeft(L) && !gate().open) return 'pass';
+    if (kidMode() && S.settings.gate !== false && !TE && L.passAt && !L.gateOpen && !L.gateEx && !passLeft(L) && !gate().open) return 'pass';
     return '';
   }
   // 进大地图 / 乘风之前（包在 world.js 的 wEnter / wFly 外面）：学习锁开着、但时间用完或者太晚了 → 友好提示，不进；
@@ -7607,7 +7660,7 @@
   function advEnterOk() {
     if (!(S.mon && S.mon.box || []).length) return true;
     const g = gate();
-    if (!g.on || !g.open || g.back) return true;
+    if (TE ? g.on && !g.open : !g.on || !g.open || g.back) return true;
     const why = advLimitWhy();
     if (why) { stopSheet(why, true); return false; }
     if (g.pass && !dayLog().passAt) {
@@ -8051,7 +8104,7 @@
     });
     const foot = $('#home .foot'); if (foot) foot.textContent = LANG ? tr('g.shell.foot.c', { lang: tr('pk.name.' + COURSE) }) : tr('g.shell.foot');
     // 「继续」按钮：做题时 game.js 会按情况改它的字，这里只在它还是默认的「继续」时换
-    const fb = $('#fb-btn'); if (fb && ['zh', 'en'].some(l => fb.textContent === (I18N ? I18N.t('g.shell.next', null, l) : ''))) fb.textContent = tr('g.shell.next');
+    const fb = $('#fb-btn'); if (fb && (I18N ? I18N.LANGS.map(x => x.id) : ['zh', 'en']).some(l => fb.textContent === (I18N ? I18N.t('g.shell.next', null, l) : ''))) fb.textContent = tr('g.shell.next');
   }
 
   // 测试用：课本出题来源、每日复习
@@ -8100,6 +8153,8 @@
     kid: () => kidMode(), learnerPick: (w, cb) => learnerPick(w, cb), bookIdx: () => bookIdx(), units: () => BK.map((u, i) => ({ i, book: u.book, n: u.n, open: unitOpen(i) })),
   };
 
+  if (TE) window.EchoGame.contentAdd = contentAdd;
+
   // ---------- 启动 ----------
   function start(data) {
     RT.preStart = false;
@@ -8112,9 +8167,10 @@
     // 公开版（云端模式）第一次打开：界面语言跟着手机的语言（中文手机 → 中文，别的 → English），当场记进存档，以后照存档、在设置里改。
     // App Store 上的陌生人第一眼不该是看不懂的字。家庭版、上门安装的销售版、已经有存档的人：照旧（没写就是中文）
     // （fresh() 里 ui 本来就是 'zh'，所以看的是「这台设备上一份存档都没有」RT.bornNew，不是看 ui 空不空）
-    if (RT.bornNew && cloudOn()) S.settings.ui = devUi();
+    if (RT.bornNew && (cloudOn() || TE)) S.settings.ui = devUi();
     if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');   // 界面语言（<html lang> 也跟着换）
     shellUi();   // index.html 里写死的字按界面语言写一遍
+    document.documentElement.classList.remove('ui-wait');   // 公开版：写完了再显示（index.html 头上藏起来的）
     applyOrient();
     trackDay();
     weeklyRoll();
@@ -8150,7 +8206,9 @@
     // 渲染进程挂了、原生刚重建过 WebView（评估第 15 条）
     try { if (nat('takeRecovered') && EchoNative.takeRecovered()) { if (window.EchoErr) EchoErr.log('app', trz('g.boot.crash.log'), 'native'); setTimeout(() => toast(tr('g.boot.crash')), 600); } } catch (e) { /* 忽略 */ }
     // 销售版第一次打开：先做家长首次设置（家长密码、AI 密钥、家庭定制、设备检查），做完再给孩子看说明（afterSetup）
-    if (window.EchoSetup && EchoSetup.needed()) setTimeout(() => EchoSetup.open(), 100);
+    // 公开版（teach/app.js）：第一次打开的三张卡片、老存档的接法、平常的首页都归它，下面这几样一个都不走
+    if (TE && EchoTeach.start({ told })) { /* 它自己接着办 */ }
+    else if (window.EchoSetup && EchoSetup.needed()) setTimeout(() => EchoSetup.open(), 100);
     // 全新的开始（没有存档、没有进度）：先选语言、做能力检测，做完或者说「以后再测」以后再看游戏说明（afterPlace）。
     // 有进度的老存档不会走到这里：只在首页给一张卡片（questHTML 里的 EchoPlace.homeCard）
     else if (!told && window.EchoPlace && EchoPlace.isNew()) setTimeout(() => EchoPlace.first(), 150);
@@ -8179,7 +8237,7 @@
   // 等的这一会儿存档还没读（S 是 fresh() 的空白存档）：不许存（save 看 RT.preStart），首页先藏起来（别的模块加载完来重画首页、孩子点按钮，
   // 都会碰到空白的 S——2026-11-20 试的时候 mon3d-ready 重画首页顺手 save()，把测试存档盖成了空白的）；start 里 show('home') 再露出来
   function boot(d) {
-    if (!PK()) { start(d); return; }
+    if (!PK() && !(TE && LANG)) { start(d); return; }
     RT.preStart = true;
     const hm = $('#home'); if (hm) hm.hidden = true;
     if (LANG) { courseBoot(d); return; }
@@ -8192,18 +8250,22 @@
   // 换上内容再 start()；读不出来（包被清了、没下完）就停在「下载课程」那一页，不往下走
   function courseBoot(d) {
     let done = false;
-    const go = () => {
-      if (done) return; done = true;
-      const c = EchoPacks.content();
+    const go = bk => {
+      if (done && !bk) return; done = true;
+      const c = bk || (PK() && EchoPacks.content ? EchoPacks.content() : null);
       if (c && Array.isArray(c.WORLDS) && c.WORLDS.length) { courseUse(c); start(d); return; }
+      // 公开版：课程包还没下（第一次打开）就用安装包里那份课文；两份都没有才停在「下载课程」
+      if (TE && !bk) { EchoTeach.bundled(COURSE).then(b => go(b || {}), () => go({})); return; }
       // 存档还没读：界面语言先照这门课的存档（没有就照英语那份）
       try { const o = parseSave(lsGet(KEY)) || parseSave(lsGet('echo-island-v1')); if (o && o.settings && o.settings.ui) S.settings.ui = o.settings.ui; } catch (e) { /* 读不到就是中文 */ }
       if (window.EchoI18n) EchoI18n.set(S.settings.ui || 'zh');
       shellUi();
-      if (EchoPacks.missing) EchoPacks.missing(COURSE);
+      if (PK() && EchoPacks.missing) EchoPacks.missing(COURSE);
     };
-    (EchoPacks.courseReady ? EchoPacks.courseReady() : EchoPacks.ready()).then(go, go);
-    setTimeout(go, 15000);
+    const go0 = () => go();
+    if (!PK()) { go0(); return; }
+    (EchoPacks.courseReady ? EchoPacks.courseReady() : EchoPacks.ready()).then(go0, go0);
+    setTimeout(go0, 15000);
   }
   if (hot && typeof hot.ready === 'function') hot.ready(boot);
   else boot((hot && hot.data) || {});

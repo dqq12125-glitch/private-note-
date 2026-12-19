@@ -1,0 +1,61 @@
+// 源文件 → 打好的包（样子写在 teach/course.js 开头）。check.js 拿它喂打分模块，build.js 拿它出 teach/data/*.js
+'use strict';
+const path = require('path');
+const Z = require('./src.js');
+
+const keep = (o, ks) => { const r = {}; ks.forEach(k => { if (o[k] !== undefined && o[k] !== '') r[k] = o[k]; }); return r; };
+
+function pack(X, opt) {
+  opt = opt || {}; const P = Z.plan(), L = X.lang, zs = (opt.units || X.zs).filter(z => X.units[z]);
+  const cut = x => { const q = Z.segOf(X, x.p); return { t: x.t, p: x.p, seg: q.seg, r: Z.cjk(L) ? q.r : q.seg.slice() }; };
+  const alt = a => { if (!a || Array.isArray(a)) return undefined; const o = {}; Object.entries(a).forEach(([k, v]) => { o[k] = Object.assign(cut(v), { ok: v.ok || [] }); }); return o; };
+  const les = (z, i) => z + '.' + (i || 5);
+  const D = { v: 1, lang: L, items: {}, lines: {}, look: {}, talks: {}, hear: {}, own: X.own, glue: X.glue, units: [] };
+  if (Object.keys(X.same).length) D.same = Object.assign({}, X.same); if (X.letters) D.letters = X.letters; if (X.ears) D.pairs = X.ears;
+  const say = s => Object.assign({ id: s.id }, cut(s), { g: s.g }, keep(s, ['v', 'if', 'ifnot', 'who']));
+  const own1 = Object.keys(P.S.wants).filter(k => k.endsWith('@' + L)).map(k => k.split('@')[0]); if (own1.length) D.wish = own1;   // 「你想说什么」这门语言另有一句的
+  zs.forEach(z => {
+    const U = X.units[z], u = P.S.units[z], mine = i => x => x.lesson === i;
+    U.items.forEach(x => {
+      const c = (P.C[x.c] || {}).c || {}, e = Object.assign({ c: x.c, lesson: les(z, x.lesson), n: x.n, kind: x.kind }, cut(x), { g: x.g, ok: x.ok || [] }, keep(x, ['ex', 'note', 'pic', 'self', 'w', 'set']));
+      const a = alt(x.alt); if (a) e.alt = a; const n = x.say || c.say; if (x.set && n) e.say = n; if (!Z.solo(X, x)) e.tiny = 1; if (opt.clash && (opt.clash[x.id] || []).length) e.clash = opt.clash[x.id];
+      D.items[x.id] = e;
+    });
+    U.lines.forEach(x => { const e = Object.assign({ lesson: les(z, x.lesson), role: x.role }, cut(x), { uses: x.uses, g: x.g }, keep(x, ['ok', 'w'])); const a = alt(x.alt); if (a) e.alt = a; D.lines[x.id] = e; });
+    U.look.forEach(x => { D.look[x.id] = Object.assign({ lesson: les(z, x.lesson) }, keep(x, ['ex', 'mark', 'ask', 'wrong', 'g'])); });
+    U.hear.forEach(x => { D.hear[x.id] = Object.assign({ lesson: les(z, x.lesson) }, cut(x), { g: x.g, reply: x.reply }); });
+    U.talks.forEach(t => {
+      const N = {}; Object.entries(t.nodes).forEach(([k, n]) => {
+        const e = { say: (n.say || []).map(say), want: n.want, take: n.take || [] }; Object.assign(e, keep(n, ['plus', 'you', 'show', 'pick'])); if (n.react && n.react.length) e.react = n.react.map(say); e.next = n.next || []; if (n.openq) e.openq = say(n.openq); N[k] = e;
+      });
+      D.talks[t.id] = Object.assign({ lesson: les(z, t.kind === 'island' || t.kind === 'again' ? 5 : t.lesson), kind: t.kind, who: t.who, start: t.start }, keep(t, ['short']), { nodes: N });
+    });
+    const talk = (k, i) => (U.talks.find(t => t.kind === k && (!i || t.lesson === i)) || {}).id;
+    D.units.push(Object.assign({ z,
+      lessons: u.lessons.map((l, k) => { const i = k + 1, it = U.items.filter(mine(i)).sort((a, b) => a.n - b.n); if (!it.length) return null;
+        const e = { id: l.id, items: it.map(x => x.id), lines: U.lines.filter(mine(i)).map(x => x.id), look: (U.look.find(mine(i)) || {}).id, talk: talk('lesson', i), use: talk('use', i), hear: U.hear.filter(mine(i)).map(x => x.id), who: l.who, errand: l.errand };
+        return JSON.parse(JSON.stringify(e)); }).filter(Boolean),
+      big: talk('island'), again: talk('again'), cast: u.cast }, keep(U, ['probe'])));
+  });
+  return D;
+}
+
+// 意思：{ 编号: 意思 }。只放这门意思语言真有的；回声、句子自己带的 g 是最后一道退路，不抄进来
+function packMean(X, M, opt) {
+  const P = Z.plan(), out = {}, zs = (opt && opt.units || X.zs).filter(z => X.units[z]), miss = [];
+  const put = (id, s) => { if (typeof s === 'string' && s) out[id] = Z.meanText(s); };
+  zs.forEach(z => {
+    const need = Z.needMean(X, z), F = (M.units || {})[z] || {};
+    Object.entries(need).forEach(([id, n]) => { if (F[id]) put(id, F[id]); else if (n.like && F[n.like]) put(id, F[n.like]); else if (M.m !== 'en') miss.push(id); });
+    const u = P.S.units[z], S = M.spine || {}, title = (id, o, k) => { const v = S[k + '.' + id] || (o[k] || {})[M.m]; if (v) put(k + '.' + id, v); else miss.push(k + '.' + id); };
+    title(String(z), u, 'title'); title(String(z), u, 'can'); u.lessons.forEach(l => { title(l.id, l, 'title'); title(l.id, l, 'can'); });
+    u.lessons.forEach(l => l.concepts.forEach(c => [c.id, c.id + '@' + X.lang].forEach(w => { const k = 'want.' + w, v = S[k] || (M.m === 'en' ? P.S.wants[w] : ''); if (v) put(k, v); else if (P.S.wants[w]) miss.push(k); })));
+    Object.entries(u.cast).forEach(([k, c]) => put('who.' + k, (M.own || {})['who.' + k] || c.name));
+  });
+  // 小词、自己的词：这门课用到的
+  Object.entries(X.glue).forEach(([id, g]) => { const v = (M.glue || {})[id]; if (v) put(id, v); else if (M.m !== 'en') miss.push(id); });
+  Object.entries(X.own).forEach(([c, list]) => Object.keys(list).forEach(id => { if (c === 'who') return; const v = (M.own || {})[id]; if (v) put(id, v); else if (c !== 'n' && !(M.m === 'en' && c === 'name')) miss.push(id); else if (c === 'n') put(id, id.slice(2)); else put(id, list[id].t); }));
+  return { map: out, miss };
+}
+
+module.exports = { pack, packMean };

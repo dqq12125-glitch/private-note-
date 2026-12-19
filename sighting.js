@@ -491,11 +491,11 @@
       if (!WH || WH.map() !== M || !WH.running()) return;
       // 别的课：这句提示有译文就写译文 + 界面语言的意思；没有就只写界面语言那一句（不夹英语）
       if (CL()) {
-        const ln = E.lineOf ? E.lineOf(NOTE[0], { zh: NOTE[1] }) : null, own = uiZh() ? NOTE[1] : NOTE[0];
+        const ln = E.lineOf ? E.lineOf(NOTE[0], { zh: NOTE[1] }) : null, own = uiZh() ? NOTE[1] : (I18N && I18N.line(NOTE[0])) || NOTE[0];
         E.toast('🔎 ' + (ln ? ln.t + (ln.mean ? ' ' + ln.mean : '') : own) + (WH.spray() ? tx('si.note.spray') : ''), 'gold');
         return;
       }
-      const g = glossOf({ zh: NOTE[1] });
+      const g = glossOf({ zh: NOTE[1], en: NOTE[0] });
       E.toast('🔎 ' + NOTE[0] + (g ? ' ' + g : '') + (WH.spray() ? tx('si.note.spray') : ''), 'gold');
     }, 900);
   }

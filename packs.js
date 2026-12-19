@@ -313,6 +313,8 @@
     return '';
   }
   const BASE = pickUrl(), ON = !!BASE;
+  // 新教学（teach/app.js）还没同意：目录、下载都先不去取（什么都不出这台手机），同意以后 wake()
+  const held = () => { try { return !!(root.EchoTeach && root.EchoTeach.held && root.EchoTeach.held()); } catch (e) { return false; } };
   const course = () => LS('echo-course') || 'en';
 
   let db = null, STORE = '';            // STORE：'' 还没打开 / 'idb' / 'none'（打不开：隐私模式等，配音当作没有）
@@ -425,10 +427,14 @@
     } catch (e) { /* 读坏了：当作没装 */ }
     emitState(course());
     // 点过下载、没下完、没暂停：接着下（后台，不等它）
-    setTimeout(() => {
-      for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
-      catalog().then(() => emitState(course()), () => {});
-    }, 0);
+    setTimeout(() => { if (!held()) resumeOnce(); }, 0);
+  }
+  // 加载时（boot）和同意以后 / 存档读进来以后（wake）谁先到算谁的，一次打开只接着下一次
+  let resumed = false;
+  function resumeOnce() { if (resumed) return; resumed = true; resume(); }
+  function resume() {
+    for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
+    catalog().then(() => emitState(course()), () => {});
   }
 
   // ---------- 目录（catalog.json） ----------
@@ -436,6 +442,7 @@
   function catalog(force) {
     if (!ON) return Promise.resolve(null);
     if (CAT && CAT_FRESH && !force) return Promise.resolve(CAT);
+    if (held()) return CAT ? Promise.resolve(CAT) : Promise.reject(errOf('net'));
     if (!catP) {
       catP = fetch(BASE + '/catalog.json', { cache: 'no-cache' })
         .then(r => (r.ok ? r.json() : Promise.reject(errOf('net', { status: r.status }))))
@@ -454,6 +461,7 @@
     return catP;
   }
   function manifest(l, ver) {
+    if (held()) return Promise.reject(errOf('net'));
     return fetch(BASE + '/' + l + '/' + ver + '/manifest.json', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(errOf('net', { status: r.status }))), e => { throw e.code ? e : errOf('net'); })
       .then(j => {
@@ -583,6 +591,7 @@
     if (ctl) J.ctl.add(ctl);
     try {
       let r;
+      if (held()) throw errOf('net');
       // no-store：下下来的已经存进数据库了，不再在浏览器的缓存里多占一份
       try { r = await fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }); } catch (e) { if (e && e.name === 'AbortError') throw e; throw errOf('net'); }
       if (!r.ok) throw errOf(r.status === 404 ? 'gone' : 'net', { status: r.status });
@@ -804,11 +813,11 @@
   const mbOf = n => { const v = (n || 0) / 1048576; return v >= 10 ? String(Math.round(v)) : v > 0 ? String(Math.max(0.1, Math.round(v * 10) / 10)) : '0'; };
   const pctOf = (a, b) => (b > 0 ? Math.min(100, Math.floor(a * 100 / b)) : 0);
   function langName(l) {
-    const c = CAT && CAT.packs && CAT.packs[l];
-    const n = c && c.name ? c.name[uiLang()] || c.name.en : '';
+    const c = CAT && CAT.packs && CAT.packs[l], u = uiLang(), k = 'pk.name.' + l, v = t(k);
+    const n = c && c.name ? c.name[u] : '';
     if (n) return n;
-    const k = 'pk.name.' + l, v = t(k);
-    return v !== k ? v : l;
+    if (v !== k) return v;   // 目录里只有中文、英文名字：别的界面语言用自己翻好的
+    return (c && c.name && c.name.en) || l;
   }
   function errText(e) {
     if (!e) return '';
@@ -1039,6 +1048,7 @@
   const api = {
     get on() { return ON; }, get base() { return BASE; }, get store() { return STORE; },
     LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, setCourse, on_, learnable,
+    wake: () => { if (ON && STORE === 'idb' && !held()) resumeOnce(); },
     content: () => (course() === 'en' ? null : CONTENT),
     // 写死的英语台词在这门课里的说法（course.json 的 LINES / LINES_T / TERMS，tools/course/SPEC.md §8）→ { t, seg?, r? }，没有返回 null。
     // 怪兽昵称、玩家名字这种要游戏里的存档才认得：game.js 的 lineOf 自己带上 opt 调 _.lineFind

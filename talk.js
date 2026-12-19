@@ -65,10 +65,10 @@
   const gloss = o => (I18N ? I18N.gloss(o) : (o && o.zh) || null);
   // 中文界面：才有「点岛民的话看中文」（只会翻成中文），小步骤才显示数据里的中文
   const zhUi = () => !I18N || I18N.lang() === 'zh';
-  const loc = () => (zhUi() ? 'zh-CN' : 'en-GB');
+  const loc = () => (I18N ? I18N.locale() : 'zh-CN');
   // 小步骤给学习者看的那句：中文界面用数据里的中文；别的界面语言用英文的步骤说明（goalOf 的 task，现在只有地图上随便聊的人有），
   // 没有就写「第 n 步」（点一下看示范句）
-  const stepTxt = (s, k) => (zhUi() ? s.zh : s.task || tx('tk.step', { n: k + 1 }));
+  const stepTxt = (s, k) => (zhUi() ? s.zh : gloss({ zh: s.zh }) || s.task || tx('tk.step', { n: k + 1 }));   // 繁体中文界面：从简体转（gloss）；英语界面 gloss 是 null
   if (I18N) I18N.add({
     zh: {
       // 别的语言的课（tools/course/ENGINE.md §4）
@@ -344,8 +344,11 @@
   const cloudOn = () => !!(window.EchoCloud && EchoCloud.on);
   const ACC = () => window.EchoAccount || null;
   // 安卓 APK 里有原生桥（EchoNative）并且存了百炼密钥：直连阿里云，不用中转服务（逻辑在 talk-core.js，和中转服务一样）
-  const direct = () => { try { return !cloudOn() && !!(window.EchoNative && window.TalkCore && EchoNative.hasKey()); } catch (e) { return false; } };
+  // 新教学（teach/app.js）还没同意：声音、听出来的字、要念的句子一样都不往外发——没有服务器可连（relayUrl 是空的）
+  const held = () => { try { return !!(window.EchoTeach && EchoTeach.held && EchoTeach.held()); } catch (e) { return false; } };
+  const direct = () => { try { return !held() && !cloudOn() && !!(window.EchoNative && window.TalkCore && EchoNative.hasKey()); } catch (e) { return false; } };
   function relayUrl() {
+    if (held()) return '';
     if (cloudOn()) return EchoCloud.ws;
     if (direct()) return 'direct:';
     const own = LS('echo-talk-url');
@@ -826,7 +829,7 @@
     // 目标：中文界面用中文的目标；别的界面语言用英文的（委托、岛民、地图上的人都有英文的 goal）。别的课里地图上的人：字表里那一句（说的是这门语言）
     const goalTx = cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = T.mem[mk] || null;
     // 词卡下面的意思：英语课照旧（中文界面给中文，英语界面不给）；别的课按界面语言（wordMean）
-    const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) ? zh[k] : '');
+    const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) || '');
     // 顶上：中文名 · 英文名（英语界面只有英文名）、话题（地图上的人 / 委托是拼好的 top）
     const nz = npc.zh === npc.name ? null : gloss({ zh: npc.zh }), top = npc.top != null ? npc.top : lbl({ zh: npc.topicZh, en: npc.topic });
     const ov = document.createElement('div');
@@ -1693,6 +1696,7 @@
 
   // 原生桥的 HTTPS（带密钥）：→ Promise<{ ok, text }>
   function nativePost(url, body, ms) {
+    if (held()) return Promise.resolve({ ok: false, text: 'held' });
     return new Promise(res => {
       const pid = ++nid, tm = setTimeout(() => { delete NWS[pid]; res({ ok: false, text: 'timeout' }); }, ms || CFG.httpWait);
       NWS[pid] = (type, data) => { clearTimeout(tm); delete NWS[pid]; res({ ok: type === 'ok', text: data || '' }); };
@@ -1716,6 +1720,7 @@
   const relayHttp = () => { const u = relayUrl(); return u && u !== 'direct:' ? u.replace(/^ws/, 'http') : ''; };
   const cloudSR = () => direct() || !!relayHttp();
   async function relayPost(path, body, ms) {
+    if (held()) return { ok: false, status: 0, text: 'held' };
     // 云端模式：同样的路径和请求体（/v1/asr、/tip、/tts、/zh、/steps、/place），带登录令牌；没登录不发出去，直接回 401（API.md §8）
     if (cloudOn()) return ACC() ? ACC().post(path, body, ms || CFG.httpWait) : { ok: false, status: 0, text: 'no account module' };
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || CFG.httpWait);
@@ -1822,6 +1827,7 @@
   const TTSC = {};
   const TTS_V = { f: 'Cherry', m: 'Ethan' };   // APK 直连时别的语言的音色（和 cloud/ 的默认一样；上线前对着阿里云的音色表核对）
   async function cloudTTS(text, g, lang) {
+    if (held()) return '';
     const code = splCode(lang) || 'en';
     lang = SPL[code];
     if (code !== 'en' && !speechLang(code, 'tts')) return '';
@@ -2007,6 +2013,7 @@
       return { send: s => { try { N.wsSend(id, s); } catch (e) {} }, close: () => { delete NWS[id]; try { N.wsClose(id); } catch (e) {} } };
     }
     const url = relayUrl(), code = cloudOn() ? '' : LS('echo-talk-code');
+    if (!url) { setTimeout(() => on('error', 'held'), 0); return { send() {}, close() {} }; }   // 没有地方可连（新教学里还没同意）
     // 云端模式：没登录就不连（listenOnce 前面已经挡了，这里兜底）；连上先发 auth，再告诉调用方「连上了」（API.md §8 /v1/asr-rt）
     const tok = cloudOn() && ACC() ? ACC().token() : '';
     if (cloudOn() && !tok) { setTimeout(() => on('error', '{"error":"auth"}'), 0); return { send() {}, close() {} }; }

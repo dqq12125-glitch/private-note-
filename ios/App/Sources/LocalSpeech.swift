@@ -13,7 +13,8 @@ import Speech
 //   这里一点声音会话都不碰（不 setActive、不改类别、不录音），麦克风的权限也是网页的事（getUserMedia 弹框）。
 //
 // 给网页四个异步方法（Bridge.callAsync → 这里 → window.__echoNative(id, 'ok' / 'fail', JSON 文字)）和一个事件：
-//   speechState(id)          现在能不能用：{auth, mic, onDevice, available, locale, engine, listening}。不弹任何框
+//   speechState(id)          现在能不能用：{auth, mic, onDevice, available, preparing, locale, engine, listening}。不弹任何框。
+//                            preparing：这门语言的模型正在下（这时候 onDevice 是 false）：网页这一句只听有没有声音、不打分，每道说的题以前再问一次（2026-12-18）
 //   speechStart(id, opts)    开始一次识别。opts 是 JSON 文字：{short 单词 / 短语, long 说几句话, ask 要不要弹权限框（默认要）, locale（默认 en-US）,
 //                            rate 送来的声音的采样率（默认 16000）, prearm 用不用提前备好的分析器（默认用）, alts 要不要几种听法（默认要）}。
 //                            第一次会弹「语音识别」的系统框；识别任务建好了就回 ok {listening, sid, ms, locale, engine, pre 这一次是不是提前备好的, fin: true 认「没有声音了」}；
@@ -971,6 +972,7 @@ final class LocalSpeech {
     func state() -> [String: Any] {
         let c = engine.check(locale: SpeechConst.locale)
         return ["auth": engine.authorization(), "mic": Bridge.micState(), "onDevice": c.onDevice, "available": c.available,
+                "preparing": !c.onDevice && engine.preparing(locale: SpeechConst.locale),
                 "locale": SpeechConst.locale, "engine": engine.name, "listening": cur != nil]
     }
 

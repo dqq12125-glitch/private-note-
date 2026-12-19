@@ -474,13 +474,10 @@ Knightcrab is カニナイト: ナイトクラブ would mean "nightclub". A mons
 
 ## 8. Banned and franchise wording (Japanese side)
 
-Do not use the Japanese wording of the well-known monster series:
-
-- ポケモン, モンスターボール, ジム / ジムリーダー, してんのう, チャンピオンロード, ずかん
-- わざマシン / ひでんマシン, なみのり, いあいぎり, かいりき, いわくだき, フラッシュ, そらをとぶ, ダイビング, たきのぼり
-- キズぐすり, げんきのかけら, あなぬけのヒモ, むしよけスプレー, ふしぎなアメ, がくしゅうそうち, 〜のいし
-- 「やせいの〜があらわれた！」, 「ゆけっ！」, 「きみにきめた！」, 「〜はたおれた」, 「〜のようすが…！」, 「しんかした」, 「こうかはばつぐんだ」, 「1、2の…ポカン」, 「〜をおぼえたい…」
-- move names such as たいあたり, ひのこ, あわ, はっぱカッター, つるのムチ, でんきショック, ねむる, てっぺき, こわいかお
+Do not use the Japanese wording of the well-known monster series (series name, items, field skills, move names,
+battle catchphrases). The list is kept in one place, `tools/banned-terms.txt` (the Japanese section), and
+`node tools/check-banned.js` checks every file against it. Ordinary words in those phrases (やせいの, じめん) are fine
+on their own; use the game's own phrasings below.
 
 The game's own phrasings are:
 

@@ -2619,6 +2619,7 @@
     // ---------- 回声技能的障碍（小树、裂开的岩石、大石头）、机关门、地上的道具 ----------
     let obstM = [], bouldM = [], gateM = [], pickS = [];
     const findM = new Map();   // 路上的小东西（finds.js）：编号 → { o 网格 }，看见了才做
+    const giftM = new Map();   // 新教学「去用一下」以后那个人旁边多出来的东西（V.gifts，只有公开版有）：编号 → { o 网格 }
     function buildMovables() {
       const L = LAND, P = PAL, rock = P.rock || '#a39b8b';
       obstM = []; bouldM = []; gateM = []; pickS = [];
@@ -2850,6 +2851,23 @@
         _m4.compose(_fv, camera.quaternion, _sc3.setScalar((.42 + far * .7) * (.75 + tw * .4))); stars.setMatrixAt(n, _m4); stars.setColorAt(n++, _fc.setScalar((.3 + far * .45) * (.35 + tw)));
       }
       stars.count = n; stars.instanceMatrix.needsUpdate = true; if (stars.instanceColor) stars.instanceColor.needsUpdate = true;
+    }
+
+    // 新教学：「去用一下」说对了，那个人旁边当场多出一样东西（一罐蜂蜜、一摞书、一个摊子……）。模型是 props3d.js 的 geo()，和地图上摆的道具同一种材质；
+    // k 从 0 到 1 是冒出来：先蹦一下变大，再落回原样。V.gifts 没有（家庭版、开关关着）就什么都不做
+    function drawGifts(V, now) {
+      const P3 = window.EchoProps3D; if (!P3) return;
+      giftM.forEach(f => { f.o.visible = false; });
+      V.gifts.forEach(q => {
+        let f = giftM.get(q.id);
+        if (!f) {
+          const g = P3.geo(q.kind, tier === 'high' ? .7 : tier === 'mid' ? .5 : .35); if (!g) return;
+          const o = new T3.Mesh(g, propsMat); o.castShadow = !!Q.shadow; world.add(o); giftM.set(q.id, f = { o, y: LAND.at(q.x + .5, q.y + .5) });
+        }
+        const k = q.k == null ? 1 : clamp(q.k, 0, 1), s = (q.scale || 1) * (k < 1 ? Math.sin(k * Math.PI * .5) * (1 + Math.sin(k * Math.PI) * .35) : 1);
+        f.o.visible = s > .01; f.o.position.set(q.x + .5, f.y + (k < 1 ? Math.sin(k * Math.PI) * .5 : 0), q.y + .5); f.o.rotation.set(0, q.yaw || 0, 0); f.o.scale.setScalar(Math.max(.001, s));
+        if (s > .2) blobAt(q.x + .5, f.y, q.y + .5, .55 * s, .45 * s);
+      });
     }
 
     // ---------- 跟着走的怪兽：用会动的模型（走路 / 待机，朝着走的方向，转身是慢慢转过去的）；模型没有或者还没下载好就用纸片图标 ----------
@@ -3398,7 +3416,7 @@
       spriteList.forEach(s => dropMesh(s));
       spriteList.length = 0; sprites.clear();
       BLD.length = 0; spinners.length = 0; grassChunks.length = 0; treeBands.length = 0; southCh.length = 0;
-      obstM = []; bouldM = []; gateM = []; pickS = []; findM.clear(); boatG = null; farIsles = null; atlas = null;
+      obstM = []; bouldM = []; gateM = []; pickS = []; findM.clear(); giftM.clear(); boatG = null; farIsles = null; atlas = null;
       world = new T3.Group(); world.matrixAutoUpdate = false;
       scene.add(world);
     }
@@ -3495,6 +3513,35 @@
     }
     // 画面丢了、world.js 整个重建的时候，镜头转到哪了要带到新的渲染器里去：不带参数 = 取，带参数 = 照原样放回去
     // （不按「set」那样重新算 q：停在 45° 附近时摇杆的「上」算哪边要和丢之前一样；俯角也不重新夹，画面多大没变）
+    // 地图上一格（x, y，h = 离地多高）现在在画面上哪儿（页面像素）；新教学在大地图上演「去用一下」时，小喇叭挂在人的嘴边用。在镜头后面 → null
+    const _pv = new T3.Vector3();
+    function screenAt(x, y, h) {
+      if (!LAND || !canvas) return null;
+      _pv.set(x + .5, LAND.at(x + .5, y + .5) + (h || 0), y + .5).project(camera);
+      if (_pv.z > 1 || _pv.z < -1) return null;
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + (_pv.x + 1) / 2 * r.width, y: r.top + (1 - _pv.y) / 2 * r.height };
+    }
+    // 跟着走的怪兽（真的模型，按这一刻的姿势、每个顶点）在画面上占的框（页面像素）：只给测试量「伙伴整只在画面里」，不靠估的身高；
+    // 是纸片 / 没在画 / 有一点在镜头后面 → null
+    const _fb = new T3.Vector3();
+    function folScreen() {
+      if (!fol.R || !fol.root.visible || !canvas) return null;
+      fol.root.updateMatrixWorld(true);
+      const r = canvas.getBoundingClientRect();
+      let l = Infinity, rr = -Infinity, t = Infinity, b = -Infinity, n = 0, behind = false;
+      fol.R.root.traverseVisible(o => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || behind) return;
+        const k = o.geometry.attributes.position.count;
+        for (let i = 0; i < k; i++) {
+          o.getVertexPosition(i, _fb); _fb.applyMatrix4(o.matrixWorld).project(camera);
+          if (_fb.z > 1 || _fb.z < -1) { behind = true; return; }
+          const x = r.left + (_fb.x + 1) / 2 * r.width, y = r.top + (1 - _fb.y) / 2 * r.height;
+          if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > b) b = y; n++;
+        }
+      });
+      return behind || !n ? null : { l: Math.round(l), r: Math.round(rr), t: Math.round(t), b: Math.round(b) };
+    }
     function camState(s) {
       if (s) { CAM.orbT = CAM.orb = wrapA(+s.to || 0); CAM.tilt = +s.tilt || 0; CAM.q = (s.q | 0) & 3; }
       return { to: CAM.orbT, tilt: CAM.tilt, q: CAM.q };
@@ -3588,7 +3635,7 @@
     // 打起来以后，这一点（道具、小牌子）是不是落在场地里
     const inRing = (x, z) => arena.on() && arena.seg(x, z) < 2.3;
     // 地上的小东西（捡的、道具）收起来几成：落在场地里的、离镜头三格以内的，一开战就缩没
-    const arenaHide = (x, z) => { const k = arena.k; if (k < .004 || !(inRing(x, z) || Math.hypot(arena.c.cx - x, arena.c.cz - z) < 6.5 || Math.hypot(camera.position.x - x, camera.position.z - z) < 4)) return 0; return clamp((k - .004) / .05, 0, 1); };
+    const arenaHide = (x, z) => { const k = arena.k, a = arena.c; if (k < .004 || !a || !(inRing(x, z) || Math.hypot(a.cx - x, a.cz - z) < 6.5 || Math.hypot(camera.position.x - x, camera.position.z - z) < 4)) return 0; return clamp((k - .004) / .05, 0, 1); };
     function draw(now, V) {
       if (gl.lost) return;   // 画面丢了：等 world.js 重建
       // 画到一半抛了异常：画面其实已经丢了（事件还没到，见 glCheck）就记成丢了、不往外抛；别的错照原样交给 world.js（它记一笔，连着几帧都这样就重建）
@@ -3659,7 +3706,7 @@
           // 一格跟一格地走时，它正好在主角身后 = 挡在镜头和主角中间：往旁边让开大半格（哪边能走让哪边），慢慢挪过去
           const rx = fx - px, rz = fz - pz, al = rx * so + rz * co, la = rx * co - rz * so;
           let wantO = 0;
-          if (al > .15 && Math.abs(la) < .85) {
+          if (al > .15 && Math.abs(la) < .85 && !V.fcam) {
             const s0 = fol.sideS || (la >= 0 ? 1 : -1), free = s => { const c = tIn(Math.floor(px + rx * .55 + co * s * .85), Math.floor(pz + rz * .55 - so * s * .85)); return WALKY.includes(c); };
             const s1 = free(s0) ? s0 : free(-s0) ? -s0 : 0; fol.sideS = s1 || s0; wantO = s1 * .88 - la * Math.abs(s1);
           }
@@ -3676,6 +3723,7 @@
         let want = fol.yaw;
         if (fB) want = fB.yaw;
         else if (V.surf) want = V.pyaw != null ? V.pyaw : DIRYAW[V.pdir] || 0;
+        else if (V.fcam) want = Math.atan2(camera.position.x - fx, camera.position.z - fz);   // 新教学让它站好了（world.js 的 teach.pal）：脸朝镜头
         else if (V.fyaw != null) want = V.fyaw;
         else if (moving) { want = Math.atan2(mvx, mvz); fol.still = 0; }
         else { fol.still += dt; if (fol.still > .3) { const dx = px - fx, dz = pz - fz; if (dx * dx + dz * dz > .2) want = Math.atan2(dx, dz); } }
@@ -3748,6 +3796,7 @@
         if (on) { ps.o.scale.setScalar((ps.s0 || (ps.s0 = ps.o.scale.x)) * (1 - hid)); const gy = L.at(ps.p.x + .5, ps.p.y + .55); ps.o.position.y = gy + .03 + Math.sin(now / 320 + ps.p.x) * .04; ps.o.rotation.y = CAM.orb; blobAt(ps.p.x + .5, gy, ps.p.y + .55, .44, .26); }
       }
       drawFinds(V, now, px, py, pz);
+      if (V.gifts) drawGifts(V, now);
       // A 键提示
       hintS.visible = !!V.hint;
       if (V.hint) {
@@ -3989,7 +4038,7 @@
       } catch (e) { post.quad.material = post.comp; renderer.setRenderTarget(null); return null; }
     }
     return {
-      kind: '3d', canvas, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState,
+      kind: '3d', canvas, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, screenAt,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
       battle(o) { if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null; return arena.begin(o); },
       lendBattle: () => (AR && !gl.lost && m ? arena.lend() : null),   // 第一次开打之前的预热用
@@ -4012,7 +4061,7 @@
         p3: { on: !!window.EchoPeople3D, player: !!player.inst, people: spriteList.filter(s => s.root.visible && s.inst).length, paper: spriteList.filter(s => s.root.visible && !s.inst && s.mesh && s.key.slice(0, 4) !== 'mon:').length, live: window.EchoPeople3D && EchoPeople3D.stats ? EchoPeople3D.stats().live : 0 },
         heads: spriteList.filter(s => s.root.visible).map(s => ({ top: headTop(s), alert: s.alert && s.alert.visible ? s.alert.position.y : null, quest: s.quest && s.quest.visible ? s.quest.position.y : null })), hintTop: hintS.visible ? hintS.position.y : null, follower: fol.root.visible ? fol.root.position.toArray() : null, model: !!fol.R, icon: !fol.R && !!fol.icon.mesh,
         people: spriteList.filter(s => s.root.visible).map(s => s.root.position.toArray()), picks: pickS.filter(p => p.o.visible).map(p => p.o.position.toArray()), finds: [...findM.values()].filter(f => f.o.visible).map(f => f.o.position.toArray().concat(f.n)),
-        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
+        hint: hintS.visible ? hintS.position.toArray() : null, guide: gfx ? gfx.probe() : null, fol: fol.root.visible ? { at: fol.root.position.toArray(), yaw: fol.yaw, box: folScreen } : null, cam: camera.position.toArray(), pitch: -camera.rotation.x, yaw: camera.rotation.y, fov: camera.fov,
         // 镜头绕着主角转到哪了（orb 现在、orbT 要转到）、摇杆的「上」算哪边（q）、俯角比平常多多少；seen：主角上半身有多少露在外面（见 seen）；glow：太阳那片暖光在画面的哪里、多强
         orb: CAM.orb, orbT: CAM.orbT, q: CAM.q, tilt: CAM.tilt, seen, glow: post ? post.comp.uniforms.uGlow.value.toArray() : null, bands: treeBands.length,
         facing: { player: player.root.rotation.y, people: spriteList.filter(s => s.root.visible && !s.inst).map(s => s.root.rotation.y), marks: spriteList.filter(s => s.root.visible).map(s => (s.quest && s.quest.visible ? s.quest : s.alert && s.alert.visible ? s.alert : null)).filter(Boolean).map(o => o.rotation.y + o.parent.rotation.y), hint: hintS.rotation.y, picks: pickS.filter(p => p.o.visible).map(p => p.o.rotation.y) }, hole: U.uHole.value.toArray(), alerts: spriteList.filter(s => s.alert && s.alert.visible && s.root.visible).length, buildings: BLD.length, faded: BLD.filter(b => b.cur > .4).length,
@@ -4087,6 +4136,7 @@
       info: () => cur.info(),
       marks: () => cur.marks(),
       using: () => (cur === open ? 'open' : cur === inn ? 'in' : 'std'),     // 现在这张地图是谁在画（测试用）
+      screenAt: (x, y, h) => (cur === open ? open.screenAt(x, y, h) : cur === inn && inn.screenAt ? inn.screenAt(x, y, h) : null),   // 一格在画面上哪儿（新教学「去用一下」用；老画面给 null）
       // 转镜头只在新画风画的地图上有（户外、屋里都行）：老渲染器画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）
       // 在原地打：哪个渲染器在画就问哪个（老渲染器、屋里那个还没做的时候没有，返回 null = 走老办法）
       battle: o => (cur.battle ? cur.battle(o) : null),

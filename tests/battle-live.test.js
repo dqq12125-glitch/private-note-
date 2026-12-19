@@ -44,7 +44,12 @@ if (want('spot')) {
   w = world(open); S = A.findSpot(w.dry, Object.assign({}, o, { dir: [1, 0], foe: { x: 18.5, z: 15.5 } })); { const a = feet(S, -1), b = feet(S, 1); ok(Math.hypot(a.x - 15.5, a.z - 15.5) < Math.hypot(b.x - 15.5, b.z - 15.5), '有训练师：自己这边离主角近，对手那边离训练师近', S); }
   ok(A.findSpot(world(Array(30).fill('#'.repeat(30))).dry, o) === null, '全是墙：没有地方，给 null');
   w = world(open.map((r, j) => [...r].map((c, i) => (Math.abs(i - 15) < 2 && Math.abs(j - 15) < 2 ? '.' : '#')).join(''))); S = A.findSpot(w.dry, o); ok(!S || S.s < 1, '巴掌大的地方：缩小，或者没有', S);
-  let t = Date.now(); for (let i = 0; i < 20; i++) A.findSpot(world(open).dry, o); t = (Date.now() - t) / 20; ok(t < 60, '找一次不到 60 毫秒（' + t.toFixed(1) + '）');
+  // 量的是这条线程自己花掉的 CPU 时间（process.threadCpuUsage，老版本 node 没有就用整个进程的 process.cpuUsage），不是墙上的钟：
+  // 全套并行跑时同时开着 6 个软件渲染的浏览器，墙上的钟把「排队等 CPU」也算进去了（单独跑 6–8 毫秒，并行时撞到过 66.9）。
+  // findSpot 是纯计算，算得慢了 CPU 时间照样涨，门槛不变；墙上的钟写在括号里备查
+  const cpu = process.threadCpuUsage ? p => process.threadCpuUsage(p) : p => process.cpuUsage(p);
+  let t = Date.now(); const c0 = cpu(); for (let i = 0; i < 20; i++) A.findSpot(world(open).dry, o); const cu = cpu(c0); t = (Date.now() - t) / 20; const tc = (cu.user + cu.system) / 1000 / 20;
+  ok(tc < 60, '找一次不到 60 毫秒（CPU ' + tc.toFixed(1) + '，墙上的钟 ' + t.toFixed(1) + '）');
 }
 if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项没过' : '\n全部通过'); process.exit(fails ? 1 : 0); }
 
@@ -71,6 +76,39 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       end: r => E(r => { __endBattle(r); }, r || 'win'),
       done: () => p.waitForFunction(() => !document.body.classList.contains('battle-live') && window.__after, null, { timeout: 20000 }).then(() => true, () => false),
       mem: () => E(() => { const i = EchoWorld._debug().R.info(); return { geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length }; }),
+      // 比「涨没涨」用的：先等世界静下来再量——至少再画 3 帧，连着两次（隔 250 毫秒）读到的一样（最多等 3 秒）。
+      // three 的贴图是第一次画到它时才传到显卡、才算进数里；收摊那一下刚露面的东西传没传上去看机器快慢，不等的话同一份东西会差一两张
+      memIdle: async warm => {
+        const f0 = await E(() => EchoWorld._debug().R.info().render.frame);
+        await p.waitForFunction(f => EchoWorld._debug().R.info().render.frame >= f + 3, f0, { timeout: 5000 }).catch(() => {});
+        const rd = async () => { if (warm) await t.warm(); return t.mem(); };
+        let a = await rd(); for (let i = 0; i < 12; i++) { await W(250); const b = await rd(); if (JSON.stringify(a) === JSON.stringify(b)) break; a = b; }
+        return a;
+      },
+      // 屋里来回换图量显存用：three 的贴图是第一次画到才传上显卡的，每个人自己还有一张骨骼贴图（8×8，第一次画到他时才建）。
+      // 换一次图人全部重建，镜头这一趟有没有哪一帧把站在边上的人画进去要看机器快慢（洞穴 17,18 那个人：CPU 降速 6 倍时 8 趟里有 2 趟没画到，贴图就少一张），
+      // 同一张图会差一张——不是漏。量之前先把世界那一幕里每样东西用到的贴图、每个人的骨骼贴图都传上去（和第一次画到时 three 做的一样），
+      // 量出来的就是「这张图占着的」，和镜头扫到了谁无关；真漏了的（换图没释放的）照样留在数里
+      warmHook: () => E(() => { const R = EchoWorld._debug().R, H = R.lendBattle && R.lendBattle(), rr = H && H.renderer, cam = R.arenaCam(); if (!rr) return false; window.__wR = rr; if (!rr.__wHook) { const r0 = rr.render; rr.__wHook = true; rr.render = function (sc, c) { if (c === cam) window.__wScene = sc; return r0.call(this, sc, c); }; } return true; }),
+      warm: () => E(() => {
+        const sc = window.__wScene, rr = window.__wR; if (!sc || !rr) return -1; let n = 0;
+        const up = v => { if (v && v.isTexture && !v.isRenderTargetTexture) { rr.initTexture(v); n++; } };
+        sc.traverse(o => {
+          if (o.isSkinnedMesh && o.skeleton) { if (!o.skeleton.boneTexture) o.skeleton.computeBoneTexture(); up(o.skeleton.boneTexture); }
+          (!o.material ? [] : Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { for (const k in m) up(m[k]); if (m.uniforms) for (const k in m.uniforms) up(m.uniforms[k] && m.uniforms[k].value); });
+        });
+        return n;
+      }),
+      // 等世界的镜头停下来再看画面：战斗的镜头接手时，世界的镜头从原来的地方三分之一秒里接过去（world3d-battle.js aim() 的 S.hand，按游戏时间算、一帧最多算 0.1 秒），
+      // 卡的那几帧接得更久；基地（h8a）接手前镜头离场地 20 多格，接到一半时对手那只还在画面外。替身的 home 镜头是不动的，连着两次读（隔 250 毫秒以上、至少画了 3 帧）镜头不动了就是接完了，最多等 5 秒
+      camStill: async () => {
+        const rd = () => E(() => { const c = EchoWorld._debug().R.arenaCam(); return { v: c.position.toArray().concat(c.quaternion.toArray(), [c.projectionMatrix.elements[0], c.projectionMatrix.elements[5]]), f: EchoWorld._debug().R.info().render.frame }; });
+        let a = await rd(); for (let i = 0; i < 20; i++) { await W(250); await p.waitForFunction(f => EchoWorld._debug().R.info().render.frame >= f + 3, a.f, { timeout: 5000 }).catch(() => {}); const b = await rd(); if (b.v.every((x, k) => Math.abs(x - a.v[k]) < 1e-4)) return true; a = b; }
+        return false;
+      },
+      // 开战以后替身没接上（世界没借出地方、走了老办法）时说清楚是哪样，不往下撞
+      why: () => E(() => { const d = EchoWorld._debug(); return { sb: !!window.__sb, world: !!(window.__opts && __opts.world), live: !!d.live, flat: d.live ? d.live.flat : null, bad: d.gl.bad, born: Math.round(d.gl.born), gl: EchoErr.list().filter(q => q.k === 'gl').slice(-3) }; }),
+      glErrs: () => E(() => EchoErr.list().filter(q => q.k === 'gl').reduce((n, q) => n + (q.n || 1), 0)),
       go: async id => { await E(id => EchoWorld._debug().goMap(id, 'start'), id); await p.waitForFunction(id => EchoWorld._debug().M.id === id, id); await W(900); await E(() => { const d = EchoWorld._debug(); d.M.npcs.forEach(n => { if (n.role === 'trainer') n.sight = 0; }); }); for (let i = 0; i < 20 && await E(() => !!EchoWorld._debug().dlg); i++) { await p.keyboard.press('Enter'); await W(120); } },
     };
     await W(600); return t;
@@ -167,16 +205,31 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
   }
 
   if (want('leak')) {
-    const t = await open({ q: 'live=1', gfx: 'mid' }); await t.at(12, 18, 'up'); const rec = [];
-    for (let i = 0; i < 15; i++) { await t.start('wild', { noWhiteout: true }); await t.on(); if (i % 3 === 0) { await t.E(() => __sb.blast('#66aaff')); await t.W(500); } await t.end('win'); await t.done(); await t.W(150); rec.push(await t.mem()); }
+    const t = await open({ q: 'live=1', gfx: 'mid' }); await t.at(12, 18, 'up'); const rec = [], e0 = await t.glErrs(), b0 = await t.why();
+    for (let i = 0; i < 15; i++) {
+      await t.start('wild', { noWhiteout: true });
+      if (!await t.on()) { ok(false, '连打第 ' + (i + 1) + ' 场：在原地打起来了', await t.why()); break; }
+      if (i % 3 === 0) { await t.E(() => __sb.blast('#66aaff')); await t.W(500); }
+      await t.end('win'); await t.done(); await t.W(150); rec.push(await t.memIdle());
+    }
+    // 收摊以后世界不能再去读已经收掉的场地（以前场地的 k 不归零，地上有道具的地图每一帧都抛异常，连着 3 帧整个渲染器重建：贴图数掉下去又涨回来，下一场还可能开不出来）
+    { const e1 = await t.glErrs(), b1 = await t.why(); ok(e1 === e0 && b1.born === b0.born, '连打 15 场：大地图没有一帧画不出来、渲染器没重建过', { e0, e1, b0, b1 }); }
     // 头几场人物和怪兽的模型还在陆续下载，从第 5 场起看 10 场
-    ok(rec[14].geo <= rec[4].geo && rec[14].tex <= rec[4].tex && rec[14].prog <= rec[4].prog, '连打 10 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[4]) + ' → ' + JSON.stringify(rec[14]) + '）', rec);
+    ok(rec.length === 15 && rec[14].geo <= rec[4].geo && rec[14].tex <= rec[4].tex && rec[14].prog <= rec[4].prog, '连打 10 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[4]) + ' → ' + JSON.stringify(rec[14]) + '）', rec);
     ok(!t.errs.length, '没有报错', t.errs); await t.ctx.close();
   }
 
   if (want('indoor')) {
     const t = await open({ q: 'live=1', gfx: 'mid' });
     const U0 = () => t.E(() => { const U = EchoWorld._debug().R.arenaU(), P = EchoWorld._debug().R.probe(); return { btl: U.uBtl.value, wp: U.uWp.value.toArray(), fog: U.uFogP.value.toArray().map(v => +v.toFixed(2)), fc: U.uFogC.value.getHexString(), gates: P.gates, hemi: +P.light.hemi.toFixed(3) }; });
+    // 收摊以后量「还原了没有」之前先等雾停下来：洞里（m.dark）的雾是慢慢收回去的，和开关提灯同一个缓动（world3d-in.js DARK 那一行：还差的那一截每秒剩 e^-3 ≈ 5%，一帧最多按 0.1 秒算），
+    // 收摊后 300 毫秒读到的是半路上（软件渲染慢的时候 3.92 / 8.02，离 3.6 / 7.4 正好都还差 6%），再等两三秒一定落回 3.6 / 7.4。
+    // 连着两次读（隔 250 毫秒以上、至少画了 3 帧）差不到 0.005 才算停了，最多等 8 秒；比的门槛不变
+    const U0still = async () => {
+      const rd = () => t.E(() => ({ f: EchoWorld._debug().R.arenaU().uFogP.value.toArray(), n: EchoWorld._debug().R.info().render.frame }));
+      let a = await rd(); for (let i = 0; i < 32; i++) { await t.W(250); await t.p.waitForFunction(f => EchoWorld._debug().R.info().render.frame >= f + 3, a.n, { timeout: 5000 }).catch(() => {}); const b = await rd(); if (b.f.every((v, k) => Math.abs(v - a.f[k]) < .005)) break; a = b; }
+      return U0();
+    };
     // 岛主：站在他面前开战；别的：挑一块空地
     const begin = kind => t.E(kind => { window.__after = null; __fakeBattle({ calm: true }); const d = EchoWorld._debug(), M = d.M, W = EchoMaps.WALK, at = (x, y) => (M.grid[y] || [])[x] || '#', f = M.npcs.find(n => n.role === (kind === 'leader' ? 'leader' : 'trainer')); let x, y, dir = 'up', foe = null;
       if (kind !== 'wild' && f) { const q = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(q => W.includes(at(f.x + q[0], f.y + q[1]))); x = f.x + q[0]; y = f.y + q[1]; dir = q[1] === 1 ? 'up' : q[1] === -1 ? 'down' : q[0] === 1 ? 'left' : 'right'; foe = f; }
@@ -186,7 +239,7 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
     for (const [name, id, kind, surf] of [['挑战馆的岛主', 'i0G', 'leader'], ['后墙贴着岛主的挑战馆', 'i7G', 'leader'], ['黑漆漆的洞穴', 'c0', 'wild', 'rock'], ['海底', 'u7', 'wild', 'seabed'], ['小房子', 'i0H', 'wild'], ['基地', 'h8a', 'trainer'], ['冠军赛的擂台', 'i121', 'wild']]) {
       await t.go(id); await t.W(500); const u0 = await U0(), m0 = await t.mem(), foe = await begin(kind);
       if (!ok(await t.on(), name + '（' + id + '）：在原地打起来了')) continue;
-      await t.W(900);
+      await t.W(900); await t.camStill();
       const q = await t.E(KEYS => { const H = __H, M = EchoWorld._debug().M, R = EchoWorld._debug().R, bad = [], at = (x, z) => (M.grid[Math.floor(z)] || [])[Math.floor(x)] || 'X'; for (const s of [-1.75, 1.75]) for (const [a, b] of [[0, 0], [.4, 0], [-.4, 0]]) { const p = H.toWorld({ x: s + a, y: 0, z: b }), c = at(p.x, p.z); if ('XWRLO|Znbrk'.includes(c)) bad.push(s + c); }
         let ym = 0; for (let x = -2.4; x <= 2.4; x += .3) for (let z = -1; z <= 1; z += .25) ym = Math.max(ym, Math.abs(H.y(x, z))); const a = H.toWorld({ x: 1.2, y: .4, z: -.7 }), lc = H.toLocal(a.x - .5, a.z - .5, a.y), r = H.rect, v = new THREE.Vector3(), c = R.arenaCam(), see = [-1.75, 1.75].map(x => { const p = H.toWorld({ x, y: .7, z: 0 }); v.set(p.x, p.y, p.z).project(c); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; });
         return { miss: KEYS.filter(k => H[k] === undefined), bad, ym, rt: Math.abs(lc.x - 1.2) + Math.abs(lc.z + .7), surf: H.surface.name, foe: H.at.foe, me: H.at.me, r, cam0: H.cam0, see, low: H.lowCam, high: H.highCam, rim: H.light.rim, hid: R.hiddenHero(), in: [__sb.cam.position.x > r.x0, __sb.cam.position.x < r.x1, __sb.cam.position.z > r.z0, __sb.cam.position.z < r.z1].every(Boolean) }; }, KEYS);
@@ -199,14 +252,16 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       await t.E(() => __sb.blast('#ffd27a')); await t.W(350); await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'battle-live-in-' + id + '.png') });
       const m1 = await t.mem(); ok(m1.prog - m0.prog <= 8, '  世界的材质没有重新编译（' + m0.prog + ' → ' + m1.prog + '，多的是替身的）'); await t.E(() => __sb.cut('orbit')); await t.W(400);
       await t.end('win'); ok(await t.done() && await t.E(() => __after === 'win' && !EchoWorld._debug().R.hiddenHero()), '  收得了摊，主角回来了'); await t.W(300);
-      const u2 = await U0(); ok(u2.btl === 0 && u2.wp.every(v => v === 0) && u2.fc === u0.fc && Math.abs(u2.hemi - u0.hemi) < .002 && u2.fog.every((v, i) => Math.abs(v - u0.fog[i]) < (id === 'c0' ? .6 : .02)), '  墙、雾、灯、底色都还原了', [u0, u2]);
+      const u2 = await U0still(); ok(u2.btl === 0 && u2.wp.every(v => v === 0) && u2.fc === u0.fc && Math.abs(u2.hemi - u0.hemi) < .002 && u2.fog.every((v, i) => Math.abs(v - u0.fog[i]) < (id === 'c0' ? .6 : .02)), '  墙、雾、灯、底色都还原了', [u0, u2]);
     }
     // 窄走廊尽头（基地门口）：附近放不下，沿着路往前挪几步再找；主角还是从自己站的地方走过去
     await t.go('h8a'); await t.at(17, 17, 'up'); await t.W(300); await t.start('wild', { noWhiteout: true, hab: 'cave' });
     ok(await t.on() && await t.E(() => { const p = __H.toLocal(17, 17), a = __H.at.me; return Math.abs(p.x - a.x) < .01 && Math.abs(p.z - a.z) < .01 && Math.hypot(a.x, a.z) > 4; }), '窄走廊尽头：也在原地打，主角从自己站的地方走过去', await t.E(() => window.__H && __H.at)); await t.end('win'); ok(await t.done() && await t.E(() => EchoWorld._debug().PL.x === 17 && EchoWorld._debug().PL.y === 17), '收得了摊，主角没挪地方'); await t.W(300);
     // 来回换图、连打：不涨
-    const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); await t.on(); await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.mem()); }
-    ok(rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);
+    // 量之前把这张图的贴图都先传上去（见 open() 里的 warm）：不然站在镜头边上的人这一趟画没画到，贴图数会差一张
+    await t.warmHook();
+    const rec = []; for (let i = 0; i < 12; i++) { await t.go(i % 2 ? 'c0' : 'i0G'); await begin(i % 2 ? 'wild' : 'leader'); if (!await t.on()) { ok(false, '来回第 ' + (i + 1) + ' 场：在原地打起来了', await t.why()); break; } await t.W(200); await t.end('win'); await t.done(); if (i % 2) rec.push(await t.memIdle(true)); }
+    ok(rec.length === 6 && rec[5].geo <= rec[2].geo && rec[5].tex <= rec[2].tex && rec[5].prog <= rec[2].prog, '挑战馆、洞穴来回各打 6 场：几何体 / 贴图 / 着色器不涨（' + JSON.stringify(rec[2]) + ' → ' + JSON.stringify(rec[5]) + '）', rec);
     // 打到一半画面丢了
     await t.go('i0G'); await begin('leader'); await t.on(); await t.E(() => { window.__H0 = __H; const c = EchoWorld._debug().R.canvas || document.querySelector('#w-view canvas'); (c.getContext('webgl2') || c.getContext('webgl')).getExtension('WEBGL_lose_context').loseContext(); });
     await t.p.waitForFunction(() => window.__H && __H !== __H0 && window.__sb && __sb.draws > 2, null, { timeout: 40000 }).catch(() => {}); ok(await t.E(() => __H !== __H0 && __sb.draws > 2 && __H.center.x === __H0.center.x && __H.yaw === __H0.yaw && EchoWorld._debug().R.arenaU().uBtl.value > .5), '屋里打到一半画面丢了：重建以后在原来的地方接着打'); await t.end('win'); ok(await t.done(), '重建以后收得了摊');

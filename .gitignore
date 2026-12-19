@@ -29,5 +29,5 @@ dist/
 __pycache__/
 *.pyc
 
-# 无头浏览器自己写的日志
+# 无头浏览器留下的日志
 debug.log

@@ -925,7 +925,9 @@
     const lw = nameC(LEADER_EN[z]), zw = lw === E.W[z].boss.name ? lw : E.W[z].boss.name + ' ' + lw;
     const who = I18N ? I18N.label({ zh: zw, en: lw }) : zw;
     // go：点「📍 现在要做」能直接去的地方（2026-11-20）——'unit' 是闯关练习里那个课本单元（wi），离开大地图去学
-    if (!g.ok) return Object.assign(out(ot('st.obj.study', { who, unit: g.unitLabel, done: g.done, need: g.need }), z, 'study'), g.wi >= 0 ? { go: 'unit', wi: g.wi } : {});
+    // 新教学（TEACH.md §11）：还差哪一节 → { go: 'teach', lesson }，点了离开大地图去上那一节；还没有内容的岛（probe）照平常去找岛主
+    if (!g.ok && E.teach && !g.probe) return Object.assign(out(E.teach.objective(g, who), z, 'study'), { go: 'teach', lesson: g.lesson });
+    if (!g.ok && !(E.teach && g.probe)) return Object.assign(out(ot('st.obj.study', { who, unit: g.unitLabel, done: g.done, need: g.need }), z, 'study'), g.wi >= 0 ? { go: 'unit', wi: g.wi } : {});
     return out(ot('st.obj.gym', { who, how: GYM_HOW(z) }), z, 'gym.' + z, { map: 'i' + z + 'G', role: 'leader' });
   }
 
@@ -963,12 +965,25 @@
       meet: C => [nar('You hear a soft song... La, la, la...', '你听见一首轻轻的歌……啦，啦，啦……'), nar('Lullaby is here!', '摇篮灵来了！'), speak(C, 'Hello, Lullaby. Nice to meet you!', '对摇篮灵说：你好，很高兴认识你！')] },
   ];
   // 收服过了：新旗标 ml:id，或者老存档里的 leg:old
+  // 新教学（TEACH.md §6.1）：盖了 5 个章、聊过 30 次（哪种都算）、来过 60 天（不用连着）、能说的满 100 个；数从 E.teach.legend 来
+  const TQ = C => C.E.teach;
+  // 新教学：条件换了（§6.1：盖章、聊过、来过几天不用连着、能说的），博士打来的电话照新条件、用学的人自己的语言说；
+  // 老的那几句（「七年级上册 8 个单元」「连续打卡 30 天」「300 句」）对新教学的人不对，也不说「连续」（§3.1）
+  const teachCall = (C, q) => {
+    const T = TQ(C), sp = C.MG.species(q.mon) || { en: q.mon }, who = (window.EchoTeach && EchoTeach.name && EchoTeach.name('echo')) || 'Professor Echo';
+    const mon = C.E.termOf ? C.E.termOf('monster', sp.en) : sp.en;
+    return [{ who: tx('st.who.nar'), emo: '📞', en: '', zh: '', ui: T.t('br.lg.ring', { who }), zhKeep: true },
+      prof('', '', { ui: T.t('br.lg.call', { task: taskOf(C, q), mon }), zhKeep: true })];
+  };
+  const needOf = (C, m) => (TQ(C) ? TQ(C).LEGEND[m.id] : m.need);
+  const haveOf = (C, m) => (TQ(C) ? TQ(C).legend(m.id, m.id === 'chat' ? mile(C).talk : 0) : m.have(C));
+  const taskOf = (C, m) => (TQ(C) ? TQ(C).legendTask(m.id) : m.task);
   const mileCaught = (C, q) => C.flag('ml:' + q.id) || (q.old && C.flag('leg:' + q.old));
   function legendClues(C) {
     const today = C.E.dayStr ? C.E.dayStr() : '';
     return MILES.map(m => {
-      const sp = C.MG.species(m.mon) || { en: m.mon, zh: m.mon }, have = Math.min(m.need, m.have(C) || 0);
-      return { id: m.id, mon: m.mon, icon: m.icon, en: sp.en, zh: sp.zh, task: m.task, have, need: m.need, done: have >= m.need, caught: !!mileCaught(C, m), back: C.E.S.world.flags['s:mlday:' + m.id] === today };
+      const sp = C.MG.species(m.mon) || { en: m.mon, zh: m.mon }, need = needOf(C, m), have = Math.min(need, haveOf(C, m) || 0);
+      return { id: m.id, mon: m.mon, icon: m.icon, en: sp.en, zh: sp.zh, task: taskOf(C, m), have, need, done: have >= need, caught: !!mileCaught(C, m), back: C.E.S.world.flags['s:mlday:' + m.id] === today };
     });
   }
   // 主角旁边能站的一格（神兽落在这里）
@@ -985,13 +1000,13 @@
     const m = C.map;
     if (!C.flag('starter') || (m.kind !== 'town' && m.kind !== 'route') || C.pl.surf || !C.MG.anyAlive() || C.npc(n => n.role === 'mlegend')) return null;
     const today = C.E.dayStr ? C.E.dayStr() : '';
-    return MILES.find(q => !mileCaught(C, q) && C.E.S.world.flags['s:mlday:' + q.id] !== today && (q.have(C) || 0) >= q.need) || null;
+    return MILES.find(q => !mileCaught(C, q) && C.E.S.world.flags['s:mlday:' + q.id] !== today && (haveOf(C, q) || 0) >= needOf(C, q)) || null;
   }
   async function mileAppear(C, q) {
     const at = spotNear(C);
     if (!at) return;
     const first = !C.flag('mlseen:' + q.id), sp = C.MG.species(q.mon);
-    if (first) await C.talk(q.call(C));
+    if (first) await C.talk(TQ(C) ? teachCall(C, q) : q.call(C));
     const n = C.spawn({ mon: q.mon, role: 'mlegend', x: at.x, y: at.y, face: 'down' });
     C.E.SFX.win();
     await C.alert(n);
@@ -1029,6 +1044,8 @@
     // 传说的线索：四只学习里程碑神兽的进度 [{ id, icon, en, zh, task, have, need, done, caught, back }]
     legendClues: C => legendClues(C),
     enter(C, how) {
+      // 新教学（公开版，TEACH.md §2.1、§11）：「去用一下」等着大地图打开；还没有伙伴时不演老开场（妈妈、渡轮、通行证），第 1 节的「去用一下」就是开场（teach/errand.js）
+      if (C.E.teach && window.TeachErrand) { const te = TeachErrand.enter(C, how); if (te) return te; }
       const id = C.map.id, has = C.MG.leadSpecies();
       // 老存档：已经有怪兽，开场就算看过了；还没起名字的补问一次
       if (has && !C.flag('starter')) {

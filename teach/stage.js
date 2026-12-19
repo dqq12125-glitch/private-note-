@@ -1,0 +1,1249 @@
+// 回声岛 · 教学的上半屏（window.TeachStage）：地方、岛民、自己、自己的怪兽。图是 tools/teach/plates.js 从游戏自己的 3D 里拍的，存在 assets/teach/。
+// 只管「画面」：风筝、红线、牌子、沙丘上的字和按钮都不归这里（kite.js / lesson.js），这里只告诉它们人的嘴和手在哪、天上哪一块空着。
+//
+// 接口（像素一律是页面像素，和 getBoundingClientRect 一样；没有说的参数都能省）：
+//   const st = TeachStage.create(el, { place, light, reduced, dune, sand, flip })
+//        在 el 最底下放一层 .ts（绝对定位铺满 el，z-index 0，不接点按，读屏看不见）。el 自己要有大小，position 不是 static。
+//        place：下面那些地方的名字，或者一个人的名字（= 他站的地方）；light：'day'（平常）| 'eve'（傍晚：首页「今天够了」）；
+//        reduced：减少动态效果（不给就看系统设置）；dune：沙丘多高；sand：false = 沙和草不要我画（只用高度来摆人）；flip：true = 人站左边、怪兽站右边
+//   st.place(名字, { light, cut })           换地方（淡过去；cut 直接换）→ Promise，图好了才回来。没有这张图就退到那座岛的海滩
+//   st.person(who, state, { side, size })    让一个人出现 / 换样子。side：'front' 站正对面、大、看着你（说下来、去用一下、大聊天）| 'right' | 'left' 站旁边、侧一点（见、听懂、拼）；
+//                                            size：倍数，平常 1。state：idle 站着 | talk 说话 | listen 手拢在耳边听 | wait 两手放身前等 | ask 摊手问 | wave 招手 | hold 手里拿着线 | happy 高兴。
+//                                            同一个人再叫一次 = 换样子，不重来。st.person(who, null) = 走开。两个人可以一左一右
+//   st.monster(id, state, { side, size })    怪兽（编号 = assets/mon2d 的文件名）。state：idle 呼吸 | hop 高兴跳两下再回 idle | look 抬头看天 | wait 坐着等 | come 跑进来；id 给 null = 走开
+//   st.player(look, view, { state, size })   自己：look 'boy' | 'girl'；view 'back' 背对着你（平常）| 'front'；state idle | hold 拉着线 | wave | happy；look 给 null = 走开
+//   st.talk(on, level, who)                  正在说话。on：true / false；level 0–1 = 这一刻的音量（每帧叫都行），不给就自己照着说话的节奏动；who 不给 = 最后一个出现的人
+//   st.mouthPoint(who) / st.handPoint(who)   → { x, y, r }：嘴（小喇叭挂这儿、声音从这儿出来）、手（线拴这儿），r = 头的半径。who 也可以是 'player'、'monster'。人不在 → null
+//   st.faceBox(who)                          → { x, y, w, h }：脸的框，风筝不许盖住它
+//   st.sky({ bar })                          → { x, y, w, h, side: { x, y, w, h } }：能放风筝的空地方。上面那块在所有人头顶以上、bar（顶栏，默认 56）以下；side = 人旁边、头顶以下到沙丘以上那一条
+//   st.dune(height)                          沙丘现在多高（从底下量，像素）；人、怪兽、远景跟着挪。st.dune() → 现在多高。横屏时沙丘在右边，这个数不管用，看 st.box()
+//   st.avoid([{ x, y, w, h }])               天上的风筝和牌子在哪儿：人的脸让开（缩小、往边上挪，实在没地方这一屏就不站人）；给 [] = 没有了
+//   st.scene()                               换一屏了：上一屏的人先记着，新的一屏摆好沙丘（st.dune）时没再叫到的就请走
+//   st.box()                                 → { wide, scene: {x,y,w,h}, dune: {x,y,w,h} }：wide = 横屏（左边画面、右边沙丘）
+//   st.open(what, { instant })               东西打开了 → Promise（演完回来）。'road' 绳子吊起来、守卫让开 | 'shell' 贝壳打开 | 'hall' 门打开 |
+//                                            'tea' 'rod' 'honey' 'books' 'stall' 'coins' 'paints' 'potion' 东西出现在人旁边。也认计划里 change.thing 的名字（starter r0 antidote …）
+//   st.close(what)                           摆上还没打开的样子（'road' 拦着绳子、'shell' 合着、'hall' 门关着）
+//   st.ropePoints()                          → [左, 右]：拦路绳子的两头（风筝把它吊起来时，线拴在中间）；没有绳子 → null
+//   st.skip()                                正在演的动画跳到结尾        st.relayout()  el 的大小变了（自己也会看）
+//   st.preload(list)                         提前下载：'gate'、'p:hugo'、'm:emberpup'、'me:girl'；Promise
+//   st.destroy()
+//   st.el、st.duneEl（我画的沙丘，sand: false 时是 null）
+//   TeachStage.placeOf(who, z)  这个人站在哪个地方       TeachStage.has(who)  有没有拍过他      TeachStage.PLACES / PEOPLE / THINGS  名单
+// 没有图的时候：地方 → 那座岛的海滩 → 一张天和海的渐变；人 → assets/people2d 的立绘（不动嘴，说话时身子轻轻点）；怪兽 → 不出现，不报错。
+(function (root) {
+  'use strict';
+
+  // ---------- 路径与常量 ----------
+  const ROOT_BASE = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src)
+    ? document.currentScript.src.replace(/teach\/[^/]*$/, '')
+    : (typeof window !== 'undefined' && window.ECHO_BASE ? window.ECHO_BASE : '');
+
+  const PLACES = ['beach', 'sea', 'gate', 'village', 'pier', 'hall', 'crayon', 'market', 'shop', 'studio', 'cbeach'];
+  const EVE_PLACES = new Set(['beach', 'sea', 'gate', 'village', 'hall', 'crayon', 'market']);
+  const PEOPLE = ['echo', 'hugo', 'rosa', 'tom', 'sam', 'costa', 'polly', 'rick', 'pen', 'lucy', 'clerk', 'brush'];
+  const THINGS = ['road', 'shell', 'hall', 'tea', 'rod', 'honey', 'books', 'stall', 'coins', 'paints', 'potion'];
+  const POSES = ['idle', 'talk1', 'talk2', 'listen', 'wait', 'ask', 'wave', 'hold', 'happy'];
+  const PLAYER_POSES = ['idle', 'hold', 'wave', 'happy'];
+
+  // 人物别名：同时认 spine.json 的人名和 people3d 的模型名
+  const WHO_ALIAS = {
+    prof: 'echo', guard: 'hugo', granny: 'rosa', fisher: 'tom', kid: 'sam', grandpa: 'costa',
+    leader: 'polly', student: 'rick', msli: 'pen', kidf: 'lucy', teacher: 'brush',
+    echo: 'echo', hugo: 'hugo', rosa: 'rosa', tom: 'tom', sam: 'sam', costa: 'costa',
+    polly: 'polly', rick: 'rick', pen: 'pen', lucy: 'lucy', clerk: 'clerk', brush: 'brush',
+  };
+  const WHO_TO_PLACE = {
+    echo: 'beach', hugo: 'gate', rosa: 'village', tom: 'pier', sam: 'beach', costa: 'sea',
+    polly: 'hall', rick: 'crayon', pen: 'market', lucy: 'crayon', clerk: 'shop', brush: 'studio',
+  };
+  const THING_ALIAS = {
+    road: 'road', r0: 'road', gate: 'road',
+    shell: 'shell', starter: 'shell',
+    hall: 'hall', gym: 'hall', i0g: 'hall', i1g: 'hall',
+    tea: 'tea', antidote: 'tea',
+    rod: 'rod', honey: 'honey', books: 'books', book: 'books',
+    stall: 'stall', coins: 'coins', coin: 'coins',
+    paints: 'paints', paint: 'paints', potion: 'potion', flask: 'potion',
+  };
+
+  // 默认锚点。下面 META 里是拍图时量好的：m 嘴、f 脸的框、top 头顶、r 头的半径（同一个人同一个角度都一样），h 每个动作手在哪；都是占图的几成。
+  // META 由 node tools/teach/plates.js 写进来（只重写不重拍：node tools/teach/plates.js meta），不要手改
+  const DEF_ANCHOR = { m: [0.50, 0.25], h: [0.34, 0.56], f: [0.36, 0.05, 0.28, 0.26], top: 0.05, r: 0.12 };
+  const DEF_2D_ANCHOR = { m: [0.50, 0.24], h: [0.32, 0.56], f: [0.35, 0.04, 0.30, 0.25], top: 0.04, r: 0.12 };
+
+  /*__META_START__*/
+  const META = {
+    echo: {"model":"prof","f":{"m":[0.499,0.2939],"f":[0.351,0.0455,0.3,0.3047],"top":0.0455,"r":0.1463,"h":{"idle":[0.306,0.916],"talk1":[0.192,0.491],"talk2":[0.117,0.551],"listen":[0.336,0.266],"wait":[0.508,0.831],"ask":[0.043,0.613],"wave":[0.152,0.315],"hold":[0.261,0.421],"happy":[0.224,0.355]}},"q":{"m":[0.4523,0.2941],"f":[0.359,0.0454,0.2856,0.3049],"top":0.0454,"r":0.1464,"h":{"idle":[0.306,0.913],"talk1":[0.15,0.491],"talk2":[0.086,0.55],"listen":[0.33,0.268],"wait":[0.442,0.83],"ask":[0.027,0.611],"wave":[0.128,0.318],"hold":[0.21,0.422],"happy":[0.189,0.356]}}},
+    hugo: {"model":"guard","f":{"m":[0.5008,0.2853],"f":[0.3579,0.0458,0.2818,0.2958],"top":0.0458,"r":0.142,"h":{"idle":[0.307,0.89],"talk1":[0.193,0.473],"talk2":[0.119,0.532],"listen":[0.35,0.265],"wait":[0.508,0.808],"ask":[0.046,0.593],"wave":[0.15,0.3],"hold":[0.261,0.404],"happy":[0.226,0.339]}},"q":{"m":[0.454,0.2855],"f":[0.3655,0.0458,0.2683,0.2959],"top":0.0458,"r":0.142,"h":{"idle":[0.324,0.887],"talk1":[0.152,0.473],"talk2":[0.088,0.531],"listen":[0.346,0.266],"wait":[0.442,0.807],"ask":[0.031,0.591],"wave":[0.127,0.303],"hold":[0.212,0.405],"happy":[0.191,0.341]}}},
+    rosa: {"model":"granny","f":{"m":[0.498,0.3078],"f":[0.3344,0.0453,0.3273,0.3187],"top":0.0453,"r":0.153,"h":{"idle":[0.305,0.94],"talk1":[0.191,0.516],"talk2":[0.116,0.575],"listen":[0.33,0.279],"wait":[0.508,0.854],"ask":[0.042,0.637],"wave":[0.15,0.34],"hold":[0.26,0.446],"happy":[0.223,0.379]}},"q":{"m":[0.4514,0.3081],"f":[0.3434,0.0453,0.3115,0.3189],"top":0.0453,"r":0.1531,"h":{"idle":[0.3,0.936],"talk1":[0.149,0.515],"talk2":[0.085,0.574],"listen":[0.327,0.281],"wait":[0.442,0.854],"ask":[0.027,0.634],"wave":[0.127,0.342],"hold":[0.209,0.446],"happy":[0.188,0.381]}}},
+    tom: {"model":"fisher","f":{"m":[0.5002,0.2607],"f":[0.3457,0.0455,0.309,0.2716],"top":0.0455,"r":0.1304,"h":{"idle":[0.25,0.892],"talk1":[0.134,0.472],"talk2":[0.059,0.531],"listen":[0.297,0.239],"wait":[0.508,0.808],"ask":[-0.015,0.593],"wave":[0.093,0.297],"hold":[0.202,0.402],"happy":[0.166,0.336]}},"q":{"m":[0.4535,0.2609],"f":[0.354,0.0455,0.2943,0.2717],"top":0.0455,"r":0.1304,"h":{"idle":[0.27,0.888],"talk1":[0.097,0.472],"talk2":[0.033,0.531],"listen":[0.296,0.241],"wait":[0.442,0.808],"ask":[-0.025,0.591],"wave":[0.074,0.3],"hold":[0.156,0.403],"happy":[0.135,0.338]}}},
+    sam: {"model":"kid","f":{"m":[0.5052,0.3403],"f":[0.3077,0.0457,0.3909,0.3507],"top":0.0457,"r":0.1683,"h":{"idle":[0.313,0.947],"talk1":[0.208,0.557],"talk2":[0.137,0.611],"listen":[0.302,0.317],"wait":[0.508,0.871],"ask":[0.068,0.669],"wave":[0.15,0.4],"hold":[0.272,0.495],"happy":[0.239,0.435]}},"q":{"m":[0.4582,0.3404],"f":[0.3184,0.0456,0.3722,0.3509],"top":0.0456,"r":0.1684,"h":{"idle":[0.321,0.944],"talk1":[0.171,0.556],"talk2":[0.11,0.61],"listen":[0.301,0.318],"wait":[0.442,0.87],"ask":[0.054,0.666],"wave":[0.127,0.401],"hold":[0.227,0.495],"happy":[0.207,0.436]}}},
+    costa: {"model":"grandpa","f":{"m":[0.4976,0.2602],"f":[0.33,0.0455,0.3273,0.2711],"top":0.0455,"r":0.1301,"h":{"idle":[0.194,0.918],"talk1":[0.069,0.479],"talk2":[-0.008,0.542],"listen":[0.244,0.228],"wait":[0.506,0.827],"ask":[-0.084,0.607],"wave":[0.04,0.293],"hold":[0.14,0.405],"happy":[0.103,0.335]}},"q":{"m":[0.451,0.2605],"f":[0.3393,0.0456,0.3114,0.2712],"top":0.0456,"r":0.1302,"h":{"idle":[0.218,0.913],"talk1":[0.034,0.48],"talk2":[-0.031,0.541],"listen":[0.247,0.23],"wait":[0.441,0.827],"ask":[-0.09,0.604],"wave":[0.026,0.297],"hold":[0.096,0.406],"happy":[0.074,0.338]}}},
+    polly: {"model":"leader","f":{"m":[0.501,0.2561],"f":[0.3581,0.046,0.2818,0.2665],"top":0.046,"r":0.1279,"h":{"idle":[0.209,0.875],"talk1":[0.087,0.439],"talk2":[0.01,0.501],"listen":[0.259,0.232],"wait":[0.508,0.788],"ask":[-0.065,0.565],"wave":[0.055,0.256],"hold":[0.157,0.366],"happy":[0.12,0.297]}},"q":{"m":[0.4542,0.2563],"f":[0.3657,0.0461,0.2683,0.2665],"top":0.0461,"r":0.1279,"h":{"idle":[0.229,0.871],"talk1":[0.051,0.44],"talk2":[-0.014,0.501],"listen":[0.261,0.234],"wait":[0.442,0.788],"ask":[-0.072,0.564],"wave":[0.039,0.261],"hold":[0.112,0.368],"happy":[0.091,0.3]}}},
+    rick: {"model":"student","f":{"m":[0.4996,0.298],"f":[0.3314,0.0458,0.3364,0.3084],"top":0.0458,"r":0.148,"h":{"idle":[0.31,0.896],"talk1":[0.2,0.491],"talk2":[0.128,0.548],"listen":[0.326,0.28],"wait":[0.508,0.816],"ask":[0.056,0.608],"wave":[0.151,0.325],"hold":[0.267,0.425],"happy":[0.232,0.362]}},"q":{"m":[0.4529,0.2982],"f":[0.3406,0.0458,0.3202,0.3085],"top":0.0458,"r":0.1481,"h":{"idle":[0.326,0.893],"talk1":[0.161,0.491],"talk2":[0.098,0.547],"listen":[0.324,0.281],"wait":[0.442,0.816],"ask":[0.042,0.606],"wave":[0.127,0.328],"hold":[0.219,0.426],"happy":[0.198,0.364]}}},
+    pen: {"model":"msli","f":{"m":[0.5004,0.2675],"f":[0.3413,0.0457,0.3182,0.2782],"top":0.0457,"r":0.1335,"h":{"idle":[0.304,0.835],"talk1":[0.187,0.405],"talk2":[0.111,0.466],"listen":[0.334,0.25],"wait":[0.508,0.749],"ask":[0.036,0.529],"wave":[0.15,0.225],"hold":[0.257,0.333],"happy":[0.22,0.265]}},"q":{"m":[0.4537,0.2677],"f":[0.3499,0.0457,0.3029,0.2783],"top":0.0457,"r":0.1336,"h":{"idle":[0.322,0.832],"talk1":[0.144,0.406],"talk2":[0.079,0.466],"listen":[0.331,0.252],"wait":[0.442,0.749],"ask":[0.02,0.528],"wave":[0.127,0.23],"hold":[0.205,0.334],"happy":[0.183,0.268]}}},
+    lucy: {"model":"kidF","f":{"m":[0.5004,0.3239],"f":[0.3186,0.0454,0.3636,0.3347],"top":0.0454,"r":0.1607,"h":{"idle":[0.315,0.927],"talk1":[0.21,0.538],"talk2":[0.139,0.592],"listen":[0.314,0.299],"wait":[0.508,0.85],"ask":[0.07,0.649],"wave":[0.151,0.381],"hold":[0.274,0.476],"happy":[0.241,0.416]}},"q":{"m":[0.4537,0.3241],"f":[0.3286,0.0454,0.3462,0.3348],"top":0.0454,"r":0.1607,"h":{"idle":[0.325,0.923],"talk1":[0.173,0.537],"talk2":[0.111,0.59],"listen":[0.312,0.301],"wait":[0.442,0.85],"ask":[0.056,0.647],"wave":[0.128,0.383],"hold":[0.229,0.476],"happy":[0.209,0.417]}}},
+    clerk: {"model":"clerk","f":{"m":[0.5016,0.2867],"f":[0.347,0.0455,0.3091,0.2975],"top":0.0455,"r":0.1428,"h":{"idle":[0.307,0.907],"talk1":[0.194,0.493],"talk2":[0.119,0.552],"listen":[0.338,0.27],"wait":[0.508,0.824],"ask":[0.046,0.613],"wave":[0.15,0.322],"hold":[0.261,0.425],"happy":[0.226,0.36]}},"q":{"m":[0.4548,0.2869],"f":[0.3553,0.0455,0.2943,0.2976],"top":0.0455,"r":0.1428,"h":{"idle":[0.329,0.904],"talk1":[0.153,0.494],"talk2":[0.089,0.551],"listen":[0.335,0.272],"wait":[0.443,0.823],"ask":[0.032,0.611],"wave":[0.126,0.324],"hold":[0.212,0.426],"happy":[0.191,0.362]}}},
+    brush: {"model":"teacher","f":{"m":[0.5028,0.2717],"f":[0.3508,0.0455,0.3,0.2825],"top":0.0455,"r":0.1356,"h":{"idle":[0.307,0.893],"talk1":[0.193,0.476],"talk2":[0.119,0.535],"listen":[0.342,0.247],"wait":[0.508,0.811],"ask":[0.046,0.596],"wave":[0.15,0.303],"hold":[0.261,0.407],"happy":[0.226,0.342]}},"q":{"m":[0.456,0.2719],"f":[0.3588,0.0454,0.2856,0.2828],"top":0.0454,"r":0.1357,"h":{"idle":[0.323,0.89],"talk1":[0.152,0.476],"talk2":[0.088,0.534],"listen":[0.339,0.249],"wait":[0.442,0.81],"ask":[0.031,0.594],"wave":[0.127,0.306],"hold":[0.212,0.408],"happy":[0.191,0.344]}}},
+    boy: {"model":"boy","f":{"m":[0.5,0.2888],"f":[0.3383,0.0456,0.3194,0.2995],"top":0.0456,"r":0.1438,"h":{"idle":[0.306,0.913],"hold":[0.256,0.411],"wave":[0.15,0.302],"happy":[0.218,0.343]}},"b":{"m":[0.5,0.2971],"f":[0.3423,0.0456,0.3194,0.3044],"top":0.0456,"r":0.1461,"h":{"idle":[0.695,0.916],"hold":[0.895,0.345],"wave":[0.837,0.31],"happy":[0.769,0.35]}}},
+    girl: {"model":"girl","f":{"m":[0.5022,0.3193],"f":[0.3405,0.0455,0.3194,0.3299],"top":0.0455,"r":0.1584,"h":{"idle":[0.322,0.911],"hold":[0.281,0.445],"wave":[0.162,0.347],"happy":[0.246,0.384]}},"b":{"m":[0.4979,0.3263],"f":[0.3401,0.0455,0.3194,0.3338],"top":0.0455,"r":0.1602,"h":{"idle":[0.676,0.907],"hold":[0.858,0.384],"wave":[0.825,0.353],"happy":[0.743,0.388]}}},
+  };
+  /*__META_END__*/
+
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const normWho = w => {
+    if (!w) return '';
+    const k = String(w).trim();
+    return WHO_ALIAS[k] || WHO_ALIAS[k.toLowerCase()] || k;
+  };
+  const normThing = t => {
+    if (!t) return '';
+    const k = String(t).trim().toLowerCase();
+    return THING_ALIAS[k] || (THINGS.includes(k) ? k : '');
+  };
+
+  function placeOf(who, z) {
+    if (who) {
+      const raw = String(who).trim();
+      if (PLACES.includes(raw)) return raw;
+      const w = normWho(raw);
+      if (WHO_TO_PLACE[w]) return WHO_TO_PLACE[w];
+    }
+    return Number(z) === 1 ? 'cbeach' : 'beach';
+  }
+
+  function has(who) {
+    if (!who) return false;
+    const raw = String(who).trim().toLowerCase();
+    if (raw === 'boy' || raw === 'girl') return true;
+    const w = normWho(raw);
+    return PEOPLE.includes(w);
+  }
+
+  function anchorOf(who, view, pose) {
+    const rec = META[who];
+    const v = rec && rec[view];
+    if (v) return { m: v.m, f: v.f, top: v.top, r: v.r, h: v.h[pose] || v.h.idle || DEF_ANCHOR.h };
+    return has(who) ? DEF_ANCHOR : DEF_2D_ANCHOR;
+  }
+
+  function plateUrl(place, light, sizeTag) {
+    const p = PLACES.includes(place) ? place : 'beach';
+    const l = (light === 'eve' && EVE_PLACES.has(p)) ? 'eve' : 'day';
+    return ROOT_BASE + 'assets/teach/plates/' + p + '-' + l + '-' + sizeTag + '.webp';
+  }
+
+  function personUrl(who, view, pose) {
+    if (who === 'boy' || who === 'girl') {
+      const pn = PLAYER_POSES.includes(pose) ? pose : 'idle';
+      return ROOT_BASE + 'assets/teach/people/' + who + '-' + (view === 'b' ? 'b' : 'f') + '-' + pn + '.webp';
+    }
+    if (PEOPLE.includes(who)) {
+      const pn = POSES.includes(pose) ? pose : 'idle';
+      return ROOT_BASE + 'assets/teach/people/' + who + (view === 'q' ? '-q-' : '-') + pn + '.webp';
+    }
+    return ROOT_BASE + 'assets/people2d/' + who + '.webp';
+  }
+
+  function propUrl(name) {
+    return ROOT_BASE + 'assets/teach/plates/prop-' + name + '.webp';
+  }
+
+  function monUrl(id) {
+    return ROOT_BASE + 'assets/mon2d/' + id + '.webp';
+  }
+
+  // ---------- 样式（全部收敛在 .ts 底下，只动 transform / opacity，无模糊滤镜） ----------
+  let styleInjected = false;
+  function ensureStyle() {
+    if (styleInjected || typeof document === 'undefined') return;
+    styleInjected = true;
+    if (document.getElementById('ts-style')) return;
+    const st = document.createElement('style');
+    st.id = 'ts-style';
+    st.textContent = [
+      '.ts{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none;contain:layout style;}',
+      '.ts *{box-sizing:border-box;pointer-events:none;}',
+      '.ts-bg{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,#5d9ee8 0%,#8dc8f2 44%,#cae8f8 56%,#57add4 74%,#eddcb2 100%);}',
+      '.ts-bg.eve{background:linear-gradient(180deg,#6a8ad0 0%,#ebba8d 48%,#ffe4b8 62%,#6d93ad 78%,#d7bd94 100%);}',
+      '.ts-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .38s ease;will-change:opacity;}',
+      '.ts-plate.on{opacity:1;}',
+      '.ts-plate.cut{transition:none;}',
+      '.ts-eve-tint{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .38s ease;background:linear-gradient(180deg,rgba(116,96,170,.24) 0%,rgba(244,162,97,.30) 48%,rgba(255,204,132,.22) 72%,rgba(95,62,48,.16) 100%);}',
+      '.ts-eve-tint.on{opacity:1;}',
+      '.ts-door{position:absolute;inset:0;z-index:1;overflow:hidden;}',
+      '.ts-door-wrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:stretch;justify-content:center;overflow:hidden;border-radius:18px 18px 4px 4px;border:3px solid #3b2a20;box-shadow:0 6px 0 rgba(59,42,32,.28);background:#ffe7a8;opacity:0;transition:opacity .3s ease;}',
+      '.ts-door-wrap.on{opacity:1;}',
+      '.ts-door-glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff9dc 0%,#ffd878 55%,rgba(255,206,102,.15) 100%);opacity:0;transition:opacity .55s ease;}',
+      '.ts-door-wrap.open .ts-door-glow{opacity:1;}',
+      '.ts-door-leaf{position:relative;flex:1;background:linear-gradient(180deg,#9b683e 0%,#7b4f2b 100%);border-inline:1.5px solid #3b2a20;transition:transform .85s cubic-bezier(.22,.9,.3,1);will-change:transform;}',
+      '.ts-door-leaf::after{content:"";position:absolute;top:46%;width:10px;height:10px;border-radius:50%;background:#ffc53d;border:2px solid #3b2a20;}',
+      '.ts-door-leaf.l::after{right:8px;}',
+      '.ts-door-leaf.r::after{left:8px;}',
+      '.ts-door-wrap.open .ts-door-leaf.l{transform:translateX(-88%);}',
+      '.ts-door-wrap.open .ts-door-leaf.r{transform:translateX(88%);}',
+      '.ts-rope{position:absolute;inset:0;z-index:2;overflow:visible;}',
+      '.ts-rope svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}',
+      '.ts-rope-line{transition:transform .95s cubic-bezier(.25,.9,.3,1),opacity .55s ease;will-change:transform,opacity;}',
+      '.ts-rope.open .ts-rope-line{transform:translateY(-165px);opacity:0;}',
+      '.ts-cast{position:absolute;inset:0;z-index:3;}',
+      '.ts-actor{position:absolute;left:0;top:0;transform-origin:50% 100%;opacity:0;transition:opacity .28s ease,transform .45s cubic-bezier(.25,.9,.3,1);will-change:transform,opacity;}',
+      '.ts-actor.on{opacity:1;}',
+      '.ts-actor.cut{transition:none;}',
+      '.ts-actor.off{opacity:0;}',
+      '.ts.snap .ts-actor{transition:opacity .28s ease;}',
+      '.ts.snap .ts-mon{transition:opacity .26s ease;}',
+      '.ts-sh{position:absolute;left:50%;bottom:4%;width:68%;height:12%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(44,32,22,.34) 0%,rgba(44,32,22,.16) 55%,rgba(44,32,22,0) 76%);}',
+      '.ts-pbody{position:relative;width:100%;height:100%;transform-origin:50% 96%;animation:ts-breath 3.6s ease-in-out infinite;will-change:transform;}',
+      '.ts-pbody.nod{animation:ts-nod .42s ease-in-out infinite;}',
+      '.ts-pbody.wave{animation:ts-wave 1.5s ease-in-out infinite;}',
+      '.ts-pbody.happy{animation:ts-happy .95s ease-in-out infinite;}',
+      '.ts-pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;}',
+      '.ts-pimg.flip{transform:scaleX(-1);}',
+      '.ts-mon{position:absolute;left:0;top:0;transform-origin:50% 95%;opacity:0;transition:opacity .26s ease,transform .4s cubic-bezier(.22,.9,.3,1);will-change:transform,opacity;}',
+      '.ts-mon.on{opacity:1;}',
+      '.ts-mon.on.off{opacity:0;}',
+      '.ts-mbody{position:relative;width:100%;height:100%;transform-origin:50% 92%;animation:ts-mbreath 2.6s ease-in-out infinite;will-change:transform;}',
+      '.ts-mbody.hop{animation:ts-mhop .78s cubic-bezier(.28,.84,.42,1) 1;}',
+      '.ts-mbody.look{animation:ts-mlook 2.8s ease-in-out infinite;}',
+      '.ts-mbody.wait{animation:ts-mwait 3.4s ease-in-out infinite;}',
+      '.ts-mbody.come{animation:ts-mcome .68s cubic-bezier(.2,.9,.3,1.08) 1;}',
+      '.ts-mimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;}',
+      '.ts-mimg.flip{transform:scaleX(-1);}',
+      '.ts-prop{position:absolute;left:0;top:0;transform-origin:50% 92%;opacity:0;transition:opacity .32s ease,transform .48s cubic-bezier(.2,1.15,.35,1);will-change:transform,opacity;}',
+      '.ts-prop.on{opacity:1;}',
+      '.ts-prop-glow{position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,rgba(255,232,148,.75) 0%,rgba(255,214,96,.25) 52%,rgba(255,214,96,0) 74%);opacity:0;transition:opacity .4s ease;}',
+      '.ts-prop.glow .ts-prop-glow{opacity:1;}',
+      '.ts-prop img{position:relative;width:100%;height:100%;object-fit:contain;display:block;}',
+      /* 独立使用时的沙丘和草皮（sand: true） */
+      '.ts-dune{position:absolute;left:0;right:0;bottom:0;z-index:4;}',
+      '.ts-dune.wide{left:auto;top:0;bottom:0;right:0;}',
+      '.ts-sand{position:absolute;inset:0;}',
+      '.ts-sand>i{position:absolute;inset:0;background:url(' + ROOT_BASE + 'teach/img/sand.webp) 50% 0/max(402px,100%) auto,#faeccd;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 402 40\' preserveAspectRatio=\'none\'%3E%3Cpath d=\'M0,24C46,9 98,5 168,11S318,30 402,12V40H0Z\'/%3E%3C/svg%3E") 0 0/100% 40px no-repeat,linear-gradient(#000,#000) 0 39px/100% calc(100% - 39px) no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 402 40\' preserveAspectRatio=\'none\'%3E%3Cpath d=\'M0,24C46,9 98,5 168,11S318,30 402,12V40H0Z\'/%3E%3C/svg%3E") 0 0/100% 40px no-repeat,linear-gradient(#000,#000) 0 39px/100% calc(100% - 39px) no-repeat;}',
+      '.ts-dune.wide .ts-sand>i{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 40 402\' preserveAspectRatio=\'none\'%3E%3Cpath d=\'M22,0C9,54 5,112 11,180S28,318 14,402H40V0Z\'/%3E%3C/svg%3E") 0 0/40px 100% no-repeat,linear-gradient(#000,#000) 39px 0/calc(100% - 39px) 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 40 402\' preserveAspectRatio=\'none\'%3E%3Cpath d=\'M22,0C9,54 5,112 11,180S28,318 14,402H40V0Z\'/%3E%3C/svg%3E") 0 0/40px 100% no-repeat,linear-gradient(#000,#000) 39px 0/calc(100% - 39px) 100% no-repeat;}',
+      '.ts-sand>svg.edge-h{position:absolute;left:0;top:0;width:100%;height:40px;}',
+      '.ts-sand>svg.edge-v{position:absolute;left:0;top:0;width:40px;height:100%;display:none;}',
+      '.ts-dune.wide .ts-sand>svg.edge-h{display:none;}',
+      '.ts-dune.wide .ts-sand>svg.edge-v{display:block;}',
+      '.ts-grass{position:absolute;left:0;right:0;bottom:calc(100% - 46px);height:135px;z-index:-1;background:url(' + ROOT_BASE + 'teach/img/grass.webp) 50% 100%/100% 100% no-repeat;}',
+      '.ts-dune.large .ts-grass{height:170px;background-image:url(' + ROOT_BASE + 'teach/img/grass-wide.webp);}',
+      '.ts-dune.wide .ts-grass{display:none;}',
+      /* 动效关键帧 */
+      '@keyframes ts-breath{0%,100%{transform:translateY(0) scaleY(1);}50%{transform:translateY(-2px) scaleY(1.008);}}',
+      '@keyframes ts-nod{0%,100%{transform:translateY(0) rotate(0deg);}50%{transform:translateY(-3.5px) rotate(-1.1deg);}}',
+      '@keyframes ts-wave{0%,100%{transform:rotate(0deg);}35%{transform:rotate(1.4deg) translateY(-2px);}70%{transform:rotate(-1.2deg) translateY(-1px);}}',
+      '@keyframes ts-happy{0%,100%{transform:translateY(0) scale(1,1);}40%{transform:translateY(-6px) scale(.985,1.02);}70%{transform:translateY(0) scale(1.015,.985);}}',
+      '@keyframes ts-mbreath{0%,100%{transform:translateY(0) scale(1,1);}50%{transform:translateY(-2px) scale(1.03,.97);}}',
+      '@keyframes ts-mhop{0%{transform:translateY(0) scale(1,1);}16%{transform:translateY(3px) scale(1.08,.90);}38%{transform:translateY(-24px) scale(.95,1.07);}56%{transform:translateY(2px) scale(1.06,.93);}76%{transform:translateY(-14px) scale(.97,1.04);}100%{transform:translateY(0) scale(1,1);}}',
+      '@keyframes ts-mlook{0%,100%{transform:translateY(-3px) rotate(-4deg) scale(1.01);}50%{transform:translateY(-6px) rotate(-6.5deg) scale(1.025);}}',
+      '@keyframes ts-mwait{0%,100%{transform:translateY(6px) scale(1.03,.95);}50%{transform:translateY(7px) scale(1.05,.93);}}',
+      '@keyframes ts-mcome{0%{transform:translateX(-64px) translateY(0) scale(.94,1.05);}35%{transform:translateX(-30px) translateY(-18px) scale(.96,1.05);}68%{transform:translateX(-6px) translateY(-10px) scale(1.02,.98);}100%{transform:translateX(0) translateY(0) scale(1,1);}}',
+      /* 减少动态效果 */
+      '.ts.ts-calm .ts-pbody,.ts.ts-calm .ts-mbody{animation:none !important;}',
+      '.ts.ts-calm .ts-plate,.ts.ts-calm .ts-actor,.ts.ts-calm .ts-mon,.ts.ts-calm .ts-prop,.ts.ts-calm .ts-rope-line,.ts.ts-calm .ts-door-leaf,.ts.ts-calm .ts-door-wrap{transition-duration:.2s !important;}',
+      '@media (prefers-reduced-motion:reduce){.ts .ts-pbody,.ts .ts-mbody{animation:none !important;}}',
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function mk(tag, cls) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    return e;
+  }
+
+  const imgCache = new Map();
+  function loadImg(url) {
+    if (!url) return Promise.resolve(false);
+    if (imgCache.has(url)) return imgCache.get(url);
+    const pr = new Promise(res => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => res(true);
+      im.onerror = () => res(false);
+      im.src = url;
+    });
+    imgCache.set(url, pr);
+    return pr;
+  }
+
+  // ---------- 主入口：TeachStage.create ----------
+  function create(el, opts) {
+    if (!el) throw new Error('TeachStage.create 需要容器 el');
+    opts = opts || {};
+    ensureStyle();
+
+    const sysReduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = opts.reduced != null ? !!opts.reduced : !!sysReduced;
+    const drawSand = opts.sand !== false;
+    const flipDefault = !!opts.flip;
+
+    const stage = mk('div', 'ts' + (reduced ? ' ts-calm' : ''));
+    stage.setAttribute('aria-hidden', 'true');
+
+    const bg = mk('div', 'ts-bg');
+    const plateA = mk('img', 'ts-plate');
+    const plateB = mk('img', 'ts-plate');
+    const eveTint = mk('div', 'ts-eve-tint');
+    bg.append(plateA, plateB, eveTint);
+
+    const doorLayer = mk('div', 'ts-door');
+    const ropeLayer = mk('div', 'ts-rope');
+    const castLayer = mk('div', 'ts-cast');
+
+    stage.append(bg, doorLayer, ropeLayer, castLayer);
+
+    let duneEl = null;
+    if (drawSand) {
+      duneEl = mk('div', 'ts-dune');
+      const grass = mk('div', 'ts-grass');
+      const sand = mk('div', 'ts-sand');
+      const si = mk('i');
+      sand.appendChild(si);
+      sand.insertAdjacentHTML('beforeend',
+        '<svg class="edge-h" viewBox="0 0 402 40" preserveAspectRatio="none"><path d="M0,24C46,9 98,5 168,11S318,30 402,12" fill="none" stroke="#3b2a20" stroke-width="2.6"/></svg>' +
+        '<svg class="edge-v" viewBox="0 0 40 402" preserveAspectRatio="none"><path d="M22,0C9,54 5,112 11,180S28,318 14,402" fill="none" stroke="#3b2a20" stroke-width="2.6"/></svg>');
+      duneEl.append(grass, sand);
+      stage.appendChild(duneEl);
+    }
+
+    // 放到 el 最底下（z-index: 0）
+    if (el.firstChild) el.insertBefore(stage, el.firstChild);
+    else el.appendChild(stage);
+
+    // 状态
+    let viewW = 402, viewH = 874, wide = false, small = false, large = false;
+    let duneH = opts.dune != null ? Math.max(0, +opts.dune) : 0;
+    let hasExplicitDune = opts.dune != null;
+    let curPlace = 'beach', curLight = opts.light === 'eve' ? 'eve' : 'day';
+    let curSizeTag = 'p', activePlate = 0, placeSeq = 0;
+
+    // 人物 / 怪兽 / 主角 / 道具 / 机关
+    const people = new Map();       // who -> { who, baked, state, curPose, side, size, el, body, img, box, shiftX, talkOn, talkTimer, talkIdx, lastLevel }
+    let lastWho = null;
+    let monsterObj = null;          // { id, state, side, size, el, body, img, box, timer }
+    let playerObj = null;           // { look, view, state, size, el, body, img, box }
+    const propsMap = new Map();     // name -> { name, el, img, box }
+    let ropeState = null;           // { open: bool, pts: [{x,y},{x,y}] }
+    let hallState = null;           // { open: bool, el }
+    let pendingSkips = [];
+    let destroyed = false;
+
+    function measure() {
+      const w = el.clientWidth || el.getBoundingClientRect().width || 402;
+      const h = el.clientHeight || el.getBoundingClientRect().height || 874;
+      viewW = w; viewH = h;
+      wide = w > h && w >= 540;
+      small = wide ? (h <= 500) : (h <= 720 || w <= 375);
+      large = !small && w >= 700 && h >= 700;
+      if (!hasExplicitDune) duneH = Math.round(h * (small ? 0.36 : 0.34));
+    }
+
+    function sizeTag() {
+      return wide ? 'w' : (large ? 't' : 'p');
+    }
+
+    function getBox() {
+      if (wide) {
+        let dw = Math.max(320, Math.round(viewW * 0.45));
+        const kd = el.querySelector('.te-dune');
+        if (kd && kd.offsetWidth > 160) dw = Math.round(kd.offsetWidth);
+        const sw = Math.max(200, Math.round(viewW - dw));
+        return {
+          wide: true,
+          scene: { x: 0, y: 0, w: sw, h: Math.round(viewH) },
+          dune: { x: sw, y: 0, w: Math.round(viewW - sw), h: Math.round(viewH) },
+        };
+      }
+      const dh = clamp(Math.round(duneH), 0, Math.round(viewH * 0.78));
+      const sh = Math.max(120, Math.round(viewH - dh));
+      return {
+        wide: false,
+        scene: { x: 0, y: 0, w: Math.round(viewW), h: sh },
+        dune: { x: 0, y: sh, w: Math.round(viewW), h: dh },
+      };
+    }
+
+    // ---------- 摆位计算 ----------
+    function layoutDune() {
+      if (!duneEl) return;
+      const b = getBox();
+      duneEl.classList.toggle('wide', b.wide);
+      duneEl.classList.toggle('large', large);
+      if (b.wide) {
+        duneEl.style.height = '100%';
+        duneEl.style.width = b.dune.w + 'px';
+      } else {
+        duneEl.style.width = '100%';
+        duneEl.style.height = b.dune.h + 'px';
+      }
+    }
+
+    function layoutPeople() {
+      const b = getBox(), sc = b.scene;
+      const active = [...people.values()];
+      const twoSide = active.length >= 2 && active.every(p => p.side !== 'front');
+
+      for (const p of active) {
+        const isFront = p.side === 'front';
+        const aspect = p.baked ? (isFront ? 460 / 600 : 360 / 470) : 0.75;
+        let ph;
+        if (isFront) {
+          ph = wide
+            ? clamp(sc.h * 0.74, 210, Math.min(sc.h * 0.86, sc.w * 0.92))
+            : clamp(sc.h * 0.62, 200, Math.min(sc.h * 0.76, sc.w * 0.96));
+        } else {
+          ph = wide
+            ? clamp(sc.h * 0.64, 185, Math.min(sc.h * 0.76, sc.w * 0.74))
+            : clamp(sc.h * 0.54, 165, Math.min(sc.h * 0.66, sc.w * 0.72));
+        }
+        ph *= (p.size || 1);
+        let fracX = 0.50;
+        if (p.side === 'right') fracX = twoSide ? 0.76 : 0.73;
+        else if (p.side === 'left') fracX = twoSide ? 0.24 : 0.27;
+        const cx = sc.x + sc.w * fracX + (p.shiftX || 0) * sc.w;
+        // 下沿略微探入草皮和沙丘边沿后方，避免人物悬空或露截断面
+        const bottomOf = q => sc.y + sc.h + (wide ? 16 : (isFront ? Math.min(44, q * 0.12) : Math.min(36, q * 0.11)));
+        const boxAt = (q, dx) => ({ x: Math.round(cx + dx - q * aspect / 2), y: Math.round(bottomOf(q) - q), w: Math.round(q * aspect), h: Math.round(q) });
+        // 脸不许被风筝、牌子挡住：先缩小，再往外挪一点，还不行这一屏就不站人
+        let bx = boxAt(ph, 0), off = false;
+        if (avoidRects.length && p.baked) {
+          const a = anchorOf(p.who, isFront ? 'f' : 'q', p.curPose);
+          const flipped = p.side === 'left';
+          const hits = b0 => {
+            const fx = b0.x + b0.w * (flipped ? 1 - a.f[0] - a.f[2] : a.f[0]), fw = b0.w * a.f[2];
+            const y0 = b0.y + b0.h * a.top, y1 = b0.y + b0.h * (a.f[1] + a.f[3]);
+            return avoidRects.some(r => r.x < fx + fw + 4 && r.x + r.w > fx - 4 && r.y < y1 && r.y + r.h > y0 - 4);
+          };
+          const least = Math.max(wide ? 120 : 112, ph * 0.5), out = p.side === 'left' ? -1 : (p.side === 'right' ? 1 : 0);
+          search:
+          for (const dx of (out ? [0, 0.05, 0.1] : [0])) {
+            for (let q = ph; q >= least; q -= Math.max(4, ph * 0.03)) {
+              const t = boxAt(q, out * dx * sc.w);
+              if (!hits(t)) { bx = t; off = false; break search; }
+            }
+            off = true;
+          }
+        }
+        p.el.classList.toggle('off', off);
+        p.off = off;
+
+        p.box = bx;
+        p.el.style.width = p.box.w + 'px';
+        p.el.style.height = p.box.h + 'px';
+        p.el.style.transform = 'translate3d(' + p.box.x + 'px,' + p.box.y + 'px,0)';
+        p.el.style.zIndex = isFront ? '5' : '4';
+
+        const view = isFront ? 'f' : 'q';
+        const flip = p.side === 'left' && p.baked;
+        p.img.classList.toggle('flip', flip);
+        p.view = view;
+        p.flip = flip;
+      }
+    }
+
+    // 怪兽和主角也让开风筝：f = 脸（后脑勺）在图里的范围 [左, 宽, 上, 高]；缩小、往边上挪，都不行返回 null
+    function clearOf(boxAt, f, size, least, shifts) {
+      for (const dx of shifts) {
+        for (let q = size; q >= least; q -= Math.max(3, size * 0.04)) {
+          const t = boxAt(q, dx), x0 = t.x + t.w * f[0], x1 = x0 + t.w * f[1], y0 = t.y + t.h * f[2], y1 = y0 + t.h * f[3];
+          if (!avoidRects.some(r => r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0)) return t;
+        }
+      }
+      return null;
+    }
+
+    function layoutMonster() {
+      if (!monsterObj) return;
+      const b = getBox(), sc = b.scene;
+      let side = monsterObj.side;
+      if (!side) {
+        const hasLeft = [...people.values()].some(p => p.side === 'left');
+        const hasRight = [...people.values()].some(p => p.side === 'right');
+        if (hasLeft && !hasRight) side = 'right';
+        else if (hasRight && !hasLeft) side = 'left';
+        else side = flipDefault ? 'right' : 'left';
+      }
+      const mh = clamp(sc.h * (wide ? 0.30 : 0.27), 86, Math.min(sc.w * 0.34, 185)) * (monsterObj.size || 1);
+      const mw = mh;
+      const fracX = side === 'right' ? 0.80 : 0.20;
+      const cx = sc.x + sc.w * fracX;
+      const bottomY = sc.y + sc.h + (wide ? -6 : 16);
+      const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q / 2), y: Math.round(bottomY - q), w: Math.round(q), h: Math.round(q) });
+      const out = side === 'right' ? 1 : -1;
+      const clear = avoidRects.length ? clearOf(boxAt, [0.14, 0.72, 0.04, 0.5], mh, Math.max(54, mh * 0.5), [0, out * 0.05, out * 0.09]) : boxAt(mw, 0);
+
+      monsterObj.box = clear || boxAt(mw, 0);
+      monsterObj.el.classList.toggle('off', !clear);
+      monsterObj.resolvedSide = side;
+      monsterObj.el.style.width = monsterObj.box.w + 'px';
+      monsterObj.el.style.height = monsterObj.box.h + 'px';
+      monsterObj.el.style.transform = 'translate3d(' + monsterObj.box.x + 'px,' + monsterObj.box.y + 'px,0)';
+      monsterObj.el.style.zIndex = '6';
+      monsterObj.img.classList.toggle('flip', side === 'right');
+    }
+
+    function layoutPlayer() {
+      if (!playerObj) return;
+      const b = getBox(), sc = b.scene;
+      const isBack = playerObj.view !== 'front';
+      const aspect = 420 / 550;
+      const ph = (isBack
+        ? clamp(sc.h * (wide ? 0.44 : 0.36), 125, Math.min(sc.w * 0.56, 235))
+        : clamp(sc.h * (wide ? 0.70 : 0.58), 185, Math.min(sc.w * 0.88, 360))) * (playerObj.size || 1);
+      const pw = ph * aspect;
+      const cx = sc.x + sc.w * (isBack ? 0.36 : 0.50);
+      const sink = wide ? 14 : (isBack ? 32 : 38);
+      const bottomY = sc.y + sc.h + sink;
+      const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q * aspect / 2), y: Math.round(bottomY - q), w: Math.round(q * aspect), h: Math.round(q) });
+      playerObj.box = (avoidRects.length && clearOf(boxAt, [0.3, 0.4, 0.02, 0.26], ph, ph * 0.72, isBack ? [0, -0.06, -0.12] : [0])) || boxAt(ph, 0);
+      playerObj.el.style.width = playerObj.box.w + 'px';
+      playerObj.el.style.height = playerObj.box.h + 'px';
+      playerObj.el.style.transform = 'translate3d(' + playerObj.box.x + 'px,' + playerObj.box.y + 'px,0)';
+      playerObj.el.style.zIndex = isBack ? '7' : '5';
+    }
+
+    function layoutProps() {
+      const b = getBox(), sc = b.scene;
+      const activePeople = [...people.values()];
+      const mainP = activePeople[0];
+      let idx = 0;
+      for (const pr of propsMap.values()) {
+        const isShell = pr.name === 'shell';
+        const isStall = pr.name === 'stall';
+        const sz = clamp(sc.h * (isStall ? 0.34 : isShell ? 0.24 : 0.22), 76, isStall ? 210 : 148);
+        let fracX = 0.50;
+        if (isShell) fracX = 0.50;
+        else if (mainP && mainP.side === 'right') fracX = 0.44 - idx * 0.14;
+        else if (mainP && mainP.side === 'left') fracX = 0.56 + idx * 0.14;
+        else fracX = 0.74 - idx * 0.16;
+        const cx = sc.x + sc.w * clamp(fracX, 0.18, 0.82);
+        const bottomY = sc.y + sc.h + (wide ? -6 : 10);
+        const left = Math.round(cx - sz / 2);
+        const top = Math.round(bottomY - sz);
+        pr.box = { x: left, y: top, w: Math.round(sz), h: Math.round(sz) };
+        pr.el.style.width = pr.box.w + 'px';
+        pr.el.style.height = pr.box.h + 'px';
+        pr.el.style.transform = 'translate3d(' + pr.box.x + 'px,' + pr.box.y + 'px,0)';
+        pr.el.style.zIndex = '6';
+        idx++;
+      }
+    }
+
+    function layoutRope() {
+      if (!ropeState) return;
+      const b = getBox(), sc = b.scene;
+      const y = Math.round(sc.y + sc.h * (wide ? 0.72 : 0.76));
+      const lx = Math.round(sc.x + sc.w * 0.08);
+      const rx = Math.round(sc.x + sc.w * 0.92);
+      const midX = Math.round((lx + rx) / 2);
+      const sagY = y + Math.round(Math.min(34, sc.h * 0.055));
+      ropeState.pts = [{ x: lx, y }, { x: rx, y }];
+
+      const flags = ['#d9592a', '#ffc53d', '#1b7a99', '#47903f', '#85468a', '#d9592a', '#ffc53d', '#1b7a99'];
+      let flSvg = '';
+      for (let i = 0; i < flags.length; i++) {
+        const t = (i + 0.5) / flags.length;
+        const fx = (1 - t) * (1 - t) * lx + 2 * (1 - t) * t * midX + t * t * rx;
+        const fy = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * sagY + t * t * y;
+        const dx = 2 * (1 - t) * (midX - lx) + 2 * t * (rx - midX);
+        const dy = 2 * (1 - t) * (sagY - y) + 2 * t * (y - sagY);
+        const ang = (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1);
+        flSvg += '<polygon points="-8,0 8,0 0,18" fill="' + flags[i] + '" stroke="#3b2a20" stroke-width="1.8" transform="translate(' + fx.toFixed(1) + ',' + fy.toFixed(1) + ') rotate(' + ang + ')"/>';
+      }
+      const postH = Math.round(Math.min(115, sc.h * 0.24));
+      ropeLayer.innerHTML =
+        '<svg viewBox="0 0 ' + Math.round(viewW) + ' ' + Math.round(viewH) + '" preserveAspectRatio="none">' +
+        '<g class="ts-posts">' +
+        '<rect x="' + (lx - 7) + '" y="' + (y - 8) + '" width="14" height="' + postH + '" rx="5" fill="#9b683e" stroke="#3b2a20" stroke-width="2.4"/>' +
+        '<circle cx="' + lx + '" cy="' + (y - 8) + '" r="8" fill="#ffc53d" stroke="#3b2a20" stroke-width="2.2"/>' +
+        '<rect x="' + (rx - 7) + '" y="' + (y - 8) + '" width="14" height="' + postH + '" rx="5" fill="#9b683e" stroke="#3b2a20" stroke-width="2.4"/>' +
+        '<circle cx="' + rx + '" cy="' + (y - 8) + '" r="8" fill="#ffc53d" stroke="#3b2a20" stroke-width="2.2"/>' +
+        '</g>' +
+        '<g class="ts-rope-line">' +
+        flSvg +
+        '<path d="M' + lx + ',' + y + ' Q' + midX + ',' + sagY + ' ' + rx + ',' + y + '" fill="none" stroke="#5f140d" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M' + lx + ',' + y + ' Q' + midX + ',' + sagY + ' ' + rx + ',' + y + '" fill="none" stroke="#d0382a" stroke-width="3.8" stroke-linecap="round"/>' +
+        '</g></svg>';
+      ropeLayer.classList.toggle('open', !!ropeState.open);
+    }
+
+    function layoutHall() {
+      if (!hallState || !hallState.el) return;
+      const b = getBox(), sc = b.scene;
+      const dw = Math.round(clamp(sc.w * 0.42, 120, 220));
+      const dh = Math.round(clamp(sc.h * 0.36, 130, 240));
+      hallState.el.style.width = dw + 'px';
+      hallState.el.style.height = dh + 'px';
+      hallState.el.style.left = Math.round(sc.x + sc.w * 0.50) + 'px';
+      hallState.el.style.top = Math.round(sc.y + sc.h * 0.68) + 'px';
+    }
+
+    // 这一屏天上有什么（风筝、牌子的框），人要让开
+    let avoidRects = [];
+    function avoid(list) {
+      const next = (list || []).filter(r => r && r.w > 0 && r.h > 0);
+      if (JSON.stringify(next) === JSON.stringify(avoidRects)) return;
+      avoidRects = next;
+      snap();
+      layoutPeople();
+      layoutMonster();
+      layoutPlayer();
+      layoutProps();
+    }
+    // 沙丘高度变了：人和怪兽当场跟过去，不慢慢滑（滑的时候裤脚的断面会露在草上面）
+    let snapTimer = 0;
+    function snap() {
+      stage.classList.add('snap');
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(() => stage.classList.remove('snap'), 60);
+    }
+    // 换一屏：上一屏站着的人先记下来，新的一屏没再叫到的，摆好沙丘时请走
+    let stale = null;
+    function scene() {
+      stale = new Set(people.keys());
+      if (playerObj) stale.add('player');
+      avoidRects = [];
+    }
+    function sweep() {
+      if (!stale) return;
+      const old = stale;
+      stale = null;
+      old.forEach(k => { if (k === 'player') player(null); else if (people.has(k)) person(k, null); });
+    }
+
+    function relayout() {
+      if (destroyed) return;
+      measure();
+      layoutDune();
+      layoutPeople();
+      layoutMonster();
+      layoutPlayer();
+      layoutProps();
+      layoutRope();
+      layoutHall();
+      const nextTag = sizeTag();
+      if (nextTag !== curSizeTag) {
+        curSizeTag = nextTag;
+        setPlace(curPlace, { light: curLight, cut: true });
+      }
+    }
+
+    // ---------- 1. 地方背景 ----------
+    function setPlace(name, o) {
+      o = o || {};
+      const target = placeOf(name);
+      const light = o.light ? (o.light === 'eve' ? 'eve' : 'day') : curLight;
+      const cut = !!o.cut || reduced;
+      curPlace = target;
+      curLight = light;
+      curSizeTag = sizeTag();
+      bg.classList.toggle('eve', light === 'eve');
+
+      const seq = ++placeSeq;
+      const candidates = [plateUrl(target, light, curSizeTag)];
+      if (light === 'eve' && !EVE_PLACES.has(target)) candidates[0] = plateUrl(target, 'day', curSizeTag);
+      if (target !== 'beach') candidates.push(plateUrl('beach', light, curSizeTag));
+      if (light === 'eve') candidates.push(plateUrl('beach', 'day', curSizeTag));
+
+      const needTint = light === 'eve' && !EVE_PLACES.has(target);
+
+      return (async () => {
+        let chosen = null;
+        for (const u of candidates) {
+          if (await loadImg(u)) { chosen = u; break; }
+          if (seq !== placeSeq || destroyed) return;
+        }
+        if (seq !== placeSeq || destroyed) return;
+
+        const nextEl = activePlate === 0 ? plateB : plateA;
+        const prevEl = activePlate === 0 ? plateA : plateB;
+        if (!chosen) {
+          plateA.classList.remove('on');
+          plateB.classList.remove('on');
+          eveTint.classList.toggle('on', light === 'eve');
+          return;
+        }
+        nextEl.classList.toggle('cut', cut);
+        prevEl.classList.toggle('cut', cut);
+        nextEl.src = chosen;
+        if (cut) {
+          nextEl.classList.add('on');
+          prevEl.classList.remove('on');
+        } else {
+          // 下一帧淡入，让浏览器先应用新图
+          void nextEl.offsetWidth;
+          nextEl.classList.add('on');
+          prevEl.classList.remove('on');
+        }
+        eveTint.classList.toggle('on', needTint);
+        activePlate = 1 - activePlate;
+      })();
+    }
+
+    // ---------- 2. 人物 ----------
+    function applyPersonPose(p, poseName) {
+      const targetPose = poseName === 'talk' ? 'talk1' : (POSES.includes(poseName) ? poseName : 'idle');
+      const view = p.side === 'front' ? 'f' : 'q';
+      const url = personUrl(p.who, view, targetPose);
+      p.curPose = targetPose;
+
+      // 身体微动：波浪招手、高兴轻跳、2D 兜底说话点头
+      p.body.classList.toggle('wave', !reduced && p.state === 'wave' && !p.talkOn);
+      p.body.classList.toggle('happy', !reduced && p.state === 'happy' && !p.talkOn);
+      p.body.classList.toggle('nod', !reduced && !p.baked && p.talkOn);
+
+      if (p.img.dataset.url === url) return;
+      p.img.dataset.url = url;
+      loadImg(url).then(ok => {
+        if (destroyed || p.img.dataset.url !== url) return;
+        if (ok) {
+          p.img.src = url;
+          p.el.classList.add('on');
+        } else if (p.baked) {
+          // 兜底到 2D 立绘
+          const fb = ROOT_BASE + 'assets/people2d/' + (META[p.who] ? META[p.who].model : p.who) + '.webp';
+          loadImg(fb).then(ok2 => {
+            if (!destroyed && ok2) { p.baked = false; p.img.src = fb; p.el.classList.add('on'); }
+          });
+        }
+      });
+    }
+
+    function stopPersonTalk(p) {
+      if (p.talkTimer) { clearTimeout(p.talkTimer); p.talkTimer = null; }
+      p.talkOn = false;
+      p.body.classList.remove('nod');
+    }
+
+    function person(who, state, o) {
+      if (!who) return;
+      const w = normWho(who);
+      if (state === null) {
+        const old = people.get(w);
+        if (!old) return;
+        stopPersonTalk(old);
+        old.el.classList.remove('on');
+        const elToRm = old.el;
+        people.delete(w);
+        if (lastWho === w) lastWho = people.size ? [...people.keys()].pop() : null;
+        setTimeout(() => { if (elToRm.parentNode) elToRm.remove(); }, reduced ? 60 : 260);
+        layoutPeople();
+        layoutMonster();
+        layoutProps();
+        return;
+      }
+
+      o = o || {};
+      const stName = state || 'idle';
+      let p = people.get(w);
+      const isNew = !p;
+      if (!p) {
+        const act = mk('div', 'ts-actor');
+        const sh = mk('div', 'ts-sh');
+        const body = mk('div', 'ts-pbody');
+        const img = mk('img', 'ts-pimg');
+        img.alt = '';
+        body.appendChild(img);
+        act.append(sh, body);
+        castLayer.appendChild(act);
+        p = {
+          who: w, baked: PEOPLE.includes(w), state: stName, curPose: 'idle',
+          side: o.side || (flipDefault ? 'left' : 'right'),
+          size: o.size || 1, shiftX: 0, el: act, body, img, box: null,
+          view: 'q', flip: false, talkOn: false, talkTimer: null, talkIdx: 0, lastLevelAt: 0,
+        };
+        people.set(w, p);
+      } else {
+        p.state = stName;
+        if (o.side) p.side = o.side;
+        if (o.size != null) p.size = o.size;
+      }
+      lastWho = w;
+      if (stale) stale.delete(w);
+
+      // 如果有新人站到正中 front，把同在 front 的旧人请走
+      if (p.side === 'front') {
+        for (const [k, other] of [...people.entries()]) {
+          if (k !== w && other.side === 'front') person(k, null);
+        }
+      }
+
+      layoutPeople();
+      layoutMonster();
+      layoutProps();
+      applyPersonPose(p, p.talkOn ? p.curPose : stName);
+      if (isNew) requestAnimationFrame(() => { if (!destroyed && people.has(w)) p.el.classList.add('on'); });
+    }
+
+    // ---------- 3. 怪兽 ----------
+    function monster(id, state, o) {
+      if (id === null) {
+        if (!monsterObj) return;
+        if (monsterObj.timer) clearTimeout(monsterObj.timer);
+        const rm = monsterObj.el;
+        rm.classList.remove('on');
+        monsterObj = null;
+        setTimeout(() => { if (rm.parentNode) rm.remove(); }, reduced ? 60 : 260);
+        return;
+      }
+      o = o || {};
+      const stName = state || 'idle';
+      const url = monUrl(id);
+      if (!monsterObj) {
+        const wrap = mk('div', 'ts-mon');
+        const sh = mk('div', 'ts-sh');
+        const body = mk('div', 'ts-mbody');
+        const img = mk('img', 'ts-mimg');
+        img.alt = '';
+        body.appendChild(img);
+        wrap.append(sh, body);
+        castLayer.appendChild(wrap);
+        monsterObj = { id, state: stName, side: o.side || null, size: o.size || 1, el: wrap, body, img, box: null, timer: null };
+      } else {
+        monsterObj.id = id;
+        monsterObj.state = stName;
+        if (o.side !== undefined) monsterObj.side = o.side;
+        if (o.size != null) monsterObj.size = o.size;
+      }
+      const m = monsterObj;
+      if (m.timer) { clearTimeout(m.timer); m.timer = null; }
+      layoutMonster();
+
+      // 切换动作 class（跳和跑进来演完自动回 idle）
+      m.body.classList.remove('hop', 'look', 'wait', 'come');
+      if (!reduced && (stName === 'hop' || stName === 'come')) {
+        void m.body.offsetWidth;
+        m.body.classList.add(stName);
+        m.timer = setTimeout(() => {
+          if (monsterObj === m) { m.state = 'idle'; m.body.classList.remove('hop', 'come'); }
+        }, stName === 'hop' ? 820 : 720);
+      } else if (stName === 'look' || stName === 'wait') {
+        m.body.classList.add(stName);
+      }
+
+      if (m.img.dataset.url !== url) {
+        m.img.dataset.url = url;
+        loadImg(url).then(ok => {
+          if (destroyed || monsterObj !== m || m.img.dataset.url !== url) return;
+          if (ok) { m.img.src = url; m.el.classList.add('on'); }
+          else { m.el.classList.remove('on'); }
+        });
+      } else {
+        m.el.classList.add('on');
+      }
+    }
+
+    // ---------- 4. 自己（主角） ----------
+    function player(look, view, o) {
+      if (look === null) {
+        if (!playerObj) return;
+        const rm = playerObj.el;
+        rm.classList.remove('on');
+        playerObj = null;
+        setTimeout(() => { if (rm.parentNode) rm.remove(); }, reduced ? 60 : 260);
+        return;
+      }
+      o = o || {};
+      if (stale) stale.delete('player');
+      const lk = look === 'girl' ? 'girl' : 'boy';
+      const vw = view === 'front' ? 'front' : 'back';
+      const stName = PLAYER_POSES.includes(o.state) ? o.state : 'idle';
+      if (!playerObj) {
+        const act = mk('div', 'ts-actor');
+        const sh = mk('div', 'ts-sh');
+        const body = mk('div', 'ts-pbody');
+        const img = mk('img', 'ts-pimg');
+        img.alt = '';
+        body.appendChild(img);
+        act.append(sh, body);
+        castLayer.appendChild(act);
+        playerObj = { look: lk, view: vw, state: stName, size: o.size || 1, el: act, body, img, box: null };
+      } else {
+        playerObj.look = lk;
+        playerObj.view = vw;
+        playerObj.state = stName;
+        if (o.size != null) playerObj.size = o.size;
+      }
+      const pl = playerObj;
+      layoutPlayer();
+      pl.body.classList.toggle('wave', !reduced && stName === 'wave');
+      pl.body.classList.toggle('happy', !reduced && stName === 'happy');
+      const url = personUrl(lk, vw === 'back' ? 'b' : 'f', stName);
+      if (pl.img.dataset.url !== url) {
+        pl.img.dataset.url = url;
+        loadImg(url).then(ok => {
+          if (destroyed || playerObj !== pl || pl.img.dataset.url !== url) return;
+          if (ok) { pl.img.src = url; pl.el.classList.add('on'); }
+        });
+      } else {
+        pl.el.classList.add('on');
+      }
+    }
+
+    // ---------- 5. 说话口型与手势 ----------
+    const TALK_SEQ = ['talk1', 'talk2', 'talk1', 'idle', 'talk2', 'talk1'];
+    function talk(on, level, who) {
+      const target = who ? people.get(normWho(who)) : (lastWho ? people.get(lastWho) : [...people.values()].pop());
+      if (!target) return;
+      if (!on) {
+        stopPersonTalk(target);
+        applyPersonPose(target, target.state);
+        return;
+      }
+      target.talkOn = true;
+      if (!target.baked) {
+        target.body.classList.toggle('nod', !reduced);
+        return;
+      }
+      if (reduced) {
+        applyPersonPose(target, 'talk1');
+        return;
+      }
+      if (typeof level === 'number') {
+        if (target.talkTimer) { clearTimeout(target.talkTimer); target.talkTimer = null; }
+        const now = Date.now();
+        if (now - target.lastLevelAt < 85) return;
+        target.lastLevelAt = now;
+        const nextPose = level >= 0.45 ? 'talk2' : (level >= 0.12 ? 'talk1' : target.state);
+        applyPersonPose(target, nextPose);
+        return;
+      }
+      if (target.talkTimer) return;
+      const step = () => {
+        if (destroyed || !target.talkOn) return;
+        const pn = TALK_SEQ[target.talkIdx++ % TALK_SEQ.length];
+        applyPersonPose(target, pn === 'idle' ? target.state : pn);
+        target.talkTimer = setTimeout(step, pn === 'talk2' ? 190 : 155);
+      };
+      step();
+    }
+
+    // ---------- 6. 锚点与空天计算（页面像素，和 TeachKite 同一坐标原点） ----------
+    function resolveActor(who) {
+      if (who === 'player') return playerObj ? { kind: 'player', o: playerObj } : null;
+      if (who === 'monster') return monsterObj ? { kind: 'monster', o: monsterObj } : null;
+      const w = who ? normWho(who) : lastWho;
+      const p = (w && people.get(w)) || [...people.values()].pop();
+      return p ? { kind: 'person', o: p } : null;
+    }
+
+    function mouthPoint(who) {
+      const hit = resolveActor(who);
+      if (!hit || !hit.o.box) return null;
+      const box = hit.o.box;
+      if (hit.kind === 'monster') {
+        const mx = hit.o.resolvedSide === 'right' ? 0.36 : 0.64;
+        return { x: Math.round(box.x + box.w * mx), y: Math.round(box.y + box.h * 0.38), r: Math.round(box.h * 0.20) };
+      }
+      if (hit.kind === 'player') {
+        const a = anchorOf(hit.o.look, hit.o.view === 'back' ? 'b' : 'f', hit.o.state);
+        return { x: Math.round(box.x + box.w * a.m[0]), y: Math.round(box.y + box.h * a.m[1]), r: Math.round(box.h * a.r) };
+      }
+      const p = hit.o;
+      const a = anchorOf(p.who, p.view, p.curPose);
+      const nx = p.flip ? (1 - a.m[0]) : a.m[0];
+      return { x: Math.round(box.x + box.w * nx), y: Math.round(box.y + box.h * a.m[1]), r: Math.round(box.h * a.r) };
+    }
+
+    function handPoint(who) {
+      const hit = resolveActor(who);
+      if (!hit || !hit.o.box) return null;
+      const box = hit.o.box;
+      if (hit.kind === 'monster') {
+        const hx = hit.o.resolvedSide === 'right' ? 0.30 : 0.70;
+        return { x: Math.round(box.x + box.w * hx), y: Math.round(box.y + box.h * 0.56), r: Math.round(box.h * 0.16) };
+      }
+      if (hit.kind === 'player') {
+        const a = anchorOf(hit.o.look, hit.o.view === 'back' ? 'b' : 'f', hit.o.state);
+        return { x: Math.round(box.x + box.w * a.h[0]), y: Math.round(box.y + box.h * a.h[1]), r: Math.round(box.h * a.r) };
+      }
+      const p = hit.o;
+      const a = anchorOf(p.who, p.view, p.curPose);
+      const nx = p.flip ? (1 - a.h[0]) : a.h[0];
+      return { x: Math.round(box.x + box.w * nx), y: Math.round(box.y + box.h * a.h[1]), r: Math.round(box.h * a.r) };
+    }
+
+    function faceBox(who) {
+      const hit = resolveActor(who);
+      if (!hit || !hit.o.box) return null;
+      const box = hit.o.box;
+      if (hit.kind === 'monster') {
+        return { x: Math.round(box.x + box.w * 0.18), y: Math.round(box.y + box.h * 0.08), w: Math.round(box.w * 0.64), h: Math.round(box.h * 0.50) };
+      }
+      if (hit.kind === 'player') {
+        const a = anchorOf(hit.o.look, hit.o.view === 'back' ? 'b' : 'f', hit.o.state);
+        return { x: Math.round(box.x + box.w * a.f[0]), y: Math.round(box.y + box.h * a.f[1]), w: Math.round(box.w * a.f[2]), h: Math.round(box.h * a.f[3]) };
+      }
+      const p = hit.o;
+      const a = anchorOf(p.who, p.view, p.curPose);
+      const fx = p.flip ? (1 - a.f[0] - a.f[2]) : a.f[0];
+      return { x: Math.round(box.x + box.w * fx), y: Math.round(box.y + box.h * a.f[1]), w: Math.round(box.w * a.f[2]), h: Math.round(box.h * a.f[3]) };
+    }
+
+    function sky(o) {
+      const bar = (o && o.bar != null) ? +o.bar : 56;
+      const b = getBox(), sc = b.scene;
+      const pad = large ? 24 : (small ? 12 : 16);
+      let headTop = sc.y + sc.h;
+      let sideBox = { x: sc.x + pad, y: sc.y + bar, w: Math.max(0, sc.w - pad * 2), h: Math.max(0, sc.h - bar) };
+
+      const active = [...people.values()].filter(p => p.box);
+      for (const p of active) {
+        const a = anchorOf(p.who, p.view, p.curPose);
+        const topY = p.box.y + p.box.h * a.top;
+        if (topY < headTop) headTop = topY;
+      }
+      const skyH = Math.max(40, Math.round(headTop - (sc.y + bar) - 8));
+
+      // 旁边那一条空地（单人站左或右时）
+      if (active.length === 1 && active[0].side !== 'front') {
+        const p = active[0];
+        const fb = faceBox(p.who);
+        if (p.side === 'right') {
+          const w = Math.max(0, Math.round((fb ? fb.x : p.box.x) - (sc.x + pad) - 8));
+          sideBox = { x: Math.round(sc.x + pad), y: Math.round(sc.y + bar), w, h: Math.max(0, Math.round(sc.h - bar)) };
+        } else {
+          const x0 = Math.round((fb ? fb.x + fb.w : p.box.x + p.box.w) + 8);
+          sideBox = { x: x0, y: Math.round(sc.y + bar), w: Math.max(0, Math.round(sc.x + sc.w - pad - x0)), h: Math.max(0, Math.round(sc.h - bar)) };
+        }
+      } else {
+        sideBox = { x: Math.round(sc.x + pad), y: Math.round(sc.y + bar), w: Math.max(0, Math.round(sc.w - pad * 2)), h: skyH };
+      }
+
+      return {
+        x: Math.round(sc.x + pad),
+        y: Math.round(sc.y + bar),
+        w: Math.max(0, Math.round(sc.w - pad * 2)),
+        h: skyH,
+        side: sideBox,
+      };
+    }
+
+    // ---------- 7. 打开和关闭的东西（路、贝壳、门、任务道具） ----------
+    function ensureProp(name, imgFile) {
+      let pr = propsMap.get(name);
+      if (!pr) {
+        const wrap = mk('div', 'ts-prop');
+        const glow = mk('div', 'ts-prop-glow');
+        const sh = mk('div', 'ts-sh');
+        const img = mk('img'); img.alt = '';
+        wrap.append(glow, sh, img);
+        castLayer.appendChild(wrap);
+        pr = { name, el: wrap, img, box: null };
+        propsMap.set(name, pr);
+      }
+      const u = propUrl(imgFile || name);
+      if (pr.img.dataset.url !== u) {
+        pr.img.dataset.url = u;
+        loadImg(u).then(ok => { if (!destroyed && ok && pr.img.dataset.url === u) pr.img.src = u; });
+      }
+      layoutProps();
+      return pr;
+    }
+
+    function waitMs(ms) {
+      if (ms <= 0 || reduced) return Promise.resolve();
+      return new Promise(res => {
+        const tid = setTimeout(() => {
+          pendingSkips = pendingSkips.filter(f => f !== finish);
+          res();
+        }, ms);
+        const finish = () => { clearTimeout(tid); res(); };
+        pendingSkips.push(finish);
+      });
+    }
+
+    function close(what) {
+      const k = normThing(what);
+      if (!k) return;
+      if (k === 'road') {
+        ropeState = { open: false, pts: null };
+        layoutRope();
+        const hugo = people.get('hugo');
+        if (hugo) { hugo.shiftX = 0; layoutPeople(); }
+        return;
+      }
+      if (k === 'shell') {
+        const pr = ensureProp('shell', 'shell');
+        pr.el.classList.remove('glow');
+        requestAnimationFrame(() => pr.el.classList.add('on'));
+        return;
+      }
+      if (k === 'hall') {
+        if (!hallState) {
+          const wrap = mk('div', 'ts-door-wrap');
+          const glow = mk('div', 'ts-door-glow');
+          const l = mk('div', 'ts-door-leaf l');
+          const r = mk('div', 'ts-door-leaf r');
+          wrap.append(glow, l, r);
+          doorLayer.appendChild(wrap);
+          hallState = { open: false, el: wrap };
+        }
+        hallState.open = false;
+        hallState.el.classList.remove('open');
+        layoutHall();
+        requestAnimationFrame(() => hallState && hallState.el.classList.add('on'));
+        return;
+      }
+      const old = propsMap.get(k);
+      if (old) {
+        old.el.classList.remove('on');
+        propsMap.delete(k);
+        setTimeout(() => { if (old.el.parentNode) old.el.remove(); }, 260);
+      }
+    }
+
+    function open(what, o) {
+      o = o || {};
+      const instant = !!o.instant || reduced;
+      const k = normThing(what);
+      if (!k) return Promise.resolve();
+
+      if (k === 'road') {
+        if (!ropeState) { ropeState = { open: false, pts: null }; layoutRope(); }
+        ropeState.open = true;
+        ropeLayer.classList.add('open');
+        const hugo = people.get('hugo');
+        if (hugo) {
+          hugo.shiftX = -0.26;
+          hugo.state = 'wave';
+          layoutPeople();
+          applyPersonPose(hugo, 'wave');
+        }
+        return waitMs(instant ? 0 : 950);
+      }
+
+      if (k === 'shell') {
+        const pr = ensureProp('shell', 'shell-open');
+        pr.el.classList.add('on', 'glow');
+        if (monsterObj) monster(monsterObj.id, 'hop');
+        return waitMs(instant ? 0 : 750);
+      }
+
+      if (k === 'hall') {
+        if (!hallState) close('hall');
+        hallState.open = true;
+        hallState.el.classList.add('on', 'open');
+        return waitMs(instant ? 0 : 880);
+      }
+
+      // 其余任务道具出现在人旁边
+      const pr = ensureProp(k, k);
+      if (instant) {
+        pr.el.classList.add('on', 'glow');
+        return Promise.resolve();
+      }
+      pr.el.style.transform = 'translate3d(' + pr.box.x + 'px,' + (pr.box.y + 18) + 'px,0) scale(0.76)';
+      void pr.el.offsetWidth;
+      pr.el.classList.add('on', 'glow');
+      pr.el.style.transform = 'translate3d(' + pr.box.x + 'px,' + pr.box.y + 'px,0) scale(1)';
+      return waitMs(520).then(() => { if (!destroyed && pr.el) pr.el.classList.remove('glow'); });
+    }
+
+    function ropePoints() {
+      if (!ropeState || !ropeState.pts) return null;
+      return ropeState.pts.map(p => ({ x: p.x, y: p.y }));
+    }
+
+    function skip() {
+      const fns = pendingSkips.slice();
+      pendingSkips = [];
+      fns.forEach(f => f());
+    }
+
+    function preload(list) {
+      const urls = [];
+      const tag = sizeTag();
+      (list || []).forEach(item => {
+        if (!item) return;
+        const s = String(item);
+        if (s.startsWith('p:')) {
+          const w = normWho(s.slice(2));
+          if (PEOPLE.includes(w)) {
+            ['idle', 'talk1', 'talk2', 'listen', 'hold', 'wave', 'happy'].forEach(pn => {
+              urls.push(personUrl(w, 'f', pn), personUrl(w, 'q', pn));
+            });
+          } else {
+            urls.push(personUrl(w, 'f', 'idle'));
+          }
+        } else if (s.startsWith('m:')) {
+          urls.push(monUrl(s.slice(2)));
+        } else if (s.startsWith('me:')) {
+          const lk = s.slice(3) === 'girl' ? 'girl' : 'boy';
+          PLAYER_POSES.forEach(pn => urls.push(personUrl(lk, 'b', pn), personUrl(lk, 'f', pn)));
+        } else {
+          const pl = placeOf(s);
+          urls.push(plateUrl(pl, curLight, tag));
+        }
+      });
+      return Promise.all(urls.map(loadImg)).then(() => {});
+    }
+
+    function dune(h) {
+      if (h === undefined) return duneH;
+      hasExplicitDune = true;
+      const next = Math.max(0, +h || 0);
+      if (next !== duneH) snap();
+      duneH = next;
+      sweep();
+      relayout();
+      return duneH;
+    }
+
+    let ro = null;
+    const onWinResize = () => relayout();
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => relayout());
+      ro.observe(el);
+    } else if (typeof window !== 'undefined') {
+      window.addEventListener('resize', onWinResize);
+    }
+
+    function destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      skip();
+      for (const p of people.values()) stopPersonTalk(p);
+      people.clear();
+      if (monsterObj && monsterObj.timer) clearTimeout(monsterObj.timer);
+      if (ro) { try { ro.disconnect(); } catch (_) { /* 忽略 */ } }
+      if (typeof window !== 'undefined') window.removeEventListener('resize', onWinResize);
+      if (stage.parentNode) stage.remove();
+    }
+
+    // 初始化
+    measure();
+    layoutDune();
+    if (opts.place) setPlace(opts.place, { light: curLight, cut: true });
+
+    return {
+      el: stage,
+      duneEl,
+      place: setPlace,
+      person,
+      monster,
+      player,
+      talk,
+      mouthPoint,
+      handPoint,
+      faceBox,
+      sky,
+      dune,
+      avoid,
+      scene,
+      box: getBox,
+      open,
+      close,
+      ropePoints,
+      skip,
+      relayout,
+      preload,
+      destroy,
+    };
+  }
+
+  const API = { create, placeOf, has, PLACES, PEOPLE, THINGS };
+  root.TeachStage = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof window !== 'undefined' ? window : globalThis);

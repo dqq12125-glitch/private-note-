@@ -2204,6 +2204,7 @@ body.pl-on { overflow: hidden; }
 /* ---------- iPhone 版（ios/ 的壳子在 <html> 上加 class="echo-ios"；安卓 APK 和网页版没有这个 class，下面这些都不起作用） ----------
    网页铺满整个屏幕（viewport-fit=cover）。竖屏的上下前面已经让开了；横屏时左右两边各约 59px 是灵动岛 / 摄像头和圆角、下面约 21px 是底部横条，
    原来贴着边的首页、做题、能力检测、家长首次设置、反馈条、弹窗和对战最下面一排按钮要让开（tools/ios/safearea.js 量出来的） */
+html.ui-wait #app { visibility: hidden; }   /* 公开版打开的那一下：index.html 里写死的中文先藏着，game.js 的 shellUi() 换成界面语言以后再显示（index.html 头上那段） */
 html.echo-ios [data-act] { cursor: pointer; }   /* iPhone 上只有「看起来能点」的元素才把点击交给 document 上统一接的 ACT */
 html.echo-ios .tk-type input { font-size: 16px; }   /* 小于 16px 的输入框一点就把整页放大 */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -2782,6 +2783,55 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
   #sheet:has(> #w-goal-full) > p.w-menu-words { grid-column: 1; justify-self: end; }   /* 原来和「徽章 · 金币」那一行叠在同一格里，两行字压在一起 */
   .w-find { top: calc(env(safe-area-inset-top, 0px) + 64px); max-width: 44vw; }
   .w-find .fd-pic { width: 44px; height: 44px; }
+}
+
+/* ---------- 另外五种界面语言（es、pt、ja、zh-Hant、id）：只按 <html lang> 生效，中文、英文界面一条都碰不到 ---------- */
+/* 字形：上面那两行字体写的是简体的苹方、雅黑，日文和繁体照它显示就成了大陆写法（「直」「角」「骨」）；安卓没有这些名字，系统按 lang 自己选。
+   data-learn = 在学的语言（i18n.js 写在 <html> 上）：西、葡、印尼语界面学日语时，画面上的日文也用日文字形 */
+html[lang|="ja"], html:is([lang|="es"], [lang|="pt"], [lang|="id"])[data-learn="ja"] {
+  --f-display: "Baloo 2", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+  --f-body: "Nunito", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+}
+html[lang="zh-Hant"] {
+  --f-display: "Baloo 2", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  --f-body: "Nunito", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+}
+/* 日文、繁体界面在学别的汉字语言：要学的那句用那门语言的字形 */
+html[lang="zh-Hant"][data-learn="ja"] :is(.say-text, .d-en, .sg-en) { font-family: "Baloo 2", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", system-ui, sans-serif; }
+html[lang|="ja"][data-learn="zh"] :is(.say-text, .d-en, .sg-en) { font-family: "Baloo 2", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif; }
+/* 日文、繁体一句话中间没有空格：标题和按钮两行分匀、长的几行末尾不留一个字单独一行；日文按词断开，「っ」「ー」「。」不放在行首 */
+html[lang|="ja"] { line-break: strict; }
+html:is([lang|="ja"], [lang="zh-Hant"]) :is(h1, h2, h3, button, .task-h, .say-zh), html:is([lang|="es"], [lang|="pt"], [lang|="id"]) .btn { text-wrap: balance; }
+html:is([lang|="ja"], [lang="zh-Hant"]) :is(p, small, li) { text-wrap: pretty; }
+html[lang|="ja"] :is(h1, h2, h3, button, p, small, .task-h, .mic-hint) { word-break: auto-phrase; }
+html:is([lang|="ja"], [lang="zh-Hant"]) .sheet .row > .btn { padding-inline: 10px; overflow-wrap: anywhere; }
+/* 繁体：菜单、页签、弹窗一排按钮上的词（三到五个字）不从中间断开，要断就断在图标后面 */
+html[lang="zh-Hant"] :is(.w-menu-grid .btn, .tabs button, .sheet .row > .btn) { word-break: keep-all; }
+/* 词比中、英文长：冒险菜单的按钮字小一点、两边少留一点，图标和词留在同一行 */
+@media (orientation: portrait) and (max-width: 600px) and (min-height: 741px) {
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) .w-menu-grid .btn { padding-inline: 8px; font-size: 16px; }
+}
+/* 矮的小手机：冒险菜单一排三个，「Configuración」「Habilidades」放得下 */
+@media (orientation: portrait) and (max-width: 600px) and (max-height: 740px) {
+  html:is([lang|="es"], [lang|="pt"], [lang|="id"]) .w-menu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html:is([lang|="es"], [lang|="pt"], [lang|="id"]) .w-menu-grid .btn { min-height: 44px; padding: 3px 1px; font-size: 13px; }
+}
+/* 手机竖屏：首页三个页签的图标和词留在同一行 */
+@media (max-width: 430px) {
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) .tabs button { padding-inline: 3px; font-size: 15px; }
+}
+/* 手机竖屏：弹窗最下面一排三个按钮（聊天的家长须知）：词长放不下时「知道了」自己占一行，不伸出弹窗 */
+@media (max-width: 600px) {
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) .sheet .tk-btns { flex-wrap: wrap; }
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) .sheet .tk-btns > .btn.small { flex: 1 1 40%; min-width: 0; }
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) .sheet .tk-btns > .btn.small + .btn:not(.small) { flex: 1 1 100%; }
+}
+/* 手机横屏：对战最下面一排，长的「收服 · 先打虚弱」折成两行，「背包」不被挤出屏幕；冒险菜单的字小一点；对话框右边那一栏（说明 + 先跳过）小一点，最下面一行不被切掉 */
+@media (orientation: landscape) and (max-height: 600px) {
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) body.scr-battle #battle .b-items .btn { min-width: 0; }
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) body.scr-battle #battle .b-items [data-act=bCatch] { padding-block: 2px; font-size: 13px; line-height: 1.15; white-space: normal; }
+  html:is([lang|="es"], [lang|="pt"], [lang|="id"]) #sheet:has(> #w-goal-full) .w-menu-grid .btn { padding-inline: 2px; font-size: 13px; }
+  html:is([lang|="es"], [lang|="pt"], [lang|="ja"], [lang|="id"]) #w-dlg .d-act :is(.mic-hint, .ai-skip) { font-size: 12.5px; line-height: 1.2; }
 }
 
 /* ---------- 在原地打（对战第三版，tools/battle/BATTLE.md §3.4）：大地图照样画着，对战的血条、招式叠在上面；大地图自己的操作和提示先藏起来 ---------- */

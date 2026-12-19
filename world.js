@@ -23,8 +23,8 @@
   const gloss = o => (I18N ? I18N.gloss(o) : (o && o.zh) || null);
   // 界面语言就是要学的语言（英语界面）：「中文 + 英文」并排的地方只留一个
   const sameLang = () => !!I18N && I18N.gloss({ [I18N.lang()]: 1 }) == null;
-  // 内容（台词、线索）现在只有中文意思：别的界面语言没有可显示的翻译，「剧情中文」这个设置就不出现
-  const CONTENT_GLOSS = ['zh'];
+  // 台词有意思可显示的界面语言才出「剧情中文」这个设置：英语界面没有（台词本身就是英文）；另外五种的意思在 i18n/story-<语言>.js
+  const CONTENT_GLOSS = I18N ? I18N.LANGS.map(l => l.id).filter(id => id !== 'en') : ['zh'];
   if (I18N) I18N.add({
     zh: {
       // 幻彩 / 这里的怪兽（2026-12-07）
@@ -247,6 +247,7 @@
   let raf = 0, running = false, lastNow = 0;
   const PL = { x: 0, y: 0, fx: 0, fy: 0, dir: 'up', moving: false, t0: 0, dur: STEP_MS, jump: false };
   const FL = { x: 0, y: 0, fx: 0, fy: 0 };
+  let PAL = null;         // 新教学（teach/errand.js）让跟着走的怪兽站在哪一格、脸朝镜头：{ x, y, map }；平常 null，什么都不变
   let held = null, dlg = null, busy = false, wipeT = 0;
   const $ = id => document.getElementById(id);
   // 新画风的户外地图可以转镜头（world3d-open.js 的 orbit）：摇杆 / 方向键 / 键盘按的「上」是朝镜头看过去的方向走。
@@ -301,7 +302,7 @@
   const WATER = '~Dw';
   const isWater = (x, y) => WATER.includes(tile(x, y)) || (M._wet && M._wet.has(x + ',' + y));
   const nBadges = () => Object.keys(E.S.mon.badges).length;
-  const guardGone = n => n.badge != null ? nBadges() >= n.badge || DEBUG : hasBadge(M.z);
+  const guardGone = n => { const t = E.teach && E.teach.guard ? E.teach.guard(n, M) : null; return t != null ? t : n.badge != null ? nBadges() >= n.badge || DEBUG : hasBadge(M.z); };   // 新教学：小镇北口的守卫第 2 节以后让开（teach/errand.js）
   const flagOK = n => (!n.showIf || [].concat(n.showIf).every(k => WS().flags['s:' + k])) && (!n.hideIf || ![].concat(n.hideIf).some(k => WS().flags['s:' + k]));
   const npcVisible = n => !(n.role === 'guard' && guardGone(n)) && flagOK(n) && !(window.EchoStory && EchoStory.hidden(SC, n));
   const npcAt = (x, y) => M.npcs.find(n => n.x === x && n.y === y && npcVisible(n));
@@ -431,6 +432,7 @@
       p = alt || EM.arrival(M, null);
     }
     M.npcs.forEach(n => { n.face = n.home; n.alert = 0; if (n.ox != null) { n.x = n.ox; n.y = n.oy; } n.ox = n.x; n.oy = n.y; });
+    if (E.teach && E.teach.mapFix) E.teach.mapFix(M);   // 新教学：让开了的守卫站到路边、1 号路最北头要徽章（teach/errand.js）
     PL.x = PL.fx = p.x; PL.y = PL.fy = p.y; PL.dir = p.dir || 'up'; PL.moving = false; PL.jump = false;
     const [dx, dy] = DIRS[PL.dir];
     const bx = p.x - dx, by = p.y - dy, ok = EM.WALK.includes(tile(bx, by)) && !warpAt(bx, by);
@@ -628,9 +630,10 @@
   // 单元号（英语课「Unit 3」；别的课按界面语言，game.js 的 unitNo）
   const unitNo = n => (E && E.unitNo ? E.unitNo(n) : 'Unit ' + n);
   const goalUnit = o => { const u = o && o.go === 'unit' && (E.WX || [])[o.wi]; return u ? (u.bshort ? u.bshort + ' ' : '') + unitNo(u.n) : ''; };
-  const goalGoLabel = o => (goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx(GD && GD.can() ? 'gd.go.map' : 'w.goal.go.map'));
+  const goalGoLabel = o => (o && o.go === 'teach' && E.teach ? E.esc(E.teach.goText()) : goalUnit(o) ? hx('w.goal.go.unit', { u: goalUnit(o) }) : hx(GD && GD.can() ? 'gd.go.map' : 'w.goal.go.map'));
   function goalGo(from) {
     const o = objective();
+    if (o && o.go === 'teach' && E.teach) { E.closeModal(); E.teach.go(o.lesson); return; }   // 新教学：离开大地图，打开那一节
     if (o && goalUnit(o) && E.goUnit) { E.closeModal(); E.goUnit(o.wi); return; }
     if (from === 'hud') { if (!GD || !GD.go('hud')) menuSheet(); return; }   // 指路开着：先亮出脚印、整句展开，再点一下才是冒险菜单
     E.closeModal();
@@ -1070,6 +1073,7 @@
     return f && !f.follower ? Object.assign(f, { at: f.n ? [f.n.x, f.n.y] : [PL.x + dx, PL.y + dy] }) : null;
   }
   const showFol = () => !PL.surf && Math.hypot(FR.gx - FR.hx, FR.gy - FR.hy) > .5;
+  const palOn = () => !!(PAL && M && PAL.map === M.id);   // 新教学让它站好了（换了地图就不算）
   // 转身对着它；人也转过来看着主角（n.yaw 是准的角度，n.face 还是四个方向）
   function faceThing(f) {
     if (!f || !f.at) return;
@@ -1191,7 +1195,20 @@
     if (E.lang) pages.forEach(p => { if (p.en0 === undefined) { p.en0 = p.en; p.target0 = p.target; } });
     pages.forEach(p => ['en', 'zh', 'ui', 'target', 'who'].forEach(k => { p[k] = fill(p[k]); }));
     if (E.lang) pages.forEach(langPage);
+    if (E.teach) pages = untold(pages);
     dlg = { pages, i: 0, onDone, tries: 0 }; showPage();
+  }
+  // 新教学（公开版，tools/teach/TEACH.md §15「第一批还要有」）：剧情台词还没翻成界面语言的，这一段不放，不拿英文顶上。
+  // 一段 = 一次 talk() 的几页：有一页没翻，这一段里只给人看的台词都不放；要答、要选、要说的页照放，不放的页的 onShow 照做（给东西、记旗标）。
+  // 中文、英语界面学英语的不用翻。英语课：台词本身是要学的话，下面那行意思（glOf）没有就算没翻；
+  // 别的课：翻成这门课的台词（pg.tl）是要学的话，照放；没翻、界面语言里也没有那一句的（langPage 记的 pg.untold）算没翻
+  function untold(pages) {
+    if (!E.lang && (!I18N || I18N.lang() === 'en' || I18N.lang() === 'zh')) return pages;   // 剧情本来就是中英文写的
+    const line = pg => !pg.kind && !!pg.en && !pg.hideEn && (pg.ui == null || !!pg.plain || !!pg.tl);
+    const bad = pg => line(pg) && /\p{L}/u.test(pg.en) && (E.lang ? !!pg.untold : pg.ui == null && !glOf(pg));
+    if (!pages.some(bad)) return pages;
+    pages.filter(line).forEach(pg => { if (pg.onShow) pg.onShow(); });
+    return pages.filter(pg => !line(pg));
   }
   // ---------- 别的语言的课：代码里写死的英语台词（tools/course/ENGINE.md §5）----------
   // 有台词翻译表（E.lineOf，tools/course/SPEC.md §8）的：
@@ -1210,10 +1227,12 @@
   const sightOn = () => !!window.EchoSight && (!(E && E.lang) || !!(EchoSight.on && EchoSight.on()));
   const langName = () => tx('pk.name.' + E.course);
   const cw = (s, zhUi) => (E.courseWord ? E.courseWord(s, zhUi ? 'zh' : 'en') : s);
+  // 另外五种界面语言：这一页在界面语言里的写法（台词表；繁体没有就从简体转）。中文、英文界面一律 null，照原来的
+  const ownText = pg => (!I18N || !pg.en ? null : I18N.line(pg.en, { lang: E.course }) || (I18N.lang() === 'zh-Hant' && pg.zh ? I18N.conv(cw(pg.zh, true)) : null));
   function langPage(pg) {
     if (!pg || pg.lang) return;
     pg.lang = true;
-    const zhUi = !I18N || I18N.lang() === 'zh', uiText = cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
+    const zhUi = !I18N || I18N.lang() === 'zh', own = ownText(pg), uiText = own || cw(zhUi ? pg.zh || pg.en : pg.en || pg.zh, zhUi);
     const en0 = pg.en0 !== undefined ? pg.en0 : pg.en, t0 = pg.target0 !== undefined ? pg.target0 : pg.target;
     const tl = (en, x) => (E.lineOf && en ? E.lineOf(en, Object.assign({ fill }, x)) : null);
     // 台词这一行：课程内容（原文 + 意思）或者翻好的（译文 + 意思）→ true；都不是 → false
@@ -1228,7 +1247,7 @@
       pg.en = ln.t; pg.gl = pg.glOwn || ln.mean || (pg.zhOwn && zhUi && pg.zh ? cw(pg.zh, true) : null); pg.tl = true;
       return true;
     };
-    const plain = () => { pg.en = uiText; pg.ui = ''; pg.hideEn = false; pg.plain = true; };
+    const plain = () => { pg.en = uiText; pg.ui = ''; pg.hideEn = false; pg.plain = true; pg.untold = !own && !zhUi && I18N.lang() !== 'en'; };   // untold：另外五种界面语言里没有这一句（显示的是英文）
     if (pg.kind === 'choice' || pg.kind === 'custom') { if (pg.en && !main()) plain(); return; }
     if (pg.kind === 'speak') {
       const same = en0 === t0;   // 台词那一行就是要说的那句（技能指令、选伙伴、孵蛋）
@@ -1292,6 +1311,7 @@
   const zhMode = () => { const m = E.S.settings.storyZh; return m === 'always' || m === 'tap' ? m : 'auto'; };
   function zhFolded(pg) {
     const m = zhMode();
+    if (E.teach && m !== 'always' && !pg.kind && pg.en && pg.ui == null && !pg.hideEn && glOf(pg)) return E.teach.lineMode(pg) === 'target';   // 新教学：九成教过的台词，意思点一下才出
     if (m === 'always' || pg.ui != null || !glOf(pg) || !pg.en || pg.kind || pg.hideEn || pg.zhKeep || !pg.look) return false;
     if (M && M.kind === 'inside' && M.room === 'G') return false;
     if (m === 'tap') return true;
@@ -1310,8 +1330,11 @@
     const pg = page(), box = $('w-dlg');
     if (!pg) { closeDlg(); return; }
     dlg.tries = 0; dlg.picked = false;
+    // 新教学（TEACH.md §6.1「lineMode = 'own' 那条规矩」）：要说的那句不是教过的（剧情、指路人写死的话、机关）——
+    // 整句亮着、先念一遍、跟着说，不打分：按「我说完了」就过，不记进记忆（没有 q）。桥给的题（有 q）都是教过的，照旧打分
+    dlg.free = !!(E.teach && pg.kind === 'speak' && !pg.q && pg.target && E.teach.lineMode(pg.target) === 'own');
     // 别的课：课程内容的那句话不一个字一个字打出来（要整句标读音）；rb 显示要学的那句话（标读音，英语课就是 esc）
-    const sr = E.speakMode() === 'sr', esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !(E.lang && E.entryOf(pg.en)), rb = t => (E.lang ? E.ruby(t) : esc(t));
+    const sr = E.speakMode() === 'sr' && !dlg.free, esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !(E.lang && E.entryOf(pg.en)), rb = t => (E.lang ? E.ruby(t) : esc(t));
     // AI 打分用不了（没网 / 额度 / 没密钥，game.js 的 aiDown，评估第 3 条）：说话任务给「先跳过（已放进复习，联网后要补说）」，
     // 选回答的任务改成直接点出正确的回答（还是要听懂）
     const down = sr && (pg.kind === 'speak' || pg.kind === 'answer') && !!(E.aiDown && E.aiDown());
@@ -1339,8 +1362,9 @@
           : '<div class="mic-hint" id="w-hint">' + hx('w.self.hint') + '</div><button class="btn leaf" data-act="wSelfDone">' + hx('w.self.done') + '</button>') +
         '<button class="link" data-act="wSkip" id="w-skip"' + (sr ? ' hidden' : '') + '>' + hx('w.skip') + '</button>' + (sr ? aiSkip : '') + '</div></div>';
     } else if (pg.kind === 'answer') {
-      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="opts list" data-n="' + pg.opts.length + '">' + pg.opts.map((o, k) => '<button class="opt en" data-act="wOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div><div class="d-act">' +
-        (dlg.aiTap ? '<small class="tip" id="w-hint">' + hx('w.ans.down') + '</small>'
+      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="opts list" data-n="' + pg.opts.length + '">' + pg.opts.map((o, k) => '<button class="opt' + (pg.pickMean ? '' : ' en') + '" data-act="wOpt" data-i="' + k + '"><span class="o-t">' + (pg.pickMean ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div><div class="d-act">' +
+        (pg.pickMean ? '<small class="tip" id="w-hint">' + esc(E.teach ? E.teach.t('br.pick') : '') + '</small>'   // 新教学：听，点出意思（不说）
+          : dlg.aiTap ? '<small class="tip" id="w-hint">' + hx('w.ans.down') + '</small>'
           : sr ? '<small class="tip">' + hx('w.ans.sr') + '</small><button class="mic" id="w-mic" data-act="wMic" aria-label="' + hx('w.mic.aria') + '">' + E.MIC + '</button><div class="mic-hint" id="w-hint"></div><div class="heard" id="w-heard"></div>'
           : '<small class="tip" id="w-hint">' + hx('w.ans.self') + '</small>') +
         '<button class="link" data-act="wSkip" id="w-skip"' + (sr ? ' hidden' : '') + '>' + hx('w.skip') + '</button></div></div>';
@@ -1349,6 +1373,8 @@
     } else if (pg.kind === 'custom') body += '<div class="d-task" id="w-custom">' + pg.html + '</div>';
     else body += '<span class="d-next">▼</span>';
     box.innerHTML = body;
+    if (E.teach) box.classList.toggle('te-own', !!(zl && !pg.kind && pg.en && !pg.hideEn && !zhFolded(pg) && E.teach.lineMode(pg) === 'own'));   // 新教学：自己的语言大字、要学的小字
+    if (E.teach) box.classList.toggle('te-ui', !!(zl && !pg.kind && !pg.en));   // 新教学：只有自己语言那一行（岛主说还差哪一节）：照大字显示
     if (pg.kind === 'custom' && pg.mount) pg.mount($('w-custom'), extra => { if (page() !== pg) return; insertPages(extra); pg.kind = null; nextPage(); });
     box.classList.toggle('task', !!pg.kind);
     box.hidden = false;
@@ -1368,7 +1394,7 @@
     const said = pg.en ? E.say(pg.en, undefined, pg.g) : null;
     holdPage(pg, said);
     // 新手照顾（game.js 的「🤝 新手照顾」）：要说的那句话，对方说完以后先放一遍示范（已经点了话筒、翻了页就不放）
-    if (pg.kind === 'speak' && sr && !down && gentle() && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
+    if (pg.kind === 'speak' && (sr && !down && gentle() || dlg.free) && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
       const d = dlg;
       Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g); });
     }
@@ -1429,7 +1455,7 @@
     E.stopListening();
     if (d && d.onDone) d.onDone();
   }
-  function insertPages(extra) { if (extra && extra.length) { if (E.lang) extra.forEach(langPage); dlg.pages.splice(dlg.i + 1, 0, ...extra); } }
+  function insertPages(extra) { if (extra && extra.length) { if (E.lang) extra.forEach(langPage); if (E.teach) extra = untold(extra); dlg.pages.splice(dlg.i + 1, 0, ...extra); } }
   function passTask(score) {
     const pg = page();
     E.S.stats.spoken++; E.qProg('spoken', 1);
@@ -1437,6 +1463,16 @@
     if (pg.q && E.revRight) E.revRight(pg.q);
     E.SFX.ok(3);
     insertPages(pg.pass ? pg.pass(score) : null);
+    E.save();
+    pg.kind = null;
+    nextPage();
+  }
+  // 新教学：点对了意思（听懂了）——和 passTask 一样往下走，只是不算「开口说了一句」
+  function passHear() {
+    const pg = page();
+    if (pg.q && E.revRight) E.revRight(pg.q);
+    E.SFX.ok(2);
+    insertPages(pg.pass ? pg.pass(70) : null);
     E.save();
     pg.kind = null;
     nextPage();
@@ -1517,6 +1553,15 @@
   function onOpt(i) {
     const pg = page();
     if (!pg || pg.kind !== 'answer') return;
+    if (pg.pickMean) {   // 新教学：点出意思（听懂了就过，不用说）
+      if (dlg.picked) return;
+      dlg.picked = true;
+      const ok = !!pg.opts[i].c;
+      markOpts(ok ? i : pg.opts.findIndex(o => o.c), ok ? undefined : i);
+      if (!ok) E.SFX.bad();
+      setTimeout(() => { if (page() === pg) { if (ok) passHear(); else failTask(); } }, ok ? 700 : 1100);
+      return;
+    }
     if (dlg.aiTap) {   // AI 用不了：直接点出正确的回答
       if (dlg.picked) return;
       dlg.picked = true;
@@ -1584,7 +1629,7 @@
       return;
     }
     if (FR.on) faceThing(f);
-    if (f.n) { lookAtMe(f.n); if (!story('talk', f.n) && !questTalk(f.n)) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是平常的话
+    if (f.n) { lookAtMe(f.n); if (!(E.teach && E.teach.talkTo && E.teach.talkTo(f.n, M)) && !story('talk', f.n) && !questTalk(f.n)) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是平常的话（新教学：还欠着「去用一下」的人先说那件事）
     else if (f.s) signTalk(f.s);
     else if (f.follower) { E.SFX.tap(); MG.talkSheet(MG.lead().uid); }
     else if (f.pc) { E.SFX.tap(); E.say('Welcome to the monster box!'); MG.pcSheet(); }
@@ -1668,6 +1713,7 @@
       shopSheet();
     } else if (n.role === 'leader') {
       const b = w.boss, had = !!E.S.mon.badges[z], g = had ? null : gymNeed(z);
+      if (g && !g.ok && E.teach) { leaderTeach(P, n, b, g, z); return; }   // 新教学：还差哪一节 / 还没有内容的岛先问 10 句
       // 挑战馆跟着课本进度开：前几个课本单元的 BOSS 关没过，岛主不接受挑战
       if (g && !g.ok) {
         // @i18n-content 拼的是下面那页台词的中文意思（中文界面才显示）
@@ -1700,7 +1746,8 @@
         },
       }));
     } else if (n.role === 'quiz') {
-      const sr = E.src ? E.src(z) : { w: z, d: w }, k = Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
+      const sr = E.src ? E.src(z) : { w: z, d: w }, ak = E.teach ? E.teach.asks(sr.d.dlgs) : null, k = ak ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
+      if (!it) { talk([P('Hi there!', '你好呀！')]); return; }   // 新教学：岛民只问教过的；一个都没有就只打招呼
       const opts = [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))].sort(() => Math.random() - .5);
       // @i18n-content 第一页台词的中文意思（括号里那半句也是）
       talk([
@@ -1716,6 +1763,21 @@
           fail: () => [P('Hmm, not quite. You can say: "' + it[1] + '"', '差一点。可以这样回答：“' + it[1] + '”')],
         }),
       ]);
+    } else if (n.role === 'gift' && E.teach) {
+      // 新教学（TEACH.md §11）：他说一个教过的词，点出意思（听，选意思）；答对每天送一瓶药水
+      const sr = E.src(z), L = sr.d.words, ak = E.teach.asks(L), k = ak[(n.seed + new Date().getDate()) % ak.length], it = L[k], m = x => E.meanOf(x);   // 只问教过的（别的只当错的选项）
+      if (!it) { talk([P('Hi there!', '你好呀！')]); return; }
+      const others = L.filter((x, j) => j !== k && x[0] !== it[0] && (!m(it) || (m(x) && m(x) !== m(it)))).sort(() => Math.random() - .5).slice(0, 2);
+      const opts = [{ c: true, t: m(it) || it[0] }, ...others.map(o => ({ t: m(it) ? m(o) : o[0] }))].sort(() => Math.random() - .5);
+      talk([P(it[0], '', {
+        ui: E.teach.t('br.pick'), kind: 'answer', pickMean: true, opts, pic: it[2] || null, q: { kind: 'word', w: sr.w, i: k, skill: 'hear' },
+        pass: () => {
+          if (dailyDone(dk)) return [P('Yes! You know it well.', '对！你记得真牢。')];
+          markDaily(dk); MG.addItem('potion', 1);
+          return [P('Right! Take this potion.', '答对了！这瓶药水送给你。', { onShow: () => { E.SFX.coin(); E.toast(tx('w.potion1'), 'gold'); } })];
+        },
+        fail: () => [P(it[0], '', { ui: m(it) || '' })],
+      })]);
     } else if (n.role === 'gift') {
       // 看图说单词，答对每天送一瓶药水
       // 界面语言里没有意思可看的时候（英语界面学英语），问「这是什么」的那个词要图够直接（E.picOk）：轮到的那个不够，就在够直接的里按日子挑；
@@ -1761,7 +1823,9 @@
         }),
       ]);
     } else {
-      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.sents, s1 = L[(n.seed + z) % L.length], s2 = L[(n.seed + z + 3) % L.length];
+      // 新教学：两句都是教过的（asks），没教过的只拿来凑错的选项，不拿来说
+      const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.sents, ak = E.teach ? E.teach.asks(L) : null, at = i => (ak ? L[ak[i % ak.length]] : L[i % L.length]), s1 = at(n.seed + z), s2 = at(n.seed + z + 3);
+      if (!s2) { talk([P('Hi there!', '你好呀！')]); return; }
       talk([
         P('Hi there!', '你好呀！'),
         P(s1[0], s1[1]),
@@ -1862,7 +1926,7 @@
       if (cl) {
         const ln = E.lineOf ? E.lineOf(Q_LATER[0], { zh: Q_LATER[1] }) : null;
         pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: ln ? Q_LATER[0] : '', plain: !ln, ui: tx('w.q.why', { t: why.msg }) + (ln ? ln.mean || '' : cw(I18N && I18N.lang() !== 'zh' ? Q_LATER[0] : Q_LATER[1], !I18N || I18N.lang() === 'zh')) });
-      } else pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: Q_LATER[0], ui: tx('w.q.why', { t: why.msg }) + (gloss({ zh: Q_LATER[1] }) || '') });
+      } else pages.push({ who: tx('w.q.who', { name: L(q) }), emo: '📋', en: Q_LATER[0], ui: tx('w.q.why', { t: why.msg }) + (gloss({ zh: Q_LATER[1], en: Q_LATER[0] }) || '') });
     }
     else {
       const bonus = questBonus();
@@ -2022,10 +2086,37 @@
       '<button class="btn ghost wide" data-act="close">' + hx('w.shop.bye', { w: uiW('Thank you!') }) + '</button>');
   }
 
+  // ---------- 新教学：岛主（TEACH.md §11）----------
+  // 有内容的岛：这座岛的大聊天没过 → 说还差哪一节，可以当场去上；过了照平常开打（npcTalk 那一段）。
+  // 还没有内容的岛（probe）：用说 / 选的对话页问 10 句以前学过的，对 7 句当场开打；错的按答错记进记忆（今天的复习里有），马上可以再来
+  function leaderTeach(P, n, b, g, z) {
+    // 岛主先打招呼；「还差哪一节」「问你几句」这些是用学的人自己的语言说的（en 空着：不朗读、只有一行）。
+    // 打招呼那句九成教过才用要学的语言说；没教过的（刚上完第 1 节就走到挑战馆）用自己的语言大字说，不出一句看不懂、没有意思的话
+    const T = E.teach, emo = { emo: b.emoji, zhKeep: true }, say = ui => P('', '', Object.assign({ ui }, emo));
+    const hi = T.lineMode(b.hello) === 'target' ? P(b.hello, '', { emo: b.emoji }) : say(T.t('br.hi', { who: bossName(b) }));
+    const goPage = () => P('', '', { kind: 'choice', opts: [{ html: E.esc(T.goText()), cls: 'sun' }, { html: E.esc(T.t('skip')) }], pick: i => { if (!i) setTimeout(() => T.go(g.lesson || null), 60); return []; } });
+    const qs = g.probe ? T.probe(z, { tap: E.speakMode() !== 'sr' }) : [];
+    if (!qs.length) { talk([hi, say(g.probe ? T.t('br.gate') : T.refuse(g)), goPage()]); return; }
+    let right = 0;
+    const bad = [];   // 错的、跳过的：问完没够数就放进今天要补的
+    const pages = [hi, say(T.t('br.probe.hi', { n: qs.length, k: g.need }))];
+    qs.forEach((x, i) => {
+      const o = { q: x.q, ui: T.t('br.probe.n', { i: i + 1, n: qs.length }), pass: sc => { if (sc) right++; else bad.push(x.id); return null; }, fail: () => { bad.push(x.id); return null; } };   // 先跳过（aiSkipTask 给 0）不算对
+      pages.push(x.kind === 'speak' ? P(x.target, '', Object.assign(o, { kind: 'speak', target: x.target, mean: x.mean }))
+        : P(x.target, '', Object.assign(o, { kind: 'answer', pickMean: true, opts: x.opts })));
+    });
+    talk(pages, () => {
+      const r = T.probeEnd(z, right, qs.length, bad);
+      if (r.pass) talk([say(T.t('br.probe.ok', { a: right }))], () => npcTalk(n));   // 记下了：再找他一次就是平常的开打
+      else talk([say(T.t('br.probe.no', { a: right, k: r.need }))]);
+    });
+  }
+
   // ---------- 挑战馆跟着课本进度开（家长 2026-10-07）：第 z 个岛主要先打败前 ceil((z+1)×16/13) 个课本单元的 BOSS 关 ----------
   // 第 1 个岛主要 2 个单元，第 13 个要 16 个（七上 + 七下），冠军赛大约落在初一下学期末
   const unitsFor = z => Math.ceil((z + 1) * 16 / 13);
   function gymNeed(z) {
+    if (E.teach) return E.teach.gymNeed(z);   // 新教学（TEACH.md §11）：这座岛的大聊天过了才接受挑战
     // 按能力走的学习者（game.js 的 unitSpan，2026-11-19）：门槛从他的起点单元数起（前面的已免修），只数开放的单元；
     // 按课本走是 { from: 0, end: 全部单元 }，和以前一样
     const NB = E.W.length, units = (E.WX || []).slice(NB), sp = E.unitSpan ? E.unitSpan() : { from: 0, end: units.length };
@@ -2047,6 +2138,7 @@
   // 重赛出题：全部换成课本最近学的单元（正在学的这一个和前两个）。战斗期间临时换掉 E.src，打完（或回首页）换回来
   let srcBak = null;
   function useRecentSrc(on) {
+    if (E.teach) return;   // 新教学：出题本来就是最近两节占三成（bridge.js）
     if (on && !srcBak && E.src) {
       srcBak = E.src;
       const orig = srcBak;
@@ -2112,12 +2204,13 @@
   }
   // 钓鱼：等浮标动了，听鱼说的英语，选出意思才能拉上来
   function fish() {
-    const sr = E.src ? E.src(M.z) : { w: M.z, d: E.W[M.z] }, w = sr.d, k = Math.floor(Math.random() * w.words.length), it = w.words[k];
+    const sr = E.src ? E.src(M.z) : { w: M.z, d: E.W[M.z] }, w = sr.d, ak = E.teach ? E.teach.asks(w.words) : null, k = ak ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * w.words.length), it = w.words[k];
+    if (!it) { talk([{ who: tx('w.who.nar'), emo: '💨', en: 'It got away...', zh: '鱼跑掉了……' }]); return; }   // 新教学：一个教过的词都没有（不会出现）：不问没教过的
     // 别的课：按界面语言里的意思去重（中文课的第 1 格是空的）
-    const others = w.words.filter((x, j) => j !== k && (E.lang ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
+    const others = w.words.filter((x, j) => j !== k && (E.lang || E.teach ? x[0] !== it[0] && E.meanOf(x) !== E.meanOf(it) : x[1] !== it[1])).sort(() => Math.random() - .5).slice(0, 2);
     const opts = [{ c: true, t: it[1], e: it[2], w: it[0] }, ...others.map(o => ({ t: o[1], e: o[2], w: o[0] }))].sort(() => Math.random() - .5);
     // 选项：中文界面是「图 + 中文意思」（听英文选意思）；英语界面没有可用的意思，换成「图 + 英文词」（听出是哪个词）
-    const optTxt = o => (gloss({ zh: o.t }) != null ? o.t : o.w);
+    const optTxt = o => { if (E.teach) { const tm = E.meanOf(w.words.find(x => x[0] === o.w)); if (tm) return tm; } const g = gloss({ zh: o.t }); return g != null ? g : o.w; };   // 新教学：意思
     let hooked = false;
     talk([{
       who: tx('w.who.nar'), emo: '🎣', en: 'You cast your line...', zh: '甩出鱼线……', kind: 'custom',
@@ -2139,7 +2232,8 @@
             const ok = i >= 0 && opts[i].c;
             box.querySelectorAll('.opt').forEach((b, j) => b.classList.add(opts[j].c ? 'right' : j === i ? 'wrong' : 'dim'));
             hooked = ok;
-            if (ok) { E.SFX.ok(2); E.S.stats.listen = (E.S.stats.listen || 0) + 1; E.qProg('listen', 1); } else { E.SFX.bad(); E.addWrong({ kind: 'word', w: sr.w, i: k }); }
+            if (ok) { E.SFX.ok(2); E.S.stats.listen = (E.S.stats.listen || 0) + 1; E.qProg('listen', 1); } else { E.SFX.bad(); E.addWrong(E.teach ? { kind: 'word', w: sr.w, i: k, skill: 'hear' } : { kind: 'word', w: sr.w, i: k }); }
+            if (ok && E.teach) E.revRight({ kind: 'word', w: sr.w, i: k, skill: 'hear' });   // 新教学：听懂了记一次
             setTimeout(() => done([{ who: tx('w.who.nar'), emo: ok ? '🐟' : '💨', en: ok ? 'You hooked a monster!' : 'It got away...', zh: ok ? '钓上来了！是一只怪兽！' : '鱼跑掉了……它说的是 ' + it[0] + ' = ' + it[1] }]), 700);
           };
           box.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('#fish-hear')) { E.say(it[0], .8); return; } const b = e.target.closest('.opt'); if (b && !b.classList.contains('dim') && !b.classList.contains('right')) finish(+b.dataset.i); });
@@ -2179,7 +2273,7 @@
   // ---------- 战斗 ----------
   // 现在脚下遇到的野生怪兽算哪种栖息地：水上、海底是 water，洞穴是 cave，其余是 grass（地图可以用 hab 另外指定）
   const wildHab = () => (PL.surf || M.kind === 'under' ? 'water' : M.hab || (M.kind === 'cave' ? 'cave' : 'grass'));
-  function encounter() { battle('wild', { lvBonus: M.lvBonus || 0, hab: wildHab() }); }
+  function encounter() { if (E.teach && !E.teach.canFight()) return; battle('wild', { lvBonus: M.lvBonus || 0, hab: wildHab() }); }
   // 在原地打（对战第三版，tools/battle/BATTLE.md §3.4）：新画风的大地图上开战不黑屏、不换画面——镜头从主角身后绕到侧面，两只怪兽就在草地上打，
   // 大地图的循环照样每帧画世界，战斗画在同一张画布里。LB = 这一场：{ H 渲染器借出来的那一份, req 怎么要的, flat 打到一半画面丢了、只能退回单独一张画布 }
   let LB = null;
@@ -2255,7 +2349,7 @@
       useRecentSrc(!!o.recent);
       const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
       const ok = MG.battle(kind, M.z, {
-        foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, world: H,
+        foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, turns: o.turns, world: H,
         onEnd: async res => {
           useRecentSrc(false);
           E.show('world');
@@ -2277,7 +2371,7 @@
     useRecentSrc(!!o.recent);
     const look = o.look || (o.trainer && o.trainer.look) || (o.foe && !o.foe.mon ? npcLook(o.foe).look : undefined);
     const ok = MG.battle(kind, M.z, {
-      foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag,
+      foes: o.foes, trainer: o.trainer, look, lvBonus: o.lvBonus, noCatch: o.noCatch, hab: o.hab || M.hab || (M.kind === 'cave' ? 'cave' : 'grass'), arena: M.arena || M.theme, rules: o.rules, tag: o.tag, turns: o.turns,
       onEnd: res => {
         useRecentSrc(false);
         E.show('world');
@@ -2304,7 +2398,9 @@
   // ---------- 剧情（脚本在 story.js） ----------
   let overlay = null;   // 剧情里的全屏画面（比如选伙伴）接管方向键和 A/B 键
   // hook：enter 进地图 / step 走了一步 / talk 和人说话。story.js 返回一段剧情（async 函数）就播放它
+  let storyMute = false;   // 新教学自己演的时候（teach/errand.js 换地图）不再另起剧情
   function story(hook, arg) {
+    if (storyMute) return false;
     const ST = window.EchoStory, scene = ST && ST[hook] && ST[hook](SC, arg);
     if (!scene) return false;
     busy = true; held = null;
@@ -2660,14 +2756,14 @@
         px: x, py: y, hop, pdir: PL.dir, pmoving: PL.moving || FR.sp > .15,
         fx: FR.gx, fy: FR.gy, fhop: onL ? Math.sin(clamp(FR.gy - gc[1] + .5, 0, 1) * Math.PI) * .5 : 0, showF: !!lead && showFol(),
         inGrass: FR.sp < .3 && !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: FR.gsp < .3 && tile(gc[0], gc[1]) === ',',
-        free: true, pyaw: FR.yaw, pspeed: FR.sp, fyaw: FR.gyaw, fspeed: FR.gsp, fmoving: FR.gsp > .15,
+        free: true, pyaw: FR.yaw, pspeed: FR.sp, fyaw: FR.gyaw, fspeed: FR.gsp, fmoving: FR.gsp > .15, fcam: palOn(),
       });
     }
     return Object.assign(viewMap(now, hint, lead), {
       px: PL.fx + (PL.x - PL.fx) * prog, py: PL.fy + (PL.y - PL.fy) * prog, hop, pdir: PL.dir, pmoving: PL.moving,
       fx: FL.fx + (FL.x - FL.fx) * prog, fy: FL.fy + (FL.y - FL.fy) * prog, fhop: Math.abs(FL.y - FL.fy) + Math.abs(FL.x - FL.fx) > 1 ? Math.sin(prog * Math.PI) * .5 : 0,
       showF: !(FL.x === PL.x && FL.y === PL.y) && !!lead,
-      inGrass: !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: !PL.moving && tile(FL.x, FL.y) === ',',
+      inGrass: !PL.moving && tile(PL.x, PL.y) === ',', fInGrass: !PL.moving && tile(FL.x, FL.y) === ',', fcam: palOn(),
     });
   }
   // 和主角怎么走没关系的那些：人、道具、石头、门……
@@ -2678,6 +2774,7 @@
       npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)) })),
       picks: M.picks.filter(p => !WS().flags[pickKey(p)]),
       finds: window.EchoFinds ? EchoFinds.view(now) : [],   // 路上的小东西 [{ id, name, x, y, yaw, k 正在飞向主角 0–1 }]
+      gifts: E.teach && E.teach.gifts ? E.teach.gifts(M, now) : undefined,   // 新教学：「去用一下」以后那个人旁边多出来的东西 [{ id, kind, x, y, yaw, k 冒出来 0–1 }]
       hint,
       obst: [...(M._bould || []).map((b, i) => ({ k: 'O', id: 'O' + i, x: b.x, y: b.y }))],
       cleared: M._cleared, surf: !!PL.surf, bike: !!PL.bike && !PL.surf, flash: M.dark ? !!M._flash : true, dark: !!M.dark,
@@ -3439,7 +3536,7 @@
     wDexClaim: t => { if (MG.claimArea(M.z, t.dataset.hab)) hud(); else dexSheet(); },
     wGoal: () => { if (!dlg && !overlay && !busy) goalGo('hud'); },
     wGoalGo: () => { if (!dlg && !overlay && !busy) goalGo('menu'); },
-    wGoalHome: t => { if (E.goUnit) E.goUnit(+t.dataset.w); },   // 首页「继续冒险」下面那行 📍 的「去闯关练习」
+    wGoalHome: t => { if (t.dataset.l != null && E.teach) E.teach.go(t.dataset.l); else if (E.goUnit) E.goUnit(+t.dataset.w); },   // 首页「继续冒险」下面那行 📍 的「去闯关练习」
     wZh: () => showZh(),
     // 剧情中文的设置按钮（EchoWorld.storyZhHTML() 给设置页用）：就地换高亮，不用重画整个设置页
     wZhMode: t => {
@@ -3599,6 +3696,73 @@
       free: { on: FR.on, FR, IN, RUN, stick: (x, y, m) => { const l = Math.hypot(x, y) || 1; IN.jx = x / l; IN.jy = y / l; IN.jm = m == null ? (x || y ? 1 : 0) : m; }, sim: integrate, go: goCell, pad: padAt, special, facing: () => facing(), view: () => view(performance.now()) },
       loadMap: (id, how) => loadMap(id, how), guide: () => (GD ? GD.state() : null),   // 指路（tests/guide.test.js）
       audit: () => { const was = window.__echoAudit; window.__echoAudit = true; try { auditPeople(); } finally { window.__echoAudit = was; } return (window.__auditFails || []).slice(); } }),
+    // 新教学（teach/errand.js）：在大地图上演「去用一下」（第 1 节的那一次就是公开版的开场）。只有 E.teach 在的时候才有人叫
+    teach: {
+      // 演一段：fn(SC) 跑完以前主角不能动、别的剧情不插进来
+      scene: fn => new Promise(res => { busy = true; held = null; Promise.resolve().then(() => fn(SC)).catch(e => { console.error(e); }).then(r => { busy = false; overlay = null; PL.scripted = false; if (running) hud(); res(r); }); }),
+      // 换地图：不另起剧情，换完还是「在演」
+      // 同一张图上换个地方：不重新建这张图（新画风重建一次要好几秒），画面暗一下、人挪过去
+      go: async (id, how) => {
+        if (M && M.id === id && how && typeof how === 'object' && how.x != null) {
+          busy = true; const v = $('w-view'); if (v) v.classList.add('fade'); await sleep(280);
+          SC.teleport(how.x, how.y, how.dir); hud(); await sleep(60); if (v) v.classList.remove('fade'); busy = true; return;
+        }
+        storyMute = true; try { await goMap(id, how); } finally { storyMute = false; } busy = true;
+      },
+      // 画面好了没有：'3d' 新画风画了几帧 | '2d' | 'old' 经典 3D | ''
+      ready: () => (!R || !M ? '' : R.kind === '2d' ? '2d' : R.look !== 'new' ? 'old' : R.info && R.info().render.frame > 2 ? '3d' : ''),
+      on: () => !!(running && M && E.RT.scr === 'world'),
+      map: () => (M ? M.id : ''),
+      npc: id => (M ? M.npcs.find(n => n.id === id && npcVisible(n)) || null : null),
+      walkable: (x, y) => walkable(x, y) && !warpAt(x, y),
+      busy: () => busy || !!dlg,
+      hud: () => hud(),
+      // 这个人的头在画面上哪儿（页面像素）；画不出来 → null
+      screen: (x, y, h) => (R && R.screenAt ? R.screenAt(x, y, h == null ? 1.1 : h) : null),
+      player: () => ({ x: PL.x, y: PL.y, dir: PL.dir }),
+      // 画面上那几个按钮、提示（小地图、菜单）藏起来 / 放回来：演的时候屏幕给人和下面的字
+      calm: on => { const w = $('world'); if (w) w.classList.toggle('w-teach', !!on); },
+      tier: () => gfxTier(),
+      tile: (x, y) => tile(x, y),
+      // 跟着走的怪兽站到 (x, y) 那一格、脸朝镜头（开场贝壳打开的那一下）；pal(null) 放开，接着跟着走。那一格站不了 → false
+      pal: o => {
+        if (!o) { if (PAL) { PAL = null; if (FR.on) { FR.aside = null; FR.trail = [[FR.gx, FR.gy], [FR.cx, FR.cy]]; } } return true; }
+        if (!M || !walkable(o.x, o.y) || (o.x === PL.x && o.y === PL.y)) return false;
+        PAL = { x: o.x, y: o.y, map: M.id };
+        FL.x = FL.fx = o.x; FL.y = FL.fy = o.y;
+        if (FR.on) { FR.aside = { x: o.x, y: o.y }; FR.gx = o.x; FR.gy = o.y; FR.gsp = 0; FR.trail = [[o.x, o.y]]; }
+        return true;
+      },
+      // 这张地图在新画风里画不画得出「去用一下」多出来的东西（户外画，屋里不画）
+      gifts: id => { const m = EM.get(id); return !!(m && window.EchoWorldOpen && EchoWorldOpen.on && EchoWorldOpen.supports(m)); },
+      visited: z => !!(WS().visited || {})[z],
+      place: id => { const m = EM.get(id); return m ? placeName(m).name : ''; },
+      // 离 TA 走 lo–hi 步的一格（地图 id 上、编号 npc 的那个人）：{ x, y, path: ['up', …] 从那儿走到 TA 跟前（最后一步站在 TA 正前方）, face 最后面朝哪儿 }；
+      // 最好在 TA 南边（镜头朝北，看得到 TA 的脸）；找不到 → null
+      spot: (id, npcId, lo, hi) => {
+        const m = EM.get(id), n = m && (npcId && typeof npcId === 'object' ? npcId : m.npcs.find(q => q.id === npcId)); if (!n) return null;   // npcId 也可以是一个点 { x, y }（临时放的人）
+        const taken = new Set(m.npcs.filter(q => !q.temp).map(q => q.x + ',' + q.y)), warps = new Set((m.warps || []).map(w => w.x + ',' + w.y));
+        const ok = (x, y) => !!(m.grid[y] && EM.WALK.includes(m.grid[y][x])) && !taken.has(x + ',' + y) && !warps.has(x + ',' + y);
+        const D4 = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]], back = { up: 'down', down: 'up', left: 'right', right: 'left' };
+        const prev = new Map(), q = [];
+        // 起点：TA 前后左右能站的格子（站上去面朝 TA）
+        D4.forEach(([d, dx, dy]) => { const x = n.x - dx, y = n.y - dy; if (ok(x, y)) { prev.set(x + ',' + y, { d: 0, face: d, to: null }); q.push([x, y]); } });
+        for (let i = 0; i < q.length; i++) {
+          const [x, y] = q[i], cur = prev.get(x + ',' + y);
+          if (cur.d >= hi) continue;
+          D4.forEach(([d, dx, dy]) => { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (prev.has(k) || !ok(nx, ny)) return; prev.set(k, { d: cur.d + 1, face: cur.face, to: [x, y], step: back[d] }); q.push([nx, ny]); });
+        }
+        let best = null;
+        prev.forEach((v, k) => { if (v.d < lo || v.d > hi) return; const [x, y] = k.split(',').map(Number), sc = Math.abs(v.d - 10) + (y > n.y ? 0 : 3) + (v.face === 'up' ? 0 : 2); if (!best || sc < best.sc) best = { x, y, sc, v }; });
+        // 屋里小（商店、房子）：没有 lo 步那么远的地方，就挑走得到的最远的一格
+        if (!best) prev.forEach((v, k) => { const [x, y] = k.split(',').map(Number), sc = -v.d * 4 + (y > n.y ? 0 : 1); if (!best || sc < best.sc) best = { x, y, sc, v }; });
+        if (!best) return null;
+        const path = []; let k = best.x + ',' + best.y, v = best.v;
+        while (v && v.to) { path.push(v.step); k = v.to[0] + ',' + v.to[1]; v = prev.get(k); }
+        const first = path[0] || best.v.face;
+        return { x: best.x, y: best.y, dir: first, path, face: best.v.face, n: { x: n.x, y: n.y } };
+      },
+    },
     _art: ART,
     signLabel: L => signLabel(L),   // 房子的招牌（world3d.js、world3d-open.js 也用）
     townTag: z => townTag(z),       // 别的课：第 z 座岛的地名牌 HTML（这门课的地名 + 界面语言的小字；没翻 / 英语课 null）——monsters.js 首页「飞去哪」

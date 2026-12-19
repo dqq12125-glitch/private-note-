@@ -22,13 +22,17 @@ export const ROOT = path.resolve(HERE, '..', '..');
 export const IOS = path.resolve(HERE, '..');
 
 // 和 build.gradle 的 include 一字不差：根目录的 index.html、*.js、style.css，和四个文件夹
-export const INCLUDE = ['index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**'];
+export const INCLUDE = ['index.html', '*.js', 'style.css', 'assets/**', 'vendor/**', 'isles/**', 'pages/**', 'teach/**', 'i18n/**'];
 // 销售版换掉的三个文件（从 build-dex.js --sales 生成的目录里拿）
 export const SALES_SWAP = ['dex.js', 'assets/mon3d/index.json', 'assets/mon2d/index.json'];
 
 // 课程包模式不进包的配音（packs.js 从网上下载）。安卓 android/app/build.gradle 的 PACKS_EXCLUDE 要和这里一字不差（tests/ios.test.js 核对）
 export const PACKS_EXCLUDE = ['assets/voice/f/**', 'assets/voice/m/**', 'assets/voice/index.json'];
 export const packsExcluded = rel => PACKS_EXCLUDE.some(p => matches(rel, p));
+// 家庭版不进包的：新教学的配音、人物和场景图、打包的课（约 49 MB，只有公开版开教学，tools/teach/TEACH.md §13）。
+// teach/ 的代码照旧在（teach/app.js 是开关，家庭版里它什么都不加载）。安卓 build.gradle 的 FAMILY_EXCLUDE 要一字不差（tests/ios.test.js 核对）
+export const FAMILY_EXCLUDE = ['assets/teach/**', 'assets/course/**'];
+export const familyExcluded = rel => FAMILY_EXCLUDE.some(p => matches(rel, p));
 
 // Gradle 复制时默认不拿的（Ant 的默认排除里和这里有关的几样）
 const skipName = n => n === '.DS_Store' || n === '.gitignore' || n === '.gitattributes' || n.startsWith('._') || n.endsWith('~');
@@ -84,7 +88,7 @@ export function webFiles(edition, o = {}) {
     else if (e.isDirectory() && INCLUDE.includes(e.name + '/**')) walk(path.join(root, e.name), e.name, rels);
   }
   const ids = sales ? reservedIds(root) : [];
-  const files = rels.filter(r => !(sales && salesExcluded(r, ids)) && !(o.packs && packsExcluded(r))).map(r => ({ rel: r, src: path.join(root, r) }));
+  const files = rels.filter(r => !(sales && salesExcluded(r, ids)) && !(!sales && familyExcluded(r)) && !(o.packs && packsExcluded(r))).map(r => ({ rel: r, src: path.join(root, r) }));
   if (sales) for (const r of SALES_SWAP) files.push({ rel: r, src: path.join(o.salesDir || path.join(IOS, '.sales-web'), r) });
   files.sort((a, b) => (a.rel < b.rel ? -1 : a.rel > b.rel ? 1 : 0));
   return files;

@@ -47,12 +47,12 @@
 
 以前包里只登记了中文：英语手机上图标名是「回声岛」、麦克风和语音识别的权限框全是中文，App Store 页面的「语言」一栏也只有简体中文。现在：
 
-- **底是英文**：`Info.plist` 的 `CFBundleDevelopmentRegion = en`、`CFBundleLocalizations = [en, zh-Hans]`，`CFBundleDisplayName`、`NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` 写英文；`project.yml` 的 `developmentLanguage: en`。不是中文也不是英文的手机看到的是英文。
-- 中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，英文另有一份 `en.lproj/InfoPlist.strings`（和 `Info.plist` 里的三句一字不差）。**改这三句要三处一起改**，`tests/ios.test.js` 核对。
+- **底是英文**：`Info.plist` 的 `CFBundleDevelopmentRegion = en`、`CFBundleLocalizations = [en, zh-Hans, es, pt, ja, zh-Hant, id]`（2026-12-17 起七种，和 `i18n.js` 的界面语言一样），`CFBundleDisplayName`、`NSMicrophoneUsageDescription`、`NSSpeechRecognitionUsageDescription` 写英文；`project.yml` 的 `developmentLanguage: en`。这七种以外的手机看到的是英文。
+- 中文在 `App/Resources/zh-Hans.lproj/InfoPlist.strings`，英文另有一份 `en.lproj/InfoPlist.strings`（和 `Info.plist` 里的三句一字不差）。**改这三句要三处一起改**，`tests/ios.test.js` 核对。另外五种在 `es / pt / ja / zh-Hant / id.lproj`（`pt` 不写地区，巴西、葡萄牙的手机都用它；`zh-Hant` 台湾、香港都用它），权限说明都在 15 个词以内。
 - 权限说明不写「英语」（有四门课），写「正在学的语言 / the language you are learning」。
 - 原生自己写的几句话（出错画面、网页 alert / confirm 的按钮）走 `GameViewController.swift` 的 `echoText(中文, 英文)`：手机第一语言是中文给中文，别的给英文。
 - 云上的两个工作流都核对编出来的 App 里有 `en.lproj/InfoPlist.strings` 和 `zh-Hans.lproj/InfoPlist.strings`（XcodeGen 没把哪个文件夹带进去就停下）。
-- 网页里的界面语言是另一回事（`S.settings.ui`）：公开版全新安装时按手机的语言定（中文手机中文、别的英语，game.js 的 `devUi()`），之后在设置里改。
+- 网页里的界面语言是另一回事（`S.settings.ui`）：公开版全新安装时按手机的语言定（中文手机中文、别的英语，game.js 的 `devUi()`），之后在设置里改。（2026-12-17 起：手机是那七种语言里的哪一种就用哪一种，别的用英语，`i18n.js` 的 `fromDevice()`。）
 
 ## 两个版本
 
@@ -211,7 +211,7 @@ TestFlight 的工作流先带着它签；苹果不肯（App ID 上没勾「Sign 
 
 | 方法 | 说明 |
 | --- | --- |
-| `speechState(id)` | 现在能不能用，**不弹任何框**：`ok {auth:'authorized'/'notDetermined'/'denied'/'restricted', mic:'granted'/'denied'/'blocked', onDevice, available, locale:'en-US', engine:'SFSpeechRecognizer', listening}` |
+| `speechState(id)` | 现在能不能用，**不弹任何框**：`ok {auth:'authorized'/'notDetermined'/'denied'/'restricted', mic:'granted'/'denied'/'blocked', onDevice, available, preparing, locale:'en-US', engine:'SFSpeechRecognizer', listening}`。`preparing`：这门语言的模型正在下（`onDevice` 这时是 false）——教学这一句只听有没有声音、不打分，每道说的题以前再问一次，下好了就打分（`teach/app.js` 的 `ears()`，2026-12-18） |
 | `speechStart(id, opts)` | 开始一次识别。`opts` 是 JSON 文字 `{short, long, ask, locale, rate, prearm, alts}`（`ask:false` 不弹权限框，自测页用；`rate` 是送来的声音的采样率，默认 16000；`prearm:false` 这一次不用提前备好的分析器，见下面「提前备好」；`alts:false` 不要几种听法）。回的 `ok` 里多两个：`pre` 这一次用的是不是提前备好的，`fin:true` 这个壳子认「没有声音了」（空的一段 `speechFeed`）。识别任务建好了就回 `ok {listening:true, sid:id, ms, locale, short, rate, engine}`；不行回 `fail`：`unavailable`（没有本机识别）/ `preparing`（这门语言的模型手机正在下，过一会儿就有：网页这一句走云端或者先跳过，什么都不记）/ `denied`、`restricted`（语音识别没允许）/ `busy`（正在弹权限框）/ `not-asked`（`ask:false` 又还没问过）/ `cancelled`（弹框时网页叫停了）/ `background`（App 在后台）。上一次没停的先停掉（`end`，`replaced`） |
 | `speechFeed(sid, base64)` | 一段声音：16 位有符号、小端、单声道 PCM（采样率是 `speechStart` 的 `rate`），base64。一秒约 10 段，**不回话**（和 `wsSend` 一样）；编号不对、已经停了、解不开的一律不管。原生换成 32 位浮点单声道交给识别，顺便量出声 / 不出声。**空的一段 `''` = 没有声音了**：把已经听到的认完，发 `final`（没听到字就是空的）再发 `end`（`final`）；只有 `speechStart` 回了 `fin:true` 的壳子才认 |
 | `speechStop(id)` | 停：`ok {stopped:true/false}`。正在弹权限框的，答完了也不开 |
@@ -315,8 +315,8 @@ git push origin testflight-20261119-1
   - 剩余空间（首次设置的设备检查，显示还剩几 GB）→ `E174.1`、`85F4.1`。
   （家长密码锁定用的 `clock_gettime` 和 `kern.bootsessionuuid` 不在苹果的清单上，值也不离开手机。）App Store Connect 里的「App 隐私」问卷要和这里一致，再加上隐私政策的网址（可以用 `pages/privacy.html` 的内容放到公司网站上）。
 - **出口合规**：只用系统的 HTTPS / WSS 和 CryptoKit 的 SHA-256，`Info.plist` 写了 `ITSAppUsesNonExemptEncryption = false`，上传时不用再填加密文件。
-- **麦克风说明**（`NSMicrophoneUsageDescription`）：「回声岛要听你说的英语，才能给口语打分、让你和岛民用英语聊天。声音只用来识别和打分。」——要和真实用途一致，审核会看。
-- **语音识别说明**（`NSSpeechRecognitionUsageDescription`，2026-11-20）：「口语题用 iPhone 自带的语音识别，在这台手机上把你说的英语写成文字来打分。识别在手机上完成，这段声音不会上传。」——代码里只用本机识别（`requiresOnDeviceRecognition = true`），和说明一致。
+- **麦克风说明**（`NSMicrophoneUsageDescription`）：「回声岛听你开口说话，用来打分和聊天。」/ "Echo Island listens for scoring and chatting."——要和真实用途一致，审核会看。七种语言都有（`App/Resources/<语言>.lproj/InfoPlist.strings`），每条不超过 15 个词（中文、繁体 30 个字，日文 40 个字；`tests/teach-start.test.js` 量，第一次开口以前的字数和秒数也把这个框算进去：屏幕上的字加上这一条一共最多 60 个词（中文 100 个字），所以写得这么短，2026-12-18）。
+- **语音识别说明**（`NSSpeechRecognitionUsageDescription`，2026-11-20，2026-12-18 改短）：「在这台手机上把你说的话转成文字来打分，这段声音不会上传。」/ "Speech becomes text on this phone for scoring, and the audio is not uploaded."——代码里只用本机识别（`requiresOnDeviceRecognition = true`），和说明一致。
 - **年龄分级**（2025 年起是 4+ / 9+ / 13+ / 16+ / 18+，问卷里新加了「家长控制」「年龄验证」「AI 聊天」这类问题）：如实答；有家长密码、学习锁、冒险时间这些「App 内的控制」。AI 岛民说什么由云上的模型决定，审核会关心它会不会说出不合适的话——岛民的人设和安全规则（`talk-core.js` 的 `instructions()`）、本机的关键词标记、家长能看全文，在审核备注里写清楚。
 - **AI 内容**（审核指南 1.2、5.1.2(i)）：用第三方 AI 时要在用之前清楚告诉用户数据发给了谁（阿里云）、征得同意（销售版向导的第 ① 步和聊天页「家长须知」就是这个）；要有举报不合适内容的办法和联系方式。
 - **不要放进「儿童」分类**（Kids Category，指南 1.3 / 5.1.4）：「儿童」分类不许把孩子的个人信息（包括声音）发给第三方，而这个 App 的核心就是把孩子的声音发给阿里云识别、和 AI 自由对话；一旦进了「儿童」分类，以后每次更新都要守它的规矩。面向所有年龄、按普通 App 上架。

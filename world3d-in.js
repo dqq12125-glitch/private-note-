@@ -2440,8 +2440,17 @@
       } catch (e) { post.quad.material = post.comp; renderer.setRenderTarget(null); return null; }
     }
 
+    // 一格在画面上哪儿（页面像素，h 是离地多高）：新教学「去用一下」把小喇叭挂在说话的人嘴边（teach/errand.js）；画面外 → null
+    const _sp = new T3.Vector3();
+    function screenAt(x, y, h) {
+      if (!m) return null;
+      _sp.set(x + .5, LAND.at(x + .5, y + .5) + (h || 0), y + .5).project(camera);
+      if (_sp.z > 1 || _sp.z < -1) return null;
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + (_sp.x + 1) / 2 * r.width, y: r.top + (1 - _sp.y) / 2 * r.height };
+    }
     return {
-      kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb,
+      kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb, screenAt,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
       battle(o) {
         if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null;
