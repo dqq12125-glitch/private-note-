@@ -410,19 +410,22 @@
         if (avoidRects.length && p.baked) {
           const a = anchorOf(p.who, isFront ? 'f' : 'q', p.curPose);
           const flipped = p.side === 'left';
-          const hits = b0 => {
+          const hits = (b0, tails) => {
             const fx = b0.x + b0.w * (flipped ? 1 - a.f[0] - a.f[2] : a.f[0]), fw = b0.w * a.f[2];
             const y0 = b0.y + b0.h * a.top, y1 = b0.y + b0.h * (a.f[1] + a.f[3]);
-            return avoidRects.some(r => r.x < fx + fw + 4 && r.x + r.w > fx - 4 && r.y < y1 && r.y + r.h > y0 - 4);
+            return avoidRects.some(r => (tails || !r.tail) && r.x < fx + fw + 4 && r.x + r.w > fx - 4 && r.y < y1 && r.y + r.h > y0 - 4);
           };
           const least = Math.max(wide ? 120 : 112, ph * 0.5), out = p.side === 'left' ? -1 : (p.side === 'right' ? 1 : 0);
+          // 先连飘带也让开（只小一点点、挪一点点）；不行就只让开风筝和牌子
           search:
-          for (const dx of (out ? [0, 0.05, 0.1] : [0])) {
-            for (let q = ph; q >= least; q -= Math.max(4, ph * 0.03)) {
-              const t = boxAt(q, out * dx * sc.w);
-              if (!hits(t)) { bx = t; off = false; break search; }
+          for (const tails of (avoidRects.some(r => r.tail) ? [true, false] : [false])) {
+            for (const dx of (out ? [0, 0.05, 0.1] : [0])) {
+              for (let q = ph; q >= (tails ? Math.max(least, ph * 0.78) : least); q -= Math.max(4, ph * 0.03)) {
+                const t = boxAt(q, out * dx * sc.w);
+                if (!hits(t, tails)) { bx = t; off = false; break search; }
+              }
+              off = true;
             }
-            off = true;
           }
         }
         p.el.classList.toggle('off', off);
@@ -447,7 +450,7 @@
       for (const dx of shifts) {
         for (let q = size; q >= least; q -= Math.max(3, size * 0.04)) {
           const t = boxAt(q, dx), x0 = t.x + t.w * f[0], x1 = x0 + t.w * f[1], y0 = t.y + t.h * f[2], y1 = y0 + t.h * f[3];
-          if (!avoidRects.some(r => r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0)) return t;
+          if (!avoidRects.some(r => !r.tail && r.x < x1 && r.x + r.w > x0 && r.y < y1 && r.y + r.h > y0)) return t;
         }
       }
       return null;

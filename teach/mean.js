@@ -13,6 +13,9 @@
   // 这一对能不能配：意思就是答案本身的不行（学中文看中文、学西语看西语、学日语看日语）。英语看英语可以：用更简单的解释
   const pair = (lang, mean) => LANGS.includes(mean) && !(lang === 'zh' && (mean === 'zh' || mean === 'zh-Hant')) && !(lang !== 'en' && lang === mean);
 
+  // 中文里夹着字母写的名字、数字，前后空一格（「我叫 Ana。」「去找 Hugo 说」），和别的句子一样。每一处填名字的都用它
+  const gap = s => String(s).replace(/(\p{sc=Han})([A-Za-z0-9])/gu, '$1 $2').replace(/([A-Za-z0-9])(\p{sc=Han})/gu, '$1 $2');
+
   // o.course = TeachCourse.get(语言)；o.lang = 意思用哪门语言；o.data = TEACH_MEAN（平常不用给，装好了就在 window 上，每次现取）
   function create(o) {
     const C = o.course, lang = o.lang || 'en';
@@ -25,8 +28,7 @@
       const s = of(id); if (s == null) return null;
       const e = C.get(id), self = !e || !e.c || e.c === 'tell.name';
       const out = s.replace(/\{([A-Z]+)(\d?)(?::[A-Za-z]+)?\}/g, (_, c) => (c === 'NAME' && self && own && own.name ? own.name : '___'));
-      // 中文里夹着字母写的名字，前后空一格（「我叫 Ana。」），和别的句子一样
-      return /^zh/.test(lang) && out !== s ? out.replace(/(\p{sc=Han})([A-Za-z])/gu, '$1 $2').replace(/([A-Za-z])(\p{sc=Han})/gu, '$1 $2') : out;
+      return /^zh/.test(lang) && out !== s ? gap(out) : out;
     };
     // 一块一块的意思：[{ t, r, id, g }]。英语配英语不出（解释不是一词对一词）；查不到的 g 是 null
     const words = id => {
@@ -41,5 +43,5 @@
       missing: ids => ids.filter(id => of(id) == null), far: ids => ids.filter(id => !mine(id)),   // 一个意思都没有的 / 退到英语的
     };
   }
-  return { create, pair, key, LANGS };
+  return { create, pair, key, gap, LANGS };
 });

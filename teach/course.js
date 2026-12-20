@@ -111,6 +111,8 @@
     const linesOf = (id, f) => (id ? withUse[id] || [] : allLines).filter(k => !f || f(D.lines[k], k));
     // 一块一块里自己的词、人名、数（上面一律带卡片，不算考）
     const cards = id => { const e = get(id); return e && e.p ? [...new Set(e.p.map(x => x[1]).filter(x => words[x]))] : []; };
+    // 有的数、颜色、东西课里自己就教（One, two, three…、red）：这个词是哪几条教的（plan.js 见过就不再摆卡片，不然答案就写在旁边）
+    const teaches = {}; order.forEach(id => { const e = get(id), cs = cards(id), all = cs.length && e.p.every(x => cs.includes(x[1])) ? cs : []; new Set([...((e && e.set) || []), ...all]).forEach(w => { (teaches[w] = teaches[w] || []).push(id); }); });
 
     // 一段对话的走法：[[节点…]…]。only = 只走这几个节点；最多 60 条，绕圈的不重走
     const paths = (tid, only) => {
@@ -153,7 +155,7 @@
       half: id => (place[id] ? (place[id].n <= 3 ? 'a' : 'b') : ''),
       set: id => ((D.items[id] || {}).set || []).slice(), need: id => (D.items[id] || {}).say || ((D.items[id] || {}).set || []).length, runs: v => runs[v] || [], tiny: id => !!(D.items[id] || {}).tiny,
       slots: id => { const e = get(id); return e ? [...new Set(slotsIn(e.t))] : []; },
-      linesOf, cards, paths, turnUses, replies,
+      linesOf, cards, taughtBy: w => teaches[w] || [], paths, turnUses, replies,
       letters: () => D.letters || [], pairs: first => (D.pairs || {})[first] || [],
     };
   }

@@ -69,7 +69,7 @@
 .te .te-grass { left: 0; right: 0; bottom: calc(100% - 46px); height: 135px; z-index: 3; background: url(img/grass.webp) 50% 100% / 100% 100% no-repeat; }
 .te .te-in { position: relative; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: var(--g3); max-width: calc(560px + 2 * var(--pad)); margin: 0 auto; padding: 34px calc(var(--pad) + var(--sr)) calc(var(--sb) + 4px) calc(var(--pad) + var(--sl)); }
 .te .te-in > * { flex: none; max-width: 100%; }
-.te.te-s .te-in { padding-top: 24px; gap: var(--g2); max-height: 74vh; overflow-y: auto; overscroll-behavior: contain; }
+.te.te-s:not(.te-w) .te-in { padding-top: 24px; gap: var(--g2); max-height: 74vh; overflow-y: auto; overscroll-behavior: contain; }
 .te.te-l .te-in { padding-top: 46px; }
 .te.te-l .te-grass { height: 170px; background-image: url(img/grass-wide.webp); }
 .te.te-l .te-sand > i { background-size: 720px auto, auto; }
@@ -87,7 +87,7 @@
 .te.te-w .te-sand > svg.edge-h { display: none; }
 .te.te-w .te-sand > svg.edge-v { display: block; }
 .te.te-w .te-in { flex: 1; min-width: 0; margin: 0; max-width: none; justify-content: safe center; overflow: hidden auto; padding: calc(var(--st) + 4px) calc(var(--pad) + var(--sr)) calc(var(--sb) + 4px) 40px; overscroll-behavior: contain; }
-.te.te-w.te-s .te-in { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.te.te-w.te-s .te-in { gap: 8px; padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
 .te.te-w .te-grass { display: none; }
 .te.te-w .te-hand { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; }
 .te.te-w .te-hand > .te-reel { grid-column: 1 / 3; grid-row: 1; }
@@ -95,11 +95,37 @@
 .te.te-w .te-hand > :nth-child(1) { grid-column: 1; grid-row: 3; }
 .te.te-w .te-hand > :nth-child(3) { grid-column: 2; grid-row: 3; }
 
+/* 手机上放不下时一级一级收紧（kite.js 的 fitDune）：话筒再小也有 76px，按钮再矮也有 44px */
+.te .te-in.fit1 { --fs-mean: calc(17.5px * var(--z)); --fs-big: calc(20px * var(--z)); --fs-title: calc(20px * var(--z)); --fs-note: calc(16px * var(--z)); --reel: 92px; gap: 7px; }
+.te .te-in.fit2 { --fs-mean: calc(16.5px * var(--z)); --fs-big: calc(18px * var(--z)); --fs-title: calc(18px * var(--z)); --fs-note: calc(15px * var(--z)); --reel: 84px; gap: 5px; }
+.te .te-in.fit3 { --fs-mean: calc(15.5px * var(--z)); --fs-big: calc(16.5px * var(--z)); --fs-title: calc(16.5px * var(--z)); --fs-note: calc(14.5px * var(--z)); --reel: 76px; gap: 4px; }
+.te:not(.te-w) .te-in.fit1 { padding-top: 18px; gap: 9px; }
+.te:not(.te-w) .te-in.fit2 { padding-top: 14px; gap: 7px; }
+.te:not(.te-w) .te-in.fit3 { padding-top: 12px; gap: 6px; }
+.te.te-w.te-s .te-in.fit2, .te.te-w.te-s .te-in.fit3 { padding-top: 6px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-tag { min-height: 44px; padding: 13px 18px 7px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-tag.l { padding-top: 8px; }
+.te.te-s .te-in.fit1 > .te-strip.wide, .te .te-in.fit1 .te-strip.wide { font-size: calc(18px * var(--z)); min-height: 46px; padding-top: 4px; padding-bottom: 4px; line-height: 1.2; }
+.te.te-s .te-in.fit2 > .te-strip.wide, .te .te-in.fit2 .te-strip.wide { font-size: calc(16.5px * var(--z)); min-height: 44px; padding-top: 3px; padding-bottom: 3px; line-height: 1.16; }
+.te.te-s .te-in.fit3 > .te-strip.wide, .te .te-in.fit3 .te-strip.wide { font-size: calc(15px * var(--z)); min-height: 44px; padding-top: 2px; padding-bottom: 2px; line-height: 1.14; }
+.te .te-in:is(.fit2, .fit3) .te-side { min-height: 48px; padding: 2px 4px; gap: 2px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-hand { gap: 2px 8px; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-strip.dyed { padding-top: 11px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-strip .spk { width: 40px; height: 36px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-strip .sub { font-size: .86em; line-height: 1.15; margin-top: 0; }
+/* 横屏：先把两边的小按钮挪到话筒左右（省一行），再缩字 */
+.te.te-w .te-in:is(.fit1, .fit2, .fit3) .te-hand { grid-template-columns: minmax(0, 1fr) var(--reel) minmax(0, 1fr); }
+.te.te-w .te-in:is(.fit1, .fit2, .fit3) .te-hand > .te-reel { grid-column: 2; grid-row: 1; }
+.te.te-w .te-in:is(.fit1, .fit2, .fit3) .te-hand > .te-say { grid-column: 1 / 4; grid-row: 2; }
+.te.te-w .te-in:is(.fit1, .fit2, .fit3) .te-hand > :nth-child(1) { grid-column: 1; grid-row: 1; }
+.te.te-w .te-in:is(.fit1, .fit2, .fit3) .te-hand > :nth-child(3) { grid-column: 3; grid-row: 1; }
+
 /* ---------- 纸风筝 ---------- */
 .te .te-kite { position: relative; display: block; transform-origin: 50% 60%; text-align: center; }
 .te .te-kite .sw { position: absolute; inset: 0; transform-origin: 50% 100%; animation: te-sway 5.2s ease-in-out infinite alternate; will-change: transform; }
 .te .te-kite:nth-of-type(2n) .sw { animation-duration: 4.4s; animation-delay: -2s; }
 .te .te-kite.calm .sw { animation: none; }
+.te .te-kite.sunk { visibility: hidden; }
 .te .te-kite.trem .sw { animation: te-trem .28s linear infinite alternate; }
 .te .te-kite .sw > svg, .te .te-kite .kc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .te .te-kite .kc {
@@ -134,7 +160,7 @@
 /* 还没说过的字：铅笔虚线，长短和藏起来的字一样；说出来了字就显出来 */
 .te .gp { position: relative; display: inline-flex; align-items: flex-end; }
 .te .gp > s { display: inline-flex; align-items: flex-end; opacity: 0; transform: translateY(.14em); }
-.te .gp::after { content: ""; position: absolute; left: .04em; right: .02em; bottom: .14em; height: .11em; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--gap-ink) 0 .34em, transparent .34em .5em); }
+.te .gp::after { content: ""; position: absolute; left: .06em; right: .06em; bottom: .14em; height: .11em; border-radius: 2px; background: var(--gap-ink); }   /* 一个词一条整线：看得出有几个词 */
 .te .gp.in > s { opacity: 1; transform: none; transition: opacity .26s var(--soft), transform .26s var(--soft); }
 .te .gp.in::after { opacity: 0; transition: opacity .18s; }
 .te .te-rm-el { transition: opacity .2s; }
@@ -151,6 +177,9 @@
 .te .te-tag.big { font-size: var(--fs-big); min-height: 60px; }
 .te .te-tag.say { padding-right: 16px; }
 .te .te-tag .te-ic { width: 26px; height: 26px; }
+/* 别处的 .spk 是一个大绿方块（style.css）：课里的喇叭只有图标，底色、阴影、大小都清掉 */
+.te .spk { width: auto; height: auto; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; }
+.te .spk svg { width: 1.6em; height: 1.6em; fill: none; }
 .te .te-tag .spk { color: var(--thread-d); flex: none; display: grid; place-items: center; }
 .te .te-tag button.spk { width: 48px; height: 48px; margin: -8px -10px -8px -2px; position: relative; z-index: 2; }
 .te .te-tag .ok { display: none; flex: none; color: var(--ink); }
@@ -166,6 +195,12 @@
 .te .te-strip.dyed { padding-top: 15px; }
 .te .te-strip.say { justify-content: flex-start; text-align: start; gap: 12px; padding-left: 10px; }
 .te .te-strip .tx { min-width: 0; flex: 0 1 auto; }
+.te .te-strip .tl.wrap, .te .te-strip .tl.wrap * { white-space: normal; word-break: break-all; line-break: strict; }
+/* 横屏手机：三句回答摆得下（不能说的时候挑一句） */
+.te.te-w.te-s .te-in > .te-strip.wide { font-size: calc(20px * var(--z)); min-height: 48px; padding: 5px 14px 5px; }
+.te.te-w.te-s .te-in > .te-strip.wide.dyed { padding-top: 11px; }
+.te.te-w.te-s .te-in > .te-strip.wide.say { padding-left: 4px; gap: 4px; }
+.te.te-w.te-s .te-in > .te-strip.wide .spk { width: 44px; height: 40px; }
 .te .te-strip.say .tx { flex: 1 1 auto; }
 .te .te-strip .tl { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; column-gap: .24em; row-gap: 2px; }
 .te .te-strip .tl:lang(ja), .te .te-strip .tl:lang(zh) { column-gap: 0; }
@@ -178,6 +213,9 @@
 .te .te-choices { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 14px; width: 100%; padding-top: 6px; }
 .te .te-choices .te-tag { min-height: 60px; width: 100%; padding-right: 18px; }
 .te.te-s .te-choices { gap: 10px; }
+/* 横屏手机：话筒上面还给三句点选的时候，底下那排按钮也要放得下 */
+.te.te-w.te-s .te-choices { padding-top: 0; }
+.te.te-w.te-s .te-choices > .te-strip { font-size: calc(19px * var(--z)); min-height: 44px; padding: 10px 14px 4px; }
 .te.te-s .te-choices .te-tag { min-height: 54px; }
 
 /* ---------- 词块和杆子 ---------- */
@@ -216,7 +254,25 @@
 .te.te-s .te-chip.face-on { min-height: 48px; }
 .te.te-l .te-chip { font-size: calc(19px * var(--z)); min-height: 56px; }
 .te .te-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; width: 100%; }
+/* 横屏手机：三个小按钮排一行，图标在上、字在下（排两行的话第三个掉到屏幕外面） */
+.te.te-w.te-s .te-row.tri { flex-wrap: nowrap; gap: 8px; }
+/* 这句里的名字、国家（点一下念）：横屏手机上排成一行，不占两行的高 */
+.te.te-w.te-s .te-row.names { gap: 6px; width: calc(100% + 28px); max-width: none; margin: 0 -14px; }
+.te.te-w.te-s .te-row.names > .te-chip { min-height: 42px; padding: 3px 9px; gap: 4px; font-size: calc(14px * var(--z)); white-space: nowrap; }
+.te.te-w.te-s .te-row.names .sb { display: block; font-size: .88em; opacity: .78; }
+.te.te-w.te-s .te-row.names .sb + .dot { display: none; }
+.te.te-w.te-s .te-row.names > .te-chip .tx { line-height: 1.12; text-align: start; }
+.te.te-w.te-s .te-row.tri > .te-chip { flex: 1 1 auto; min-width: min-content; flex-direction: column; gap: 2px; padding: 5px 4px; font-size: calc(14.5px * var(--z)); line-height: 1.12; text-align: center; }
 .te .te-row.even { flex-wrap: nowrap; }
+/* 竖着拿、放不下的时候（fitDune）：小按钮和名字卡也各排一行 */
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row:is(.tri, .names) { flex-wrap: nowrap; gap: 8px; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row.tri > .te-chip { flex: 1 1 auto; min-width: min-content; flex-direction: column; gap: 2px; padding: 5px 4px; font-size: calc(14.5px * var(--z)); line-height: 1.12; text-align: center; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row.names > .te-chip { min-height: 44px; padding: 3px 9px; font-size: calc(14px * var(--z)); white-space: nowrap; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row.names .sb { display: block; font-size: .88em; opacity: .78; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row.names .sb + .dot { display: none; }
+.te.te-s .te-in:is(.fit1, .fit2, .fit3) .te-row.names > .te-chip .tx { line-height: 1.12; text-align: start; }
+/* 对方在说话：话筒先淡着放在那儿，不留一片空的沙 */
+.te .te-in > .te-hush { display: grid; place-items: center; margin: auto; opacity: .34; pointer-events: none; }
 .te .te-row.even > * { flex: 1 1 0; min-width: 0; }
 /* 红线从沙丘上的字后面过：字底下垫一层淡沙色，不和线叠在一起 */
 .te .te-in > .te-title, .te .te-in > .te-note { background: linear-gradient(90deg, transparent, #f9eccd 12%, #f9eccd 88%, transparent); }
@@ -274,7 +330,7 @@
 /* 一句一行，行高跟着字走（用 grid 时窄的横屏里行会被压扁、字叠在一起） */
 .te .te-lines { position: relative; list-style: none; width: 100%; display: flex; flex-direction: column; gap: 6px; padding-inline-start: 4px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .te .te-lines::-webkit-scrollbar { display: none; }
-.te .te-lines li { flex: none; position: relative; display: grid; grid-template-columns: 16px 40px 1fr; gap: 10px; align-items: center; min-height: 66px; padding: 8px 12px 7px 0; z-index: 0; }
+.te .te-lines li { flex: none; position: relative; display: grid; grid-template-columns: 16px 40px 1fr; gap: 10px; align-items: center; min-height: 66px; padding: 14px 12px 7px 0; z-index: 0; }
 .te .te-lines li.noface { grid-template-columns: 16px 1fr; }
 .te .te-lines li::before { content: ""; position: absolute; inset-inline-start: 6px; top: -4px; bottom: -4px; width: 4px; background: var(--thread); border: solid #5f140d; border-width: 0 1px; z-index: -2; }
 .te .te-lines li:first-child::before { top: 50%; }
@@ -358,8 +414,8 @@
   min-height: 44px; padding: 8px 16px; border: 2px solid #3b2a20; border-radius: 22px; background: #fffaec; color: #1f2d3a;
   font: 700 16px/1.2 "Nunito", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; box-shadow: 0 3px 0 rgba(59, 42, 32, .32); cursor: pointer;
 }
-/* 横屏：右边那一栏上面有「你想说」的牌子、左下角挂着明天教你答的牌子，[今天不去] 挪到右下角（那一栏下面是空的） */
-#teach-errand:has(.te-w) .te-er-not { top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
+/* 横屏：右边那一栏放满了（「你想说」、线轮、两个小按钮），[今天不去] 挪到左边画面的左下角，不压着「慢一点」 */
+#teach-errand:has(.te-w) .te-er-not { top: auto; right: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); }
 #teach .te-er-not.in { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); min-height: 40px; font-size: 14px; opacity: .92; }
 /* 跑过去的时候：只有脚印，没有字 */
 .te-er-feet { position: absolute; left: 50%; bottom: calc(18% + env(safe-area-inset-bottom, 0px)); width: 132px; height: 52px; margin-left: -66px; pointer-events: none; }

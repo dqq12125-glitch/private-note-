@@ -2170,6 +2170,12 @@
       try { drawFrame(now, V); } catch (e) { if (!glCheck()) throw e; }
     }
 
+    // 画面整个往左让多少像素（V.side）：横屏演「去用一下」时右边那一截被说话的面板盖着，人要站在剩下那半的中间。慢慢移过去；在原地打的时候面板收了，移回来
+    let sideV = 0;
+    function slide(to, dt) {
+      sideV = camT.x < -900 || Math.abs(to - sideV) < .5 ? to : sideV + (to - sideV) * (1 - Math.exp(-dt * 7));
+      if (sideV) camera.setViewOffset(VW, VH, sideV, 0, VW, VH); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    }
     function drawFrame(now, V) {
       const dt = lastT ? Math.max(0, Math.min(.1, (now - lastT) / 1000)) : .016; lastT = now;
       const t = now / 1000, L = LAND, M3 = window.Mon3D;
@@ -2179,6 +2185,7 @@
       const tF = performance.now();
       if (arena.on()) arena.step(now, dt);   // 在原地打：战斗自己先走一步（动作、特效、它的镜头），下面的镜头、灯、墙都跟着它
       const bt = arena.on(), bk = bt ? arena.k : 0;
+      slide((V.side || 0) * (1 - bk), dt);
       // 镜头绕着主角转到哪了：按键、回正是慢慢转过去的（拖是当场到位，见 orbit）。(so, co) 从主角指向镜头，(-so, -co) 是镜头看过去的方向，(co, -so) 是画面的右边
       const snapCam = camT.x < -900;
       { const dO = angd(CAM.orbT, CAM.orb); CAM.orb = snapCam || Math.abs(dO) < .002 ? CAM.orbT : wrapA(CAM.orb + dO * (1 - Math.exp(-dt * 12))); }

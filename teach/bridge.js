@@ -99,6 +99,7 @@
       let m = mean0 == null ? null : String(mean0).replace(SLOT, (_, cls, n) => mOf(val(cls, n)));
       // 意思里空格写成「___」的（给上课看的）：按原文里空格的先后，换成填进去的那个词的意思
       if (m && m.indexOf('___') >= 0) { const xs = []; String(e.t).replace(SLOT, (_, cls, n) => { xs.push(val(cls, n)); return ''; }); let i = 0; m = m.replace(/___/g, () => (i < xs.length ? mOf(xs[i++]) : '___')); }
+      if (m && m !== mean0 && w && /^zh/.test(w.lang) && root.TeachMean) m = root.TeachMean.gap(m);
       return { t, seg, r, m };
     }
 

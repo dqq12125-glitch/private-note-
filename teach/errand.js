@@ -347,7 +347,7 @@
     const nil = () => null;
     return {
       place: () => Promise.resolve(), person: nil, monster: nil, player: nil, talk: nil, sky: nil, dune: () => 0, avoid: nil, scene: nil,
-      close: nil, ropePoints: nil, skip: nil, relayout: nil, preload: () => Promise.resolve(), destroy: nil,
+      moving: true, close: nil, ropePoints: nil, skip: nil, relayout: nil, preload: () => Promise.resolve(), destroy: nil,
       mouthPoint: () => { const p = head(1.15); return p ? { x: p.x, y: p.y, r: 22 } : null; },
       handPoint: () => { const p = head(0.75); return p ? { x: p.x, y: p.y, r: 22 } : null; },
       faceBox: () => { const p = head(1.3); return p ? { x: p.x - 34, y: p.y - 40, w: 68, h: 74 } : null; },

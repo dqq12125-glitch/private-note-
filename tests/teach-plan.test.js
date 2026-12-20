@@ -161,15 +161,39 @@ function lessons(lang) {
   const q = ready('adult', 2, 1), qj = q.P.today(), before = JSON.stringify(q.box.S), st = q.P.steps(qj); check(st.length > 25 && JSON.stringify(q.box.S) === before, 'steps()：先排一遍看看，存档一个字没动');
 }
 
+// 真的课：题旁边的卡片只给课里不教的词。数字、颜色见过以后要自己想起来——以前「说 five」旁边就摆着「5 · five」，答案写在那儿，五张卡还把话筒挤出屏幕
+function cards() {
+  console.log('\n— 题旁边的卡片');
+  for (const l of langs) {
+    const g = globalThis; if (!g.window) g.window = g; require(path.join(ROOT, 'teach/data', l + '.js'));
+    const C = Course.wrap(g.TEACH_DATA[l]), box = { S: { teach: { own: { name: 'Zoé', COUNTRY: 'country.china', form: 'f' }, who: 'adult' } }, t: at(0, 18) }, rng = rngOf(3);
+    const K = Know.create(() => box.S.teach, { now: () => box.t }), P = Plan.create({ course: C, know: K, mean: Mean.create({ course: C, lang: 'en', data: {} }), rng, match: {} });
+    const gave = []; let most = 0, seen = 0;
+    for (let d = 0; d < 12; d++) {
+      box.t = at(d, 18); let j = P.today(); if (j.kind === 'use') { P.used(j.lesson, { turns: [] }); j = P.next(); } if (!['lesson', 'island'].includes(j.kind)) continue;
+      const R = P.run(j); let s, m = 0;
+      while ((s = R.next()) && m++ < 300) {
+        if (s.kind === 'ask') { R.noisy(false); continue; }
+        [s.cards].concat((s.asks || []).map(a => a.cards)).forEach(c => { if (!c) return; seen += c.length; most = Math.max(most, c.length); c.forEach(w => { if (C.taughtBy(w).some(x => K.rec(x))) gave.push(s.kind + ':' + w); }); });
+        R.done(s, s.kind === 'swap' ? { asks: s.asks.map(() => ({ ok: true, band: 'clear' })) } : s.kind === 'build' && s.speak ? { asks: [{ ok: true }, { ok: true, band: 'clear' }] } : { ok: true, band: 'clear' });
+      }
+    }
+    check(C.taughtBy('n.5').length > 0 && C.taughtBy('country.japan').length === 0, l + '：数字是课里教的，国家不是');
+    check(seen > 10 && most <= 2 && !gave.length, l + `：前 12 天 ${seen} 张卡片，一道题最多 ${most} 张，没有一张是课里教过的词（不把答案摆在旁边）`, { most, gave: gave.slice(0, 5) });
+  }
+}
+
 /* ==================== 3 今天该做什么 ==================== */
 function days() {
   console.log('\n— 今天该做什么');
+  { const n = person('en'), u = n.C.units[0], x = n.P.steps({ kind: 'island', unit: u.z, lesson: '0.5', talk: u.big, who: n.C.get(u.big).who, min: 5, also: [] }); check(x[0].kind === 'talk' && x[0].way.length >= 8, '一节课都没上过的人「先聊一段试试」：整段大聊天都在，不会直接跳到收尾', x.map(s => s.kind)); }
   const p = person('en'), T = () => p.box.S.teach, day = (d, h) => { p.box.t = at(d, h || 18); }, kind = j => [j.kind, j.lesson, j.part].filter(Boolean).join(' ');
   let j = p.P.today(); check(kind(j) === 'lesson 0.1 all' && j.also.length === 1 && j.also[0].part === 'a' && j.min === 10, '第一天：第 1 节（旁边有「只有 4 分钟」），写约 10 分钟');
   play(p, j); j = p.P.today(); check(j.kind === 'use' && j.talk === 'en.0.1.use' && j.more.lesson === '0.2', '上完：「去用一下」，旁边有再上一节');
   p.P.used('0.1', { turns: [{ node: 'a', ids: ['en.hi'], ok: true, alone: true, by: 'voice' }] }); j = p.P.today(); check(j.kind === 'done' && j.hook === 'en.0.1.use.d5', '用过了：今天够了；岛民最后问的那句留到明天');
   check((T().k['en.hi'][9] & 8) === 8, '「去用一下」也记进记忆');
-  day(1); j = p.P.today(); check(kind(j) === 'lesson 0.2 all' && j.hook === 'en.0.1.use.d5', '第二天：下一节，按钮上是昨天那句话');
+  check(p.P.next().hookNew === true, '同一天再上一节：首页写「在问你」，不写「昨天问你的」');
+  day(1); j = p.P.today(); check(kind(j) === 'lesson 0.2 all' && j.hook === 'en.0.1.use.d5', '第二天：下一节，按钮上是昨天那句话'); check(j.hookNew === false, '第二天：才写「昨天问你的」');
   const w = play(p, copy(j)), wm = w.steps.filter(s => s.phase === 'warm'), y = uniq(flat(wm.map(s => s.ids))); check(p.C.lesson('0.1').items.every(id => y.includes(id)), '热身把昨天的 6 个都问一遍', wm.map(s => s.kind + ':' + s.main));
   const sy = uniq(flat(wm.filter(s => ['say', 'reply'].includes(s.kind)).map(s => s.ids))); check(p.C.lesson('0.1').items.every(id => sy.includes(id)) && p.K.stats().say === 6, `6 个都要出声说；说完 ${p.K.stats().say} 个变成「能说的」`, wm.map(s => s.kind + ':' + s.ids)); check(w.sum.up.length >= 5 && w.R.sum().new.length === 6, '收尾写得出哪些变成能说的、今天新的 6 个');
   p.P.notToday(); check(p.P.today().kind === 'done', '「今天不去」：不再问，明天照样下一节');
@@ -324,6 +348,6 @@ function realEars(lang) {
 }
 
 (async () => {
-  await reading(); langs.forEach(lessons); days(); mistakes(); modes(); langs.forEach(months); credit(); console.log('\n— 真的内容：听懂的选项'); langs.forEach(realEars);
+  await reading(); langs.forEach(lessons); days(); mistakes(); modes(); langs.forEach(months); credit(); console.log('\n— 真的内容：听懂的选项'); langs.forEach(realEars); cards();
   console.log(fails ? `\n✗ ${fails} / ${n} 没过` : `\n✓ ${n} 项全过`); process.exit(fails ? 1 : 0);
 })();

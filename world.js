@@ -2767,8 +2767,11 @@
     });
   }
   // 和主角怎么走没关系的那些：人、道具、石头、门……
+  let CALM = false;
+  const calmSide = () => { const v = CALM && $('w-view'), w = v ? v.clientWidth : 0; return v && w > v.clientHeight && w >= 540 ? Math.max(320, w * .45) / 2 : 0; };
   function viewMap(now, hint, lead) {
     return {
+      side: calmSide(),
       now, map: M, plook: playerLook(), lead,
       // quest：这个人身上有现在能接的委托（头上画一个「?」）
       npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)) })),
@@ -3721,7 +3724,8 @@
       screen: (x, y, h) => (R && R.screenAt ? R.screenAt(x, y, h == null ? 1.1 : h) : null),
       player: () => ({ x: PL.x, y: PL.y, dir: PL.dir }),
       // 画面上那几个按钮、提示（小地图、菜单）藏起来 / 放回来：演的时候屏幕给人和下面的字
-      calm: on => { const w = $('world'); if (w) w.classList.toggle('w-teach', !!on); },
+      // 横屏时说话的面板盖着右边 45%（teach.css 的 .te-w，宽高怎么算照 kite.js）：calm 的时候镜头往左让半个面板宽，人站在看得见的那半中间
+      calm: on => { const w = $('world'); CALM = !!on; if (w) w.classList.toggle('w-teach', CALM); },
       tier: () => gfxTier(),
       tile: (x, y) => tile(x, y),
       // 跟着走的怪兽站到 (x, y) 那一格、脸朝镜头（开场贝壳打开的那一下）；pal(null) 放开，接着跟着走。那一格站不了 → false

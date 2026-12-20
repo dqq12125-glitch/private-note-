@@ -54,6 +54,8 @@
     const any = a => a[Math.floor(rng() * a.length)];
     const age = () => (T().who === 'child' ? 'kid' : T().who || 'adult');     // adult 成人 | teen 13–17 | kid 9–12 | small 6–8
     const met = id => !!K.rec(id);
+    // 卡片只给课里不教的词（人名、国家、语言）：数字、颜色这些自己教的，见过以后就该自己想起来——「说 five」旁边摆着「5 cinco · five」就不用想了
+    const cardsOf = id => C.cards(id).filter(w => !C.taughtBy(w).some(met));
     const isItem = id => C.type(id) === 'item';
     const echoesIn = s => (s && s.p ? uniq(s.p.map(x => x[1]).filter(isItem)) : []);
     const saysOf = n => uniq(flat((n.say || []).map(echoesIn)));              // 岛民那一步说到的回声
@@ -91,13 +93,14 @@
     const failed = u => { const e = dn(big(u.z)); return !!e && e.f != null && e.f < day(); };       // 以前哪天聊过、还差几句
     const stampDue = () => C.units.find(u => { const e = dn(big(u.z)); return !!e && e.p != null && e.g == null && e.p < day() && u.again && C.get(u.again); }) || null;
     const islandJob = u => ({ kind: 'island', unit: u.z, lesson: lastOf(u), talk: u.big, who: C.get(u.big).who, min: 5, miss: ((dn(big(u.z)) || {}).miss || []).slice(), also: [] });
+    const hookNew = () => T().hookAt === day();   // 就是今天问的（一天上两节）：首页不能写成「昨天问你的」
     const hookOf = () => { const h = T().hook; return h && C.type(h) === 'say' ? h : null; };
 
     function next(q) {
       q = q || {};
       // 大聊天：五节上完就是它。聊过一次还差几句的，第二天起新课照上，它一直在旁边，差的那几句进热身
       const isl = islands(), fresh = isl.find(u => !failed(u));
-      if (fresh) return Object.assign(islandJob(fresh), { hook: hookOf() });
+      if (fresh) return Object.assign(islandJob(fresh), { hook: hookOf(), hookNew: hookNew() });
       const l = nextLesson(), stamp = stampDue(), due = K.due().length, also = isl.length ? [islandJob(isl[0])] : [];
       if (!l) {
         if (isl.length) return islandJob(isl[0]);
@@ -107,7 +110,7 @@
       const a = age(), less = due > MANY, kid = a === 'small' || a === 'kid';
       const half = !!q.half || less || T().backOn === day() || (kid && !(q.full && a === 'kid'));
       const part = begun(l) ? 'b' : half ? 'a' : 'all';
-      const job = { kind: 'lesson', lesson: l.id, unit: l.z, part, talk: l.talk, who: l.who || C.get(l.talk).who, min: minutes(part), hook: hookOf() };
+      const job = { kind: 'lesson', lesson: l.id, unit: l.z, part, talk: l.talk, who: l.who || C.get(l.talk).who, min: minutes(part), hook: hookOf(), hookNew: hookNew() };
       if (less) { job.less = true; job.warm = WARM; }
       if (stamp) { job.again = stamp.again; job.stamp = stamp.z; }
       if (part === 'a' && a !== 'small' && !less) also.push(Object.assign({}, job, { part: 'all', min: minutes('all'), also: [] }));
@@ -132,9 +135,9 @@
       const t = T(); if (t.at && t.at.run && ['back', 'fix'].includes(t.at.run.job.kind)) letGo();      // 没做完的小练习不接着做
       const run = t.at && t.at.run;
       if (run && fits(run)) {
-        const j = Object.assign({}, run.job, { resume: true, also: [] });
+        const j = Object.assign({}, run.job, { resume: true, also: [], hookNew: hookNew() });
         if (j.kind === 'lesson' && j.part === 'all' && !begun(C.lesson(j.lesson))) {
-          const a = Object.assign({}, run.job, { resume: true, part: 'a', min: minutes('a'), also: [] }); if (t.backOn === day()) { a.also = [j]; return a; } j.also = [a];      // 今天捡回来过了：先只上半节
+          const a = Object.assign({}, run.job, { resume: true, part: 'a', min: minutes('a'), also: [], hookNew: hookNew() }); if (t.backOn === day()) { a.also = [j]; return a; } j.also = [a];      // 今天捡回来过了：先只上半节
         }
         return j;
       }
@@ -150,7 +153,7 @@
     function used(les, res) {
       const l = C.lesson(les), u = l && C.get(l.use); if (!u) return;
       const ts = (res && res.turns) || []; ts.forEach(x => turn(x, 'world')); proof(l.id, ts); put(l.id, { u: day() });
-      Object.keys(u.nodes).forEach(k => { const q = u.nodes[k].openq; if (q) T().hook = l.use + '.' + q.id; });
+      Object.keys(u.nodes).forEach(k => { const q = u.nodes[k].openq; if (q) { T().hook = l.use + '.' + q.id; T().hookAt = day(); } });
     }
     // 找起点跳过的：到这一节以前都算见过（不算带回来的），14 天里慢慢混进复习
     function claim(les) {
@@ -333,7 +336,8 @@
       /* ---------- 这一节每个新回声碰到几次、开口几次 ---------- */
       function goal() { return st.job.part === 'a' ? HALF : FULL; }
       function mine() { const l = les(); return l ? l.items.filter(id => met(id) && (st.job.part !== 'a' || C.half(id) === 'a')) : []; }
-      function nodesOf(t, short) { const x = C.get(t), all = short && x.short ? x.short : Object.keys(x.nodes); return all.filter(k => C.turnUses(t, k).every(id => met(id) || (!!st.c[id] && (st.job.part !== 'a' || C.half(id) === 'a')))); }
+      // 大聊天一句都不挑掉：「先聊一段试试」的人一节课都没上过，照「见过没有」挑就一句不剩，直接跳到收尾了
+      function nodesOf(t, short) { const x = C.get(t), all = short && x.short ? x.short : Object.keys(x.nodes); if (st.job.kind === 'island') return all; return all.filter(k => C.turnUses(t, k).every(id => met(id) || (!!st.c[id] && (st.job.part !== 'a' || C.half(id) === 'a')))); }
       function surely(id) {                                                   // 「说下来」一定会用到几次：每条走法里最少的那个数
         if (!sure) {
           const l = les(), n = l ? nodesOf(l.talk, st.job.part === 'a') : [], ways = l ? C.paths(l.talk, n).map(w => flat(w.map(k => C.turnUses(l.talk, k)))) : [];
@@ -378,7 +382,7 @@
         if (seen.length < 3) return null; const opts = shuffle(seen); return { opts, right: opts.indexOf(ln) };
       }
       function earStep(s, id) {
-        if (s.ln && !s.a && C.uses(s.ln).every(met)) { const op = earLine(s.ln); if (op) return mk(s, 'ear', Object.assign({ ids: C.uses(s.ln), main: id, show: s.ln, by: m.deaf ? 'read' : 'tap', skill: m.deaf ? 'read' : 'hear', rung: m.deaf ? 1 : 2, help: m.deaf ? 1 : 2, pic: false, cards: C.cards(s.ln) }, op)); }
+        if (s.ln && !s.a && C.uses(s.ln).every(met)) { const op = earLine(s.ln); if (op) return mk(s, 'ear', Object.assign({ ids: C.uses(s.ln), main: id, show: s.ln, by: m.deaf ? 'read' : 'tap', skill: m.deaf ? 'read' : 'hear', rung: m.deaf ? 1 : 2, help: m.deaf ? 1 : 2, pic: false, cards: cardsOf(s.ln) }, op)); }
         const small = age() === 'small', slot = C.slots(id).length, lines = slot ? C.linesOf(id, (x, k) => x.uses.length === 1 && lineOk(k)) : [], show = lines.length ? any(lines) : slot ? C.get(id).ex || id : id;
         const op = options(id, small || st.bias < 0 || s.a > 1 ? 2 : 3, false, show); if (op.opts.length < 2) return null;
         const rung = m.deaf ? 1 : op.opts.length > 2 ? 2 : 1;
@@ -393,15 +397,15 @@
         const fresh = ids.some(id => { const r = K.rec(id); return !r || r[6] < 2; });
         let help = s.h !== undefined ? s.h : clamp(Math.min(...ids.map(K.help)) + (fresh ? Math.min(0, st.bias) : st.bias), 0, 2); if (s.a) help = Math.max(0, help - 1); if (loose) help = 0;
         const cue = n < 2 ? 'mean' : e.pic ? 'pic' : !ln && replyNode(id) ? 'ask' : 'mean';
-        return mk(s, 'say', { ids, main: id, show, by: 'voice', skill: 'say', help, rung: help + 1, cue, loose, needs: ln ? [] : needs(id), cards: C.cards(show), draw: set.length ? K.draw(id, set, rng) : null });
+        return mk(s, 'say', { ids, main: id, show, by: 'voice', skill: 'say', help, rung: help + 1, cue, loose, needs: ln ? [] : needs(id), cards: cardsOf(show), draw: set.length ? K.draw(id, set, rng) : null });
       }
       function tiles(s, ids, show, x) {                                       // 拼词块；只有一块的改成在三句里挑
-        const n = (C.get(show).seg || []).length, b = mk(s, 'build', Object.assign({ ids, show, by: 'tiles', skill: 'read', rung: 2, help: 2, aloud: !!m.self, needs: isItem(show) ? needs(show) : [], cards: C.cards(show) }, x));
+        const n = (C.get(show).seg || []).length, b = mk(s, 'build', Object.assign({ ids, show, by: 'tiles', skill: 'read', rung: 2, help: 2, aloud: !!m.self, needs: isItem(show) ? needs(show) : [], cards: cardsOf(show) }, x));
         if (n > 1) { b.mix = shuffle([...Array(n).keys()]); if (b.mix.every((v, i) => v === i)) b.mix.reverse(); if (!b.speak) b.secs = 9; return b; }
         const op = options(ids[0], 3, true); return op.opts.length < 2 ? null : Object.assign(b, op, { by: 'tap', secs: 6 });
       }
       function replyStep(s, x) {
-        const r = mk(s, 'reply', Object.assign({ ids: [x.main], by: 'voice', skill: 'say', help: 2, text: !!m.deaf, cards: C.cards(x.show) }, x));
+        const r = mk(s, 'reply', Object.assign({ ids: [x.main], by: 'voice', skill: 'say', help: 2, text: !!m.deaf, cards: cardsOf(x.show) }, x));
         const n = x.talk && C.get(x.talk).nodes[x.node];
         return silent() ? Object.assign(r, options(x.main, 3, true, '', n ? n.take : []), { by: 'tiles', skill: 'read', rung: 2, aloud: !!m.self }) : r;
       }
@@ -442,7 +446,7 @@
           const n = C.get(r[0]).nodes[r[1]]; return replyStep(s, { main: s.id, talk: r[0], node: r[1], show: n.you, rung: 4, heard: saysOf(n), upTo: st.job.lesson || null });
         },
         swap: s => (!s.lines.every(lineOk) ? null : mk(s, 'swap', { ids: uniq(flat(s.lines.map(C.uses))), main: C.uses(s.lines[0])[0], by: silent() ? 'tiles' : 'voice', aloud: !!m.self, skill: silent() ? 'read' : 'say', rung: 3, help: 2,
-          asks: shuffle(s.lines).map((k, i) => ({ show: k, ids: C.uses(k), help: silent() ? 2 : i, rung: silent() ? 2 : i + 1, cards: C.cards(k) })) })),
+          asks: shuffle(s.lines).map((k, i) => ({ show: k, ids: C.uses(k), help: silent() ? 2 : i, rung: silent() ? 2 : i + 1, cards: cardsOf(k) })) })),
         look: s => {
           const l = C.get(s.id); if (![].concat(l.ex, l.ask).every(k => C.uses(k).every(met))) return null;
           const t = C.get(l.ask).t, opts = shuffle([t].concat(l.wrong || [])); return mk(s, 'look', { ids: C.uses(l.ask), look: s.id, show: l.ask, opts, right: opts.indexOf(t), fold: age() === 'kid' });
@@ -623,7 +627,7 @@
         const t = T(), j = st.job, d = day(), l = les();
         if (l) {
           const e = put(l.id, j.part === 'a' ? { a: d, c: copy(st.c) } : { a: (dn(l.id) || {}).a || d, b: d }), g = t.log = t.log || {}; if (e.b != null) delete e.c;
-          g.runs = (g.runs || []).concat({ l: l.id, p: j.part, d, s: Math.round(st.secs) }).slice(-12); delete t.hook;
+          g.runs = (g.runs || []).concat({ l: l.id, p: j.part, d, s: Math.round(st.secs) }).slice(-12); delete t.hook; delete t.hookAt;
         }
         letGo(); if (j.kind === 'back') { endBack(); if (j.days) t.backOn = d; }
         if (['lesson', 'island', 'again'].includes(j.kind)) t.did = d;

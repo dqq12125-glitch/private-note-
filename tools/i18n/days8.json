@@ -5,43 +5,43 @@
    "ui": "zh",
    "course": "en",
    "days": 8,
-   "events": 6472
+   "events": 6394
   },
   {
    "ui": "en",
    "course": "es",
    "days": 8,
-   "events": 24798
+   "events": 24875
   },
   {
    "ui": "es",
    "course": "en",
    "days": 8,
-   "events": 6330
+   "events": 6355
   },
   {
    "ui": "pt",
    "course": "en",
    "days": 8,
-   "events": 6389
+   "events": 6285
   },
   {
    "ui": "ja",
    "course": "en",
    "days": 8,
-   "events": 6342
+   "events": 24922
   },
   {
    "ui": "zh-Hant",
    "course": "en",
    "days": 8,
-   "events": 6501
+   "events": 6504
   },
   {
    "ui": "id",
    "course": "en",
    "days": 8,
-   "events": 6324
+   "events": 6360
   }
  ],
  "keys": [
@@ -118,6 +118,7 @@
   "b.mv.low",
   "b.mv.strong",
   "b.nick.btn",
+  "b.nocrit",
   "b.q",
   "b.res.go",
   "b.res.leader",
@@ -164,7 +165,9 @@
   "b.win.xp",
   "b.xp",
   "b.zhName",
+  "fd.coin",
   "fd.menu",
+  "fd.new",
   "g.bak.before",
   "g.bak.d1",
   "g.bak.d2.pub",
@@ -346,6 +349,7 @@
   "te.br.obj",
   "te.br.obj.big",
   "te.br.pick",
+  "te.br.win",
   "te.close",
   "te.e.bag",
   "te.e.coins",
@@ -479,7 +483,6 @@
   "w.hud.menu",
   "w.hud.north",
   "w.hud.wild",
-  "w.lang.ans",
   "w.lang.say",
   "w.md.chip",
   "w.menu.back",
@@ -748,6 +751,11 @@
   },
   {
    "k": "gloss",
+   "en": "Hi! I'm Mr Costa. Where are you from?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
    "en": "Hi! My name is Sam. What is your name?",
    "zh": "嗨！我叫 Sam。你叫什么名字？"
   },
@@ -793,6 +801,11 @@
   },
   {
    "k": "gloss",
+   "en": "Iron Tap",
+   "zh": "铁拳轻敲"
+  },
+  {
+   "k": "gloss",
    "en": "Is this your pencil?",
    "zh": "这是你的铅笔吗？"
   },
@@ -800,11 +813,6 @@
    "k": "gloss",
    "en": "It was pink! But now it's grey. Everything is grey!",
    "zh": "它本来是粉色的！可现在是灰色。所有东西都变灰了！"
-  },
-  {
-   "k": "gloss",
-   "en": "Leaf Cut",
-   "zh": "叶片切"
   },
   {
    "k": "gloss",
@@ -838,6 +846,11 @@
   },
   {
    "k": "gloss",
+   "en": "Nice to meet you!",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
    "en": "No, it is not. My pencil is yellow.",
    "zh": "不是。我的铅笔是黄色的。"
   },
@@ -868,6 +881,11 @@
   },
   {
    "k": "gloss",
+   "en": "Okay! The red one?",
+   "zh": "听一听，选出合适的回答，然后说出来。"
+  },
+  {
+   "k": "gloss",
    "en": "People are forgetting the colour words... Do you still remember them?",
    "zh": "大家都快忘了颜色怎么说了……你还记得吗？"
   },
@@ -893,18 +911,23 @@
   },
   {
    "k": "gloss",
+   "en": "Sneak Swipe",
+   "zh": "偷袭抓"
+  },
+  {
+   "k": "gloss",
    "en": "Something rare is close!",
    "zh": "这附近有稀有怪兽的气息！"
   },
   {
    "k": "gloss",
-   "en": "Speak clearly, and your monsters will be strong!",
-   "zh": "英语说得越清楚，你的怪兽就越强！"
+   "en": "Spark Zap",
+   "zh": "电火花"
   },
   {
    "k": "gloss",
-   "en": "Spooky Tap",
-   "zh": "幽灵轻拍"
+   "en": "Speak clearly, and your monsters will be strong!",
+   "zh": "英语说得越清楚，你的怪兽就越强！"
   },
   {
    "k": "gloss",
@@ -1158,11 +1181,6 @@
   },
   {
    "k": "label",
-   "en": "Ghost",
-   "zh": "幽灵"
-  },
-  {
-   "k": "label",
    "en": "Gold",
    "zh": "金辉"
   },
@@ -1175,11 +1193,6 @@
    "k": "label",
    "en": "Graffiti Woods",
    "zh": "涂鸦森林"
-  },
-  {
-   "k": "label",
-   "en": "Grass",
-   "zh": "草"
   },
   {
    "k": "label",
@@ -1235,11 +1248,6 @@
    "k": "label",
    "en": "Jade",
    "zh": "翡翠"
-  },
-  {
-   "k": "label",
-   "en": "Kungfu",
-   "zh": "功夫"
   },
   {
    "k": "label",
@@ -1325,6 +1333,21 @@
    "k": "label",
    "en": "Seaside Cliff",
    "zh": "海边悬崖"
+  },
+  {
+   "k": "label",
+   "en": "Shadow",
+   "zh": "暗"
+  },
+  {
+   "k": "label",
+   "en": "Spark",
+   "zh": "电"
+  },
+  {
+   "k": "label",
+   "en": "Steel",
+   "zh": "钢"
   },
   {
    "k": "label",

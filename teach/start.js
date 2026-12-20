@@ -394,7 +394,7 @@
       close();
       M().open(job, {
         done: sum => {
-          const passed = !!(sum && sum.pass);
+          const passed = !!(sum && sum.talk && sum.talk.pass);   // 过没过记在 sum.talk 里（plan.js 的收尾）
           tryInfo = { unit: unitZ, pass: passed };
           open({ step: 'tryResult' });
         },

@@ -2151,6 +2151,7 @@
   // ---------- 日期 / 连续打卡 ----------
   const dayStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+  // 新教学（TE）的首页不讲连续打卡：隔几天回来只说「欢迎回来」，不弹「断了」
   function checkStreak() {
     if (!S.lastDay) return;
     const d = dayDiff(S.lastDay, dayStr());
@@ -2158,11 +2159,11 @@
     if (d === 2 && S.freeze > 0 && S.streak > 0) {
       S.freeze--;
       S.lastDay = dayStr(new Date(Date.now() - 864e5));
-      setTimeout(() => toast(tr('g.streak.keep', { n: S.streak }), 'gold'), 600);
+      if (!TE) setTimeout(() => toast(tr('g.streak.keep', { n: S.streak }), 'gold'), 600);
     } else if (S.streak > 0) {
       const lost = S.streak;
       S.streak = 0;
-      setTimeout(() => toast(tr('g.streak.lost', { n: lost })), 600);
+      if (!TE) setTimeout(() => toast(tr('g.streak.lost', { n: lost })), 600);
     }
     save();
   }

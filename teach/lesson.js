@@ -181,6 +181,7 @@
       skip: call('skip', null),
       relayout: call('relayout', null),
       preload: call('preload', Promise.resolve()),
+      get moving() { return !!(real && real.moving); },   // 人会动（大地图上演的时候）：小喇叭跟着走
       destroy() {
         if (real && typeof real.destroy === 'function') { try { real.destroy(); } catch (e) { /* 忽略 */ } }
         if (fb && fb.parentNode) fb.remove();
@@ -361,7 +362,10 @@
     // 翻译函数（取 te.l.<key>；没有 EchoI18n 时直接用 TeachStringsLesson 兜底）
     const t = (key, vals) => {
       const full = 'te.l.' + key;
-      if (root.EchoI18n && typeof root.EchoI18n.t === 'function') return root.EchoI18n.t(full, vals);
+      if (root.EchoI18n && typeof root.EchoI18n.t === 'function') {
+        const s = root.EchoI18n.t(full, vals);
+        return vals && root.TeachMean && /^zh/.test(root.EchoI18n.lang()) ? root.TeachMean.gap(s) : s;
+      }
       const tbl = (root.TeachStringsLesson && (root.TeachStringsLesson[mean.lang] || root.TeachStringsLesson.en)) || {};
       let v = tbl[full];
       if (v && typeof v === 'object') v = (vals && +vals.n === 1 && v.one) ? v.one : (v.other || v.one || key);
@@ -434,7 +438,9 @@
       const w = C.word(vid);
       if (!w) return null;
       const v = form && w.f && w.f[form] ? w.f[form] : w;
-      return Array.isArray(v) ? { t: v[0], r: v[1] || '' } : { t: v.t || '', r: v.r || '' };
+      // 写法有三种样子：[字, 读音]、一串字（'a pen'）、整个词
+      const got = Array.isArray(v) ? { t: v[0], r: v[1] || '' } : typeof v === 'string' ? { t: v, r: '' } : { t: v.t || '', r: v.r || '' };
+      return got.t ? got : null;
     };
     const canFillOwn = text => {
       let ok = true;
@@ -448,6 +454,41 @@
       const v = slotValue(c, f);
       return v ? v.t : m;
     });
+
+    // 句型里的空格他还没有自己的词（东西、颜色、数、语言不问他）：拿这一条的例句里那个词放进去。读音从那个词自己来
+    // 照这一条的句型去例句里抠：What's {WORD}? → What's a shell? → a shell
+    const exampleWord = id => {
+      const e = C.get(id) || {}, ex = C.get(e.ex), cls = (/\{([A-Z]+)/.exec(e.t || '') || [])[1];
+      if (!ex || !cls) return null;
+      const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), side = String(e.t).split(/\{[^}]+\}/);
+      const hit = side.length === 2 ? new RegExp(esc(side[0]) + '(.+?)' + (side[1] ? esc(side[1]) : '$')).exec(ex.t) : null;
+      const own = Object.entries(C.own(cls) || {}), same = v => [v.t].concat(Object.values(v.f || {}).map(f => (Array.isArray(f) ? f[0] : f)));
+      const at = own.filter(([, v]) => v && v.t && ex.t.includes(v.t)).sort((a, b) => b[1].t.length - a[1].t.length)[0];
+      const got = hit && !/[,，、.。]/.test(hit[1]) ? hit[1] : '', is = got && own.find(([, v]) => same(v).includes(got));
+      if (got) return { t: got, r: is && is[1].t === got ? is[1].r || '' : '', id: is ? is[0] : at ? at[0] : '', cls };
+      return at ? { t: at[1].t, r: at[1].r || '', id: at[0], cls } : null;
+    };
+    // 给他看、念给他听的这一句：先填他自己的词，没有就填例句里的，绝不把 {THING} 露出来
+    const textOf = id => {
+      const t = fillText((entry(id) || {}).t || ''); if (!/\{[A-Z]+/.test(t)) return t;
+      const w = exampleWord(id); return w ? t.replace(/\{[A-Z]+\d?(?::[A-Za-z]+)?\}/, w.t) : t;
+    };
+
+    // 一块一块的也一样（拼词块、说完亮出来的整句）：空格先填好，词块上不许露出 {NAME}
+    const segOf = id => {
+      const e = entry(id) || {}, r = Array.isArray(e.r) ? e.r.slice() : e.r; if (!/\{[A-Z]+/.test(e.t || '') || !Array.isArray(e.seg)) return { t: e.t || '', seg: e.seg, r };
+      const w = exampleWord(id), rd = [];
+      const seg = e.seg.map((sg, i) => { let y = (e.r || [])[i] || ''; const t = sg.replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (m, c, f) => { const v = slotValue(c, f) || w; y = v ? v.r || '' : y; return v ? v.t : m; }); rd.push(y); return t; });
+      return { t: textOf(id), seg, r: rd };
+    };
+
+    // 意思也照着同一个词写（¿Hablas ___? → ¿Hablas vietnamita?），和风筝上的对得上
+    const meanOf = id => {
+      const e = entry(id) || {}, w = /\{[A-Z]+/.test(fillText(e.t || '')) ? exampleWord(id) : null;
+      if (w && (C.get(e.ex) || {}).t === textOf(id)) return mean.show(e.ex, own()) || '';             // 例句就是这一句：用例句的意思
+      const s = w && w.cls === 'LANG' && mean.of(id), g = s && mean.of(w.id);                           // 例句前面还有别的话：语言的名字直接放得进去（别的词各门语言的冠词、量词不一样，留 ___）
+      return s && g ? s.replace(/\{LANG\d?\}/, g) : mean.show(id, own()) || '';
+    };
 
     const entry = id => {
       if (!id) return null;
@@ -579,7 +620,7 @@
           const r = await ET.say(idOrObj, { rate: rate || undefined, voice: opts.voice, who: opts.who, slow: !!opts.slow, tile: !!opts.tile });
           ok = r !== false;
         } else if (E && typeof E.say === 'function') {
-          const txt = typeof idOrObj === 'string' ? (fillText((entry(idOrObj) || {}).t || '')) : (idOrObj.v || idOrObj.t || '');
+          const txt = typeof idOrObj === 'string' ? textOf(idOrObj) : (idOrObj.v || idOrObj.t || '');
           await E.say(txt, rate || undefined, undefined, true);
           ok = true;
         } else {
@@ -951,6 +992,7 @@
     let duneRO = null;
     function syncDune() {
       if (sess.dead) return;
+      K.fit();
       const v = K.view();
       st.dune(v.dune.h);
       st.avoid(skyRects());
@@ -959,12 +1001,9 @@
     // 天上的风筝和牌子排在哪儿（按排版的位置算，不管正在飞的动画）；skyRoom = 等一下还要在最下面挂一张牌子，先留出来
     let curScr = null, skyRoom = 0;
     function skyRects() {
-      if (!curScr || !curScr.sky || !curScr.sky.isConnected) return [];
-      const at = n => { let x = 0, y = 0; for (let e = n; e && e !== el; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y, w: n.offsetWidth, h: n.offsetHeight }; };
-      const list = [];
-      curScr.sky.querySelectorAll('.te-kite,.te-tag,.te-strip').forEach(n => { if (!n.hidden && n.offsetWidth) list.push(at(n)); });
+      const list = K.skyRects();
       if (skyRoom && list.length) {
-        const low = list.reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
+        const low = list.filter(r => !r.tail).reduce((a, b) => (b.y + b.h > a.y + a.h ? b : a));
         low.h += Math.round(skyRoom * K.view().k);
       }
       return list;
@@ -1064,7 +1103,7 @@
       // 「去用一下」插进来的几处（teach/errand.js；第 1 节的那一次就是公开版的开场）：{ turn(这一步, x), react(这一步, 结果, x), openq(那句), end(sum) }；平常没有
       hooks: o.hooks || null,
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
-      canFillOwn, fillText, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
+      canFillOwn, fillText, textOf, segOf, meanOf, exampleWord, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
       guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen,
       wait: waitMs, fx: runFx, quiet: openQuiet, save, ears: readEars, onMicRefused,
       upTo: () => curJob.lesson ? (curJob.part === 'a' ? curJob.lesson + 'a' : curJob.lesson) : null,

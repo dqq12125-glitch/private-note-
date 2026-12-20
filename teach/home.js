@@ -194,8 +194,8 @@
       const mine = lead && (mo.box || []).find(b => b.uid === lead);
       const monId = (mine && mine.sp) || null;   // 还没有伙伴：不放怪兽（stage.monster(null) 是收掉）
       if (job.kind === 'done' || job.kind === 'end') {
-        st.person(job.who || 'hugo', 'wave', { side: 'left', size: 0.92 });
-        if (hookWho && hookWho !== (job.who || 'hugo')) st.person(hookWho, 'idle', { side: 'right', size: 0.78 });
+        // 站着的就是明天问你话的那个人（牌子上写着谁的名字）。今天那个人不再站出来：两个人加一只怪兽，问话的那个会被挡在后面
+        st.person(hookWho || job.who || 'hugo', 'wave', { side: 'left', size: 0.92 });
         st.monster(monId, 'idle', { side: 'right', size: 0.85 });
       } else if (job.kind === 'use') {
         st.close('road');
@@ -332,7 +332,7 @@
         scr.sky.appendChild(tag);
       } else {
         if (hookObj) {
-          tagText = t('home.asked', { name: m.name(hookWho) });
+          tagText = t(job.hookNew ? 'home.asks' : 'home.asked', { name: m.name(hookWho) });
         } else if (job.kind === 'island' || job.kind === 'again') {
           skyObj = firstSayOf(C, job.talk);
           skyWho = job.who;
@@ -387,7 +387,8 @@
       if (job.kind === 'back') {
         scr.dune.appendChild(K.plain({ t: t('home.nopick'), onTap: () => { P.skipBack(); m.save(); render(box); } }));
       } else if (alt) {
-        const altLabel = alt.kind === 'lesson' && alt.part === 'a' ? t('home.short', { n: alt.min })
+        // 停在一半接着上的时候本来就只剩这么几分钟，不再多摆一个「只有 4 分钟」
+        const altLabel = alt.kind === 'lesson' && alt.part === 'a' ? (job.resume && alt.min >= job.min ? '' : t('home.short', { n: alt.min }))
           : alt.kind === 'lesson' && alt.part === 'all' ? t('home.full', { n: alt.min })
           : alt.kind === 'island' ? t('home.isl.go', { name: m.name(alt.who) })
           : '';
@@ -431,7 +432,10 @@
       if (!K || !scr.el.isConnected) return;
       K.touch();
       threadsToTie.forEach(([a, b]) => K.thread([a, 'b'], [b, 't', 0, 10], { w: 2.6 }));
-      if (stage) stage.sync();
+      // 天上的风筝和牌子排在哪儿：人的脸、怪兽让开（上课时 lesson.js 也是这么做的）；转屏以后重排一次
+      const settle = () => { if (!K || !scr.el.isConnected || !stage) return; stage.sync(); if (stage.st && stage.st.avoid) stage.st.avoid(K.skyRects()); };
+      settle();
+      K.onLayout(settle);
     });
   }
 

@@ -670,6 +670,8 @@
       const re = /([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]) +([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu;
       s = s.replace(re, '$1$2').replace(re, '$1$2');
     }
+    // 填进去的名字、数字是字母写的：中文里前后空一格（「去找 Hugo 说」「去 1 号路玩」）
+    if (v && (ui === 'zh' || ui === 'zh-Hant')) s = TeachMean.gap(s);
     return s;
   }
 

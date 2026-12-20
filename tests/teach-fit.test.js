@@ -1,0 +1,111 @@
+// 上课的画面在手机上放得下、点得到（2026-12-20：横着拿手机时右边那一栏只有屏幕四分之三高，按钮被切掉）：node tests/teach-fit.test.js
+// 真的打开公开版页面（index.html，style.css 也在），带刘海的安全区，每种手机走一节（从头到尾），每一页都量：
+//   1. 看得见的按钮整个在屏幕里、点下去点到的就是它、字不从按钮里冒出来
+//   2. 天上那串小风筝不压着 ✕；题里的名字卡横屏只占一行；小喇叭没有底色（style.css 里有个同名的 .spk）
+//   3. 以前玩过的人点「先聊一段试试」：真的聊起来（不直接跳到收尾），聊下来了接着给下一座岛
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const MT = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
+let fails = 0; const check = (c, m, x) => { console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : '\n    ' + JSON.stringify(x).slice(0, 900))); if (!c) fails++; };
+// 界面、课、宽、高、哪一节、每道说的题先说错两次（说错以后会多出三句可以点的，最容易放不下）
+const TALL = { 874: 402, 667: 375, 402: 874, 375: 667, 1180: 820, 820: 1180 }, only = (process.env.ONLY || '').split(',');
+const CASES = only.length > 2 ? [[only[0], only[1], +only[2], TALL[only[2]], process.env.LESSON || '0.1', !!process.env.WRONG]] : [   // 只看一种：ONLY=es,ja,375 LESSON=1.5 [WRONG=1] [SHOT=放图的文件夹（只拍有毛病的，加 ALL=1 每页都拍）]
+  ['zh', 'en', 874, 402, '0.1', true], ['es', 'en', 874, 402, '1.2'], ['en', 'ja', 874, 402, '0.5'], ['en', 'zh', 667, 375, '1.5'], ['zh', 'es', 402, 874, '0.4'], ['es', 'ja', 375, 667, '1.4', true],
+];
+const LOC = { zh: 'zh-CN', en: 'en-US', es: 'es-MX' };
+const FIT = () => {
+  const out = [], VW = innerWidth, VH = innerHeight, box = document.querySelector('#teach'), seen = e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 3 && r.height > 3 && c.visibility !== 'hidden' && +c.opacity > .5 && e.offsetParent !== null; };
+  if (!box) return out;
+  const nm = e => (e.innerText || e.getAttribute('aria-label') || e.className || '').replace(/\s+/g, ' ').slice(0, 24);
+  box.querySelectorAll('button').forEach(b => {
+    if (!seen(b) || b.closest('.te-lines, .te-list, .te-train, .te-kite') || b.classList.contains('te-mouth') || (b.disabled && b.closest('.te-choices, .te-hush'))) return;   // 选完以后正在飞上去的那块牌子、还没轮到他时淡着的话筒不算
+    const r = b.getBoundingClientRect();
+    if (r.bottom > VH + 1 || r.right > VW + 1 || r.left < -1 || r.top < -1) { out.push('出屏 ' + nm(b) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); return; }
+    for (let e = b.parentElement; e && e !== box; e = e.parentElement) {   // 外面那一层把它切掉一截（能滚，可是谁也不知道要滚）
+      if (getComputedStyle(e).overflowY === 'visible') continue;
+      const q = e.getBoundingClientRect(); if (r.bottom > q.bottom + 2 || r.top < q.top - 2) { out.push('切掉一截 ' + nm(b) + ' ' + Math.round(r.bottom - q.bottom)); return; }
+    }
+    const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!b.disabled && t && !(b === t || b.contains(t) || t.contains(b) || (b.parentElement && b.parentElement.contains(t) && b.classList.contains('te-hit')) || (t.closest('.te-rod') && b.closest('.te-rod')))) out.push('被盖住 ' + nm(b) + ' ← ' + (t.className || t.tagName));
+    if (b.classList.contains('te-strip')) { const tl = b.querySelector('.tl'); if (tl) [...tl.querySelectorAll('.w'), tl].forEach(w => { const q = w.getBoundingClientRect(); if (q.left < r.left - 1 || q.right > r.right + 1) out.push('字冲出纸条 ' + nm(b)); }); }
+    if (b.classList.contains('te-chip') && b.scrollWidth > b.clientWidth + 2) out.push('字冒出来 ' + nm(b) + ' ' + b.scrollWidth + '>' + b.clientWidth);
+  });
+  const X = box.querySelector('.te-x'), xr = X && X.getBoundingClientRect();
+  if (xr) box.querySelectorAll('.te-string .te-mini, .te-string svg').forEach(m => { const r = m.getBoundingClientRect(); if (r.width && r.width < 120 && r.left < xr.right - 2 && r.right > xr.left + 2 && r.top < xr.bottom - 2 && r.bottom > xr.top + 2) out.push('小风筝压着 ✕'); });
+  box.querySelectorAll('.te-strip .spk').forEach(s => { const c = getComputedStyle(s).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') out.push('小喇叭有底色 ' + c); });
+  box.querySelectorAll('.te-sky > .te-kite, .te-sky > .te-tag, .te-stack > .te-kite').forEach(k => { const r = k.getBoundingClientRect(); if (seen(k) && (r.bottom > VH + 3 || r.top < -3)) out.push('风筝出屏 ' + nm(k) + ' ' + Math.round(r.top) + '–' + Math.round(r.bottom)); });
+  const raw = /[{}]/.exec(box.innerText || ''); if (raw) out.push('露出代码 ' + box.innerText.slice(Math.max(0, raw.index - 20), raw.index + 14).replace(/\s+/g, ' '));
+  const ks = [...box.querySelectorAll('.te-stack > .te-kite')];   // 收尾那一堆风筝：后一只不许盖住前一只的字
+  ks.forEach((k, i) => k.querySelectorAll('.ln').forEach(ln => { const b = ln.getBoundingClientRect(); for (const fx of [.05, .5, .95]) { const x = b.left + b.width * fx, y = b.top + b.height * .6, z = ks.findIndex((q, j) => j > i && (r => x > r.left && x < r.right && y > r.top + r.height * .16 && y < r.bottom)(q.getBoundingClientRect())); if (z > 0) { out.push('风筝盖住了字 ' + nm(ln)); break; } } }));
+  box.querySelectorAll('.te-kite').forEach(k => { if (seen(k)) k.querySelectorAll('.patch').forEach(s => { if (!/[\p{L}\p{N}]/u.test(s.textContent)) out.push('空格子 ' + nm(k)); }); });
+  if (VW > VH && VH <= 500) box.querySelectorAll('.te-row.names').forEach(n => { const ys = new Set([...n.children].map(c => Math.round((c.getBoundingClientRect().top + c.getBoundingClientRect().bottom) / 24))); if (n.children.length === 2 && ys.size > 1) out.push('名字卡占了两行 ' + nm(n)); });
+  return out;
+};
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(b); }); });
+  await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port;
+  const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const open = async (ui, w, h, save, course) => {
+    const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, locale: LOC[ui], permissions: ['microphone'] }), p = await ctx.newPage(), errs = [];
+    p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+    const cdp = await ctx.newCDPSession(p), notch = Math.min(w, h) > 380;
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: !notch ? { top: w > h ? 0 : 20, left: 0, right: 0, bottom: 0 } : w > h ? { top: 0, left: 62, right: 62, bottom: 21 } : { top: 59, left: 0, right: 0, bottom: 34 } }).catch(() => { /* 老的浏览器没有这一条：没有安全区也照样量 */ });
+    await p.goto(base + '/tools/perf/blank.html'); await p.evaluate(([s, c]) => { if (s) localStorage.setItem('echo-island-v1', JSON.stringify(s)); if (c) localStorage.setItem('echo-course', c); }, [save, course]);
+    await p.goto(base + '/index.html?teach=1&edition=sales&gfx=2d&cloud=' + encodeURIComponent('http://127.0.0.1:9'));
+    await p.waitForFunction(() => window.EchoTeach && window.TeachLesson && TeachLesson.T && EchoTeach.S && EchoTeach.S.teach);
+    return { ctx, p, errs };
+  };
+  // 听到的就是题目要的那一句
+  const hear = (p, wrong) => p.evaluate(wrong => {
+    if (wrong) { TeachLesson.T.hear(() => 'potato potato'); return; }
+    const C = EchoTeach.course, own = c => { const o = EchoTeach.S.teach.own || {}, w = o[c] && C.word(o[c]); return w ? w.t : c === 'NAME' ? 'Leo' : ''; };
+    TeachLesson.T.hear((exp, st) => { const e = exp || (st && st.show && (C.view(st.show) || {}).t) || ''; return String(e).replace(/\{([A-Z]+)\d?(?::[A-Za-z]+)?\}/g, (_, c) => own(c) || (Object.values(C.own(c))[0] || {}).t || 'Leo'); });
+  }, !!wrong);
+  const state = p => p.evaluate(() => { const x = TeachLesson.busy ? TeachLesson.T.state() : null; return x && { k: x.kind, v: x.view, w: x.waiting, i: x.step && x.step.no, up: x.step && x.step.phase }; });
+  const walk = async (p, stopAt, les) => {
+    const bad = new Map(), kinds = new Set(); let pages = 0, last = '', same = 0;
+    for (let n = 0; n < 900; n++) {
+      const s = await state(p); if (!s) break;
+      const sig = [s.k, s.v, s.w, s.i].join('|');
+      if (s.w) {
+        if (sig !== last) { await p.waitForTimeout(320); const fit = await p.evaluate(FIT); if (process.env.SHOT && (fit.length || process.env.ALL)) await p.screenshot({ path: path.join(process.env.SHOT, [les, n, s.k, s.v].join('-').replace(/[^\w.-]/g, '_') + '.jpg'), type: 'jpeg', quality: 75 }); fit.forEach(b => { const k = b.replace(/[\d,. >-]+$/, ''); if (!bad.has(k)) bad.set(k, s.k + '/' + s.v + '：' + b); }); pages++; kinds.add(s.k); same = 0; }
+        if (stopAt && stopAt(s)) break;
+        await p.evaluate(() => { for (const t of ['right!', 'go', 'mic']) { try { if (TeachLesson.T.tap(t)) return; } catch (e) { /* 这一页没有这个 */ } } });
+      }
+      last = sig; if (++same > 120) { bad.set('停住了', '停住了 ' + sig); break; }
+      await p.waitForTimeout(120);
+    }
+    return { bad: [...bad.values()], kinds: [...kinds], pages };
+  };
+  try {
+    for (const [ui, course, w, h, les, wrong] of CASES) {
+      const t = await open(ui, w, h, null, course), p = t.p;
+      await p.evaluate(() => { const T = EchoTeach.S.teach; T.step = 'done'; T.who = 'adult'; T.own = Object.assign(T.own || {}, { name: 'Leo' }); document.querySelectorAll('#teach-start').forEach(e => e.remove()); });
+      if (process.env.BREAK) await p.addStyleTag({ content: process.env.BREAK });   // 试试这条测试抓不抓得到：BREAK='.te.te-s .te-in{max-height:74vh}'
+      await p.evaluate(() => EchoTeach.ready()); const lang = await p.evaluate(() => EchoTeach.course.lang);
+      await hear(p, wrong); await p.evaluate(id => { EchoTeach.open(id); }, les); await p.waitForFunction(() => TeachLesson.busy && TeachLesson.T.state().kind);
+      const r = await walk(p, s => s.k === 'end', les);
+      const name = ui + '→' + lang + ' ' + w + '×' + h + '，第 ' + les + ' 节' + (wrong ? '，老说错' : '');
+      check(lang === course && r.pages > 25 && r.kinds.includes('build') && r.kinds.includes('talk') && r.kinds.includes('end'), name + '：走到头（量了 ' + r.pages + ' 页）', r);
+      check(!r.bad.length, name + '：按钮都在屏幕里、点得到、字没冒出来', r.bad);
+      check(!t.errs.length, name + '：没有报错', t.errs);
+      await t.ctx.close();
+    }
+    if (process.env.ONLY) return;
+    const save = { seenIntro: true, xp: 900, coins: 321, settings: { tts: 'online', mode: 'self', gfx: '2d', sfx: false, gate: false, cards: false, learner: 'open', ui: 'zh' }, player: { gender: 'girl', name: 'Coco' }, stars: { '0-1': 3 }, mon: { v: 2, box: [{ uid: 'u0', sp: 'emberpup', lv: 9, xp: 0, mv: [] }], party: ['u0'], badges: { 0: 1 }, seen: {}, bag: {} } };
+    const t = await open('zh', 874, 402, save), p = t.p;
+    await p.waitForSelector('#teach-start .te-go'); await p.evaluate(() => EchoTeach.ready()); await hear(p); await p.locator('#teach-start .te-go').click();
+    await p.waitForFunction(() => TeachLesson.busy && TeachLesson.T.state().kind); const s = await state(p);
+    check(s.k === 'talk', '以前玩过的人点「先聊一段试试」：真的聊起来，不直接跳到收尾', s);
+    const r = await walk(p, x => x.k === 'end'); check(!r.bad.length, '试聊：按钮都点得到', r.bad);
+    const sum = await p.evaluate(() => { const x = TeachLesson.T.state().step; return x && x.sum && x.sum.talk; });
+    await p.evaluate(() => { TeachLesson.T.tap('go'); }); await p.waitForSelector('#teach-start .te-go');
+    const txt = await p.evaluate(() => document.querySelector('#teach-start').innerText.replace(/\s+/g, ' '));
+    check(!!(sum && sum.pass) && /再聊下一座岛/.test(txt), '聊下来了：接着给下一座岛的，不让他从第 1 节开始', { sum, txt });
+    check(!t.errs.length, '没有报错', t.errs);
+    await t.ctx.close();
+  } finally { await br.close(); srv.close(); process.exitCode = fails ? 1 : 0; }
+  console.log(fails ? '\n' + fails + ' 项没过' : '\n全部通过');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('✗ 测试自己出错了：' + (e && e.stack || e)); process.exit(1); });

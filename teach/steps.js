@@ -79,12 +79,32 @@
   }
 
   /* ==================== 共用小零件（进度、卡片、提示、话筒说话循环） ==================== */
+  // 线轮的线拴在岛民哪儿：平常是手。横屏时线轮在右边，手要是在脸的另一边，线会横着穿过脸 → 拴到靠线轮这边的肩上
+  function lineHold(x, who) {
+    const v = x.K.view(), h = x.st.handPoint(who) || { x: Math.round(v.w * .56), y: Math.round(v.h * .42) };
+    const m = v.wide && x.st.mouthPoint(who);
+    if (m && m.r && h.x < m.x + m.r) return { x: Math.round(m.x + m.r * 1.15), y: Math.round(m.y + m.r) };
+    return h;
+  }
   function attachTrain(x, scr, focusId) {
     const tr = x.trainData(focusId);
     if (!tr || !tr.list.length) return null;
     const el = x.K.train(tr.list, { now: tr.now, label: x.t('of', { n: Math.max(1, tr.now + 1), of: tr.list.length }) });
     scr.mid.appendChild(el);
     return el;
+  }
+
+  // 空格里放例句用的那个词（I speak ▢. → I speak Chinese.）；找不到那个词就写整句例句
+  function exampleKite(x, id, kd) {
+    const e = x.C.get(id) || {}, w = x.exampleWord(id);
+    if (!w) return e.ex ? x.kiteData(e.ex, { fillOwn: true, fill: 1 }) : kd;
+    const parts = [];
+    kd.parts.forEach(p => {
+      if (p.empty) parts.push({ t: w.t, r: w.r || '', slot: true });
+      else if (/^[.?!,。？！]+$/.test(p.t) && parts.length && parts[parts.length - 1].slot) parts[parts.length - 1].t += p.t;
+      else parts.push(p);
+    });
+    return Object.assign({}, kd, { parts, t: String(e.t).replace(/\{[^}]+\}/, w.t) });
   }
 
   // 把题里带的国家、人名、数卡片摆在沙丘上面（点一下念一声）
@@ -96,9 +116,9 @@
       if (!info) return;
       // 名字在两种语言里只差重音（Sofia · Sofía）就只写一个
       const bare = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const label = info.mean && bare(info.mean) !== bare(info.t) ? info.mean + ' · ' + info.t : info.t;
+      const two = !!info.mean && bare(info.mean) !== bare(info.t);
       const ch = x.K.chip({
-        t: label,
+        t: info.t, sub: two ? info.mean : '',   // 横屏手机上意思写在词的上面，两张卡片才排得进一行
         icon: 'spk',
         onTap: () => { if (!x.dead) x.say(info.sayObj); },
       });
@@ -106,7 +126,7 @@
       if (pic && pic.nodeType === 1) ch.insertBefore(pic, ch.firstChild);
       chips.push(ch);
     });
-    return chips.length ? x.K.row(chips) : null;
+    return chips.length ? x.K.row(chips, { names: true }) : null;
   }
 
   // 给看一眼 / 换一换 按 e.p 建带浅蓝高亮（mark）和黄补丁（slot）的词块
@@ -316,7 +336,7 @@
 
       const setBanner = txt => {
         banner.text(txt || '');
-        banner.hidden = !txt;
+        banner.hidden = !txt || txt === hand.said();   // 话筒下面已经写着同一句了：不在上面再写一遍
         x.syncDune();
       };
 
@@ -529,7 +549,7 @@
             if (r.band !== 'other') setBanner(x.t('show'));
             await x.say(modelObj);
           } else {
-            hand.say(x.t('sorry'));
+            hand.say(x.t(r.band === 'other' ? 'mic.tap' : 'sorry'));   // 听清了、只是说的别的话：上面那条已经写了「我听到」，这里不写「没听清」
             if (r.band !== 'other') setBanner(x.t('sorry'));
             await x.say(modelObj, { slow: true });
           }
@@ -652,7 +672,7 @@
       fav.forEach(id => { if (ids.includes(id) && !ordered.includes(id)) ordered.push(id); });
       ids.forEach(id => { if (!ordered.includes(id)) ordered.push(id); });
 
-      const listWrap = mk('div');
+      const listWrap = mk('div', 'te-list');   // 三十来个国家：这一块自己能往下滚
       listWrap.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-height:240px;overflow-y:auto;padding:4px 2px;';
       return new Promise(resolve => {
         let done = false;
@@ -789,7 +809,7 @@
 
     const linesEl = x.K.lines(items.slice(0, 6));
     const lv = x.K.view();
-    linesEl.style.maxHeight = (lv.wide ? Math.max(150, Math.min(320, lv.h - 190)) : 320) + 'px';   // 横屏矮：「直接开始」不能要往下滑才看得到
+    linesEl.style.maxHeight = (lv.wide ? Math.max(150, Math.min(320, lv.h - (lv.h <= 500 ? 118 : 190))) : 320) + 'px';   // 横屏矮：「直接开始」不能要往下滑才看得到
     let skipped = false, resolveGoal = null;
     const doneP = new Promise(r => { resolveGoal = r; });
     const goBtn = x.K.go({
@@ -1071,7 +1091,7 @@
           x.K.chip({ t: x.t('listen'), icon: 'spk', onTap: () => x.say(playObj) }),
           x.K.chip({ t: x.t('slow'), icon: 'slow', onTap: () => x.say(playObj, { slow: true }) }),
           x.K.chip({ t: x.t('quiet'), icon: 'hush', onTap: () => x.quiet() }),
-        ]);
+        ], { tri: true });
         scr.dune.appendChild(listenRow);
       }
       x.syncDune();
@@ -1119,7 +1139,8 @@
       pic = picEl(draw);
     } else {
       kd = x.kiteData(step.show, { fillOwn: true, fill: step.help === 0 ? 0.34 : 0.55, hint: step.help, tilt: -1.8 });
-      cueText = x.mean.show(step.show, x.own) || item.g || '';
+      if (kd.parts && kd.parts.some(p => p.empty)) kd = exampleKite(x, step.show, kd);   // 空格里放例句的那个词，不给一个空框让他猜
+      cueText = x.meanOf(step.show) || item.g || '';
       playObj = { id: step.show, t: kd.t, v: kd.t };
       pic = step.cue === 'pic' || item.pic ? picEl(item.pic) : null;
     }
@@ -1173,7 +1194,7 @@
 
       const e = x.entry(a.show) || {};
       const cueText = x.mean.show(a.show, x.own) || e.g || '';
-      const playObj = { id: a.show, t: e.t || '', v: e.t || '' };
+      const playObj = { id: a.show, t: x.textOf(a.show), v: x.textOf(a.show) };
       const parts = partsFromP(x, a.show, null, true);
       const look = x.lookOf(step.main || (a.ids && a.ids[0]));
 
@@ -1214,7 +1235,7 @@
 
   /* ==================== 6. 拼（build）共用拼词块逻辑 ==================== */
   function runTilesBlock(x, scr, kite, showId, playObj, dye, mixOverride) {
-    const e = x.entry(showId) || {};
+    const e = x.segOf(showId);                                                          // 空格已经填好的：t、seg、r
     const seg = (e.seg || []).slice();
     const rd = (e.r || []).slice();
     const n = seg.length;
@@ -1308,7 +1329,7 @@
         x.K.chip({ t: x.t('undo'), icon: 'again', onTap: () => { if (!done) rod.clear(); } }),
         x.K.chip({ t: x.t('listen'), icon: 'spk', onTap: () => x.say(playObj) }),
         x.K.chip({ t: x.t('quiet'), icon: 'hush', onTap: () => x.quiet() }),
-      ]);
+      ], { tri: true });
       scr.dune.append(rod, actRow);
       x.syncDune();
       x.K.thread([rod, 't', 0, 4], kite, { bow: 6 });
@@ -1352,8 +1373,8 @@
 
     const e = x.entry(step.show) || {};
     const look = x.lookOf(step.main || (step.ids && step.ids[0]));
-    const cueText = x.mean.show(step.show, x.own) || e.g || '';
-    const playObj = { id: step.show, t: x.fillText(e.t || ''), v: x.fillText(e.t || '') };
+    const cueText = x.meanOf(step.show) || e.g || '';
+    const playObj = { id: step.show, t: x.textOf(step.show), v: x.textOf(step.show) }, whole = x.segOf(step.show);
 
     // 一块的挑整句（plan.js 给 by: 'tap' + opts + right）
     if (step.by === 'tap' && step.opts && step.opts.length) {
@@ -1367,12 +1388,12 @@
         const strips = step.opts.map((optId, idx) => {
           const oe = x.entry(optId) || {};
           return x.K.strip({
-            t: x.fillText(oe.t || ''), seg: /\{/.test(oe.t || '') ? undefined : oe.seg, r: /\{/.test(oe.t || '') ? undefined : oe.r,
+            t: x.textOf(optId), seg: /\{/.test(oe.t || '') ? undefined : oe.seg, r: /\{/.test(oe.t || '') ? undefined : oe.r,
             wide: true, dye: look.dye,
             onTap: async () => {
               if (done || x.dead) return;
               done = true;
-              kite.set({ icon: null, t: playObj.t, seg: e.seg, r: e.r });
+              kite.set({ icon: null, t: playObj.t, seg: whole.seg, r: whole.r });
               if (idx === step.right) {
                 x.st.monster(x.monId(), 'hop');
                 if (!x.mode.deaf && !x.fast) x.say(playObj);
@@ -1419,7 +1440,7 @@
     if (step.speak && !x.mode.mute && !x.mode.self) {
       scr.dune.innerHTML = '';
       if (cards) scr.dune.appendChild(cards);
-      kite.set({ icon: null, t: playObj.t, seg: e.seg, r: e.r, hint: 2, fill: 0.65 });
+      kite.set({ icon: null, t: playObj.t, seg: whole.seg, r: whole.r, hint: 2, fill: 0.65 });
       mTag.text(cueText, x.t('blind'));
       const reel = x.K.reel({ label: x.t('mic.tap'), onTap: () => reel._onTap && reel._onTap() });
       const leftSide = x.K.side({ icon: 'hush', t: x.t('quiet'), onTap: () => x.quiet() });
@@ -1474,7 +1495,7 @@
     }
 
     const mouth = x.K.mouth({
-      at: () => mouthSpot(x, who), side: 'right', label: x.t('again'),
+      at: () => mouthSpot(x, who), side: 'right', follow: !!x.st.moving, label: x.t('again'),
       onTap: () => { if (promptSay && !x.dead) x.say(promptSay, { mouth, who }); },
     });
     if (promptSay && !x.mode.deaf) x.K_root.appendChild(mouth);
@@ -1503,7 +1524,7 @@
         const strips = step.opts.map((optId, idx) => {
           const oe = x.entry(optId) || {};
           return x.K.strip({
-            t: x.fillText(oe.t || ''), seg: /\{/.test(oe.t || '') ? undefined : oe.seg, r: /\{/.test(oe.t || '') ? undefined : oe.r,
+            t: x.textOf(optId), seg: /\{/.test(oe.t || '') ? undefined : oe.seg, r: /\{/.test(oe.t || '') ? undefined : oe.r,
             wide: true, dye: x.lookOf(optId).dye,
             onTap: async () => {
               if (done || x.dead) return;
@@ -1549,7 +1570,7 @@
     scr.dune.append(wishTag, hand);
     x.syncDune();
 
-    const handPt = () => x.st.handPoint(who) || { x: Math.round(x.K.view().w * 0.56), y: Math.round(x.K.view().h * 0.42) };
+    const handPt = () => lineHold(x, who);
     const th = x.K.thread(reel, handPt, { mode: 'hear', sag: 10 });
     await playPrompt();
     if (x.dead) return { ok: true };
@@ -1557,7 +1578,7 @@
 
     const upTo = step.upTo || x.upTo();
     const showEntry = x.entry(step.show) || {};
-    const modelObj = { id: step.show, t: x.fillText(showEntry.t || ''), v: x.fillText(showEntry.t || '') };
+    const modelObj = { id: step.show, t: x.textOf(step.show), v: x.textOf(step.show) };
     const accepts = step.hear
       ? [].concat(...(step.any || [step.main]).map(id => x.match.accepts({ id }, { course: x.C, upTo })))
       : (node ? x.match.accepts(node, { course: x.C, upTo }) : x.match.accepts({ id: step.show }, { course: x.C, upTo }));
@@ -1580,12 +1601,13 @@
     x.st.monster(x.monId(), 'look', { side: 'left' });
 
     const lookDye = x.lookOf(step.ids && step.ids[0]).dye;
+    const low = x.K.view().wide && x.K.view().h <= 500;
     const exKites = ((lk && lk.ex) || []).map((exId, idx) => {
       const e = x.entry(exId) || {};
       const parts = partsFromP(x, exId, lk.mark, true);
       const k = x.K.kite({
         t: e.t, parts, sub: x.mean.show(exId, x.own) || e.g || '',
-        dye: lookDye, pat: 'arcs', fill: 1, size: 'small', ribs: false,
+        dye: lookDye, pat: 'arcs', fill: 1, size: 'small', ribs: false, romaji: low ? false : undefined,   // 横屏手机很矮：三只叠着，罗马字先不写（收尾那一页也是）
         tilt: idx === 0 ? -1.4 : idx === 1 ? 1.2 : -0.8,
         onTap: () => x.say({ id: exId, t: e.t, v: e.t }),
       });
@@ -1597,6 +1619,13 @@
     const mTag = x.K.tag({ t: x.mean.show(step.show, x.own) || askE.g || '', big: true });
     const titleEl = x.K.title(x.t('look'));
     scr.dune.append(mTag, titleEl);
+
+    // 小屏手机：三只风筝要整个放进天空，最下面那只不许被屏幕切掉、也不许钻进沙丘（沙丘上的东西摆好、换过以后各量一次）
+    const fitKites = () => {
+      const v = x.K.view(), n = exKites.length; if (!n || !exKites[0].isConnected || v.sky.h < 60) return;
+      const h = Math.max(70, Math.floor((v.sky.h - 26 - 12 * (n - 1)) / n)), tall = exKites.reduce((a, k) => a + k.offsetHeight, 0) + 12 * (n - 1) + 20;
+      if (tall > v.sky.h || exKites.fitH) { exKites.fitH = h; exKites.forEach(k => k.set({ h })); }
+    };
 
     const optWrap = mk('div');
     optWrap.style.cssText = 'display:flex;flex-direction:column;gap:10px;width:100%;';
@@ -1639,7 +1668,7 @@
             }
             const goBtn = x.K.go({ t: x.t('go'), onTap: () => resolve({ ok }) });
             scr.dune.appendChild(goBtn);
-            x.syncDune();
+            x.syncDune(); fitKites();
             x.view(ok ? 'right' : 'wrong');
             x.waiting('go');
             x.setTap({ go: () => goBtn.click(), 'right!': () => goBtn.click() });
@@ -1649,12 +1678,12 @@
         return s;
       });
 
-      x.syncDune();
+      x.syncDune(); fitKites(); x.K.onLayout(fitKites);
       // 红线把三只小风筝和意思牌串起来
       if (exKites.length) {
         x.K.thread({ fx: .58, fy: 0 }, [exKites[0], 't', 0, 4], { bow: 6 });
         for (let i = 0; i < exKites.length - 1; i++) x.K.thread(exKites[i], [exKites[i + 1], 't', 0, 4]);
-        x.K.thread(exKites[exKites.length - 1], mTag);
+        x.K.thread(exKites[exKites.length - 1], x.K.view().wide ? [mTag, 'l'] : mTag);   // 横屏：线从左边拴上，不从题目的字上面穿过去
       }
 
       const wrongIdx = (step.opts || []).findIndex((_, i) => i !== step.right);
@@ -1758,7 +1787,8 @@
       x.st.monster(x.monId(), 'wait', { side: 'left' });
       scr.mid.appendChild(x.K.turns(asks.length, { now: idx, label: x.t('of', { n: idx + 1, of: asks.length }) }));
 
-      const kite = x.K.kite({ icon: 'spk', dye: x.lookOf(idx).dye, pat: x.lookOf(idx).pat, fill: 0.4, onTap: () => x.say(playObj) });
+      // 读音写在小字里（sub），风筝自带的那一行罗马字就不要了（不然写两遍）
+      const kite = x.K.kite({ icon: 'spk', romaji: false, dye: x.lookOf(idx).dye, pat: x.lookOf(idx).pat, fill: 0.4, onTap: () => x.say(playObj) });
       scr.sky.appendChild(kite);
       scr.dune.appendChild(x.K.title(x.t('letters')));
 
@@ -1840,13 +1870,13 @@
 
     const trData = x.trainData();
     const flock = x.K.string(trData && trData.list.length ? trData.list.map(it => Object.assign({}, it, { on: true })) : [0, 1, 2, 3, 4, 5].map(i => Object.assign({ on: true }, x.K.look(i))), {
-      from: [.08, .15], to: [.90, .09], size: 44, back: true,
+      from: [.08, .15], to: [.90, .09], size: 44, back: true, top: true,
     });
     x.K_root.appendChild(flock);
 
     let lastSayObj = null, mouthSlowNext = false;
     const mouth = x.K.mouth({
-      at: () => mouthSpot(x, who), side: 'right', label: x.t('again'),
+      at: () => mouthSpot(x, who), side: 'right', follow: !!x.st.moving, label: x.t('again'),
       onTap: () => {
         if (!lastSayObj || x.dead) return;
         const slow = mouthSlowNext;
@@ -1909,9 +1939,11 @@
       const vw = x.K.view(), h = scr.dune.offsetHeight;
       scr.dune.innerHTML = '';
       if (!vw.wide) scr.dune.style.minHeight = (h > 150 ? h : Math.round(Math.min(vw.h * 0.32, 290 * vw.k))) + 'px';
+      const hush = mk('div', 'te-hush'); hush.setAttribute('aria-hidden', 'true');
+      const r0 = x.K.reel({ label: '' }); r0.tabIndex = -1; r0.disabled = true; hush.appendChild(r0); scr.dune.appendChild(hush);   // 还没轮到他：话筒淡着
       x.syncDune();
     };
-    const freeDune = () => { scr.dune.style.minHeight = ''; };
+    const freeDune = () => { scr.dune.style.minHeight = ''; const h = scr.dune.querySelector(':scope > .te-hush'); if (h) h.remove(); };
 
     // 「去用一下」插进来的几处（x.hooks，teach/errand.js 给）；平常没有，什么都不做。
     // turn(这一步, x) 每一步开始以前（开场挑贝壳）；react(这一步, 结果) 他回了话以后（贝壳打开）；openq(那句) 给了 true = 下一个人那句留到东西打开以后再说（end 的 own.oq）
@@ -2067,7 +2099,7 @@
       scr.dune.append(banner, wishTag, modelsBox, hand);
       x.syncDune();
 
-      const handPt = () => x.st.handPoint(who) || { x: Math.round(x.K.view().w * 0.56), y: Math.round(x.K.view().h * 0.42) };
+      const handPt = () => lineHold(x, who);
       const th = x.K.thread(reel, handPt, { mode: 'plain', sag: 10 });
 
       await new Promise(resolve => {
@@ -2305,12 +2337,16 @@
     // 收尾天上的风筝堆（最多 6 只）
     const ids = (sum.new && sum.new.length) ? sum.new : (sum.up && sum.up.length ? sum.up : (les ? les.items : x.C.order.slice(0, 4)));
     const stackList = ids.slice(0, 6).map((id, i) => {
-      const kd = x.kiteData(id, { fillOwn: true, fill: 1 });
+      // 空格还没有他自己的词（没问过他说什么语言）：把例句里的那个词放进去，不留一个空框
+      let kd = x.kiteData(id, { fillOwn: true, fill: 1 });
+      if (kd.parts && kd.parts.some(p => p.empty)) kd = exampleKite(x, id, kd);
       const lk = x.lookOf(id, i);
-      return Object.assign(kd, { dye: lk.dye, pat: lk.pat, fill: 1, size: 'small' });
+      // 横屏手机很矮：六只叠下来会互相盖住字，日语那一行罗马字先不写
+      const v = x.K.view();
+      return Object.assign(kd, { dye: lk.dye, pat: lk.pat, fill: 1, size: 'small' }, v.wide && v.h <= 500 ? { romaji: false } : null);
     });
     if (stackList.length && toUse) {
-      x.K_root.appendChild(x.K.string(stackList.map(k => ({ dye: k.dye, pat: k.pat, on: true })), { from: [.08, .15], to: [.90, .09], size: 44, back: true }));
+      x.K_root.appendChild(x.K.string(stackList.map(k => ({ dye: k.dye, pat: k.pat, on: true })), { from: [.08, .15], to: [.90, .09], size: 44, back: true, top: true }));
     } else if (stackList.length) {
       const stEl = x.K.stack(stackList);
       scr.sky.appendChild(stEl);
