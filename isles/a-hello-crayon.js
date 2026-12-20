@@ -830,6 +830,7 @@
 
   // ---------- 第 1 岛 ----------
   ST.isle(1, {
+    owed: C => C.flag('z1h0') && C.flag('z1h1'),
     busy: ['Our Color Crystal is gone! Everything is grey. I cannot battle now.', '我们的颜色水晶不见了！到处都是灰色的，我现在没心思对战。'],
     enter(C) {
       const id = C.map.id;

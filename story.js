@@ -789,6 +789,11 @@
   const ISLES = {};
   const isleHook = (hook, C, arg) => { const h = ISLES[C.map.isle]; return h && h[hook] ? h[hook](C, arg) : null; };
   const legacy = C => !ISLES[C.map.isle];
+  // 欠着的水晶（2026-12-20，测试员卡死在涂鸦森林）：团员都打赢了，「水晶重新亮起来」那几页（还要念一句咒语）没走完就点了 ✕、来电话、App 被系统关掉——
+  // 打赢的旗标已经记了，团员不再出来，章节旗标 ch<z> 却没写上：岛主不肯对战、守卫不让路，再也过不去。
+  // 各岛的 owed(C) 说「团员是不是都打赢了」；下次进任何一张地图，先把水晶这一段补完，再演这张地图自己的剧情。
+  // 新写的岛：打赢的旗标在 restoreCrystal 前面写的，都要给 owed（tests/owed.test.js 一座一座查）
+  const owedCrystal = C => Object.keys(ISLES).map(Number).find(z => ISLES[z].owed && CH[z] && !C.flag(chFlag(z)) && !C.E.S.mon.badges[z] && ISLES[z].owed(C));
 
   // ---------- 现在该去哪、做什么（大地图顶上的 📍、冒险菜单、首页「继续冒险」下面、进地图时的提示）----------
   // 只看徽章、去过的岛和剧情旗标，不看当前地图（首页也能用）。返回 { zh, z }：一句中文目标，带上关键的英文
@@ -1056,6 +1061,8 @@
       if (has && !(C.E.S.player && C.E.S.player.name)) return () => intro(C, true);
       if (id === 'i0H' && !C.flag('intro')) return () => wakeUp(C);
       if (id === 't0' && C.flag('mom') && !C.flag('starter')) return () => meetProf(C);
+      const oz = owedCrystal(C);
+      if (oz != null) return async () => { await restoreCrystal(C, oz); const nx = C.flag(chFlag(oz)) && window.EchoStory.enter(C, how); if (nx) await nx(); };
       const ih = isleHook('enter', C, how); if (ih) return ih;
       // 主线：第 2–13 镇的嘘声团（还没做成独立剧情的岛用这套模板）
       if (C.map.kind === 'town' && CH[C.map.z] && C.flag('starter') && legacy(C)) {

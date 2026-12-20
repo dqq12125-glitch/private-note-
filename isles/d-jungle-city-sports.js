@@ -1054,6 +1054,11 @@
     C.remove(n);
     const left = BREAKERS.filter(q => !C.flag(q.flag)).length;
     if (left) { await C.talk([radio(OFFICER.name, 'Good job, Junior Officer! ' + left + ' more to go.', '干得好，小交警！还剩 ' + left + ' 个。')]); return; }
+    await spyCall(C);
+  }
+  // 三个人都守规矩了：警官在对讲机里说间谍的线索。没听完就退出的，下次进城再呼叫一遍（2026-12-20：不然人都走了、间谍也不出来，卡死）
+  const spyOwed = C => !C.flag('a9spyq') && BREAKERS.every(b => C.flag(b.flag));
+  async function spyCall(C) {
     await C.talk([
       radio(OFFICER.name, 'Great job, {name}! Everyone follows the rules again.', '太棒了，{name}！大家又开始守规矩了。'),
       radio(OFFICER.name, 'But wait... A Hush Crew is hiding near the fountain. He looks like a normal tourist!', '等等……有个嘘声团团员躲在喷泉旁边，他打扮得像个普通游客！'),
@@ -1115,12 +1120,13 @@
   }
 
   ST.isle(9, {
+    owed: C => C.flag('a9spy'),
     busy: ['Team Hush broke all the rules in my city! I cannot battle now.', '嘘声团把城里的规矩全破坏了！我现在没心思对战。'],
     enter(C) {
       const id = C.map.id;
       if (id === 't9') {
         if (!C.flag('a9in') && !C.E.S.mon.badges[9]) return () => intro9(C);
-        if (C.flag('a9in') && !C.flag('ch9') && !C.E.S.mon.badges[9]) return () => spawn9(C);
+        if (C.flag('a9in') && !C.flag('ch9') && !C.E.S.mon.badges[9]) return () => (spyOwed(C) ? spyCall(C) : spawn9(C));
       }
       if (id === 'i9G' && !C.gateOpen(0)) return async () => {
         g9Start(C);
@@ -1528,6 +1534,7 @@
   }
 
   ST.isle(10, {
+    owed: C => C.flag('a10h1') && C.flag('a10h2'),
     busy: ['Team Hush is making everyone eat junk food! I cannot battle now.', '嘘声团让大家都去吃垃圾食品！我现在没心思对战。'],
     enter(C) {
       const id = C.map.id;

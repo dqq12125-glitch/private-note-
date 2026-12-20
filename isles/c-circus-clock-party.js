@@ -1458,6 +1458,7 @@
   }
 
   ST.isle(7, {
+    owed: C => C.flag('c7rumble'),
     busy: ["The party can't start without the Party Crystal!", '没有派对水晶，派对开不起来！'],
     enter(C) {
       const id = C.map.id;
