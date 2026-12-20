@@ -30,7 +30,7 @@ const HOOK = () => {
 };
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const { s, base } = await L.serve(), br = await L.launch(), only = opt.only ? opt.only.split(',') : null, made = [];
+  const { s, base } = await (process.env.ECHO_SWAP ? require('../people4/srv').serve() : L.serve()), br = await L.launch(), only = opt.only ? opt.only.split(',') : null, made = [];
   // 拼长条用的一张空白页（不装图像库，借浏览器的画布）
   const sheet = await (await br.newContext()).newPage(), join = async (list, w, h, cols) => Buffer.from((await sheet.evaluate(async ([list, w, h, cols]) => {
     const c = document.createElement('canvas'); c.width = cols * (w + 4) - 4; c.height = Math.ceil(list.length / cols) * (h + 4) - 4; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#111'; g.fillRect(0, 0, c.width, c.height);

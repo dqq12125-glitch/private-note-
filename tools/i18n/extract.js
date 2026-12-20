@@ -84,9 +84,9 @@ COURSE.terms.move.forEach(t => name(t.zh, t.en, '招式', true, tok('move', t.id
 COURSE.terms.skill.forEach(t => name(t.zh, t.en, '回声技能（大地图上用：开路、点灯、过水……）', true, tok('skill', t.id)));
 COURSE.terms.crystal.forEach((t, i) => name(t.zh, t.en, '岛上的词语水晶', i === 0, tok('crystal', t.id)));
 Object.keys(DEX.TYPES).forEach(k => name(DEX.TYPES[k].zh, DEX.TYPES[k].en, '怪兽的属性', true));
-// monsters.js 里别的 { zh, en }：状态、幻彩；finds.js 的 32 样东西
+// monsters.js 里别的 { zh, en }：状态、幻彩；finds.js 的 32 样东西、wardrobe.js 的衣服
 pairs('monsters.js').forEach(p => { if (!COURSE.terms.item.some(t => t.en === p.en) && !COURSE.terms.move.some(t => t.en === p.en)) name(p.zh, p.en, /^(烧伤|中毒|麻痹|睡眠|冰冻|混乱)$/.test(p.zh) ? '对战里的状态（异常）' : '怪兽的颜色（幻彩）', true); });
-{ const m = /const WORDS = \{([\s\S]*?)\n  \};/.exec(L.read('finds.js').replace(/\r/g, '')); (m ? m[1] : '').replace(/^\s+\w+: \['([^']+)', '([^']+)', '[^']*', '([^']*)', '([^']*)'/gm, (x, en, zh, es, ja) => { name(zh, en, '路上捡的东西', true); AUTO.es['n:' + en] = es.replace(/^(el|la|los|las) /, '').replace(/^./, c => c.toUpperCase()); AUTO.ja['n:' + en] = ja.replace(/\([^)]*\)/g, ''); }); }
+for (const [file, what] of [['finds.js', '路上捡的东西'], ['wardrobe.js', '能换的衣服（衣柜里）']]) { const m = /const WORDS = \{([\s\S]*?)\n  \};/.exec(L.read(file).replace(/\r/g, '')); (m ? m[1] : '').replace(/^\s+\w+: \['([^']+)', '([^']+)', '[^']*', '([^']*)', '([^']*)'/gm, (x, en, zh, es, ja) => { name(zh, en, what, true); AUTO.es['n:' + en] = es.replace(/^(el|la|los|las) /, '').replace(/^./, c => c.toUpperCase()); AUTO.ja['n:' + en] = ja.replace(/\([^)]*\)/g, ''); }); }
 // 岛主的名字：对战的标题用 b.boss，大地图左上角、目标、训练馆说的是 data.js 里的英文名——登记进名字表，两边才写得一样（译文照 b.boss 抄）
 SRC['b.boss'].en.forEach((en, i) => name(SRC['b.boss'].zh[i], en, '岛主的名字（和 b.boss 一样）', true));
 // 支线委托的名字、目标（第 0、1 座岛的进第一批）

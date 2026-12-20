@@ -51,13 +51,13 @@ const CAST_FACE = {
   kid:     { mouth: [.0026, .8033, .044], eyes: [[-.0394, .8573], [.0436, .8573]], er: [.022, .023], fx: .0016, ear: .086 },
   grandpa: { mouth: [-.0012, .8551, .026], eyes: [[-.0362, .9226], [.0278, .9226]], er: [.016, .0100], fx: -.0032, ear: .072, stache: 1 },
   leader:  { mouth: [.0005, .8578, .026], eyes: [[-.0295, .9143], [.0275, .9143]], er: [.0155, .0085], fx: -.0005, ear: .062, stache: 1 },
-  student: { mouth: [-.0002, .8307, .036], eyes: [[-.0352, .8787], [.0348, .8787]], er: [.019, .0175], fx: -.0002, ear: .074 },
+  student: { mouth: [0, .8298, .032], eyes: [[-.0330, .8725], [.0326, .8725]], er: [.0170, .0135], fx: 0, ear: .062 },
   msli:    { mouth: [.0002, .8504, .032], eyes: [[-.0328, .8974], [.0332, .8974]], er: [.019, .0150], fx: .0002, ear: .070 },
   kidF:    { mouth: [.0002, .8139, .04], eyes: [[-.0418, .8699], [.0422, .8699]], er: [.022, .0225], fx: .0002, ear: .080 },
   clerk:   { mouth: [.0008, .838, .04], eyes: [[-.0322, .884], [.0328, .884]], er: [.019, .0165], fx: .0008, ear: .068 },
   teacher: { mouth: [.0014, .8477, .042], eyes: [[-.0296, .9037], [.0324, .9037]], er: [.0165, .0105], fx: .0004, ear: .066 },
-  boy:     { mouth: [0, .8366, .038], eyes: [[-.034, .8846], [.032, .8846]], er: [.018, .0150], fx: -.001, ear: .070 },
-  girl:    { mouth: [.0011, .8169, .034], eyes: [[-.0349, .8659], [.0351, .8659]], er: [.020, .0170], fx: .0001, ear: .070 },
+  boy:     { mouth: [0, .8328, .034], eyes: [[-.0325, .8790], [.0320, .8790]], er: [.0170, .0135], fx: 0, ear: .060 },
+  girl:    { mouth: [0, .8072, .031], eyes: [[-.0335, .8490], [.0330, .8490]], er: [.0180, .0145], fx: 0, ear: .062 },
 };
 
 // 需要修手臂粘连权重（衣摆、背心、外套、背包）的模型；未列出的原本就很干净
@@ -67,9 +67,6 @@ const RIG_FIX = {
   fisher:  { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.068, snip: true },
   prof:    { cutDrop: 0.090, innerCut: 0.030, coreK: 0.86, wristPad: 0.030, maxRad: 0.072, snip: true },
   clerk:   { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.070, snip: true },
-  boy:     { cutDrop: 0.105, backCut: 0.042, innerCut: 0.038, wristPad: 0.045, maxRad: 0.082, snip: true },
-  girl:    { cutDrop: 0.110, backCut: 0.042, innerCut: 0.042, wristPad: 0.050, maxRad: 0.086, snip: true },
-  student: { backOnly: true, backCut: 0.040 },
 };
 
 // -------------------- 地方列表（第 0、1 岛：竖屏 / 平板 / 横屏，早晨 + 傍晚） --------------------
@@ -191,6 +188,16 @@ window.PG = (async function () {
           if (vRest.z > uFB.z && vPart.x > .5) { vec2 fu = (vRest.xy - uFB.xy) / uFB.w + .5; if (fu.x > 0. && fu.x < 1. && fu.y > 0. && fu.y < 1.) { vec4 fc = texture2D(uFace, fu); if (fc.a > .003) { fc.rgb /= fc.a; fc.rgb = pow(fc.rgb, vec3(2.2)); diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, fc.a); } } }\`);
     };
     return m;
+  }
+
+  function lineFor(base, u) {
+    const m = base.clone(), pv = base.onBeforeCompile; m.userData = { pLine: true };
+    m.onBeforeCompile = s => {
+      pv.call(m, s); s.uniforms.uPart = u.uPart;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aPart; varying vec3 vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\\nvPart = aPart;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vPart; uniform float uPart;').replace('void main() {', 'void main() {\\n  if (vPart.y > .5 || (uPart > 1.5 && vPart.x < .5) || (uPart > .5 && uPart < 1.5 && vPart.x > .8)) discard;');
+    };
+    m.customProgramCacheKey = () => 'plates-line'; return m;
   }
 
   function fixModelRig(m, opt) {
@@ -333,6 +340,7 @@ window.PG = (async function () {
       }
       return best;
     };
+    if (inst.line) { inst.line.geometry = g; inst.line.frustumCulled = false; inst.line.material = lineFor(inst.line.material, o.u); }   // Blender 做的人自带描边：手换成捏的，手的描边也不要
     if (rigOpt) fixModelRig(o, rigOpt);
     scene.remove(inst.root);
     cache.set(id, o); return o;
@@ -504,7 +512,12 @@ window.PG = (async function () {
     const x0 = Math.min(earL[0], earR[0]), x1 = Math.max(earL[0], earR[0]);
     const y0 = Math.max(0, topP[1]), y1 = Math.min(1, chinP[1]);
     scene.remove(m.inst.root);
+    // 左右两边碰到图边没有（手指头被切掉）：碰到的由外面把手往里收一点再拍
+    const ec = document.createElement('canvas'); ec.width = 8; ec.height = H; const eg = ec.getContext('2d');
+    eg.drawImage(renderer.domElement, 0, 0, 4, H, 0, 0, 4, H); eg.drawImage(renderer.domElement, W - 4, 0, 4, H, 4, 0, 4, H);
+    const ed = eg.getImageData(0, 0, 8, H).data; let cut = 0; for (let i = 3; i < ed.length; i += 4) if (ed[i] > 60) cut++;
     return {
+      cut,
       png: renderer.domElement.toDataURL('image/png'),
       anchor: {
         m: mp,
@@ -696,9 +709,15 @@ async function shootPeople(browser, base, filter) {
         const res = [];
         for (const [pn, expr] of view.poses) {
           const poseKey = (view.key === 'b' && pn === 'hold') ? 'holdBack' : pn;
-          const handPos = G.pose(m, Object.assign({ yaw: view.yaw }, P[poseKey]));
           G.face(m, faceCfg, view.key === 'b' ? null : expr);
-          const s = G.shot(m, faceCfg, { w: view.w, h: view.h, ss: view.ss, cx: 0, cy: 0.70, half: 0.33 }, handPos, view.yaw);
+          let s = null;
+          for (let k = 0; k < 14; k++) {   // 手碰到图边：手往身子这边收、手指往上竖一点，再拍一次（最多收十几回）
+            const q = Object.assign({ yaw: view.yaw }, P[poseKey]), f = 1 - k * .045;
+            if (k) for (const sd of ['R', 'L']) if (q[sd] && q[sd].at) q[sd] = Object.assign({}, q[sd], { at: [q[sd].at[0] * f, q[sd].at[1], q[sd].at[2] + k * .003], fd: [q[sd].fd[0] * f, q[sd].fd[1] + k * .04, q[sd].fd[2]] });
+            const handPos = G.pose(m, q);
+            s = G.shot(m, faceCfg, { w: view.w, h: view.h, ss: view.ss, cx: 0, cy: 0.70, half: 0.33 }, handPos, view.yaw);
+            if (!s.cut) break;
+          }
           res.push({ pn, png: s.png, anchor: s.anchor });
         }
         return res;

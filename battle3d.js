@@ -566,7 +566,20 @@ float dn3(vec3 p) {
     return mat;
   }
   const personMat = (kind, p) => {
+    if (kind === 'line') {   // 新人物的描边（people3d.js 的 lineMat）：水上打时水下那截也切掉。
+      // 描边是 MeshBasicMaterial，片元里没有 vViewPosition（CLIP_FS 用不了），世界高度自己从顶点带过来
+      const b = p.base, m = b.clone(), prev = b.onBeforeCompile;
+      m.onBeforeCompile = function (sh, r) {
+        if (prev) prev.call(this, sh, r);
+        sh.uniforms.uWc = WCLIP;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vWcY;').replace('#include <project_vertex>', '#include <project_vertex>\n  vWcY = (modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWc; varying float vWcY;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if (uWc > -1e3 && vWcY < uWc) discard;');
+      };
+      m.customProgramCacheKey = () => b.customProgramCacheKey() + '|wclip'; m.userData.pLine = true;
+      return m;
+    }
     const m = clipPatch(lookPatch(new T3.MeshToonMaterial(kind === 'face' || kind === 'model' ? Object.assign({ map: p && p.map }, (p && p.opts) || {}) : { vertexColors: true })));
+    if (kind === 'model') m.defines.MON_FLAT = 1;   // Blender 做的人：褶子、衣服之间的影子都画在贴图里，和新怪兽一样补一点光，脸不发紫
     PMATS.push(m);
     return m;
   };
@@ -1593,7 +1606,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       AQ2.setFromUnitVectors(AV, AV2).multiply(b.quaternion);
       b.quaternion.slerp(AQ2, w); b.updateWorldMatrix(false, false);
     }
-    const TD = V(0, 0, 0);
+    const TD = V(0, 0, 0), CQ = new T3.Quaternion();
     // 训练师脚底多高。水上打（H.water）：人泡在水里，只露出胸口往上（WCLIP 把水下那截切掉），跟着浪轻轻起伏；
     // 刚从坐骑背上下来 / 从远处游过来时先在水面上，dip 慢慢沉到 SINK，下水那一下溅起一圈水花。不在水上就是地面
     const SINK = .62, onWater = () => !!(H && H.water);
@@ -1635,7 +1648,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       const u = sg > 0 ? b.uarmR : b.uarmL, f = sg > 0 ? b.farmR : b.farmL, h = sg > 0 ? b.handR : b.handL;
       if (c === 'command') { const wu = k < .16 ? k / .16 : 1; TD.set(sg * (.35 + .65 * EZ.out(wu)), .55 - .35 * EZ.out(wu), .42); poseArm(u, f, TD, e); TD.set(sg, .12 + .1 * (1 - wu), .18); poseArm(f, h, TD, e); }
       else if (c === 'throw') { const q = Math.min(1, k / .45), s = q < .5 ? 0 : EZ.out((q - .5) * 2); TD.set(sg * (-.55 + 1.5 * s), .85 - .75 * s, .3); poseArm(u, f, TD, e); TD.set(sg * (-.3 + 1.3 * s), 1 - .9 * s, .2); poseArm(f, h, TD, e); }
-      else if (c === 'cheer' && b.uarmL && b.uarmR) { const w = Math.sin(now * .016) * .18; TD.set(-.35 + w, 1, .1); poseArm(b.uarmL, b.farmL, TD, e); poseArm(b.farmL, b.handL, TD, e); TD.set(.35 + w, 1, .1); poseArm(b.uarmR, b.farmR, TD, e); poseArm(b.farmR, b.handR, TD, e); }
+      // 欢呼：两只胳膊往上、往外举成 V 字。方向按人自己的左右（胸口的朝向；+X 是人自己的左边）——原来写的是世界的 ±x，
+      // 人朝着对手（也是 ±x）站，胳膊就一前一后，大头的新人物看着像手搭在头上
+      else if (c === 'cheer' && b.uarmL && b.uarmR) { const w = Math.sin(now * .016) * .12; b.chest.getWorldQuaternion(CQ); TD.set(.78 + w, .95, .12).applyQuaternion(CQ); poseArm(b.uarmL, b.farmL, TD, e); poseArm(b.farmL, b.handL, TD, e); TD.set(-.78 + w, .95, .12).applyQuaternion(CQ); poseArm(b.uarmR, b.farmR, TD, e); poseArm(b.farmR, b.handR, TD, e); }
       else if (c === 'sad' && b.head) { LQ.setFromEuler(LE.set(.5 * e, 0, 0)); b.head.quaternion.multiply(LQ); LQ.setFromEuler(LE.set(.2 * e, 0, 0)); b.chest.quaternion.multiply(LQ); }
     }
 

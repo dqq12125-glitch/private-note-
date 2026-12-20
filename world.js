@@ -2930,7 +2930,8 @@
   const HIKER_LOOK = LOOKS.hiker;
   const VILLAGER_LOOKS = PPL.VILLAGERS, TRAINER_LOOKS = PPL.TRAINERS;
   // 主角的样子跟开场选的男孩 / 女孩走
-  const playerLook = () => (E.S.player && E.S.player.gender === 'girl') ? LOOKS.girl : LOOKS.boy;
+  const ownLook = () => (E.S.player && E.S.player.gender === 'girl') ? LOOKS.girl : LOOKS.boy;   // 家长挑的那张脸、自己的衣服
+  const playerLook = () => (window.EchoFit && EchoFit.dress ? EchoFit.dress(ownLook()) : ownLook());   // 加上换的衣服（wardrobe.js）
   // 怪兽图：Mon3D 的图标（发布的 2D 图标或 3D 截图）；图标索引读完、稀有色图标转好色时（mon3d-ready）重新取一次地址
   const imgCache = {};
   let imgVer = 0;
@@ -3505,7 +3506,7 @@
   function menuSheet() {
     const m = E.S.mon, o = objective();
     const qn = questRows().filter(r => r.seen && r.state === 'open').length;   // 去过的岛上现在能接的委托有几条
-    E.openModal('<h2>' + hx('w.menu.title') + '</h2>' +
+    E.openModal((window.EchoFit && EchoFit.menuBtn ? '<div class="w-menu-top"><h2>' + hx('w.menu.title') + '</h2>' + EchoFit.menuBtn() + '</div>' : '<h2>' + hx('w.menu.title') + '</h2>') +   // 右边是自己，点一下换衣服
       // 「现在要做」能点（2026-11-20 老板）：要先学课本 → 直接去那个单元；别的在地图上 → 关上菜单、左上角那行亮一下（不传送）
       (o ? '<div class="ach" id="w-goal-full" data-act="wGoalGo" role="button" tabindex="0" style="cursor:pointer"><span class="ae">📍</span><div style="flex:1"><b>' + hx('w.menu.goal') + '</b><small>' + E.esc(o.zh) + '</small><small class="goal-go">' + goalGoLabel(o) + '</small></div><span style="color:var(--ink-3);font-weight:800">›</span></div>' : '') +
       (sightOn() ? EchoSight.menuRow() : '') +   // 今日目击（sighting.js）：「现在要做」下面的一行，点开是告示板
@@ -3655,6 +3656,7 @@
     init(api, mg) { E = api; MG = mg; EM = window.EchoMaps; EM.setTownCount(E.W.length); MG.setFieldHooks && MG.setFieldHooks(fieldHooks); GD = guideMake();
       // 今日目击（sighting.js）：它的按钮并进来；给它几个钩子（开一场野外对战、现在在哪张地图、大地图在不在跑、悄悄喷雾还有没有效）
       if (window.EchoSight) Object.assign(actions, EchoSight.init(api, mg, { battle: o => battle('wild', o), map: () => M, running: () => running && !LB, spray: () => WS().repel > 0 }));
+      if (window.EchoFit) Object.assign(actions, EchoFit.init(api, { look: ownLook, save: () => E.save() }));   // 换衣服（wardrobe.js）
       if (window.EchoFinds) Object.assign(actions, EchoFinds.init(api, mg, { save: () => savePos(), hud: () => hud(), idle: () => !freeze() }));   // 路上捡到的东西（finds.js）
       return actions; },
     // mile：学习里程碑（传说的线索）累计的数，见 story.js 的 mile()

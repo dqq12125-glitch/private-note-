@@ -417,7 +417,7 @@
     }
     return (near[key] = best);
   }
-  const art = (look, face) => (window.ECHO_BASE || '') + 'assets/people2d/' + modelOf(look) + (face ? '_p' : '') + '.webp';
+  const art = (look, face) => (look && look.fit && window.EchoFit && EchoFit.img && EchoFit.img(look, modelOf(look), face)) || (window.ECHO_BASE || '') + 'assets/people2d/' + modelOf(look) + (face ? '_p' : '') + '.webp';
 
   window.EchoPeople = { modelOf, MODELS, drawPerson, atlas, portrait, standing, drawnPortrait, drawnStanding, LOOKS, VILLAGERS, TRAINERS, shade };
 })();

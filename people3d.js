@@ -699,12 +699,47 @@
       for (let i = 0; i < n; i++) { const x = (i + .5) / n * 2 - 1; d[i] = Math.round(255 * (.56 * sst(-.03, .05, x) + .44 * sst(.44, .53, x))); }
       ramp = new T.DataTexture(d, n, 1, T.RedFormat); ramp.minFilter = ramp.magFilter = T.LinearFilter; ramp.needsUpdate = true;
     }
+    if (kind === 'line') return p.base;
     const m = kind === 'face' || kind === 'model' ? new T.MeshToonMaterial({ gradientMap: ramp, map: p.map }) : new T.MeshToonMaterial({ gradientMap: ramp, vertexColors: true });
-    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = clamp(outgoingLight, diffuseColor.rgb * 0.66, diffuseColor.rgb * 1.06);\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'people3d';
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', (kind === 'model' ? 'outgoingLight = mix(diffuseColor.rgb, clamp(outgoingLight, diffuseColor.rgb * 0.66, diffuseColor.rgb * 1.06), .42);' : 'outgoingLight = clamp(outgoingLight, diffuseColor.rgb * 0.66, diffuseColor.rgb * 1.06);') + '\n#include <opaque_fragment>'); };
+    m.customProgramCacheKey = () => kind === 'model' ? 'people3d-m' : 'people3d';   // model = Blender 做的人：褶子、衣服之间的影子都画在贴图里了，灯光只留四成，不再盖一大片灰
     return m;
   }
   function matsOf(fn) { let m = MATS.get(fn); if (!m) MATS.set(fn, (m = { body: null, face: new Map() })); return m; }
+  // 描边（2026-12-18）：Blender 做的新人物（tools/blender/PEOPLE.md）带顶点色 COLOR_0，G = 这一处的描边多粗（0 = 不描：眼睛、镜片）。
+  // 和怪兽（monster3d.js 的 skinLineCol）一个办法：同一份网格和骨头再画一遍背面，蒙皮之后沿法线往外推；远处按像素保底（LINE_MIN 个 CSS 像素）。
+  // 一个人多一个 draw call（身子 + 描边 = 2；省电档 detail = 'low' 不描，还是 1 个）。颜色写在顶点色的 R、B、A 里（跟着衣服、皮肤自己的颜色压深，2026-12-20；老模型没有，用黑棕色）。材质大家共用；调用的人给的材质工厂认得 'line' 的，可以再加自己的东西（战斗里水下那截切掉），
+  // 不认得的（返回的不是这一个）照用自带的
+  const LINE_W = .0032, LINE_MIN = 1.5, LINE_U = { value: null };
+  let lineBase = null, lineSz = null;
+  function lineMat() {
+    const T = window.THREE; if (lineBase) return lineBase;
+    LINE_U.value = new T.Vector3(0, 1, LINE_MIN); lineSz = new T.Vector2();
+    const m = new T.MeshBasicMaterial({ color: '#2a1c18', side: T.BackSide });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uPLine = LINE_U;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vPLine;\nvarying vec3 vPInk;\nuniform vec3 uPLine;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vPLine = color.g;\n  vPInk = color.r < .002 && color.b > .998 ? vec3(-1.0) : pow(color.rba, vec3(2.2));\n  { vec4 mvL = modelViewMatrix * vec4(transformed, 1.0); float scL = max(length(modelViewMatrix[0].xyz), 1e-4);\n    float pxL = uPLine.x * mix(1.0, max(-mvL.z, 0.05), uPLine.y) / scL;\n    transformed += normalize(objectNormal) * (color.g * max(' + LINE_W.toFixed(4) + ', uPLine.z * pxL)); }');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPLine;\nvarying vec3 vPInk;').replace('void main() {', 'void main() {\n  if (vPLine < 0.02) discard;').replace('#include <color_fragment>', '#include <color_fragment>\n  if (vPInk.r >= 0.0) diffuseColor.rgb = vPInk;');
+    };
+    m.customProgramCacheKey = () => 'people-line';
+    m.userData.pLine = true;
+    return (lineBase = m);
+  }
+  // 每次画描边之前：这个镜头里一个 CSS 像素在离镜头 1 个单位处有多长（正交镜头不分远近）
+  function lineRB(r, s, cam) {
+    const P = cam && cam.projectionMatrix && cam.projectionMatrix.elements; if (!P || !P[5] || !LINE_U.value) return;
+    const pr = r.getPixelRatio() || 1, h = (r.domElement && r.domElement.clientHeight) || r.getDrawingBufferSize(lineSz).y / pr || 1;
+    LINE_U.value.set(2 / (Math.abs(P[5]) * h), P[15] === 0 ? 1 : 0, LINE_MIN);
+  }
+  function lineOf(fn) {
+    const ms = matsOf(fn); if (ms.line) return ms.line;
+    const base = lineMat(); let m = null;
+    try { m = fn === defMat ? base : fn('line', { base }); } catch (e) { m = null; }
+    if (!m || !m.userData || !m.userData.pLine) { if (m && m !== base && m.dispose) m.dispose(); m = base; }
+    return (ms.line = m);
+  }
 
   function has(look, state) {
     const T = window.THREE;
@@ -875,32 +910,65 @@
   //   跑是「蹬离 → 脚跟收到屁股后面 → 膝盖带着往前提 → 小腿放下去」，走是贴着地往前送。腿短的人步子小、步子密（按 √腿长 换算，和真人一样）。
   // ==================================================================================================
   const { createModel, preload, cycle, bike, BIKE, modelOK, index, create, freeSrc, SRC } = (() => {
-  const MODEL_KEEP = 14, SRC = new Map(), LEGM = .75;   // LEGM：动作是按「胯到脚踝 0.75 米」的人写的，别的身高按比例换算
+  const MODEL_KEEP = 14, HD_KEEP = 3, SRC = new Map(), LEGM = .75;   // LEGM：动作是按「胯到脚踝 0.75 米」的人写的，别的身高按比例换算
   const modelOK = () => { const T = window.THREE; return !!(T && T.GLTFLoader && T.cloneSkinned && T.MeshoptDecoder && window.EchoPeople && EchoPeople.modelOf && location.protocol !== 'file:'); };
   const url = u => (window.ECHO_BASE || '') + 'assets/people3d/' + u;
   let IDX = null, idxP = null, gltf = null, useM = 0;
   const index = () => idxP || (idxP = fetch(url('index.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { IDX = j && j.people ? j : null; if (!IDX) idxP = null; return IDX; }));
   const freeSrc = (id, e) => { if (e.geo) e.geo.dispose(); if (e.map) { const im = e.map.source && e.map.source.data; e.map.dispose(); if (im && im.close) { try { im.close(); } catch (x) { /* 忽略 */ } } } MATS.forEach(m => { const mt = m.model && m.model.get(id); if (mt) { mt.dispose(); m.model.delete(id); } }); SRC.delete(id); };
-  function trimSrc() { const idle = [...SRC].filter(([, e]) => e.scene && !e.refs); if (idle.length > MODEL_KEEP) idle.sort((a, b) => a[1].used - b[1].used).slice(0, idle.length - MODEL_KEEP).forEach(([id, e]) => freeSrc(id, e)); }
+  function trimSrc() { const idle = [...SRC].filter(([, e]) => e.scene && !e.refs); idle.sort((a, b) => a[1].used - b[1].used); const big = idle.filter(([id]) => hasLo(id)); big.slice(0, Math.max(0, big.length - HD_KEEP)).concat(idle.slice(0, Math.max(0, idle.length - MODEL_KEEP))).forEach(([id, e]) => { if (SRC.get(id) === e) freeSrc(id, e); }); }
+  const loadGlb = u => new Promise(res => { const T = window.THREE; if (!gltf) { gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); } gltf.load(url(u), res, undefined, () => res(null)); });
+  const skinned = g => { let m = null; if (g) g.scene.traverse(o => { if (o.isSkinnedMesh) m = o; }); return m; };
+  // 一个人有两份：<id>.glb 是细的（主角、对战里的训练师、正在跟前说话的人），lo/<id>.glb 是减过面、贴图小一半的（地图上远一点的人）。索引里 lo 写了谁有、fits 里 2 = 这套衣服也有
+  // 钥匙后面带 ~ 的是粗的那份；没有粗的就都用细的
+  const hasLo = id => { if (!IDX || !IDX.lo || id.endsWith('~')) return false; const [who, fit] = id.split('+'); return !!IDX.lo[who] && (!fit || (IDX.fits && IDX.fits[fit] > 1)); };
+  // 这个造型用哪个模型；穿着换的衣服就是「人+衣服」（look.fit，wardrobe.js）；lo：要粗的
+  const keyOf = (look, lo) => { const id = EchoPeople.modelOf(look), k = look && look.fit && IDX && IDX.fits && IDX.fits[look.fit] ? id + '+' + look.fit : id; return lo && hasLo(k) ? k + '~' : k; };
   // 一个模型：下载一次大家共用；失败给 null（下次再要时重新试）
   function source(id) {
     let e = SRC.get(id); if (e) return e.p;
-    e = { refs: 0, used: ++useM, scene: null }; SRC.set(id, e);
-    const T = window.THREE; if (!gltf) { gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); }
-    e.p = index().then(x => (x && x.people[id] ? new Promise(res => gltf.load(url(id + '.glb'), res, undefined, () => res(null))) : null)).then(g => {
+    e = { refs: 0, used: ++useM, scene: null }; SRC.set(id, e); const T = window.THREE, lo = id.endsWith('~') ? 'lo/' : '', [who, fit] = id.replace('~', '').split('+');
+    e.p = index().then(x => (!x || !x.people[who] ? null : fit ? Promise.all([loadGlb(lo + who + '.glb'), loadGlb(lo + 'fit/' + fit + '.glb')]).then(([a, b]) => (skinned(a) && skinned(b) ? dress(T, a, b) : null)) : loadGlb(lo + who + '.glb'))).then(g => {
       if (SRC.get(id) !== e) return null;   // 等的时候 release() 了
-      let mesh = null; if (g) g.scene.traverse(o => { if (o.isSkinnedMesh) mesh = o; });
+      const mesh = skinned(g);
       if (!mesh) { SRC.delete(id); return null; }
-      e.scene = g.scene; e.geo = mesh.geometry; e.map = mesh.material.map; e.h = IDX.people[id].h; e.tris = e.geo.index.count / 3;
+      e.scene = g.scene; e.geo = mesh.geometry; e.map = mesh.material.map; e.h = IDX.people[who].h; e.tris = e.geo.index.count / 3;
       if (e.map) e.map.anisotropy = 4; mesh.material.dispose();
       // 骨头原来在哪（身高 = 1、脚底 = 0、面朝 +z），动作里要用的长度和角度一次算好
-      g.scene.updateMatrixWorld(true); const R = {}; mesh.skeleton.bones.forEach(b => { R[b.name] = new T.Vector3().setFromMatrixPosition(b.matrixWorld); }); e.rig = rigOf(T, R);
+      g.scene.updateMatrixWorld(true); const R = {}; mesh.skeleton.bones.forEach(b => { R[b.name] = new T.Vector3().setFromMatrixPosition(b.matrixWorld); }); e.rig = rigOf(T, R, g.scene.userData && g.scene.userData.gait);
       e.geo.computeBoundingSphere(); e.sphere = e.geo.boundingSphere.clone(); e.sphere.center.set(0, .5, 0); e.sphere.radius = .95;   // 动起来也在这个球里
       stat.built++; return e;
     }).catch(x => { SRC.delete(id); if (window.EchoErr) EchoErr.log('gl', '人物模型 ' + id + '：' + (x && x.message), 'people3d'); else console.warn(x); return null; });
     return e.p;
   }
-  function rigOf(T, R) {
+  // 换衣服：甲的头 + 衣服那个模型的身子，拼成一个普通的模型（一块网格、一张贴图、身子的骨架），后面的动作、材质都不用改。
+  // 两个模型都是「脚底 0、头顶 1」：身子整个放缩到脖子和甲一样高，所以换什么衣服人都一样高、头都一样大。头上的三角形 = 主要跟着「头」这根骨头走的；衣服的模型本来就没有头（tools/blender/people/fits.py）
+  function dress(T, ga, gb) {
+    const A = skinned(ga), B = skinned(gb), v = new T.Vector3(), bonesAt = m => { const o = {}; m.skeleton.bones.forEach(b => { o[b.name] = new T.Vector3().setFromMatrixPosition(b.matrixWorld); }); return o; };
+    ga.scene.updateMatrixWorld(true); gb.scene.updateMatrixWorld(true); const ra = bonesAt(A), rb = bonesAt(B), k = ra.head.y / rb.head.y, hd = B.skeleton.bones.findIndex(b => b.name === 'head');
+    gb.scene.traverse(o => { if (o.isBone) o.position.multiplyScalar(k); }); const dx = rb.head.x * k - ra.head.x, dz = rb.head.z * k - ra.head.z, map = A.skeleton.bones.map(b => B.skeleton.bones.findIndex(c => c.name === b.name));
+    const ia = A.material.map.image, ib = B.material.map.image, W = ia.width + ib.width, H = Math.max(ia.height, ib.height), cv = document.createElement('canvas'); cv.width = W; cv.height = H; { const g = cv.getContext('2d'); g.drawImage(ia, 0, 0); g.drawImage(ib, ia.width, 0); }
+    const P = [], N = [], U = [], J = [], Q = [], I = [], C = [], line = A.geometry.attributes.color || B.geometry.attributes.color;   // C：描边多粗（顶点色），老模型没有就给中等
+    const add = (m, pick, ux, sx, sy, put) => {
+      const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv, j = g.attributes.skinIndex, w = g.attributes.skinWeight, x = g.index, lc = g.attributes.color, to = new Int32Array(p.count).fill(-1); m.skeleton.update();
+      const idx = i => {
+        if (to[i] >= 0) return to[i]; to[i] = P.length / 3; m.getVertexPosition(i, v); const js = [j.getX(i), j.getY(i), j.getZ(i), j.getW(i)], ws = [w.getX(i), w.getY(i), w.getZ(i), w.getW(i)]; put(v, js, ws);
+        P.push(v.x, v.y, v.z); lc ? C.push(lc.getX(i), lc.getY(i), lc.getZ(i), lc.itemSize > 3 ? lc.getW(i) : 1) : C.push(0, .5, 1, 1); N.push(n.getX(i), n.getY(i), n.getZ(i)); U.push(ux + t.getX(i) * sx, t.getY(i) * sy); J.push(...js); const s = ws[0] + ws[1] + ws[2] + ws[3] || 1; Q.push(ws[0] / s, ws[1] / s, ws[2] / s, ws[3] / s); return to[i];
+      };
+      for (let f = 0; f < x.count; f += 3) { const a = x.getX(f), b = x.getX(f + 1), c = x.getX(f + 2); if (pick(a, b, c, j, w)) I.push(idx(a), idx(b), idx(c)); }
+    };
+    const ha = A.skeleton.bones.findIndex(b => b.name === 'head'), hw = (i, j, w) => { let s = 0, t = 0; for (const c of ['getX', 'getY', 'getZ', 'getW']) { const q = w[c](i); t += q; if (j[c](i) === ha) s += q; } return t ? s / t : 0; };
+    add(A, (a, b, c, j, w) => hw(a, j, w) + hw(b, j, w) + hw(c, j, w) > .9, 0, ia.width / W, ia.height / H, (q, js, ws) => {
+      const t = clamp((q.y - ra.head.y) / .034 + 1, 0, 1); for (let i = 0; i < 4; i++) { js[i] = map[js[i]]; ws[i] *= 1 - t; } let e = js.indexOf(hd); if (e < 0) { e = ws.indexOf(Math.min(...ws)); js[e] = hd; ws[e] = 0; } ws[e] += t; q.x += dx; q.z += dz;   // 脖子往上整个跟着头，脖子根那一小截慢慢过渡
+    });
+    add(B, () => true, ia.width / W, ib.width / W, ib.height / H, q => q.multiplyScalar(k));
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); if (line) g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('skinIndex', new T.BufferAttribute(new Uint16Array(J), 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(Q, 4)); g.setIndex(I);
+    const tex = new T.CanvasTexture(cv), old = B.material.map; tex.flipY = old.flipY; tex.colorSpace = old.colorSpace; tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping; tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter;
+    B.geometry.dispose(); B.geometry = g; gb.scene.updateMatrixWorld(true); B.bindMode = 'attached'; B.bind(new T.Skeleton(B.skeleton.bones), new T.Matrix4());   // 骨架放缩过了：没给反矩阵，three 按现在的位置重新算
+    [A.material.map, old].forEach(m => { const im = m.image; m.dispose(); if (im && im.close) { try { im.close(); } catch (e) { /* 忽略 */ } } }); A.geometry.dispose(); A.material.dispose(); B.material.map = tex; return gb;
+  }
+  // gf：步子系数（Blender 导出时写在 scene 的 extras 里，长裙、长大褂、老人 < 1）：把腿当成长一点来走 → 步子小一点、步频高一点，脚照样踩实不滑
+  function rigOf(T, R, gf) {
     const dn = new T.Vector3(0, -1, 0), to = (a, b) => new T.Quaternion().setFromUnitVectors(R[b].clone().sub(R[a]).normalize(), dn), G = { R, hipY: R.thighL.y, legs: [], arms: [] };
     ['L', 'R'].forEach((s, i) => {
       const L1 = R['shin' + s].distanceTo(R['thigh' + s]), L2 = R['foot' + s].distanceTo(R['shin' + s]);
@@ -908,7 +976,7 @@
       G.arms.push({ u: 'uarm' + s, f: 'farm' + s, La: R['uarm' + s].distanceTo(R['farm' + s]), Lb: R['farm' + s].distanceTo(R['hand' + s]), Du: to('uarm' + s, 'farm' + s), Df: to('farm' + s, 'hand' + s), s: i ? -1 : 1 });
     });
     G.legs.concat(G.arms).forEach(q => { q.Ui = q.Du.clone().invert(); q.Fi = q.Df.clone().invert(); });
-    G.leg = (G.legs[0].L1 + G.legs[0].L2 + G.legs[1].L1 + G.legs[1].L2) / 2; G.k = G.leg / LEGM; G.FH = R.footL.y / G.k;   // k：动作里的一米 = 模型里多长；FH：脚踝离地多高（动作里的米）
+    G.leg = (G.legs[0].L1 + G.legs[0].L2 + G.legs[1].L1 + G.legs[1].L2) / 2; G.k = G.leg / LEGM * (gf > .5 && gf < 1 ? gf : 1); G.FH = R.footL.y / G.k;   // k：动作里的一米 = 模型里多长；FH：脚踝离地多高（动作里的米）
     return G;
   }
 
@@ -944,12 +1012,12 @@
   const BIKE = { seat: .56, back: -.10, crank: .27, r: .085, barY: .80, barZ: .30, wheel: .215, base: .74 };
 
   function createModel(look, opts) {
-    const T = window.THREE, id = EchoPeople.modelOf(look), fn = typeof opts.mat === 'function' ? opts.mat : defMat, root = new T.Group(), pivot = new T.Group(), holder = new T.Group(), bn = {};
+    const T = window.THREE, who = EchoPeople.modelOf(look), fn = typeof opts.mat === 'function' ? opts.mat : defMat, root = new T.Group(), pivot = new T.Group(), holder = new T.Group(), bn = {};
     root.add(pivot); pivot.add(holder);
     const seed = opts.seed != null ? +opts.seed : (++seedN * .618) % 1;
     const S = { yaw: 0, yawT: 0, fine: false, moving: false, speed: 2.4, state: '', phase: null, hopT: 0, t: seed * 20, p: seed, run: 0, mv: 0, v: 0, acc: 0, lean: 0, ticked: false, W: { bike: 0, surf: 0, hop: 0, talk: 0, wave: 0 }, look: 0, lookT: 0, lookN: 2 + seed * 4 };
     const P0 = new Float64Array(N_POSE), P1 = new Float64Array(N_POSE), a0 = [0, 0, 0], a1 = [0, 0, 0], q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
-    let src = null, built = null, dead = false, G = null, H = (IDX && IDX.people[id] && IDX.people[id].h) || 1.3;
+    let src = null, built = null, dead = false, lo = opts.lod === 'lo' || opts.detail === 'low', G = null, H = (IDX && IDX.people[who] && IDX.people[who].h) || 1.3, id = who;
     const E3 = (q, x, y, z) => q.setFromEuler(e1.set(x, y, z));
 
     const inst = {
@@ -972,9 +1040,15 @@
         if (built) { built.tick(dt); return inst; }
         if (src) pose(dt, om); return inst;
       },
+      // 走到跟前换成细的、走远了换回粗的（省电档一直用粗的）。先下载，到了再换，中间还是原来那份；姿势接着走，不会跳
+      near(on) {
+        const want = !on || opts.detail === 'low'; if (want === lo) return inst; lo = want;
+        (inst.ready || index()).then(() => { const k = keyOf(look, lo); return dead || built || !src || k === id ? null : source(k).then(e => { if (!e || dead || built || lo !== want || e === src) return; detach(); id = inst.id = k; attach(e); if (inst.onready) inst.onready(inst); trimSrc(); }); }); return inst;
+      },
+      get lod() { return src ? (id.endsWith('~') ? 'lo' : 'hd') : ''; },
       dispose() {
         if (dead) return; dead = true; LIVE.delete(inst); if (root.parent) root.parent.remove(root);
-        if (built) built.dispose(); if (inst.body && inst.body.skeleton) inst.body.skeleton.dispose(); if (src) { src.refs--; src.used = ++useM; trimSrc(); }
+        if (built) built.dispose(); detach(); trimSrc();
       },
     };
 
@@ -1071,13 +1145,19 @@
       }
     }
 
+    function detach() { if (inst.body && inst.body.skeleton) inst.body.skeleton.dispose(); holder.clear(); inst.body = inst.line = null; if (src) { src.refs--; src.used = ++useM; } src = null; }
     function attach(e) {
       src = e; e.refs++; e.used = ++useM; G = e.rig; inst.height = H = e.h; inst.tris = e.tris; holder.scale.setScalar(H);
       const g = T.cloneSkinned(e.scene); let mesh = null; g.traverse(o => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) bn[o.name] = o; });
       const ms = matsOf(fn); if (!ms.model) ms.model = new Map(); let mt = ms.model.get(id); if (!mt) { mt = fn('model', { map: e.map }) || defMat('model', { map: e.map }); ms.model.set(id, mt); }
-      mesh.material = mt; mesh.boundingSphere = e.sphere.clone(); mesh.frustumCulled = true; holder.add(g); inst.body = mesh; pose(1 / 60, 0);
+      mesh.material = mt; mesh.boundingSphere = e.sphere.clone(); mesh.frustumCulled = true; holder.add(g); inst.body = mesh;
+      if (e.geo.attributes.color && inst.detail !== 'low') {   // 新模型：描边（见 lineMat）；省电档不描（省一半三角形，省电档本来就没有后期的描边）
+        const ol = new T.SkinnedMesh(e.geo, lineOf(fn)); ol.bind(mesh.skeleton, mesh.bindMatrix); ol.position.copy(mesh.position); ol.quaternion.copy(mesh.quaternion); ol.scale.copy(mesh.scale);
+        ol.boundingSphere = mesh.boundingSphere; ol.frustumCulled = true; ol.castShadow = ol.receiveShadow = false; ol.onBeforeRender = lineRB; ol.name = 'line'; mesh.parent.add(ol); inst.line = ol;
+      }
+      pose(1 / 60, 0);
     }
-    inst.ready = source(id).then(e => {
+    inst.ready = index().then(() => { id = inst.id = keyOf(look, lo); return source(id); }).then(e => e || (id !== who ? source(id = inst.id = who) : null)).then(e => {   // 衣服读不到就穿原来的
       if (dead) return inst;
       if (e) attach(e);
       else { built = createBuilt(look, opts); if (built) { pivot.add(built.root); built.root.scale.setScalar(1.08); inst.body = built.body; inst.face = built.face; inst.height = built.height * 1.08; inst.tris = built.tris; inst.model = false; } }
@@ -1087,7 +1167,7 @@
   }
   // 这个人按这个速度（世界单位每秒）走一圈（两步）多少秒：预览页和测试用
   const cycle = (id, speed) => { const e = SRC.get(id), q = Math.sqrt(e && e.rig ? e.rig.k * e.h : 1), v = speed / q; return q / cad(Math.max(v, .35)); };
-  const preload = looks => (modelOK() ? Promise.all((looks || []).filter(Boolean).map(l => source(EchoPeople.modelOf(l)))) : Promise.resolve([]));
+  const preload = looks => (modelOK() ? Promise.all((looks || []).filter(Boolean).map(l => index().then(() => source(keyOf(l, l.lo))))) : Promise.resolve([]));
 
   // 自行车：给骑车的人画的（尺寸和动作用同一份 BIKE；面朝 +z，轮子踩在 y = 0）。mat(颜色) 由调用的人给
   function bike(mat) {
@@ -1118,7 +1198,8 @@
     GEO.forEach((e, k) => freeGeo(k, e)); GEO.clear();
     FACE.forEach(e => e.tex.dispose()); FACE.clear();
     [...SRC].forEach(([id, e]) => freeSrc(id, e));
-    MATS.forEach(m => { if (m.body) m.body.dispose(); m.face.forEach(x => x.dispose()); if (m.model) m.model.forEach(x => x.dispose()); }); MATS.clear();
+    MATS.forEach(m => { if (m.body) m.body.dispose(); m.face.forEach(x => x.dispose()); if (m.model) m.model.forEach(x => x.dispose()); if (m.line && m.line !== lineBase) m.line.dispose(); }); MATS.clear();
+    if (lineBase) { lineBase.dispose(); lineBase = null; }
     if (ramp) { ramp.dispose(); ramp = null; }
   }
 
@@ -1128,6 +1209,7 @@
     // 这个速度下步子是什么样：f 每秒几个来回（一个来回两步）、d 一只脚踩在地上占一个来回的多少（0.5 = 走，小于 0.5 = 跑）、stride 踩在地上那一段有多长（世界单位）
     gait: v => { const o = {}; gait(Math.max(.3, +v || 0), o); return { f: o.f, d: o.d, stride: o.stride * U, swing: o.A }; },
     // 给测试和预览页看的：缓存里有多少、一共搭过几个造型、花了多少毫秒
+    _src: () => SRC,
     stats: () => ({ geos: GEO.size, faces: FACE.size, models: [...SRC.values()].filter(e => e.scene).length, mats: [...MATS.values()].reduce((n, m) => n + (m.body ? 1 : 0) + m.face.size + (m.model ? m.model.size : 0), 0), live: LIVE.size, built: stat.built, ms: stat.ms }),
   };
   if (modelOK()) index();   // 提早读索引：第一张地图要知道每个人多高

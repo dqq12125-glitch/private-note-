@@ -1,7 +1,7 @@
 // 现成的 3D 人物模型（people3d.js 读 assets/people3d/<id>.glb；代码搭的小人归 tests/people3d.test.js 管）：
 //   · 文件：index.json 里写的每个人都有 .glb（读得出 glTF 头）、assets/people2d/<id>.webp 站姿图、<id>_p.webp 头像；
 //     people.js 里每个造型（LOOKS / VILLAGERS / TRAINERS）用 modelOf() 都落在 MODELS 里；没写 id 的造型挑最像的，不会挑到主角这些有名字的（HERO）
-//   · 一个模型读得进来：有身体网格、顶点没有坏数、比空场景多画不超过 2 个 draw call、三角形 ≤ 9000、真的画得出东西；15 根骨头齐全、身高合理
+//   · 一个模型读得进来：有身体网格、顶点没有坏数、比空场景多画不超过 2 个 draw call、三角形有上限（老做法的 9000；第三版细的 45000，另有一份粗的 ≤ 12000）、真的画得出东西；15 根骨头齐全、身高合理
 //   · 动作：平常 / 走 / 跑 / 骑车 / 踏浪 / 跳 / 说话 / 挥手 每个姿势算得出、没有 NaN、和站着不一样；材质工厂给的材质真的用上
 //   · 走路：按 speed 走，踩在地上的脚不滑、不陷进地里
 //   · 某个模型读不到（404）或文件是坏的：退回代码搭的小人，不报错、能动、能 dispose
@@ -18,7 +18,7 @@ const opts = { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', 
 if (process.env.CHROMIUM_PATH) opts.executablePath = process.env.CHROMIUM_PATH;
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; };
-const TRIS_MAX = 9000;
+const TRIS_MAX = 9000, TRIS_HD = 30000, TRIS_LO = 9000;
 const HERO = ['boy', 'girl', 'leo', 'mia', 'prof', 'whisper', 'rumble', 'mute', 'champion'];   // 和 people.js 里的 HERO 一样：别人不许长成他们
 const BONES15 = ['hips', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 // 空白页：只加载 three、people.js、people3d.js（ECHO_BASE 写在 people3d.js 之前，它一加载就去读索引）
@@ -104,7 +104,8 @@ const blank = async (ctx, base, errs, tag) => {
       if (!inst) { rows.push({ id, fail: 'create 给了 null' }); continue; }
       const early = inst.body === null;
       await inst.ready;
-      const r = { id, early, ms: performance.now() - t0, model: inst.model === true, hasBody: !!(inst.body && inst.body.isSkinnedMesh && inst.body.geometry), tris: inst.tris, h: inst.height };
+      const r = { id, early, ms: performance.now() - t0, model: inst.model === true, hasBody: !!(inst.body && inst.body.isSkinnedMesh && inst.body.geometry), tris: inst.tris, h: inst.height,
+        line: !!(inst.line && inst.line.isSkinnedMesh && inst.line.geometry === (inst.body && inst.body.geometry)) };
       if (r.hasBody) {
         const g = inst.body.geometry, pos = g.attributes.position;
         r.verts = pos.count; r.bad = fin(pos) + fin(g.attributes.normal) + fin(g.attributes.uv) + fin(g.attributes.skinWeight);
@@ -122,8 +123,30 @@ const blank = async (ctx, base, errs, tag) => {
   const okRows = load.filter(r => !r.fail);
   check(modelIds.length > 0 && okRows.length === modelIds.length && okRows.every(r => r.model && r.hasBody && r.map), modelIds.length + ' 个模型都读得进来（走模型、不是退回代码搭的；有蒙皮网格和贴图）' + load.filter(r => r.fail || !r.model || !r.hasBody || !r.map).map(r => ' ' + r.id + (r.fail ? ' ' + r.fail : !r.model ? ' 退回了' : !r.hasBody ? ' 没网格' : ' 没贴图')).join(''));
   check(okRows.every(r => r.bad === 0 && r.verts > 500), '顶点、法线、贴图坐标、蒙皮权重里没有坏数（NaN / 无穷大），顶点数 ' + Math.min(...okRows.map(r => r.verts)) + '–' + Math.max(...okRows.map(r => r.verts)));
+  let NEW = []; try { NEW = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'people3d', 'new.json'), 'utf8')); } catch (e) { /* 还没有新模型 */ }
+  check(NEW.every(id => okRows.some(r => r.id === id && r.line)) && okRows.filter(r => r.line).every(r => NEW.includes(r.id)), 'new.json 里的新模型都有描边外壳（共用身体的网格），别的没有（' + NEW.join(' ') + '）');
   check(okRows.every(r => r.calls - emptyCalls <= 2 && r.calls > emptyCalls), '画出来比空场景多的 draw call 不超过 2 个（' + okRows.map(r => r.calls - emptyCalls).filter((v, i, a) => a.indexOf(v) === i).join(' / ') + '）');
-  check(okRows.every(r => r.tris > 500 && r.tris <= TRIS_MAX && r.drawn === r.tris), '三角形 ' + Math.min(...okRows.map(r => r.tris)) + '–' + Math.max(...okRows.map(r => r.tris)) + '（上限 ' + TRIS_MAX + '），画出来的和报的一样' + okRows.filter(r => r.tris > TRIS_MAX).map(r => ' ' + r.id + ' ' + r.tris).join(''));
+  // Blender 做的新模型（带 COLOR_0）多一层描边外壳：同一份网格再画一遍反面，所以画出来的是两倍
+  const LO = idx.lo || {}, top = r => (LO[r.id] ? TRIS_HD : TRIS_MAX);
+  check(okRows.every(r => r.tris > 500 && r.tris <= top(r) && r.drawn === r.tris * (r.line ? 2 : 1)), '三角形 ' + Math.min(...okRows.map(r => r.tris)) + '–' + Math.max(...okRows.map(r => r.tris)) + '（上限 ' + TRIS_MAX + '，第三版 ' + TRIS_HD + '），画出来的和报的一样（有描边外壳的算两遍）' + okRows.filter(r => r.tris > top(r)).map(r => ' ' + r.id + ' ' + r.tris).join(''));
+  // 粗细两份：地图上远一点的人用粗的，走到跟前换细的，走远了换回来；换的时候骨头、姿势接着用，放掉以后不剩
+  const loIds = Object.keys(LO), loFit = Object.keys(idx.fits || {}).filter(f => idx.fits[f] > 1), small = f => size(path.join(ROOT, 'assets/people3d/lo', f + '.glb'));
+  if (loIds.length) {
+    check(loIds.every(id => small(id) > 20000 && small(id) < size(A3(id))) && loFit.every(f => small('fit/' + f) > 20000), '索引里写了有粗的那 ' + loIds.length + ' 个人、' + loFit.length + ' 套衣服，文件都在，而且比细的小');
+    const lod = await E(async ids => {
+      const { scene, render, run, lookOf, P3 } = TT, out = [];
+      for (const id of ids) {
+        const a = P3.create(lookOf(id), { lod: 'lo' }); let n = 0; a.onready = () => n++; await a.ready; scene.add(a.root); a.set({ moving: true, speed: 4, state: '' }); run(a, .5);
+        const q = { id, lo: a.tris, l0: a.lod, hipA: a.bones.hips.uuid }, wait = async l => { for (let i = 0; i < 400 && a.lod !== l; i++) await new Promise(r => setTimeout(r, 10)); run(a, .1); };
+        a.near(true); await wait('hd'); q.hd = a.tris; q.l1 = a.lod; q.line = !!a.line && a.line.geometry === a.body.geometry; q.kids = a.pivot.children[0].children.length; q.same = a.bones.hips.uuid !== q.hipA; q.drawn = render().tris;
+        a.near(false); await wait('lo'); q.l2 = a.lod; q.back = a.tris; a.near(true); a.near(false); await wait('lo'); q.l3 = a.lod; q.n = n; scene.remove(a.root); a.dispose();
+        const b = P3.create(lookOf(id), { lod: 'lo' }); b.near(true); await b.ready; for (let i = 0; i < 400 && b.lod !== 'hd'; i++) await new Promise(r => setTimeout(r, 10)); q.early = b.lod; b.dispose(); out.push(q);
+      }
+      return out;
+    }, loIds);
+    const badL = lod.filter(q => !(q.l0 === 'lo' && q.lo > 2000 && q.lo <= TRIS_LO && q.l1 === 'hd' && q.hd > q.lo * 1.5 && q.line && q.kids === 1 && q.same && q.l2 === 'lo' && q.back === q.lo && q.l3 === 'lo' && q.early === 'hd' && q.n >= 3));
+    check(!badL.length, '粗细两份换来换去都对（粗的 ' + Math.min(...lod.map(q => q.lo)) + '–' + Math.max(...lod.map(q => q.lo)) + ' 面）' + badL.map(q => ' ' + JSON.stringify(q)).join(''));
+  }
   check(okRows.every(r => r.shown > 300), '真的画得出人来（不是空白）：最少 ' + Math.min(...okRows.map(r => r.shown)) + ' 个像素，最少的是 ' + (okRows.slice().sort((a, b) => a.shown - b.shown)[0] || {}).id);
   check(okRows.every(r => r.h > .9 && r.h < 1.6 && Math.abs(r.h - idx.people[r.id].h) < 1e-6), '身高 ' + Math.min(...okRows.map(r => r.h)) + '–' + Math.max(...okRows.map(r => r.h)) + '，和索引里写的一样');
   console.log('  读一个模型平均 ' + Math.round(okRows.reduce((a, r) => a + r.ms, 0) / Math.max(1, okRows.length)) + ' 毫秒');
@@ -192,7 +215,8 @@ const blank = async (ctx, base, errs, tag) => {
       inst.dispose();
     }
     return out;
-  }, { ids: ['boy', 'girl', 'kid', 'guard', 'granny'].filter(id => modelIds.includes(id)).slice(0, 4).concat(modelIds.filter(id => !['boy', 'girl', 'kid', 'guard', 'granny'].includes(id)).slice(0, 1)) });
+  }, { ids: [...new Set(['boy', 'girl', 'kid', 'guard', 'granny'].filter(id => modelIds.includes(id)).slice(0, 4).concat(modelIds.filter(id => !['boy', 'girl', 'kid', 'guard', 'granny'].includes(id)).slice(0, 1))
+    .concat(NEW.filter(id => modelIds.includes(id))))] });   // Blender 做的新模型每个都走一遍
   const all5 = sl.filter(r => r.sp), sw = all5.filter(r => r.sp >= .8), slow = all5.filter(r => r.sp < .8), cy = sl.filter(r => r.cyc);
   if (process.env.DEBUG_SLIDE) sw.forEach(r => console.log('   ', r.id, r.sp, 'drift%', (r.driftRel * 100).toFixed(2), 'steps', r.steps, 'planted', r.planted, '/', r.frames, 'low%', (r.lowRel * 100).toFixed(2), 'hi-lo', (r.high - r.low).toFixed(3)));
   const fmt = r => r.id + '@' + r.sp + ' 滑 ' + (r.driftRel * 100).toFixed(2) + '%身高';

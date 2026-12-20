@@ -115,7 +115,9 @@ const SAVE = (gfx, extra) => ({
   check(pr.p3.on && pr.p3.player && pr.p3.people >= 6 && pr.p3.paper === 0 && pr.p3.live === pr.p3.people + 1, '主角和镇上 ' + pr.p3.people + ' 个人都是 3D 小人，没有纸片 ' + JSON.stringify(pr.p3));
   check(pr.heads.length >= 6 && pr.heads.every(h => h.top > .95 && h.top < 1.7), '每个人的头顶高度像样（' + pr.heads.map(h => h.top.toFixed(2)).join(' ') + '）');
   // 站到镇子南头往北看（大半个镇子和镇上的人都在画面里）：draw call 和三角形还在预算里
-  await t.tp(12, 19, 'up'); await t.W(900); await t.frames(4); st = await t.st();
+  await t.tp(12, 19, 'up'); await t.W(900);
+  // 量五帧取中间那个：影子隔一阵才重画一次，正好赶上那一帧会多出将近十万个三角形，不是平常的样子
+  { const q = []; for (let i = 0; i < 5; i++) { await t.frames(3); q.push(await t.st()); } q.sort((a, b) => a.tris - b.tris); st = q[2]; console.log('  五帧：' + q.map(v => v.calls + '/' + v.tris).join(' ')); }
   check(st.calls > 30 && st.calls < 120 && st.tris < 360000, '标准档、整个镇子连人都在画面里：' + st.calls + ' 次 draw call、' + st.tris + ' 个三角形，在预算里');
   await t.tp(14, 14, 'up'); await t.frames(3);
   // 剧情换造型 / 把人藏起来：换了造型的还是 3D 小人（旧的收掉了），藏起来的不画，放回来又在
@@ -370,6 +372,24 @@ const SAVE = (gfx, extra) => ({
 
   }
 
+  // ---------- 2½. 最坏的情况：镇上每个人都换成 Blender 新模型（带描边外壳，三角形翻倍）：标准档还在预算里 ----------
+  // （现在只有 6 个人是新模型；这里把所有人都指到这 6 个上，看以后全换完会不会超；远处、屏幕上很小的人不画外壳）
+  if (ONLY !== 'orbit' && ONLY !== 'lost') {
+    const t = await open('?look=new', 'mid');   // 自己的一页（不动别的节在用的 t）
+    // 进来以后把「这个造型用哪个模型」换掉，再重进一次地图（镇上的人重新建）
+    await t.E(() => { const f = EchoPeople.modelOf, P = ['granny', 'gale', 'leader', 'prof']; EchoPeople.modelOf = l => { const id = f(l); if (id === 'boy' || id === 'girl') return id; let k = 0; for (const c of id) k = (k * 31 + c.charCodeAt(0)) >>> 0; return P[k % P.length]; }; });
+    await t.go('t0', 'from:r0');
+    const tal = async (map, x, y) => { await t.tp(x, y, 'up'); await t.W(1500); const L = []; for (let i = 0; i < 5; i++) { await t.frames(3); L.push(await t.st()); } L.sort((a, b) => a.tris - b.tris); const q = L[2];   // 五帧取中间那个（上面说过：影子重画的那一帧不算平常）
+      const n = await t.E(() => { const pr = EchoWorld._debug().R.probe(); return { people: pr.people.length, p3: pr.p3 }; }); return Object.assign({ map, at: [x, y], calls: q.calls, tris: q.tris }, n); };
+    const r2 = [await tal('t0', 12, 19)];
+    await t.go('t2'); const P2 = await t.E(() => { const d = EchoWorld._debug(); return [Math.round(d.PL.x), Math.round(d.PL.y)]; });
+    r2.push(await tal('t2', P2[0], P2[1]), await tal('t2', P2[0], P2[1] + 4));
+    console.log('  全换成新模型：' + JSON.stringify(r2));
+    check(r2.every(q => q.calls < 120 && q.tris < 360000), '标准档、镇上的人全换成新模型（带外壳）：t0 整个镇子、t2 都还在预算里（< 120 次、< 36 万个三角形）' + JSON.stringify(r2.map(q => [q.map, q.calls, q.tris])));
+    check(!t.errs.length, '全换成新模型：没有报错');
+    await t.ctx.close();
+  }
+
   // ---------- 9. 转镜头（新画风的户外地图才有）----------
   if (ONLY !== 'lost') {
     t = await open('?look=new', 'mid', { touch: true });
@@ -505,14 +525,24 @@ const SAVE = (gfx, extra) => ({
     check(hs.every(q => q.faded >= 1 && (q.seen == null || q.seen > .9)), '大房子挡在镜头和主角中间（镜头在南 / 东 / 北 / 西）：四面都淡出去了，主角露在外面 ' + JSON.stringify(hs));
     for (const [x, y, a] of [[13, 10, 0], [12, 2, 90], [11, 2, 180], [11, 2, 270]]) ts.push(Object.assign({ a }, await occ(x, y, a)));
     check(ts.every(q => q.seen == null || q.seen > .85), '树挡在镜头和主角中间：四面都开了圆窗，主角露在外面 ' + JSON.stringify(ts));
+    // 新人物（Blender 做的，带描边外壳）站在镜头和主角中间：身子和外壳用同一套网点一起淡掉，主角露在外面（2026-12-19：外壳没跟着淡，剩一个黑影挡着主角）
+    { const g = await t.E(() => { const n = EchoWorld._debug().M.npcs.find(q => (q.look && q.look.id || q.look) === 'granny'); return n ? [n.x, n.y] : null; });
+      const q = g ? Object.assign({ at: g }, await occ(g[0], g[1] - 2, 0)) : null;
+      check(!!q && (q.seen == null || q.seen > .85), '新人物（奶奶，带描边）站在镜头和主角中间：连描边一起淡掉，主角露在外面 ' + JSON.stringify(q)); }
     { const q = await occ(14, 14, 0); check(q.faded === 0, '走开以后房子都恢复了'); }
     // 太阳转到镜头背后：那片暖光没有了
     await set(180); await t.frames(3); pr = await t.probe();
     check(pr.glow && pr.glow[2] === 0, '朝南看（太阳在背后）：没有那片暖光');
     // 9.8 预算：镇子南头、北头，镜头转到四面
-    { const over = [];
-      for (const [x, y] of [[12, 19], [14, 3]]) for (const a of [0, 90, 180, 270]) { await set(a); await t.tp(x, y, 'up'); await t.W(900); await t.frames(4); const q = await t.st(); if (!(q.calls < 120 && q.tris < 360000 && q.tris > 20000)) over.push(x + ',' + y + '@' + a + '° ' + q.tris + '/' + q.calls); }
-      check(!over.length, '标准档：镜头转到四面，draw call 和三角形都在预算里' + (over.length ? '：' + over.join(' | ') : '')); }
+    { const over = []; let peak = 0, usual = 0;
+      for (const [x, y] of [[12, 19], [14, 3]]) for (const a of [0, 90, 180, 270]) {
+        await set(a); await t.tp(x, y, 'up'); await t.W(900);
+        // 五帧取中间那个是平常的样子；最重的那一帧（正好在重画影子）另外管：不能超过 42 万
+        const L = []; for (let i = 0; i < 5; i++) { await t.frames(i ? 3 : 4); L.push(await t.st()); } L.sort((m, n) => m.tris - n.tris);
+        const q = L[2], top = L[4]; peak = Math.max(peak, top.tris); usual = Math.max(usual, q.tris);
+        if (!(q.calls < 120 && q.tris < 360000 && q.tris > 20000 && top.tris < 420000)) over.push(x + ',' + y + '@' + a + '° ' + q.tris + '/' + q.calls + '（最重一帧 ' + top.tris + '/' + top.calls + '）');
+      }
+      check(!over.length, '标准档：镜头转到四面，draw call 和三角形都在预算里（平常最多 ' + usual + '，重画影子那一帧最多 ' + peak + '）' + (over.length ? '：' + over.join(' | ') : '')); }
     // 9.9 转着镜头换地图：角度留着、显存不涨；进屋（新画风的室内）角度带进去、照样能转，摇杆的「上」跟着镜头；出来接着是屋里最后的角度
     await set(135); await t.tp(14, 14, 'up');
     const r0m = await memOf('t0'), r1m = await memOf('r0');

@@ -271,7 +271,8 @@ def _pack_all_uvs(parts_prep, tex_size):
             islands.append((pi, np.arange(len(tris), dtype=np.int32), uv_loc, w, h))
             uv_raw_per_part.append(np.zeros((len(tris), 3, 2), dtype=F32))
         else:
-            uv_c = _smart_project_part(v, tris)
+            flat = getattr(part, '_flat', None)                       # 放样的零件（kit/figure.py）自己摊平好了：一整条，接缝少
+            uv_c = np.asarray(flat, F32)[tris] if flat is not None else _smart_project_part(v, tris)
             comps = _split_uv_islands(uv_c)
             for comp in comps:
                 sub = uv_c[comp]
@@ -357,7 +358,7 @@ def _sample_rgba_bilinear(img, u, v):
     return c0 * (F32(1.0) - fy) + c1 * fy
 
 
-def _apply_builtin_shade(col, ctx, strength):
+def _apply_builtin_shade(col, ctx, strength, ao=1.0):
     """按 Skin.shade 自动加一层干净克制的明暗（轻顶光 + 暖/冷底影 + 夹缝 AO）"""
     s = float(np.clip(strength, 0.0, 2.0))
     if s <= 1e-4:
@@ -373,7 +374,7 @@ def _apply_builtin_shade(col, ctx, strength):
     out = out * (F32(1.0) - bot_m[:, None]) + (out * bot_tint[None, :]) * bot_m[:, None]
     # 夹缝 AO 轻压暗
     if ctx.ao is not None:
-        occ = (F32(1.0) - smoothstep(F32(0.22), F32(0.86), ctx.ao.astype(F32))) * F32(0.20 * s)
+        occ = (F32(1.0) - smoothstep(F32(0.22), F32(0.86), ctx.ao.astype(F32))) * F32(0.20 * s * float(ao))   # ao：夹缝压暗要几成（人物用小一点，不然一块块脏斑）
         ao_tint = np.array([0.78, 0.76, 0.84], F32)
         out = out * (F32(1.0) - occ[:, None]) + (out * ao_tint[None, :]) * occ[:, None]
     return np.clip(out, F32(0.0), F32(1.0))
@@ -409,7 +410,7 @@ def _dilate_borders(tex, valid, iters=16):
     return img
 
 
-def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_shift=0.0):
+def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_shift=0.0, post=None):
     """在 UV 空间做 2×2 超采样光栅化，逐像素求 Skin.eval + 贴花混合 + 扩边，返回 (H, W, 3) float32 sRGB（底行在前）"""
     S = int(tex_size) * 2
     tri_part = []
@@ -490,6 +491,8 @@ def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_s
     w1_all /= np.maximum(ws, F32(1e-6))
     w2_all /= np.maximum(ws, F32(1e-6))
 
+    if post is not None:
+        P_all, N_all = np.zeros((len(p_all), 3), F32), np.zeros((len(p_all), 3), F32)
     for pi in np.unique(p_all):
         sel = p_all == pi
         pinfo = parts_prep[int(pi)]
@@ -510,6 +513,9 @@ def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_s
             pos = pos_w
         nrm = cn[lt, 0] * a0 + cn[lt, 1] * a1 + cn[lt, 2] * a2
         nrm = (nrm / np.maximum(np.linalg.norm(nrm, axis=-1, keepdims=True), F32(1e-9))).astype(F32)
+
+        if post is not None:
+            P_all[sel], N_all[sel] = pos, nrm
 
         # 局部走向 uv（v 沿单位圆插值，消除 0↔1 绕圈接缝跳变）
         if part.uv is not None:
@@ -555,7 +561,7 @@ def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_s
         if skin is not None:
             col = np.asarray(skin.eval(ctx), dtype=F32)
             if skin.shade > 0:
-                col = _apply_builtin_shade(col, ctx, skin.shade)
+                col = _apply_builtin_shade(col, ctx, skin.shade, getattr(skin, 'ao', 1.0))
         else:
             col = np.ones((len(pos), 3), dtype=F32)
 
@@ -568,6 +574,9 @@ def _bake_texture(parts_prep, uv_list, tex_size, primary_clay, primary_skin, z_s
             col = col * (F32(1.0) - al) + rgba[:, :3] * al
 
         buf[ys_all[sel], xs_all[sel]] = np.clip(col, F32(0.0), F32(1.0))
+
+    if post is not None:                                                     # 整张画完以后再加的（人物：衣服分层的线和影子，kit/contact.py）
+        post(buf, parts_prep, ys_all, xs_all, p_all, P_all, N_all)
 
     # 覆盖率加权 2×2 下采样到 (tex_size, tex_size)
     cov_f = cov.astype(F32).reshape(tex_size, 2, tex_size, 2, 1)

@@ -1490,7 +1490,23 @@
     //   没装那个文件、或者这个造型它不认（has() 说不行），就还是纸片：笔直立着、正对镜头。脚下的圆影子两种都一样（统一在 blobs 里画）。
     //   3D 小人的材质是这里给的（personMat）：和别的东西一样受云影、雾、影子，描边照旧；身体和脸必须是同一种材质，不然脸那一块看得出边 ----------
     const P3S = 1;   // 3D 小人放大多少（和户外一样：主角约 1.2 格高、大人约 1.38）
-    const personMat = (kind, p) => paint(p && p.map ? new T3.MeshToonMaterial({ gradientMap: personTex, map: p.map }) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: 'person-' + kind, sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
+    // 新人物的描边外壳（people3d.js 的 lineMat）：和身子一样进雾；打起来时站在场地边上的人身子用网点淡掉（arPerson），外壳也用同一套网点一起淡（2026-12-19 审查）
+    const personLine = b => {
+      const m = b.clone(), prev = b.onBeforeCompile;
+      m.onBeforeCompile = function (sh, r) {
+        if (prev) prev.call(this, sh, r);
+        const u = sh.uniforms; u.uFogC = U.uFogC; u.uFogP = U.uFogP; u.uHero = U.uHero; if (AR) AR.bind(u, U);
+        sh.vertexShader = 'varying highp vec3 vWp;\n' + (AR ? AR.GLSL.vpars + 'varying float vPf;\n' : '') +
+          sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;' +
+            (AR ? '\n  vPf = uArC.w > 0.0 ? arPerson((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz) : 0.0;' : ''));
+        sh.fragmentShader = 'uniform vec3 uFogC; uniform vec3 uFogP; uniform vec3 uHero; varying highp vec3 vWp;\n' + BAYER + (AR ? AR.GLSL.fpars + 'varying float vPf;\n' : '') +
+          sh.fragmentShader.replace('void main() {', 'void main() {' + (AR ? '\n  if (vPf > 0.02 && bayer4(gl_FragCoord.xy + 1.0) < vPf) discard;' : ''))
+            .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  { float fk = smoothstep(uFogP.x, uFogP.y, length(vWp.xz - uHero.xz)) * uFogP.z; gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogC, fk); }' + (AR ? '\n  gl_FragColor.rgb = arMood(gl_FragColor.rgb, 0.0);' : ''));
+      };
+      m.customProgramCacheKey = () => b.customProgramCacheKey() + '|in'; m.userData.pLine = true;
+      return m;
+    };
+    const personMat = (kind, p) => kind === 'line' ? personLine(p.base) : paint(p && p.map ? new T3.MeshToonMaterial({ gradientMap: personTex, map: p.map }) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: 'person-' + kind, sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
     const headTop = s => (s.inst ? s.inst.height * P3S : s.R ? s.tall : 1.2);   // 头顶多高（头上的牌子放在它上面）
     const atlasCache = {}, spriteMats = {}, PERSON = 1.5;   // 人物纸片多大（一格 = 1）
     const sprites = new Map();   // 地图上的人 n → 纸片
@@ -1529,7 +1545,7 @@
       dropMesh(s);
       const P3 = window.EchoPeople3D;
       let inst = null;
-      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high' }); } catch (e) { inst = null; } }
+      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high', lod: s === player ? 'hd' : 'lo' }); } catch (e) { inst = null; } }
       if (inst) {
         inst.root.scale.setScalar(P3S);
         const recv = () => [inst.body, inst.face].forEach(o => { if (o) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });   // 影子还是脚下那块圆的
@@ -2265,7 +2281,7 @@
         s.seen = seenTick;
         // 在原地打：正在打的训练师由战斗自己画；镜头背后的人不画；旁边的人转过来看，远一点的三帧动一次
         const foeB = bt && arena.isFoe(q.x, q.y); if (foeB && arena.hidden('foe')) { s.root.visible = false; doze(s.root, true); continue; }
-        if (q.mon) monSet(s, q.mon); else setLook(s, q.look);
+        if (q.mon) monSet(s, q.mon); else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (dP < 2.6) s.inst.near(true); else if (dP > 4.5) s.inst.near(false); }   // 走到跟前的人换成细的模型
         s.rx += (q.x - s.rx) * kN; s.ry += (q.y - s.ry) * kN;
         let sx = s.rx + .5, sz = s.ry + .5;
         if (bt && !foeB) {

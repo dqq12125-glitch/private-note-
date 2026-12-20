@@ -18,7 +18,7 @@
 <script>
 // 人物模型（assets/people3d）预览：全部人物、四个方向、走和跑的一圈、各种状态。要用小网站打开（file:// 读不了模型）。代码搭的小人在 tools/people3d-built.html。
 // 网址参数：sheet=cast 全部人物 | turn 几个人转一圈 | gait 走和跑各一圈（地上的横线跟着退，脚踩着地不滑就对了） | states 各种状态 | heads 头部近看；不写 = 会动的
-//   only=boy,girl 只看这几个；size=260 一格多高；yaw=35 斜着看几度；speed=5.2 每秒走多远；cols=8
+//   only=boy,girl 只看这几个（boy+rain = 换了衣服的）；size=260 一格多高；yaw=35 斜着看几度；speed=5.2 每秒走多远；cols=8；heads 近看哪里：fy=0.86 看身高的几成处、fh=0.17 上下各多大
 (async function () {
   'use strict';
   const T = THREE, PP = EchoPeople, P3 = EchoPeople3D, Q = new URLSearchParams(location.search), num = (k, d) => (Q.get(k) != null && isFinite(+Q.get(k)) ? +Q.get(k) : d);
@@ -33,7 +33,7 @@
   const V = []; let W = 0, H = 0;
   const S = { moving: Q.get('walk') === '1', state: Q.get('state') || '', speed: num('speed', 5.2), yaw: num('yaw', 35) };
   async function view(id, x, y, w, h, o) {
-    const inst = P3.create(PP.MODELS[id] || Object.assign({}, PP.LOOKS.boy, { id }), { seed: .2, mat: o.mat }); await inst.ready; scene.add(inst.root); inst.root.visible = false;
+    const inst = P3.create(id.includes('+') ? Object.assign({}, PP.MODELS[id.split('+')[0]], { fit: id.split('+')[1] }) : PP.MODELS[id] || Object.assign({}, PP.LOOKS.boy, { id }), { seed: .2, mat: o.mat }); await inst.ready; scene.add(inst.root); inst.root.visible = false;
     let bk = null; if (o.state === 'bike') { bk = P3.bike(c => new T.MeshLambertMaterial({ color: c })); inst.root.add(bk.root); bk.root.scale.setScalar(inst.height / 1.24); }
     inst.set({ yaw: 0, moving: !!o.moving, speed: o.speed || 0, state: o.state || '', phase: o.phase, snap: true });
     const v = Object.assign({ inst, bk, x, y, w, h, dist: 0 }, o); V.push(v); W = Math.max(W, x + w); H = Math.max(H, y + h);
@@ -52,7 +52,7 @@
   function draw() {
     renderer.setScissorTest(false); renderer.setClearColor(0xcfe4ea, 1); renderer.clear(); renderer.setScissorTest(true);
     for (const v of V) {
-      const yw = (v.yaw == null ? S.yaw : v.yaw) * Math.PI / 180, h = v.inst.height, ty = v.head ? h * .86 : .68, half = v.head ? h * .17 : .84, d = half / Math.tan(cam.fov * Math.PI / 360);
+      const yw = (v.yaw == null ? S.yaw : v.yaw) * Math.PI / 180, h = v.inst.height, ty = v.head ? h * num('fy', .86) : .68, half = v.head ? h * num('fh', .17) : .84, d = half / Math.tan(cam.fov * Math.PI / 360);
       cam.aspect = v.w / v.h; cam.position.set(-Math.sin(yw) * d, ty + d * .10, Math.cos(yw) * d); cam.lookAt(0, ty, 0); cam.updateProjectionMatrix(); sun.position.set(cam.position.x * .6 - Math.cos(yw) * 5, 11, cam.position.z * .6 - Math.sin(yw) * 5);
       gt.offset.set(0, (v.dist * 4) % 1 * -1); v.inst.root.visible = true; renderer.setViewport(v.x, H - v.y - v.h, v.w, v.h); renderer.setScissor(v.x, H - v.y - v.h, v.w, v.h); renderer.render(scene, cam); v.inst.root.visible = false;
     }

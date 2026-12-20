@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>人物立绘 / 头像（从 3D 模型拍）</title>
+<style>html, body { margin: 0; background: transparent; } canvas { display: block; }</style>
+<canvas id="gl"></canvas>
+<script src="../../vendor/three.min.js"></script>
+<script src="../../people.js"></script>
+<script>window.ECHO_BASE = '../../';</script>
+<script src="../../people3d.js"></script>
+<script>
+// tools/people4/render2d.js 用的：从人物的 3D 模型拍全身立绘（400×560）和圆头像（224）要用的透明底图。
+// 网址参数：id=boy  kind=stand|portrait  yaw=15（往右转几度，0 = 正对镜头）  w / h 画布多大（CSS 像素）  dpr
+// 材质和描边就是游戏里 people3d.js 自带的（卡通三档明暗 + 新模型的描边），光和户外差不多：左上方的太阳 + 天光
+(async function () {
+  'use strict';
+  const T = THREE, Q = new URLSearchParams(location.search), num = (k, d) => (Q.get(k) != null && isFinite(+Q.get(k)) ? +Q.get(k) : d);
+  const id = Q.get('id') || 'boy', kind = Q.get('kind') || 'stand', W = num('w', kind === 'stand' ? 400 : 224), H = num('h', kind === 'stand' ? 560 : 224), dpr = num('dpr', 2);
+  const renderer = new T.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
+  renderer.setPixelRatio(dpr); renderer.setSize(W, H); renderer.setClearColor(0x000000, 0);
+  const scene = new T.Scene(), sun = new T.DirectionalLight(0xfff2dc, Math.PI * .70), hemi = new T.HemisphereLight(0xdfeaff, 0xd9cfae, Math.PI * .60);
+  scene.add(sun, hemi);
+  await EchoPeople3D.ready();
+  const [who, fit] = id.split('+'), look = Object.assign({}, EchoPeople.MODELS[who] || Object.assign({}, EchoPeople.LOOKS.boy, { id: who }), fit ? { fit } : {});   // boy+farm = 男孩穿背带裤
+  const inst = EchoPeople3D.create(look, { seed: .2 }); await inst.ready; scene.add(inst.root);
+  inst.set({ yaw: num('yaw', kind === 'stand' ? 15 : 28) * Math.PI / 180, moving: false, speed: 0, state: '', snap: true });
+  for (let i = 0; i < 60; i++) inst.tick(1 / 60);
+  inst.root.updateMatrixWorld(true);
+  const hgt = inst.height, hb = inst.bones && inst.bones.head ? new T.Vector3().setFromMatrixPosition(inst.bones.head.matrixWorld) : new T.Vector3(0, hgt * .78, 0);
+  let cam;
+  if (kind === 'stand') {
+    // 和老立绘一样的取景：人高占画面高的 92%，脚底离下边 4%
+    const s = hgt / (H * .92), b = H * .04 * s;
+    cam = new T.OrthographicCamera(-W / 2 * s, W / 2 * s, H * s - b, -b, .1, 50);
+  } else {
+    // 头像：头顶（连帽子）上面留一点，往下到锁骨
+    // 2026-12-19：收紧一点（原来 1.95 倍头高、头小）、侧过来 3/4（yaw 默认 28°）、主光更强（脸有明暗）
+    const hz = hgt - hb.y, side = hz * 1.62, top = hgt + hz * .05;
+    cam = new T.OrthographicCamera(-side / 2, side / 2, top, top - side, .1, 50);
+    cam.position.x = hb.x;
+  }
+  cam.position.set(cam.position.x, 0, 10); cam.lookAt(cam.position.x, 0, 0); cam.updateProjectionMatrix();
+  sun.position.set(-6, 9, 8); hemi.position.set(0, 10, 0);
+  if (kind !== 'stand') { sun.intensity = Math.PI * .95; hemi.intensity = Math.PI * .46; sun.position.set(-7, 7, 9); }
+  renderer.render(scene, cam);
+  window.R2D = { ready: true, model: !!inst.model, height: hgt, tris: inst.tris };
+})().catch(e => { window.R2D = { ready: true, err: String(e && e.message || e) }; });
+</script>

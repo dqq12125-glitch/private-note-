@@ -3953,7 +3953,7 @@
     setTimeout(() => {
       try {
         const P = window.EchoPeople, P3 = window.EchoPeople3D;
-        if (P && P3 && P3.preload) P3.preload([S.player && S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy]).catch(() => {});
+        if (P && P3 && P3.preload) P3.preload([S.player && S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy].map(l => (window.EchoFit && EchoFit.dress ? EchoFit.dress(l) : l))).catch(() => {});
         if (window.MonsterGame && MonsterGame.preloadTeam) MonsterGame.preloadTeam();
       } catch (e) { /* 只是提前读，读不到进地图时再读 */ }
     }, 900);

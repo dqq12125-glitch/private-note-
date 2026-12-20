@@ -460,7 +460,7 @@
           '#endif');
         L.push('}');
         f = f.replace('#include <aomap_fragment>', L.join('\n'));
-        if (o.sprite) f = f.replace('#include <opaque_fragment>', ['outgoingLight = clamp(outgoingLight, diffuseColor.rgb * 0.7, diffuseColor.rgb * 1.06);'].concat(o.prim ? [
+        if (o.sprite) f = f.replace('#include <opaque_fragment>', [(o.key === 'person-model' ? 'outgoingLight = mix(diffuseColor.rgb, clamp(outgoingLight, diffuseColor.rgb * 0.7, diffuseColor.rgb * 1.06), 0.6);' : 'outgoingLight = clamp(outgoingLight, diffuseColor.rgb * 0.7, diffuseColor.rgb * 1.06);')].concat(o.prim ? [
           '#if NUM_DIR_LIGHTS > 0',
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.5) * smoothstep(-0.2, 0.6, dot(normal, directionalLights[0].direction));',
           '    outgoingLight += (diffuseColor.rgb * 0.5 + vec3(0.5, 0.44, 0.3)) * rk * ' + o.prim.toFixed(2) + ' * (1.0 - 0.6 * cloudSh(vWp.xz)); }',
@@ -2664,7 +2664,24 @@
     //   没装那个文件、或者这个造型它不认（has() 说不行），就还是纸片：笔直立着、正对镜头。脚下的圆影子两种都一样（统一在 blobs 里画）。
     //   3D 小人的材质是这里给的（personMat）：和别的东西一样受云影、雾、影子，描边照旧；身体和脸必须是同一种材质，不然脸那一块看得出边 ----------
     const P3S = 1;   // 3D 小人放大多少（主角约 1.2 格高、大人约 1.38）
-    const personMat = (kind, p) => paint(kind === 'face' || kind === 'model' ? new T3.MeshToonMaterial(Object.assign({ gradientMap: personTex, map: p.map }, p.opts || {})) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: kind === 'face' ? 'person-face' : kind === 'model' ? 'person-model' : 'person', sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
+    // 新人物的描边外壳（people3d.js 的 lineMat，同一份网格画一遍背面）：和身子一样淡掉、一样进雾——夹在镜头和主角中间、贴着镜头的人（NEAR_PV），
+    //   打起来时站在场地边上的人（arPerson），身子用网点淡掉了，外壳也用同一套网点一起淡；不然身子没了，剩一个黑影挡在主角前面（2026-12-19 审查）
+    const personLine = b => {
+      const m = b.clone(), prev = b.onBeforeCompile;
+      m.onBeforeCompile = function (sh, r) {
+        if (prev) prev.call(this, sh, r);
+        const u = sh.uniforms; u.uPlayer = U.uPlayer; u.uFogA = U.uFogA; u.uHaze = U.uHaze; u.uFogP = U.uFogP; if (AR) AR.bind(u, U);
+        sh.vertexShader = 'uniform vec3 uPlayer; varying float vPf; varying highp float vDep; varying highp vec3 vWp;\n' + (AR ? AR.GLSL.vpars : '') +
+          sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vDep = -mvPosition.z;\n' + NEAR_PV +
+            (AR ? '\n  if (uArC.w > 0.0) vPf = max(vPf * arOld(), arPerson((modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz));' : ''));
+        sh.fragmentShader = 'varying float vPf; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + BAYER + (AR ? AR.GLSL.fpars : '') +
+          sh.fragmentShader.replace('void main() {', 'void main() {\n  if (vPf > 0.02 && bayer4(gl_FragCoord.xy + 1.0) < vPf) discard;')
+            .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n  gl_FragColor.rgb = airFog(gl_FragColor.rgb, vDep, vWp.y);' + (AR ? '\n  gl_FragColor.rgb = arMood(gl_FragColor.rgb, 0.0);' : ''));
+      };
+      m.customProgramCacheKey = () => b.customProgramCacheKey() + '|open'; m.userData.pLine = true;
+      return m;
+    };
+    const personMat = (kind, p) => kind === 'line' ? personLine(p.base) : paint(kind === 'face' || kind === 'model' ? new T3.MeshToonMaterial(Object.assign({ gradientMap: personTex, map: p.map }, p.opts || {})) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: kind === 'face' ? 'person-face' : kind === 'model' ? 'person-model' : 'person', sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
     const headTop = s => (s.inst ? s.inst.height * P3S : 1.2);   // 头顶多高（头上的牌子放在它上面）
     const atlasCache = {}, spriteMats = {}, PERSON = 1.5;   // 人物纸片多大（一格 = 1）
     const sprites = new Map();   // 地图上的人 n → 纸片
@@ -2700,7 +2717,7 @@
       dropMesh(s);
       const P3 = window.EchoPeople3D;
       let inst = null;
-      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high' }); } catch (e) { inst = null; } }
+      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high', lod: s === player ? 'hd' : 'lo' }); } catch (e) { inst = null; } }
       if (inst) {
         inst.root.scale.setScalar(P3S);
         // 影子还是脚下那块圆的。模型可能晚一点才到（inst.body 先是空的）：到了再设一遍（onready）；脸可能没有单独一块
@@ -3755,12 +3772,15 @@
       // 其他人物：位置平滑跟上（训练师走过来时不会一格一格跳）
       seenTick++;
       const kN = 1 - Math.exp(-dt * 14), cpx = camera.position.x, cpz = camera.position.z;
+      // 新人物的描边外壳：标准档只给画面上够高（LINE_PX 个 CSS 像素以上）的人画——远处的人小，边几乎看不出，三角形却要再画一遍（标准档的三角形算进草的预算 budget）
+      const lineK = LINE_PX ? (canvas.clientHeight || 600) / (2 * Math.tan(camera.fov * Math.PI / 360)) / LINE_PX : 0;
       // 正在和谁说话：主角站着不动、面前一格有人、按 A 的提示收起来了（对话框开着）——那个人说话时点头、比划
       const dvT = DIRV[V.pdir] || DIRV.down, talkX = Math.round(V.px) + dvT[0], talkY = Math.round(V.py) + dvT[1], talking = !V.pmoving && !V.hint;
+      const lineC = [];
       for (let i = 0; i < V.npcs.length; i++) {
         const q = V.npcs[i], s = sprites.get(q.n) || addPerson(q.n);   // 剧情里临时出现的人现加
         s.seen = seenTick;
-        if (q.mon) iconSheet(s, q.mon, 1.05); else setLook(s, q.look);
+        if (q.mon) iconSheet(s, q.mon, 1.05); else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (dP < 2.6) s.inst.near(true); else if (dP > 4.5) s.inst.near(false); }   // 走到跟前的人换成细的模型
         s.rx += (q.x - s.rx) * kN; s.ry += (q.y - s.ry) * kN;
         let sx = s.rx + .5, sz = s.ry + .5;
         // 在原地打：正在打的训练师由战斗自己画；旁边的人转过来看，挡着镜头的、站在场地里的藏起来（着色器里用网点淡掉）
@@ -3784,6 +3804,7 @@
         s.root.rotation.y = s.inst ? 0 : CAM.orb;   // 纸片（人、怪兽的图标）正对镜头；3D 小人不转，只转 TA 头上的牌子
         const mY = s.inst ? CAM.orb : 0;
         s.root.visible = true;
+        if (s.inst && s.inst.line) { const dL = Math.hypot(sx - cpx, sy + .6 - camera.position.y, sz - cpz), okL = !lineK || s.inst.height * lineK > dL; s.inst.line.visible = okL && !LINE_N; if (okL && LINE_N) lineC.push([dL, s.inst.line]); }
         // 夹在镜头和主角中间、贴着镜头的人淡掉了（着色器 NEAR_PV，同一套数）：脚下的圆影子也不画，不然地上留一个没人的影子
         { const ax = sx - camera.position.x, az = sz - camera.position.z, bx2 = px - camera.position.x, bz2 = pz - camera.position.z, cD = Math.hypot(bx2, bz2) || 1, cd = (ax * bx2 + az * bz2) / cD;
           if (!(Math.hypot(ax, az) < 1.8 || Math.abs(ax * bz2 - az * bx2) / cD < .42 && cd > -.6 && cd < cD - .7 || bk > .5 && (arena.seg(sx, sz) < 2.7 || arena.blk(sx, sy + 1, sz)))) blobAt(sx, sy, sz, .76, .44); }
@@ -3795,6 +3816,8 @@
         if (q.quest && !q.alert && !bt) { if (!s.quest) { s.quest = bubble(questMat); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, headTop(s) + .32 + .22 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.quest.scale.setScalar(bs); s.quest.rotation.y = mY; }
         else if (s.quest) s.quest.visible = false;
       }
+      // 标准档：外壳最多给最近的 LINE_N 个人画（全换成新模型以后 t2 有 14 个人，人人都画外壳要 41 万个三角形、143 次 draw call，超预算）
+      if (LINE_N && lineC.length) { lineC.sort((a, b) => a[0] - b[0]); for (let k = 0; k < lineC.length && k < LINE_N; k++) lineC[k][1].visible = true; }
       for (let i = 0; i < spriteList.length; i++) { const s = spriteList[i]; if (s.seen !== seenTick) { s.root.visible = false; if (s.inst && seenTick - (s.seen || 0) > 600) { dropMesh(s); s.key = ''; } } }   // 很久没露面的（剧情里走掉的、被藏起来的）：把 3D 小人收掉，回来再建
       // 地上的道具
       for (let i = 0; i < pickS.length; i++) {
@@ -3979,6 +4002,7 @@
     }
     // 三角形的上限：这一帧画得多了就把草收近一点，宽裕了再慢慢放回来（中间留一段不动，不来回跳）；草是一簇簇缩回地里的，看不出跳。重画影子的那一帧不算数
     const TRI_CAP = tier === 'high' ? 900000 : tier === 'mid' ? 265000 : 125000, grassD = [9, 28];
+    const LINE_PX = tier === 'mid' ? 44 : 0, LINE_N = tier === 'mid' ? 5 : 0;   // 标准档：人在画面上不到这么高（CSS 像素）就不画描边外壳（省电档根本没有外壳，见 people3d.js）
     let grassK = 1;
     function budget(n) {
       const k = n > TRI_CAP ? Math.max(.55, grassK - .012) : n < TRI_CAP * .9 ? Math.min(1, grassK + .004) : grassK;
