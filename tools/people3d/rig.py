@@ -11,7 +11,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
-R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); A = R + '/art/people/'
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); A = os.environ.get('ECHO_ART', R + '/art/people').rstrip('/') + '/'   # 原画和中间文件不进仓库；在别的工作目录里跑时用 ECHO_ART 指过去
 opt = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 FACES, TEX = int(opt.get('faces', 8000)), int(opt.get('tex', 1024))
 OV = json.load(open(R + '/tools/people3d/joints.json', encoding='utf-8')) if os.path.exists(R + '/tools/people3d/joints.json') else {}
