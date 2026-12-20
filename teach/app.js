@@ -168,7 +168,7 @@
     '.te .te-sh-grid .te-chip{width:100%;min-height:52px;justify-content:center;text-align:center}',
     '.te .te-sh-have{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;text-align:center}',
     '.te .te-sh-have .te-train{height:34px}',
-    '.te .te-sh-nums{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-size:calc(16px * var(--z));font-weight:800;color:var(--ink2);text-align:center}',
+    '.te .te-sh-nums{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;font-size:calc(16px * var(--z));font-weight:800;color:var(--ink2);text-align:center;text-wrap:balance}',   // 两行时上下差不多长，不让「的。」一个字掉到第二行
     '.te .te-sh-nums b{color:var(--ink)}',
     '.te .te-sh-stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:10px 6px;box-shadow:0 3px 0 rgba(59,42,32,.22);text-align:center}',
     '.te .te-sh-stat b{display:block;font-family:var(--te-ft);font-size:calc(24px * var(--z));line-height:1.1;color:var(--ink)}',
@@ -190,7 +190,10 @@
     '.te .te-sh-sec{font-size:15px;font-weight:800;color:var(--ink2);text-align:start;width:100%;padding-inline:4px;margin-top:4px}',
     '.te .te-sh-home-sky{justify-content:flex-start;padding-top:2px;gap:8px}',
     '.te.te-s .te-sh-home-sky{gap:4px;padding-top:0}',
-    '.te.te-w .te-sh-home-sky{justify-content:center}',
+    // 横屏：风筝和牌子贴着天的上沿，下面留给站着的人（放在中间会压着人的脸，人只好缩成一小个躲到底下）
+    '.te.te-w .te-sky.te-sh-home-sky{justify-content:flex-start;padding-top:6px}',
+    // 横屏小手机（667 宽）右边一栏窄：中文按钮别从词中间断开（「接着／上」「去冒／险」），时间那一小段整个换到下一行
+    '.te.te-w.te-s .te-sh-home .te-go{padding-inline:36px}.te.te-w.te-s .te-sh-home .te-go .tx{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:6px}.te.te-w.te-s .te-sh-home .te-go small{margin-inline-start:0}.te.te-w.te-s .te-sh-home :is(.te-go .tx,.te-chip .tx){word-break:keep-all}.te.te-w.te-s .te-sh-home .te-row > .te-chip{padding-inline:8px;gap:5px;font-size:calc(14.5px * var(--z))}',
   ].join('\n');
 
   function ensureShellCss() {

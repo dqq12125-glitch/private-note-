@@ -211,6 +211,15 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await act('ac_apple'); await p.waitForTimeout(900);
       const r = await p.evaluate(t0 => ({ held: EchoTeach.held(), sr: window.__srStarts, tts: window.__tts.slice(t0), all: window.__tts.filter(x => x.net) }), tts0);
       await shut(); await p.waitForTimeout(300);
+      // 同意以前在大地图上找岛民接委托（Lucy 的书包）：不能说「AI 聊天还没开通」（开通了，只是还没同意）——先弹同意那一页，聊天框不开
+      // 只看英语课（西语课同意以前问不到服务器会哪些语言，委托本来就先不开）
+      if (o.course === 'en') {
+        const qb = await p.evaluate(() => { const b = EchoTalk.blocked(); EchoTalk.openQuest('q1-bag', null, () => {}); return b; });
+        await p.waitForTimeout(3000);
+        const qa = await p.evaluate(() => { const box = [...document.querySelectorAll('.te .te-in')].pop(); return { agree: !!box && box.innerText.includes(EchoI18n.t('te.ad.keep')), talk: !!document.getElementById('tk-ov'), held: EchoTeach.held() }; });
+        await shut(); await p.waitForTimeout(300);
+        check(qb === '' && qa.agree && !qa.talk && qa.held, name + '：同意以前接委托：不说「AI 聊天还没开通」，先弹同意那一页（聊天框不开、还是没同意）', { qb, qa });
+      }
       check(mt && r.held, name + '：同意以前打开了设置里的话筒测试，点了话筒', { mt, held: r.held });
       check(!r.sr, name + '：同意以前浏览器自带的识别一次都没开', r.sr);
       // 学英语的有手机里的英语声音，单个的音照样念；西语只有联网的声音——同意以前就不出声

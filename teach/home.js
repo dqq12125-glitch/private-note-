@@ -224,6 +224,7 @@
 
     K = TeachKite.mount(box, { lang: C.lang, mean: m.ui });
     const scr = K.screen({ sand: true, grass: true });
+    scr.el.classList.add('te-sh-home');
     scr.sky.classList.add('te-sh-home-sky');
     const placeName = window.TeachStage && TeachStage.placeOf ? TeachStage.placeOf(job.who || 'hugo', job.unit || 0) : 'gate';
     stage = m.mountStage(box, K, { place: placeName || 'gate', light: isEve ? 'eve' : 'day' });

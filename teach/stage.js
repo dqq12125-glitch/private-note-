@@ -470,7 +470,9 @@
       const mh = clamp(sc.h * (wide ? 0.30 : 0.27), 86, Math.min(sc.w * 0.34, 185)) * (monsterObj.size || 1);
       const mw = mh;
       const fracX = side === 'right' ? 0.80 : 0.20;
-      const cx = sc.x + sc.w * fracX;
+      let cx = sc.x + sc.w * fracX;
+      // 拦路绳的木桩在 8% / 92%（layoutRope）：怪兽别站在木桩上，往里让开（它比木桩靠前，叠在一起看着像穿过去了）
+      if (ropeState && ropeState.pts) { const gap = 7 + 8 + mw / 2; cx = side === 'right' ? Math.min(cx, sc.x + sc.w * 0.92 - gap) : Math.max(cx, sc.x + sc.w * 0.08 + gap); }
       const bottomY = sc.y + sc.h + (wide ? -6 : 16);
       const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q / 2), y: Math.round(bottomY - q), w: Math.round(q), h: Math.round(q) });
       const out = side === 'right' ? 1 : -1;

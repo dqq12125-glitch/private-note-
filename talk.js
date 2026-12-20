@@ -346,6 +346,8 @@
   // 安卓 APK 里有原生桥（EchoNative）并且存了百炼密钥：直连阿里云，不用中转服务（逻辑在 talk-core.js，和中转服务一样）
   // 新教学（teach/app.js）还没同意：声音、听出来的字、要念的句子一样都不往外发——没有服务器可连（relayUrl 是空的）
   const held = () => { try { return !!(window.EchoTeach && EchoTeach.held && EchoTeach.held()); } catch (e) { return false; } };
+  // 还没同意、而且新教学能弹同意那几页（teach/start.js 的 adult）
+  const adultAsk = () => { try { return held() && !!(window.EchoTeach && EchoTeach.ensureAdult && window.TeachStart); } catch (e) { return false; } };
   const direct = () => { try { return !held() && !cloudOn() && !!(window.EchoNative && window.TalkCore && EchoNative.hasKey()); } catch (e) { return false; } };
   function relayUrl() {
     if (held()) return '';
@@ -800,8 +802,11 @@
   // 没开通、手机说没网、今天的聊天时间用完了。密钥不对 / 额度用完由 game.js 的 chatKeyBad 判断，那一句用 errText('auth' / 'quota') 取
   function blocked() {
     if (langOff()) return tx('tk.lang.h');
-    if (!relayUrl()) return tx('w.q.noai');   // world.js 的字表：「AI 聊天还没开通，请告诉家长」
+    // 新教学里还没同意（held）：服务器地址是空的，但这不是「没开通」——open() 会先弹同意那几页（同意 → 家长密码 → 登录），弄好了接着聊
+    const ask = adultAsk();
+    if (!ask && !relayUrl()) return tx('w.q.noai');   // world.js 的字表：「AI 聊天还没开通，请告诉家长」
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return errTxt('offline');
+    if (ask) return '';
     // 云端模式：没登录、要家长同意的不拦（open() 会弹登录 / 请家长同意那一页）；只有账号说今天的时间用完了才拦
     if (cloudOn()) { try { return ACC() && ACC().need('talk') === 'quota' ? tx('ac.err.quota') : ''; } catch (e) { return ''; } }
     try { if (G && G.S && (G.dayLog().chatDaily || (direct() && DAILY_SEC - usage() < 20))) return kidErr('daily'); } catch (e) { /* 读不到就让他试 */ }
@@ -813,6 +818,8 @@
     const npc = typeof id === 'object' ? id : NPCS.byId[id]; if (!npc) return;
     if (C) { if (C.ending || C.done) close(); else return; }
     lmShut();   // 口语题预热的麦克风先关掉，聊天自己开
+    // 新教学里还没同意：先弹同意那几页，同意完（不再 held）再接着开这段聊天；家长没同意就什么都不开、什么都不发
+    if (adultAsk()) { EchoTeach.ensureAdult('chat', () => { if (!held()) open(id); }); return; }
     const url = relayUrl();
     if (!url) { configure(); return; }
     // 云端模式：没登录 / 年龄段没选 / 孩子还没有家长同意 / 今天的时间用完了 → 先弹那一页（account.js），弄好了再接着开这段聊天
