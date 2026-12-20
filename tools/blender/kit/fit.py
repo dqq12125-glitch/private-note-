@@ -1,5 +1,5 @@
 # 换装的衣服，「最细」那一档（和人物第三版一个做法：照三面高清图，一层一件地搭；数字是原画里的像素）。图怎么切好：tools/blender/PEOPLE.md 的「衣服」一节
-# 一套一个文件：people/fit_farm.py …（def build()），有了就盖过 people/fits.py 里同名的那套老的。身子的骨头、脖子全部一样（游戏里八个头都能接上）
+# 一套一个文件：people/fit_farm.py …（def build()）。身子的骨头、脖子全部一样（游戏里八个头都能接上）
 import os
 import numpy as np
 from .cast import *

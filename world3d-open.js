@@ -3884,6 +3884,9 @@
       // 只在对话框开着时绕（这时候不走路，摇杆的方向不受影响），说完转回正北
       let yawT = 0;
       if (!V.pmoving && -(dv[0] * so + dv[1] * co) > .64) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1]; for (let i = 0; i < V.npcs.length; i++) if (V.npcs[i].x === tx && V.npcs[i].y === ty) { const hs = sprites.get(V.npcs[i].n); need = Math.max(need, hs && hs.inst ? (talking ? .46 : .5) : .72); if (hs && hs.inst && talking) yawT = .56; break; } }
+      // 反过来：对方站在镜头这一边（主角脸朝镜头），夹在中间会被网点淡掉——说话时镜头往近的那边绕，绕到两个人并排站着（差 0.9 弧度左右，TA 就不在镜头和主角中间了）
+      if (talking && dv[0] * so + dv[1] * co > .5) { const tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1], hit = V.npcs.find(q => q.x === tx && q.y === ty), hs = hit && sprites.get(hit.n);
+        if (hs && hs.inst) { let dl = Math.atan2(dv[0], dv[1]) - CAM.orb; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); yawT = dl - (dl >= 0 ? .9 : -.9); } }
       CAM.yaw = snapCam ? 0 : CAM.yaw + (yawT - CAM.yaw) * (1 - Math.exp(-dt * (yawT ? 4.5 : 8)));
       if (Math.abs(CAM.yaw) < .002 && !yawT) CAM.yaw = 0;
       if (snapCam || !CAM.cur) { CAM.cur = need; CAM.curV = 0; } else ease('cur', 'curV', need, need > CAM.cur ? .3 : .6, dt);

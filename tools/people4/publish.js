@@ -26,7 +26,7 @@ const hasLo = {};
   const { optimize } = await import(pathToFileURL(path.join(ROOT, 'tools', 'mon3d', 'glbopt.mjs')).href);
   // 不写 id：只发有配方（tools/blender/people/<id>.py）的——试验用的 dbg 之类不会被顺手发出去
   const RECIPE = path.join(ROOT, 'tools', 'blender', 'people');
-  const fitsPy = fs.existsSync(path.join(RECIPE, 'fits.py')) ? fs.readFileSync(path.join(RECIPE, 'fits.py'), 'utf8') : '', has = id => (fitOf(id) ? new RegExp('^def ' + fitOf(id) + '\\(', 'm').test(fitsPy) : fs.existsSync(path.join(RECIPE, id + '.py')));
+  const has = id => fs.existsSync(path.join(RECIPE, (fitOf(id) ? 'fit_' + fitOf(id).toLowerCase() : id) + '.py'));
   if (!ids.length) ids = fs.existsSync(SRC) ? fs.readdirSync(SRC).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).filter(has) : [];
   const todo = ids.filter(id => fs.existsSync(path.join(SRC, id + '.glb')) && (force || mt(path.join(SRC, id + '.glb')) > mt(path.join(O3, rel(id)))));
   const missing = ids.filter(id => !fs.existsSync(path.join(SRC, id + '.glb')));

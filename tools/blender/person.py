@@ -22,13 +22,11 @@ from kit.pexport import export_person
 
 
 def load(id_):
-    fit = id_.startswith('fit') and id_[3:4].isupper()                       # 换装的衣服都在 people/fits.py：def farm() …
-    one = os.path.join(HERE, 'people', 'fit_' + id_[3:].lower() + '.py'); new = fit and os.path.exists(one)                     # 已经按第三版重做的：一套一个文件
-    path = one if new else os.path.join(HERE, 'people', ('fits' if fit else id_) + '.py')
+    fit = id_.startswith('fit') and id_[3:4].isupper()                       # 换装的衣服 fitFarm → people/fit_farm.py
+    path = os.path.join(HERE, 'people', ('fit_' + id_[3:].lower() if fit else id_) + '.py')
     spec = importlib.util.spec_from_file_location('people_' + id_, path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    if fit and not new: mod.build = getattr(mod, id_[3:].lower())
     return mod
 
 
@@ -42,7 +40,7 @@ def main(argv):
         if a == '--free':
             slots = False
         elif a == '--all':
-            ids += sorted(f[:-3] for f in os.listdir(os.path.join(HERE, 'people')) if f.endswith('.py') and not f.startswith('_') and f != 'fits.py' and not f.startswith('fit_'))
+            ids += sorted(f[:-3] for f in os.listdir(os.path.join(HERE, 'people')) if f.endswith('.py') and not f.startswith('_') and not f.startswith('fit_'))
         else:
             ids.append(a)
         i += 1

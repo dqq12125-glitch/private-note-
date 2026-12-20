@@ -501,7 +501,9 @@ const SAVE = (gfx, extra) => ({
     check(c.to === 0 && !c.zone, '对话框开着：按 Q、拖右半边屏幕都不转（接手指的那一层收起来了）');
     await t.closeDlg(); await t.W(900); await t.frames(8);
     c = await cam();
-    check(c.zone && Math.abs((await t.probe()).yaw) < .05, '说完话：又能转了，镜头还朝北');
+    // 电脑忙的时候一秒只有几帧，镜头转回来要的时间不一定：最多等 3 秒
+    await t.p.waitForFunction(() => { const R = EchoWorld._debug().R, q = R.probe && R.probe(); return q && Math.abs(q.yaw) < .05; }, null, { timeout: 3000 }).catch(() => {});
+    { const y = (await t.probe()).yaw; check(c.zone && Math.abs(y) < .05, '说完话：又能转了，镜头还朝北 ' + JSON.stringify({ zone: c.zone, yaw: +y.toFixed(3) })); }
     // 左手推着摇杆走，右手同时转镜头
     await t.tp(14, 14, 'down'); await t.W(80);
     await touch('touchStart', [[80, 650, 1]], 400); await touch('touchMove', [[80, 625, 1]], 40); await touch('touchMove', [[80, 600, 1]], 40);

@@ -4,7 +4,7 @@
 // 怎么画出来的：
 //   · 3D：衣服是一个没有头的身子（assets/people3d/fit/<衣服>.glb），和主角自己的头在 people3d.js 的 dress() 里拼成一个普通的模型，走路、骑车、对战都照常；
 //   · 2D（对话头像、站着的画）：八张脸 × 每套衣服都从 3D 模型拍好了：assets/people2d/fit/<脸>-<衣服>.webp、…_p.webp（头像）。
-//     做新衣服：tools/blender/people/fits.py 加一个函数 → person.py 出模型 → tools/people4/publish.js fitXxx（连图一起拍）→ 这里 LIST 和 WORDS 各加一行 → tools/fit/voice.js。
+//     做新衣服：tools/blender/people/ 加一个 fit_<小写>.py → person.py 出模型 → tools/people4/publish.js fitXxx（连图一起拍）→ 这里 LIST 和 WORDS 各加一行 → tools/fit/voice.js。
 //
 // 规矩：
 //   · 怎么得到：金币买，价钱写死；或者做到一件事（LIST 里的 get）。没有抽奖、没有限时、没有付真钱的。第一次打开送一套（GIFT1）。
