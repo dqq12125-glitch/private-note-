@@ -303,8 +303,8 @@ def run(i):
     hc = np.array(J['head']) + [0, (1 - J['head'][1]) * .42, 0]; d = v - hc; d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]; fc = np.array([0, .35, 1.]); fc /= np.linalg.norm(fc); k = (sst(J['head'][1] - .005, J['head'][1] + .03, v[:, 1]) * sst(.15, .6, n[:, 2]) * sst(hc[1] + .10, hc[1] + .04, v[:, 1]))[:, None]; n2 = n * (1 - k) + (d * .45 + fc * .55) * k; n2 /= np.maximum(np.linalg.norm(n2, axis=1), 1e-9)[:, None]
     glb(A + 'rig/' + i + '.glb', v, n2, uv, f, W, J, im); json.dump(J, open(A + 'rig/' + i + '.json', 'w')); print(i, len(f), '面', len(v), '点', '%.0f 秒' % (time.time() - t0), flush=True)
 
-ids = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted(f[:-4] for f in os.listdir(A + 'raw') if f.endswith('.glb') and not f.endswith('_shape.glb'))
 if __name__ == '__main__':
+    ids = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted(f[:-4] for f in os.listdir(A + 'raw') if f.endswith('.glb') and not f.endswith('_shape.glb'))
     for i in ids:
         try: run(i)
         except Exception as e:

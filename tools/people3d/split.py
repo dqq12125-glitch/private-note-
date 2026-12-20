@@ -4,7 +4,7 @@ import os, sys, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); A = R + '/art/people'
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); A = os.environ.get('ECHO_ART', R + '/art/people')
 C = json.load(open(R + '/tools/people3d/cast.json', encoding='utf-8'))['sheets']
 os.makedirs(A + '/cut', exist_ok=True)
 for k in ([int(a) for a in sys.argv[1:]] or range(len(C))):

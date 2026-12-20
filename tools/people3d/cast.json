@@ -123,6 +123,24 @@
    "tourA: a relaxed man tourist about 45; grey-black hair under a plain RED baseball cap, NO glasses, short grey beard; light-blue shirt, dark grey trousers, black shoes, a big brown BACKPACK with two wide straps clearly visible on the chest.",
    "tourC: a man tourist about 30; short black hair under a plain RED baseball cap, big rectangular black-rimmed GLASSES clearly visible; orange-yellow polo shirt, black trousers, brown shoes; NO bag and NO straps at all.",
    "farmerF: a cheerful farmer woman about 35; light-brown ponytail, straw sun hat; amber-orange checked shirt with rolled sleeves, long olive-green skirt with a cream apron, brown boots."
+  ],
+  [
+   "fitRain: bright yellow knee-length raincoat, hood folded down, wooden toggles, navy trousers, dark-green rubber boots",
+   "fitSnow: pale lavender and white quilted jacket, cherry-red knitted scarf, plum snow trousers, cream fur-trimmed boots, mittens",
+   "fitFarm: blue denim overalls over a cream-and-red striped T-shirt, rolled trouser legs, brown work boots, small pouch",
+   "fitTrek: sand-coloured safari shirt, moss-green neckerchief, olive shorts, leather belt, long grey socks, hiking boots"
+  ],
+  [
+   "fitPj: midnight-blue pyjamas with cream stars and moons, cream slippers",
+   "fitSailor: white sailor-style top with a navy collar and a small red tie, navy trousers, white deck shoes",
+   "fitCape: tunic with a stitched border, wide leather belt, short travelling cape, charcoal trousers, folded boots",
+   "fitFest: red silk jacket with gold clouds and knot buttons, loose black trousers, black cloth shoes"
+  ],
+  [
+   "fitStar: white padded exploration suit with orange trims, ring collar, utility belt, grey gloves",
+   "fitTrack: mint-green and white track jacket and trousers, white running shoes",
+   "fitDress: sky-blue flowered knee-length dress, cream cardigan, white socks, strap shoes",
+   "fitChamp: white long jacket with gold edging, teal waistcoat and cravat, dark-teal trousers, brown boots"
   ]
  ]
 }

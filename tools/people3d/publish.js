@@ -1,9 +1,10 @@
 // 把绑好骨头的人物（art/people/rig/<id>.glb，rig.py 出的）压成游戏里用的：
 //   assets/people3d/<id>.glb + index.json（每个人多高）、assets/people2d/<id>.webp（全身立绘，透明底）、<id>_p.webp（圆头像）
 //   node tools/people3d/publish.js [id …] [--force]     不写 id = 全部；只做有变化的
+// 原画和母版不进仓库：不在这个目录底下就用环境变量 ECHO_ART 指给它（另一份检出里的 art/people）
 // 压缩用 tools/mon3d/glbopt.mjs（和怪兽同一套），立绘和头像从抠好的原画（art/people/cut/<id>.png，1024 见方，人高占 92%，脚底在下面 4%）裁
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process'), { createRequire } = require('module');
-const ROOT = path.join(__dirname, '..', '..'), P = (...a) => path.join(ROOT, ...a);
+const ROOT = path.join(__dirname, '..', '..'), P = (...a) => path.join(ROOT, ...a), ART = process.env.ECHO_ART || P('art/people');
 const GT = process.env.GLTF_TRANSFORM || 'D:/Claude/tools/gltf/node_modules/@gltf-transform/cli/bin/cli.js', sharp = createRequire(path.join(path.resolve(GT, '..', '..', '..', '..'), '_.js'))('sharp');
 const argv = process.argv.slice(2), force = argv.includes('--force'), only = argv.filter(a => !a.startsWith('--'));
 // 每个人在大地图里多高（一格 = 1；含帽子和头发）。没写的：大人 1.38
@@ -18,10 +19,14 @@ const BIG = { boy: 1, girl: 1, boy_b: 1, girl_b: 1, leo: 1, mia: 1, prof: 1, mom
 const mt = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; } };
 
 (async () => {
-  const rig = P('art/people/rig'), o3 = P('assets/people3d'), o2 = P('assets/people2d'); [o3, o2].forEach(d => fs.mkdirSync(d, { recursive: true }));
-  const all = fs.readdirSync(rig).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).sort(), ids = only.length ? only : all, self = mt(__filename);
+  const rig = path.join(ART, 'rig'), o3 = P('assets/people3d'), o2 = P('assets/people2d'); [o3, o2].forEach(d => fs.mkdirSync(d, { recursive: true }));
+  const all = fs.readdirSync(rig).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).filter(i => !/^fit[A-Z]/.test(i)).sort(), ids = only.length ? only : all, self = mt(__filename);
+  // 换装：衣服（没有头的身子）和只有头的画，fit.py 做好放在 art/people/fit
+  const fdir = path.join(ART, 'fit'), fix = path.join(fdir, 'fit.json'), FX = mt(fix) ? JSON.parse(fs.readFileSync(fix, 'utf8')) : null, f3 = path.join(o3, 'fit'), f2 = path.join(o2, 'fit'); [f3, f2].forEach(d => fs.mkdirSync(d, { recursive: true }));
+  const opts = big => ({ tex: big ? 1024 : 768, q: 82, sharpYuv: true, pos: 12, posPack: true, nrm: 8, uv: 12, simplify: big ? 1 : .72, err: .0012, wUV: 1, minify: true });
   // 1. 模型
-  const jobs = ids.filter(i => force || mt(path.join(rig, i + '.glb')) > mt(path.join(o3, i + '.glb'))).map(id => ({ id, src: path.join(rig, id + '.glb'), dst: path.join(o3, id + '.glb'), opts: { tex: BIG[id] ? 1024 : 768, q: 82, sharpYuv: true, pos: 12, posPack: true, nrm: 8, uv: 12, simplify: BIG[id] ? 1 : .72, err: .0012, wUV: 1, minify: true } }));
+  const jobs = ids.filter(i => force || mt(path.join(rig, i + '.glb')) > mt(path.join(o3, i + '.glb'))).map(id => ({ id, src: path.join(rig, id + '.glb'), dst: path.join(o3, id + '.glb'), opts: opts(BIG[id]) }));
+  if (FX && !only.length) Object.keys(FX.fits).forEach(k => { const src = path.join(fdir, k + '.glb'), dst = path.join(f3, k + '.glb'); if (force || mt(src) > mt(dst)) jobs.push({ id: 'fit/' + k, src, dst, opts: opts(0) }); });
   const N = Math.min(4, jobs.length), kb = {};
   await Promise.all([...Array(N)].map((_, k) => new Promise(res => {
     const f = path.join(os.tmpdir(), 'people3d-' + process.pid + '-' + k + '.json'); fs.writeFileSync(f, JSON.stringify(jobs.filter((_, i) => i % N === k)));
@@ -31,7 +36,7 @@ const mt = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; }
   // 2. 立绘和头像
   let n2 = 0;
   for (const id of ids) {
-    const src = P('art/people/cut', id + '.png'), a = path.join(o2, id + '.webp'), b = path.join(o2, id + '_p.webp'); if (!mt(src)) continue;
+    const src = path.join(ART, 'cut', id + '.png'), a = path.join(o2, id + '.webp'), b = path.join(o2, id + '_p.webp'); if (!mt(src)) continue;
     if (!force && mt(a) > Math.max(mt(src), self) && mt(b) > Math.max(mt(src), self)) continue;
     const J = JSON.parse(fs.readFileSync(path.join(rig, id + '.json'), 'utf8')), y = v => 1024 * (.96 - .92 * v); n2++;
     // 全身：5 : 7 的一张，脚贴着底
@@ -45,9 +50,13 @@ const mt = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; }
     const flat = await sharp(bg).composite([{ input: face }]).png().toBuffer();
     await sharp(flat).composite([{ input: mask, blend: 'dest-in' }]).webp({ quality: 84, alphaQuality: 90 }).toFile(b);
   }
+  if (FX && !only.length) for (const n of Object.keys(FX.fits).concat(Object.keys(FX.heads).map(i => 'h_' + i))) {
+    const src = path.join(fdir, n + '.png'), dst = path.join(f2, n + '.webp'); if (!force && mt(dst) > Math.max(mt(src), self)) continue; n2++;
+    await sharp(src).extract({ left: 146, top: 0, width: 731, height: 1024 }).resize(400, 560).webp({ quality: 86, alphaQuality: 90 }).toFile(dst);
+  }
   // 3. 索引
   const people = {}; fs.readdirSync(o3).filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)).sort().forEach(id => { people[id] = { h: TALL[id] || 1.38 }; });
-  fs.writeFileSync(path.join(o3, 'index.json'), JSON.stringify({ v: 1, people }) + '\n');
-  const sum = d => fs.readdirSync(d).reduce((s, f) => s + fs.statSync(path.join(d, f)).size, 0) / 1048576, t = Object.values(kb).filter(r => r.ok);
+  fs.writeFileSync(path.join(o3, 'index.json'), JSON.stringify(FX ? { v: 1, people, fits: FX.fits, heads: FX.heads } : { v: 1, people }) + '\n');
+  const sum = d => fs.readdirSync(d).reduce((s, f) => { const q = fs.statSync(path.join(d, f)); return s + (q.isDirectory() ? 0 : q.size); }, 0) / 1048576, t = Object.values(kb).filter(r => r.ok);
   console.log('模型 ' + t.length + ' 个' + (t.length ? '（平均 ' + Math.round(t.reduce((s, r) => s + r.bytes, 0) / t.length / 1024) + 'KB、' + Math.round(t.reduce((s, r) => s + r.tris, 0) / t.length) + ' 个三角形）' : '') + '，立绘 ' + n2 + ' 个；一共 ' + Object.keys(people).length + ' 人，' + sum(o3).toFixed(1) + 'MB + ' + sum(o2).toFixed(1) + 'MB');
 })();

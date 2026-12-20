@@ -6,7 +6,7 @@ import os, sys, json, subprocess
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')).replace('\\', '/'); A = R + '/art/people/'; B = 'D:/Claude/tools/blender-5.2.1-windows-x64/blender.exe'
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')).replace('\\', '/'); A = os.environ.get('ECHO_ART', R + '/art/people').rstrip('/') + '/'; B = 'D:/Claude/tools/blender-5.2.1-windows-x64/blender.exe'
 for d in ('side/in', 'side/out', 'side/cell'): os.makedirs(A + d, exist_ok=True)
 W, H, U, FR = 2752, 1536, 1000, .6   # FR：正面原画只给它看衣服怎么画的，缩小一点，省下地方给侧面和背面
 def crop(im): a = np.asarray(im)[..., 3] > 128; ys, xs = np.where(a); return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))

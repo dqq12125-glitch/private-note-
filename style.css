@@ -2785,6 +2785,48 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
   .w-find .fd-pic { width: 44px; height: 44px; }
 }
 
+/* ---------- 换衣服（wardrobe.js）：冒险菜单标题右边是自己的头像；衣柜上面是穿上的样子（往下滑也一直看得见），下面一格一套 ---------- */
+.w-menu-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.w-menu-top h2 { min-width: 0; }
+.ft-go { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 14px 2px 2px; border: 0; border-radius: 99px; background: var(--card); box-shadow: 0 3px 0 var(--line); color: var(--lagoon-d); font: 800 14px/1.2 var(--f-body); cursor: pointer; }
+.ft-go img { width: 44px; height: 44px; border-radius: 50%; }
+.ft-go:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.ft-top { position: sticky; top: -20px; z-index: 1; display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 12px; align-items: center; margin: 0 -18px; padding: 6px 18px 10px; background: var(--foam); }
+.ft-me { display: flex; justify-content: center; padding: 6px 0; border-radius: 18px; background: linear-gradient(#e8f6f3, #b9e0da); }
+.ft-big { height: 208px; width: auto; max-width: 100%; object-fit: contain; }
+.ft-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ft-info .btn { margin: 4px 0 0; padding-inline: 6px; font-size: 16px; line-height: 1.25; }
+.ft-info small { font-size: 14px; line-height: 1.3; color: var(--ink-2); font-weight: 700; }
+.ft-say { align-self: flex-start; max-width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.ft-w { font: 800 22px/1.25 var(--f-display); }
+.ft-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.ft-i { position: relative; min-width: 0; height: 108px; padding: 5px 2px 19px; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); cursor: pointer; }
+.ft-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.ft-i.sel { outline: 3px solid var(--lagoon-d); outline-offset: -3px; }
+.ft-pic { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ft-i.no { background: rgba(255, 255, 255, .55); box-shadow: none; }
+.ft-i em { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font: normal 800 12px/1.2 var(--f-body); color: var(--ink-2); }
+@media (orientation: portrait) and (max-height: 740px) {
+  #sheet:has(> #w-goal-full) > .w-menu-top h2 { font-size: 20px; }
+  #sheet:has(> #w-goal-full) .ft-go { min-height: 40px; padding: 0 12px 0 2px; font-size: 13px; }
+  #sheet:has(> #w-goal-full) .ft-go img { width: 36px; height: 36px; }
+  .ft-big { height: 168px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #sheet:has(> #w-goal-full) > .w-menu-top { grid-column: 1; grid-row: 1; justify-content: flex-start; }
+  #sheet:has(> #w-goal-full) > .w-menu-top h2 { font-size: 20px; }
+  #sheet:has(> #w-goal-full) .ft-go { min-height: 40px; padding: 0 10px 0 2px; gap: 5px; font-size: 13px; }
+  #sheet:has(> #w-goal-full) .ft-go img { width: 36px; height: 36px; }
+  /* 左边是穿上的样子，右边挑 */
+  #sheet:has(> .ft-top) { display: grid; grid-template-columns: minmax(0, 43%) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: 8px 14px; }
+  #sheet:has(> .ft-top) > h2 { grid-column: 1; }
+  #sheet:has(> .ft-top) > .ft-top { grid-column: 1; grid-row: 2; top: 0; margin: 0; padding: 0; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); }
+  #sheet:has(> .ft-top) > .ft-grid { grid-column: 2; grid-row: 1 / 3; }
+  #sheet:has(> .ft-top) > .btn { grid-column: 1 / -1; }
+  .ft-big { height: 168px; }
+  .ft-w { font-size: 19px; }
+}
+
 /* ---------- 另外五种界面语言（es、pt、ja、zh-Hant、id）：只按 <html lang> 生效，中文、英文界面一条都碰不到 ---------- */
 /* 字形：上面那两行字体写的是简体的苹方、雅黑，日文和繁体照它显示就成了大陆写法（「直」「角」「骨」）；安卓没有这些名字，系统按 lang 自己选。
    data-learn = 在学的语言（i18n.js 写在 <html> 上）：西、葡、印尼语界面学日语时，画面上的日文也用日文字形 */

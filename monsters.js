@@ -1052,7 +1052,7 @@
     });
   }
   // ---------- 场边的人（3D 的 B3.setTrainer；2D 画面用立绘） ----------
-  const heroLook = () => { const P = window.EchoPeople; return P && P.LOOKS ? (E.S.player && E.S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy) : null; };
+  const heroLook = () => { const P = window.EchoPeople, l = P && P.LOOKS ? (E.S.player && E.S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy) : null; return l && window.EchoFit && EchoFit.dress ? EchoFit.dress(l) : l; };   // 换了衣服，对战里也穿着
   // 岛主长什么样：地图上写了造型的照写的；没写的按岛的先后（和 world.js 的 LEADER_LOOK 一样；那边给了 EchoWorld.leaderLook 就用那边的）
   const LEADER_ID = ['leader', 'strong', 'grannyT', '', 'octo', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
   function foeLook(b) {

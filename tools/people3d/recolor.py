@@ -5,7 +5,7 @@
 import sys, os, json, struct, io
 import numpy as np
 from PIL import Image
-A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'people')
+A = os.environ.get('ECHO_ART') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art', 'people')
 NEW = {
   'momC':     ('momR',     [(340, 12, .5, .25, 212, .95, 1.0)]),
   'uncle':    ('dadB',     [(195, 235, .3, .15, 138, .95, 1.0)]),

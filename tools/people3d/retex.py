@@ -36,6 +36,15 @@ def read(path):
     for c in range(4): np.add.at(W, (np.arange(len(v)), jn[:, c]), wt[:, c])
     return v, acc(at_['NORMAL']).astype(np.float64), acc(at_['TEXCOORD_0']).astype(np.float64), acc(q['indices']).reshape(-1, 3).astype(int), W
 
+def half_w(J, M, i):
+    """脸的半宽：原画正面，嘴上面一点那几行脸皮有多宽（那里没有耳朵）。大人脸长而窄，小孩脸圆，五官那一块的宽度按这个定，不然会把鬓角也印到太阳穴上"""
+    C, Sf, K, _, _ = art(A + 'cut/' + i + '.png', M); L = cv2.cvtColor(np.asarray(Sf, np.float32) / 255, cv2.COLOR_RGB2LAB); ey, mo, ch = J['face']; ed = ey - ch; R = lambda y: int((1 - y) * N); cxi = (J['cx'] - X0) * N
+    b = L[R(ey - .22 * ed):R(mo + .16 * ed), int(cxi - .3 * ed * N):int(cxi + .3 * ed * N)].reshape(-1, 3); sk = np.median(b, 0); m = (np.hypot(L[..., 1] - sk[1], L[..., 2] - sk[2]) < 13) & (np.abs(L[..., 0] - sk[0]) < 24) & M
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, int(.25 * ed * N) | 1), np.uint8)) > 0; w = []
+    for y in range(R(mo + .28 * ed), R(mo + .06 * ed)):
+        r = [(a_, b_) for a_, b_ in rig.runs(m[y]) if a_ - .006 <= J['cx'] <= b_ + .006]
+        if r: w.append(min(J['cx'] - r[0][0], r[0][1] - J['cx']))
+    f = float(np.percentile(w, 60)) / ed if len(w) > 4 else .7; return float(np.clip(f * 1.06, .50, .84))
 # ---------- 脸上的起伏 ----------
 def calm(v, J, D, i):
     """生成的模型在眼睛、眉毛、刘海下面有一道道坎，正面看不出来，转过去眼睛就断成两截：把五官那一块的前后深浅抹匀（鼻子、嘴留着），别的地方不动"""
@@ -121,7 +130,7 @@ def bake(i, v, gn, f, uv, P, PN, PC, M, Df, J):
     # 脸皮是什么颜色
     ey, mo, ch = J['face']; ed = ey - ch; cb = tr('f', .6) & (np.abs(p[:, 0] - cx) < .5 * ed) & (p[:, 1] > mo + .18 * ed) & (p[:, 1] < ey - .22 * ed); sk = np.median(V['f']['s'][cb], 0); skin = (dist(E, sk) < 12) & (p[:, 1] > ny - .05)
     ey, mo, ch = J['face']; ed = ey - ch
-    el = lambda y, rx, ry: sst(1.10, .90, np.hypot((p[:, 0] - cx) / (rx * ed), (p[:, 1] - y) / (ry * ed))); core = np.maximum.reduce([el(ey + .06 * ed, .84, .50), el((ey + mo) / 2, .34, .48), el(mo, .58, .17), el(ey + .50 * ed, .74, .55) * (n[:, 2] > .25)]) * (n[:, 2] > .02)   # 五官那一块：不管模型上眼窝、鼻子怎么起伏，整块照正面原画印
+    el = lambda y, rx, ry: sst(1.10, .90, np.hypot((p[:, 0] - cx) / (rx * ed), (p[:, 1] - y) / (ry * ed))); core = np.maximum.reduce([el(ey + .06 * ed, J['fr'], .50), el((ey + mo) / 2, .34, .48), el(mo, .58, .17), el(ey + .50 * ed, J['fr'] * .88, .55) * (n[:, 2] > .25)]) * (n[:, 2] > .02)   # 五官那一块：不管模型上眼窝、鼻子怎么起伏，整块照正面原画印
     jaw = (i not in BEARD) * skin * sst(ch - .14 * ed, ch - .06 * ed, p[:, 1]) * sst(ey - .12 * ed, ey - .34 * ed, p[:, 1]) * sst(fz - .62 * hh, fz - .45 * hh, p[:, 2]); E = E + (sk - E) * (.7 * jaw * sst(3, 7, dist(E, sk)))[:, None]; tl = sst(ch + .10 * ed, ch + .24 * ed, p[:, 1])   # 下巴尖：原画的下巴比模型高一点，脖子的影子会印上来，卡得更严
     # ---------- 合起来 ----------
     hp = gd[:, 0]; q = cKDTree(p); s = rng.permutation(len(p))[:160000]; ts = cKDTree(feat[s]); _, kk = ts.query(feat, k=20, workers=-1); det = np.clip(hp - hp[s][kk].mean(1), -9, 7) * .7   # 底色里的小明暗（耳朵、衣褶）
@@ -129,7 +138,7 @@ def bake(i, v, gn, f, uv, P, PN, PC, M, Df, J):
     ws, cols = [], []
     for vw, d in V.items():
         nz = d['nz']; ag = sst(21, 11, dist(d['s'], E))
-        if vw == 'f': lo, hi = .34 - .10 * hz, .54 - .12 * hz; o0 = np.maximum(ag, sst(.44 - .06 * hz, .60 - .06 * hz, nz)); ds = dist(d['s'], E); ok = o0 * (1 - jaw) + jaw * np.clip((7 + 5 * tl - ds) / 5, 0, 1); ok = np.where(p[:, 2] > fz + .022, ag, np.maximum(ok, core)); ok = np.where((p[:, 2] > fz + .022) & (np.abs(p[:, 0] - cx) < .03) & (p[:, 1] < ey), np.maximum(ok, core), ok)   # 比脸还往前探的（不是鼻子）是帽檐
+        if vw == 'f': lo, hi = .34 - .10 * hz, .54 - .12 * hz; o0 = np.maximum(ag, sst(.44 + .06 * hz, .60 + .06 * hz, nz)); ds = dist(d['s'], E); ok = o0 * (1 - jaw) + jaw * np.clip((7 + 5 * tl - ds) / 5, 0, 1); ok = np.where(p[:, 2] > fz + .022, ag, np.maximum(ok, core)); ok = np.where((p[:, 2] > fz + .022) & (np.abs(p[:, 0] - cx) < .03) & (p[:, 1] < ey), np.maximum(ok, core), ok)   # 比脸还往前探的（不是鼻子）是帽檐
         elif vw == 'b': lo, hi = .36, .56; ok = np.maximum(ag, sst(.55, .72, nz))
         else: lo, hi = .42, .62; ok = np.maximum(ag, sst(2.2, 3.2, far) * (1 - hz)) * np.where(skin & (p[:, 2] > fz - .30 * hh * 2), 0, 1)   # 脸上只信正面那张
         kz = np.clip((nz - lo) / (hi - lo), 0, 1); kz = kz * kz * (3 - 2 * kz); kz = np.maximum(kz, core) if vw == 'f' else kz; nz = np.maximum(nz, core * .95) if vw == 'f' else nz; ok = ok * (1 - hz) if vw in 'lr' and o.get('sidehead') is False else ok; ws.append(d['w'] * ok * kz * np.clip(nz, 0, 1) ** 6 * {'f': 1 + 60 * hz, 'b': 1 + 4 * hz}.get(vw, 1.))
@@ -146,12 +155,12 @@ def yield_(i, nme, x, on): im = np.zeros((S, S, 3), np.float32); im[on] = x; g =
 
 def run(i):
     t0 = time.time(); m, rv, tex, _, _ = rig.load(i); assert tex is not None, '没有底色：先跑 gen3d.py --noshape'
-    P, PN, PC = rig.sample(m, rv, tex); P[:, 0] -= np.percentile(P[P[:, 1] < .12][:, 0], [1, 99]).mean(); M, D = front(P); J = json.load(open(A + 'rig_1217/' + i + '.json')); J['face'] = FACE[i]
+    P, PN, PC = rig.sample(m, rv, tex); P[:, 0] -= np.percentile(P[P[:, 1] < .12][:, 0], [1, 99]).mean(); M, D = front(P); J = json.load(open(A + 'rig_1217/' + i + '.json')); J['face'] = FACE[i]; J['fr'] = OV.get(i, {}).get('fr') or half_w(J, M, i)
     v, n0, _, f, W = read(A + 'rig_1217/' + i + '.glb'); gn = normals(v, f); vm, f, uv, nf = unwrap(v, gn, f, J, D); v, n0, gn, W = v[vm], n0[vm], gn[vm], W[vm]
     v2, cw = calm(v, J, D, i); print('    脸上抹平了 %d 个点，最多挪 %.3f' % ((cw > .05).sum(), np.abs(v2 - v).max()))
     im = bake(i, v, gn, f, uv, P, PN, PC, M, D, J); os.makedirs(A + OUT, exist_ok=True); rig.glb(A + OUT + '/' + i + '.glb', v2, n0, uv, f, W, J, im); json.dump(J, open(A + OUT + '/' + i + '.json', 'w'))
     for k, x in list(LAYER.items()): rig.glb(A + OUT + '/' + i + '~' + k + '.glb', v, n0, uv, f, W, J, x)
-    print(i, len(f), '面', len(v), '点', '脸', nf, '面', '%.0f 秒' % (time.time() - t0), flush=True)
+    print(i, len(f), '面', len(v), '点', '脸', nf, '面 脸半宽 %.2f' % J['fr'], '%.0f 秒' % (time.time() - t0), flush=True)
 
 if __name__ == '__main__':
     for i in [a for a in sys.argv[1:] if not a.startswith('--')]:

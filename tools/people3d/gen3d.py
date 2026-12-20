@@ -10,7 +10,7 @@ from hy3dgen.shapegen.utils import read_safetensors
 _st.load_file = lambda filename, device='cpu': read_safetensors(filename, device if isinstance(device, str) else 'cpu')
 import trimesh
 from PIL import Image
-R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); CUT, OUT = R + '/art/people/cut/', R + '/art/people/raw/'
+R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); CUT, OUT = [os.environ.get('ECHO_ART', R + '/art/people').rstrip('/') + x for x in ('/cut/', '/raw/')]
 opt = dict(a[2:].split('=', 1) for a in sys.argv[1:] if a.startswith('--') and '=' in a)
 SEED, TAG = int(opt.get('seed', 7)), ('_' + opt['tag'] if 'tag' in opt else ''); FORCE = '--force' in sys.argv
 ids = [a for a in sys.argv[1:] if not a.startswith('--')] or sorted(f[:-4] for f in os.listdir(CUT) if f.endswith('.png'))
