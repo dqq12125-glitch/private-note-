@@ -104,7 +104,7 @@ EM.define('t2', {
 ## 2. 人物（npc / people）
 
 ```js
-{ role: 'talk', name: 'Farmer Joe', look: 'farmer' 或造型对象, g: 'm'/'f', face: 'down', say: [[en, zh], ...], speak: '要跟读的一句（可省，读完送 10 金币，每天一次）' }
+{ role: 'talk', name: 'Farmer Joe', look: 'farmer' 或造型对象, g: 'm'/'f', face: 'down', say: [[en, zh], ...], speak: '要跟读的一句（可省，读完送 10 金币，每天一次）', speakZh: '跟读那句的中文（和 say 里某一句一模一样就不用写）' }
 { role: 'trainer', name: 'Camper Amy', look: 'kidF', g: 'f', face: 'left', sight: 4, under: ',', lines: [[en, zh]], win: [en, zh], after: [[en, zh]], types: ['grass', 'bug'], n: 2, lv: 1 }
       // types：队伍的属性；n：几只；lv：比这里的野生怪兽高几级；也可以 team: [['sprouty', 0], ['bubbly', 1]]（编号, 加几级）
 { role: 'guard', badge: 7, ... }   { role: 'ferry', ... }   { role: 'nurse' } { role: 'clerk' } { role: 'leader' }（岛主，用 data.js 里的 boss）

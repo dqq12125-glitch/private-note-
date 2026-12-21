@@ -49,6 +49,7 @@
       'w.aiskip': '📶 先跳过（已放进复习，联网后要补说）', 'w.skip': '先跳过',
       'w.dlg.hear': '再听一遍', 'w.dlg.listen': '🔊 仔细听！（点右上角的喇叭再听一遍）', 'w.dlg.zh.aria': '看中文', 'w.dlg.zh.btn': '译',
       'w.mic.aria': '开始说话', 'w.mic.down': '📶 AI 打分暂时用不了：可以先跳过，联网以后在复习里补说', 'w.mic.tap': '点麦克风，大声说出来',
+      'w.free.tap': '点麦克风，跟着说一遍', 'w.free.ok': '听到了，说得好！', 'w.free.low': '绿色的词听到了，再跟着说一遍',
       'w.self.hint': '大声说出来，说完点「我说完了」', 'w.self.done': '🎤 我说完了',
       'w.ans.down': '📶 AI 打分暂时用不了：<b>直接点出正确的回答</b>（这句已放进复习，联网后要补说）',
       'w.ans.sr': '选一句正确的回答，<b>大声说出来</b>（点选项可以先听）', 'w.ans.self': '点出正确的回答，再大声说一遍',
@@ -142,6 +143,7 @@
       'w.aiskip': '📶 Skip for now (saved to review: say it later when you are online)', 'w.skip': 'Skip for now',
       'w.dlg.hear': 'Listen again', 'w.dlg.listen': '🔊 Listen carefully! (Tap the speaker at the top right to hear it again)', 'w.dlg.zh.aria': 'Show the meaning', 'w.dlg.zh.btn': 'Meaning',
       'w.mic.aria': 'Start speaking', 'w.mic.down': '📶 AI scoring is not working right now. You can skip for now and say it in review when you are online', 'w.mic.tap': 'Tap the mic and say it aloud',
+      'w.free.tap': 'Tap the mic and repeat it', 'w.free.ok': 'Got it. Well said!', 'w.free.low': 'I heard the green words. Say it once more',
       'w.self.hint': 'Say it aloud, then tap "I said it"', 'w.self.done': '🎤 I said it',
       'w.ans.down': '📶 AI scoring is not working right now: <b>just tap the right answer</b> (this line is saved to review: say it later when you are online)',
       'w.ans.sr': 'Choose the right answer and <b>say it aloud</b> (tap an answer to hear it first)', 'w.ans.self': 'Tap the right answer, then say it aloud',
@@ -1199,7 +1201,9 @@
   function talk(pages, onDone) {
     // 别的课：先记下还没换名字的英语原文（台词翻译表按原文找，tools/course/SPEC.md §8）
     if (E.lang) pages.forEach(p => { if (p.en0 === undefined) { p.en0 = p.en; p.target0 = p.target; } });
-    pages.forEach(p => ['en', 'zh', 'ui', 'target', 'who'].forEach(k => { p[k] = fill(p[k]); }));
+    // tzh：要说的那句的中文（「Can you say it?」那几页，上面那行中文说的不是这一句）→ 英语课换成界面语言的意思，写在那句下面；别的课由 langPage 换
+    if (!E.lang) pages.forEach(p => { if (p.kind === 'speak' && p.tzh && p.mean === undefined) p.mean = gloss({ en: p.target, zh: p.tzh }); });
+    pages.forEach(p => ['en', 'zh', 'ui', 'target', 'who', 'tzh', 'mean'].forEach(k => { p[k] = fill(p[k]); }));
     if (E.lang) pages.forEach(langPage);
     if (E.teach) pages = untold(pages);
     dlg = { pages, i: 0, onDone, tries: 0 }; showPage();
@@ -1263,7 +1267,7 @@
           const enT = pg.target;
           pg.target = ln.t; pg.tl = true;
           // 要说的那句下面的意思：英语界面是英语原文；中文界面这一页的中文（说明里带着意思）在上面那一行
-          pg.mean = zhUi ? null : ln.mean;
+          pg.mean = zhUi ? (pg.tzh ? cw(pg.tzh, true) : null) : ln.mean;
           // 说明这一行是界面语言（🔊 念的是要说的那句，wHear）
           // 中文界面用这一页的中文：夹着的英语换成译文、名字换成这门课的写法（「对它大声说：Bubbly，做我的伙伴吧！」的怪兽名，E.glossText）；
           // 换不干净（还剩英语单词）就用「用…说：」
@@ -1337,11 +1341,13 @@
     if (!pg) { closeDlg(); return; }
     dlg.tries = 0; dlg.picked = false;
     // 新教学（TEACH.md §6.1「lineMode = 'own' 那条规矩」）：要说的那句不是教过的（剧情、指路人写死的话、机关）——
-    // 整句亮着、先念一遍、跟着说，不打分：按「我说完了」就过，不记进记忆（没有 q）。桥给的题（有 q）都是教过的，照旧打分
+    // 整句亮着、先念一遍、跟着说，不打分、不记进记忆（没有 q）。桥给的题（有 q）都是教过的，照旧打分。
+    // 2026-12-22 老板的截图（尺子 Rick「Can you say it?」）：以前这种句子只有一个「我说完了」，按一下就过，话筒根本没开。
+    // 现在能识别的机器照样开话筒：听到的词标绿，说出一半左右就过，不给分数、不标红；一开始就能「先跳过」。不能识别、AI 用不了的才用「我说完了」
     dlg.free = !!(E.teach && pg.kind === 'speak' && !pg.q && pg.target && E.teach.lineMode(pg.target) === 'own');
     // 别的课：课程内容的那句话不一个字一个字打出来（要整句标读音）；rb 显示要学的那句话（标读音，英语课就是 esc）
     // finds.js 的台词页：enHTML 带读音的那句（不一个字一个字打）、sayT 交给手机念的（日语是假名）、own 已经是这门课的话（直接念，不再查台词翻译表）
-    const sr = E.speakMode() === 'sr' && !dlg.free, esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !pg.enHTML && !(E.lang && E.entryOf(pg.en)), rb = t => (pg.enHTML || (E.lang ? E.ruby(t) : esc(t)));
+    const sr = E.speakMode() === 'sr' && !(dlg.free && E.aiDown && E.aiDown()), esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !pg.enHTML && !(E.lang && E.entryOf(pg.en)), rb = t => (pg.enHTML || (E.lang ? E.ruby(t) : esc(t)));
     // AI 打分用不了（没网 / 额度 / 没密钥，game.js 的 aiDown，评估第 3 条）：说话任务给「先跳过（已放进复习，联网后要补说）」，
     // 选回答的任务改成直接点出正确的回答（还是要听懂）
     const down = sr && (pg.kind === 'speak' || pg.kind === 'answer') && !!(E.aiDown && E.aiDown());
@@ -1349,7 +1355,7 @@
     // 「先跳过（已放进复习……）」和 game.js 的 SKIP_TXT 是同一句（字表里一份；game.js 搬字表时用同一个说法）
     // skipOk（finds.js 递东西前的那句）：「不说，直接给」一开始就在（没话筒、现在不方便也能过去），不再另给「先跳过（放进复习）」
     const aiSkip = pg.skipOk ? '' : '<button class="link ai-skip" data-act="wAiSkip" id="w-aiskip"' + (down && pg.kind === 'speak' ? '' : ' hidden') + '>' + hx('w.aiskip') + '</button>';
-    const skipBtn = '<button class="link" data-act="wSkip" id="w-skip"' + (sr && !pg.skipOk ? ' hidden' : '') + '>' + (pg.skipLbl ? esc(pg.skipLbl) : hx('w.skip')) + '</button>';
+    const skipBtn = '<button class="link" data-act="wSkip" id="w-skip"' + (sr && !pg.skipOk && !dlg.free ? ' hidden' : '') + '>' + (pg.skipLbl ? esc(pg.skipLbl) : hx('w.skip')) + '</button>';
     clearInterval(dlg.tw);
     const face = pg.look ? '<img class="d-face" src="' + portrait(pg.look) + '" alt="">' : '<span class="d-face emo">' + (pg.emo || '💬') + '</span>';
     const zl = zhLine(pg);
@@ -1366,8 +1372,8 @@
     // 竖屏这两块 display: contents，和以前一样一列排；横屏 style.css 把 图片 | 选项 | 话筒 排成一行，不用往下滑就看得见话筒
     const picHTML = pg.pic ? '<div class="d-pic"><div class="say-emoji">' + pg.pic + '</div>' + (pg.cap ? '<b class="d-cap">' + esc(pg.cap) + '</b>' : '') + '</div>' : '';
     if (pg.kind === 'speak') {
-      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="say-text" id="w-say">' + E.wordsHTML(pg.target) + '</div>' + (pg.mean ? '<div class="say-zh">' + esc(pg.mean) + '</div>' : '') + '<div class="d-act">' +
-        (sr ? '<button class="mic" id="w-mic" data-act="wMic" aria-label="' + hx('w.mic.aria') + '">' + E.MIC + '</button><div class="mic-hint" id="w-hint">' + hx(down ? 'w.mic.down' : 'w.mic.tap') + '</div><div class="heard" id="w-heard"></div>'
+      body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="say-text" id="w-say">' + E.wordsHTML(pg.target) + '</div>' + (pg.mean ? '<div class="say-zh">' + esc(pg.mean) + '</div>' : '') + (sr ? '<div class="heard" id="w-heard"></div>' : '') + '<div class="d-act">' +
+        (sr ? '<button class="mic" id="w-mic" data-act="wMic" aria-label="' + hx('w.mic.aria') + '">' + E.MIC + '</button><div class="mic-hint" id="w-hint">' + hx(down ? 'w.mic.down' : dlg.free ? 'w.free.tap' : 'w.mic.tap') + '</div>'
           : '<div class="mic-hint" id="w-hint">' + hx('w.self.hint') + '</div><button class="btn leaf" data-act="wSelfDone">' + hx('w.self.done') + '</button>') +
         skipBtn + (sr ? aiSkip : '') + '</div></div>';
     } else if (pg.kind === 'answer') {
@@ -1522,6 +1528,7 @@
       }
       if (msg) h.textContent = msg;
       if (E.aiDown && E.aiDown()) {
+        if (d.free) { if (msg) E.toast(msg); showPage(); return; }   // 没教过的句子不放进复习：换成「我说完了」
         if (pg.kind === 'speak') { const sk = $('w-aiskip'); if (sk) sk.hidden = false; }
         else { dlg.aiTap = true; h.innerHTML = hx('w.ans.down'); const mc = $('w-mic'); if (mc) mc.style.display = 'none'; }
       }
@@ -1530,6 +1537,13 @@
     if (pg.kind === 'speak') {
       const r = E.bestScore(pg.target, res.alts);
       $('w-heard').textContent = tx('w.heard', { t: r.heard });
+      if (d.free) {   // 没教过的句子：听到的词标绿，说出一半左右就过（35 是自己定的数），不给分数、不标红
+        document.querySelectorAll('#w-say .w').forEach((w, k) => w.classList.toggle('ok', !!r.marks[k]));
+        const good = r.score >= 35;
+        $('w-hint').textContent = tx(good ? 'w.free.ok' : 'w.free.low');
+        if (good) setTimeout(() => { if (page() === pg) passTask(r.score); }, 900); else d.tries++;
+        return;
+      }
       if (r.score < 90 && E.aiTip) E.aiTip(pg.target, r.heard, $('w-heard'));
       document.querySelectorAll('#w-say .w').forEach((w, k) => { w.classList.toggle('ok', !!r.marks[k]); w.classList.toggle('miss', !r.marks[k]); });
       if (r.score >= 55) { $('w-hint').innerHTML = hx('w.score.ok', { n: r.score }); setTimeout(() => { if (page() === pg) passTask(r.score); }, 700); }
@@ -1705,7 +1719,7 @@
       // @i18n-content-end
     } else if (n.say && n.role !== 'trainer') {
       const pg = lines(n.say);
-      if (n.speak) pg.push(P('Can you say it?', '你能跟我说一遍吗？', { kind: 'speak', target: n.speak, pass: () => coins(dk, 'Good job! Here are 10 coins.', '说得真好！送你 10 个金币。') }));
+      if (n.speak) pg.push(P('Can you say it?', '你能跟我说一遍吗？', { kind: 'speak', target: n.speak, tzh: n.speakZh || (n.say.find(q => Array.isArray(q) && q[0] === n.speak) || [])[1], pass: () => coins(dk, 'Good job! Here are 10 coins.', '说得真好！送你 10 个金币。') }));
       talk(pg);
     } else if (n.role === 'trainer') {
       if (beaten(n)) talk(n.after ? lines(n.after) : [P('You are really strong! Let me train more.', '你真厉害！我要再多练练。')]);
@@ -1818,7 +1832,7 @@
         ['Your team can have six monsters.', '你的队伍最多可以带六只怪兽。'],
       ];
       const t = tips[(M.z + n.seed) % tips.length];
-      talk([P('Hello, young trainer!', '你好呀，小训练师！'), P(t[0], t[1]), P('Can you say it?', '你能跟我说一遍吗？', { kind: 'speak', target: t[0], pass: () => coins(dk, 'Well done! Here are 10 coins.', '说得真好！送你 10 个金币。') })]);
+      talk([P('Hello, young trainer!', '你好呀，小训练师！'), P(t[0], t[1]), P('Can you say it?', '你能跟我说一遍吗？', { kind: 'speak', target: t[0], tzh: t[1], pass: () => coins(dk, 'Well done! Here are 10 coins.', '说得真好！送你 10 个金币。') })]);
     } else if (M.kind === 'town' && z === 0 && n.id === '1') {
       talk([
         P('Hello again, {name}! How is your monster?', '又见面了，{name}！你的怪兽还好吗？'),
@@ -1827,7 +1841,7 @@
         P('Wild monsters live in the tall grass on the road north.', '北边的路上有草丛，里面住着野生怪兽。'),
         P('Beat the Isle Master, and the guard will let you go north.', '打败岛主，守卫就会让你往北走。'),
         P('Now, can you say this to me?', '现在，你能对我说这句话吗？', {
-          kind: 'speak', target: 'Nice to meet you, Professor!',
+          kind: 'speak', target: 'Nice to meet you, Professor!', tzh: '很高兴认识您，教授！',
           pass: () => coins(dk, 'Very good! Here are 10 coins.', '说得很好！送你 10 个金币。'),
         }),
       ]);
@@ -1840,7 +1854,7 @@
         P(s1[0], s1[1]),
         P(s2[0], s2[1]),
         P('Can you say it?', '你能跟我说一遍吗？', {
-          kind: 'speak', target: s2[0], q: { kind: 'sent', w: sr.w, i: L.indexOf(s2) },
+          kind: 'speak', target: s2[0], tzh: s2[1], q: { kind: 'sent', w: sr.w, i: L.indexOf(s2) },
           pass: () => coins(dk, 'Good job! Here are 10 coins.', '说得真好！送你 10 个金币。'),
         }),
       ]);
@@ -2846,9 +2860,18 @@
   // 和主角怎么走没关系的那些：人、道具、石头、门……
   let CALM = false;
   const calmSide = () => { const v = CALM && $('w-view'), w = v ? v.clientWidth : 0; return v && w > v.clientHeight && w >= 540 ? Math.max(320, w * .45) / 2 : 0; };
+  // 任务卡片（要说、要选的那种，比平常的对话框高）的上沿离画面顶上多少像素；没有卡片 = 0。画面照它把说话的两个人往上让（world3d-*.js 的 slide），
+  // 不然横屏时卡片把人全挡住（2026-12-22 老板的截图）。量尺寸会逼浏览器重排，一秒最多量 8 次
+  let CT = { t: -1e9, v: 0 };
+  function cardTop(now) {
+    const pg = dlg && page();
+    if (!pg || !pg.kind) { CT.t = -1e9; return (CT.v = 0); }
+    if (now - CT.t > 125) { const b = $('w-dlg'), v = $('w-view'); CT = { t: now, v: b && v && !b.hidden ? Math.max(0, b.getBoundingClientRect().top - v.getBoundingClientRect().top) : 0 }; }
+    return CT.v;
+  }
   function viewMap(now, hint, lead) {
     return {
-      side: calmSide(),
+      side: calmSide(), card: cardTop(now),
       now, map: M, plook: playerLook(), lead,
       // quest：这个人身上有现在能接的委托（头上画一个「?」）；want：TA 今天想要的东西的表情（finds.js，头上画一个泡泡）
       npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)), want: window.EchoFinds && M.kind === 'town' ? EchoFinds.wantEmoji(M, n) : null })),

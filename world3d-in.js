@@ -2187,10 +2187,23 @@
     }
 
     // 画面整个往左让多少像素（V.side）：横屏演「去用一下」时右边那一截被说话的面板盖着，人要站在剩下那半的中间。慢慢移过去；在原地打的时候面板收了，移回来
-    let sideV = 0;
+    // 整个往上让多少像素（liftV）：任务卡片（V.card = 它的上沿离画面顶上多远）比平常的对话框高，把说话的两个人往上挪到卡片上面；最多挪到头顶快碰到画面上沿
+    let sideV = 0, liftV = 0, liftTo = 0;
     function slide(to, dt) {
-      sideV = camT.x < -900 || Math.abs(to - sideV) < .5 ? to : sideV + (to - sideV) * (1 - Math.exp(-dt * 7));
-      if (sideV) camera.setViewOffset(VW, VH, sideV, 0, VW, VH); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+      const go = (v, w) => (camT.x < -900 || Math.abs(w - v) < .5 ? w : v + (w - v) * (1 - Math.exp(-dt * 7)));
+      sideV = go(sideV, to); liftV = go(liftV, liftTo);
+      if (sideV || liftV) camera.setViewOffset(VW, VH, sideV, liftV, VW, VH); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    }
+    // 下一帧要让多少：看主角和对面那个人的脚、头顶这会儿画在哪（已经让掉的加回去）
+    function liftFor(V, px, py, pz) {
+      liftTo = 0;
+      if (!V.card || arena.on()) return;
+      const yOf = (x, y, z) => { _v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix); return (.5 - _v.y * .5) * VH + liftV; };
+      const dv = DIRV[V.pdir] || DIRV.down, tx = Math.round(V.px) + dv[0], ty = Math.round(V.py) + dv[1];
+      let feet = yOf(px, py, pz), head = yOf(px, py + 1.4, pz);
+      const q = V.npcs.find(n => n.x === tx && n.y === ty);
+      if (q) { const x = q.x + (px - V.px), z = q.y + (pz - V.py); feet = Math.max(feet, yOf(x, py, z)); head = Math.min(head, yOf(x, py + 1.4, z)); }
+      liftTo = Math.round(clamp(feet + 8 - V.card, 0, Math.max(0, head - 12)));
     }
     function drawFrame(now, V) {
       const dt = lastT ? Math.max(0, Math.min(.1, (now - lastT) / 1000)) : .016; lastT = now;
@@ -2381,6 +2394,7 @@
       const pd = -_v.z;
       _v.applyMatrix4(camera.projectionMatrix);
       U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .72 * bufH, pd - .6); U.uHoleY.value = py + .42;
+      liftFor(V, px, py, pz);
       if (bt) { if (bk > .25) U.uHole.value.w = -1; else U.uHole.value.z *= 1 - bk * 4 + .001; }   // 打起来：主角身上那扇「圆窗」收掉
       // 影子：范围跟着镜头走，按 4 格对齐，挪了、转了（墙矮下去了）才重画
       if (Q.shadow) {

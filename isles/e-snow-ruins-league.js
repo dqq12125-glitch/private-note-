@@ -99,9 +99,9 @@
       { id: 'kid11', role: 'story', x: 20, y: 18, look: 'kid', name: 'Tim', g: 'm', face: 'left' },
       { id: 'granny11', role: 'story', x: 8, y: 9, look: 'granny', name: 'Granny Snow', g: 'f', face: 'down' },
       { id: 'skier11', role: 'talk', x: 15, y: 22, look: 'skierF', name: 'Skier Lily', g: 'f', face: 'left',
-        say: [['I love the ice lake! When you slide, you only stop at a rock or at the shore.', '我最爱冰湖了！在冰上滑的时候，只有撞到石头或者到了岸边才会停。'], ['There is something shiny on the far side. Can you get it?', '湖的另一边有个亮晶晶的东西，你拿得到吗？']], speak: 'Stop at the rock!' },
+        say: [['I love the ice lake! When you slide, you only stop at a rock or at the shore.', '我最爱冰湖了！在冰上滑的时候，只有撞到石头或者到了岸边才会停。'], ['There is something shiny on the far side. Can you get it?', '湖的另一边有个亮晶晶的东西，你拿得到吗？']], speak: 'Stop at the rock!', speakZh: '在石头那儿停下！' },
       { id: 'man11', role: 'talk', x: 31, y: 32, look: 'fisher', name: 'Mr. Frost', g: 'm', face: 'left',
-        say: [["I'm reading the newspaper. It says: 'It's raining in Beijing.'", '我在看报纸。上面说：“北京正在下雨。”'], ["And here? It's snowing, of course!", '那这里呢？当然是在下雪啦！']], speak: "It's raining in Beijing." },
+        say: [["I'm reading the newspaper. It says: 'It's raining in Beijing.'", '我在看报纸。上面说：“北京正在下雨。”'], ["And here? It's snowing, of course!", '那这里呢？当然是在下雪啦！']], speak: "It's raining in Beijing.", speakZh: '北京正在下雨。' },
     ],
   });
 
@@ -178,7 +178,7 @@
     people: [
       { id: 'skye', role: 'story', x: 6, y: 2, look: 'weather', name: 'Dr. Skye', g: 'f', face: 'down' },
       { id: 'sci11', role: 'talk', x: 9, y: 5, look: 'scientist', name: 'Weather Man Ken', g: 'm', face: 'left',
-        say: [['I watch the weather on the screens every day.', '我每天都盯着屏幕看天气。'], ["What's the weather like in Harbin? Cold! In Hainan? Hot!", '哈尔滨天气怎么样？冷！海南呢？热！']], speak: "What's the weather like in Harbin?" },
+        say: [['I watch the weather on the screens every day.', '我每天都盯着屏幕看天气。'], ["What's the weather like in Harbin? Cold! In Hainan? Hot!", '哈尔滨天气怎么样？冷！海南呢？热！']], speak: "What's the weather like in Harbin?", speakZh: '哈尔滨天气怎么样？' },
     ],
   });
 
@@ -400,9 +400,9 @@
       { id: 'orion2', role: 'story', x: 20, y: 5, look: 'orion', name: 'Orion', g: 'm', face: 'left', showIf: 'm12orion', hideIf: 'ch12' },
       { id: 'monk12', role: 'story', x: 27, y: 8, look: 'monk', name: 'Monk Ren', g: 'm', face: 'down' },
       { id: 'girl12', role: 'talk', x: 9, y: 18, look: 'kidF', name: 'Mei', g: 'f', face: 'right',
-        say: [['Last night I had a dream. I saw a big dragon in the sky!', '昨晚我做了个梦，梦见天上有一条大龙！'], ['Did you see it, too?', '你也看见了吗？']], speak: 'I saw a dragon in the sky.' },
+        say: [['Last night I had a dream. I saw a big dragon in the sky!', '昨晚我做了个梦，梦见天上有一条大龙！'], ['Did you see it, too?', '你也看见了吗？']], speak: 'I saw a dragon in the sky.', speakZh: '我看见天上有一条龙。' },
       { id: 'old12', role: 'talk', x: 21, y: 29, look: 'grandpa', name: 'Grandpa Tang', g: 'm', face: 'left',
-        say: [['When I was young, I climbed the waterfall with my monster.', '我年轻的时候，和我的怪兽一起爬过那道瀑布。'], ['We took a lot of photos. It was great!', '我们拍了好多照片，棒极了！']], speak: 'We took a lot of photos.' },
+        say: [['When I was young, I climbed the waterfall with my monster.', '我年轻的时候，和我的怪兽一起爬过那道瀑布。'], ['We took a lot of photos. It was great!', '我们拍了好多照片，棒极了！']], speak: 'We took a lot of photos.', speakZh: '我们拍了好多照片。' },
     ],
   });
 
@@ -740,7 +740,7 @@
     markKinds: ['trophy', 'trophy', 'fountain'],
     people: [
       { id: 'fan12', role: 'talk', x: 20, y: 13, look: 'kid', name: 'Fan Toby', g: 'm', face: 'left',
-        say: [['Wow! You came up the Brave Road! I watched the English Cup on TV last year.', '哇！你是从勇气之路上来的！去年我在电视上看了冠军赛。'], ['The Champion was amazing. I want to be like her one day!', '冠军太厉害了，我以后也想像她一样！']], speak: 'I want to be the Champion!' },
+        say: [['Wow! You came up the Brave Road! I watched the English Cup on TV last year.', '哇！你是从勇气之路上来的！去年我在电视上看了冠军赛。'], ['The Champion was amazing. I want to be like her one day!', '冠军太厉害了，我以后也想像她一样！']], speak: 'I want to be the Champion!', speakZh: '我想当冠军！' },
     ],
   });
   EM.define('vLC', {  // @i18n-content 地图名、副标题是数据：英语界面用 en 字段和通用的岛名（world.js placeName）
@@ -773,7 +773,7 @@
     npc: {
       1: { role: 'nurse' }, 2: { role: 'clerk' },
       3: { role: 'talk', name: 'Guide Emma', look: 'msli', g: 'f', face: 'left',
-        say: [['Welcome to the English Cup!', '欢迎来到英语冠军赛！'], ['Four Masters and the Champion are waiting. Each of them has a special rule.', '四位擂主和冠军在等你，每个人都有自己的特别规则。'], ['After you win a room, the next door opens. Your progress is saved.', '赢下一个房间，下一扇门就会打开，进度会保存。'], ['Heal your team here, and buy what you need. Good luck!', '在这里恢复队伍、买好需要的东西。祝你好运！']], speak: 'I am ready for the English Cup!' },
+        say: [['Welcome to the English Cup!', '欢迎来到英语冠军赛！'], ['Four Masters and the Champion are waiting. Each of them has a special rule.', '四位擂主和冠军在等你，每个人都有自己的特别规则。'], ['After you win a room, the next door opens. Your progress is saved.', '赢下一个房间，下一扇门就会打开，进度会保存。'], ['Heal your team here, and buy what you need. Good luck!', '在这里恢复队伍、买好需要的东西。祝你好运！']], speak: 'I am ready for the English Cup!', speakZh: '我准备好参加英语冠军赛了！' },
     },
   });
 

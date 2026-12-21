@@ -1,4 +1,4 @@
-// 新教学和大世界、对战怎么接（tools/teach/TEACH.md §11、§13；teach/bridge.js）：node tests/teach-bridge.test.js  [--node 只跑 A] [--only=battle,leader,probe,gate] [--gpu]
+// 新教学和大世界、对战怎么接（tools/teach/TEACH.md §11、§13；teach/bridge.js）：node tests/teach-bridge.test.js  [--node 只跑 A] [--only=free,battle,leader,probe,gate] [--gpu]
 //   A 不开浏览器：换掉的每个函数（bridge.js 的 NAMES）——形状、什么时候给 null、没准备好时交回老的；E.teach 那几样（岛主、第一场、台词谁大、神兽、力量）
 //   B 浏览器（?teach=1、新画风、window.__echoLive = true）：在大地图上原地打一场——小招（一个词）、中招（教过的句子）、大招（对方问你答）、
 //     防守（听一听、点出意思），出的都是教过的、意思是自己的语言；岛主先说还差哪一节（「去上课」真的打开那一节），上完了接受挑战；
@@ -216,7 +216,7 @@ if (want('node') || !ONLY.length) {
     ok(/if \(TE\) \{ open = !on \|\| \(L\.les \|\| 0\) > 0; pass = false; \}/.test(g), 'game.js：家长的「今天先上一节」看 L.les');
     ok(/obj\.go === 'teach'/.test(m) && /o\.go === 'teach'/.test(w), '📍 go:"teach" 怪兽首页、大地图、冒险菜单都认');
     ok((w.match(/E\.teach\.asks\(/g) || []).length >= 4, 'world.js：问答、送药水、村民说话、钓鱼都只从教过的里挑（E.teach.asks）');
-    ok(/dlg\.free = !!\(E\.teach && pg\.kind === 'speak' && !pg\.q && pg\.target && E\.teach\.lineMode\(pg\.target\) === 'own'\)/.test(w) && /const sr = E\.speakMode\(\) === 'sr' && !dlg\.free/.test(w), 'world.js：没教过的那句要说的（指路人、剧情）整句亮着、跟着说、不打分');
+    ok(/dlg\.free = !!\(E\.teach && pg\.kind === 'speak' && !pg\.q && pg\.target && E\.teach\.lineMode\(pg\.target\) === 'own'\)/.test(w) && /const sr = E\.speakMode\(\) === 'sr' && !\(dlg\.free && E\.aiDown && E\.aiDown\(\)\)/.test(w), 'world.js：没教过的那句要说的（指路人、剧情）整句亮着、跟着说、不打分');
   }
 }
 
@@ -295,6 +295,46 @@ if (process.argv.includes('--node')) { console.log(fails ? '\n✗ ' + fails + ' 
   const inBattle = t => t.E(() => document.body.classList.contains('scr-battle') && !!document.querySelector('#battle .b-panel button'));
 
   try {
+    // ---------- 没教过的句子（尺子 Rick「Can you say it?」，2026-12-22 老板的截图）：真的开话筒听、写着意思、卡片不挡住说话的两个人 ----------
+    if (want('free')) for (const view of ['land', 'port']) {
+      console.log('\n—— 没教过的句子也真的听（' + view + '）——');
+      const t = await open(view, { badges: { 0: 1 } });
+      await t.enter(); await t.go('t1');
+      await t.E(() => { const E = EchoTeach.E; window.__heard = []; E.speakMode = () => 'sr'; E.recognize = async () => { window.__recs = (window.__recs || 0) + 1; return { alts: window.__heard }; }; });
+      const at = await t.E(() => { const n = EchoWorld._debug().M.npcs.find(x => x.name === 'Rulers Rick'); return { x: n.x, y: n.y }; });
+      await t.tp(at.x, at.y + 1, 'up'); await t.W(400); await t.A(); await t.W(700);
+      for (let i = 0; i < 10 && ((await t.page()) || {}).kind !== 'speak'; i++) { await t.A(); await t.W(450); }
+      await t.W(1300);
+      const card = () => t.E(() => { const b = document.querySelector('#w-dlg'), r = b.getBoundingClientRect(), q = s => { const e = b.querySelector(s); return e && !e.hidden && e.offsetHeight ? e.innerText.trim() : null; }; return { top: Math.round(r.top), h: Math.round(r.height), H: innerHeight, over: b.scrollHeight - b.clientHeight, mic: !!b.querySelector('#w-mic'), self: !!b.querySelector('[data-act=wSelfDone]'), say: q('.say-text'), zh: q('.say-zh'), hint: q('#w-hint'), heard: q('#w-heard'), skip: q('#w-skip'), ok: [...b.querySelectorAll('.w.ok')].map(e => e.innerText), miss: b.querySelectorAll('.w.miss').length, kind: (EchoWorld._debug().dlg || { pages: [], i: 0 }).pages[EchoWorld._debug().dlg.i].kind }; });
+      let c = await card();
+      ok(c.mic && !c.self, view + '：没教过的句子也是话筒，不是「我说完了」按一下就过', c);
+      ok(c.zh === '我把它们放在铅笔盒里。', view + '：要说的那句下面写着意思', c);
+      ok(!!c.skip, view + '：一开始就能先跳过', c);
+      ok(c.over <= 1 && (view === 'port' || c.h <= 190), view + '：卡片不用滚；横屏不超过 190 高（以前 260）：' + c.h + ' / ' + c.H, c);
+      await t.shot('free');
+      const coins = () => t.E(() => EchoGame.S.coins), c0 = await coins();
+      await t.E(() => { window.__heard = ['I like pandas']; document.querySelector('#w-mic').click(); }); await t.W(1300);
+      c = await card();
+      ok(c.kind === 'speak' && c.miss === 0 && c.ok.join(' ') === 'I' && /再跟着说一遍/.test(c.hint) && /I like pandas/.test(c.heard) && (await coins()) === c0, view + '：说的是别的：不过、不标红，听到的词是绿的，再说一遍', c);
+      await t.shot('free-again');
+      await t.E(() => { window.__heard = ['i keep them in my pencil']; document.querySelector('#w-mic').click(); }); await t.W(400);
+      c = await card();
+      ok(c.ok.length >= 5 && /听到了/.test(c.hint) && !/分/.test(c.hint), view + '：说出一大半：过了，不报分数', c);
+      await t.W(1200);
+      ok((await coins()) === c0 + 10 && (await t.E(() => window.__recs)) === 2, view + '：给 10 个金币；话筒真的开了两次', await coins());
+      if (view === 'land') {   // 选回答的卡片（没有图）也是这样排：不超过 200 高（以前 254）
+        for (let i = 0; i < 8 && (await t.page()); i++) { await t.A(); await t.W(450); }
+        const q = await t.E(() => { const n = EchoWorld._debug().M.npcs.find(x => x.role === 'quiz'); return { x: n.x, y: n.y }; });
+        await t.tp(q.x, q.y + 1, 'up'); await t.W(400); await t.A(); await t.W(700);
+        for (let i = 0; i < 10 && ((await t.page()) || {}).kind !== 'answer'; i++) { await t.A(); await t.W(450); }
+        await t.W(900); c = await card();
+        ok(c.kind === 'answer' && c.h <= 200 && c.over <= 1, view + '：选回答的卡片不超过 200 高：' + c.h, c);
+        await t.shot('free-pick');
+      }
+      ok(!t.errs.length, view + '：没有报错', t.errs);
+      await t.ctx.close();
+    }
+
     // ---------- 原地打一场：小招、中招、大招、防守 ----------
     if (want('battle')) for (const view of ['port', 'land']) {
       console.log('\n—— 原地打（' + view + '）——');

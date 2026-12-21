@@ -86,7 +86,7 @@ const unq = s => { try { return JSON.parse('"' + s.replace(/\\'/g, "'").replace(
 
 // ---------- 内容：不搬进字表的中文 ----------
 // 规则（按顺序）：
-//   ① 值是 zh 字段的（{ en: '…', zh: '…' }、quests / 线索这种，还有字表自己的 zh: { … }）；
+//   ① 值是 zh 字段的（speakZh、tzh 也算：要跟读的那句的中文；{ en: '…', zh: '…' }、quests / 线索这种，还有字表自己的 zh: { … }）；
 //   ② 文件里写了 // @i18n-content-calls 名字:第几个参数 …（从 0 数）：这些函数的那个参数是中文意思（P('Hello!', '你好！') 这种台词）；
 //   ③ 成对的数组 ['English sentence', '中文', …]：第一个是带空格或句末标点的英文，后面的中文都是它的意思；
 //   ④ // @i18n-content 原因 …… // @i18n-content-end 之间的（线索模板这种成块的内容）
@@ -128,7 +128,7 @@ function scanFile(file) {
     if (!CJK.test(s)) continue;
     let kind = 'ui';
     if (inTable.has(k)) kind = 'table';
-    else if (stack.some(x => x.o === '{' && x.prop === 'zh')) kind = 'zh';
+    else if (stack.some(x => x.o === '{' && /^(zh|speakZh|tzh)$/.test(x.prop))) kind = 'zh';
     else if (f && f.o === '(' && f.callee && calls[f.callee] && calls[f.callee].has(f.arg)) kind = 'call';
     else if (f && f.o === '[' && f.arg >= 1 && f.first.length === 1 && f.first[0].type === 'str' && /[A-Za-z]/.test(f.first[0].v) && !CJK.test(unq(f.first[0].v)) && /\s|[.!?]$/.test(unq(f.first[0].v).trim())) kind = 'pair';
     else if (regions.some(([a, b]) => t.line > a && t.line < b)) kind = 'region';

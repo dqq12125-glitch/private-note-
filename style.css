@@ -1145,6 +1145,7 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 /* 任务页的图片和它的说明（world.js：pg.pic + pg.cap，比如窗外的天色 + 钟点「3:00 pm」）、话筒那一块（.d-act）。
    竖屏：话筒那块 display: contents（和以前一样一列排），图和说明并排；横屏在下面「横屏」那段里排成一行 */
 .d-act { display: contents; }
+.d-task > .heard { order: 1; } .d-task > .d-act > .link { order: 2; }   /* 竖屏一列排：「我听到」在话筒下面、「先跳过」上面（横屏它在左边那句话的下面，所以不放进 .d-act） */
 .d-pic { display: flex; align-items: center; justify-content: center; gap: 14px; }   /* 竖屏：图和钟点并排，不比以前高 */
 .d-cap { font-family: var(--f-display); font-size: 22px; line-height: 1.1; padding: 3px 12px; border-radius: 10px; background: var(--ink); color: #fff; letter-spacing: .02em; }
 /* 对话框 / 过场开着时，HUD（地名、📍 目标、徽章、✕、☰）整个淡出、不接手指——以前只藏摇杆和 A / B（.w-ctrl），
@@ -1457,7 +1458,25 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   #world .d-task > .d-act .mic { width: 64px; height: 64px; }
   #world .d-task > .d-act .mic svg { width: 30px; height: 30px; }
   #world .d-task > .d-act .tip, #world .d-task > .d-act .mic-hint { font-size: 14px; line-height: 1.3; }
-  #world .d-task > .d-act .heard { min-height: 0; font-size: 14px; }
+  #world .d-task > .heard, #world .d-task > .d-act .heard { min-height: 0; font-size: 14px; }
+  /* 要说的那一页（没有图的）：左边 名字、台词、要说的那句、意思、听到的话，右边一整列是话筒——卡片矮三分之一，说话的两个人露得出来（2026-12-22 老板的截图：卡片占了大半个屏幕，人全挡住了） */
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .say-text) { display: grid; grid-template-columns: minmax(0, 1fr) 176px; column-gap: 14px; row-gap: 4px; padding: 10px 14px 10px; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) { display: contents; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) > :is(.say-text, .say-zh, .heard) { grid-column: 1; text-align: left; padding-left: 52px; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) > .say-text { font-size: 25px; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) > .heard:empty { display: none; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) > .d-act { grid-column: 2; grid-row: 1 / span 6; width: auto; align-self: center; justify-content: center; }
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .say-text) > :is(.d-name, .d-row) { grid-column: 1; justify-self: start; }
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .say-text) > .d-hear { top: 10px; right: 204px; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .say-text) > .d-act .mic { margin-bottom: 8px; }
+  /* 选回答的（没有图的）也这样排：254 → 184 高 */
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .opts.list + .d-act) { display: grid; grid-template-columns: minmax(0, 1fr) 176px; column-gap: 14px; row-gap: 6px; padding: 10px 14px 10px; }
+  #world .w-dlg.task > .d-task:not(.has-pic):has(> .opts.list + .d-act) { display: contents; }
+  #world .w-dlg.task > .d-task:not(.has-pic) > .opts.list:has(+ .d-act) { grid-column: 1; }
+  #world .w-dlg.task > .d-task:not(.has-pic) > .opts.list + .d-act { grid-column: 2; grid-row: 1 / span 6; width: auto; align-self: center; justify-content: center; }
+  #world .w-dlg.task > .d-task:not(.has-pic) > .opts.list + .d-act .mic { margin-bottom: 8px; }
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .opts.list + .d-act) > :is(.d-name, .d-row) { grid-column: 1; justify-self: start; }
+  #world .w-dlg.task:has(> .d-task:not(.has-pic) > .opts.list + .d-act) > .d-hear { top: 10px; right: 204px; }
   #world .d-task .opts.list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   #world .d-task:has(> .d-act) .opts.list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #world .d-task:has(> .d-act) .opts.list[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }

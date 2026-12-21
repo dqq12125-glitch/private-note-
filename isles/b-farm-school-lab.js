@@ -152,26 +152,26 @@
         say: [['Team Hush took the Family Crystal! I can\'t find my son!', '嘘声团偷走了家庭水晶！我找不到我儿子了！']] },
       { id: 'momB', fam: 'mom', x: 32, y: 21, face: 'left', name: 'Mrs Brown', g: 'f', look: LK.momB, role: 'story',
         no: ['Sorry, I\'m not his mom. I have short hair.', '抱歉，我不是他妈妈。我是短头发。'],
-        say: [['I have two daughters. They are at school now.', '我有两个女儿，她们现在在学校。']], speak: 'I have two daughters.' },
+        say: [['I have two daughters. They are at school now.', '我有两个女儿，她们现在在学校。']], speak: 'I have two daughters.', speakZh: '我有两个女儿。' },
       { id: 'momC', fam: 'mom', x: 7, y: 20, face: 'down', name: 'Mrs Green', g: 'f', look: LK.momC, role: 'story',
         no: ['No, I\'m not. Look, my dress is blue, not red.', '不，我不是。你看，我的裙子是蓝色的，不是红色的。'],
-        say: [['This is my home. My family has five people.', '这是我家。我家有五口人。']], speak: 'My family has five people.' },
+        say: [['This is my home. My family has five people.', '这是我家。我家有五口人。']], speak: 'My family has five people.', speakZh: '我家有五口人。' },
       { id: 'dad', fam: 'dad', real: true, x: 7, y: 29, face: 'left', name: 'Man with a Cap', g: 'm', look: LK.dad2, role: 'story', hideIf: 'f2dad',
         say: [['I was fishing, and my son ran away!', '我刚才在钓鱼，我儿子就跑不见了！']] },
       { id: 'dadB', fam: 'dad', x: 9, y: 16, face: 'down', name: 'Mr White', g: 'm', look: LK.dadB, role: 'story',
         no: ['No, I\'m not. I have glasses, but I don\'t have a cap.', '不，我不是。我戴眼镜，可是我没戴帽子。'],
-        say: [['My father is a doctor. He works in the big city.', '我爸爸是一名医生，他在大城市工作。']], speak: 'My father is a doctor.' },
+        say: [['My father is a doctor. He works in the big city.', '我爸爸是一名医生，他在大城市工作。']], speak: 'My father is a doctor.', speakZh: '我爸爸是一名医生。' },
       { id: 'dadC', fam: 'dad', x: 23, y: 7, face: 'down', name: 'Farmer Sam', g: 'm', look: LK.dadC, role: 'story',
         no: ['No, I\'m not. I have a green cap, but no glasses.', '不，我不是。我戴绿帽子，可是不戴眼镜。'],
-        say: [['I grow corn and carrots with my uncle.', '我和我叔叔一起种玉米和胡萝卜。']], speak: 'I work with my uncle.' },
+        say: [['I grow corn and carrots with my uncle.', '我和我叔叔一起种玉米和胡萝卜。']], speak: 'I work with my uncle.', speakZh: '我和我叔叔一起干活。' },
       { id: 'gran', fam: 'gran', real: true, x: 22, y: 27, face: 'down', name: 'Old Lady', g: 'f', look: LK.gran2, role: 'story', hideIf: 'f2gran',
         say: [['These flowers are so pretty. Where is my grandson?', '这些花真好看。我的小孙子去哪儿了？']] },
       { id: 'granB', fam: 'gran', x: 13, y: 21, face: 'down', name: 'Granny May', g: 'f', look: LK.granB, role: 'story',
         no: ['No, dear. I have white hair, but I love cats, not flowers.', '不是哦，孩子。我头发是白的，可我喜欢猫，不喜欢花。'],
-        say: [['These are my grandchildren in the photo.', '照片里这些是我的孙子孙女。']], speak: 'These are my grandchildren.' },
+        say: [['These are my grandchildren in the photo.', '照片里这些是我的孙子孙女。']], speak: 'These are my grandchildren.', speakZh: '这些是我的孙子孙女。' },
       { id: 'granC', fam: 'gran', x: 24, y: 28, face: 'left', name: 'Grandpa Joe', g: 'm', look: LK.grandpa2, role: 'story',
         no: ['Ha ha! I love flowers, but I\'m a grandpa, not a grandma!', '哈哈！我是喜欢花，可我是爷爷，不是奶奶！'],
-        say: [['I love my garden. My grandson helps me every day.', '我爱我的花园。我孙子每天都来帮我。']], speak: 'I love my garden.' },
+        say: [['I love my garden. My grandson helps me every day.', '我爱我的花园。我孙子每天都来帮我。']], speak: 'I love my garden.', speakZh: '我爱我的花园。' },
       // 风车田里「会动的稻草人」：其实是嘘声团员（找齐三位家人以后才出现）
       { id: 'crow', x: 31, y: 6, face: 'down', name: 'Scarecrow?', g: 'm', look: LK.crow, role: 'story', showIf: ['f2mom', 'f2dad', 'f2gran'], hideIf: 'ch2' },
       // 镇上的人
@@ -179,7 +179,7 @@
         say: [['Look at my windmill! My grandfather built it.', '看我的风车！是我爷爷建的。'], ['This is my family\'s farm.', '这是我们家的农场。']], speak: 'This is my family\'s farm.' },
       { id: 'quiz', x: 11, y: 13, face: 'down', role: 'quiz' },
       { id: 'kid', x: 29, y: 32, face: 'up', name: 'Little Lucy', g: 'f', look: 'kidF', role: 'talk',
-        say: [['I have a little brother. He is a baby!', '我有一个弟弟，他还是个小宝宝！'], ['Do you have a brother?', '你有兄弟吗？']], speak: 'I have a little brother.' },
+        say: [['I have a little brother. He is a baby!', '我有一个弟弟，他还是个小宝宝！'], ['Do you have a brother?', '你有兄弟吗？']], speak: 'I have a little brother.', speakZh: '我有一个弟弟。' },
     ],
   });
   // 树医生的小木屋（送开路）
@@ -203,7 +203,7 @@
         give: { item: 'hm_cut', flag: 'got_cut',
           say: [['You saved the Family Crystal! Thank you!', '你夺回了家庭水晶！谢谢你！'], ['Take this. It is the Echo Shell for Clear Way.', '这个送给你，它是「开路」的回声贝。']],
           after: [['A small tree blocks the road to Route 3.', '去 3 号路的路口有一棵小树挡着。'], ['With three badges, your monster can cut it.', '有了三枚徽章，你的怪兽就能把它砍掉。'], ['Beat Granny Turtle at the Challenge Hall first!', '先去挑战馆打败海龟奶奶吧！']] },
-        say: [['Trees are like a family. They grow up together.', '树就像一家人，它们一起长大。'], ['Cut only the small trees on the road, OK?', '只砍路上的小树哦，好吗？']], speak: 'Trees are like a family.' },
+        say: [['Trees are like a family. They grow up together.', '树就像一家人，它们一起长大。'], ['Cut only the small trees on the road, OK?', '只砍路上的小树哦，好吗？']], speak: 'Trees are like a family.', speakZh: '树就像一家人。' },
     ],
   });
 
@@ -451,7 +451,7 @@
         give: { item: 'hm_smash', flag: 'got_smash',
           say: [['You saved the school! You are a hero!', '你救了学校！你是个英雄！'], ['Take this Echo Shell. Now Clear Way can break rocks!', '这个回声贝送给你。有了它，「开路」升到 2 级，能敲碎裂石了贝。']],
           after: [['With four badges, your monster can smash cracked rocks.', '有了四枚徽章，你的怪兽就能打碎有裂缝的岩石。'], ['The tunnel is right behind me. Good luck!', '隧道就在我身后。祝你好运！']] },
-        say: [['Smash the cracked rocks in the tunnel, and go north!', '打碎隧道里的裂石，一直往北走！']], speak: 'Smash the rock!' },
+        say: [['Smash the cracked rocks in the tunnel, and go north!', '打碎隧道里的裂石，一直往北走！']], speak: 'Smash the rock!', speakZh: '打碎石头！' },
       { id: 'kai', x: 28, y: 12, face: 'down', name: 'Kai', g: 'm', look: 'kai', role: 'story', hideIf: 'kai3' },
       { id: 'bell', x: 9, y: 10, face: 'down', name: 'Ms Bell', g: 'f', look: LK.bell, role: 'talk',
         say: [['I\'m Ms Bell, the English teacher.', '我是贝尔老师，教英语的。'], ['Our classroom is on the second floor.', '我们的教室在二楼。']], speak: 'Our classroom is on the second floor.' },
@@ -521,9 +521,9 @@
       { id: 'head', x: 22, y: 3, face: 'down', name: 'Mr Grey', g: 'm', look: 'teacher', role: 'talk',
         say: [['This is the office. I\'m Mr Grey.', '这里是办公室。我是格雷老师。'], ['Is there a lab in your school?', '你的学校有实验室吗？'], ['Ours is on the second floor.', '我们的在二楼。']], speak: 'Is there a lab in your school?' },
       { id: 'st2', x: 5, y: 12, face: 'up', name: 'Student Ben', g: 'm', look: 'student', role: 'talk',
-        say: [['This is Class 1A. I sit next to the window.', '这是 1A 班。我坐在窗户旁边。']], speak: 'This is my classroom.' },
+        say: [['This is Class 1A. I sit next to the window.', '这是 1A 班。我坐在窗户旁边。']], speak: 'This is my classroom.', speakZh: '这是我的教室。' },
       { id: 'st3', x: 20, y: 12, face: 'up', name: 'Student Joy', g: 'f', look: 'kidF', role: 'talk',
-        say: [['This is the computer room. There are six computers.', '这是电脑室，这里有六台电脑。']], speak: 'There are six computers.' },
+        say: [['This is the computer room. There are six computers.', '这是电脑室，这里有六台电脑。']], speak: 'There are six computers.', speakZh: '有六台电脑。' },
     ],
   });
   // 教学楼 2 楼：实验室、音乐教室、五班
@@ -846,12 +846,12 @@
       { id: 'g4a', x: 34, y: 10, face: 'down', name: 'Hush Crew', g: 'f', look: L.P.LOOKS.gruntF, role: 'story', showIf: 'f4books', hideIf: 'ch4' },
       { id: 'g4b', x: 35, y: 11, face: 'left', name: 'Hush Crew', g: 'm', look: L.P.LOOKS.grunt, role: 'story', showIf: 'f4books', hideIf: 'ch4' },
       { id: 'sail', x: 12, y: 8, face: 'down', name: 'Sailor Tim', g: 'm', look: LK.sailor, role: 'talk',
-        say: [['The ferry goes to Club Island. It takes one hour.', '渡轮开往社团岛，要坐一个小时。'], ['We have geography on the ship every day!', '我们每天在船上上地理课！']], speak: 'Geography is interesting!' },
+        say: [['The ferry goes to Club Island. It takes one hour.', '渡轮开往社团岛，要坐一个小时。'], ['We have geography on the ship every day!', '我们每天在船上上地理课！']], speak: 'Geography is interesting!', speakZh: '地理很有趣！' },
       { id: 'q4', x: 24, y: 22, face: 'down', role: 'quiz' },
       { id: 'kidL', x: 5, y: 17, face: 'right', name: 'Student Max', g: 'm', look: 'student', role: 'talk',
         say: [['I think maths is difficult.', '我觉得数学很难。'], ['But my maths teacher is very kind.', '可是我的数学老师很和蔼。']], speak: 'I think maths is difficult.' },
       { id: 'sci', x: 30, y: 27, face: 'left', name: 'Scientist Ivy', g: 'f', look: 'scientistF2', role: 'talk',
-        say: [['History is interesting. Biology is interesting too!', '历史很有趣，生物也很有趣！'], ['Who is your English teacher?', '你的英语老师是谁？']], speak: 'History is interesting.' },
+        say: [['History is interesting. Biology is interesting too!', '历史很有趣，生物也很有趣！'], ['Who is your English teacher?', '你的英语老师是谁？']], speak: 'History is interesting.', speakZh: '历史很有趣。' },
     ],
   });
   // 八爪博士的实验室（按课程表摆书）
@@ -873,7 +873,7 @@
     people: [
       { id: 'octo', x: 6, y: 3, face: 'down', name: 'Doctor Octo', g: 'm', look: 'octo', role: 'story', hideIf: 'ch4' },
       { id: 'labA', x: 9, y: 6, face: 'left', name: 'Assistant Nova', g: 'f', look: LK.nova, role: 'talk', showIf: 'ch4',
-        say: [['Doctor Octo is waiting for you at the Challenge Hall!', '八爪博士在挑战馆等你！'], ['His favourite subject? All of them!', '他最喜欢哪一科？全都喜欢！']], speak: 'My favourite subject is science.' },
+        say: [['Doctor Octo is waiting for you at the Challenge Hall!', '八爪博士在挑战馆等你！'], ['His favourite subject? All of them!', '他最喜欢哪一科？全都喜欢！']], speak: 'My favourite subject is science.', speakZh: '我最喜欢的科目是科学。' },
     ],
   });
   // 天文台：导师欧瑞讲传说

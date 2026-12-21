@@ -117,11 +117,11 @@
       '########################################',
     ],
     npc: {
-      1: { role: 'talk', name: 'Zookeeper Tom', look: 'ranger', g: 'm', face: 'right', say: [['Pandas eat bamboo every day.', '熊猫每天都吃竹子。'], ['They eat for twelve hours a day!', '它们一天要吃十二个小时！']], speak: 'Pandas eat bamboo.' },
+      1: { role: 'talk', name: 'Zookeeper Tom', look: 'ranger', g: 'm', face: 'right', say: [['Pandas eat bamboo every day.', '熊猫每天都吃竹子。'], ['They eat for twelve hours a day!', '它们一天要吃十二个小时！']], speak: 'Pandas eat bamboo.', speakZh: '熊猫吃竹子。' },
       2: { role: 'talk', name: 'Fisher Bob', look: 'fisher', g: 'm', face: 'left', say: [['Look at the sea! Sometimes I see dolphins.', '看那片海！有时候能看到海豚。'], ['Dolphins can swim very fast.', '海豚能游得非常快。']], speak: 'Dolphins can swim very fast.' },
-      3: { role: 'talk', name: 'Little Amy', look: 'kidF', g: 'f', face: 'down', say: [['I love koalas! Why do I like them?', '我最喜欢考拉！为什么呢？'], ["Because they're very cute!", '因为它们非常可爱！']], speak: "Because they're very cute." },
-      4: { role: 'talk', name: 'Explorer Max', look: 'hiker', g: 'm', face: 'left', say: [['Route 9 is east of here. It is on the sea.', '9 号水路在东边，是一条海路。'], ['The Sea Patrol only lets strong trainers pass. You need nine badges.', '海上巡逻员只让厉害的训练师过去，要有 9 枚徽章。']], speak: 'Route 9 is on the sea.' },
-      5: { role: 'talk', name: 'Granny Wu', look: 'granny', g: 'f', face: 'up', say: [['Where are lions from?', '狮子来自哪里？'], ["They're from Africa. Lions are strong, but they are also in danger.", '它们来自非洲。狮子很强壮，可它们也有危险。']], speak: "They're from Africa." },
+      3: { role: 'talk', name: 'Little Amy', look: 'kidF', g: 'f', face: 'down', say: [['I love koalas! Why do I like them?', '我最喜欢考拉！为什么呢？'], ["Because they're very cute!", '因为它们非常可爱！']], speak: "Because they're very cute.", speakZh: '因为它们非常可爱。' },
+      4: { role: 'talk', name: 'Explorer Max', look: 'hiker', g: 'm', face: 'left', say: [['Route 9 is east of here. It is on the sea.', '9 号水路在东边，是一条海路。'], ['The Sea Patrol only lets strong trainers pass. You need nine badges.', '海上巡逻员只让厉害的训练师过去，要有 9 枚徽章。']], speak: 'Route 9 is on the sea.', speakZh: '9 号水路在海上。' },
+      5: { role: 'talk', name: 'Granny Wu', look: 'granny', g: 'f', face: 'up', say: [['Where are lions from?', '狮子来自哪里？'], ["They're from Africa. Lions are strong, but they are also in danger.", '它们来自非洲。狮子很强壮，可它们也有危险。']], speak: "They're from Africa.", speakZh: '它们来自非洲。' },
     },
     signs: [
       ['Ranger Station. We help wild animals.', '巡林站：我们帮助野生动物。'],
@@ -773,10 +773,10 @@
     ],
     paint: { z: '#fafafa' },
     npc: {
-      1: { role: 'talk', name: 'Officer Kim', look: 'policeF', g: 'f', face: 'down', say: [['Welcome to Rule City. No rules, no order!', '欢迎来到规则城。没有规矩，不成方圆！'], ['Walk on the zebra crossing. Wait for the green light.', '走斑马线，等绿灯。']], speak: 'No rules, no order.' },
-      2: { role: 'talk', name: 'Mr. Grey', look: 'grandpa', g: 'm', face: 'down', say: [['In our city, we must keep quiet in the library.', '在我们城里，图书馆里必须保持安静。'], ['And we can\'t eat in the classroom!', '而且不能在教室里吃东西！']], speak: 'Keep quiet in the library.' },
-      3: { role: 'talk', name: 'Student Lily', look: 'studentF', g: 'f', face: 'up', say: [['We must wear a uniform at school.', '我们上学必须穿校服。'], ["Don't be late for class!", '上课不要迟到！']], speak: 'We must wear a uniform.' },
-      4: { role: 'talk', name: 'Mrs. Park', look: 'mom', g: 'f', face: 'left', say: [['Do you have to clean your room at home?', '你在家要打扫房间吗？'], ['I have to wash the dishes every day.', '我每天都要洗碗。']], speak: 'I have to wash the dishes.' },
+      1: { role: 'talk', name: 'Officer Kim', look: 'policeF', g: 'f', face: 'down', say: [['Welcome to Rule City. No rules, no order!', '欢迎来到规则城。没有规矩，不成方圆！'], ['Walk on the zebra crossing. Wait for the green light.', '走斑马线，等绿灯。']], speak: 'No rules, no order.', speakZh: '没有规矩，不成方圆。' },
+      2: { role: 'talk', name: 'Mr. Grey', look: 'grandpa', g: 'm', face: 'down', say: [['In our city, we must keep quiet in the library.', '在我们城里，图书馆里必须保持安静。'], ['And we can\'t eat in the classroom!', '而且不能在教室里吃东西！']], speak: 'Keep quiet in the library.', speakZh: '在图书馆里保持安静。' },
+      3: { role: 'talk', name: 'Student Lily', look: 'studentF', g: 'f', face: 'up', say: [['We must wear a uniform at school.', '我们上学必须穿校服。'], ["Don't be late for class!", '上课不要迟到！']], speak: 'We must wear a uniform.', speakZh: '我们必须穿校服。' },
+      4: { role: 'talk', name: 'Mrs. Park', look: 'mom', g: 'f', face: 'left', say: [['Do you have to clean your room at home?', '你在家要打扫房间吗？'], ['I have to wash the dishes every day.', '我每天都要洗碗。']], speak: 'I have to wash the dishes.', speakZh: '我得洗碗。' },
     },
     people: [
       { id: 'orion1', role: 'story', name: 'Orion', look: 'orion', g: 'm', x: 32, y: 9, face: 'up', hideIf: 'ch9' },
@@ -813,7 +813,7 @@
       'W____uuu____W',
       'WWWWWWeWWWWWW',
     ],
-    npc: { 2: { role: 'talk', name: 'Officer Jay', look: 'police', g: 'm', face: 'down', say: [['We have to wear our uniforms every day.', '我们每天都必须穿制服。'], ["Don't be late for work, too!", '上班也不能迟到！']], speak: "Don't be late." } },
+    npc: { 2: { role: 'talk', name: 'Officer Jay', look: 'police', g: 'm', face: 'down', say: [['We have to wear our uniforms every day.', '我们每天都必须穿制服。'], ["Don't be late for work, too!", '上班也不能迟到！']], speak: "Don't be late.", speakZh: '不要迟到。' } },
     people: [{ id: 'officer', role: 'story', name: 'Officer Lee', look: 'police', g: 'm', x: 6, y: 2, face: 'down' }],
     links: { e: 't9' },
   });
@@ -1246,10 +1246,10 @@
     ],
     npc: {
       9: { role: 'guard', badge: 11, name: 'Ranger Frost', look: 'skier', g: 'm', face: 'down', say: [['Stop! The Ice Cave is very cold and slippery.', '站住！冰洞里又冷又滑。'], ['Only trainers with eleven badges can go in.', '只有 11 枚徽章的训练师才能进去。'], ['Win the badge from Coach Seal first!', '先去赢下海狮教练的徽章吧！']] },
-      1: { role: 'talk', name: 'Chef Mei', look: 'chefmei', g: 'f', face: 'down', say: [['What would you like to eat?', '你想吃点什么？'], ["I'd like some beef noodles, please. That's my favourite!", '请给我来些牛肉面——我最喜欢吃！']], speak: "I'd like some beef noodles, please." },
-      2: { role: 'talk', name: 'Coach Tom', look: 'athlete', g: 'm', face: 'left', say: [['How often do you exercise?', '你多久锻炼一次？'], ['I exercise every day! Running is good for you.', '我每天都锻炼！跑步对身体好。']], speak: 'I exercise three times a week.' },
-      3: { role: 'talk', name: 'Little Sam', look: 'kid', g: 'm', face: 'up', say: [["Let's play basketball after school!", '放学后我们打篮球吧！'], ['Or football! I like all sports.', '或者踢足球！我什么运动都喜欢。']], speak: "Let's play basketball after school." },
-      4: { role: 'talk', name: 'Grandpa Joe', look: 'grandpa', g: 'm', face: 'down', say: [['These fruit trees are my friends.', '这些果树是我的朋友。'], ['An apple a day keeps the doctor away!', '一天一苹果，医生远离我！']], speak: 'Eat more vegetables and fruit.' },
+      1: { role: 'talk', name: 'Chef Mei', look: 'chefmei', g: 'f', face: 'down', say: [['What would you like to eat?', '你想吃点什么？'], ["I'd like some beef noodles, please. That's my favourite!", '请给我来些牛肉面——我最喜欢吃！']], speak: "I'd like some beef noodles, please.", speakZh: '请给我来些牛肉面。' },
+      2: { role: 'talk', name: 'Coach Tom', look: 'athlete', g: 'm', face: 'left', say: [['How often do you exercise?', '你多久锻炼一次？'], ['I exercise every day! Running is good for you.', '我每天都锻炼！跑步对身体好。']], speak: 'I exercise three times a week.', speakZh: '我每周锻炼三次。' },
+      3: { role: 'talk', name: 'Little Sam', look: 'kid', g: 'm', face: 'up', say: [["Let's play basketball after school!", '放学后我们打篮球吧！'], ['Or football! I like all sports.', '或者踢足球！我什么运动都喜欢。']], speak: "Let's play basketball after school.", speakZh: '放学后我们打篮球吧。' },
+      4: { role: 'talk', name: 'Grandpa Joe', look: 'grandpa', g: 'm', face: 'down', say: [['These fruit trees are my friends.', '这些果树是我的朋友。'], ['An apple a day keeps the doctor away!', '一天一苹果，医生远离我！']], speak: 'Eat more vegetables and fruit.', speakZh: '多吃蔬菜和水果。' },
     },
     people: [
       { id: 'h10a', role: 'story', name: 'Hush Crew', look: LK.grunt, g: 'm', x: 28, y: 26, face: 'down', showIf: 'rival4', hideIf: ['ch10', 'a10h1'] },

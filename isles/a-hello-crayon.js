@@ -72,9 +72,9 @@
       1: { role: 'talk' },   // 回声博士（world.js / story.js 认 t0 的 1 号）
       2: { role: 'guard', badge: 1, name: 'Guard Hugo', look: 'guard', say: [['Hello! I am the island guard. You need the Hello Badge to go north.', '你好！我是岛上的守卫。要有「你好徽章」才能往北走。'], ['Visit the Challenge Hall and beat Captain Polly first!', '先去挑战馆打败鹦鹉船长吧！']] },
       3: { role: 'quiz' },
-      4: { role: 'talk', name: 'Ms Rosa', look: 'granny', g: 'f', say: [['Good morning, dear! Nice to meet you!', '早上好，孩子！很高兴认识你！'], ['On this island, we always say hello.', '在这座岛上，我们见面总要打招呼。']], speak: 'Nice to meet you, too!' },
-      5: { role: 'talk', name: 'Mr Costa', look: 'grandpa', say: [['Hello! How are you?', '你好！你好吗？'], ['I am fine, thank you. And you?', '我很好，谢谢。你呢？']], speak: "I'm fine, thank you." },
-      6: { role: 'talk', name: 'Sam', look: 'kid', say: [['Hi! My name is Sam. What is your name?', '嗨！我叫 Sam。你叫什么名字？'], ['Wow, {name}! That is a cool name!', '哇，{name}！好酷的名字！']], speak: 'My name is {name}.' },
+      4: { role: 'talk', name: 'Ms Rosa', look: 'granny', g: 'f', say: [['Good morning, dear! Nice to meet you!', '早上好，孩子！很高兴认识你！'], ['On this island, we always say hello.', '在这座岛上，我们见面总要打招呼。']], speak: 'Nice to meet you, too!', speakZh: '我也很高兴认识你！' },
+      5: { role: 'talk', name: 'Mr Costa', look: 'grandpa', say: [['Hello! How are you?', '你好！你好吗？'], ['I am fine, thank you. And you?', '我很好，谢谢。你呢？']], speak: "I'm fine, thank you.", speakZh: '我很好，谢谢。' },
+      6: { role: 'talk', name: 'Sam', look: 'kid', say: [['Hi! My name is Sam. What is your name?', '嗨！我叫 Sam。你叫什么名字？'], ['Wow, {name}! That is a cool name!', '哇，{name}！好酷的名字！']], speak: 'My name is {name}.', speakZh: '我叫 {name}。' },
       7: { role: 'talk', name: 'Fisher Tom', look: 'fisher', under: '=', face: 'right',
         give: { item: 'rod', say: [['Good afternoon! Do you like fishing?', '下午好！你喜欢钓鱼吗？'], ['Here, take my old fishing rod. Face the water and press A!', '给，这根旧钓竿送你。对着水按 A 就能钓鱼！']], after: [['Listen carefully when a fish bites!', '鱼咬钩的时候要仔细听哦！']] },
         say: [['The sea is calm today. Good luck!', '今天海面很平静。祝你好运！']] },
@@ -246,7 +246,7 @@
     rows: ['WWWWWWWWWWWWW', 'Wkkkk_P_kkkkW', 'W___________W', 'W_YY__1__YY_W', 'W_YY_____YY_W', 'W___________W', 'Wp_Q_____Q_pW', 'W_____2_____W', 'W_____u_____W', 'WWWWWWeWWWWWW'],  // @i18n-content-end
     links: { e: 't0' },
     npc: {
-      1: { role: 'talk', name: 'Aide Nick', look: 'scientist', say: [['Hello! I help Professor Echo.', '你好！我是回声博士的助手。'], ['Monsters like clear words. Say their names loudly!', '怪兽喜欢清楚的话。大声叫它们的名字吧！'], ['Fire beats grass. Water beats fire. Grass beats water.', '火克草，水克火，草克水。']], speak: 'Water beats fire.' },
+      1: { role: 'talk', name: 'Aide Nick', look: 'scientist', say: [['Hello! I help Professor Echo.', '你好！我是回声博士的助手。'], ['Monsters like clear words. Say their names loudly!', '怪兽喜欢清楚的话。大声叫它们的名字吧！'], ['Fire beats grass. Water beats fire. Grass beats water.', '火克草，水克火，草克水。']], speak: 'Water beats fire.', speakZh: '水克火。' },
       2: { role: 'talk', name: 'Aide Lily', look: 'scientistF', g: 'f', say: [['Good afternoon! The computer is over there.', '下午好！电脑在那边。'], ['You can keep your monsters in the box.', '你可以把怪兽存进箱子里。']] },
     },
   });
@@ -367,9 +367,9 @@
     hiddenItems: ['leafstone'],
     npc: {
       3: { role: 'quiz' },
-      4: { role: 'talk', name: 'Ms Pen', look: 'msli', g: 'f', say: [['Is this your pencil?', '这是你的铅笔吗？'], ['No, it is not. My pencil is yellow.', '不是。我的铅笔是黄色的。']], speak: 'My pencil is yellow.' },
+      4: { role: 'talk', name: 'Ms Pen', look: 'msli', g: 'f', say: [['Is this your pencil?', '这是你的铅笔吗？'], ['No, it is not. My pencil is yellow.', '不是。我的铅笔是黄色的。']], speak: 'My pencil is yellow.', speakZh: '我的铅笔是黄色的。' },
       5: { role: 'talk', name: 'Rulers Rick', look: 'student', say: [['I have a ruler, two pens and an eraser.', '我有一把尺子、两支钢笔和一块橡皮。'], ['I keep them in my pencil box.', '我把它们放在铅笔盒里。']], speak: 'I keep them in my pencil box.' },
-      6: { role: 'talk', name: 'Lucy', look: 'kidF', g: 'f', say: [['What colour is your bag?', '你的书包是什么颜色的？'], ['My bag is pink. I love pink!', '我的书包是粉色的。我最喜欢粉色！']], speak: 'My bag is pink.' },
+      6: { role: 'talk', name: 'Lucy', look: 'kidF', g: 'f', say: [['What colour is your bag?', '你的书包是什么颜色的？'], ['My bag is pink. I love pink!', '我的书包是粉色的。我最喜欢粉色！']], speak: 'My bag is pink.', speakZh: '我的书包是粉色的。' },
     },
     people: [
       // 画家：剧情做完以后在镇上
