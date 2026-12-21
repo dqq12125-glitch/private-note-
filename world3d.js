@@ -1102,6 +1102,23 @@
       o.rotation.x = -pitch * .8;
       return o;
     }
+    // 岛民想要东西的泡泡（finds.js）：贴图、几何体、材质都跟着这张地图（换图时一起放掉）
+    function wantSprite(e) {
+      const t = canvasTex(64, 64, g => A.drawWant(g, 32, 27, 21, e)), geo = new T3.PlaneGeometry(.6, .6), mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false });
+      own.push(geo, mt);
+      const o = new T3.Mesh(geo, mt); o.renderOrder = 10; o.rotation.x = -pitch * .8;
+      return o;
+    }
+    // 喂了伙伴（finds.js）：头上飘一两颗心（挂在跟着走的怪兽身上，跟它一样一直留着）
+    let heartTex = null;
+    function hearts3(J, hop) {
+      if (!J && !follower.hearts) return;
+      if (!follower.hearts) {
+        if (!heartTex) heartTex = canvasTexKeep(64, 64, g => { g.font = '50px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💗', 32, 35); });
+        follower.hearts = [0, 1].map(() => { const o = new T3.Mesh(new T3.PlaneGeometry(.42, .42), new T3.MeshBasicMaterial({ map: heartTex, transparent: true, depthTest: false })); o.renderOrder = 11; o.rotation.x = -pitch * .8; follower.root.add(o); return o; });
+      }
+      follower.hearts.forEach((o, i) => { o.visible = !!J && i < J.n; if (!o.visible) return; o.position.set(J.n > 1 ? (i ? .24 : -.24) : 0, 1.4 + hop + J.k * .75 + i * .12, 0); o.material.opacity = Math.max(0, 1 - J.k * J.k); });
+    }
     function canvasTexKeep(w, h, fn) {
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       fn(c.getContext('2d'), w, h);
@@ -1219,6 +1236,7 @@
         if (!V.surf && Math.abs(fdx) > .05) follower.face = fdx > 0 ? 1 : -1;
         if (follower.mesh) { follower.mesh.position.y = bob + V.fhop; follower.mesh.scale.x = follower.base && follower.face && follower.face !== follower.base ? -1 : 1; }
       }
+      hearts3(V.showF && !V.surf ? V.fjoy : null, V.fhop || 0);
       // 其他人物：位置平滑跟上（训练师走过来时不会一格一格跳）
       const seen = new Set();
       V.npcs.forEach(q => {
@@ -1238,6 +1256,9 @@
         // 这个人有委托：头上一个金色的「?」，轻轻上下浮（比按 A 的提示高一点；「!」出来时先让开）
         if (q.quest && !q.alert) { if (!s.quest) { s.quest = bubbleSprite('?', '#6d4300', '#ffc233'); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, 2.05 + Math.sin(now / 260 + q.x) * .05, 0); }
         else if (s.quest) s.quest.visible = false;
+        // 今天想要一样东西（finds.js）：头上一个白泡泡，里面画着它；「!」「?」出来时让开
+        if (q.want && !q.alert && !q.quest) { if (!s.want || s.wantE !== q.want) { if (s.want) s.root.remove(s.want); s.want = wantSprite(q.want); s.wantE = q.want; s.root.add(s.want); } s.want.visible = true; s.want.position.set(0, 2.1 + Math.sin(now / 260 + q.x + 1) * .05, 0); }
+        else if (s.want) s.want.visible = false;
       });
       sprites.forEach(s => { if (!seen.has(s)) s.root.visible = false; });
       // 地上的道具
@@ -1310,6 +1331,8 @@
         Object.values(atlasCache).forEach(t => t.dispose());
         Object.values(ROCKTEX).forEach(t => t.dispose());
         [vcol, vcolFlat, grassMat, leafMat, trunkMat, blobMat].forEach(x => x.dispose());
+        if (follower && follower.hearts) follower.hearts.forEach(o => { o.geometry.dispose(); o.material.dispose(); });
+        if (heartTex) heartTex.dispose();
         shadowTex.dispose(); blobGeo.dispose();
         if (rt) rt.dispose();
         renderer.dispose();
@@ -1318,8 +1341,9 @@
         canvas.remove();
       }
     }
-    // marks：现在画着几块委托的「?」牌子（tests/quests.test.js 用）
-    return { kind: '3d', load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length };
+    // marks：现在画着几块委托的「?」牌子（tests/quests.test.js 用）；wants：几个想要东西的泡泡、hearts：伙伴头上几颗心（tests/basket.test.js 用）
+    return { kind: '3d', load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length,
+      wants: () => sprites.filter(s => s.want && s.want.visible && s.root.visible).length, hearts: () => (follower && follower.hearts ? follower.hearts.filter(o => o.visible).length : 0) };
   }
 
   window.EchoWorld3D = { create };

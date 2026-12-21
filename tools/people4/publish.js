@@ -13,8 +13,9 @@ const argv = process.argv.slice(2), force = argv.includes('--force'), no2d = arg
 let ids = argv.filter(a => !a.startsWith('--')).flatMap(a => a.split(','));
 const S4 = require('./srv'), FIT = /^fit([A-Z]\w*)$/, fitOf = id => { const m = FIT.exec(id); return m ? m[1][0].toLowerCase() + m[1].slice(1) : ''; }, rel = id => (fitOf(id) ? 'fit/' + fitOf(id) : id) + '.glb';
 const mt = f => { try { return fs.statSync(f).mtimeMs; } catch (e) { return 0; } };
-// 第三版的人（高清重画图做的，母版五六万面）：细的减到 2.6 万（放大到脸和母版看不出区别）、贴图 1024，粗的 512 和七千面；老做法的人（几千面）只有一份，贴图 512、110 KB
-const FINE = 20000, KB0 = 110 * 1024, KB1 = 480 * 1024, HI = { tris: 26000, err: .002 }, LO = { tris: 7000, err: .03, kb: 110 * 1024 };
+// 第三版的人（高清重画图做的，母版五六万面）：细的减到 2.6 万（放大到脸和母版看不出区别）、贴图 1024，粗的 512 和 4500 面；老做法的人（几千面）只有一份，贴图 512、110 KB
+const FINE = 20000, KB0 = 110 * 1024, KB1 = 480 * 1024, HI = { tris: 26000, err: .002 }, LO = { tris: 4500, err: .04, kb: 90 * 1024 };
+// 粗的（地图上 2.6 格以外的人）：12-21 从 7000 降到 4500——新岛民一个个换成第三版以后，镇上同时站着七八个人，标准档的三角形超了预算（look 测试的 36 万），手机也烫
 // 先保贴图大小、降 WebP 质量；还超再缩贴图
 const LADDER = [{ q: 80 }, { q: 72 }, { q: 64 }, { q: 56, sharpYuv: false }, { q: 70, shrink: .75 }, { q: 64, shrink: .5 }];
 

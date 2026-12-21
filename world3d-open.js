@@ -2807,6 +2807,30 @@
     }
     const hintMat = bubbleMat('A', '#e53935'), alertMat = bubbleMat('!', '#e53935'), questMat = bubbleMat('?', '#6d4300', '#ffc233');
     const bubble = mt => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 10; return o; };
+    // 岛民想要东西的泡泡（finds.js）：一种表情一份材质，第一次用到才画（混合照上面的牌子，后期描边不描它）
+    const wantMats = new Map();
+    function wantMat(e) {
+      let mt = wantMats.get(e); if (mt) return mt;
+      const t = canvasTex(64, 64, g => A.drawWant(g, 32, 27, 21, e));
+      mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
+      keep.push(t, mt); wantMats.set(e, mt); return mt;
+    }
+    // 喂了伙伴（finds.js）：头上飘一两颗心
+    let heartS = null;
+    function hearts3(J, x, y, z) {
+      if (!J && !heartS) return;
+      if (!heartS) {
+        const t = canvasTex(64, 64, g => { g.font = '50px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💗', 32, 35); });
+        const mt = new T3.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 205 });
+        keep.push(t, mt); heartS = [0, 1].map(() => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 11; o.visible = false; scene.add(o); return o; });
+      }
+      heartS.forEach((o, i) => {
+        o.visible = !!J && i < J.n; if (!o.visible) return;
+        const side = J.n > 1 ? (i ? .26 : -.26) : 0;
+        o.position.set(x + Math.cos(CAM.orb) * side, y + J.k * .8 + i * .14, z - Math.sin(CAM.orb) * side); o.rotation.set(0, CAM.orb, 0);
+        o.material.opacity = Math.max(0, 1 - J.k * J.k); o.scale.setScalar(.9);
+      });
+    }
     const hintS = bubble(hintMat);
     const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => { const cx = Math.floor(x), cy = Math.floor(z); return LAND.isWater(cx, cy) && !LAND.isPier(cx, cy) ? LAND.waterLevel(cx, cy) : LAND.at(x, z); }, tall: (x, y) => '.,F^L~Dw'.includes(tIn(x, y) || '#') }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
     if (gfx) keep.push(gfx);
@@ -3767,6 +3791,7 @@
           fol.icon.mesh.scale.x = fol.icon.base && fol.face && fol.face !== fol.icon.base ? -1 : 1;
         }
         if (!V.surf) blobAt(fx, fy, fz, fol.R ? fol.tall * .95 : .7, fol.R ? fol.tall * .62 : .4);
+        hearts3(!V.surf && !bt ? V.fjoy : null, fx, fy + V.fhop + (fol.R ? fol.tall : .8) + .3, fz);
         U.uFollow.value.set(fx, fy, fz);
       } else U.uFollow.value.set(-99, 0, -99);
       // 其他人物：位置平滑跟上（训练师走过来时不会一格一格跳）
@@ -3780,7 +3805,7 @@
       for (let i = 0; i < V.npcs.length; i++) {
         const q = V.npcs[i], s = sprites.get(q.n) || addPerson(q.n);   // 剧情里临时出现的人现加
         s.seen = seenTick;
-        if (q.mon) iconSheet(s, q.mon, 1.05); else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (dP < 2.6) s.inst.near(true); else if (dP > 4.5) s.inst.near(false); }   // 走到跟前的人换成细的模型
+        if (q.mon) iconSheet(s, q.mon, 1.05); else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (dP < 2.6) s.inst.near(true); else if (dP > 3.2) s.inst.near(false); }   // （12-21：换回粗的从 4.5 格收紧到 3.2 格——刚说完话往前走，细的一直挂着，镇上三角形超预算、手机烫）走到跟前的人换成细的模型
         s.rx += (q.x - s.rx) * kN; s.ry += (q.y - s.ry) * kN;
         let sx = s.rx + .5, sz = s.ry + .5;
         // 在原地打：正在打的训练师由战斗自己画；旁边的人转过来看，挡着镜头的、站在场地里的藏起来（着色器里用网点淡掉）
@@ -3815,6 +3840,9 @@
         // 这个人有委托：头上一个金色的「?」，轻轻上下浮（「!」出来时先让开）
         if (q.quest && !q.alert && !bt) { if (!s.quest) { s.quest = bubble(questMat); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, headTop(s) + .32 + .22 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.quest.scale.setScalar(bs); s.quest.rotation.y = mY; }
         else if (s.quest) s.quest.visible = false;
+        // 今天想要一样东西（finds.js）：头上一个白泡泡，里面画着它；「!」「?」出来时让开
+        if (q.want && !q.alert && !q.quest && !bt) { const mt = wantMat(q.want); if (!s.wantB) { s.wantB = bubble(mt); s.root.add(s.wantB); } s.wantB.material = mt; s.wantB.visible = true; s.wantB.position.set(0, headTop(s) + .34 + .24 * bs + Math.sin(now / 260 + q.x + 1) * .05, 0); s.wantB.scale.setScalar(bs * 1.2); s.wantB.rotation.y = mY; }
+        else if (s.wantB) s.wantB.visible = false;
       }
       // 标准档：外壳最多给最近的 LINE_N 个人画（全换成新模型以后 t2 有 14 个人，人人都画外壳要 41 万个三角形、143 次 draw call，超预算）
       if (LINE_N && lineC.length) { lineC.sort((a, b) => a[0] - b[0]); for (let k = 0; k < lineC.length && k < LINE_N; k++) lineC[k][1].visible = true; }
@@ -4082,6 +4110,8 @@
       heading: () => CAM.orb,
       // marks：现在画着几块委托的「?」牌子；probe：测试和 tools/look 用（地面多高、人站在哪、跟着走的是模型还是纸片）
       marks: () => spriteList.filter(s => s.quest && s.quest.visible && s.root.visible).length,
+      // wants：几个想要东西的泡泡、hearts：伙伴头上几颗心（finds.js，tests/basket.test.js 用）
+      wants: () => spriteList.filter(s => s.wantB && s.wantB.visible && s.root.visible).length, hearts: () => (heartS ? heartS.filter(o => o.visible).length : 0),
       // 场景里每种东西（按材质分）有几个网格、多少三角形（按多到少），查「哪样东西最费」用；只算现在画着的
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
       probe: () => ({
@@ -4169,6 +4199,7 @@
       camState: s => { if (s && inn) inn.camState(s); return s ? open.camState(s) : (cur === inn ? inn : open).camState(); },
       info: () => cur.info(),
       marks: () => cur.marks(),
+      wants: () => (cur.wants ? cur.wants() : 0), hearts: () => (cur.hearts ? cur.hearts() : 0),   // 想要东西的泡泡、伙伴头上的心（finds.js，测试用；屋里那个不画）
       using: () => (cur === open ? 'open' : cur === inn ? 'in' : 'std'),     // 现在这张地图是谁在画（测试用）
       screenAt: (x, y, h) => (cur === open ? open.screenAt(x, y, h) : cur === inn && inn.screenAt ? inn.screenAt(x, y, h) : null),   // 一格在画面上哪儿（新教学「去用一下」用；老画面给 null）
       // 转镜头只在新画风画的地图上有（户外、屋里都行）：老渲染器画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）

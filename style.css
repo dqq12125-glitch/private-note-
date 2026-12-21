@@ -2763,7 +2763,7 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 .w-menu-grid .fd-go { display: none; }
 .sheet p.fd-how { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
 .sheet p.fd-next { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--lagoon-d); }
-.fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .fd-i { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; min-width: 0; min-height: 104px; padding: 8px 2px 6px; border: 0; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); color: var(--ink); font: inherit; text-align: center; }
 button.fd-i { cursor: pointer; }
 button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
@@ -2775,6 +2775,19 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
 .fd-i.no { background: rgba(255, 255, 255, .55); box-shadow: none; }
 .fd-i.no .fd-pic { filter: brightness(0); opacity: .16; }
 .fd-i.no .fd-w { color: var(--ink-3); }
+/* 篮子（finds.js，2026-12-21）：一格 = 点了听读音的图和词 + 有几个 + 能怎么用的按钮；没有的灰着，写在哪儿常见 */
+.fd-i .fd-hear { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 0; min-height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.fd-i .fd-hear:active { transform: translateY(2px); }
+.fd-i .fd-use { width: calc(100% - 8px); min-height: 40px; margin-top: 5px; padding: 3px 6px; border: 0; border-radius: 10px; background: var(--leaf); box-shadow: 0 3px 0 var(--leaf-d); color: #fff; font: 800 13px/1.15 var(--f-body); overflow-wrap: anywhere; cursor: pointer; }
+.fd-i .fd-use:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--leaf-d); }
+.fd-i .fd-use.want { background: var(--sun); box-shadow: 0 3px 0 var(--sun-d); color: var(--ink); }
+.fd-i .fd-love { position: absolute; top: 4px; left: 6px; font-style: normal; font-size: 15px; line-height: 1; }
+.fd-i small.fd-wh { margin-top: 3px; padding: 0 3px; font-size: 11px; color: var(--ink-3); }
+.fd-i.zero { background: rgba(255, 255, 255, .7); box-shadow: none; }
+.fd-i.zero .fd-pic { opacity: .45; filter: grayscale(1); }
+.sheet p.fd-loves { margin: 0 0 4px; font-size: 14px; font-weight: 800; color: #c2185b; }
+.w-find small.fd-use { color: var(--lagoon-d); font-weight: 800; }
+.sheet h3.fd-qh { margin: 16px 0 6px; font-size: 17px; }
 @media (orientation: landscape) and (max-height: 600px) {
   .w-menu-grid .fd-go { display: inline-flex; align-items: center; justify-content: center; }
   .w-menu-words .fd-go { display: none; }

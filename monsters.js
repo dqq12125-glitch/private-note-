@@ -3093,6 +3093,7 @@
     preloadTeam, warmBattle,
     lead: () => lead(),
     nm, spOf, hearts, befriend, talkSheet, nickSheet, daycareSheet, stepHook, hatch, giveEgg, makeEgg,
+    monXp: (mon, xp) => gainMonXp(mon, xp),   // 大地图上给怪兽经验（finds.js 喂伙伴）：升级、学新招、进化排队都照对战里的规矩
     habitats: id => habitatsOf(id),
     _pickSkin: pickSkin,   // 测试用：抽一套这一家还没有的幻彩
     SKINS, skinsOf, famOf, areaDex, claimArea, wearSkin, buySkin,

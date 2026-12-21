@@ -304,6 +304,7 @@
   const nBadges = () => Object.keys(E.S.mon.badges).length;
   const guardGone = n => { const t = E.teach && E.teach.guard ? E.teach.guard(n, M) : null; return t != null ? t : n.badge != null ? nBadges() >= n.badge || DEBUG : hasBadge(M.z); };   // 新教学：小镇北口的守卫第 2 节以后让开（teach/errand.js）
   const flagOK = n => (!n.showIf || [].concat(n.showIf).every(k => WS().flags['s:' + k])) && (!n.hideIf || ![].concat(n.hideIf).some(k => WS().flags['s:' + k]));
+  const M0 = () => M;   // npcLook 里的 M 可能是别的地图，要拿现在这张图时用它
   const npcVisible = n => !(n.role === 'guard' && guardGone(n)) && flagOK(n) && !(window.EchoStory && EchoStory.hidden(SC, n));
   const npcAt = (x, y) => M.npcs.find(n => n.x === x && n.y === y && npcVisible(n));
   const pickKey = p => 'p:' + M.id + ':' + p.x + ':' + p.y;
@@ -354,9 +355,11 @@
   // 地图上没写造型的岛主长什么样（2026-12-17：原来全是同一个人）。挑的时候避开那座挑战馆里的训练师；2 / 3 / 4 岛在 isles 里写着
   const LEADER_LOOK = ['leader', 'strong', '', '', '', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
   const leaderLook = z => { const id = LEADER_LOOK[z]; return LOOKS[id] || (VILLAGER_LOOKS.find(v => v[2].id === id) || [])[2] || (TRAINER_LOOKS.find(v => v[1].id === id) || [])[1] || LOOKS.leader; };
-  function npcLook(n) {
+  // m：别的地图上的人（finds.js 在委托本里列别的小镇想要东西的人）；不给 = 现在这张图
+  function npcLook(n, m) {
     if (n.look && n.role !== 'trainer') return { name: n.name || 'Friend', g: n.g || 'm', look: typeof n.look === 'string' ? LOOKS[n.look] || LOOKS.hiker : n.look };
-    const o = window.EchoStory && EchoStory.look(SC, n);
+    const M = m || M0();
+    const o = window.EchoStory && M === M0() && EchoStory.look(SC, n);
     if (o) return o;
     if (n.role === 'guard') return { name: 'Guard', g: 'm', look: LOOKS.guard };
     if (n.role === 'talk' && M.kind === 'town' && M.z === 0 && n.id === '1') return { name: 'Professor Echo', g: 'f', look: LOOKS.prof };
@@ -1334,13 +1337,16 @@
     // 整句亮着、先念一遍、跟着说，不打分：按「我说完了」就过，不记进记忆（没有 q）。桥给的题（有 q）都是教过的，照旧打分
     dlg.free = !!(E.teach && pg.kind === 'speak' && !pg.q && pg.target && E.teach.lineMode(pg.target) === 'own');
     // 别的课：课程内容的那句话不一个字一个字打出来（要整句标读音）；rb 显示要学的那句话（标读音，英语课就是 esc）
-    const sr = E.speakMode() === 'sr' && !dlg.free, esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !(E.lang && E.entryOf(pg.en)), rb = t => (E.lang ? E.ruby(t) : esc(t));
+    // finds.js 的台词页：enHTML 带读音的那句（不一个字一个字打）、sayT 交给手机念的（日语是假名）、own 已经是这门课的话（直接念，不再查台词翻译表）
+    const sr = E.speakMode() === 'sr' && !dlg.free, esc = E.esc, typing = !pg.kind && !!pg.en && !pg.hideEn && !pg.enHTML && !(E.lang && E.entryOf(pg.en)), rb = t => (pg.enHTML || (E.lang ? E.ruby(t) : esc(t)));
     // AI 打分用不了（没网 / 额度 / 没密钥，game.js 的 aiDown，评估第 3 条）：说话任务给「先跳过（已放进复习，联网后要补说）」，
     // 选回答的任务改成直接点出正确的回答（还是要听懂）
     const down = sr && (pg.kind === 'speak' || pg.kind === 'answer') && !!(E.aiDown && E.aiDown());
     dlg.aiTap = down && pg.kind === 'answer';
     // 「先跳过（已放进复习……）」和 game.js 的 SKIP_TXT 是同一句（字表里一份；game.js 搬字表时用同一个说法）
-    const aiSkip = '<button class="link ai-skip" data-act="wAiSkip" id="w-aiskip"' + (down && pg.kind === 'speak' ? '' : ' hidden') + '>' + hx('w.aiskip') + '</button>';
+    // skipOk（finds.js 递东西前的那句）：「不说，直接给」一开始就在（没话筒、现在不方便也能过去），不再另给「先跳过（放进复习）」
+    const aiSkip = pg.skipOk ? '' : '<button class="link ai-skip" data-act="wAiSkip" id="w-aiskip"' + (down && pg.kind === 'speak' ? '' : ' hidden') + '>' + hx('w.aiskip') + '</button>';
+    const skipBtn = '<button class="link" data-act="wSkip" id="w-skip"' + (sr && !pg.skipOk ? ' hidden' : '') + '>' + (pg.skipLbl ? esc(pg.skipLbl) : hx('w.skip')) + '</button>';
     clearInterval(dlg.tw);
     const face = pg.look ? '<img class="d-face" src="' + portrait(pg.look) + '" alt="">' : '<span class="d-face emo">' + (pg.emo || '💬') + '</span>';
     const zl = zhLine(pg);
@@ -1360,7 +1366,7 @@
       body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="say-text" id="w-say">' + E.wordsHTML(pg.target) + '</div>' + (pg.mean ? '<div class="say-zh">' + esc(pg.mean) + '</div>' : '') + '<div class="d-act">' +
         (sr ? '<button class="mic" id="w-mic" data-act="wMic" aria-label="' + hx('w.mic.aria') + '">' + E.MIC + '</button><div class="mic-hint" id="w-hint">' + hx(down ? 'w.mic.down' : 'w.mic.tap') + '</div><div class="heard" id="w-heard"></div>'
           : '<div class="mic-hint" id="w-hint">' + hx('w.self.hint') + '</div><button class="btn leaf" data-act="wSelfDone">' + hx('w.self.done') + '</button>') +
-        '<button class="link" data-act="wSkip" id="w-skip"' + (sr ? ' hidden' : '') + '>' + hx('w.skip') + '</button>' + (sr ? aiSkip : '') + '</div></div>';
+        skipBtn + (sr ? aiSkip : '') + '</div></div>';
     } else if (pg.kind === 'answer') {
       body += '<div class="d-task' + (pg.pic ? ' has-pic' : '') + '">' + picHTML + '<div class="opts list" data-n="' + pg.opts.length + '">' + pg.opts.map((o, k) => '<button class="opt' + (pg.pickMean ? '' : ' en') + '" data-act="wOpt" data-i="' + k + '"><span class="o-t">' + (pg.pickMean ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div><div class="d-act">' +
         (pg.pickMean ? '<small class="tip" id="w-hint">' + esc(E.teach ? E.teach.t('br.pick') : '') + '</small>'   // 新教学：听，点出意思（不说）
@@ -1391,12 +1397,12 @@
       }, 26);
     }
     if (pg.onShow) pg.onShow();
-    const said = pg.en ? E.say(pg.en, undefined, pg.g) : null;
+    const said = pg.en ? E.say(pg.sayT || pg.en, undefined, pg.g, pg.own) : null;
     holdPage(pg, said);
     // 新手照顾（game.js 的「🤝 新手照顾」）：要说的那句话，对方说完以后先放一遍示范（已经点了话筒、翻了页就不放）
     if (pg.kind === 'speak' && (sr && !down && gentle() || dlg.free) && pg.target && String(pg.en || '').indexOf(pg.target) < 0) {   // 对方那句话里已经带着这一句的，不再念第二遍
       const d = dlg;
-      Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g); });
+      Promise.resolve(said).then(() => { if (dlg === d && page() === pg && pg.kind === 'speak' && !E.RT.listening && !d.tries) E.say(pg.target, 0.8, pg.g, pg.own); });
     }
   }
   // ---------- 孩子模式「对话要听完再翻页」（2026-12-08）----------
@@ -1629,7 +1635,7 @@
       return;
     }
     if (FR.on) faceThing(f);
-    if (f.n) { lookAtMe(f.n); if (!(E.teach && E.teach.talkTo && E.teach.talkTo(f.n, M)) && !story('talk', f.n) && !questTalk(f.n)) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是平常的话（新教学：还欠着「去用一下」的人先说那件事）
+    if (f.n) { lookAtMe(f.n); if (!(E.teach && E.teach.talkTo && E.teach.talkTo(f.n, M)) && !story('talk', f.n) && !questTalk(f.n) && !(window.EchoFinds && EchoFinds.wantTalk(f.n))) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是今天想要的东西（finds.js），再是平常的话（新教学：还欠着「去用一下」的人先说那件事）
     else if (f.s) signTalk(f.s);
     else if (f.follower) { E.SFX.tap(); MG.talkSheet(MG.lead().uid); }
     else if (f.pc) { E.SFX.tap(); E.say('Welcome to the monster box!'); MG.pcSheet(); }
@@ -2017,6 +2023,7 @@
       '<p id="q-count">' + hx('w.q.count', { a: rows.filter(r => r.stars).length, b: rows.length }) + '</p>' +
       (seen.length ? seen.slice().sort((a, c) => order[a.state] - order[c.state] || a.q.z - c.q.z).map(row).join('') : '<p>' + hx('w.q.none') + '</p>') +
       (rows.length > seen.length ? '<p class="tip">' + hx('w.q.unseen', { n: rows.length - seen.length }) + '</p>' : '') +
+      (window.EchoFinds ? EchoFinds.questHTML() : '') +   // 今天想要东西的人（finds.js）
       '<button class="btn wide" data-act="wMenu">' + hx('w.menu.back') + '</button>');
   }
   async function sail(n) {
@@ -2736,8 +2743,15 @@
       lines, words: [...w.words.slice(0, 4), ...((E.curUnit && E.curUnit()) || w).words.filter(q => q[0].split(' ').length <= 3).sort(() => Math.random() - .5).slice(0, 4)].map(q => q[0]),
     });
   }
-  // 给渲染器的一帧画面信息
+  // 给渲染器的一帧画面信息。喂了伙伴（finds.js 的 joy）：跟着走的怪兽多跳一下（fhop），fjoy = { k 0–1, n 几颗心 } 给渲染器在它头上画心
   function view(now) {
+    const V = view0(now), J = window.EchoFinds && EchoFinds.joy ? EchoFinds.joy(now) : null;
+    if (J && V.showF && !V.surf) { V.fhop = (V.fhop || 0) + J.hop; V.fjoy = J; }
+    return V;
+  }
+  // 跟着走的怪兽现在画在地图上没有（finds.js 喂东西：看得见才演跳一下、冒心，看不见只弹提示）
+  const folShown = () => !!(M && MG.lead && MG.lead()) && !PL.surf && (FR.on ? showFol() : !(FL.x === PL.x && FL.y === PL.y));
+  function view0(now) {
     const prog = PL.moving ? Math.min(1, (now - PL.t0) / PL.dur) : 1;
     const hop = PL.jump ? Math.sin(prog * Math.PI) * .55 : 0;
     const f = !dlg && !PL.moving && !busy ? facing() : null, fr = FR.on;
@@ -2773,8 +2787,8 @@
     return {
       side: calmSide(),
       now, map: M, plook: playerLook(), lead,
-      // quest：这个人身上有现在能接的委托（头上画一个「?」）
-      npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)) })),
+      // quest：这个人身上有现在能接的委托（头上画一个「?」）；want：TA 今天想要的东西的表情（finds.js，头上画一个泡泡）
+      npcs: M.npcs.filter(npcVisible).map(n => ({ n, look: n.mon ? null : npcLook(n).look, mon: n.mon ? MG.species(n.mon) : null, x: n.x, y: n.y, face: n.face, yaw: n.yaw != null && n.yawF === n.face ? n.yaw : (n.yaw = undefined), alert: n.alert && now - n.alert < 1100, quest: !n.mon && !n.temp && questOpen(questOf(n)), want: window.EchoFinds && M.kind === 'town' ? EchoFinds.wantEmoji(M, n) : null })),
       picks: M.picks.filter(p => !WS().flags[pickKey(p)]),
       finds: window.EchoFinds ? EchoFinds.view(now) : [],   // 路上的小东西 [{ id, name, x, y, yaw, k 正在飞向主角 0–1 }]
       gifts: E.teach && E.teach.gifts ? E.teach.gifts(M, now) : undefined,   // 新教学：「去用一下」以后那个人旁边多出来的东西 [{ id, kind, x, y, yaw, k 冒出来 0–1 }]
@@ -2946,6 +2960,16 @@
     im.src = url || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Cartoon.monster2d(sp).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
     imgCache[sp.id] = im;
     return im;
+  }
+  // 岛民想要东西的泡泡（finds.js）：白色圆泡泡、下面一个小尖朝着人，里面画着那样东西的表情。(cx, cy) 圆心，r 半径；2D 和两种 3D 共用
+  function drawWant(g, cx, cy, r, e) {
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,.2)'; circ(g, cx + 1, cy + 2, r); g.fill();
+    g.fillStyle = '#ffffff'; circ(g, cx, cy, r); g.fill();
+    g.beginPath(); g.moveTo(cx - r * .38, cy + r * .78); g.lineTo(cx, cy + r * 1.42); g.lineTo(cx + r * .38, cy + r * .78); g.closePath(); g.fill();
+    g.strokeStyle = '#1f8a9e'; g.lineWidth = Math.max(2, r * .16); circ(g, cx, cy, r); g.stroke();
+    g.font = Math.round(r * 1.2) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, cx, cy + r * .06);
+    g.restore();
   }
   // 地上的道具：系着黄丝带的小礼物盒（R 和原来一样是「半径」，盒子大约 2R 宽）
   function drawPickup(g, cx, cy, R) {
@@ -3205,13 +3229,14 @@
         else person2d(q.look, q.face, 0, sx + T / 2, sy + T * .9);
         if (q.alert) bubble(sx + T / 2, sy - T * .45, '!', '#e53935');
         else if (q.quest) questMark(sx + T / 2, sy - T * .8 + Math.sin(now / 260 + q.x) * T * .04);   // 有委托：比「A」提示再高一点，两个不打架
+        else if (q.want) wantMark(sx + T / 2, sy - T * .82 + Math.sin(now / 260 + q.x + 1) * T * .04, q.want);   // 今天想要一样东西（finds.js）：泡泡里画着它
       } }));
       // 回声技能的障碍：小树、裂开的岩石、大石头
       obstTiles.forEach(o => { if (!V.cleared || !V.cleared.has(o.x + ',' + o.y)) ents.push({ y: o.y, f: () => obst2d(o.k, o.x * T - camX, o.y * T - camY) }); });
       V.obst.forEach(o => ents.push({ y: o.y, f: () => obst2d('O', o.x * T - camX, o.y * T - camY) }));
       (m.gates || []).forEach(q => { if (!V.open || !V.open.has(q.x + ',' + q.y)) ents.push({ y: q.y, f: () => gate2d(q.x * T - camX, q.y * T - camY) }); });
       const fx = V.fx * T - camX, fy = V.fy * T - camY;
-      if (V.showF && !V.surf) ents.push({ y: V.fy, f: () => follower(fx, fy - V.fhop * T, now, V) });
+      if (V.showF && !V.surf) ents.push({ y: V.fy, f: () => { follower(fx, fy - V.fhop * T, now, V); if (V.fjoy) hearts2d(fx + T / 2, fy - V.fhop * T - T * .15, V.fjoy); } });
       ents.push({ y: V.py + .01, f: () => {
         const cx = px - camX + T / 2, fyy = py - camY + T * .9 - V.hop * T;
         if (V.surf) {
@@ -3281,6 +3306,15 @@
       ctx.fill();
       ctx.strokeStyle = round ? col : OUT; ctx.lineWidth = round ? 2.5 : 2; ctx.stroke();
       ctx.fillStyle = col; ctx.font = '900 ' + Math.round(T * .28) + 'px "Baloo 2", Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch, bx, by + 1);
+    }
+    // 想要东西的泡泡（finds.js）：白色圆泡泡、下面一个小尖，里面画着那样东西的表情
+    const wantMark = (bx, by, e) => drawWant(ctx, bx, by, T * .24, e);
+    // 喂了伙伴：头上飘起一两颗心，越飘越淡
+    function hearts2d(cx, cy, J) {
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - J.k * J.k);
+      ctx.font = Math.round(T * .34) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (let i = 0; i < J.n; i++) ctx.fillText('💗', cx + (J.n > 1 ? (i ? T * .22 : -T * .22) : 0), cy - T * (.25 + J.k * .7) - i * T * .12);
+      ctx.restore();
     }
     // 委托的记号：金色的圆牌子上一个「?」（和训练师的红色「!」、按 A 的红圈分得开）
     function questMark(bx, by) {
@@ -3581,7 +3615,7 @@
       }
     },
     wFlyTo: t => { const z = +t.dataset.z; E.closeModal(); useSkill('fly', () => flyTo(z)); },
-    wHear: () => { const pg = page(); if (pg) E.say(pg.kind === 'speak' ? pg.target : pg.en, 0.8, pg.g); },
+    wHear: () => { const pg = page(); if (pg) E.say(pg.kind === 'speak' ? pg.target : pg.sayT || pg.en, 0.8, pg.g, pg.own); },
     wMic: () => dlgMic(),
     wSelfDone: () => { const pg = page(); if (pg && pg.kind) passTask(70); },
     wSkip: () => { const pg = page(); if (pg && pg.kind) failTask(); },
@@ -3650,14 +3684,15 @@
       '</div><small>' + hx('w.zh.note') + '</small></div>';
   }
   const api3d = { tile: (x, y) => tile(x, y) };
-  const ART = { drawPerson, portrait, atlas: PPL.atlas, paintGround, shade, hsh, rr, circ, ell, OUT, LOOKS, monImg, drawPickup, buildColor: BUILD_COLORS };
+  const ART = { drawPerson, portrait, atlas: PPL.atlas, paintGround, shade, hsh, rr, circ, ell, OUT, LOOKS, monImg, drawPickup, drawWant, buildColor: BUILD_COLORS };
   window.EchoWorld = {
     music: () => (M ? mapMusic() : ''),   // 当前地图的背景音乐（game.js 回到大地图时问）
     init(api, mg) { E = api; MG = mg; EM = window.EchoMaps; EM.setTownCount(E.W.length); MG.setFieldHooks && MG.setFieldHooks(fieldHooks); GD = guideMake();
       // 今日目击（sighting.js）：它的按钮并进来；给它几个钩子（开一场野外对战、现在在哪张地图、大地图在不在跑、悄悄喷雾还有没有效）
       if (window.EchoSight) Object.assign(actions, EchoSight.init(api, mg, { battle: o => battle('wild', o), map: () => M, running: () => running && !LB, spray: () => WS().repel > 0 }));
       if (window.EchoFit) Object.assign(actions, EchoFit.init(api, { look: ownLook, save: () => E.save() }));   // 换衣服（wardrobe.js）
-      if (window.EchoFinds) Object.assign(actions, EchoFinds.init(api, mg, { save: () => savePos(), hud: () => hud(), idle: () => !freeze() }));   // 路上捡到的东西（finds.js）
+      if (window.EchoFinds) Object.assign(actions, EchoFinds.init(api, mg, { save: () => savePos(), hud: () => hud(), idle: () => !freeze(), talk: (p, d) => talk(p, d), chat: n => npcTalk(n), map: () => M, follow: folShown, visited: () => WS().visited || {},
+        who: (n, m) => { const i = npcLook(n, m); return { name: i.name, shown: T_('person', fill(i.name)), look: i.look, g: i.g }; } }));   // 路上捡到的东西（finds.js）
       return actions; },
     // mile：学习里程碑（传说的线索）累计的数，见 story.js 的 mile()
     fresh: () => ({ started: false, map: 't0', z: 0, x: -1, y: -1, dir: 'up', arrive: null, visited: {}, flags: {}, daily: {}, center: null, introDone: false, repel: 0, mile: { upto: '', talk: 0, recall: 0, streak: 0 },
