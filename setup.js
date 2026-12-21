@@ -19,9 +19,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sales = () => !!(D && D.sales);
   const nat = f => { try { return !!(window.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
-  const DOC_V = '2026-12-21';
+  const DOC_V = '2026-12-21.2';
   // 同意记下的版本：云端模式里处理方换成谷歌，版本后面多一截 +gm——在阿里云那一版上同意的，走向导时要重新勾（2026-12-09）
-  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-12-21：《使用条款》加了 AI 加时包（一次性购买、记在账号上、删号一起删）；2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
+  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-12-21.2：公开版换成自己的隐私政策 pages/privacy-en.html / privacy-zh.html；2026-12-21：《使用条款》加了 AI 加时包（一次性购买、记在账号上、删号一起删）；2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
   const BASE_LOOK = P ? { boy: Object.assign({}, P.LOOKS.boy), girl: Object.assign({}, P.LOOKS.girl) } : {};   // 改造型之前的主角
   const BASE_STARTERS = window.MonsterGame ? MonsterGame.STARTERS.slice() : [];
 
@@ -35,11 +35,14 @@
     licenses: ['su.doc.licenses', 'pages/licenses.html'],
   };
   function openDoc(k) {
-    const d = DOCS[k]; if (!d) return;
+    let d = DOCS[k]; if (!d) return;
+    // 公开版（云端模式）的隐私政策是另一份：pages/privacy-en.html / privacy-zh.html（和网上 https://echo-island-7zl.pages.dev/ 的一字不差）；
+    // pages/privacy.html 是家庭版的（家长自己的阿里云密钥、没有中转服务器），对公开版不对。中文、繁体中文界面给中文，别的给英文
+    if (k === 'privacy' && cloud()) d = [null, 'pages/privacy-' + (/^zh/.test((G && G.S && G.S.settings && G.S.settings.ui) || 'zh') ? 'zh' : 'en') + '.html', t('ac.m.privacy').replace(/^\S+\s+/, '')];
     closeDoc();
     const el = document.createElement('div');
     el.id = 'su-doc'; el.className = 'su-doc';
-    el.innerHTML = '<div class="su-doc-bar"><b>' + h(d[0]) + '</b><button class="btn small" data-act="suDocClose">' + h('su.close') + '</button></div><iframe src="' + d[1] + '" title="' + h(d[0]) + '"></iframe>';
+    el.innerHTML = '<div class="su-doc-bar"><b>' + (d[2] ? esc(d[2]) : h(d[0])) + '</b><button class="btn small" data-act="suDocClose">' + h('su.close') + '</button></div><iframe src="' + d[1] + '" title="' + (d[2] ? esc(d[2]) : h(d[0])) + '"></iframe>';
     document.body.appendChild(el);
   }
   function closeDoc() { const el = $('#su-doc'); if (el) { el.remove(); return true; } return false; }

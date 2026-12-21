@@ -205,7 +205,10 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
           famDoc: txt.toLowerCase().includes(t('terms.b').toLowerCase()), terms: txt.toLowerCase().includes(t('terms.a').toLowerCase()), txt: txt.slice(0, 400) };
       });
       await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-agree-' + name + '.png') }).catch(() => {});
-      check(ag.open && ag.who && ag.keep && ag.age && !ag.famDoc && ag.terms, name + '：同意那一页写着交给谁处理、服务器留什么、年龄；只链公开版的条款', ag);
+      check(ag.open && ag.who && ag.keep && ag.age && ag.famDoc && ag.terms, name + '：同意那一页写着交给谁处理、服务器留什么、年龄；链着隐私政策和条款', ag);
+      // 隐私政策打开的是公开版自己的那份（2026-12-21 起 pages/privacy-en.html / privacy-zh.html），不是家庭版的 pages/privacy.html
+      const doc = await p.evaluate(() => { EchoSetup.openDoc('privacy'); const f = document.querySelector('#su-doc iframe'); const src = f ? f.getAttribute('src') : ''; EchoSetup.closeDoc && EchoSetup.closeDoc(); return src; });
+      check(/^pages\/privacy-(en|zh)\.html$/.test(doc), name + '：隐私政策是公开版的那份', doc);
       if (await p.locator('#ac-email').count()) { await p.fill('#ac-email', 'kid@example.com'); await act('ac_send'); await p.waitForTimeout(900); }
       await shut(); await p.waitForTimeout(300);
       await act('ac_apple'); await p.waitForTimeout(900);

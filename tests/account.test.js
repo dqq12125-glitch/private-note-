@@ -642,7 +642,7 @@ function serve() {
   // =====================================================================================================
   console.log('\n— 14. 公开版（销售版 + 云端模式）：课本单元全部开放，没有打不开的锁；不是云端模式的销售版照旧只开放七上、七下');
   if (want(14)) {
-    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-12-21' }, avatar: {}, starters: [], members: [] };
+    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-12-21.2' }, avatar: {}, starters: [], members: [] };
     const books = async T => {
       await T.E(() => window.EchoGame.closeModal()); await T.W(150);
       await T.E(() => { const x = document.querySelector('[data-act=tab][data-t=quiz]'); if (x) x.click(); }); await T.W(250);
