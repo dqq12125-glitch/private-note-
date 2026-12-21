@@ -46,7 +46,7 @@
 .te .te-mz > * { position: absolute; left: 0; top: 0; width: max-content; white-space: nowrap; }
 
 /* ---------- 一屏的架子 ---------- */
-.te .te-scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.te :is(.te-scr, .te-bye) { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .te .te-bar { position: relative; z-index: 9; flex: none; height: 48px; margin: var(--st) calc(var(--pad) + var(--sr)) 0 calc(var(--pad) + var(--sl)); display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
 .te .te-mid { grid-column: 2; display: grid; place-items: center; min-width: 0; height: 48px; }
 .te .te-x { position: relative; grid-column: 1; width: 48px; height: 48px; display: grid; place-items: center; }
@@ -74,7 +74,7 @@
 .te.te-l .te-grass { height: 170px; background-image: url(img/grass-wide.webp); }
 .te.te-l .te-sand > i { background-size: 720px auto, auto; }
 /* 横过来：左边画面，右边沙丘 */
-.te.te-w .te-scr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 45%); grid-template-rows: auto minmax(0, 1fr); }
+.te.te-w :is(.te-scr, .te-bye) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 45%); grid-template-rows: auto minmax(0, 1fr); }
 .te.te-w .te-bar { grid-column: 1; grid-row: 1; margin-right: 8px; }
 .te.te-w.te-s .te-bar { margin-top: 8px; height: 48px; }
 .te.te-w .te-sky { grid-column: 1; grid-row: 2; padding: 4px 20px 8px calc(12px + var(--sl)); justify-content: center; gap: 10px; }
@@ -291,7 +291,7 @@
 .te .te-reel .spin { will-change: transform; }
 .te .te-reel .halo, .te .te-reel .ring { position: absolute; inset: -2%; border-radius: 50%; border: 4px solid var(--thread); opacity: 0; pointer-events: none; will-change: transform, opacity; }
 .te .te-reel .hub > g { opacity: 0; transition: opacity .16s; }
-.te .te-reel[data-st=ready] .i-mic, .te .te-reel[data-st=start] .i-mic, .te .te-reel[data-st=listen] .i-mic, .te .te-reel[data-st=think] .i-dot, .te .te-reel[data-st=off] .i-nomic, .te .te-reel[data-st=tap] .i-tap { opacity: 1; }
+.te .te-reel[data-st=ready] .i-mic, .te .te-reel[data-st=start] .i-mic, .te .te-reel[data-st=listen] .i-mic, .te .te-reel[data-st=think] .i-dot, .te .te-reel[data-st=off] .i-nomic, .te .te-reel[data-st=tap] .i-tap, .te .te-reel[data-st=ok] .i-ok { opacity: 1; }
 .te .te-reel .hot { opacity: 0; transition: opacity .16s; }
 .te .te-reel[data-st=listen] .hot, .te .te-reel[data-st=start] .hot { opacity: 1; }
 .te .te-reel[data-st=start] .hub { animation: te-blink .5s ease-in-out infinite alternate; }
@@ -382,6 +382,9 @@
 @keyframes te-ring { 0% { opacity: .7; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.2); } }
 @keyframes te-blink { from { opacity: .55; } }
 @keyframes te-dot { from { transform: translateY(1.6px); opacity: .4; } to { transform: translateY(-1.6px); } }
+@keyframes te-bye { to { opacity: 0; } }
+.te .te-bye { pointer-events: none; z-index: 8; animation: te-bye .22s ease-out forwards; }
+.te .te-reel[data-st=ok] .hub { animation: te-pop .32s ease-out; }
 @keyframes te-pop { 50% { transform: scale(1.4); } }
 @keyframes te-arc { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: .15; } }
 /* 减少动态效果：不飞、不晃；声音用线的粗细表示 */

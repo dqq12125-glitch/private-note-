@@ -2,6 +2,7 @@
 // 真的打开公开版页面（index.html，style.css 也在），带刘海的安全区，每种手机走一节（从头到尾），每一页都量：
 //   1. 看得见的按钮整个在屏幕里、点下去点到的就是它、字不从按钮里冒出来
 //   2. 天上那串小风筝不压着 ✕；题里的名字卡横屏只占一行；小喇叭没有底色（style.css 里有个同名的 .spk）
+//   2b. 收尾那一页风筝不压着自己的背影；说对以后停够 1 秒左右再换页
 //   3. 以前玩过的人点「先聊一段试试」：真的聊起来（不直接跳到收尾），聊下来了接着给下一座岛
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
@@ -19,7 +20,7 @@ const FIT = () => {
   if (!box) return out;
   const nm = e => (e.innerText || e.getAttribute('aria-label') || e.className || '').replace(/\s+/g, ' ').slice(0, 24);
   box.querySelectorAll('button').forEach(b => {
-    if (!seen(b) || b.closest('.te-lines, .te-list, .te-train, .te-kite') || b.classList.contains('te-mouth') || (b.disabled && b.closest('.te-choices, .te-hush'))) return;   // 选完以后正在飞上去的那块牌子、还没轮到他时淡着的话筒不算
+    if (!seen(b) || b.closest('.te-bye, .te-lines, .te-list, .te-train, .te-kite') || b.classList.contains('te-mouth') || (b.disabled && b.closest('.te-choices, .te-hush'))) return;   // 选完以后正在飞上去的那块牌子、还没轮到他时淡着的话筒、换页时正在淡出去的旧那一页（te-bye，点不到）不算
     const r = b.getBoundingClientRect();
     if (r.bottom > VH + 1 || r.right > VW + 1 || r.left < -1 || r.top < -1) { out.push('出屏 ' + nm(b) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); return; }
     for (let e = b.parentElement; e && e !== box; e = e.parentElement) {   // 外面那一层把它切掉一截（能滚，可是谁也不知道要滚）
@@ -38,6 +39,9 @@ const FIT = () => {
   const raw = /[{}]/.exec(box.innerText || ''); if (raw) out.push('露出代码 ' + box.innerText.slice(Math.max(0, raw.index - 20), raw.index + 14).replace(/\s+/g, ' '));
   const ks = [...box.querySelectorAll('.te-stack > .te-kite')];   // 收尾那一堆风筝：后一只不许盖住前一只的字
   ks.forEach((k, i) => k.querySelectorAll('.ln').forEach(ln => { const b = ln.getBoundingClientRect(); for (const fx of [.05, .5, .95]) { const x = b.left + b.width * fx, y = b.top + b.height * .6, z = ks.findIndex((q, j) => j > i && (r => x > r.left && x < r.right && y > r.top + r.height * .16 && y < r.bottom)(q.getBoundingClientRect())); if (z > 0) { out.push('风筝盖住了字 ' + nm(ln)); break; } } }));
+  // 收尾那一页自己的背影：头和身子中间那一条不许有风筝压着（2026-12-22 老板的截图）；放不下就不站人（.off）
+  const me = box.querySelector('.ts-actor.on:not(.off) .ts-pimg');
+  if (me && ks.length) { const m = me.getBoundingClientRect(); for (const fy of [.06, .2, .4, .6]) { const x = m.left + m.width / 2, y = m.top + m.height * fy, z = ks.findIndex(k => { const r = k.getBoundingClientRect(); return x > r.left + r.width * .06 && x < r.right - r.width * .06 && y > r.top + r.height * .1 && y < r.bottom - r.height * .12; }); if (z >= 0) { out.push('风筝压着人 ' + nm(ks[z])); break; } } }
   box.querySelectorAll('.te-kite').forEach(k => { if (seen(k)) k.querySelectorAll('.patch').forEach(s => { if (!/[\p{L}\p{N}]/u.test(s.textContent)) out.push('空格子 ' + nm(k)); }); });
   if (VW > VH && VH <= 500) box.querySelectorAll('.te-row.names').forEach(n => { const ys = new Set([...n.children].map(c => Math.round((c.getBoundingClientRect().top + c.getBoundingClientRect().bottom) / 24))); if (n.children.length === 2 && ys.size > 1) out.push('名字卡占了两行 ' + nm(n)); });
   return out;
@@ -60,7 +64,13 @@ const FIT = () => {
   const hear = (p, wrong) => p.evaluate(wrong => {
     if (wrong) { TeachLesson.T.hear(() => 'potato potato'); return; }
     const C = EchoTeach.course, own = c => { const o = EchoTeach.S.teach.own || {}, w = o[c] && C.word(o[c]); return w ? w.t : c === 'NAME' ? 'Leo' : ''; };
-    TeachLesson.T.hear((exp, st) => { const e = exp || (st && st.show && (C.view(st.show) || {}).t) || ''; return String(e).replace(/\{([A-Z]+)\d?(?::[A-Za-z]+)?\}/g, (_, c) => own(c) || (Object.values(C.own(c))[0] || {}).t || 'Leo'); });
+    // 说完到换页（对话里：到岛民接话那一页）隔多久：BEATS
+    if (!window.__beats) {
+      window.__beats = []; let at = 0; window.__spoke = () => { at = performance.now(); };
+      const gone = () => { if (at && performance.now() - at > 60) { window.__beats.push(Math.round(performance.now() - at)); at = 0; } };
+      new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && (n.classList.contains('te-scr') || n.classList.contains('te-hush'))) gone(); }))).observe(document.querySelector('#teach') || document.body, { childList: true, subtree: true });
+    }
+    TeachLesson.T.hear((exp, st) => { window.__spoke(); const e = exp || (st && st.show && (C.view(st.show) || {}).t) || ''; return String(e).replace(/\{([A-Z]+)\d?(?::[A-Za-z]+)?\}/g, (_, c) => own(c) || (Object.values(C.own(c))[0] || {}).t || 'Leo'); });
   }, !!wrong);
   const state = p => p.evaluate(() => { const x = TeachLesson.busy ? TeachLesson.T.state() : null; return x && { k: x.kind, v: x.view, w: x.waiting, i: x.step && x.step.no, up: x.step && x.step.phase }; });
   const walk = async (p, stopAt, les) => {
@@ -69,7 +79,7 @@ const FIT = () => {
       const s = await state(p); if (!s) break;
       const sig = [s.k, s.v, s.w, s.i].join('|');
       if (s.w) {
-        if (sig !== last) { await p.waitForTimeout(320); const fit = await p.evaluate(FIT); if (process.env.SHOT && (fit.length || process.env.ALL)) await p.screenshot({ path: path.join(process.env.SHOT, [les, n, s.k, s.v].join('-').replace(/[^\w.-]/g, '_') + '.jpg'), type: 'jpeg', quality: 75 }); fit.forEach(b => { const k = b.replace(/[\d,. >-]+$/, ''); if (!bad.has(k)) bad.set(k, s.k + '/' + s.v + '：' + b); }); pages++; kinds.add(s.k); same = 0; }
+        if (sig !== last) { await p.waitForTimeout(s.k === 'end' ? 1000 : 320); const fit = await p.evaluate(FIT); if (process.env.SHOT && (fit.length || process.env.ALL)) await p.screenshot({ path: path.join(process.env.SHOT, [les, n, s.k, s.v].join('-').replace(/[^\w.-]/g, '_') + '.jpg'), type: 'jpeg', quality: 75 }); fit.forEach(b => { const k = b.replace(/[\d,. >-]+$/, ''); if (!bad.has(k)) bad.set(k, s.k + '/' + s.v + '：' + b); }); pages++; kinds.add(s.k); same = 0; }
         if (stopAt && stopAt(s)) break;
         await p.evaluate(() => { for (const t of ['right!', 'go', 'mic']) { try { if (TeachLesson.T.tap(t)) return; } catch (e) { /* 这一页没有这个 */ } } });
       }
@@ -89,6 +99,7 @@ const FIT = () => {
       const name = ui + '→' + lang + ' ' + w + '×' + h + '，第 ' + les + ' 节' + (wrong ? '，老说错' : '');
       check(lang === course && r.pages > 25 && r.kinds.includes('build') && r.kinds.includes('talk') && r.kinds.includes('end'), name + '：走到头（量了 ' + r.pages + ' 页）', r);
       check(!r.bad.length, name + '：按钮都在屏幕里、点得到、字没冒出来', r.bad);
+      if (!wrong) { const bs = await p.evaluate(() => window.__beats || []); check(bs.length >= 8 && Math.min(...bs) >= 950, name + '：说对以后停够了再换页（' + bs.length + ' 次，最短 ' + Math.min(...bs) + ' 毫秒）', bs); }   // 2026-12-22 老板：「一说完马上就跳了」（那时 0.85 秒，对话里 0 秒）
       check(!t.errs.length, name + '：没有报错', t.errs);
       await t.ctx.close();
     }

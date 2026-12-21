@@ -26,7 +26,7 @@
 // K.train([{ dye, pat, on }], { now, label }) 顶上那一排六只    el.on(i, true) 染满    el.now(i) 轮到第几个（那只大一点）
 // K.turns(n, { now, label }) 对话走到第几句的小珠子              el.at(i)
 // K.string([{ dye, pat, on }], { from:[x,y], to:[x,y], size, back }) 天上一串小风筝（x y 是 root 的 0–1），线自己连好   el.kites、el.threads
-// K.stack([风筝的 o…], { w, h }) 收尾：2–6 只大小不一的风筝错开摆、一根线串起来                                        el.kites、el.threads
+// K.stack([风筝的 o…], { w, h, stand }) 收尾：2–6 只大小不一的风筝错开摆、一根线串起来                                        el.kites、el.threads
 //
 // 【纸】 K.tag({ t, small 上面一行小字, hole:'top'|'left', big, pic 图的地址或元素, say 右边的小喇叭（函数）, tick, tilt, onTap }) 牛皮纸牌：他自己的语言
 //            el.text(字)  el.tick(true)  el.fell(true) 躺在沙上的样子  el.say(函数)
@@ -432,6 +432,7 @@
       : '<g class="hub">' +
         '<circle cx="62" cy="62" r="32" fill="#fffaec" stroke="' + LINE + '" stroke-width="2.6"/>' +
         '<circle class="hot" cx="62" cy="62" r="30.7" fill="#ffc53d"/>' +
+        '<g class="i-ok"><circle cx="62" cy="62" r="30.7" fill="#47903f"/><path d="M46,63l11,12l22,-25" fill="none" stroke="#fffaec" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>' +
         '<g class="i-mic" transform="translate(42,41.5) scale(1.667)" fill="none" stroke="#2b1a04" color="#2b1a04" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATHS.mic + '</g>' +
         '<g class="i-dot" fill="#2b1a04"><circle cx="50" cy="62" r="4"/><circle cx="62" cy="62" r="4"/><circle cx="74" cy="62" r="4"/></g>' +
         '<g class="i-nomic" transform="translate(43,43) scale(1.58)" fill="none" stroke="#414b53" color="#414b53" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICON_PATHS.nomic + '</g>' +
@@ -1084,15 +1085,18 @@
       duneEl.appendChild(sand);
     }
 
-    function clearScreen() {
+    // keep：换页时旧的那一页留 0.24 秒淡出去（盖在新的上面、点不到），不硬切
+    function clearScreen(keep) {
       skip();
+      const old = keep && !reduced && curScr && curScr.el.isConnected ? curScr.el : null;
       if (ro && curScr) {
         try { ro.unobserve(curScr.duneWrap); ro.unobserve(curScr.sky); } catch (_) { /* 忽略 */ }
       }
       threads.length = 0;
       paintables.clear();
       reels.clear();
-      rootEl.querySelectorAll('.te-scr, .te-string, .te-mouth, .te-toast, .te-cover').forEach(n => n.remove());
+      rootEl.querySelectorAll('.te-scr, .te-bye, .te-string, .te-mouth, .te-toast, .te-cover').forEach(n => { if (n !== old) n.remove(); });
+      if (old) { old.className = 'te-bye'; old.inert = true; old.setAttribute('aria-hidden', 'true'); setTimeout(() => old.remove(), 240); }
       curScr = null;
       dirtyDraw = true;
       drawThreads(clockNow());
@@ -1100,7 +1104,7 @@
 
     function screen(o) {
       o = o || {};
-      clearScreen();
+      clearScreen(!o.cut);
       const el = mkEl('div', 'te-scr');
       const bar = mkEl('header', 'te-bar');
       const x = mkEl('button', 'te-x');
@@ -1118,7 +1122,7 @@
       const dune = mkEl('div', 'te-in');
       duneWrap.appendChild(dune);
       el.append(bar, sky, duneWrap);
-      rootEl.appendChild(el);
+      rootEl.insertBefore(el, rootEl.querySelector(':scope > .te-bye'));
       if (ro) { ro.observe(duneWrap); ro.observe(sky); }
       curScr = { el, bar, mid, sky, dune, duneWrap, x };
       if (mo) mo.observe(dune, { childList: true });   // 加了东西（听不清时多出来的三句、按钮）就再量一次，赶在画出来以前
@@ -1147,7 +1151,8 @@
         let x = 0, y = 0; for (let e = n; e && e !== rootEl; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
         // 两边垂下来的飘带（tail）：能让开就让开，让不开也不至于不站人
         n.querySelectorAll('.rib').forEach(r => { if (!r.hidden && r.style.left) tails.push({ x: x + parseFloat(r.style.left) + 8, y: y + parseFloat(r.style.top), w: 26, h: 70, tail: true }); });
-        return { x, y, w: n.offsetWidth, h: n.offsetHeight };
+        const q = n._fit || 1;   // K.stack 缩小过的：量缩小以后的（中心在 50% 60%）
+        return { x: x + n.offsetWidth * .5 * (1 - q), y: y + n.offsetHeight * .6 * (1 - q), w: n.offsetWidth * q, h: n.offsetHeight * q };
       });
       return list.concat(tails);
     }
@@ -1830,17 +1835,20 @@
         kites.push(k);
       });
       function layout() {
-        const W = +o.w || Math.min(viewW - 24, large ? 560 : 390);
+        const skyW = curScr && curScr.sky && curScr.sky.clientWidth;
+        const W = +o.w || Math.min(viewW - 24, large ? 560 : 390, skyW > 200 ? skyW : 9999);
         const maxH = +o.h || (curScr && curScr.sky && curScr.sky.clientHeight ? Math.max(240, curScr.sky.clientHeight - 16) : Math.round(viewH * .54));
         el.style.width = W + 'px';
         const raw = kites.map(k => ({ w: parseFloat(k.style.width) || 160, h: parseFloat(k.style.height) || 96, r: Math.tan((readT(k).r || 0) * Math.PI / 180), t: k._words || { y: 24, w: 100, h: 40 } }));
         // 左一只右一只往下摆。后一只盖在前一只上面，所以它的上沿不能高过被它挡到的那些字的下沿（风筝是斜的，两头都量）；
         // 这样还放不进天空，就整堆缩小一点再排（字最小到原来的 .62）
-        const plan = s => {
+        // stand：左下角留给自己的背影——第五只起都排在右边（2026-12-22 老板的截图：六只左右排满，风筝压在头和背包上）
+        let show = kites.length;
+        const plan = (s, stand) => {
           const out = [];
-          raw.forEach((a, i) => {
+          raw.slice(0, show).forEach((a, i) => {
             const w = a.w * s, h = a.h * s, free = W - w;
-            const x = i % 2 === 0 ? Math.max(4, Math.min(28, free * .12)) : Math.max(4, free - Math.min(24, free * .1));
+            const x = i % 2 === 0 && !(stand && i > 3) ? Math.max(4, Math.min(28, free * .12)) : Math.max(4, free - Math.min(24, free * .1));
             let y = i ? out[i - 1].y + 26 * s : 4;
             out.forEach(b => {
               const l = Math.max(x, b.tx0), r = Math.min(x + w, b.tx1); if (r <= l) return;
@@ -1850,23 +1858,31 @@
           });
           return { out, h: out.reduce((m, b) => Math.max(m, b.y + b.h + Math.abs(b.r) * b.w * .4), 0) };   // 斜着的那只，低的一头也算
         };
-        let s = 1, pl = plan(1);
-        while (pl.h > maxH && s > .62) { s = Math.max(.62, s - .04); pl = plan(s); }
+        const best = stand => {
+          let s = 1, pl = plan(1, stand);
+          while (pl.h > maxH && s > .62) { s = Math.max(.62, s - .04); pl = plan(s, stand); }
+          return { s, pl };
+        };
+        let { s, pl } = best(!!o.stand);
+        if (o.stand && pl.h > maxH) ({ s, pl } = best(false));   // 屏幕太矮，留了也放不下：照老样子排，人让开（stage.js 的 layoutPlayer）
+        while (pl.h > maxH && show > 2) { show--; ({ s, pl } = best(!!o.stand)); }   // 缩到最小还是掉出天空、盖住下面的字（日语的长句子）：少摆几只
+        kites.forEach((k, i) => { k.hidden = i >= show; });
+        ths.forEach((h, i) => { h._th.hidden = i + 1 >= show; });
         // 天空还有空：往下松开一点，别挤成一团
-        const air = kites.length > 1 ? Math.max(0, Math.min(16, (maxH - pl.h) / (kites.length - 1))) : 0;
+        const air = show > 1 ? Math.max(0, Math.min(16, (maxH - pl.h) / (show - 1))) : 0;
         pl.out.forEach((b, i) => {
           const k = kites[i];   // 缩放的中心在风筝的 50% 60%（teach.css 的 transform-origin），左上角要补回来
           k.style.left = Math.round(b.x - raw[i].w * .5 * (1 - s)) + 'px';
           k.style.top = Math.round(b.y + air * i - raw[i].h * .6 * (1 - s)) + 'px';
-          at(k, { s });
+          at(k, { s }); k._fit = s;
           if (k.isConnected) computeRestBox(k);
         });
-        el.style.height = Math.round(Math.min(maxH, pl.h + air * Math.max(0, kites.length - 1))) + 'px';
+        el.style.height = Math.round(Math.min(maxH, pl.h + air * Math.max(0, show - 1))) + 'px';
       }
       layout();
       paintables.add(layout);
       for (let i = 0; i < kites.length - 1; i++) {
-        ths.push(thread([kites[i], 'c'], [kites[i + 1], 'c'], { sag: 10, w: Math.max(2.6, 3.2 - i * .12) }));
+        ths.push(thread([kites[i], 'c'], [kites[i + 1], 'c'], { sag: 10, w: Math.max(2.6, 3.2 - i * .12), hidden: kites[i + 1].hidden }));
       }
       el.kites = kites;
       el.threads = ths;
@@ -2497,7 +2513,7 @@
       el.state = (st, aria) => {
         const s = st || 'ready';
         el.setAttribute('data-st', s);
-        if (!bare) el.disabled = (s === 'off');
+        if (!bare) el.disabled = (s === 'off' || s === 'ok');
         if (aria) el.setAttribute('aria-label', aria);
         if (s !== 'listen' && el._halo) el._halo.style.opacity = '0';
         return el;
@@ -2913,7 +2929,7 @@
         o = o || {};
         const k = o.kite, rl = o.reel, full = o.full == null ? 1 : +o.full;
         if (k) k.ink('all');
-        if (rl && rl.state) rl.state('ready');
+        if (rl && rl.state && rl.getAttribute('data-st') !== 'ok') rl.state('ready');
         const ps = [];
         if (k) ps.push(k.dye(full, reduced ? 0 : 480));
         if (k && !reduced) ps.push(k.lift());

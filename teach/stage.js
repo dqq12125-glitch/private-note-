@@ -501,7 +501,22 @@
       const sink = wide ? 14 : (isBack ? 32 : 38);
       const bottomY = sc.y + sc.h + sink;
       const boxAt = (q, dx) => ({ x: Math.round(cx + dx * sc.w - q * aspect / 2), y: Math.round(bottomY - q), w: Math.round(q * aspect), h: Math.round(q) });
-      playerObj.box = (avoidRects.length && clearOf(boxAt, [0.3, 0.4, 0.02, 0.26], ph, ph * 0.72, isBack ? [0, -0.06, -0.12] : [0])) || boxAt(ph, 0);
+      // 背影（收尾那一页）：整个人都不让风筝压着——先试原来的位置，再往左挪、缩小（最小六成）；都不行这一屏就不站人，不露半个身子。
+      // 风筝是菱形的，四个角是空的：左右各让进去一点；上下多留 8 像素，风筝会飘。图里的人占宽 BODY 这一段
+      let spot = null;
+      if (isBack && avoidRects.length) {
+        const BODY = [0.12, 0.88];
+        const hit = t => avoidRects.some(r => !r.tail && r.x + r.w * 0.05 < t.x + t.w * BODY[1] && r.x + r.w * 0.95 > t.x + t.w * BODY[0] && r.y + r.h * 0.08 < t.y + t.h && r.y + r.h * 0.9 + 8 > t.y + t.h * 0.02);
+        for (let q = ph; q >= ph * 0.6 && !spot; q -= Math.max(3, ph * 0.04)) {
+          for (let dx = 0; dx > -0.36; dx -= 0.02) {
+            const t = boxAt(q, dx);
+            if (t.x + t.w * BODY[0] < 4) break;
+            if (!hit(t)) { spot = t; break; }
+          }
+        }
+      }
+      playerObj.el.classList.toggle('off', isBack && avoidRects.length > 0 && !spot);
+      playerObj.box = spot || (!isBack && avoidRects.length && clearOf(boxAt, [0.3, 0.4, 0.02, 0.26], ph, ph * 0.72, [0])) || boxAt(ph, 0);
       playerObj.el.style.width = playerObj.box.w + 'px';
       playerObj.el.style.height = playerObj.box.h + 'px';
       playerObj.el.style.transform = 'translate3d(' + playerObj.box.x + 'px,' + playerObj.box.y + 'px,0)';

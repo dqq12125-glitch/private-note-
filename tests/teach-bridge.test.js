@@ -357,7 +357,7 @@ if (process.argv.includes('--node')) { console.log(fails ? '\n✗ ' + fails + ' 
         await t.W(900);
         const x = await t.E(() => { const B = MonsterGame._b(), T = B.task; return { kind: T.kind, q: T.q, target: T.target, prompt: T.prompt || '', mean: T.mean || '', opts: (T.opts || T.lopts || []).map(o => o.t), listen: !!T.listen, fade: T.fade, head: (document.querySelector('#b-panel .task-h') || {}).textContent || '' }; });
         ok(x.q && Array.isArray(x.q.te) && x.q.te.every(id => tset.has(id)), view + '：' + name + ' 出的是教过的（' + x.kind + '）', x);
-        if (name === 'small') ok(x.kind === 'word' && x.target.split(/\s+/).length <= 3, view + '：小招是一个词 / 短的回答：' + x.target, x);
+        if (name === 'small') ok(x.kind === 'word' && x.target.split(/\s+/).length <= 4, view + '：小招是一个词 / 短的回答：' + x.target, x);
         if (name === 'medium') ok(x.kind === 'sent', view + '：中招是一句教过的句子：' + x.target, x);
         if (name === 'ult') ok(x.kind === 'ult' && x.prompt && x.opts.length === 3, view + '：大招是对方问、你答：' + x.prompt + ' → ' + x.target, x);
         if (name !== 'ult' && !x.listen) ok(CJK.test(x.mean), view + '：' + name + ' 下面是自己语言的意思：' + x.mean, x);

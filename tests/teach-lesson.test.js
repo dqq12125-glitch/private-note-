@@ -737,8 +737,8 @@ function check(ok, msg, detail) {
     check(envEdgeRes.endB && envEdgeRes.sawNomicWhere, '话筒被拒平滑改点选，收尾提示在哪里打开麦克风', JSON.stringify(envEdgeRes));
     check(envEdgeRes.levelOk, '识别模型下载中（level）自动切回正常打分（sr）', JSON.stringify(envEdgeRes));
     check(envEdgeRes.sawNosound, '没放出声音时亮出字与提示，绝不卡死', JSON.stringify(envEdgeRes));
-    check(envEdgeRes.earLatency > 0 && envEdgeRes.earLatency <= 1100 && envEdgeRes.logDup === 0 && !envEdgeRes.emojiFound,
-      '速度感（ear 实测 ' + envEdgeRes.earLatency + 'ms）、双击防重、零表情符号装饰',
+    check(envEdgeRes.earLatency >= 850 && envEdgeRes.earLatency <= 1700 && envEdgeRes.logDup === 0 && !envEdgeRes.emojiFound,
+      '速度感：点对以后停一拍（0.9 秒）再走，也别拖（ear 实测 ' + envEdgeRes.earLatency + 'ms）、双击防重、零表情符号装饰',
       JSON.stringify(envEdgeRes));
     check(envEdgeRes.needsFormOk && envEdgeRes.firstHas0 === false, '西语分男女形询问与第一天录音接口正常', JSON.stringify(envEdgeRes));
     // 拼完以后「不看字说一遍」：风筝上的字真的藏起来了（2026-12-18 复查：拼的时候整句点亮过的墨没清掉，整句又亮出来，

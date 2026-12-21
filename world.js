@@ -1541,22 +1541,24 @@
         document.querySelectorAll('#w-say .w').forEach((w, k) => w.classList.toggle('ok', !!r.marks[k]));
         const good = r.score >= 35;
         $('w-hint').textContent = tx(good ? 'w.free.ok' : 'w.free.low');
-        if (good) setTimeout(() => { if (page() === pg) passTask(r.score); }, 900); else d.tries++;
+        if (good) setTimeout(() => { if (page() === pg) passTask(r.score); }, BEAT); else d.tries++;
         return;
       }
       if (r.score < 90 && E.aiTip) E.aiTip(pg.target, r.heard, $('w-heard'));
       document.querySelectorAll('#w-say .w').forEach((w, k) => { w.classList.toggle('ok', !!r.marks[k]); w.classList.toggle('miss', !r.marks[k]); });
-      if (r.score >= 55) { $('w-hint').innerHTML = hx('w.score.ok', { n: r.score }); setTimeout(() => { if (page() === pg) passTask(r.score); }, 700); }
+      if (r.score >= 55) { $('w-hint').innerHTML = hx('w.score.ok', { n: r.score }); setTimeout(() => { if (page() === pg) passTask(r.score); }, BEAT); }
       else { d.tries++; const lo = tx('w.score.low', { n: r.score }); $('w-hint').textContent = d.tries >= tryMax() ? tx('w.try.skip', { msg: lo }) : lo; if (d.tries >= tryMax()) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
     } else {
       const sc = pg.opts.map(o => E.bestScore(o.t, res.alts));
       let bi = 0; sc.forEach((s, k) => { if (s.score > sc[bi].score) bi = k; });
       $('w-heard').textContent = tx('w.heard', { t: sc[bi].heard });
-      if (pg.opts[bi].c && sc[bi].score >= 45) { markOpts(bi); setTimeout(() => { if (page() === pg) passTask(sc[bi].score); }, 700); }
+      if (pg.opts[bi].c && sc[bi].score >= 45) { markOpts(bi); setTimeout(() => { if (page() === pg) passTask(sc[bi].score); }, BEAT); }
       else if (!pg.opts[bi].c && sc[bi].score >= 60) { markOpts(pg.opts.findIndex(o => o.c), bi); setTimeout(() => { if (page() === pg) failTask(); }, 900); }
       else { d.tries++; const nm = tx('w.ans.nomatch'); $('w-hint').textContent = d.tries >= tryMax() ? tx('w.try.skip', { msg: nm }) : nm; if (d.tries >= tryMax()) { const sk = $('w-skip'); if (sk) sk.hidden = false; } }
     }
   }
+  // 说对以后停多久再翻页：看得清哪些词听到了、得了几分（2026-12-22 老板：「一说完马上就跳了」，以前 0.7 秒；和上课那边一样长，teach/lesson.js 的 BEAT）
+  const BEAT = 1300;
   function markOpts(ri, wi) { document.querySelectorAll('#w-dlg .opt').forEach((b, k) => b.classList.add(k === ri ? 'right' : k === wi ? 'wrong' : 'dim')); }
   // AI 打分用不了时的出路（评估第 3 条）：这句放进复习（联网后要补说），剧情照常往下走（说话任务算「先跳过」，选回答的按点对没点对算）
   // ok：false = 点错了（按答错算）；不给 = 先跳过

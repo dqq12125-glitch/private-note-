@@ -42,6 +42,7 @@
   W('tone', '只看字对不对，不看声调', "Only the words are checked, not the tones", 'Se revisan las palabras, no los tonos', 'Só as palavras são conferidas, não os tons', '見るのはことばだけ。声調は見ません', '只看字對不對，不看聲調', 'Yang diperiksa katanya, bukan nadanya');
 
   /* ---------- 见、听懂、说 ---------- */
+  W('good', '说对了', "That's right", '¡Así se dice!', 'Isso mesmo!', '言えました！', '說對了', 'Benar!');
   W('near', '差一点，算你说对了', 'Nearly. That counts!', 'Casi. ¡Cuenta!', 'Quase. Conta como certo!', 'おしい！でも伝わりました', '差一點，算你說對了', 'Hampir. Itu sudah cukup!');
   W('try', '再试一次，开头是这样', "Try again. It starts like this.", 'Otra vez. Empieza así.', 'De novo. Começa assim.', 'もう一度。はじめはこう', '再試一次，開頭是這樣', 'Coba lagi. Awalnya begini.');
   W('show', '是这样说的，跟着说一遍', 'It goes like this. Say it with me.', 'Se dice así. Repítela.', 'É assim. Repita.', 'こう言います。まねしてみよう', '是這樣說的，跟著說一遍', 'Begini caranya. Ayo ikuti.');
@@ -105,7 +106,8 @@
   W('either', '都行', 'Either', 'Cualquiera', 'Tanto faz', 'どちらでも', '都行', 'Yang mana saja');
 
   /* ---------- 收尾 ---------- */
-  W('end.mine', '{n} 个现在是你的了', ['{n} is yours now', '{n} are yours now'], ['{n} ya es tuyo', '{n} ya son tuyos'], ['{n} já é seu', '{n} já são seus'], '{n}つがあなたのことばになりました', '{n} 個現在是你的了', '{n} sekarang milikmu');
+  W('end.mine', '已经会说 {n} 个了', 'You can already say {n} of these', 'Ya sabes decir {n} de estas', 'Você já sabe dizer {n} destas', 'もう{n}つ言えます', '已經會說 {n} 個了', 'Kamu sudah bisa mengucapkan {n} di antaranya');
+  W('end.mine1', '已经会说：{w}', 'You can already say: {w}', 'Ya sabes decir: {w}', 'Você já sabe dizer: {w}', 'もう言えます：{w}', '已經會說：{w}', 'Kamu sudah bisa mengucapkan: {w}');
   W('end.talk', '去找{who}说', 'Go and talk to {who}', 'Ve a hablar con {who}', 'Vá falar com {who}', '{who}と話しに行く', '去找{who}說', 'Temui {who}');
   W('end.not', '今天不去', 'Not today', 'Hoy no', 'Hoje não', '今日はやめておく', '今天不去', 'Tidak hari ini');
   W('end.done', '好了', 'Done', 'Listo', 'Pronto', 'できた', '好了', 'Selesai');

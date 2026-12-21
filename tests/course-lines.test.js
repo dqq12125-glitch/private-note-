@@ -200,7 +200,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       check(d.target === tPass && noRt(d.sayHtml).replace(/\s+/g, '') === tPass.replace(/\s+/g, '') && d.sayHtml.includes('<ruby>') === (rubyL && /[一-鿿]/.test(tPass)) && noRt(d.enHtml) === T(L, 'Read your pass out loud: "My name is {name}."') &&
         !enLeft(d, /My name is/), '念通行证：要说的是译文（' + tPass + '），台词那一行也是译文，页面上没有英语原句', d);
       check(zhUi ? d.zh === '把通行证大声念出来：' + tPass : d.zh === 'Read your pass out loud: "My name is Coco."', '下面那行意思：' + (zhUi ? '中文（里面的英语原句换成了译文）' : '英语原文'), d.zh);
-      await heard(p, tPass); await p.click('#w-mic'); await W(p, 1200);
+      await heard(p, tPass); await p.click('#w-mic'); await W(p, 1900);   // 说对以后停 1.3 秒才翻页（world.js 的 BEAT）
       d = await dlgNow(p);
       check(!d.kind && noRt(d.enHtml) === T(L, 'Great! Your Island Pass is ready.'), '念对了译文就过关（' + Math.round(nodeScore(L, tPass, tPass, xP).score) + ' 分），下一页「做好了」也是译文', d);
       await shot(p, L + '-pass');
@@ -232,7 +232,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       const tBub = TM(L, 'monster', 'Bubbly').t;
       check(d.target === tPartner && !enLeft(d, /be my partner/) && (zhUi ? /做我的伙伴/.test(d.en) && d.en.includes(tBub) : d.en === 'Say it in ' + NAME + ':') && (zhUi ? !d.mean : d.mean === 'Bubbly, be my partner!'),
         '对伙伴说：要说的是译文（' + tPartner + '），上面是' + (zhUi ? '中文说明（怪兽名是' + tBub + '）' : '「Say it in …:」，下面是英语原文'), d);
-      await heard(p, tPartner); await p.click('#w-mic'); await W(p, 1200);
+      await heard(p, tPartner); await p.click('#w-mic'); await W(p, 1900);
       const got = await p.evaluate(() => EchoGame.S.mon.box.map(m => m.sp));
       check(got.includes('bubbly'), '念对了：伙伴选好了', got);
       // 练习赛：一开场博士派出啃啃鼠、自己的伙伴上场（对战喊话念的是译文）
@@ -284,7 +284,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       const stillOpen = await p.evaluate(() => { const dd = EchoWorld._debug().dlg; return !!(dd && dd.pages[dd.i].kind === 'speak'); });
       const sW = nodeScore(L, tNice, wrong, xNice.seg ? { seg: xNice.seg, r: xNice.r } : null).score;
       check(stillOpen && sW < 60, '说成别的句子：不过（Node 里同样的打分 ' + sW + ' 分）', { stillOpen, sW });
-      await heard(p, tNice); await p.click('#w-mic'); await W(p, 1200);
+      await heard(p, tNice); await p.click('#w-mic'); await W(p, 1900);
       check(await p.evaluate(() => !EchoWorld._debug().dlg), '念对了译文：说话任务过了');
       // 回声技能的指令（和 world.js useSkill 拼的一样的一页）
       await talk([{ who: '{name}', emo: '🧒', g: 'f', en: "Tidalfin, let's surf!", zh: '用「水路」：大声对 Tidalfin 说出来！', kind: 'speak', target: "Tidalfin, let's surf!", lkey: 'skill:surf' }]);
@@ -292,7 +292,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       d = await dlgNow(p);
       const tSurf = T(L, "Tidalfin, let's surf!");
       check(d.target === tSurf && (zhUi ? /用「水路」/.test(d.en) : d.mean === "Tidalfin, let's surf!") && !enLeft(d, /let's surf/), '回声技能的指令：要说的是译文（' + tSurf + '，怪兽名用翻好的词）', d);
-      await heard(p, tSurf); await p.click('#w-mic'); await W(p, 1200);
+      await heard(p, tSurf); await p.click('#w-mic'); await W(p, 1900);
       check(await p.evaluate(() => !EchoWorld._debug().dlg), '念对了指令：过了');
       // 拿到 / 捡到道具（模板 + 词）
       await p.evaluate(() => { EchoGame.S.settings.mode = 'self'; });

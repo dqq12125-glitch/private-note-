@@ -598,6 +598,9 @@
       opts = opts || {};
       if (testFast || sess.dead) return true;
       const tok = ++sayToken;
+      // 新的一页刚出来：先看见，再听见（0.35 秒）
+      const late = 350 - (Date.now() - (sess.shownAt || 0));
+      if (late > 0) { await new Promise(r => setTimeout(r, late)); if (sess.dead || tok !== sayToken) return true; }
       const rate = opts.rate || (opts.slow ? 0.62 : 0);
       K.talk(true, 'they');
       st.talk(true, null, opts.who);
@@ -699,6 +702,8 @@
       if (activeStopMic) { try { activeStopMic(); } catch (e) { /* 忽略 */ } }
       if (E && typeof E.stopListening === 'function') { try { E.stopListening(); } catch (e) { /* 忽略 */ } }
     };
+
+    const micOff = () => { const A = root.EchoTalk; if (A && typeof A.micOff === 'function') { try { A.micOff(); } catch (e) { /* 忽略 */ } } };
 
     // 用 WebAudio 量音量（第一次开口 / 模型还在下），并在第一天第一句时顺手存下本地录音
     async function probeLoudness(opts) {
@@ -962,6 +967,25 @@
         sess.waitCancel = fin;
       });
     }
+    // 说对 / 点对以后停一拍（2026-12-22 老板：「一说完马上就跳了」——以前 0.85 秒就换页，画面上什么都没说；对话里岛民 0 秒就接话）：
+    // 先响一声、话筒打勾、写「说对了」，让他看清楚了再走。毫秒数从认出来那一刻算；点一下屏幕可以跳过（头 0.3 秒不算，免得刚才点「说完了」的那一下多点了）。
+    // kind：say 开口说对 | near 差一点 | talk 对话里说完、岛民接话以前 | tap 点对。b：{ fx 动画, voice 放完才走的声音（函数）, reel, hand, text }
+    const BEAT = { say: 1300, near: 1700, talk: 1000, tap: 900 };
+    async function beat(kind, b) {
+      b = b || {};
+      if (testFast || sess.dead) { if (b.fx) await runFx(b.fx); return; }
+      const t0 = Date.now(), raw = ms => new Promise(r => setTimeout(r, ms));
+      if (E && E.SFX && E.SFX.ok) { try { E.SFX.ok(kind === 'near' ? 0 : 3); } catch (e) { /* 忽略 */ } }
+      if (b.reel) b.reel.state('ok');
+      if (b.hand && b.text) b.hand.say(b.text);
+      const fx = b.fx ? runFx(b.fx) : null;
+      await raw(320);
+      if (sess.dead) return;
+      const v = b.voice ? b.voice() : null;
+      if (fx) await fx;
+      await waitMs(Math.max(450, BEAT[kind] - (Date.now() - t0)));   // 动画演完也至少再看半秒
+      if (v && !sess.dead) await Promise.race([v, waitMs(6000)]);
+    }
     function runFx(fn) {
       if (sess.dead) return Promise.resolve();
       const p = fn();
@@ -1011,8 +1035,10 @@
 
     function screen(so) {
       if (duneRO) { try { duneRO.disconnect(); } catch (e) { /* 忽略 */ } duneRO = null; }
+      sess.shownAt = Date.now();
       const scr = K.screen(Object.assign({
         sand: true,
+        cut: testFast,
         closeLabel: t('x'),
         onClose: () => quit(),
       }, so || {}));
@@ -1067,6 +1093,7 @@
       sess.dead = true;
       if (sess.waitCancel) sess.waitCancel();
       stopListen();
+      micOff();
       hush();
       if (sess.sheet) { try { sess.sheet.close(); } catch (e) { /* 忽略 */ } sess.sheet = null; }
       if (duneRO) { try { duneRO.disconnect(); } catch (e) { /* 忽略 */ } duneRO = null; }
@@ -1104,8 +1131,8 @@
       hooks: o.hooks || null,
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
       canFillOwn, fillText, textOf, segOf, meanOf, exampleWord, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
-      guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen,
-      wait: waitMs, fx: runFx, quiet: openQuiet, save, ears: readEars, onMicRefused,
+      guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen, micOff,
+      wait: waitMs, fx: runFx, beat, quiet: openQuiet, save, ears: readEars, onMicRefused,
       upTo: () => curJob.lesson ? (curJob.part === 'a' ? curJob.lesson + 'a' : curJob.lesson) : null,
       needFirstVoice: () => !sess.firstDone,
       doneFirstVoice: () => { sess.firstDone = true; if (ET) ET.firstVoice = false; },

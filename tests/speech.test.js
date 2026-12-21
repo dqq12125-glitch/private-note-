@@ -72,7 +72,7 @@ function fakeMic() {
     const ac = new AudioContext(), dest = ac.createMediaStreamDestination(), osc = ac.createOscillator(), g = ac.createGain();
     osc.frequency.value = 320; g.gain.value = level; osc.connect(g); g.connect(dest); osc.start();
     gains.push(g);
-    window.__micOpens = (window.__micOpens || 0) + 1;
+    window.__micOpens = (window.__micOpens || 0) + 1; (window.__micStreams = window.__micStreams || []).push(dest.stream);
     return dest.stream;
   };
 }
@@ -260,6 +260,19 @@ function fakeCloud() {
   await p.click('#mic');
   check(await until(() => E(() => window.EchoGame.P().answered), 60, 50), '1b 麦克风好了：再点一次照常说对就过');
   check(!(await E(() => window.EchoGame.A.down())), '1b 说成一次以后「先跳过」的状态就解除');
+  // 一节课上完（micOff）：不等那 15 秒，马上关；还在听的不打断，听完就关；下一次照常开、照常留 15 秒
+  const live = () => E(() => (window.__micStreams || []).filter(x => x.getTracks().some(t => t.readyState === 'live')).length);
+  check(await live() === 1, '1b 说完以后麦克风还预热着', await live());
+  await E(() => window.EchoTalk.micOff());
+  check(await live() === 0, '1b micOff：预热着的麦克风马上关', await live());
+  target = await question(4);
+  await fake({ speech: { script: [[1200, 'partial', target]] } });
+  await p.click('#mic'); await W(500);
+  await E(() => window.EchoTalk.micOff());   // 这时还在听
+  check(await live() === 1, '1b micOff：正在听的不打断', await live());
+  check(await until(() => E(() => window.EchoGame.P().answered), 60, 50), '1b micOff：正在听的那一句照样听完、说对就过');
+  await W(300);
+  check(await live() === 0, '1b micOff：听完就关，不再多开 15 秒', await live());
 
   // ---------- 2. 读错了不给过 ----------
   target = await question(1); w = words(target);

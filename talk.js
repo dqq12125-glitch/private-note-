@@ -2152,7 +2152,7 @@
   // last：最近一次收到麦克风声音的时刻（AudioWorklet 一直在送，不管有没有人在听）；at：这次打开的时刻；stale：预热着的麦克风不出声、重开过几次（这次打开 App）
   // ring：没人在听的时候最近 1 秒的声音（只在内存里，随到随扔）；ok：这次打开 App 开成功过；fails：连着几次开不起来
   // src：麦克风接进来的那一头。只连着、不留引用的话，有的浏览器会把它当垃圾收走，流还开着却没有声音了
-  const LM = { stream: null, ctx: null, src: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0, ring: [], ok: false };
+  const LM = { stream: null, ctx: null, src: null, node: null, rate: 16000, sink: null, t: 0, last: 0, at: 0, stale: 0, lv: 0, ring: [], ok: false, cool: 0 };
   // 正在听的时候麦克风这一小块有多响（均方根，说话一般 0.03–0.1）：界面上的话筒跟着它动——一开口就有反应，不用等识别出字（2026-11-24 老板：「说话那里还是有点卡」）
   const rmsOf = d => { let x = 0; for (let i = 0; i < d.length; i++) x += d[i] * d[i]; return d.length ? Math.sqrt(x / d.length) : 0; };
   const micLevel = () => (LM.sink && performance.now() - LM.last < 250 ? LM.lv : 0);
@@ -2256,10 +2256,12 @@
   const micGranted = () => { if (LM.ok) return true; try { const N = window.EchoNative; return !!N && typeof N.micPermission === 'function' && N.micPermission() === 'granted'; } catch (e) { return false; } };
   // 接上收声音的那一头。预热着的麦克风一直在送声音：点话筒以后（since）、接上以前已经来了的先补进去——开头不丢；
   // 点以前的不要（那里面可能是题目的朗读）
-  function lmTap(sink, since) { const r = LM.ring; LM.ring = []; LM.sink = sink; r.forEach(x => { if (x.t >= since) sink(x.d); }); }
+  function lmTap(sink, since) { const r = LM.ring; LM.ring = []; LM.cool = 0; LM.sink = sink; r.forEach(x => { if (x.t >= since) sink(x.d); }); }
   // 正在听的时候麦克风不出声：多久没有新的声音了（从这次打开、或者最后一次收到声音算起）
   const lmQuiet = () => (LM.node ? performance.now() - Math.max(LM.last, LM.at) : 0);
-  function lmRelease() { LM.sink = null; clearTimeout(LM.t); LM.t = setTimeout(lmShut, 15000); }
+  function lmRelease() { LM.sink = null; clearTimeout(LM.t); if (performance.now() < LM.cool) lmShut(); else LM.t = setTimeout(lmShut, 15000); }
+  // 接下来不用说话了（一节课上完）：预热着的马上关；最后一句还在收尾的，收完就关，不再多开 15 秒
+  function micOff() { LM.cool = performance.now() + 5000; if (!LM.sink) lmShut(); }
   function lmShut() {
     clearTimeout(LM.t); LM.sink = null; LM.ring = [];
     try { if (LM.node) LM.node.port.onmessage = null; } catch (e) {}
@@ -2908,7 +2910,7 @@
     init, homeHTML, open, openPerson, openQuest, blocked, errText: errTxt, relayUrl, cloudSR, listenOnce, aiTip, placeJudge, genQuiz, genOk, cloudTTS, speechLang, keyTest, get AI_LABEL() { return aiLabel(); }, stopListen: hard => SR.stop && SR.stop(hard === true),
     today, endIfOpen, concerns, isOpen: () => !!C, lastErr: () => LASTERR, NEED, cfg: CFG, nativeCall,
     // iPhone 的本机识别：口语题现在会不会先用它、最近一次 / 最近 20 次识别的计时（只在内存里）、给设置页 / 小检查 / 周报的话
-    localSR, level: micLevel, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
+    localSR, level: micLevel, micOff, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
     // 测试用：装成 iPhone 上「麦克风开着、一点声音都不送」（截掉 AudioWorklet 送来的声音；重开麦克风是新的一份，不受影响）
     _micMute: n => { [LM, MIC].forEach(m => { if (!m.node) return; const f = m.node.port.onmessage; m.node.port.onmessage = n ? e => { if (m === MIC && MIC.on && MIC.got < n) f(e); } : null; }); },
     // 测试用：换采样率（滤波 + 取样）和「有没有人说话」这两个纯函数

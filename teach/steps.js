@@ -319,7 +319,7 @@
     } = o;
     let curHelp = o.help == null ? 0 : o.help;
     const initHelp = curHelp;
-    let missTries = 0, unheardTries = 0, busy = false, settled = false, tapBox = null, skipGo = null;
+    let missTries = 0, unheardTries = 0, busy = false, settled = false, won = false, tapBox = null, skipGo = null;
     const banner = makeBanner(x, showTone ? x.t('tone') : '');
     if (showTone) dune.insertBefore(banner, hand);
     else dune.insertBefore(banner, hand);
@@ -407,8 +407,21 @@
         });
       };
 
+      // 说对了（出了声也算）：停一拍再走；这一拍里话筒点不动
+      const good = async (kind, text) => {
+        won = true;
+        x.waiting('');
+        if (tapBox) { tapBox.remove(); tapBox = null; }
+        setBanner('');
+        x.st.monster(x.monId(), 'hop');
+        await x.beat(kind, {
+          reel, hand, text, fx: kite ? () => x.K.fx.heard({ kite, reel, full: 1 }) : null,
+          voice: kind === 'near' && !x.mode.deaf ? () => x.say(modelObj) : null,   // 差一点：把对的再放一遍
+        });
+      };
+
       const triggerMic = async () => {
-        if (settled || x.dead) return;
+        if (settled || won || x.dead) return;
         if (busy) { x.stopListen(); return; }
         // 每道说的题以前再看一次耳朵状态（模型下好了就立刻切回打分；§2）
         const ears = x.ears();
@@ -465,10 +478,7 @@
           if (rec.loud || (rec.alts && rec.alts.length)) {
             x.markVoice();
             if (firstLoud) x.doneFirstVoice();
-            hand.say(x.t('loud'));
-            x.st.monster(x.monId(), 'hop');
-            if (kite) await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 }));
-            await x.wait(220);
+            await good('say', x.t('loud'));
             // free：只听了有没有声音，不是打出来的分——记成「跟着念过」，不算「说对过」（打分要诚实）
             finish({ ok: true, band: 'clear', help: curHelp, wait: waitSec, free: true });
           } else {
@@ -483,9 +493,7 @@
         if (loose) {
           if (rec.loud || (rec.alts && rec.alts.length)) {
             x.markVoice();
-            x.st.monster(x.monId(), 'hop');
-            if (kite) await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 }));
-            await x.wait(180);
+            await good('say', x.t('loud'));
             finish({ ok: true, band: 'clear', help: 0, wait: waitSec });
           } else {
             unheardTries++;
@@ -501,12 +509,8 @@
         x.markVoice();
 
         if (r.band === 'clear' || r.band === 'near') {
-          if (r.band === 'near') { hand.say(x.t('near')); setBanner(x.t('near')); }
-          else { hand.say(''); setBanner(''); }
-          x.st.monster(x.monId(), 'hop');
           if (curHelp === 2 && r.band === 'clear') x.markRecall();
-          if (kite) await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 }));
-          await x.wait(r.band === 'near' ? 320 : 180);
+          await good(r.band === 'near' ? 'near' : 'say', x.t(r.band === 'near' ? 'near' : 'good'));
           const got = draw ? [draw] : Object.keys(r.slots || {}).filter(k => k !== 'NAME' && r.slots[k] && r.slots[k] !== '?').map(k => r.slots[k]);
           finish({ ok: true, band: r.band, help: curHelp, ids: r.ids, got, wait: waitSec });
           return;
@@ -577,7 +581,7 @@
         // 第三次依然没对上：温和翻篇，隔两题再来（绝不卡死）
         setBanner(x.t('rest'));
         hand.say(x.t('rest'));
-        await x.wait(450);
+        await x.wait(1200);
         finish({ ok: false, band: r.band || 'no', help: curHelp, heard: initHelp > 0 ? undefined : false, wait: waitSec });
       };
 
@@ -942,7 +946,7 @@
     x.syncDune();
 
     return new Promise(resolve => {
-      let busy = false, done = false, softTries = 0;
+      let busy = false, done = false, won = false, softTries = 0;
       const finish = res => {
         if (done) return;
         done = true;
@@ -950,7 +954,7 @@
         resolve(res);
       };
       const doSay = async () => {
-        if (done || x.dead) return;
+        if (done || won || x.dead) return;
         if (busy) { x.stopListen(); return; }
         const ears = x.ears();
         if (ears.kind === 'none') { x.onMicRefused(); return; }
@@ -976,10 +980,11 @@
         if (rec.loud || (rec.alts && rec.alts.length)) {
           x.markVoice();
           if (firstLoud) x.doneFirstVoice();
-          hand.say(firstLoud || loudOnly ? x.t('loud') : '');
+          won = true;
+          x.waiting('');
           x.st.monster(x.monId(), 'hop');
-          await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 }));
-          await x.wait(180);
+          // 「见」只听有没有出声、不判对错：写「听到你的声音了」，不写「说对了」
+          await x.beat('say', { reel, hand, text: x.t('loud'), fx: () => x.K.fx.heard({ kite, reel, full: 1 }) });
           finish({ ok: true, band: 'clear', help: 0, wait: rec.wait || 0 });
         } else {
           softTries++;
@@ -1049,8 +1054,7 @@
             x.view('right');
             x.st.monster(x.monId(), 'hop');
             kite.dye(0.67, x.fast ? 0 : 420);
-            await x.fx(() => x.K.fx.yes({ choices: ch, right: i, kite }));
-            await x.wait(120);
+            await x.beat('tap', { fx: () => x.K.fx.yes({ choices: ch, right: i, kite }) });
             resolve({ ok: true });
           } else {
             x.view('wrong');
@@ -1252,7 +1256,7 @@
             kite.set({ icon: null, t: e.t, seg: e.seg, r: e.r, hint: 0 });
             if (op.right) {
               x.st.monster(x.monId(), 'hop');
-              await x.fx(() => x.K.fx.heard({ kite, full: 1 }));
+              await x.beat('tap', { fx: () => x.K.fx.heard({ kite, full: 1 }) });
               resolve({ ok: true });
             } else {
               await x.say(playObj);
@@ -1307,9 +1311,7 @@
           if (ok) {
             x.view('tiles-ok');
             x.st.monster(x.monId(), 'hop');
-            if (!x.mode.deaf && !x.fast) x.say(playObj);
-            await x.fx(() => x.K.fx.heard({ kite, full: 0.72 }));
-            await x.wait(180);
+            await x.beat('tap', { fx: () => x.K.fx.heard({ kite, full: 0.72 }), voice: x.mode.deaf ? null : () => x.say(playObj) });   // 整句放完再走（以前放到一半就换页）
             resolve({ ok: true });
           } else {
             x.view('tiles-fix');
@@ -1396,8 +1398,7 @@
               kite.set({ icon: null, t: playObj.t, seg: whole.seg, r: whole.r });
               if (idx === step.right) {
                 x.st.monster(x.monId(), 'hop');
-                if (!x.mode.deaf && !x.fast) x.say(playObj);
-                await x.fx(() => x.K.fx.heard({ kite, full: 1 }));
+                await x.beat('tap', { fx: () => x.K.fx.heard({ kite, full: 1 }), voice: x.mode.deaf ? null : () => x.say(playObj) });
                 resolve({ ok: true });
               } else {
                 strips[idx].style.opacity = '0.45';
@@ -1531,7 +1532,7 @@
               done = true;
               if (idx === step.right) {
                 x.st.monster(x.monId(), 'hop');
-                await x.wait(260);
+                await x.beat('tap');
                 resolve({ ok: true, tapped: true });
               } else {
                 strips[idx].style.opacity = '0.45';
@@ -1734,13 +1735,12 @@
             kite.set({ icon: null, t: rightObj.t });
             if (ok) {
               x.st.monster(x.monId(), 'hop');
-              await x.fx(() => x.K.fx.heard({ kite, full: 1 }));
-              await x.wait(160);
+              await x.beat('tap', { fx: () => x.K.fx.heard({ kite, full: 1 }) });
               resolve({ ok: true });
             } else {
               btns[si].style.opacity = '0.45';
               if (!x.fast) await x.say(playObj, { slow: true });
-              await x.wait(300);
+              await x.wait(700);
               resolve({ ok: false });
             }
           },
@@ -1808,14 +1808,13 @@
               kite.set({ icon: null, t: target.t, sub: target.ro || '' });
               if (ok) {
                 x.st.monster(x.monId(), 'hop');
-                await x.fx(() => x.K.fx.heard({ kite, full: 1 }));
-                await x.wait(160);
+                await x.beat('tap', { fx: () => x.K.fx.heard({ kite, full: 1 }) });
                 resolve({ ok: true });
               } else {
                 s.style.opacity = '0.45';
                 if (btns[rightIdx]) btns[rightIdx].style.outline = '3px solid #47903f';
                 if (!x.fast) await x.say(playObj, { slow: true });
-                await x.wait(360);
+                await x.wait(700);
                 resolve({ ok: false });
               }
             },
@@ -1930,7 +1929,7 @@
         if (x.dead) return;
         await playDialogLine(r, false);
         if (x.dead) return;
-        await x.wait(180);
+        await x.wait(350);
       }
     };
 
@@ -1970,7 +1969,7 @@
 
       // 只有岛民说，听完就往下走
       if (turn.kind === 'rest') {
-        await x.wait(260);
+        await x.wait(450);
         const r = D.go();
         await playReacts(r.react);
         await hookReact(r);
@@ -1997,6 +1996,8 @@
                   settled = true;
                   tg.tick(true);
                   x.st.monster(x.monId(), 'hop');
+                  await x.beat('tap');
+                  if (x.dead) return;
                   await playReacts(r.react);
                   await hookReact(r);
                   if (r.openq) await openQ(r.openq);
@@ -2054,6 +2055,8 @@
                 settled = true;
                 saveSlots(r.slots);
                 x.st.monster(x.monId(), 'hop');
+                await x.beat('tap');
+                if (x.dead) return;
                 await playReacts(r.react);
                 await hookReact(r);
                 if (r.openq) await openQ(r.openq);
@@ -2104,13 +2107,17 @@
 
       await new Promise(resolve => {
         let settled = false, busy = false, missedOnce = false, shownModels = false;
-        const doneTurn = async r => {
+        const doneTurn = async (r, txt) => {
           if (settled) return;
           settled = true;
           th.remove();
           saveSlots(r.slots);
-          if (r.band === 'near') { hand.say(x.t('near')); await x.wait(260); }
           x.st.monster(x.monId(), 'hop');
+          // 写出听到的那句，停一拍，岛民再接话（以前话音刚落就接，或者直接跳到下一句）
+          const said = String(r.said || '').trim();
+          banner.hidden = true;
+          await x.beat(r.band === 'near' ? 'near' : 'talk', { reel, hand, text: r.band === 'near' ? x.t('near') : txt || (said ? '“' + said.slice(0, 60) + '”' : '') });
+          if (x.dead) return;
           await playReacts(r.react);
           await hookReact(r);
           if (r.openq) await openQ(r.openq);
@@ -2202,11 +2209,11 @@
             if (rec.loud || (rec.alts && rec.alts.length)) {
               x.markVoice();
               const r = D.pick(0);
-              if (r.ok) { await doneTurn(r); return; }
+              if (r.ok) { await doneTurn(r, x.t('loud')); return; }
               // 如果还没 show 过，直接过
               D.show();
               const r2 = D.pick(0);
-              await doneTurn(r2.ok ? r2 : { ok: true, react: [], slots: {} });
+              await doneTurn(r2.ok ? r2 : { ok: true, react: [], slots: {} }, x.t('loud'));
               return;
             }
             hand.say(x.t('soft'));
@@ -2223,7 +2230,7 @@
             return;
           }
           if (r.ok) {
-            await doneTurn(r);
+            await doneTurn(Object.assign({ said: r.heard || (rec.alts || [])[0] }, r));
             return;
           }
           missedOnce = true;
@@ -2322,6 +2329,7 @@
     // 第二个参数：东西打开的那一下把说话那一块收掉（clearPane），不然最后一句的「你想说」和话筒一直留到这一页出来
     const own = kind === 'use' && x.hooks && x.hooks.end ? await x.hooks.end(sum, () => clearPane(x), x) : null;
     if (own && own.skip) return { go: own.skip };
+    x.micOff();   // 话说完了：话筒马上关（平时说完还多开 15 秒，iPhone 上那个橙点一直亮着，像还在听）
     const scr = x.screen({ sand: true, grass: false });
     const who = (x.job && x.job.who) || x.lessonWho();
     const les = sum.lesson ? x.C.lesson(sum.lesson) : null;
@@ -2341,14 +2349,14 @@
       let kd = x.kiteData(id, { fillOwn: true, fill: 1 });
       if (kd.parts && kd.parts.some(p => p.empty)) kd = exampleKite(x, id, kd);
       const lk = x.lookOf(id, i);
-      // 横屏手机很矮：六只叠下来会互相盖住字，日语那一行罗马字先不写
+      // 手机上天空矮：六只叠下来会互相盖住字、掉到下面去，日语那一行罗马字先不写（平板照写）
       const v = x.K.view();
-      return Object.assign(kd, { dye: lk.dye, pat: lk.pat, fill: 1, size: 'small' }, v.wide && v.h <= 500 ? { romaji: false } : null);
+      return Object.assign(kd, { dye: lk.dye, pat: lk.pat, fill: 1, size: 'small' }, Math.min(v.w, v.h) <= 500 ? { romaji: false } : null);
     });
     if (stackList.length && toUse) {
       x.K_root.appendChild(x.K.string(stackList.map(k => ({ dye: k.dye, pat: k.pat, on: true })), { from: [.08, .15], to: [.90, .09], size: 44, back: true, top: true }));
     } else if (stackList.length) {
-      const stEl = x.K.stack(stackList);
+      const stEl = x.K.stack(stackList, { stand: true });   // 左下角留给自己
       scr.sky.appendChild(stEl);
     }
     // 下一个人问的那句（「去用一下」把它留到东西打开以后）：挂在天上，念一遍，写着明天教你答
@@ -2414,7 +2422,11 @@
       // 普通一节课 / 半节课
       const canTxt = sum.lesson ? (x.mean.can(sum.lesson) || '') : '';
       headTxt = sum.part === 'a' ? x.t('end.half') : (canTxt || x.t('end.done'));
-      if (sum.up && sum.up.length) subTxt = x.t('end.mine', { n: sum.up.length });
+      // 新变成「会说」的：一两个就把它写出来（以前只写「1 个现在是你的了」，看不出是哪个），多了写几个
+      if (sum.up && sum.up.length) {
+        const say = sum.up.length < 3 ? sum.up.map(id => x.textOf(id)).filter(s => s && s.length < 26 && !/[{}]/.test(s)) : [];
+        subTxt = say.length === sum.up.length && say.join('').length < 34 ? x.t('end.mine1', { w: say.join(' / ') }) : x.t('end.mine', { n: sum.up.length });
+      }
       const hasUse = !!(les && les.use && x.C.get(les.use));
       if (hasUse) {
         primary = { t: x.t('end.talk', { who: whoLabel }), go: 'use' };
