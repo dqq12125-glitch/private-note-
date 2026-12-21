@@ -147,6 +147,13 @@
       'tk.pv.w4': '<li>聊天记录存在这台手机里（最近 30 段）；网页版的中转服务也会存一份，<b>保留 90 天</b>后自动删掉。</li>',
       'tk.pv.w5': '<li>岛民会记住孩子在游戏里说过的小事（比如喜欢画画、有一只火怪兽），下次聊天提起来——<b>只存在这台手机里</b>，不记真名、学校、住址。</li>',
       'tk.pv.doc': '📄 儿童隐私说明（全文）', 'tk.pv.forget': '🧹 让岛民忘掉以前聊过的事', 'tk.forgot': '岛民忘掉以前聊过的事了',
+      // 让人多用 AI（2026-12-21，任务单 B）：上完课去用一用、今天的话题、聊完的成绩单。另外五种语言在 tools/i18n/<语言>/more-ai.json
+      'tk.top.use': '📗 用上刚学的句子', 'tk.use.goal': '和 {name} 聊几句，把刚学的句子用上。', 'tk.top.topic': '💬 今天的话题 · {t}',
+      'tk.tp.h': '💬 今天的话题', 'tk.tp.lesson': '聊聊刚学的：{t}', 'tk.tp.bag': '你篮子里的 {t}', 'tk.tp.mon': '你的伙伴 {t}', 'tk.tp.isle': '岛上的一天',
+      'tk.tp.who': '和 {name} 聊聊', 'tk.tp.pay': '用语音说满 {n} 句：🪙 {c}', 'tk.tp.paid': '今天的话题奖励领过了',
+      'tk.rc.h': '📋 这次的成绩单', 'tk.rc.said': '用语音说了 {n} 句', 'tk.rc.said0': '这次还没用语音说出整句',
+      'tk.rc.used': '用上的词：{w}', 'tk.rc.new': '其中第一次用上的：{w}', 'tk.rc.newall': '这些词都是第一次用上', 'tk.rc.none': '卡片上的词这次还没用上', 'tk.rc.sep': '、',
+      'tk.r.topic': '💬 今天的话题聊完了：🪙 +{n} 金币', 'tk.r.topic.not': '💬 用语音说满 {n} 句，就能拿到今天的话题奖励',
     },
     en: {
       'tk.lang.h': 'Islander chat is not available in this language right now', 'tk.lang.p': 'Right now the islanders can only chat in English. The "chat" part of the study lock is skipped every day. Try Practice, Daily review and the Monster Adventure!',
@@ -228,6 +235,13 @@
       'tk.pv.w4': '<li>The chat log is kept on this phone (the last 30 chats). The web version\'s relay service also keeps a copy, which is <b>deleted automatically after 90 days</b>.</li>',
       'tk.pv.w5': '<li>Islanders remember small things the child said in the game (for example, likes drawing, has a fire monster) and bring them up next time. This is <b>kept only on this phone</b>; real names, schools and addresses are never kept.</li>',
       'tk.pv.doc': '📄 Children\'s privacy notice (full text)', 'tk.pv.forget': '🧹 Make the islanders forget past chats', 'tk.forgot': 'The islanders have forgotten past chats',
+      'tk.top.use': '📗 Use what you just learned', 'tk.use.goal': 'Chat with {name} and use the sentences you just learned.', 'tk.top.topic': '💬 Today\'s topic · {t}',
+      'tk.tp.h': '💬 Today\'s topic', 'tk.tp.lesson': 'What you just learned: {t}', 'tk.tp.bag': 'The {t} in your basket', 'tk.tp.mon': 'Your partner {t}', 'tk.tp.isle': 'A day on the island',
+      'tk.tp.who': 'Chat with {name}', 'tk.tp.pay': { one: 'Say {n} sentence out loud: 🪙 {c}', other: 'Say {n} sentences out loud: 🪙 {c}' }, 'tk.tp.paid': 'Today\'s topic reward is collected',
+      'tk.rc.h': '📋 How this chat went', 'tk.rc.said': { one: 'You said {n} sentence out loud', other: 'You said {n} sentences out loud' }, 'tk.rc.said0': 'No full sentences out loud this time',
+      'tk.rc.used': 'Words you used: {w}', 'tk.rc.new': 'First time using: {w}', 'tk.rc.newall': 'All of them for the first time', 'tk.rc.none': 'You didn\'t use the word cards this time', 'tk.rc.sep': ', ',
+      'tk.r.topic': { one: '💬 Today\'s topic done: 🪙 +{n} coin', other: '💬 Today\'s topic done: 🪙 +{n} coins' },
+      'tk.r.topic.not': { one: '💬 Say {n} sentence out loud to get today\'s topic reward', other: '💬 Say {n} sentences out loud to get today\'s topic reward' },
     },
   });
 
@@ -238,6 +252,15 @@
     s.textContent = [
       '.tk-cnt{align-self:flex-start;margin-top:3px;font-size:12px;font-weight:800;color:var(--lagoon-d,#095e66);background:#e3f4f1;border-radius:10px;padding:1px 8px}',
       '.tk-cnt.ok{color:#1f8650;background:#dcf5e6}',
+      // 聊完的成绩单、今天的话题那张卡片（2026-12-21）
+      '.tk-rc{margin:8px 0;padding:8px 12px;background:#f1faf6;border-radius:12px;text-align:left}',
+      '.tk-rc b{display:block;margin-bottom:2px}',
+      '.tk-rc ul{margin:0;padding-left:1.2em}',
+      '.tk-rc li{margin:2px 0}',
+      '.tk-topic{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;background:#fff7e0;box-shadow:0 2px 0 #f0dca0;padding:10px 12px;margin:0 0 10px;font:inherit;color:inherit;text-align:left;cursor:pointer}',
+      '.tk-topic img{width:44px;height:44px;border-radius:50%;flex:none;background:#fff}',
+      '.tk-topic .tk-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}',
+      '.tk-topic small{color:#6d4c00}',
       '.tk-gt{font-weight:700}',
       '.tk-lv{font-style:normal;font-size:12px;background:#fff;color:#9a6b00;border-radius:8px;padding:0 6px;box-shadow:0 1px 0 #f0dca0;margin-right:2px}',
       '.tk-steps{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:2px}',
@@ -562,7 +585,7 @@
       '<p class="tk-prog' + (t.done ? ' ok' : '') + '">' + esc(progText(t)) + (t.done ? hx('tk.prog.ok') : hx('tk.prog.need', { n: NEED })) + '</p>' +
       '<p class="tk-ai-line">' + hx('tk.ai.line') + '</p></div>' +
       (url ? '' : '<div class="tk-warn">' + hx('tk.warn') + '</div>') +
-      '<div class="tk-list">' + cards + '</div>' +
+      '<div class="tk-list">' + topicCard() + cards + '</div>' +
       '<div class="tk-foot"><button class="btn ghost" data-act="talk_log">' + hx('tk.foot.log') + '</button>' + (acc ? '<button class="btn ghost" data-act="ac_account">' + hx('ac.s.account') + '</button>' : '<button class="btn ghost" data-act="talk_cfg">' + hx('tk.foot.cfg') + '</button>') + '</div>' +
       '<div class="tk-foot"><button class="btn ghost small" data-act="talk_privacy">' + hx('g.set.saf.info') + '</button><button class="btn ghost small" data-act="talk_concerns">' + hx('tk.concern.btn') + (nc ? '<span class="tk-badge">' + nc + '</span>' : '') + '</button></div>' +
       '</section>';
@@ -750,16 +773,195 @@
 
   // 大地图上随便一个人：把名字、身份、所在的岛、他说过的话交给中转服务，由服务器拼出人设（安全规则服务器自己加）
   // top：聊天界面顶上那一行（已经按界面语言拼好）；目标、步骤用 talk-core 的 personNpc（和服务器拼的一样）
+  // 上完课去用一用、今天的话题（2026-12-21）也走这里：d.use 这节课的几句、d.topic 今天的话题（给 AI 看的一小句英文）、
+  // d.top 顶上那一行（拼好的）、d.kind 'use' / 'topic'（成绩单、今天的话题奖励认它）
   function openPerson(d) {
+    // 还没同意：先弹同意那几页（和 open() 里的一样），同意了再从这里接着开——这样 use 不会因为同意以前问不了服务器就丢了
+    if (d.use && adultAsk()) { EchoTeach.ensureAdult('chat', () => { if (!held()) openPerson(d); }); return; }
+    // 网页版的中转服务第一次：先问它认不认 use（最多等 2.5 秒），问完再开
+    if (d.use && !d.asked && !direct() && !cloudOn() && useAt() && USE.ok == null) { const d2 = Object.assign({}, d, { asked: 1 }); useAsk().then(() => openPerson(d2)); return; }
     // 别的课：告诉服务器这个人说哪门语言（连接参数 p 里的 lang，talk-core 的 personNpc 照它拼人设）
     if (CL()) d = Object.assign({}, d, { lang: CL() });
+    // use：服务器认得才带上（useOk）；不认得的照平常的人设聊（这节课的话和词照样在 words 里），不然界面上的步骤和服务器打勾的对不上
+    if (d.use && !useOk()) { d = Object.assign({}, d); delete d.use; }
     const npc = {
-      id: 'dyn', name: d.name, zh: d.name, lookObj: d.lookObj, voiceZh: '',
-      top: tx('tk.top.free', { isle: lbl({ zh: d.islandZh || '', en: d.island || '' }) }), topic: 'Free chat',
-      words: (d.words || []).slice(0, 6), desc: d,
+      id: 'dyn', name: d.name, zh: d.zh || d.name, lookObj: d.lookObj, voiceZh: '',
+      top: d.top || tx('tk.top.free', { isle: lbl({ zh: d.islandZh || '', en: d.island || '' }) }), topic: 'Free chat',
+      words: (d.words || []).slice(0, 6), desc: d, kind: d.kind || '',
     };
     return open(npc);
   }
+  // ---------- 让人多用 AI（2026-12-21，任务单 B1、B2）----------
+  // 服务器认不认「上完课去用一用」那几句（连接参数 p 的 use、/steps 的 u）：APK 直连在本机拼（认）；云端看账号信息 / GET /v1/health 的 talkUse；
+  // 网页版的中转服务问它的 /health（问到以前当不认，照平常的人设聊），问到的按地址记在 localStorage['echo-talk-use']
+  const USE = { key: 'echo-talk-use', u: '', ok: null, ask: null };
+  function useOk() {
+    if (direct()) return true;
+    if (cloudOn()) { try { const A = ACC(); return !!(A && typeof A.talkUse === 'function' && A.talkUse()); } catch (e) { return false; } }
+    if (!useAt()) return false;
+    if (USE.ok == null) useAsk();
+    return USE.ok === true;
+  }
+  // 中转服务的地址（同意以前是空的：什么都不问）；换了地址重新看记下的
+  function useAt() {
+    const u = relayHttp(); if (!u) return '';
+    if (USE.u !== u) { USE.u = u; USE.ok = null; USE.ask = null; try { const j = JSON.parse(LS(USE.key) || 'null'); if (j && j.u === u) USE.ok = j.ok === true; } catch (e) { /* 记的坏了：再问 */ } }
+    return u;
+  }
+  // 问一次 GET /health（最多等 2.5 秒）；这次打开 App 只问一次，没问到的下次打开再问
+  function useAsk() {
+    const u = useAt(); if (!u) return Promise.resolve(false);
+    if (!USE.ask) {
+      USE.ask = Promise.race([
+        fetch(u + '/health').then(r => (r.ok ? r.json() : null)).then(j => { if (j && typeof j === 'object' && USE.u === u) { USE.ok = j.talkUse === true; LS(USE.key, JSON.stringify({ u, ok: USE.ok })); } }).catch(() => { /* 连不上：当不认 */ }),
+        new Promise(r => setTimeout(r, 2500)),
+      ]).then(() => USE.ok === true);
+    }
+    return USE.ask;
+  }
+  // 首页摆不摆「去和 X 说说」「今天的话题」：这门语言能聊，而且开通了 AI 聊天（或者还没同意：点了先弹同意那几页，open() 管）
+  const canTry = () => { try { return !langOff() && (adultAsk() || !!relayUrl()); } catch (e) { return false; } };
+  const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+  // 新教学里最近上的那一节（课文、记忆现取）：{ l 这一节, day 哪天上的（第几天）, today 是不是今天, ids 那天学的回声（只上了半节就是那半节） }
+  function lastLesson() {
+    const ET = window.EchoTeach; if (!ET || !ET.on) return null;
+    const C0 = ET.course, K0 = ET.know; if (!C0 || !K0 || !Array.isArray(C0.lessons)) return null;
+    let done = {}, d = 0;
+    try { done = (K0.data() || {}).done || {}; d = K0.day(); } catch (e) { return null; }
+    let best = null;
+    C0.lessons.forEach(l => {
+      const e = done[l.id]; if (!e) return;
+      const day = Math.max(e.a == null ? -1 : e.a, e.b == null ? -1 : e.b);
+      if (day >= 0 && (!best || day >= best.day)) best = { l, e, day };
+    });
+    if (!best) return null;
+    const { l, e, day } = best, items = l.items || [];
+    // 那天学的是哪一半（plan.js 的 done：a 上半节哪天上完、b 整节哪天上完）：整节那天上完、上半节更早 = 下半节；只有上半节在那天 = 上半节；别的 = 整节
+    const ids = e.b === day && e.a != null && e.a < day ? items.slice(3) : e.b !== day ? items.slice(0, 3) : items.slice();
+    return { l, day, today: day === d, ids };
+  }
+  // 一个回声能说出口的那句：没有空格的原样；只有 {NAME} 的填上他的名字；别的用它的例句
+  function sampleOf(C0, id) {
+    const e = C0.get(id); if (!e || !e.t) return '';
+    if (!/\{/.test(e.t)) return e.t;
+    const own = (window.EchoTeach && EchoTeach.own) || {};
+    if (own.name && !/\{(?!NAME\})/.test(e.t)) return e.t.replace(/\{NAME\}/g, String(own.name));
+    const ex = e.ex && C0.get(e.ex);
+    return ex && ex.t && !/\{/.test(ex.t) ? ex.t : '';
+  }
+  const firstSay = (C0, id) => { const tk = id && C0.get(id), n = tk && tk.nodes && (tk.nodes[tk.start] || tk.nodes[Object.keys(tk.nodes)[0]]), s = n && n.say && n.say[0]; return s && s.t && !/\{/.test(s.t) ? s.t : ''; };
+  // 课里的一个岛民 → openPerson 要的那几样：名字用课程包里这门语言的写法，身份（is）是给 AI 看的英文
+  function teachPerson(C0, who) {
+    let ci = null; for (const u of C0.units || []) if (u.cast && u.cast[who]) { ci = u.cast[who]; break; }
+    ci = ci || {};
+    const L = window.EchoPeople && EchoPeople.LOOKS;
+    // zh：中文界面上的叫法（「Rosa 奶奶」，聊天顶上写「Rosa 奶奶 · Ms Rosa」、记录里也这么写）；别的界面语言只写英文名，和别的岛民一样
+    const ui = uiNow(), zh = (ui === 'zh' || ui === 'zh-Hant') && window.EchoTeach && EchoTeach.name ? EchoTeach.name(who) : '';
+    return { name: ci.name || who, zh: zh && zh !== ci.name ? zh : undefined, g: ci.g === 'f' ? 'f' : 'm', kid: /^(kid|boy|girl|student)/i.test(ci.look || ''), lookObj: (L && L[ci.look]) || undefined, role: ci.is || '' };
+  }
+  // B1 上完课去用一用：今天上完的那一节（半节也算）。没有今天上的 = null（首页不摆）。
+  // use：要用上的句子，最多 3 句，先挑不是一两个字的（太短的「Hi!」照样在词卡里）；words：那天学的回声（词卡，最多 6 张）
+  function useInfo() {
+    const ll = lastLesson(); if (!ll || !ll.today) return null;
+    const ET = window.EchoTeach, C0 = ET.course, l = ll.l, tk = l.talk && C0.get(l.talk), who = l.who || (tk && tk.who) || '';
+    if (!who) return null;
+    const xs = ll.ids.map(id => ({ t: sampleOf(C0, id), tiny: !!(C0.get(id) || {}).tiny })).filter(x => x.t);
+    if (!xs.length) return null;
+    return { lesson: l.id, who, name: ET.name ? ET.name(who) : who, use: xs.filter(x => !x.tiny).concat(xs.filter(x => x.tiny)).slice(0, 3).map(x => x.t), words: xs.map(x => x.t).slice(0, 6) };
+  }
+  // 开聊：人设照地图上的人那一套（openPerson），目标换成「用上这几句」（talk-core 的 personNpc 收 use）；没同意、没登录的 open() 先弹那几页
+  function openUse() {
+    const u = useInfo(); if (!u) return;
+    const C0 = EchoTeach.course, first = firstSay(C0, (C0.lesson(u.lesson) || {}).talk);
+    return openPerson(Object.assign(teachPerson(C0, u.who), { lines: first ? [first] : [], words: u.words, use: u.use, kind: 'use', top: tx('tk.top.use') }));
+  }
+
+  // B2 今天的话题：按日期定，同一天不变（这一天第一次算出来就记在 S.talk.topic，篮子、伙伴后来变了也不换）。
+  // 从这几样里按日期挑一个：最近上的那一节（新教学）、篮子里的一样东西、伙伴（队伍第一只）；一样都没有就聊「岛上的一天」。
+  // 和谁聊：那一节的岛民；别的话题从那一节所在的岛的人里按日期挑（没有新教学的老首页用 FOLK 里的三个）
+  const TOPIC = { coins: 15, lines: 2 };   // 这一天第一次聊完给的金币（固定）、要用语音说满几句（或者完成目标）
+  const FOLK = [
+    { name: 'Ms Rosa', g: 'f', look: 'granny', role: 'an old neighbour who is out early and late' },
+    { name: 'Mr Costa', g: 'm', look: 'grandpa', role: 'an old man who greets every boat' },
+    { name: 'Sam', g: 'm', kid: true, look: 'kid', role: 'a boy who lives near the beach' },
+  ];
+  function topicPick(d) {
+    const S = G.S, F = window.EchoFinds, c = [], ll = lastLesson();
+    if (ll) c.push({ k: 'lesson', les: ll.l.id });
+    const has = (S.world && S.world.finds && S.world.finds.has) || {};
+    const bag = Object.keys(has).filter(k => has[k] > 0 && F && F.WORDS && F.WORDS[k]).sort();
+    if (bag.length) c.push({ k: 'bag', id: bag[hashS(d + '|bag') % bag.length] });
+    const t0 = S.mon && S.mon.team && S.mon.team[0], m = t0 && ((S.mon && S.mon.box) || []).find(b => b && b.uid === t0);
+    if (m) c.push({ k: 'mon', uid: m.uid });
+    if (!c.length) c.push({ k: 'isle' });
+    const o = c[hashS(d) % c.length], ET = window.EchoTeach, C0 = ET && ET.on ? ET.course : null;
+    if (C0 && Array.isArray(C0.lessons) && C0.lessons.length) {
+      const l = C0.lesson((ll && ll.l.id) || C0.lessons[0].id), u = l && (C0.units || []).find(x => x.z === l.z);
+      if (o.k === 'lesson' && l) { const tk = l.talk && C0.get(l.talk); o.who = l.who || (tk && tk.who) || ''; }
+      if (!o.who && u && u.cast) { const ks = Object.keys(u.cast).sort(); if (ks.length) o.who = ks[hashS(d + '|who') % ks.length]; }
+    }
+    if (!o.who) o.folk = hashS(d + '|folk') % FOLK.length;
+    return o;
+  }
+  // 今天的话题现在的样子：{ k, label 卡片上那一句（界面语言）, ai 给 AI 看的一小句英文, words 词卡, name 和谁聊（界面上的写法）, person, face, coins, lines, paid }
+  function topicToday() {
+    if (!G || !G.S) return null;
+    const T = state(), d = G.dayStr();
+    if (!T.topic || T.topic.d !== d) { T.topic = Object.assign({ d }, topicPick(d)); G.save(); }
+    const o = T.topic, S = G.S, F = window.EchoFinds, cl = CL() || 'en', ET = window.EchoTeach, C0 = ET && ET.on ? ET.course : null;
+    const lesTexts = id => { const l = C0 && id && C0.lesson(id); return l ? (l.items || []).map(x => sampleOf(C0, x)).filter(Boolean) : []; };
+    const ll = lastLesson(), extra = lesTexts(ll && ll.l.id);
+    let label = '', ai = '', words = [];
+    if (o.k === 'lesson' && C0 && C0.lesson(o.les)) {
+      const ts = lesTexts(o.les), can = ET.mean && ET.mean.can ? String(ET.mean.can(o.les) || '').trim() : '';
+      label = tx('tk.tp.lesson', { t: can || ts[0] || '' });
+      ai = 'what the learner practised lately, like "' + ts.slice(0, 2).join('" and "') + '"';
+      words = ts;
+    } else if (o.k === 'bag' && F && F.WORDS && F.WORDS[o.id]) {
+      const w = F.word(o.id, cl), mean = F.meanOf(o.id, cl, uiNow());
+      label = tx('tk.tp.bag', { t: F.emoji(o.id) + ' ' + (mean || (w && w.t) || o.id) });
+      ai = 'the ' + F.WORDS[o.id][0] + ' the learner found on the island (it is in their basket now)';
+      words = w && w.t ? [w.t].concat(extra) : extra;
+    } else if (o.k === 'mon' && ((S.mon && S.mon.box) || []).some(b => b && b.uid === o.uid)) {
+      const m = S.mon.box.find(b => b && b.uid === o.uid), sp = window.DEX && DEX.byId ? DEX.byId[m.sp] : null;
+      const nm = window.MonsterGame && MonsterGame.nm ? MonsterGame.nm(m) : (m.nick || (sp && sp.en) || m.sp);
+      label = tx('tk.tp.mon', { t: nm });
+      ai = 'the learner\'s monster partner' + (sp ? ', ' + (m.nick || sp.en) + ' (a ' + sp.en + ')' : '');
+      words = extra;
+    } else {
+      label = tx('tk.tp.isle');
+      ai = 'what the learner did on the island today';
+      words = extra;
+    }
+    let person, name;
+    if (o.who && C0) { person = teachPerson(C0, o.who); name = ET.name ? ET.name(o.who) : person.name; }
+    else { const f = FOLK[(o.folk | 0) % FOLK.length], L = window.EchoPeople && EchoPeople.LOOKS; person = { name: f.name, g: f.g, kid: !!f.kid, lookObj: (L && L[f.look]) || undefined, role: f.role }; name = f.name; }
+    return { k: o.k, label, ai, words: words.slice(0, 6), name, person, face: face({ lookObj: person.lookObj }), coins: TOPIC.coins, lines: TOPIC.lines, paid: !!o.paid };
+  }
+  function openTopic() {
+    const tp = topicToday(); if (!tp) return;
+    return openPerson(Object.assign({}, tp.person, { words: tp.words, topic: tp.ai, kind: 'topic', top: tx('tk.top.topic', { t: tp.label }) }));
+  }
+  // 老首页的聊天页最上面那张卡片（新教学的首页在 teach/home.js 自己画）
+  function topicCard() {
+    if (!canTry()) return '';
+    const tp = topicToday(); if (!tp) return '';
+    return '<button class="tk-topic" data-act="talk_topic"><img src="' + tp.face + '" alt=""><span class="tk-tt"><b>' + hx('tk.tp.h') + '</b><span>' + G.esc(tp.label) + '</span><small>' +
+      hx('tk.tp.who', { name: tp.name }) + ' · ' + (tp.paid ? hx('tk.tp.paid') : hx('tk.tp.pay', { n: tp.lines, c: tp.coins })) + '</small></span><span class="tk-go">🎙️</span></button>';
+  }
+  // 家长页（game.js 的 parentHTML）：最近几段聊天的成绩单（S.talk.log 里最新的几段，新的在前）
+  function recent(n) {
+    if (!G || !G.S) return [];
+    return state().log.slice(0, n || 5).map(r => ({ t: r.t, name: nameOf(npcOf(r)), voice: r.voice | 0, used: (r.used || []).slice(), nw: (r.nw || []).slice(), sec: r.sec | 0, kind: r.kind || '' }));
+  }
+  // 这几天第一次用上的词（家长页「这一周」）：days 是 'YYYY-MM-DD' 的数组；按第一次用上的先后排
+  function wordsSince(days) {
+    if (!G || !G.S) return [];
+    const U = state().used || {}, set = new Set(days || []);
+    return Object.keys(U).filter(k => U[k] && set.has(U[k].d)).sort((a, b) => String(U[a].d).localeCompare(String(U[b].d))).map(k => U[k].w);
+  }
+
   // 大地图上的支线委托（quests.js，world.js 调）：只把委托的 id 交给中转服务，人设、目标、小步骤由服务器按 id 从 quests.js 里读；
   // APK 直连时本机按同一份拼（talk-core 的 questNpc）。界面上的目标、步骤、词卡也读那一份。
   // onResult({ done, stars, said })：这段聊天有了结果就告诉大地图——关掉界面时说一次；评语在后台才到的，到了再说一次（以后一次为准）
@@ -838,7 +1040,8 @@
     if (cl && npc.desc && (!base || base.lang !== cl)) goal.steps.forEach(s => { s.en = ''; });
     const sayUi = !!(window.TALK_SAY && G.sayUi && G.sayUi());   // 照着说：卡片 + 「给我一句能说的」（自动化测试的浏览器里没写开关就当没有，页面和以前一样）
     // 目标：中文界面用中文的目标；别的界面语言用英文的（委托、岛民、地图上的人都有英文的 goal）。别的课里地图上的人：字表里那一句（说的是这门语言）
-    const goalTx = cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = T.mem[mk] || null;
+    // 上完课去用一用：目标那一句按界面语言写（字表）；步骤就是这节课的那几句
+    const goalTx = npc.desc && npc.desc.use ? tx('tk.use.goal', { name: npc.name }) : cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = T.mem[mk] || null;
     // 词卡下面的意思：英语课照旧（中文界面给中文，英语界面不给）；别的课按界面语言（wordMean）
     const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) || '');
     // 顶上：中文名 · 英文名（英语界面只有英文名）、话题（地图上的人 / 委托是拼好的 top）
@@ -893,7 +1096,8 @@
 
     const q = new URLSearchParams({ npc: npc.id, dev: devId(), name: (G.S.player && G.S.player.name) || '', g: String(goal.i) });
     // 别的课里地图上的人：p 里多一个 lang（这个人说哪门语言；课程的单元角色只发 id，语言由服务器按 id 查）
-    if (npc.desc) { const d = npc.desc; q.set('p', b64(JSON.stringify(Object.assign({ name: d.name, g: d.g, kid: !!d.kid, role: d.role, island: d.island, place: d.place, lines: d.lines, words: d.words }, d.lang ? { lang: d.lang } : null)))); }
+    // 上完课去用一用（use）、今天的话题（topic）：有才带（talk-core 的 personNpc 照它们拼目标和人设；老服务器不认 topic 也没关系）
+    if (npc.desc) { const d = npc.desc; q.set('p', b64(JSON.stringify(Object.assign({ name: d.name, g: d.g, kid: !!d.kid, role: d.role, island: d.island, place: d.place, lines: d.lines, words: d.words }, d.lang ? { lang: d.lang } : null, d.use ? { use: d.use } : null, d.topic ? { topic: d.topic } : null)))); }
     if (npc.quest) q.set('quest', npc.quest);   // 委托：只发 id
     if (npc.quest && cl) q.set('lang', cl);     // 别的课的委托：再告诉服务器是哪门语言（TALK.md 第二轮：quest=<id>&lang=<语言>）
     // 能力级别和界面语言：中转服务只认 0–5 和认得的语言代码，那一段「怎么说话」在服务器上拼。
@@ -1020,6 +1224,10 @@
       if (mic.disabled || c.holding || c.ending) return;
       if (c.tail) c.tail();   // 上一句松手后的那 0.2 秒还没到：先交掉
       e.preventDefault(); c.holding = true;
+      // 是哪一个指针按下的（鼠标 / 手指；空格键是 null）：只有它「离开 / 取消」才算松手，再把它抓住（setPointerCapture）。
+      // 不然按下去按钮往下沉 4px（.tk-mic.on），停在按钮上边沿的鼠标就不在按钮上了，浏览器发一个 pointerleave，一按就算松手（「按住久一点再说哦」）
+      c.pid = e.pointerId != null ? e.pointerId : null;
+      if (c.pid != null) { try { mic.setPointerCapture(c.pid); } catch (err) { /* 没有真的指针（合成的事件）：照常 */ } }
       if (npcSpeaking()) { stopPlayback(); stopReplay(); }                 // 打断岛民
       if (c.say && G.stopSay) G.stopSay();                                 // 照着说：示范还在放就停（别录进去，当成是他说的）
       if (c.responding) { wsSend({ type: 'cancel' }); c.responding = false; }
@@ -1060,7 +1268,8 @@
     };
     mic.addEventListener('pointerdown', down);
     mic.addEventListener('contextmenu', e => e.preventDefault());   // 安卓长按会弹菜单 / 选字，按住说话时不要
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => mic.addEventListener(t, up));
+    mic.addEventListener('pointerup', up);
+    ['pointerleave', 'pointercancel'].forEach(t => mic.addEventListener(t, e => { if (c.holding && e.pointerId === c.pid) up(); }));   // 别的指针（停着没按的鼠标）离开不算
     c.key = e => { if (e.code === 'Space' && document.activeElement !== $('#tk-in')) { e.preventDefault(); if (e.type === 'keydown' && !e.repeat) down(e); if (e.type === 'keyup') up(); } };
     document.addEventListener('keydown', c.key); document.addEventListener('keyup', c.key);
     // 打字时弹出软键盘：输入框留在看得见的地方（横屏时屏幕只剩一小条）
@@ -1216,20 +1425,34 @@
       return near || text;
     } catch (e) { return text; }
   }
-  function markWordsL(c, text) {
-    const latin = G.lang.script === 'latin';
-    (c.npc.words || []).forEach((w, k) => {
-      if (wordHit(w, text, c.lang, latin)) { const el = document.querySelector('.tk-w[data-i="' + k + '"]'); if (el) el.classList.add('hit'); }
-    });
+  // 这张词卡在这句话里说到了没有：卡片变绿、聊完的成绩单「用上的词」都用这一个判断
+  // 英语课：四个词以上的短语对上前三个词就算；别的课按 wordHit（这门语言的规矩）
+  function hitWord(c, w, text) {
+    if (c.lang) return wordHit(w, text, c.lang, !!(G.lang && G.lang.script === 'latin'));
+    let p = norm(w).split(' ').filter(Boolean); if (!p.length) return false;
+    if (p.length >= 4) p = p.slice(0, 3);
+    return (' ' + norm(text) + ' ').includes(' ' + p.join(' ') + ' ');
   }
   function markWords(c, text) {
-    if (c.lang) return markWordsL(c, text);
-    const t = ' ' + norm(text) + ' ';
     (c.npc.words || []).forEach((w, k) => {
-      let p = norm(w).split(' ').filter(Boolean); if (!p.length) return;
-      if (p.length >= 4) p = p.slice(0, 3);
-      if (t.includes(' ' + p.join(' ') + ' ')) { const el = document.querySelector('.tk-w[data-i="' + k + '"]'); if (el) el.classList.add('hit'); }
+      if (hitWord(c, w, text)) { const el = document.querySelector('.tk-w[data-i="' + k + '"]'); if (el) el.classList.add('hit'); }
     });
+  }
+  // 这段聊天用上了哪几张词卡：只看他用语音说的（打字的不算，和句数、打勾一样）
+  function usedWords(c) {
+    const said = c.turns.filter(t => t.who === 'you' && !t.typed && t.text).map(t => t.text);
+    return (c.npc.words || []).filter(w => said.some(s => hitWord(c, w, s)));
+  }
+  // 用上过的词（成绩单的「第一次用上」、家长页「这一周新用上的词」）：S.talk.used = { 键: { d 第一次用上的那天, w 卡片上的写法 } }，最多留 USED_MAX 个（满了先丢最早的）
+  const USED_MAX = 400;
+  const usedKey = (c, w) => (c.lang ? normL(w, !!(G.lang && G.lang.script === 'latin')) : norm(w)).slice(0, 60);
+  function noteUsed(c, words) {
+    const T = state(), d = G.dayStr(), nw = [];
+    if (!T.used || typeof T.used !== 'object') T.used = {};
+    words.forEach(w => { const k = usedKey(c, w); if (!k || T.used[k]) return; T.used[k] = { d, w: String(w).slice(0, 60) }; nw.push(w); });
+    const ks = Object.keys(T.used);
+    if (ks.length > USED_MAX) ks.sort((a, b) => String(T.used[a].d).localeCompare(String(T.used[b].d))).slice(0, ks.length - USED_MAX).forEach(k => delete T.used[k]);
+    return nw;
   }
 
   // ---------- 小步骤实时打勾：每说一句，和岛民的回答同时，让便宜的模型看一眼哪几步做到了 ----------
@@ -1245,7 +1468,8 @@
       }
       if (relayHttp()) {
         // 别的课：多带一个 lang（课程的单元角色服务器按 id 就知道语言；地图上的人只有名字，靠它知道这段聊的是哪门语言）
-        const r = await relayPost('/steps', { npc: c.npc.id, nm: c.npc.id === 'dyn' ? c.npc.name : undefined, q: c.npc.quest || undefined, g: c.goal.i, ui: c.ui !== 'zh' ? c.ui : undefined, lang: c.lang || undefined, turns: turns.map(t => ({ who: t.who, text: t.text, typed: !!t.typed })) }, 12000);
+        // 上完课去用一用：u 是那几句（服务器照它拼一句一步，和界面上的对得上）
+        const r = await relayPost('/steps', { npc: c.npc.id, nm: c.npc.id === 'dyn' ? c.npc.name : undefined, u: (c.npc.desc && c.npc.desc.use) || undefined, q: c.npc.quest || undefined, g: c.goal.i, ui: c.ui !== 'zh' ? c.ui : undefined, lang: c.lang || undefined, turns: turns.map(t => ({ who: t.who, text: t.text, typed: !!t.typed })) }, 12000);
         if (!r.ok) { noteAi('steps', 'HTTP ' + r.status + ' ' + r.text); return []; }
         return (JSON.parse(r.text).done || []).map(x => x | 0).filter(x => x >= 0 && x < n);
       }
@@ -1493,13 +1717,18 @@
     const w = m.code === 'auth' ? 'signin' : m.code === 'consent' ? 'consent' : m.code === 'quota' ? 'quota' : '';
     if (!w || c.ready || c !== C || $('#tk-fix')) return;
     const s = $('#tk-status');
-    if (s) s.insertAdjacentHTML('afterend', '<div class="tk-fix" id="tk-fix"><button class="btn small sun" data-act="talk_fix" data-w="' + w + '">' + hx(w === 'signin' ? 'ac.btn.signin' : w === 'consent' ? 'ac.btn.consent' : 'ac.btn.member') + '</button></div>');
+    // 时间用完了（quota）的按钮：孩子模式是小小的「🔒 家长」，青少年 / 成人是「⏱️ 加时」（account.js 的 quotaFixLabel；老的没有就是「会员」）
+    const label = w === 'quota' && A.quotaFixLabel ? G.esc(A.quotaFixLabel()) : hx(w === 'signin' ? 'ac.btn.signin' : w === 'consent' ? 'ac.btn.consent' : 'ac.btn.member');
+    if (s) s.insertAdjacentHTML('afterend', '<div class="tk-fix" id="tk-fix"><button class="btn small ' + (w === 'quota' && G.kidMode && G.kidMode() ? 'ghost' : 'sun') + '" data-act="talk_fix" data-w="' + w + '">' + label + '</button></div>');
   }
-  // 云端模式：今天的免费时间用完了（聊到时间到、或者一开始就没时间了）——评语页 / 空页上的一行 +「会员」
-  function outLine(c, left) {
+  // 云端模式：今天的聊天时间用完了（聊到时间到、或者一开始就没时间了；当天的和 AI 加时包都没了）——评语页 / 空页上的那一块（account.js 的 outBlock：
+  // 孩子只有一句温和的话 +「🔒 家长」，青少年 / 成人 +「⏱️ 加时」）。said：页面上已经写了「今天的聊天时间用完了」
+  function outLine(c, left, said) {
     if (!cloudOn()) return '';
     const out = (c.limitHit && c.cloudWhy === 'daily') || c.errWhy === 'daily' || (left != null && ACC() && left < ACC().MIN_START);
-    return out ? '<p class="tk-out">' + hx('ac.t.out') + '</p><div class="tk-btns"><button class="btn sun small" data-act="ac_member">' + hx('ac.btn.member') + '</button></div>' : '';
+    if (!out) return '';
+    if (ACC() && ACC().outBlock) return ACC().outBlock(!!said);
+    return '<p class="tk-out">' + hx('ac.t.out') + '</p><div class="tk-btns"><button class="btn sun small" data-act="ac_member">' + hx('ac.btn.member') + '</button></div>';
   }
   // 云端模式的错误码（API.md §8）→ 这边的原因：quota 和中转服务的 daily 一样算「今天的聊天时间用完了」（学习锁照 chatDaily 办）
   const CLOUD_WHY = { quota: 'daily', auth: 'signin', consent: 'consent', rate: 'busy', provider: 'busy', conflict: 'busy', unavailable: 'busy', timeout: 'network', server: 'busy', bad_request: 'network', too_large: 'network' };
@@ -1544,14 +1773,18 @@
     let rec = c.rec, coins = 0, newGoal = false;
     if (!rec) {
       rec = c.rec = {
-        t: c.t0, npc: npc.id, nm: npc.id === 'dyn' ? npc.name : undefined, q: npc.quest || undefined, g: c.goal.i,
+        t: c.t0, npc: npc.id, nm: npc.id === 'dyn' ? npc.name : undefined, nz: npc.id === 'dyn' && npc.zh && npc.zh !== npc.name ? npc.zh : undefined, q: npc.quest || undefined, g: c.goal.i,
         turns: c.turns.slice(0, 40).map(t => t.typed ? { who: t.who, text: t.text, typed: 1 } : { who: t.who, text: t.text }),
         eval: null, sec: sec != null ? sec : Math.round((Date.now() - c.t0) / 1000), voice: c.lang ? voiceCnt(c.turns, c.level) : core.voiceLines(c.turns, c.level),
       };
       if (how !== 'eval') rec.late = how;   // 老师没来得及评价（timeout 超时 / lost 断开）
       if (c.say && c.say.shown) rec.say = 1;   // 这段聊天开着「照着说」（句数、打勾、星星的规矩不变，只是记一下）
+      // 成绩单（2026-12-21）：用上的词卡（used）、其中第一次用上的（nw）；上完课去用一用 / 今天的话题记一下是哪种（kind）
+      rec.used = usedWords(c); rec.nw = noteUsed(c, rec.used); rec.wn = (npc.words || []).length;
+      if (npc.kind) rec.kind = npc.kind;
       T.log.unshift(rec); trimLog(T);
       L.chats = (L.chats || 0) + 1;
+      L.chatSec = (L.chatSec || 0) + (rec.sec | 0);   // 家长页「这一周聊了几分钟」
       if (npc.id !== 'dyn') T.n[c.mk] = (T.n[c.mk] || 0) + 1;   // 下次换一个目标（地图上的人只有一个目标，不用数）
     }
     if (ev) { rec.eval = ev; delete rec.late; if (!ev.ai) rec.late = how; }
@@ -1565,6 +1798,11 @@
       const key = (npc.id === 'dyn' ? 'p-' + npc.name : npc.id) + ':' + G.dayStr();   // 地图上的人按名字算，每人每天一次金币
       if (!T.days[key]) { T.days[key] = 1; coins = 10 + 5 * ev.stars; G.S.coins += coins; rec.coins = coins; }
       if (G.qProg) G.qProg('talk', 1);   // 每日任务「和岛民聊天，完成 1 个目标」
+    }
+    // 今天的话题：这一天第一次聊完（用语音说满 TOPIC.lines 句，或者完成了目标）给固定的 TOPIC.coins 金币，一天一次，不随机
+    const tp = T.topic;
+    if (npc.kind === 'topic' && tp && tp.d === G.dayStr() && !tp.paid && ((rec.voice | 0) >= TOPIC.lines || (ev && ev.done))) {
+      tp.paid = 1; rec.tc = TOPIC.coins; G.S.coins += TOPIC.coins;
     }
     if (ev && npc.id !== 'dyn') T.done[npc.id] = Math.max(T.done[npc.id] || 0, ev.stars);
     if (ev && ev.ai && !rec.taught) {
@@ -1617,6 +1855,25 @@
     }
     return '<div class="tk-btns"><button class="btn" data-act="talk_again" data-npc="' + c.npc.id + '">' + hx('tk.btn.again') + '</button><button class="btn ghost" data-act="talk_close">' + hx('tk.btn.back') + '</button></div>';
   }
+  // 聊完的成绩单（2026-12-21，任务单 B3）：这次用语音说了几句、用上了哪几张词卡（第一次用上的另写一行）。
+  // 照实写：数就是存进记录里的那几个（rec.voice、rec.used、rec.nw），一个都没有就写没有。
+  // 「可以更好的音」：聊天没有发音点评（评语里的「更好的说法」是句子，不是音），所以不写
+  function cardHTML(rec) {
+    if (!rec) return '';
+    const v = rec.voice | 0, used = rec.used || [], nw = rec.nw || [], sep = tx('tk.rc.sep');
+    return '<div class="tk-rc" id="tk-rc"><b>' + hx('tk.rc.h') + '</b><ul>' +
+      '<li>' + (v ? hx('tk.rc.said', { n: v }) : hx('tk.rc.said0')) + '</li>' +
+      (used.length ? '<li>' + hx('tk.rc.used', { w: used.join(sep) }) + '</li>' : rec.wn ? '<li>' + hx('tk.rc.none') + '</li>' : '') +
+      // 第一次用上的：全是第一次就写一句「都是第一次用上」，不把同样的词再列一遍
+      (nw.length && nw.length === used.length ? '<li>' + hx('tk.rc.newall') + '</li>' : nw.length ? '<li>' + hx('tk.rc.new', { w: nw.join(sep) }) + '</li>' : '') + '</ul></div>';
+  }
+  // 今天的话题那段聊天：拿到奖励了写一句；还没拿到（说得不够）写差什么
+  function topicLine(c, rec) {
+    if (!c || c.npc.kind !== 'topic' || !rec) return '';
+    if (rec.tc) return '<p class="tk-coin">' + hx('tk.r.topic', { n: rec.tc }) + '</p>';
+    const tp = state().topic;
+    return tp && tp.d === G.dayStr() && !tp.paid ? '<p class="tk-note">' + hx('tk.r.topic.not', { n: TOPIC.lines }) + '</p>' : '';
+  }
   function gateLine() { try { return G.gate && G.gate().on && G.gate().open ? '<p class="tk-coin">' + hx('tk.gate.open') + '</p>' : ''; } catch (e) { return ''; } }
   function progLine() { const t = today(); return '<p class="tk-prog' + (t.voiceLines >= NEED ? ' ok' : '') + '">' + G.esc(progText(t)) + '</p>'; }
   // 一句都没说就结束了（连不上 / 时间到）
@@ -1627,7 +1884,7 @@
       (why === 'daily' ? '<b>' + hx('tk.e.daily.h') + '</b><p>' + esc(kidErr(why)) + '</p>'
         : c.err ? '<b>' + hx('tk.e.fail.h') + '</b><p>' + esc(kidErr(why)) + '</p>' + (raw && raw !== kidErr(why) ? '<p class="tk-raw">' + hx('tk.e.raw', { raw }) + '</p>' : '')
         : '<b>' + hx('tk.e.quiet.h') + '</b><p>' + hx('tk.e.quiet.p') + '</p>') +
-      progLine() + (left != null ? '<p class="tk-time">' + hx('tk.left', { n: Math.floor(left / 60) }) + '</p>' : '') + outLine(c, left) + evalBtns(c) + '</div>';
+      progLine() + (left != null ? '<p class="tk-time">' + hx('tk.left', { n: Math.floor(left / 60) }) + '</p>' : '') + outLine(c, left, why === 'daily') + evalBtns(c) + '</div>';
   }
   function showEval(c, r, left) {
     const esc = G.esc, ev = r.ev, rec = r.rec, box = $('#tk-ov .tk-box'); if (!box) return;
@@ -1648,12 +1905,14 @@
         (ev.ai ? '<p class="tk-ai-line">' + hx('tk.r.ai') + '</p>' : '') +
         (!ev.ai ? '<p class="tk-note">' + hx('tk.r.noai') + '</p>' : '') +
         (ev.tips.length ? '<div class="tk-tips"><b>' + hx(tipsKey) + '</b>' + ev.tips.map((t, k) => '<div><s>' + esc(t.said) + '</s><br>→ <b>' + esc(t.better) + '</b>' + (tipsKey === 'tk.r.tips.some' && inRev[k] ? ' 📅' : '') + '<small>' + esc(t.zh) + '</small></div>').join('') + '</div>' : '') +
-        (coins ? '<p class="tk-coin">' + hx('tk.r.coins', { n: coins }) + '</p>' : '') +
+        (coins ? '<p class="tk-coin">' + hx('tk.r.coins', { n: coins }) + '</p>' : '') + topicLine(c, rec) +
         (c.npc.quest ? '<p class="tk-coin">' + (ev.done ? hx('tk.r.q.done', { name: c.npc.name }) : hx('tk.r.q.not')) + '</p>' : '');
     } else {
       body = '<b>' + hx('tk.r.late.h') + '</b><p>' + hx('tk.r.late.p') + '</p>';
     }
     if (ev && ev.concern) body += '<p class="tk-note">' + hx('tk.r.concern') + '</p>';
+    if (!ev) body += topicLine(c, rec);
+    body += cardHTML(rec);
     box.innerHTML = '<div class="tk-eval"><img src="' + face(c.npc) + '" alt="">' + body + progLine() + gateLine() +
       '<p class="tk-time">' + hx('tk.time', { n: rec.sec }) + (left != null ? ' · ' + hx('tk.left', { n: Math.floor(left / 60) }) : '') + '</p>' + outLine(c, left) + evalBtns(c) +
       // 云端模式：评语也是 AI 写的，能举报
@@ -2535,7 +2794,7 @@
     if (G.renderHome) G.renderHome();
     relayAsk();   // 别的课：换了服务地址，重新问它会不会用这门语言聊
   }
-  const npcOf = r => NPCS.byId[r.npc] || { zh: r.nm || r.npc, name: r.nm || r.npc };
+  const npcOf = r => NPCS.byId[r.npc] || { zh: r.nz || r.nm || r.npc, name: r.nm || r.npc };
   // 记录里岛民的名字：中文界面用中文名，英语界面用英文名（中文名是内容）
   const nameOf = n => { const z = gloss({ zh: n.zh }); return z != null ? z : n.name; };
   // 安全标记的原因：模型写的那句；本机查到的（老记录里存的是中文那句）按界面语言显示
@@ -2590,6 +2849,7 @@
     relayAsk();     // 别的课（网页版）：问一次中转服务会不会用这门语言聊（英语课、云端模式、APK 直连不问）
     return {
       talk_open: t => open(t.dataset.npc),
+      talk_topic: () => openTopic(),
       // 委托没完成点「再试一次」：接着聊，先不告诉大地图结果（again）
       talk_again: t => { const id = t.dataset.npc, last = LAST; if (C && C.npc.quest && !(C.rec && C.rec.goal)) C.again = true; close(); open(id === 'dyn' ? last : id); },
       talk_end: () => end('btn'),
@@ -2628,7 +2888,7 @@
         const said = [ev.praise].concat((ev.tips || []).map(x => x.better)).filter(Boolean).join(' ');
         if (said) ACC().reportSheet(repOf(c, c.turns.slice(-7).concat([{ who: 'npc', text: said }])));
       },
-      talk_fix: t => { const c = C, w = t.dataset.w; if (!c || !ACC()) return; const npc = c.npc; close(); if (w === 'quota') ACC().memberSheet(); else ACC().fix(w, () => open(npc)); },
+      talk_fix: t => { const c = C, w = t.dataset.w; if (!c || !ACC()) return; const npc = c.npc; close(); if (w === 'quota') { if (ACC().packSheet) ACC().packSheet(); else ACC().memberSheet(); } else ACC().fix(w, () => open(npc)); },
     };
   }
   const repOf = (c, turns) => ({ npc: c.npc.id, quest: c.npc.quest || null, turns: turns.map(x => ({ who: x.who, text: x.text })) });
@@ -2665,7 +2925,10 @@
     // 第二轮（TALK.md）：别的课里支线委托开不开（world.js 的 QL() 问；给了 id = 这一条在课程包里有没有）、口语题的 AI 发音点评出不出（game.js 的 aiTip 问）。
     // 英语课都是 true
     questOk: id => { try { return questOk(id); } catch (e) { return false; } }, tipOk: () => { try { return tipOk(); } catch (e) { return false; } },
-    // 测试用：别的课里一张词卡在一句话里说到了没有（markWordsL 用的同一个判断）
+    // 让人多用 AI（2026-12-21）：上完课去用一用（useInfo 今天有没有、openUse 开聊）、今天的话题（topicToday、openTopic）、
+    // 首页摆不摆（canTry）、服务器认不认那几句（useOk）、家长页的成绩单（recent）和这一周新用上的词（wordsSince）
+    useInfo, openUse, topicToday, openTopic, canTry, useOk, recent, wordsSince, TOPIC,
+    // 测试用：别的课里一张词卡在一句话里说到了没有（变绿、成绩单用的同一个判断）
     _wordHit: (w, text, lang) => wordHit(w, text, lang, lang === 'es'),
   };
 })();

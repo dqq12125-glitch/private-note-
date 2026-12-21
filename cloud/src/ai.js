@@ -56,10 +56,11 @@ const H = {
     if (!body) throw bad('ui', 'Nothing to translate: the text is already in that language');
     return async () => ({ zh: CORE.parseZh(await evalPost(R, body)) });
   },
-  // npc 可以是别的语言的课的角色 id（talk-courses.js）；npc=dyn 时 lang 说地图上那个人说哪门语言（没给 = 英语）；
+  // npc 可以是别的语言的课的角色 id（talk-courses.js）；npc=dyn 时 lang 说地图上那个人说哪门语言（没给 = 英语）、
+  // u 是「上完课去用一用」那几句（和连接参数 p 里的 use 一样，talk-core 的 personNpc 照它拼一句一步；没给 = 平常那三步）；
   // q（委托的 id）+ lang：别的语言的课里的委托（步骤的示范句是这门语言的；这门语言没有这条委托的译文：400 unsupported_lang）
   async steps(R, j) {
-    const npc = j.q ? questNpc(j.q, questLang(R.cfg, j.lang), R.cfg.quests) : j.npc === 'dyn' ? CORE.personNpc({ name: j.nm, lang: talkLang(R.cfg, j.lang) }) : npcById(j.npc);
+    const npc = j.q ? questNpc(j.q, questLang(R.cfg, j.lang), R.cfg.quests) : j.npc === 'dyn' ? CORE.personNpc({ name: j.nm, lang: talkLang(R.cfg, j.lang), use: j.u }) : npcById(j.npc);
     if (npc === undefined) throw noLang(R.cfg.questLangs);
     if (!npc) throw bad('npc', 'Unknown islander');
     const lang = talkLang(R.cfg, npc.lang), cl = lang ? CORE.cleanText : clean;   // 课程角色的语言服务器没开：400

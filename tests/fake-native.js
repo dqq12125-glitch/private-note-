@@ -160,7 +160,7 @@ function installFakeEchoNative(opts) {
   // ---------- iPhone 才有的（platform: 'ios'）：订阅（Store.swift）和通过 Apple 登录（AppleSignIn.swift），照 ios/README.md「订阅和登录」的表 ----------
   // 都是异步的：第一个参数是编号，结果 window.__echoNative(编号, 'ok' / 'fail', JSON 文字)。安卓的假桥里没有它们（tests/native.test.js 按安卓核对）。
   // 开关（S.iap / S.apple，页面里随时能改）：
-  //   iap.products 两个商品（displayPrice、period……）、iap.canPay、iap.buy（'purchased' 默认 / 'cancelled' / 'pending' / 'fail:<代号>'）、
+  //   iap.products 两个订阅 + 两个 AI 加时包（kind pack、type Consumable，2026-12-21）（displayPrice、period……）、iap.canPay、iap.buy（'purchased' 默认 / 'cancelled' / 'pending' / 'fail:<代号>'）、
   //   iap.bundle、iap.env（交易里的 bundleId / environment）；记录：iap.unfinished（还没 finish 的交易）、iap.finished（finish 过的编号 + 时间）、
   //   iap.entitlements（现在有效的，iapCurrent / iapRestore 回它）、iap.log（每次调用：方法名 + 时间）。
   //   交易的 JWS：页面里有 window.__mintJws(payload) 就用它签（测试用 Playwright 的 exposeFunction 接到自己造的 App Store 证书链），没有就是假的字符串。
@@ -168,11 +168,14 @@ function installFakeEchoNative(opts) {
   //   apple.on（diag().appleSignIn）、apple.result（'ok' / 'cancelled' / 'fail'）、apple.user、apple.state（appleCredentialState 回的）；
   //   身份令牌：页面里有 window.__appleToken(nonce 原文) 就用它造，没有就是假的。
   if (S.platform === 'ios') {
-    const P = (opts.iap && opts.iap.prefix) || 'com.echoisland.app.premium.';
+    const P = (opts.iap && opts.iap.prefix) || 'com.echoisland.app.premium.', PK = P.replace(/premium\.$/, '');
+    const free7 = { paymentMode: 'freeTrial', period: { unit: 'week', value: 1 }, periodCount: 1, displayPrice: '$0.00' };
     S.iap = Object.assign({
       products: [
-        { id: P + 'monthly', kind: 'monthly', title: 'Premium Monthly', description: 'More AI time every day', displayPrice: '$8.99', price: '8.99', currency: 'USD', groupId: 'g1', period: { unit: 'month', value: 1 }, introOffer: null, introEligible: false, trial: false },
-        { id: P + 'yearly', kind: 'yearly', title: 'Premium Yearly', description: 'Best value', displayPrice: '$59.99', price: '59.99', currency: 'USD', groupId: 'g1', period: { unit: 'year', value: 1 }, introOffer: { paymentMode: 'freeTrial', period: { unit: 'week', value: 1 }, periodCount: 1, displayPrice: '$0.00' }, introEligible: true, trial: true },
+        { id: P + 'monthly', kind: 'monthly', type: 'Auto-Renewable Subscription', title: 'Premium Monthly', description: 'More AI time every day', displayPrice: '$8.99', price: '8.99', currency: 'USD', groupId: 'g1', period: { unit: 'month', value: 1 }, introOffer: free7, introEligible: true, trial: true },
+        { id: P + 'yearly', kind: 'yearly', type: 'Auto-Renewable Subscription', title: 'Premium Yearly', description: 'Best value', displayPrice: '$59.99', price: '59.99', currency: 'USD', groupId: 'g1', period: { unit: 'year', value: 1 }, introOffer: free7, introEligible: true, trial: true },
+        { id: PK + 'time60', kind: 'pack', type: 'Consumable', title: 'AI Time 60 min', description: '60 more minutes of AI chat', displayPrice: '$4.99', price: '4.99', currency: 'USD', period: null, introOffer: null, introEligible: false, trial: false },
+        { id: PK + 'time200', kind: 'pack', type: 'Consumable', title: 'AI Time 200 min', description: '200 more minutes of AI chat', displayPrice: '$12.99', price: '12.99', currency: 'USD', period: null, introOffer: null, introEligible: false, trial: false },
       ],
       canPay: true, buy: 'purchased', bundle: 'com.echoisland.app', env: 'Sandbox',
       unfinished: [], finished: [], entitlements: [], log: [],
@@ -181,17 +184,20 @@ function installFakeEchoNative(opts) {
     const ok = (id, o) => cb(id, 'ok', JSON.stringify(o)), fail = (id, e, m) => cb(id, 'fail', JSON.stringify({ error: e, message: m || e }));
     const ilog = m => { log(m); S.iap.log.push({ m, at: Date.now() }); };
     let seq = 0;
+    // 加时包（消耗型）：交易里 type 是 Consumable、没有到期时间、originalTransactionId 就是自己
+    S.isPack = productId => S.iap.products.some(p => p.id === productId && p.kind === 'pack');
     S.newTx = async (productId, o) => {
       o = o || {};
-      const now = S.now(), DAY = 86400000, tid = String(2000000000000000 + Date.now() % 1e9 * 10 + (++seq));
+      const now = S.now(), DAY = 86400000, tid = String(2000000000000000 + Date.now() % 1e9 * 10 + (++seq)), pack = S.isPack(productId);
       const pay = {
-        transactionId: tid, originalTransactionId: o.original || tid, bundleId: S.iap.bundle, productId, purchaseDate: now, originalPurchaseDate: now,
-        expiresDate: o.expires || now + (/yearly/.test(productId) ? 365 : 30) * DAY, type: 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', signedDate: now,
+        transactionId: tid, originalTransactionId: pack ? tid : o.original || tid, bundleId: S.iap.bundle, productId, purchaseDate: now, originalPurchaseDate: now,
+        type: pack ? 'Consumable' : 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', signedDate: now,
         environment: S.iap.env, appAccountToken: o.token || (S.iap.lastToken || undefined), transactionReason: o.kind === 'renewal' ? 'RENEWAL' : 'PURCHASE', storefront: 'AUS',
       };
+      if (!pack) pay.expiresDate = o.expires || now + (/yearly/.test(productId) ? 365 : 30) * DAY;
       if (o.revoked) { pay.revocationDate = now; pay.revocationReason = 0; }
       const jws = typeof W.__mintJws === 'function' ? await W.__mintJws(pay) : 'fake.' + btoa(JSON.stringify(pay)).replace(/=+$/, '') + '.sig';
-      return { jws, verified: true, transactionId: tid, originalId: pay.originalTransactionId, productId, purchaseDate: now, expires: pay.expiresDate, revoked: o.revoked ? now : null,
+      return { jws, verified: true, transactionId: tid, originalId: pay.originalTransactionId, productId, type: pay.type, purchaseDate: now, expires: pay.expiresDate || null, revoked: o.revoked ? now : null,
         upgraded: false, appAccountToken: pay.appAccountToken || null, environment: S.iap.env, ownership: 'PURCHASED', kind: o.kind || 'purchase' };
     };
     S.fireIap = tx => { S.iap.unfinished.push(tx); emit('echo-iap', tx); };
@@ -206,7 +212,7 @@ function installFakeEchoNative(opts) {
         S.iap.lastToken = String(token).toLowerCase();
         S.newTx(productId, { token: S.iap.lastToken }).then(tx => {
           S.iap.unfinished.push(tx);
-          S.iap.entitlements = S.iap.entitlements.filter(x => x.productId !== productId).concat([tx]);
+          if (!S.isPack(productId)) S.iap.entitlements = S.iap.entitlements.filter(x => x.productId !== productId).concat([tx]);   // 消耗型的不算「现在有效的」
           const o = Object.assign({}, tx, { status: 'purchased' }); delete o.kind;
           ok(id, o);
         });
@@ -234,7 +240,7 @@ function installFakeEchoNative(opts) {
       appleCredentialState(id, user) { log('appleCredentialState'); if (!S.apple.on) return fail(id, 'unavailable'); ok(id, { state: S.apple.state }); },
     });
     const d0 = W.EchoNative.diag;
-    W.EchoNative.diag = function () { const o = JSON.parse(d0()); o.appleSignIn = !!S.apple.on; o.iapProducts = S.iap.products.map(p => p.id); return JSON.stringify(o); };
+    W.EchoNative.diag = function () { const o = JSON.parse(d0()); o.appleSignIn = !!S.apple.on; o.iapProducts = S.iap.products.filter(p => p.kind !== 'pack').map(p => p.id); o.iapPacks = S.iap.products.filter(p => p.kind === 'pack').map(p => p.id); return JSON.stringify(o); };
 
     // ---------- 口语题的本机识别（ios/App/Sources/LocalSpeech.swift），照 ios/README.md「口语题的本机识别」 ----------
     // 麦克风归网页：网页录到的声音用 speechFeed(编号, base64 的 16 位 PCM) 一段段送来，原生不回话。

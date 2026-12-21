@@ -47,7 +47,7 @@ Every error response has a JSON body:
 | --- | --- | --- | --- |
 | 400 | `bad_request` | Missing or malformed field | `field` |
 | 401 | `auth` | No token, unknown / expired / signed-out token; wrong or expired email code; bad Apple identity token | `reason`: `token` · `code` · `expired` · `apple` |
-| 402 | `quota` | Today's allowance for this meter is used up | `meter`: `talk` · `asr` · `aux`; `limit`, `used`, `resetsAt` |
+| 402 | `quota` | Today's allowance for this meter is used up (for `talk`: and the time-pack balance too, §6) | `meter`: `talk` · `asr` · `aux`; `limit`, `used`, `resetsAt`; for `talk` also `bankSec` (time-pack seconds left, `0`) |
 | 403 | `consent` | A voice-AI feature for an account that may not use it yet | `need`: `age` (age group not set) · `parent` (child without parent consent); `feature` |
 | 404 | `not_found` | Unknown path or id | |
 | 405 | `method` | Wrong HTTP method | |
@@ -156,8 +156,11 @@ Response `200`:
     "resetsAt": "2026-11-19T14:00:00.000Z",
     "talk": { "limitSec": 300, "usedSec": 0, "leftSec": 300 },
     "asr":  { "limit": 400, "used": 0, "left": 400 },
-    "aux":  { "limit": 300, "used": 0, "left": 300 }
-  }
+    "aux":  { "limit": 300, "used": 0, "left": 300 },
+    "bank": { "leftSec": 0, "leftMin": 0, "owedSec": 0 }
+  },
+  "plans": { "free": { "talkMin": 5 }, "monthly": { "talkMin": 15 }, "yearly": { "talkMin": 20 } },
+  "packs": [{ "productId": "com.echoisland.app.time60", "min": 60 }, { "productId": "com.echoisland.app.time200", "min": 200 }]
 }
 ```
 
@@ -189,7 +192,12 @@ Response `200`:
   config `AI_PROVIDER` / `AI_PROVIDER_UNDER18`. The app names this company in its privacy points and consent text. A server
   without this field (older version) uses Alibaba Cloud.
 - `plan`: the plan in effect now: `"free"`, `"monthly"` or `"yearly"`; `"tester"` for accounts listed in the server's `TESTERS` secret (our own test accounts: effectively unlimited — 1440 chat minutes a day and a million of each count — still counted; the app shows it like the free plan's name but with the server's numbers). `subscription`: see §7.
-- `quota`: see §6.
+- `quota`: see §6. `quota.bank` is the AI time-pack balance (§6 **Time packs**).
+- `plans`: daily chat minutes of each plan (server config `PLANS`), for the membership page's "N chat minutes a day" lines.
+  `packs`: the time packs this server sells (server config `APPLE_PACKS`), fewest minutes first; the price comes from StoreKit.
+  A server without these fields (older version) sells no time packs: the app then shows no time-pack block.
+- `talkUse`: `true` when this server understands a chat person's `use` and `topic` (§8 **Using a lesson, today's topic**; also in
+  `GET /v1/health`). A server without it (older version) gets neither: the app then opens an ordinary chat with the same word cards.
 
 ### `PATCH /v1/me`
 
@@ -204,7 +212,8 @@ Response `200`: the new `me`.
 ### `DELETE /v1/me`
 
 Deletes the account and everything stored for it **immediately**: sessions, usage, consent records, reports,
-entitlement records. Request body optional: `{ "appleAuthorizationCode": "<fresh code>" }` — if the account
+entitlement records, the time-pack balance (purchase records of time packs are kept without any account or token, so the same
+transaction cannot be credited again). Request body optional: `{ "appleAuthorizationCode": "<fresh code>" }` — if the account
 uses Sign in with Apple, the server revokes the Apple tokens (with this fresh code, or with the token saved
 at sign-in).
 
@@ -252,7 +261,7 @@ Three meters, each counted per user per **quota day**:
 
 | Meter | What counts | Free | Monthly | Yearly |
 | --- | --- | --- | --- | --- |
-| `talk` | seconds of wall-clock time on `WS /v1/talk` | 5 min | 30 min | 20 min |
+| `talk` | seconds of wall-clock time on `WS /v1/talk` | 5 min | 15 min | 20 min |
 | `asr` | each `POST /v1/asr` and each `WS /v1/asr-rt` connection (speech-recognition clips) | 400 | 1,500 | 1,500 |
 | `aux` | each `POST /v1/tip`, `/v1/gen`, `/v1/tts`, `/v1/zh`, `/v1/steps`, `/v1/place` | 300 | 1,500 | 1,500 |
 
@@ -269,9 +278,17 @@ A talk session that crosses midnight is charged entirely to the day it started.
 
 Metered HTTP responses carry the meter's state: `"quota": { "meter": "asr", "left": 399 }` in the JSON body.
 
+**Time packs (talk only).** AI time packs are consumable in-app purchases (server config `APPLE_PACKS`: product id → minutes;
+§7). They never expire. When today's `talk` allowance is used up, a session goes on and the seconds over the allowance come out
+of the balance, second by second; only when the balance is also empty does `WS /v1/talk` answer `quota`. `quota.talk` still
+shows today's allowance only (`usedSec` never above `limitSec`); `quota.bank` = `{ leftSec, leftMin, owedSec }`. A refund takes
+the pack's seconds back even if they were used: the balance may then be negative (`leftSec` `0`, `owedSec` > 0) and the next
+pack pays that back first.
+
 ## 7. Subscriptions (Apple In-App Purchase)
 
-Product ids are server config (`APPLE_PRODUCTS`, each mapped to `monthly` or `yearly`).
+Product ids are server config (`APPLE_PRODUCTS`, each mapped to `monthly` or `yearly`). AI time packs (consumable) are
+`APPLE_PACKS` (product id → minutes) and use the same two endpoints (see **Time packs** below).
 
 `subscription.state`:
 
@@ -309,6 +326,25 @@ Errors: `400 bad_request` with `field: "signedTransaction"` and `reason`:
 For **Apple's servers only** (App Store Server Notifications V2 URL). Body `{ "signedPayload": "<JWS>" }`.
 `200 {"ok":true}` when handled (also for duplicates and types we ignore); `400` when the payload does not verify.
 
+### Time packs
+
+Buying: send the consumable's signed transaction to `POST /v1/iap/apple` exactly like a subscription, and call
+`Transaction.finish()` only after a `200` or a `409 iap_owned` (the purchase is then recorded; finishing on other errors
+would lose it — leave it unfinished and send it again from `Transaction.unfinished` on the next start). The transaction must be
+`type: "Consumable"` with a product id from `APPLE_PACKS` (else `400`, `reason: "product"`). Each `transactionId` is credited
+**once**, whoever sends it first (the app or the `ONE_TIME_CHARGE` notification).
+
+Response `200`: `{ "pack": { "transactionId": "…", "productId": "…", "min": 60, "state": "credited", "added": true }, "me": {…} }`
+— `added: false` when this transaction was credited before; `state: "revoked"` when it was refunded (nothing added).
+Owner: the account whose `iapToken` is the transaction's `appAccountToken`; if that is another existing account the pack is
+credited **there** and the sender gets `409 conflict`, `reason: "iap_owned"`, `pack: true`. Without a token (or with an unknown
+one) the sender gets it. Restore does not bring consumables back (Apple does not list them); the balance lives on the server and
+follows the account to any device.
+
+Notifications: `ONE_TIME_CHARGE` credits the owner by `appAccountToken` (unknown: kept until an account sends that transaction);
+`REFUND` / `REVOKE` take the seconds back (may go negative); `REFUND_REVERSED` gives them back; others (`CONSUMPTION_REQUEST`, …)
+change nothing.
+
 ## 8. Voice AI
 
 ### `WS /v1/talk` — realtime voice chat with an islander
@@ -335,7 +371,7 @@ Before the session the server checks, in this order, and on failure sends `{"typ
 auth → consent → rate → `npc` / `quest` / `p` valid (`bad_request`, `field: "npc"`) → the character's language is one of
 `me.talkLangs` — for a quest with `lang`: one of `me.questLangs`, and that quest has a translation —
 (`bad_request`, `field: "lang"`, `reason: "unsupported_lang"`, `supported: [...]`, close `4400`) → another live
-talk session of this account (`conflict`, `reason: "live_session"`) → daily allowance (needs at least `TALK_MIN_START_SEC`,
+talk session of this account (`conflict`, `reason: "live_session"`) → daily allowance plus time-pack balance (needs at least `TALK_MIN_START_SEC`,
 default 20 seconds, left: `quota`) → provider reachable (`provider`).
 
 Client → server (JSON text messages, same as the relay):
@@ -355,7 +391,7 @@ Server → client:
 
 | message | meaning |
 | --- | --- |
-| `{"type":"ready","npc":"…","goal":0,"leftSec":280,"sessionSec":280,"warnSec":60}` | connected; `leftSec` = today's talk allowance left, `sessionSec` = this session's maximum |
+| `{"type":"ready","npc":"…","goal":0,"leftSec":280,"sessionSec":280,"warnSec":60,"bankSec":0}` | connected; `leftSec` = today's talk allowance left **plus** the time-pack balance, `bankSec` = the time-pack part of it, `sessionSec` = this session's maximum |
 | `{"type":"audio","data":"<base64 PCM16 24 kHz mono>"}` | islander voice |
 | `{"type":"npc","delta":"…"}` / `{"type":"npc_done","text":"…"}` | islander text |
 | `{"type":"you_live","text":"…","item":"…"}` / `{"type":"you_item","item":"…"}` / `{"type":"you","text":"…","item":"…"}` | learner's recognised speech |
@@ -411,6 +447,20 @@ The provider's input transcription is not told a language (as for English). The 
   translate (the text's language is the `ui` language: Chinese → Chinese, English → English) the answer is `400 bad_request`,
   `field: "ui"`, not counted.
 
+#### Using a lesson, today's topic — `p.use`, `p.topic` (`/v1/talk?npc=dyn`), `u` (`/v1/steps`)
+
+After a lesson the app offers a short chat in which the learner uses the sentences just learned, and every day one chat topic
+(what was learned lately, something in the basket, the monster partner). Both are ordinary `dyn` persons with one more field:
+
+- `p.use`: up to 3 sentences from the lesson (strings, 120 characters each; more are dropped). The instructions tell the person to
+  give the learner chances to say them (not to say them for the learner to repeat) and to say goodbye after about two or three
+  minutes; the goal has one step per sentence (`Say "…"`). `POST /v1/steps` takes the same list as `u` (with `npc: "dyn"`, `nm`),
+  so the live ticks match the steps on screen. `u` that is not a list is ignored.
+- `p.topic`: one short English phrase (140 characters; `<` `>` removed), e.g. `the shell the learner found on the island`. The
+  person brings it up in the first turn and keeps the chat gently on it; the steps are the usual three.
+- Neither field = byte-for-byte the same provider request as before. Safety rules, allowance and consent are unchanged.
+  The coins for today's topic are the app's (fixed, once a day); the server does not count them.
+
 #### Quests and pronunciation tips in other languages — `/v1/talk?quest=`, `/v1/steps`, `/v1/tip`
 
 Side quests (`quests.js`) are written in English. In another course the client adds `lang`:
@@ -465,7 +515,7 @@ All need a session, are metered (§6) and answer `503 provider` (not counted) wh
 | `POST /v1/gen` | `{ "lang": "es", "ui": "zh", "band": 1, "n": 6, "dlg": 1, "focus": [{ "t": "…", "m": "…", "why": "weak" }], "known": ["…"], "avoid": ["…"] }` (only `focus` is required: see **Practice sentences** below) | `{ "s": [{ "t": "…", "m": "…", "f": 0 }], "d": [{ "q": "…", "qm": "…", "a": "…", "am": "…", "x": ["…", "…"], "xm": ["…", "…"], "f": 0 }] }` | aux | no |
 | `POST /v1/tts` | `{ "text": "…", "g": "f"\|"m", "lang": "es" }` (`lang` optional) | `{ "url": "https://…" }` (provider's audio URL, expires within hours; when the server uses the Gemini provider it is a `data:audio/wav;base64,…` URL instead — play either with `new Audio(url)`) | aux | no |
 | `POST /v1/zh` | `{ "text": "…", "lang": "es", "ui": "zh" }` (`lang`, `ui` optional: see **Chat language**) | `{ "zh": "…" }` | aux | no |
-| `POST /v1/steps` | `{ "npc": "…", "nm": "…", "lang": "es", "q": "…", "g": 0, "ui": "en", "turns": [{ "who": "you"\|"npc", "text": "…", "typed": false }] }` (`npc`: an islander or course character id, or `"dyn"` with `nm` and optional `lang`; or `q`: a quest id, with optional `lang` for a quest in another course language) | `{ "done": [0, 2] }` | aux | yes |
+| `POST /v1/steps` | `{ "npc": "…", "nm": "…", "lang": "es", "u": ["…"], "q": "…", "g": 0, "ui": "en", "turns": [{ "who": "you"\|"npc", "text": "…", "typed": false }] }` (`npc`: an islander or course character id, or `"dyn"` with `nm` and optional `lang`; or `q`: a quest id, with optional `lang` for a quest in another course language) | `{ "done": [0, 2] }` | aux | yes |
 | `POST /v1/place` | `{ "id": "<placement item id>", "lang": "en", "heard": "…" }` | `{ "score": 0\|1\|2 }` | aux | yes |
 
 Every `200` also has `"quota": { "meter": "…", "left": n }`. Field meanings and limits are the relay's
@@ -552,7 +602,7 @@ Wrong or missing admin token → `401 auth`.
 
 ## 10. Health
 
-`GET /v1/health` → `200 { "ok": true, "version": "…", "time": "…", "speechLangs": ["en", …], "talkLangs": ["en", …], "questLangs": ["en", …], "tipLangs": ["en", …], "genLangs": ["en", …], "ai": "dashscope" }`. No authentication. `ai` is the provider for adult accounts (see `GET /v1/me` for the one that applies to a signed-in account).
+`GET /v1/health` → `200 { "ok": true, "version": "…", "time": "…", "speechLangs": ["en", …], "talkLangs": ["en", …], "questLangs": ["en", …], "tipLangs": ["en", …], "genLangs": ["en", …], "ai": "dashscope", "talkUse": true }`. No authentication. `ai` is the provider for adult accounts (see `GET /v1/me` for the one that applies to a signed-in account).
 The language lists are the same as in `GET /v1/me` (§4); they are here so that an app that is not signed in can tell
 "the server can do this language, the user only needs to sign in" from "the server cannot do this language".
 

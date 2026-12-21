@@ -111,6 +111,30 @@
     }).catch(() => doneCb(null));
   }
 
+  // ==================== 让人多用 AI（2026-12-21，任务单 B1、B2；数和规矩在 talk.js）====================
+  // 上完课去用一用：今天上完一节（半节也算），不是正等着「去告诉他」的时候（job.kind 'use'：先去用课里那段话），摆「去和 X 说说」——
+  //   开一段 AI 聊天，目标就是用上这节的句子（talk.js 的 openUse）；没同意、没登录的点了先弹那几页（EchoTalk.open 走 ensureAdult('chat')）
+  // 今天的话题：每天一个（talk.js 的 topicToday，按日期定、同一天不变），点了和一个岛民聊这个话题；这一天第一次聊完给固定的金币
+  // 两样都只在这门语言能聊、开通了 AI 聊天（或者还没同意）的时候摆（EchoTalk.canTry）
+  function mountAi(dune, K, job) {
+    const TK = window.EchoTalk, I = window.EchoI18n;
+    if (!TK || !TK.canTry || !TK.canTry()) return;
+    const ui = job.kind !== 'use' && TK.useInfo ? TK.useInfo() : null;
+    if (ui) {
+      const b = K.plain({ icon: 'chat', t: t('home.use.ai', { name: ui.name }), onTap: () => TK.openUse() });
+      b.dataset.home = 'use-ai';
+      dune.appendChild(b);
+      dune.appendChild(K.note(t('home.use.ai.p')));
+    }
+    const tp = TK.topicToday ? TK.topicToday() : null;
+    if (tp && I) {
+      const b = K.plain({ icon: 'chat', t: t('home.topic', { t: tp.label }), onTap: () => TK.openTopic() });
+      b.dataset.home = 'topic';
+      dune.appendChild(b);
+      dune.appendChild(K.note(I.t('tk.tp.who', { name: tp.name }) + ' · ' + (tp.paid ? I.t('tk.tp.paid') : I.t('tk.tp.pay', { n: tp.lines, c: tp.coins }))));
+    }
+  }
+
   function mountNumbers(dune, K, stats, brought) {
     // 刚上过课的前两天：展示「带回来的」与 6 只小风筝；之后展示「能说的 · 其中生疏了」，总数不缩水（§3）
     if (stats.days <= 2 || stats.say === 0) {
@@ -271,6 +295,7 @@
         t: t('home.not'),
         onTap: () => { P.notToday(); m.save(); render(box); },
       }));
+      mountAi(scr.dune, K, job);
     } else if (job.kind === 'done' || job.kind === 'end') {
       // 状态 3：今天够了 / 全部上完（傍晚光 + 飞起来的一串风筝 + 明天那一句）
       const v3 = K.view();
@@ -323,6 +348,7 @@
           }));
         }
       }
+      mountAi(scr.dune, K, job);
       mountNumbers(scr.dune, K, stats, brought);
     } else {
       // 状态 1：还没上（lesson / back / island / again）
@@ -408,6 +434,7 @@
         }));
       }
 
+      mountAi(scr.dune, K, job);
       mountNumbers(scr.dune, K, stats, brought);
     }
 

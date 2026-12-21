@@ -18,13 +18,15 @@
 | `API.md` | 接口合同：每个接口的请求、回答、错误码、WebSocket 怎么登录、额度字段、订阅状态 |
 | `wrangler.toml` | Worker 的配置：D1 绑定、每天的定时任务、每分钟限流绑定、不保密的配置（`[vars]`） |
 | `migrations/0001_init.sql` | D1 表结构（每张表在文件里有说明） |
+| `migrations/0002_talk_bank.sql` | AI 加时包：余额 `talk_bank`、买过的每一笔 `bank_tx`、正在聊的记下当天额度 |
 | `src/index.js` | 入口和路由、CORS、定时任务 |
 | `src/config.js` | 读配置（全部的默认值都在这里），正式环境的主机白名单 |
 | `src/auth.js` | 邮箱验证码、Sign in with Apple、会话、退出、撤销 Apple 授权 |
 | `src/me.js` | `/v1/me`：看、改、删号；家长同意挡哪些功能 |
 | `src/consent.js` | 家长同意：发邮件、家长看的网页（中英文）、同意 / 撤回 |
 | `src/iap.js` / `src/jws.js` / `src/x509.js` | 订阅：验 App Store 的签名数据（证书链到 Apple Root CA – G3）、服务器通知 V2；Apple 身份令牌；client_secret |
-| `src/quota.js` | 三种计量、按用户时区过日子、实时聊天的开始 / 心跳 / 结算 |
+| `src/quota.js` | 三种计量、按用户时区过日子、实时聊天的开始 / 心跳 / 结算（超出当天额度的从加时包扣） |
+| `src/bank.js` | AI 加时包（消耗型内购）：加、退款扣回、同一笔只动一次余额 |
 | `src/talk.js` | WebSocket：`/v1/talk` 实时语音聊天、`/v1/asr-rt` 实时识别 |
 | `src/ai.js` / `src/upstream.js` | 按次计的 AI 调用（asr、tip、gen、tts、zh、steps、place）、连阿里云 |
 | `src/report.js` | 举报、老板看举报、每天的清理 |
@@ -43,7 +45,7 @@
 - 每分钟的限流用 Cloudflare 的 Rate Limiting 绑定（不写 D1，每个机房各算各的，是挡滥用的第一道）；登录码、家长同意邮件、举报的次数少、又要全球准，放 D1。真正封住花费的是 D1 里每天的用量。
 - 什么时候才需要 Durable Object：要「全球严格一致」的限流，或者以后想让一个账号的几台设备实时同步。现在都不需要。
 
-**WebSocket 怎么计时：** 墙钟秒数，从连上阿里云、对话开始那一刻，到这段结束（手机点结束、手机断开、时间到）。开聊时算出今天还剩多少秒 `left`，这一段最长 `min(TALK_SESSION_MAX_SEC, left)`；到点前 `TALK_WARN_SEC`（60 秒）发一条 `{"type":"quota","warn":true}`，到点由 talk-core 自己收尾（说一句「时间到了」、照样评价）。记账不超过 `left`，所以永远不会超过每天的上限。连不上阿里云的那次不记。一段聊天跨过零点，全部算在开始的那天。
+**WebSocket 怎么计时：** 墙钟秒数，从连上阿里云、对话开始那一刻，到这段结束（手机点结束、手机断开、时间到）。开聊时算出今天还剩多少秒 `left`（当天的额度剩的 + AI 加时包剩的），这一段最长 `min(TALK_SESSION_MAX_SEC, left)`；到点前 `TALK_WARN_SEC`（60 秒）发一条 `{"type":"quota","warn":true}`，到点由 talk-core 自己收尾（说一句「时间到了」、照样评价）。记账不超过 `left`，所以永远不会超过每天的上限加加时包余额；超出当天额度的那一截结算时从加时包扣（断掉的聊天、定时任务结算时也一样）。连不上阿里云的那次不记。一段聊天跨过零点，全部算在开始的那天。
 
 **额度几点重置：** 按用户设备报的时区（登录时报 `tzOffsetMin`，`PATCH /v1/me` 也能改）的本地零点。时区夹在 −12:00…+14:00、按 15 分钟取整；**第一次报的直接用，以后离上次改不到 7 天的不认**（不然来回换时区就能每天多拿一份额度；夏令时一年只改两次，不受影响）。从没报过就按 UTC。
 
@@ -77,6 +79,7 @@
 6. **App Store Connect**（等苹果开发者账号批下来）：
    - App 的 **Bundle ID** → `APPLE_BUNDLE_ID`；
    - 一个订阅组，两个自动续期订阅：月付 US$8.99、年付 US$59.99；产品 id 自己起，写进 `APPLE_PRODUCTS`（例如 `{"premium.monthly":"monthly","premium.yearly":"yearly"}`）；
+   - 两个**消耗型**内购（AI 加时包）：60 分钟 US$4.99、200 分钟 US$12.99，产品 id 和分钟写进 `APPLE_PACKS`（`wrangler.toml` 里已经写好 `com.echoisland.app.time60` / `time200`）；
    - **App Store Server Notifications**：版本选 **Version 2**，正式和沙盒的地址都填 `https://api.你的域名/v1/iap/apple/notifications`；
    - **Sign in with Apple 的钥匙**（Certificates, Identifiers & Profiles → Keys → 勾 Sign in with Apple）：下载 `.p8`（只能下一次），记下 Key ID → `APPLE_SIGNIN_KEY_ID`、Team ID → `APPLE_TEAM_ID`、`.p8` 的内容 → 秘密 `APPLE_SIGNIN_KEY`。删号时撤销 Apple 授权要它（审核要求）；没配时删号照删，撤销跳过、日志里记一句警告。
 7. **律师 / 老板定稿**（上架前）：隐私政策（`PRIVACY_URL`）、同意页和邮件的文字（`src/consent.js`、`src/email.js`）。要问的：13 岁以下的孩子用自己的邮箱注册是否可以，还是要家长的邮箱；欧盟各国「需要家长同意」的年龄是 13–16 岁不等，现在只有 `child` < 13 一档；澳洲隐私法。
@@ -105,7 +108,7 @@
 | `COMPANY_NAME` | Echo of Forest Pty Ltd | 邮件和同意页上 |
 | `PUBLIC_URL` | 空（用请求的地址） | 家长同意链接的前缀，填真的 `https://` 域名 |
 | `PRIVACY_URL` | 空 | 同意页上的隐私政策链接 |
-| `PLANS` | 免费 5 分钟 / 400 / 300，月付 30 / 1500 / 1500，年付 20 / 1500 / 1500 | 每天的额度：`talkMin` 聊天分钟、`asrN` 识别次数、`auxN` 别的 AI 调用次数 |
+| `PLANS` | 免费 5 分钟 / 400 / 300，月付 15 / 1500 / 1500（2026-12-21 起，原来 30），年付 20 / 1500 / 1500 | 每天的额度：`talkMin` 聊天分钟、`asrN` 识别次数、`auxN` 别的 AI 调用次数 |
 | `CONSENT_GATED` | `talk,place,steps` | 孩子没有家长同意时不能用的功能 |
 | `RATE` | 见 `src/config.js` 的 `DEF_RATE` | 登录码（每邮箱每小时 5、每 IP 20）、登录尝试（每 IP 每小时 60）、举报（每天 20）、同意邮件（每天 5）；没有限流绑定时的每分钟上限 |
 | `[[ratelimits]]` `RL_AI_USER` / `RL_AI_IP` / `RL_WS_USER` | 60 / 240 / 12 每分钟 | 每个账号 / 每个 IP 的 AI 调用、每个账号开 WebSocket |
@@ -144,6 +147,7 @@
 | `APPLE_BUNDLE_ID` | 空（不填内购和 Apple 登录 503） | App 的 Bundle ID |
 | `APPLE_AUDIENCES` | = Bundle ID | Apple 身份令牌认哪些 `aud`（以后有网页版登录再加 Services ID） |
 | `APPLE_PRODUCTS` | `{}` | 产品 id → `monthly` / `yearly` |
+| `APPLE_PACKS` | `{}` | AI 加时包（消耗型）：产品 id → 每包几分钟（正整数）。买了不过期，当天的聊天额度用完以后接着从余额扣；价格只在 App Store Connect 定 |
 | `APPLE_ENVIRONMENTS` | `Production,Sandbox` | 认哪些环境的交易。**要留着 Sandbox**：App 审核和 TestFlight 都是沙盒交易（沙盒测试账号只有我们自己在 App Store Connect 里能建） |
 | `APPLE_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_CLIENT_ID` | 空 / 空 / = Bundle ID | 撤销 Apple 授权用 |
 | `APPLE_ROOT_SHA256` / `APPLE_ROOT_CERT_B64` | Apple Root CA – G3 的指纹 / 空 | 只给测试换根证书用；正式环境不用设 |
@@ -265,12 +269,14 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 | 档位 | 每天最多聊 | 用满一个月的聊天成本 | 收入（扣苹果 15–30% 以后） |
 | --- | --- | --- | --- |
 | 免费 | 5 分钟 | 约 0.9–1.2 美元 | 0 |
-| 月付 US$8.99 | 30 分钟 | 约 5.4–7.2 美元 | 约 6.3–7.6 美元 / 月 |
+| 月付 US$8.99 | 15 分钟 | 约 2.7–3.6 美元 | 约 6.3–7.6 美元 / 月 |
 | 年付 US$59.99 | 20 分钟 | 约 3.6–4.8 美元 | 约 3.5–4.25 美元 / 月 |
+| 加时包 60 分钟 US$4.99 | 用完为止 | 约 0.36–0.48 美元 | 约 3.5–4.2 美元 |
+| 加时包 200 分钟 US$12.99 | 用完为止 | 约 1.2–1.6 美元 | 约 9.1–11 美元 |
 
-**注意：年付的人如果每天都用满 20 分钟，聊天成本可能超过收入**；月付天天用满也几乎不赚。大多数人用不满，但定价和额度最好等 TestFlight 上量到真实用量再定（额度都在 `PLANS` 里，改了不用发版）。免费用户每人每月最多约 1 美元。
+**注意：年付的人如果每天都用满 20 分钟，聊天成本可能超过收入**；月付 2026-12-21 起每天 15 分钟（原来 30 分钟时天天用满几乎不赚）。大多数人用不满，但定价和额度最好等 TestFlight 上量到真实用量再定（额度都在 `PLANS` 里，改了不用发版）。免费用户每人每月最多约 1 美元。
 
-**AI（谷歌 Gemini，标价，2026-12-09 实测）**：实时聊天 `gemini-4-live` 每一轮把整段对话（人设的文字 + 前面双方的声音）再算一遍钱，没有缓存折扣（见上面「2026-12-09 实测」）；一分钟约 **0.02–0.03 美元**，一段聊得越久越贵；阿里云是 0.006–0.008。按 0.025 算天天用满：免费（5 分钟）每人每月约 3.75 美元，年付（20 分钟，600 分钟）约 15 美元 / 月、收入约 3.5–4.25，月付（30 分钟，900 分钟）约 22 美元 / 月、收入约 6.3–7.6——**用满的人都亏**；大多数人用不满，但 `PLANS` 的分钟数要按 TestFlight 上量到的真实用量再定。别的：识别 `gemini-3.5-transcribe` 每百万进 2 / 出 12 美元（一句口语题不到 0.0005 美元），文字 `gemini-3.5-flash-lite` 进 0.30 / 出 2.50，合成 `gemini-3.8-flash-lite-tts` 进 0.50 / 出 6（2027-01-01 起是 1 / 12）。
+**AI（谷歌 Gemini，标价，2026-12-09 实测）**：实时聊天 `gemini-4-live` 每一轮把整段对话（人设的文字 + 前面双方的声音）再算一遍钱，没有缓存折扣（见上面「2026-12-09 实测」）；一分钟约 **0.02–0.03 美元**，一段聊得越久越贵；阿里云是 0.006–0.008。按 0.025 算天天用满：免费（5 分钟）每人每月约 3.75 美元，年付（20 分钟，600 分钟）约 15 美元 / 月、收入约 3.5–4.25，月付（15 分钟，450 分钟）约 11 美元 / 月、收入约 6.3–7.6——**用满的人都亏**；加时包 60 分钟约 1.5 美元、200 分钟约 5 美元（收入约 3.5–4.2 / 9.1–11，赚）；大多数人用不满，但 `PLANS` 的分钟数要按 TestFlight 上量到的真实用量再定。别的：识别 `gemini-3.5-transcribe` 每百万进 2 / 出 12 美元（一句口语题不到 0.0005 美元），文字 `gemini-3.5-flash-lite` 进 0.30 / 出 2.50，合成 `gemini-3.8-flash-lite-tts` 进 0.50 / 出 6（2027-01-01 起是 1 / 12）。
 
 **Cloudflare**（Workers Paid：每月 5 美元，含 1000 万次请求、3000 万 CPU 毫秒、D1 每月 250 亿行读 / 5000 万行写 / 5 GB；超出部分：请求每百万 0.30 美元、CPU 每百万毫秒 0.02 美元、D1 写每百万行 1 美元）。估算每个日活每天：约 60 次请求、约 1 秒 CPU（实时聊天转发约 0.2 秒 + 每次 HTTP 调用几毫秒）、约 100 行 D1 写（每次调用 1 行用量、聊天的心跳每 20 秒 1 行）：
 

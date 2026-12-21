@@ -319,9 +319,10 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             "webview": "WebKit",
             "debug": Bridge.isDebug,
             "micLastDeny": [String: Any](),
-            // iPhone 才有：这个包能不能「通过 Apple 登录」（签名的正式包才带权限），订阅的两个商品编号
+            // iPhone 才有：这个包能不能「通过 Apple 登录」（签名的正式包才带权限），订阅的两个商品编号、AI 加时包的商品编号
             "appleSignIn": AppleSignIn.available,
             "iapProducts": [BuildConfig.iapMonthly, BuildConfig.iapYearly],
+            "iapPacks": Store.list(BuildConfig.iapPacks),
             // 手机烫不烫、开没开低电量模式（world.js 的 heatTune 看它主动降一档画质；变了另外发事件 echo-power）
             "thermal": Bridge.thermalState(),
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,

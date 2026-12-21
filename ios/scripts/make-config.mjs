@@ -15,6 +15,7 @@
 //   ECHO_BUNDLE_SUFFIX、ECHO_TEAM_ID；家庭版另有 ECHO_DASHSCOPE_KEY、ECHO_PARENT_PIN、ECHO_TALK_URL、ECHO_TALK_CODE、ECHO_VER_URL。
 // 订阅和登录（两个版本都能给，**不是秘密**）：
 //   ECHO_IAP_MONTHLY / ECHO_IAP_YEARLY  App Store Connect 里两个订阅的商品编号；不给就是「App 标识 + .premium.monthly / .premium.yearly」
+//   ECHO_IAP_PACKS                      AI 加时包（消耗型）的商品编号，逗号隔开；不给就是「App 标识 + .time60, .time200」（和 cloud/ 的 APPLE_PACKS 对得上）
 //   ECHO_APPLE_SIGNIN=1 / 0             这个包带不带「通过 Apple 登录」的权限（App/EchoIsland.entitlements，要签名）。
 //                                       不写：给了 ECHO_TEAM_ID（要签名的包）就带，没给（云上的模拟器包）就不带
 //   ECHO_CLOUD_URL=https://…            公开版服务器（cloud/）的地址（只到域名，不带 /v1）。给了 = 「云端模式」：网页不问密钥，
@@ -51,7 +52,7 @@ export function baseBundleId(file = path.join(IOS, 'Config', 'Base.xcconfig')) {
 export const DEFAULT_BUNDLE_ID = baseBundleId();
 // 商品编号：字母、数字、点、下划线（App Store Connect 的规矩，和 Store.swift 的 okId 一样）
 export const okProductId = id => /^[A-Za-z0-9._]{1,100}$/.test(id);
-export const iapIds = bundle => ({ monthly: bundle + '.premium.monthly', yearly: bundle + '.premium.yearly' });
+export const iapIds = bundle => ({ monthly: bundle + '.premium.monthly', yearly: bundle + '.premium.yearly', packs: [bundle + '.time60', bundle + '.time200'] });
 // 公开版服务器的地址：https://域名[:端口][/路径]，本机试的 http://localhost / 127.0.0.1 也行；末尾的 / 和 /v1 去掉（API 的路径自己带 /v1/）
 export function cloudUrlOf(v) {
   let u = String(v || '').trim();
@@ -163,6 +164,12 @@ export function compute(o) {
     if (!okProductId(v)) throw new Error(k + ' 只能有字母、数字、点和下划线（最长 100）');
   }
   if (iapMonthly === iapYearly) throw new Error('ECHO_IAP_MONTHLY 和 ECHO_IAP_YEARLY 不能一样');
+  // AI 加时包（消耗型，2026-12-21）：逗号隔开，最多 10 个；写成空的（ECHO_IAP_PACKS=,）= 这个包不卖加时包
+  const packsRaw = env.ECHO_IAP_PACKS !== undefined ? String(env.ECHO_IAP_PACKS) : iapIds(fullBundle).packs.join(',');
+  const iapPackIds = packsRaw.split(',').map(x => x.trim()).filter(Boolean);
+  if (iapPackIds.length > 10 || !iapPackIds.every(okProductId)) throw new Error('ECHO_IAP_PACKS 是逗号隔开的商品编号（字母、数字、点和下划线，最多 10 个）');
+  if (new Set(iapPackIds).size !== iapPackIds.length || iapPackIds.some(x => x === iapMonthly || x === iapYearly)) throw new Error('ECHO_IAP_PACKS 里有重复的、或者和订阅的商品编号一样');
+  const iapPacks = iapPackIds.join(',');
   // 「通过 Apple 登录」的权限：要描述文件，只给签名的包。不写 = 有团队编号（要签名）才带
   const siwaRaw = String(env.ECHO_APPLE_SIGNIN || '').trim().toLowerCase();
   if (siwaRaw && !['1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'].includes(siwaRaw)) throw new Error('ECHO_APPLE_SIGNIN 写 1 或 0');
@@ -190,6 +197,8 @@ export function compute(o) {
     // 订阅（Store.swift）和「通过 Apple 登录」（AppleSignIn.swift）
     iapMonthly,
     iapYearly,
+    // AI 加时包的商品编号（逗号隔开；Store.swift 拆开用）
+    iapPacks,
     appleSignIn,
     // 公开版服务器（cloud/API.md）：GameViewController 的启动对象里交给网页（account.js 的 EchoCloud）；空 = 不是云端模式
     cloudUrl,
@@ -219,7 +228,7 @@ export function compute(o) {
   ].filter(Boolean).join('\n') + '\n';
   return { cfg, swift, xcconfig: xc, warn, summary: 'edition ' + edition + '，版本 ' + name + '（' + code + '）' +
     '，密钥：' + (key ? '有' : '没有') + '，家长密码：' + (hash ? '有（只存哈希）' : '没有') + (sales ? '，课本 ' + cfg.books : '') +
-    '，订阅 ' + iapMonthly + ' / ' + iapYearly + '，通过 Apple 登录：' + (appleSignIn ? '带' : '不带') + '，服务器：' + (cloudUrl || '没有（不是云端模式）') + '，课程包：' + (packsUrl || '没有（配音打进包里）') };
+    '，订阅 ' + iapMonthly + ' / ' + iapYearly + '，加时包 ' + (iapPacks || '没有') + '，通过 Apple 登录：' + (appleSignIn ? '带' : '不带') + '，服务器：' + (cloudUrl || '没有（不是云端模式）') + '，课程包：' + (packsUrl || '没有（配音打进包里）') };
 }
 
 function main(argv) {

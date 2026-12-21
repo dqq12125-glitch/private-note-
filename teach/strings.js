@@ -99,6 +99,10 @@
     ['home.ai', '随便聊（AI）', 'Free talk (AI)', 'Charla libre (IA)', 'Conversa livre (IA)', '自由に話す（AI）', '隨便聊（AI）', 'Mengobrol bebas (AI)'],
     ['home.day1', '听听第一天的你？', 'Hear yourself on day 1?', '¿Te escuchas en el día 1?', 'Quer se ouvir no dia 1?', '1 日目の声を聞きますか？', '聽聽第一天的你？', 'Dengarkan dirimu di hari pertama?'],
     ['home.day1.no', '不用', 'No', 'No', 'Não', 'いいえ', '不用', 'Tidak'],
+    // 让人多用 AI（2026-12-21）：上完课去和岛民用一用（AI 聊天）、今天的话题
+    ['home.use.ai', '去和 {name} 说说', 'Go talk with {name}', 'Ve a hablar con {name}', 'Vá conversar com {name}', '{name}と話しに行く', '去和 {name} 說說', 'Ayo ngobrol dengan {name}'],
+    ['home.use.ai.p', '用上刚学的句子，聊两三分钟', 'Use what you just learned, for 2–3 minutes', 'Usa lo que acabas de aprender, unos 2–3 minutos', 'Use o que você acabou de aprender, uns 2–3 minutos', '今習った文を使って、2〜3分話します', '用上剛學的句子，聊兩三分鐘', 'Pakai yang baru kamu pelajari, sekitar 2–3 menit'],
+    ['home.topic', '今天的话题：{t}', 'Today\'s topic: {t}', 'Tema de hoy: {t}', 'Assunto de hoje: {t}', '今日の話題：{t}', '今天的話題：{t}', 'Topik hari ini: {t}'],
     ['home.next', '今天要学会说的', 'What you will say today', 'Lo que vas a decir hoy', 'O que você vai dizer hoje', '今日話せるようになること', '今天要學會說的', 'Yang akan kamu ucapkan hari ini'],
     ['home.isle', '第 {n} 座岛', 'Island {n}', 'Isla {n}', 'Ilha {n}', '{n} 番目の島', '第 {n} 座島', 'Pulau {n}'],
 

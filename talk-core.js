@@ -28,6 +28,7 @@
       'tc.p.goal': '和 {name} 用英语随便聊聊：打个招呼，问 TA 一个问题，也回答 TA 的问题。',
       'tc.p.goal.c': '和 {name} 用{lang}随便聊聊：打个招呼，问 TA 一个问题，也回答 TA 的问题。',
       'tc.p.s0': '和 TA 打个招呼', 'tc.p.s1': '问 TA 一个问题', 'tc.p.s2': '回答 TA 的一个问题（说完整的句子）',
+      'tc.p.use.goal': '和 {name} 聊几句，用上这节课刚学的句子。', 'tc.p.use.s': '说出「{s}」',
       'tc.limit.day': '今天的聊天时间到了，明天再聊！', 'tc.limit.long': '这段聊得够久啦，休息一下吧！',
       'tc.err.up': '对话服务出了点问题：{msg}', 'tc.err.closed': '对话连接断开了',
     },
@@ -36,6 +37,7 @@
       'tc.p.goal': 'Chat with {name} in English: say hello, ask them a question, and answer their questions.',
       'tc.p.goal.c': 'Chat with {name} in {lang}: say hello, ask them a question, and answer their questions.',
       'tc.p.s0': 'Say hello', 'tc.p.s1': 'Ask them a question', 'tc.p.s2': 'Answer one of their questions (in a full sentence)',
+      'tc.p.use.goal': 'Chat with {name} and use the sentences you just learned.', 'tc.p.use.s': 'Say "{s}"',
       'tc.limit.day': 'Chat time is up for today. Let\'s talk again tomorrow!', 'tc.limit.long': 'That was a long chat. Time for a break!',
       'tc.err.up': 'The chat service had a problem: {msg}', 'tc.err.closed': 'The chat connection was lost',
     },
@@ -481,17 +483,38 @@
     const role = cleanText(d.role, 60) || 'a friendly villager', island = cleanText(d.island, 40) || 'Echo Island', place = cleanText(d.place, 30);
     const lines = (Array.isArray(d.lines) ? d.lines : []).slice(0, 5).map(x => cleanText(x, 160)).filter(Boolean);
     const words = (Array.isArray(d.words) ? d.words : []).slice(0, 10).map(x => cleanText(x, 24)).filter(Boolean);
-    return {
+    const use = usesOf(d, cleanText), topic = clean(d.topic, 140);
+    return usePart({
       id: 'dyn', lang, name, zh: name, voice: voiceOf(name, g, kid, lang),
       persona: 'You are ' + name + ', ' + role + ' on ' + island + ' in the Echo Islands. You are ' + (kid ? 'a child' : 'a grown-up') + ', and you are ' + (place || 'outdoors') + ' right now. ' +
         (lines.length ? 'Here are things you have said before, keep the same personality and facts: "' + lines.join('" / "') + '". ' : '') +
-        'This island\'s topic is: ' + island.replace(/ Island$/, '') + '.',
-      goal: 'Have a friendly, natural chat with ' + name + ' in ' + X.en + ': greet each other, ask and answer a few simple questions about each other and about ' + island + '.',
+        'This island\'s topic is: ' + island.replace(/ Island$/, '') + '.' + (topic ? TOPIC_RULE(topic) : ''),
+      goal: 'Have a friendly, natural chat with ' + name + ' in ' + X.en + ': greet each other, ask and answer a few simple questions about each other and about ' + (topic || island) + '.',
       goalZh: tr('tc.p.goal.c', { name, lang: X.zh }, 'zh'),
       goals: [{ steps: ['tc.p.s0', 'tc.p.s1', 'tc.p.s2'].map((k, i) => [tr(k, null, 'zh'), P.steps[i], tr(k, null, 'en')]) }],
       words: words.length ? words : P.words.slice(),
       opener: lines[0] || P.hi,
-    };
+    }, use);
+  }
+  // 上完一节课去用一用（B1，2026-12-21）、今天的话题（B2）：地图上的人这一套（dyn + p）多收两样，手机写的字照样洗，只当例句、话题用——
+  //   use：这节课刚学的句子（最多 3 句，这门语言的）。目标换成「用上这几句」：一句一步，示范句就是那一句；人设后面加 USE_RULES。
+  //         服务器打勾（/steps）也要带着它（u），不然步骤对不上；
+  //   topic：今天想聊什么（一小句英文，给 AI 看的），人设后面加 TOPIC_RULE；目标、步骤还是平常那三步。
+  //   两样都没有 = 和以前一字不差
+  const usesOf = (d, cl) => (Array.isArray(d.use) ? d.use : []).slice(0, 3).map(x => cl(x, 120)).filter(Boolean);
+  const USE_RULES = s => ' The learner has just learned these sentences in a lesson: "' + s.join('" / "') + '". Make easy chances for the learner to say each of them ' +
+    '(ask a question they can answer with it, or start a little moment where it fits). Do not just say them for the learner to repeat. ' +
+    'Keep the chat short, about two or three minutes; when the learner has said them, thank them and say goodbye.';
+  const TOPIC_RULE = t => ' Today you would like to chat with the learner about this: ' + t + '. Bring it up in your first turn and keep the chat gently on it.';
+  function usePart(n, use) {
+    if (!use.length) return n;
+    return Object.assign(n, {
+      persona: n.persona + USE_RULES(use),
+      goal: 'Chat with ' + n.name + ' and use the sentences you just learned: "' + use.join('" / "') + '".',
+      goalZh: tr('tc.p.use.goal', { name: n.name }, 'zh'),
+      goals: [{ steps: use.map(x => [tr('tc.p.use.s', { s: x }, 'zh'), x, tr('tc.p.use.s', { s: x }, 'en')]) }],
+      use,
+    });
   }
   function personNpc(d) {
     if (!d || typeof d !== 'object') return null;
@@ -501,18 +524,19 @@
     const role = clean(d.role, 60) || 'a friendly villager', island = clean(d.island, 40) || 'Echo Island', place = clean(d.place, 30);
     const lines = (Array.isArray(d.lines) ? d.lines : []).slice(0, 5).map(x => clean(x, 160)).filter(Boolean);
     const words = (Array.isArray(d.words) ? d.words : []).slice(0, 10).map(x => clean(x, 24)).filter(Boolean);
-    return {
+    const use = usesOf(d, clean), topic = clean(d.topic, 140);
+    return usePart({
       id: 'dyn', name, zh: name, voice: voiceOf(name, g, kid),
       persona: 'You are ' + name + ', ' + role + ' on ' + island + ' in the Echo Islands. You are ' + (kid ? 'a child' : 'a grown-up') + ', and you are ' + (place || 'outdoors') + ' right now. ' +
         (lines.length ? 'Here are things you have said before, keep the same personality and facts: "' + lines.join('" / "') + '". ' : '') +
-        'This island\'s topic is: ' + island.replace(/ Island$/, '') + '.',
-      goal: 'Have a friendly, natural chat with ' + name + ': greet each other, ask and answer a few simple questions about each other and about ' + island + '.',
+        'This island\'s topic is: ' + island.replace(/ Island$/, '') + '.' + (topic ? TOPIC_RULE(topic) : ''),
+      goal: 'Have a friendly, natural chat with ' + name + ': greet each other, ask and answer a few simple questions about each other and about ' + (topic || island) + '.',
       // 目标和步骤的中文固定取中文（步骤的中文也发给 AI，中转服务和手机上拼出来要一样）；第 3 项是英文的步骤说明（别的界面语言显示它）
       goalZh: tr('tc.p.goal', { name }, 'zh'),
       goals: [{ steps: [['tc.p.s0', 'Hi! Nice to meet you.'], ['tc.p.s1', 'What do you like doing here?'], ['tc.p.s2', 'I like this island because it is fun.']].map(([k, en]) => [tr(k, null, 'zh'), en, tr(k, null, 'en')]) }],
       words: words.length ? words : ['Hello', 'How are you', 'I like', 'What about you'],
       opener: lines[0] || 'Hi there! Nice to meet you!',
-    };
+    }, use);
   }
 
   // ---------- 支线委托（quests.js）：q 是那份文件里的一条。人设、目标、小步骤、建议用的词全部来自 q——

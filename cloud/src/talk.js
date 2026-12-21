@@ -1,6 +1,7 @@
 // 两个 WebSocket：/v1/talk 和岛民实时语音聊天、/v1/asr-rt 口语题的实时识别。API.md §8
 // 做法照家庭版中转服务（server/relay.js）：手机只发岛民 / 委托的 id、目标、级别、界面语言、记忆，人设和安全规则在这里用 talk-core.js 拼，
 // 手机发来的人设一概不看。区别：要登录、按账号计时（墙钟秒数）、额度用完前 60 秒提醒、到点由 talk-core 正常收尾（说一句、给评价）。
+// 当天的额度用完了接着用 AI 加时包（bank.js）：一段聊天能聊多久 = 当天剩的 + 加时包剩的，超出当天额度的秒数结束时从加时包扣。
 //
 // 为什么不用 Durable Object：一段聊天要一直开着一条连阿里云的 WebSocket，Durable Object 有这样的出站连接就不能休眠，
 // 整段时间按墙钟计费（README「成本」）；普通 Worker 只按 CPU 时间计费，转发声音几乎不费 CPU。
@@ -130,9 +131,10 @@ async function talkRun(R, C, qs) {
   const id = randId('t_', 12), live = await talkOpen(R, U, id);
   if (!live.ok) throw new HttpError(409, 'conflict', 'Another talk session is open', { reason: 'live_session' });
   if (C.closed) return talkDrop(R, id);
+  // 当天的额度 + AI 加时包加起来不到 TALK_MIN_START_SEC：不开（加时包有余额就接着用它，余额也没了才回 quota）
   if (live.left < T.minStartSec) {
     await talkDrop(R, id);
-    throw new HttpError(402, 'quota', 'Daily allowance used up', { meter: 'talk', limit: live.cap, used: Math.round(live.used), resetsAt: isoOrNull(resetAt(R.now, U.tz_min)) });
+    throw new HttpError(402, 'quota', 'Daily allowance used up', { meter: 'talk', limit: live.cap, used: Math.round(Math.min(live.cap, live.used)), bankSec: Math.round(live.bank), resetsAt: isoOrNull(resetAt(R.now, U.tz_min)) });
   }
   let up;
   try { up = await aiSocket(R, 'talk'); }
@@ -165,7 +167,8 @@ async function talkRun(R, C, qs) {
     up: m => { if (!ended) try { up.send(JSON.stringify(patch(m))); } catch (e) {} },
     out: m => {
       if (m.type === 'ready') {
-        m = Object.assign({}, m, { warnSec: T.warnSec });
+        // leftSec（talk-core 给的）= 当天的额度 + 加时包；bankSec 是其中加时包的那一份（App 显示「含加时」用）
+        m = Object.assign({}, m, { warnSec: T.warnSec, bankSec: Math.round(live.bank) });
         // 还剩 warnSec 秒时提醒一次（这段本来就不到 warnSec 秒的，一开始就提醒）
         warnT = setTimeout(() => C.send({ type: 'quota', warn: true, leftSec: Math.round(Math.min(T.warnSec, limitSec)), why }), Math.max(0, limitSec - T.warnSec) * 1000);
         hardT = setTimeout(() => C.close(1000), (limitSec + 45) * 1000);   // 保险：评价卡住也要收场
@@ -177,7 +180,7 @@ async function talkRun(R, C, qs) {
       ended = true; clearInterval(beat); clearTimeout(warnT);
       try { up.close(1000, ''); } catch (e) {}
       const charge = Math.min(left, sec);
-      R.ctx.waitUntil(talkClose(R, U, id, live.day, charge, beatSec).catch(e => console.log('talk charge failed', e.message)));
+      R.ctx.waitUntil(talkClose(R, U, id, live.day, charge, beatSec, live.cap).catch(e => console.log('talk charge failed', e.message)));
       setTimeout(() => { clearTimeout(hardT); C.close(1000); }, 300);
     },
   });

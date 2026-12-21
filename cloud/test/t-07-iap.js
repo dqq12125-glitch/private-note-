@@ -22,7 +22,7 @@ export default async function (C) {
   const t1 = mkTx(M);
   const r1 = await post(M, signJws(t1, P.good));
   ok(r1.status === 200 && r1.json.subscription.state === 'active' && r1.json.subscription.plan === 'monthly' && r1.json.me.plan === 'monthly', '月付：验签通过，active，档位 monthly', r1.json);
-  eq([r1.json.me.quota.talk.limitSec, r1.json.me.quota.asr.limit, r1.json.me.quota.aux.limit], [1800, 1500, 1500], '月付的额度：每天 30 分钟、1500、1500');
+  eq([r1.json.me.quota.talk.limitSec, r1.json.me.quota.asr.limit, r1.json.me.quota.aux.limit], [900, 1500, 1500], '月付的额度：每天 15 分钟（2026-12-21 起）、1500、1500');
   eq(r1.json.subscription.expiresAt, new Date(t1.expiresDate).toISOString(), '到期时间照交易里的 expiresDate');
   const r1b = await post(M, signJws(Object.assign({}, t1, { signedDate: now + 1000 }), P.good));
   const rows = await A.all('SELECT * FROM entitlements WHERE otid = ?1', t1.originalTransactionId);

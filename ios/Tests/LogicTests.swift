@@ -347,6 +347,7 @@ final class ShellLogicTests: XCTestCase {
         let d = (try? JSONSerialization.jsonObject(with: Data(((b.callSync("diag", []) as? String) ?? "").utf8))) as? [String: Any]
         XCTAssertEqual(d?["appleSignIn"] as? Bool, BuildConfig.appleSignIn, "diag() 说这个包能不能通过 Apple 登录")
         XCTAssertEqual(d?["iapProducts"] as? [String], [BuildConfig.iapMonthly, BuildConfig.iapYearly])
+        XCTAssertEqual(d?["iapPacks"] as? [String], Store.list(BuildConfig.iapPacks), "AI 加时包的商品编号")
     }
 
     // 这个包是哪个版本：销售版（公开发的）里一定没有密钥、家长密码的哈希、中转服务
@@ -364,5 +365,6 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertGreaterThan(BuildConfig.versionCode, 0)
         XCTAssertTrue(Store.okId(BuildConfig.iapMonthly) && Store.okId(BuildConfig.iapYearly), "两个订阅的商品编号写对了")
         XCTAssertNotEqual(BuildConfig.iapMonthly, BuildConfig.iapYearly)
+        XCTAssertTrue(Store.list(BuildConfig.iapPacks).allSatisfy(Store.okId), "AI 加时包的商品编号写对了")
     }
 }

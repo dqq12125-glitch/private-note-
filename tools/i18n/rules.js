@@ -21,6 +21,7 @@ const GAME = [
   ['g.ver.name', ''], ['g.ver.app', ''], ['g.ver.web.name', ''], ['g.ver.back', '设置里几页的「返回」'], ['g.hp.', '求助的话'],
   ['g.home.tab.', ''], ['g.home.start', ''], ['g.toast.ach', '对战完就会弹出来的成就'],
   ['g.ev.why.', '要家长密码的理由'], ['g.ev.pin.', ''], ['g.ev.micfix', ''], ['g.ev.bak.', ''], ['g.ev.err.', ''], ['g.ev.playfail', ''], ['g.ev.nosr', ''], ['g.ev.reset.', ''], ['g.ev.sep', ''],
+  ['g.wk.', '家长页「这一周」（2026-12-21）'],
 ];
 const GAME_SKIP = [
   ['g.fail.nokey', '家庭版'], ['g.fail.key.', '家庭版：阿里云密钥'], ['g.fail.short.', '家庭版：阿里云密钥'], ['g.mic.nokey', '家庭版'], ['g.mic.ok.key', '家庭版'], ['g.mic.key.', '家庭版'],
@@ -57,7 +58,7 @@ const NOTES = [
   ['b.type', '{t} 是属性的名字（n:Fire 那些）'],
   ['g.ev.reset.word', '要玩家照着打出来的一个词，短、好打；和 g.ev.reset.ask、.aria、.need 引号里的那个词一模一样'],
   ['g.ev.reset.ask', '引号里的词 = g.ev.reset.word'], ['g.ev.reset.need', '引号里的词 = g.ev.reset.word'], ['g.ev.reset.aria', '那个词 = g.ev.reset.word'],
-  ['w.sep', '一样一样列出来时中间的符号'], ['su.sep', '一样一样列出来时中间的符号'], ['g.set.sep', '一样一样列出来时中间的符号'], ['g.ev.sep', '一样一样列出来时中间的符号'], ['g.set.stop', '句号'],
+  ['w.sep', '一样一样列出来时中间的符号'], ['su.sep', '一样一样列出来时中间的符号'], ['g.set.sep', '一样一样列出来时中间的符号'], ['g.ev.sep', '一样一样列出来时中间的符号'], ['g.set.stop', '句号'], ['g.wk.sep', '一样一样列出来时中间的符号'], ['tk.rc.sep', '一样一样列出来时中间的符号'],
   ['b.zhName', '怪兽名字后面的小字（括号里是你这门语言的名字）'],
   ['place.learner.', '谁在学：孩子，还是青少年 / 成人自己学'],
   ['place.set.ui', '按钮「界面语言」的标题，全世界的人都要认得：照你这门语言写，后面可以留 · Language'],

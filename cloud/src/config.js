@@ -11,7 +11,8 @@ export const APPLE_ROOT_G3_SHA256 = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3
 const DEF_PLANS = {
   // talkMin：每天实时聊天几分钟；asrN：每天几段识别（口语题打分）；auxN：每天几次点评 / 合成 / 翻译 / 打勾 / 检测判分
   free: { talkMin: 5, asrN: 400, auxN: 300 },
-  monthly: { talkMin: 30, asrN: 1500, auxN: 1500 },
+  // 月付每天 15 分钟（2026-12-21 老板定：30 → 15；多聊的买 AI 加时包，见 apple.packs）
+  monthly: { talkMin: 15, asrN: 1500, auxN: 1500 },
   yearly: { talkMin: 20, asrN: 1500, auxN: 1500 },
   // 测试账号（TESTERS 里列着的，2026-11-22 老板：「给我们开无限 AI，我们要做测试」，又说一遍「无限 AI」）：
   // 聊天每天 1440 分钟（一整天，用不完）、识别和别的各 100 万次 = 不限。用量照样记（每段聊天最长 10 分钟、每分钟限流照旧）
@@ -61,6 +62,15 @@ function provOk(v, d) {
   const s = String(v == null || v === '' ? d : v).trim().toLowerCase();
   if (s === '' || s === 'dashscope' || s === 'gemini') return s;
   throw new HttpError(503, 'unavailable', 'Bad AI_PROVIDER', { what: 'config' });
+}
+// AI 加时包（APPLE_PACKS）：{ 产品 id: 每包几分钟 }。只留产品 id 写得对、分钟是正整数的；写坏了（不是 JSON）照样 503
+function packsOf(v) {
+  const o = obj(v, {}), out = {};
+  for (const k of Object.keys(o || {})) {
+    const m = +o[k];
+    if (/^[A-Za-z0-9._]{1,100}$/.test(k) && Number.isInteger(m) && m > 0 && m <= 100000) out[k] = m;
+  }
+  return out;
 }
 function obj(v, d) {
   if (v == null || v === '') return d;
@@ -175,6 +185,7 @@ export function config(env) {
       bundleId,
       audiences: list(env.APPLE_AUDIENCES, bundleId),
       products: obj(env.APPLE_PRODUCTS, {}),      // { 产品 id: 'monthly' | 'yearly' }
+      packs: packsOf(env.APPLE_PACKS),             // AI 加时包（消耗型）：{ 产品 id: 每包几分钟 }。价格在 App Store Connect 定，这里只有分钟
       environments: list(env.APPLE_ENVIRONMENTS, 'Production,Sandbox'),
       rootSha256: list(env.APPLE_ROOT_SHA256, APPLE_ROOT_G3_SHA256).map(s => s.toLowerCase().replace(/[^0-9a-f]/g, '')),
       rootDerB64: String(env.APPLE_ROOT_CERT_B64 || '').replace(/\s+/g, ''),

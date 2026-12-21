@@ -1,9 +1,11 @@
 // 订阅：App Store 内购（StoreKit 2）。App 把签名过的交易（JWS）送来，这里验证后记下「谁有什么订阅、到什么时候」；
 // App Store 服务器通知 V2 负责后来的变化（续订、到期、宽限期、退款、撤销）。一个 originalTransactionId 一行，重复送来只是更新。API.md §7
+// AI 加时包（APPLE_PACKS，消耗型，2026-12-21）走同一个接口和同一个通知地址：一笔交易（transactionId）只加一次余额，退款扣回（bank.js）
 import { HttpError, bad, json, unb64, readJson } from './util.js';
 import { verifyAppleSigned, JwsError } from './jws.js';
 import { subView, planOf } from './quota.js';
 import { meView } from './me.js';
+import { packRow, packCredit, packRefund, packUnrefund, packUnclaimed, packView, tokenOwner } from './bank.js';
 
 const trust = cfg => ({ rootSha256: cfg.apple.rootSha256, rootDer: cfg.apple.rootDerB64 ? unb64(cfg.apple.rootDerB64) : null });
 const reject = (reason, msg) => bad('signedTransaction', msg || ('Transaction rejected: ' + reason), { reason });
@@ -24,11 +26,18 @@ function rowOf(R, tx, signedAt) {
     app_token: tx.appAccountToken ? String(tx.appAccountToken).toLowerCase() : null, signed_at: +signedAt || +tx.signedDate || R.now,
   };
 }
+// 产品 id 是哪一类：sub 订阅（APPLE_PRODUCTS）/ pack AI 加时包（APPLE_PACKS）/ '' 不认识。两边都写了的按订阅算
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const kindOf = (cfg, id) => (has(cfg.apple.products, id) ? 'sub' : has(cfg.apple.packs, id) ? 'pack' : '');
+// 验过签的交易能不能收：返回 sub / pack
 function checkTx(R, tx) {
   if (tx.bundleId !== R.cfg.apple.bundleId) throw reject('bundle', 'Wrong bundle id');
-  if (!Object.prototype.hasOwnProperty.call(R.cfg.apple.products, tx.productId)) throw reject('product', 'Unknown product id');
+  const k = kindOf(R.cfg, tx.productId);
+  if (!k) throw reject('product', 'Unknown product id');
+  if (k === 'pack' && tx.type !== 'Consumable') throw reject('product', 'Time packs must be consumable purchases');
   if (!R.cfg.apple.environments.includes(tx.environment)) throw reject('environment', 'Environment not accepted');
-  if (!tx.originalTransactionId) throw reject('format', 'No originalTransactionId');
+  if (!tx.originalTransactionId || (k === 'pack' && !tx.transactionId)) throw reject('format', 'No transaction id');
+  return k;
 }
 // 存一行：比库里那份旧的（signed_at 更早）不覆盖；宽限期在新的到期时间出现之前保留着
 async function store(R, row, userId, keepGrace) {
@@ -53,7 +62,7 @@ export async function iapApple(R, U) {
   const body = await readJson(R.req, R.cfg.limits.jsonBytes);
   if (!R.cfg.apple.bundleId) throw new HttpError(503, 'unavailable', 'In-app purchase is not configured', { what: 'apple' });
   const tx = await verify(R, body.signedTransaction, 'signedTransaction');
-  checkTx(R, tx);
+  if (checkTx(R, tx) === 'pack') return packApple(R, U, tx);
   const row = rowOf(R, tx);
   const owner = await R.env.DB.prepare('SELECT user_id FROM entitlements WHERE otid = ?1').bind(row.otid).first();
   if (owner && owner.user_id && owner.user_id !== U.id) {
@@ -66,6 +75,31 @@ export async function iapApple(R, U) {
   U.plan = planOf(R.cfg, U.ents, R.now, U).plan;
   const mine = U.ents.find(e => e.otid === row.otid);
   return json(200, { subscription: subView(mine, R.now), me: await meView(R, U) });
+}
+
+// POST /v1/iap/apple 交上来的是 AI 加时包：没加过就加进余额（同一笔只加一次）；交易里已经有退款时间的照退款办。
+// 是谁的：交易里的 appAccountToken 是另一个还在的账号的 → 加给那个账号，这里回 409 iap_owned（这一笔已经记好了，App 照样 finish）；
+// 已经加给了别人（或者加给的账号删掉了）的同样 409。别的（加给了这个账号、加过又退了的）200
+async function packApple(R, U, tx) {
+  const p = packRow(R.cfg, tx), mine = String(U.iap_token).toLowerCase();
+  let row, added = false;
+  if (+tx.revocationDate) row = await packRefund(R, p, U.id, +tx.revocationDate);
+  else {
+    let owner = U.id;
+    if (p.app_token && p.app_token !== mine) owner = (await tokenOwner(R, p.app_token)) || U.id;
+    const r = await packCredit(R, p, owner);
+    row = r.row; added = r.added;
+  }
+  if (row && row.state === 'credited' && row.user_id !== U.id) throw new HttpError(409, 'conflict', 'This purchase belongs to another account', { reason: 'iap_owned', pack: true });
+  return json(200, { pack: packView(row, added), me: await meView(R, U) });
+}
+// 通知里的 AI 加时包：ONE_TIME_CHARGE 买了（按 appAccountToken 认账号，认不出先记着等认领）、REFUND / REVOKE 退款扣回、
+// REFUND_REVERSED 撤销退款再加上。别的（CONSUMPTION_REQUEST 这些）不动余额
+async function packNotify(R, n, tx) {
+  const p = packRow(R.cfg, tx), owner = await tokenOwner(R, p.app_token), t = n.notificationType;
+  if (t === 'REFUND' || t === 'REVOKE') await packRefund(R, p, owner, +tx.revocationDate || +n.signedDate || R.now);
+  else if (t === 'REFUND_REVERSED') { await packUnrefund(R, p); if (owner) await packCredit(R, p, owner); }
+  else if (t === 'ONE_TIME_CHARGE') { if (owner) await packCredit(R, p, owner); else await packUnclaimed(R, p); }
 }
 
 // POST /v1/iap/apple/notifications（App Store 服务器通知 V2）
@@ -82,7 +116,9 @@ export async function iapNotify(R) {
   const tx = await verify(R, d.signedTransactionInfo, 'signedPayload');
   const ri = d.signedRenewalInfo ? await verify(R, d.signedRenewalInfo, 'signedPayload') : null;
   if (tx.bundleId !== R.cfg.apple.bundleId) throw bad('signedPayload', 'Wrong bundle id', { reason: 'bundle' });
-  if (!Object.prototype.hasOwnProperty.call(R.cfg.apple.products, tx.productId)) { console.log('iap notification for unknown product', tx.productId); await done(); return ok(); }
+  const kind = kindOf(R.cfg, tx.productId);
+  if (kind === 'pack' && tx.type === 'Consumable' && tx.transactionId) { await packNotify(R, n, tx); await done(); return ok(); }
+  if (kind !== 'sub') { console.log('iap notification for unknown product', tx.productId); await done(); return ok(); }
   const row = rowOf(R, tx, n.signedDate);
   const t = n.notificationType, sub = n.subtype, graceEnd = ri && +ri.gracePeriodExpiresDate;
   let keepGrace = true;   // 明确说到期 / 退款的通知：宽限期也一起结束

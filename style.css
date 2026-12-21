@@ -1762,6 +1762,12 @@ details.parent { background: #fff7e0; border-radius: 16px; padding: 10px 12px; b
 details.parent > summary { font-weight: 800; font-size: 16px; cursor: pointer; padding: 4px 0; }
 details.parent[open] > summary { margin-bottom: 10px; }
 .parent-in { display: flex; flex-direction: column; gap: 10px; }
+/* 家长页最上面的「这一周」（2026-12-21）：四个数、最近几次聊天的成绩单、加时 / 会员 */
+.parent-in > .wk { grid-column: 1 / -1; gap: 4px; }
+.wk-l, .wk-c { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.45; }
+.wk-l li, .wk-c li { margin: 2px 0; }
+.wk-h { font-size: 14px; margin-top: 4px; }
+.set.wk .say-row { margin: 4px 0 0; }
 .set-v { flex: 1; min-width: 0; font-size: 14px; }
 .set-ver { margin: 0; text-align: center; color: var(--ink-3); font-size: 12px; }
 .txt-in { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); }
@@ -2250,6 +2256,17 @@ body:has(#tk-ov) .toasts { z-index: 70; }
 .ac-prod .ac-trial { color: #1f8650; font-weight: 700; }
 .ac-prod .btn { flex: none; }
 .ac-cur { flex: none; font-size: 13px; font-weight: 800; color: #1f8650; background: #dcf5e6; border-radius: 10px; padding: 4px 10px; }
+/* AI 加时包（2026-12-21）：会员页下面一块；从「加时」来的那次滚到这里、底色亮一下 */
+.ac-left .ac-bank { color: #6d4c00; }
+.ac-prod .ac-daily { color: var(--ink); font-weight: 700; font-size: 13px; }
+.ac-packs-h { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 8px 4px 2px; border-top: 2px dashed var(--line); scroll-margin-top: 8px; }
+.ac-packs-h h3 { margin: 0; font-family: var(--f-display); font-size: 18px; }
+.ac-packs-h small { color: var(--ink-2); font-size: 13px; }
+.ac-packs-h.ac-focus { border-radius: 14px; border-top-color: transparent; background: #fff3cd; animation: ac-glow 1.6s ease-out 1; }
+@keyframes ac-glow { from { box-shadow: 0 0 0 6px rgba(255, 196, 0, .45); } to { box-shadow: 0 0 0 0 rgba(255, 196, 0, 0); } }
+.ac-pack { background: #fffaf0; }
+.ac-keep { text-align: center; }
+.ac-parent { align-self: center; font-size: 13px; color: var(--ink-3); }
 .ac-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .ac-auto { font-size: 12px; }
 .ac-info { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }

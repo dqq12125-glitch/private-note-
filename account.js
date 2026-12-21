@@ -14,6 +14,10 @@
 // - 买会员（只有 iPhone：EchoNative.iapProducts 在）：服务器给的 iapToken → iapBuy → 交易的 JWS 交给 POST /v1/iap/apple →
 //   **服务器说存好了（200）才 iapFinish**；每次打开 App、每次登录先 iapPending（逐笔交服务器、存好再 finish）再 iapCurrent（交服务器核对）；
 //   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
+// - AI 加时包（2026-12-21 老板定，消耗型内购，60 / 200 分钟，不过期）：会员页下面一块；当天的聊天时间用完了服务器接着从加时包扣（cloud/API.md §6），
+//   余额在 GET /v1/me 的 quota.bank。买的流程和会员一样（iapBuy → POST /v1/iap/apple → 200 或 409 iap_owned 才 iapFinish）。
+//   孩子不被推着买：时间用完了孩子只看到一句「今天的聊天时间用完了，明天再来吧」和一个小小的「🔒 家长」，家长输对密码才看到加时那一块；
+//   不做倒计时提醒买、不在对战和上课中途弹。青少年 / 成人（learner open）时间用完了直接给「⏱️ 加时」按钮。
 // - 举报（聊天里每句 AI 的话、评语页）→ POST /v1/report；删号（设置里，确认两次）→ DELETE /v1/me，手机里的进度留着。
 (function () {
   'use strict';
@@ -64,14 +68,15 @@
       'ac.c.not': '还没收到同意。请家长看一下邮件（也看看垃圾邮件）。', 'ac.c.ok': '家长同意了，可以和岛民聊天了！',
       'ac.c.bad': '这个邮箱不行（不能和账号的邮箱一样）', 'ac.c.revoked': '家长撤回过同意，要再请家长同意一次。', 'ac.c.other': '不用 AI 也能玩冒险、闯关和复习。',
       // 额度
-      'ac.q.h': '今天的免费 AI 时间用完了', 'ac.q.p': '{time} 又有了。想多聊，可以看看会员。', 'ac.q.p.m': '{time} 又有了。',
+      'ac.q.h': '今天的聊天时间用完了', 'ac.q.p': '{time} 又有了。想接着聊，可以买 AI 加时包，或者看看会员。', 'ac.q.p.m': '{time} 又有了。想接着聊，可以买 AI 加时包。',
+      'ac.q.kid': '今天的聊天时间用完了，明天再来吧', 'ac.q.p.time': '{time} 又有了。',
       'ac.q.member': '👑 看看会员', 'ac.ok': '好的', 'ac.close': '关闭', 'ac.cancel': '取消',
       // 聊天
       'ac.t.left': '🤖 AI 今天还剩 {n} 分钟', 'ac.t.secs': '🤖 AI 还剩 {n} 秒', 'ac.t.warn': '⏳ 还剩 {n} 秒，准备和 TA 说再见吧',
-      'ac.t.warn.s': '⏳ 这段聊天还剩 {n} 秒，准备说再见吧', 'ac.t.out': '今天的免费 AI 时间用完了，明天再来，或者看看会员。',
+      'ac.t.warn.s': '⏳ 这段聊天还剩 {n} 秒，准备说再见吧', 'ac.t.out': '今天的聊天时间用完了。明天再来，或者买 AI 加时包接着聊。', 'ac.t.out.m': '今天的聊天时间用完了。明天再来，或者看看会员。',
       'ac.t.report': '举报这句话', 'ac.t.report.eval': '⚑ 举报这段评语',
       // 出错 / 提示条
-      'ac.err.signin': '要先登录才能用 AI', 'ac.err.consent': '要先请家长同意，才能和岛民语音聊天', 'ac.err.quota': '今天的免费 AI 时间用完了，明天再来吧！',
+      'ac.err.signin': '要先登录才能用 AI', 'ac.err.consent': '要先请家长同意，才能和岛民语音聊天', 'ac.err.quota': '今天的聊天时间用完了，明天再来吧！',
       'ac.btn.signin': '登录', 'ac.btn.consent': '请家长同意', 'ac.btn.member': '👑 会员',
       'ac.fail.signin': '🔑 登录以后，AI 才能给你的口语打分', 'ac.fail.quota': '⏳ 今天的免费 AI 用完了，明天再来',
       'ac.bar.signin': '🔑 还没登录：口语没法自动打分、不能和岛民聊天', 'ac.bar.quota': '⏳ 今天的免费 AI 用完了', 'ac.chk.nokey': '（还没登录）',
@@ -80,12 +85,13 @@
       'ac.gate.nosign': '和岛民聊天（还没登录 AI 账号，今天先跳过）', 'ac.gate.consent': '和岛民聊天（还在等家长同意，今天先跳过）',
       'ac.rp.ex.nosign': '没登录 AI 账号', 'ac.rp.ex.consent': '等家长同意',
       // 会员
-      'ac.m.h': '👑 会员', 'ac.m.h.kid': '👑 会员（请家长来看）', 'ac.m.kid': '家长您好：会员是自动续期的订阅，购买要输入家长密码。',
+      'ac.m.h': '👑 会员', 'ac.m.h.kid': '👑 会员（请家长来看）', 'ac.m.kid': '家长您好：会员是自动续期的订阅，AI 加时包是一次性购买；购买都要输入家长密码。',
       'ac.plan.free': '免费版', 'ac.plan.monthly': '月度会员', 'ac.plan.yearly': '年度会员',
       'ac.m.until': '有效到 {d}', 'ac.m.grace': '扣费没成功，宽限到 {d}；请在 App Store 里更新付款方式', 'ac.m.expired': '会员已经到期', 'ac.m.revoked': '订阅已经退款',
       'ac.m.left': '今天 AI 聊天还剩 {n} 分钟，{time} 重置', 'ac.m.asr': '口语打分今天还能用 {n} 次',
       'ac.m.signin': '先登录，才能看会员和买会员。', 'ac.m.loading': '正在读取价格……', 'ac.m.noprod': '暂时读不到会员的价格，稍后再试。',
-      'ac.m.buy': '订阅', 'ac.m.cur': '正在用', 'ac.m.trial': '可以免费试用 {p}',
+      'ac.m.buy': '订阅', 'ac.m.cur': '正在用', 'ac.m.trial.btn': '免费试用 {d}', 'ac.m.trial.then': '试用结束后 {price} {per}，可以随时取消',
+      'ac.m.daily': '每天聊天 {n} 分钟', 'ac.m.bank': 'AI 加时包还剩 {n} 分钟', 'ac.m.owed': '退款扣回了加时包，还差 {n} 分钟，下次买的时候先抵掉',
       'ac.per.month': '每月', 'ac.per.year': '每年', 'ac.per.week': '每周', 'ac.per.day': '每天', 'ac.per.months': '每 {n} 个月', 'ac.per.years': '每 {n} 年', 'ac.per.weeks': '每 {n} 周', 'ac.per.days': '每 {n} 天',
       'ac.dur.month': '{n} 个月', 'ac.dur.year': '{n} 年', 'ac.dur.week': '{n} 周', 'ac.dur.day': '{n} 天',
       'ac.m.restore': '恢复购买', 'ac.m.manage': '管理订阅',
@@ -98,6 +104,12 @@
       'ac.buy.e.disabled': '这台设备不允许购买', 'ac.buy.e.busy': '上一笔还没完成', 'ac.buy.e.network': '连不上 App Store，稍后再试', 'ac.buy.e.other': '没买成，稍后再试',
       'ac.rs.ok': '恢复好了', 'ac.rs.none': '没找到可以恢复的会员',
       'ac.iap.purchase': '👑 会员开通了', 'ac.iap.renewal': '👑 会员已经续期', 'ac.iap.revoked': '订阅已经退款，现在是免费版', 'ac.iap.expired': '会员到期了，现在是免费版', 'ac.iap.upgraded': '👑 会员方案换好了',
+      // AI 加时包（不写模型和公司的名字）
+      'ac.pk.h': '⏱️ AI 加时包', 'ac.pk.p': '买一次就有，不过期。今天的聊天时间用完了，会接着用加时包。', 'ac.pk.keep': '加时包记在账号上，换手机登录同一个账号照样在。',
+      'ac.pk.name': '{n} 分钟', 'ac.pk.line': '多 {n} 分钟聊天，不过期', 'ac.pk.buy': '购买',
+      'ac.pk.more': '⏱️ 加时', 'ac.pk.parent': '🔒 家长', 'ac.pk.why': '买 AI 加时包',
+      'ac.pk.ok': '🎉 多了 {n} 分钟聊天时间！', 'ac.pk.owned': '这笔加时包已经记在另一个回声岛账号上了。', 'ac.pk.got': '⏱️ AI 加时包到账了', 'ac.pk.refund': 'AI 加时包已经退款',
+      'ac.s.bank': '加时包 {n} 分钟',
       // 账号
       'ac.a.h': '👤 账号', 'ac.a.email': '邮箱：{e}', 'ac.a.apple': '通过 Apple 登录', 'ac.a.none': '还没登录。不登录也能玩，只是不能用 AI。',
       'ac.a.age': '年龄段：{a}', 'ac.a.age.none': '还没选', 'ac.a.consent': '家长同意：{s}',
@@ -106,7 +118,7 @@
       'ac.set.row': '👤 账号和会员', 'ac.set.in': '已登录 · {plan}', 'ac.set.out': '还没登录（AI 要登录才能用）', 'ac.set.btn': '打开',
       // 删号
       'ac.d.h': '删除账号',
-      'ac.d.p': '<li>服务器上这个账号的东西会<b>马上全部删掉</b>：账号、登录、每天用了多少 AI、家长同意的记录、举报过的话。删了不能恢复。</li><li>这台设备里的游戏进度<b>不会</b>删，还留着（要删可以在设置里清空进度，或者卸载 App）。</li><li>App Store 的订阅<b>不会</b>自动取消：请到 iPhone「设置 → 你的名字 → 订阅」里取消。</li>',
+      'ac.d.p': '<li>服务器上这个账号的东西会<b>马上全部删掉</b>：账号、登录、每天用了多少 AI、家长同意的记录、举报过的话、<b>没用完的 AI 加时包</b>。删了不能恢复。</li><li>这台设备里的游戏进度<b>不会</b>删，还留着（要删可以在设置里清空进度，或者卸载 App）。</li><li>App Store 的订阅<b>不会</b>自动取消：请到 iPhone「设置 → 你的名字 → 订阅」里取消。</li>',
       'ac.d.go': '继续', 'ac.d.h2': '真的要删除吗？', 'ac.d.p2': '这一步不能撤销。', 'ac.d.final': '永久删除账号',
       'ac.d.done': '账号已经删除。游戏进度还在这台设备上。', 'ac.d.sub': '如果买过会员，记得到 App Store 取消订阅。', 'ac.d.fail': '没删成，检查网络后再试',
       // 举报
@@ -163,24 +175,27 @@
       'ac.c.wait': 'Ask your parent to open the email and tap "I agree". This page updates by itself.', 'ac.c.check': 'My parent has agreed', 'ac.c.again': 'Change email / send again',
       'ac.c.not': 'No permission yet. Ask your parent to check their email (and the spam folder).', 'ac.c.ok': 'Your parent agreed. You can chat with the islanders now!',
       'ac.c.bad': 'That email does not work (it cannot be the account\'s own email)', 'ac.c.revoked': 'A parent withdrew permission. Ask them to agree again.', 'ac.c.other': 'You can still play the adventure, levels and reviews without AI.',
-      'ac.q.h': 'Today\'s free AI minutes are used up', 'ac.q.p': 'You get more at {time}. To chat more, see Membership.', 'ac.q.p.m': 'You get more at {time}.',
+      'ac.q.h': 'Today\'s chat time is used up', 'ac.q.p': 'You get more at {time}. To keep chatting, get an AI time pack or see Membership.', 'ac.q.p.m': 'You get more at {time}. To keep chatting, get an AI time pack.',
+      'ac.q.kid': 'Today\'s chat time is used up. Come back tomorrow', 'ac.q.p.time': 'You get more at {time}.',
       'ac.q.member': '👑 See Membership', 'ac.ok': 'OK', 'ac.close': 'Close', 'ac.cancel': 'Cancel',
       'ac.t.left': { one: '🤖 AI left today: {n} min', other: '🤖 AI left today: {n} min' }, 'ac.t.secs': '🤖 AI left: {n} s', 'ac.t.warn': '⏳ {n} seconds left. Get ready to say goodbye',
-      'ac.t.warn.s': '⏳ {n} seconds left in this chat. Get ready to say goodbye', 'ac.t.out': 'Today\'s free AI minutes are used up. Come back tomorrow, or see Membership.',
+      'ac.t.warn.s': '⏳ {n} seconds left in this chat. Get ready to say goodbye', 'ac.t.out': 'Today\'s chat time is used up. Come back tomorrow, or get an AI time pack to keep chatting.', 'ac.t.out.m': 'Today\'s chat time is used up. Come back tomorrow, or see Membership.',
       'ac.t.report': 'Report this message', 'ac.t.report.eval': '⚑ Report these comments',
-      'ac.err.signin': 'Sign in first to use AI', 'ac.err.consent': 'A parent needs to agree before you can chat by voice', 'ac.err.quota': 'Today\'s free AI minutes are used up. Come back tomorrow!',
+      'ac.err.signin': 'Sign in first to use AI', 'ac.err.consent': 'A parent needs to agree before you can chat by voice', 'ac.err.quota': 'Today\'s chat time is used up. Come back tomorrow!',
       'ac.btn.signin': 'Sign in', 'ac.btn.consent': 'Ask a parent', 'ac.btn.member': '👑 Membership',
       'ac.fail.signin': '🔑 Sign in so the AI can score your speaking', 'ac.fail.quota': '⏳ Today\'s free AI is used up. Come back tomorrow',
       'ac.bar.signin': '🔑 Not signed in: no automatic speaking scores or chats', 'ac.bar.quota': '⏳ Today\'s free AI is used up', 'ac.chk.nokey': '(not signed in)',
       'ac.env.signin': '⚠️ Automatic speaking score: sign in to use it',
       'ac.gate.nosign': 'Chat with islanders (no AI account signed in, skipped today)', 'ac.gate.consent': 'Chat with islanders (waiting for a parent to agree, skipped today)',
       'ac.rp.ex.nosign': 'No AI account', 'ac.rp.ex.consent': 'Waiting for a parent',
-      'ac.m.h': '👑 Membership', 'ac.m.h.kid': '👑 Membership (for parents)', 'ac.m.kid': 'For parents: Membership is an auto-renewing subscription. Buying needs the parent PIN.',
+      'ac.m.h': '👑 Membership', 'ac.m.h.kid': '👑 Membership (for parents)', 'ac.m.kid': 'For parents: Membership is an auto-renewing subscription; AI time packs are one-time purchases. Buying needs the parent PIN.',
       'ac.plan.free': 'Free', 'ac.plan.monthly': 'Monthly Membership', 'ac.plan.yearly': 'Yearly Membership',
       'ac.m.until': 'Active until {d}', 'ac.m.grace': 'Payment failed; grace period until {d}. Please update your payment method in the App Store', 'ac.m.expired': 'Membership has ended', 'ac.m.revoked': 'The subscription was refunded',
       'ac.m.left': { one: 'AI chat left today: {n} minute. Resets at {time}', other: 'AI chat left today: {n} minutes. Resets at {time}' }, 'ac.m.asr': 'Speaking scores left today: {n}',
       'ac.m.signin': 'Sign in first to see or buy Membership.', 'ac.m.loading': 'Loading prices…', 'ac.m.noprod': 'Cannot load prices right now. Try again later.',
-      'ac.m.buy': 'Subscribe', 'ac.m.cur': 'Current plan', 'ac.m.trial': 'Free trial: {p}',
+      'ac.m.buy': 'Subscribe', 'ac.m.cur': 'Current plan', 'ac.m.trial.btn': 'Try free for {d}', 'ac.m.trial.then': 'Then {price} {per}. Cancel anytime',
+      'ac.m.daily': { one: '{n} minute of chat every day', other: '{n} minutes of chat every day' }, 'ac.m.bank': { one: 'AI time pack left: {n} minute', other: 'AI time pack left: {n} minutes' },
+      'ac.m.owed': { one: 'A refund took back time-pack minutes: {n} minute is still owed and comes off your next pack', other: 'A refund took back time-pack minutes: {n} minutes are still owed and come off your next pack' },
       'ac.per.month': 'per month', 'ac.per.year': 'per year', 'ac.per.week': 'per week', 'ac.per.day': 'per day', 'ac.per.months': 'every {n} months', 'ac.per.years': 'every {n} years', 'ac.per.weeks': 'every {n} weeks', 'ac.per.days': 'every {n} days',
       'ac.dur.month': { one: '{n} month', other: '{n} months' }, 'ac.dur.year': { one: '{n} year', other: '{n} years' }, 'ac.dur.week': { one: '{n} week', other: '{n} weeks' }, 'ac.dur.day': { one: '{n} day', other: '{n} days' },
       'ac.m.restore': 'Restore purchases', 'ac.m.manage': 'Manage subscription',
@@ -193,13 +208,18 @@
       'ac.buy.e.disabled': 'This device does not allow purchases', 'ac.buy.e.busy': 'The last purchase is not finished yet', 'ac.buy.e.network': 'Cannot reach the App Store. Try again later', 'ac.buy.e.other': 'The purchase did not go through. Try again later',
       'ac.rs.ok': 'Restored', 'ac.rs.none': 'No membership to restore was found',
       'ac.iap.purchase': '👑 Membership is on', 'ac.iap.renewal': '👑 Membership renewed', 'ac.iap.revoked': 'The subscription was refunded. You are on the free plan now', 'ac.iap.expired': 'Membership has ended. You are on the free plan now', 'ac.iap.upgraded': '👑 Your plan has changed',
+      'ac.pk.h': '⏱️ AI time packs', 'ac.pk.p': 'Buy once, never expires. When today\'s chat time is used up, chats go on using your time pack.', 'ac.pk.keep': 'Time packs stay with your account, even on a new phone.',
+      'ac.pk.name': { one: '{n} minute', other: '{n} minutes' }, 'ac.pk.line': { one: '{n} more minute of chat, never expires', other: '{n} more minutes of chat, never expires' }, 'ac.pk.buy': 'Buy',
+      'ac.pk.more': '⏱️ More time', 'ac.pk.parent': '🔒 For parents', 'ac.pk.why': 'Buy an AI time pack',
+      'ac.pk.ok': { one: '🎉 {n} more minute of chat!', other: '🎉 {n} more minutes of chat!' }, 'ac.pk.owned': 'This time pack belongs to another Echo Island account.', 'ac.pk.got': '⏱️ Your AI time pack has arrived', 'ac.pk.refund': 'The AI time pack was refunded',
+      'ac.s.bank': { one: 'time pack {n} min', other: 'time pack {n} min' },
       'ac.a.h': '👤 Account', 'ac.a.email': 'Email: {e}', 'ac.a.apple': 'Signed in with Apple', 'ac.a.none': 'Not signed in. You can still play, just without AI.',
       'ac.a.age': 'Age group: {a}', 'ac.a.age.none': 'not chosen', 'ac.a.consent': 'Parent permission: {s}',
       'ac.cs.none': 'not yet', 'ac.cs.pending': 'waiting for the parent', 'ac.cs.granted': 'given', 'ac.cs.revoked': 'withdrawn',
       'ac.a.signout': 'Sign out', 'ac.a.delete': 'Delete account', 'ac.out.ok': 'Signed out',
       'ac.set.row': '👤 Account & Membership', 'ac.set.in': 'Signed in · {plan}', 'ac.set.out': 'Not signed in (AI needs an account)', 'ac.set.btn': 'Open',
       'ac.d.h': 'Delete account',
-      'ac.d.p': '<li>Everything for this account on our server is <b>deleted right away</b>: the account, sign-ins, daily AI use, parent permission records and reported lines. This cannot be undone.</li><li>The game progress on this device is <b>not</b> deleted; it stays here (to remove it, clear progress in Settings or uninstall the app).</li><li>An App Store subscription is <b>not</b> cancelled automatically: cancel it in Settings → your name → Subscriptions.</li>',
+      'ac.d.p': '<li>Everything for this account on our server is <b>deleted right away</b>: the account, sign-ins, daily AI use, parent permission records, reported lines and <b>any unused AI time pack minutes</b>. This cannot be undone.</li><li>The game progress on this device is <b>not</b> deleted; it stays here (to remove it, clear progress in Settings or uninstall the app).</li><li>An App Store subscription is <b>not</b> cancelled automatically: cancel it in Settings → your name → Subscriptions.</li>',
       'ac.d.go': 'Continue', 'ac.d.h2': 'Really delete?', 'ac.d.p2': 'This cannot be undone.', 'ac.d.final': 'Delete permanently',
       'ac.d.done': 'Account deleted. Your game progress is still on this device.', 'ac.d.sub': 'If you bought Membership, remember to cancel the subscription in the App Store.', 'ac.d.fail': 'Could not delete. Check the connection and try again',
       'ac.r.h': '⚑ Report', 'ac.r.p': 'Did the AI say something wrong? Tell us and we will check it. These chat lines are sent to us and kept for 90 days.',
@@ -242,7 +262,8 @@
   const GATED = ['talk', 'place', 'steps'];
   const K = { tok: 'echo-cloud-token', me: 'echo-cloud-me', apple: 'echo-cloud-apple', pub: 'echo-cloud-pub' };
   let G = null;
-  const A = { me: null, at: 0, pend: null, pendF: '', nudged: false, again: false, form: { step: 'email', email: '', msg: '', busy: false }, prods: null, prodErr: '', canPay: true, buying: false, poll: 0 };
+  // prods：两种会员（iapProducts 里 kind monthly / yearly）；packs：AI 加时包（kind pack）；mfocus：会员页打开时滚到哪一块（'packs' = 加时包）
+  const A = { me: null, at: 0, pend: null, pendF: '', nudged: false, again: false, form: { step: 'email', email: '', msg: '', busy: false }, prods: null, packs: null, prodErr: '', canPay: true, buying: false, poll: 0, mfocus: '', mscroll: false };
   try { A.me = JSON.parse(LS(K.me) || 'null'); } catch (e) { A.me = null; }
   try { A.pub = JSON.parse(LS(K.pub) || 'null'); } catch (e) { A.pub = null; }   // 服务器不用登录也给的那几样（GET /v1/health），见 askPub
   const token = () => (CLOUD.on ? LS(K.tok) : '');
@@ -318,10 +339,11 @@
   }
   // 令牌没用了（401）：本机清掉，下次用 AI 时请他重新登录
   function lost() { clearLocal(); A.again = true; }
-  function clearLocal() { LS(K.tok, null); LS(K.me, null); LS(K.apple, null); A.me = null; A.at = 0; A.prods = null; changed(); }
+  function clearLocal() { LS(K.tok, null); LS(K.me, null); LS(K.apple, null); A.me = null; A.at = 0; A.prods = null; A.packs = null; changed(); }
+  // 服务器说用完了（402）。聊天：当天的和加时包都没了（服务器两样都没了才回 quota）
   function noteQuota(meter) {
     const q = A.me && A.me.quota; if (!q) return;
-    if (meter === 'talk' && q.talk) q.talk.leftSec = 0; else if (q[meter]) q[meter].left = 0;
+    if (meter === 'talk' && q.talk) { q.talk.leftSec = 0; if (q.bank) { q.bank.leftSec = 0; q.bank.leftMin = 0; } } else if (q[meter]) q[meter].left = 0;
     LS(K.me, JSON.stringify(A.me)); changed();
   }
   function noteLeft(meter, left) { const q = A.me && A.me.quota; if (!q || !q[meter] || typeof left !== 'number') return; q[meter].left = left; LS(K.me, JSON.stringify(A.me)); }
@@ -331,6 +353,15 @@
     if (q.resetsAt && Date.now() >= Date.parse(q.resetsAt)) return q.talk.limitSec;
     return Math.max(0, q.talk.leftSec | 0);
   }
+  // AI 加时包还剩几秒（GET /v1/me 的 quota.bank，API.md §6）：当天的用完了服务器接着扣它。老服务器没有这个字段 = 0
+  function bankLeft() { const b = A.me && A.me.quota && A.me.quota.bank; return b ? Math.max(0, b.leftSec | 0) : 0; }
+  // 服务器卖哪几包（GET /v1/me 的 packs：产品 id + 分钟）；老服务器没有 = 不卖，会员页不出加时包那一块
+  const packList = () => (A.me && Array.isArray(A.me.packs) ? A.me.packs.filter(x => x && x.productId && x.min > 0) : []);
+  const packMin = id => { const x = packList().find(p => p.productId === id); return x ? x.min | 0 : 0; };
+  // 这一笔是加时包（消耗型）：原生给的 type，或者是服务器卖的那几个产品 id
+  const isPack = tx => !!tx && (tx.type === 'Consumable' || !!packMin(tx.productId));
+  // 这台设备买得了加时包（iPhone、服务器卖）
+  const packsOn = () => canIap() && packList().length > 0;
   // 服务器能不能识别 / 合成这门语言（GET /v1/me 的 speechLangs，API.md §4）：老服务器没有这个字段、还没拿到账号信息 = 只当英语能用
   // 没登录、或者缓存的账号信息还是老服务器给的（没有这个字段）：看 GET /v1/health 给的那一份（askPub，2026-11-21）——
   // 不然没登录的人在别的课里看到的是「这门语言的 AI 聊天还在做」、口语题只能跳过，其实只差登录
@@ -342,7 +373,7 @@
     return call('GET', '/health', undefined, { noAuth: true, ms: 8000, pub: pub === true }).then(r => {
       if (!r.ok || !r.json) return;
       const ok = v => (Array.isArray(v) ? v.map(String).filter(x => /^[a-z]{2,3}$/.test(x)).slice(0, 12) : null);
-      const pub = { speechLangs: ok(r.json.speechLangs), talkLangs: ok(r.json.talkLangs), questLangs: ok(r.json.questLangs), tipLangs: ok(r.json.tipLangs), ai: provName(r.json.ai) }, before = JSON.stringify(A.pub);
+      const pub = { speechLangs: ok(r.json.speechLangs), talkLangs: ok(r.json.talkLangs), questLangs: ok(r.json.questLangs), tipLangs: ok(r.json.tipLangs), ai: provName(r.json.ai), talkUse: r.json.talkUse === true }, before = JSON.stringify(A.pub);
       A.pub = pub; LS(K.pub, JSON.stringify(pub));
       if (JSON.stringify(pub) !== before) changed();
     }, () => { /* 连不上：上次问到的先留着 */ });
@@ -355,6 +386,8 @@
   // 和 talkLangs 一样的规矩：英语一直会；老服务器没有这两个字段 = 只会英语（别的课里委托人头上没有「?」、没有点评，和以前一样）
   const questLang = c => { const l = String(c || ''); return l === 'en' || langList('questLangs').includes(l); };
   const tipLang = c => { const l = String(c || ''); return l === 'en' || langList('tipLangs').includes(l); };
+  // 服务器认不认「上完课去用一用」的聊天（GET /v1/me、/v1/health 的 talkUse，2026-12-21）：老服务器没有 = 不认，talk.js 就不发那几句
+  const talkUse = () => !!((A.me && A.me.talkUse === true) || (A.pub && A.pub.talkUse === true));
   // 声音和文字交给哪家处理（GET /v1/me 的 ai，没登录看 /v1/health 的；2026-12-09）：dashscope 阿里云 / gemini 谷歌。
   // 老服务器没有这个字段 = 阿里云（那时只有它）。隐私要点、聊天页的家长须知、向导里同意的文书版本都按它（setup.js 的 docV）
   const provName = v => (v === 'gemini' || v === 'dashscope' ? v : null);
@@ -372,7 +405,7 @@
       const off = me.features ? me.features[f] === false : (!me.ageGroup || (me.ageGroup === 'child' && !(me.consent && me.consent.state === 'granted')));
       if (off) return me.ageGroup ? 'parent' : 'age';
     }
-    if (f === 'talk') { const l = talkLeft(); if (l != null && l < MIN_START) return 'quota'; }
+    if (f === 'talk') { const l = talkLeft(); if (l != null && l + bankLeft() < MIN_START) return 'quota'; }   // 当天的 + 加时包加起来不够开一段
     return '';
   }
   // 能用返回 true；不能用就弹对应的那一页（登录 / 年龄段 / 请家长同意 / 时间用完），弄好了接着做 then
@@ -546,15 +579,40 @@
   }
 
   // ---------- 今天的时间用完了 ----------
+  // 孩子模式：只有一句温和的话 + 一个小小的「🔒 家长」（家长输对密码才看到加时那一块）；不写几点重置、不叫孩子去买。
+  // 青少年 / 成人：几点又有 +「⏱️ 加时」（这台设备买不了加时包时照旧是「看看会员」）
   function quotaSheet() {
-    const me = A.me || {}, q = me.quota || {}, premium = me.plan === 'monthly' || me.plan === 'yearly';
-    G.openModal('<div class="ac" id="ac-quota"><div class="big">⏳</div><h2>' + h('ac.q.h') + '</h2><p>' + h(premium ? 'ac.q.p.m' : 'ac.q.p', { time: timeOf(q.resetsAt) }) + '</p>' +
-      '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.ok') + '</button>' + (premium ? '' : '<button class="btn sun" data-act="ac_member" data-focus>' + h('ac.q.member') + '</button>') + '</div></div>');
+    const me = A.me || {}, q = me.quota || {}, premium = me.plan === 'monthly' || me.plan === 'yearly', pk = packsOn();
+    if (kid()) {
+      G.openModal('<div class="ac" id="ac-quota"><div class="big">🌙</div><h2>' + h('ac.q.kid') + '</h2>' +
+        '<div class="row"><button class="btn" data-act="close" data-focus>' + h('ac.ok') + '</button></div>' +
+        (pk ? '<button class="link ac-parent" data-act="ac_packs">' + h('ac.pk.parent') + '</button>' : '') + '</div>');
+      return;
+    }
+    const more = pk ? '<button class="btn sun" data-act="ac_packs" data-focus>' + h('ac.pk.more') + '</button>' : premium ? '' : '<button class="btn sun" data-act="ac_member" data-focus>' + h('ac.q.member') + '</button>';
+    G.openModal('<div class="ac" id="ac-quota"><div class="big">⏳</div><h2>' + h('ac.q.h') + '</h2><p>' + h(pk ? (premium ? 'ac.q.p.m' : 'ac.q.p') : 'ac.q.p.time', { time: timeOf(q.resetsAt) }) + '</p>' +
+      '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.ok') + '</button>' + more + '</div></div>');
+  }
+  // 聊天的评语页 / 空页上「今天的时间用完了」那一块（talk.js 的 outLine）。said：页面上已经写了「今天的聊天时间用完了」，孩子那句就不重复
+  function outBlock(said) {
+    const pk = packsOn(), premium = A.me && (A.me.plan === 'monthly' || A.me.plan === 'yearly');
+    if (kid()) return (said ? '' : '<p class="tk-out">' + h('ac.q.kid') + '</p>') + (pk ? '<div class="tk-btns"><button class="link ac-parent" data-act="ac_packs">' + h('ac.pk.parent') + '</button></div>' : '');
+    return '<p class="tk-out">' + h(pk ? 'ac.t.out' : 'ac.t.out.m') + '</p>' + (pk || !premium ? '<div class="tk-btns"><button class="btn sun small" data-act="' + (pk ? 'ac_packs' : 'ac_member') + '">' + h(pk ? 'ac.pk.more' : 'ac.btn.member') + '</button></div>' : '');
+  }
+  // 聊天被服务器挡住（402 quota）时状态行下面那个按钮上写什么（talk.js 的 cloudErr）
+  const quotaFixLabel = () => t(kid() && packsOn() ? 'ac.pk.parent' : packsOn() ? 'ac.pk.more' : 'ac.btn.member');
+  // 「⏱️ 加时」/「🔒 家长」：孩子模式先过家长密码（和买会员同一道关），再打开会员页、滚到加时包那一块
+  function packSheet() {
+    if (!signed()) { A.pend = () => memberSheet('packs'); A.pendF = ''; signInSheet(); return; }
+    if (kid()) { G.parentOk(t('ac.pk.why'), () => memberSheet('packs')); return; }
+    memberSheet('packs');
   }
 
   // ---------- 会员 ----------
   const periodText = p => { if (!p || !p.unit) return ''; const u = /^(day|week|month|year)$/.test(p.unit) ? p.unit : 'month'; return (p.value || 1) > 1 ? t('ac.per.' + u + 's', { n: p.value }) : t('ac.per.' + u); };
   const durText = (p, count) => { if (!p || !p.unit) return ''; const u = /^(day|week|month|year)$/.test(p.unit) ? p.unit : 'month'; return t('ac.dur.' + u, { n: (p.value || 1) * (count || 1) }); };
+  // 免费试用多久（StoreKit 的首次优惠；一周写成 7 天，和「免费试用 7 天」对得上）
+  const trialText = o => (o && o.period && o.period.unit === 'week' ? t('ac.dur.day', { n: (o.period.value || 1) * (o.periodCount || 1) * 7 }) : durText(o && o.period, o && o.periodCount));
   function subLine(me) {
     const s = (me && me.subscription) || {};
     if (s.state === 'active' && s.expiresAt) return h('ac.m.until', { d: dateOf(s.expiresAt) });
@@ -567,9 +625,23 @@
     const q = me && me.quota; if (!q || !q.talk) return '';
     // iPhone 的口语题用本机识别（不算额度）：「口语打分今天还能用 n 次」就不写了，免得以为口语题也在扣次数
     const local = (() => { try { return !!(W.EchoTalk && EchoTalk.localSR && EchoTalk.localSR()); } catch (e) { return false; } })();
-    return '<p class="ac-left">' + h('ac.m.left', { n: Math.floor((talkLeft() || 0) / 60), time: timeOf(q.resetsAt) }) + (q.asr && !local ? '<br><small>' + h('ac.m.asr', { n: q.asr.left }) + '</small>' : '') + '</p>';
+    // 加时包：服务器有这个字段就写（0 分钟也写，让人知道有这回事）；退款欠下的另写一行
+    const bank = q.bank ? '<br><span class="ac-bank">' + h('ac.m.bank', { n: Math.floor(bankLeft() / 60) }) + '</span>' + (q.bank.owedSec > 0 ? '<br><small>' + h('ac.m.owed', { n: Math.ceil(q.bank.owedSec / 60) }) + '</small>' : '') : '';
+    return '<p class="ac-left">' + h('ac.m.left', { n: Math.floor((talkLeft() || 0) / 60), time: timeOf(q.resetsAt) }) + bank + (q.asr && !local ? '<br><small>' + h('ac.m.asr', { n: q.asr.left }) + '</small>' : '') + '</p>';
   }
-  function memberSheet() {
+  // 加时包那一块（会员页下面）：StoreKit 问得到、服务器也卖的那几包。分钟照服务器的，价格照 StoreKit 的
+  function packsBlock() {
+    const list = (A.packs || []).map(p => Object.assign({ min: packMin(p.id) }, p)).filter(p => p.min > 0).sort((a, b) => a.min - b.min);
+    if (!list.length) return '';
+    return '<div class="ac-packs-h" id="ac-packs"><h3>' + h('ac.pk.h') + '</h3><small>' + h('ac.pk.p') + '</small></div>' +
+      list.map(p => '<div class="ac-prod ac-pack" data-kind="pack" data-id="' + esc(p.id) + '"><div><b>' + h('ac.pk.name', { n: p.min }) + '</b>' +
+        '<span class="ac-price">' + esc(p.displayPrice) + '</span><small>' + h('ac.pk.line', { n: p.min }) + '</small></div>' +
+        '<button class="btn sun" data-act="ac_pack" data-id="' + esc(p.id) + '"' + (A.buying || !A.canPay ? ' disabled' : '') + '>' + h(A.buying === p.id ? 'ac.wait' : 'ac.pk.buy') + '</button></div>').join('') +
+      '<p class="ac-small ac-keep">' + h('ac.pk.keep') + '</p>';
+  }
+  // focus：'packs' = 打开就滚到加时包那一块（时间用完了点「加时」来的）；'' = 从头看；不给 = 重画，照上一次的
+  function memberSheet(focus) {
+    if (typeof focus === 'string') { A.mfocus = focus === 'packs' ? 'packs' : ''; A.mscroll = A.mfocus === 'packs'; }
     const me = A.me, k = kid();
     let body = '', foot = '';
     if (!signed()) body = '<p>' + h('ac.m.signin') + '</p><button class="btn wide" data-act="ac_signin">' + h('ac.btn.signin') + '</button>';
@@ -582,28 +654,40 @@
         else {
           body += A.prods.map(p => {
             const cur = premium && me.plan === p.kind && me.subscription && me.subscription.productId === p.id;
-            const trial = p.trial && p.introOffer ? '<small class="ac-trial">' + h('ac.m.trial', { p: durText(p.introOffer.period, p.introOffer.periodCount) }) + '</small>' : '';
+            // 这个 Apple 账户还能免费试用（StoreKit 说的，天数、价格都不写死）：按钮写「免费试用 7 天」，下面一行写试用完多少钱
+            const trial = !cur && p.trial && p.introOffer && p.introOffer.paymentMode === 'freeTrial';
+            // 每一档写清楚买到什么：每天聊几分钟（服务器的 PLANS；老服务器没给就写 StoreKit 的商品说明）
+            const daily = me.plans && me.plans[p.kind] && me.plans[p.kind].talkMin > 0 ? '<small class="ac-daily">' + h('ac.m.daily', { n: me.plans[p.kind].talkMin }) + '</small>' : p.description ? '<small>' + esc(p.description) + '</small>' : '';
             return '<div class="ac-prod" data-kind="' + esc(p.kind) + '"><div><b>' + esc(p.title || t('ac.plan.' + (p.kind === 'yearly' ? 'yearly' : 'monthly'))) + '</b>' +
-              '<span class="ac-price">' + esc(p.displayPrice) + ' ' + esc(periodText(p.period)) + '</span>' + (p.description ? '<small>' + esc(p.description) + '</small>' : '') + trial + '</div>' +
-              (cur ? '<span class="ac-cur">' + h('ac.m.cur') + '</span>' : '<button class="btn sun" data-act="ac_buy" data-k="' + esc(p.kind) + '"' + (A.buying || !A.canPay ? ' disabled' : '') + '>' + h(A.buying ? 'ac.wait' : 'ac.m.buy') + '</button>') + '</div>';
+              '<span class="ac-price">' + esc(p.displayPrice) + ' ' + esc(periodText(p.period)) + '</span>' + daily +
+              (trial ? '<small class="ac-trial">' + h('ac.m.trial.then', { price: p.displayPrice, per: periodText(p.period) }) + '</small>' : '') + '</div>' +
+              (cur ? '<span class="ac-cur">' + h('ac.m.cur') + '</span>' : '<button class="btn sun" data-act="ac_buy" data-k="' + esc(p.kind) + '"' + (A.buying || !A.canPay ? ' disabled' : '') + '>' +
+                (A.buying === p.id ? h('ac.wait') : trial ? h('ac.m.trial.btn', { d: trialText(p.introOffer) }) : h('ac.m.buy')) + '</button>') + '</div>';
           }).join('');
           if (!A.canPay) body += '<p class="ac-small">' + h('ac.m.nopay') + '</p>';
         }
         // 「恢复购买」放在最下面那一排、和「关闭」并排（那一排是贴底的）：小屏上不用往下滑就看得到（2026-12-08，上架前；审核一定会点它）
         body += (premium ? '<div class="ac-row"><button class="btn small ghost" data-act="ac_manage">' + h('ac.m.manage') + '</button></div>' : '') +
-          '<p class="ac-small ac-auto">' + h('ac.m.legal') + '</p>';
+          '<p class="ac-small ac-auto">' + h('ac.m.legal') + '</p>' + packsBlock();
         foot = '<button class="btn ghost" data-act="ac_restore">' + h('ac.m.restore') + '</button>';
       } else body += '<p class="tip">' + h('ac.m.soon') + '</p>';
     }
     G.openModal('<div class="ac" id="ac-member"><h2>' + h(k ? 'ac.m.h.kid' : 'ac.m.h') + '</h2>' + (k ? '<p class="tip">' + h('ac.m.kid') + '</p>' : '') + body +
       legalLinks('') + '<div class="row">' + foot + '<button class="btn ghost" data-act="close">' + h('ac.close') + '</button></div></div>');
+    // 从「加时」来的：滚到加时包那一块（价格还没读到时等读到了再滚，只滚一次：买的时候重画不跳）
+    const pk = A.mscroll && $('#ac-packs');
+    if (pk) { A.mscroll = false; pk.classList.add('ac-focus'); try { pk.scrollIntoView({ block: 'start' }); } catch (e) { /* 老浏览器 */ } }
   }
   async function loadProducts() {
     if (A.loadingProds) return; A.loadingProds = true;
     const r = await native('iapProducts', [''], 20000);
     A.loadingProds = false;
     const d = parse(r.data);
-    if (r.type === 'ok' && Array.isArray(d.products)) { A.prods = d.products.filter(p => p && p.id && (p.kind === 'monthly' || p.kind === 'yearly')); A.canPay = d.canPay !== false; A.prodErr = ''; }
+    if (r.type === 'ok' && Array.isArray(d.products)) {
+      A.prods = d.products.filter(p => p && p.id && (p.kind === 'monthly' || p.kind === 'yearly'));
+      A.packs = d.products.filter(p => p && p.id && (p.kind === 'pack' || p.type === 'Consumable'));   // 老的原生（没有 kind pack）问不到加时包：那一块就不出
+      A.canPay = d.canPay !== false; A.prodErr = '';
+    }
     else A.prodErr = (d && d.error) || 'store';
     if ($('#ac-member')) memberSheet();
   }
@@ -612,12 +696,14 @@
     if (!tx || !tx.jws) return { ok: false };
     const r = await call('POST', '/iap/apple', { signedTransaction: tx.jws });
     if (r.ok && r.json && r.json.me) setMe(r.json.me);
-    return { ok: r.ok, reason: r.json && r.json.reason, sub: r.json && r.json.subscription };
+    return { ok: r.ok, status: r.status, reason: r.json && r.json.reason, sub: r.json && r.json.subscription, pack: r.json && r.json.pack };
   }
-  // 交给服务器、**服务器说存好了才 finish**（没 finish 的苹果下次打开 App 还会再给，iapPending 能拿到）
+  // 交给服务器、**服务器说存好了才 finish**（没 finish 的苹果下次打开 App 还会再给，iapPending 能拿到）。
+  // 加时包回 409 iap_owned 也 finish：服务器已经把它记在另一个账号上了（API.md §7「Time packs」），留着不 finish 只会一直再交
   async function settle(tx) {
     const s = await submit(tx);
-    if (s.ok && tx.transactionId) await native('iapFinish', [String(tx.transactionId)], 20000);
+    const kept = s.ok || (s.status === 409 && s.reason === 'iap_owned' && isPack(tx));
+    if (kept && tx.transactionId) await native('iapFinish', [String(tx.transactionId)], 20000);
     return s;
   }
   // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）
@@ -638,9 +724,17 @@
     if (kid()) { G.parentOk(t('ac.buy.why'), () => doBuy(p)); return; }
     doBuy(p);
   }
+  // 买加时包：和买会员一样，孩子模式要家长密码（刚在「🔒 家长」输过、会员页没关的，2 分钟内不用再输：game.js 的 parentOk）
+  function buyPack(id) {
+    if (!signed()) { A.pend = () => memberSheet('packs'); A.pendF = ''; signInSheet(); return; }
+    const p = (A.packs || []).find(x => x.id === id); if (!p || !packMin(id) || A.buying) return;
+    if (kid()) { G.parentOk(t('ac.pk.why'), () => doBuy(p)); return; }
+    doBuy(p);
+  }
   async function doBuy(p) {
     if (A.buying) return;
-    A.buying = true; memberSheet();
+    const pack = !!packMin(p.id);
+    A.buying = p.id; memberSheet();
     try {
       const me = await refresh(), tok = me && me.iapToken;
       if (!tok) { toast(t('ac.in.net')); return; }
@@ -651,8 +745,9 @@
       if (d.status === 'pending') { toast(t('ac.buy.pending')); return; }
       if (d.status === 'purchased' || d.status === 'unverified') {
         const s = await settle(d);
-        toast(t(s.ok ? 'ac.buy.ok' : s.reason === 'iap_owned' ? 'ac.buy.owned' : 'ac.buy.later'));
-        if (s.ok && G && G.confetti) G.confetti(60);
+        if (pack) toast(s.ok && s.pack && s.pack.state === 'credited' ? t('ac.pk.ok', { n: s.pack.min || packMin(p.id) }) : s.reason === 'iap_owned' ? t('ac.pk.owned') : t(s.ok ? 'ac.pk.refund' : 'ac.buy.later'));
+        else toast(t(s.ok ? 'ac.buy.ok' : s.reason === 'iap_owned' ? 'ac.buy.owned' : 'ac.buy.later'));
+        if (s.ok && G && G.confetti && (!pack || (s.pack && s.pack.state === 'credited'))) G.confetti(60);
       }
     } finally { A.buying = false; if ($('#ac-member') || $('#modal').hidden) memberSheet(); }
   }
@@ -678,6 +773,7 @@
     const tx = e && e.detail; if (!tx || !CLOUD.on || !signed()) return;   // 没登录：下次登录时 iapPending 会再给
     const s = await settle(tx);
     if (!s.ok) return;
+    if (isPack(tx)) { toast(t(tx.kind === 'revoked' ? 'ac.pk.refund' : 'ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了、退款
     const k = /^(purchase|renewal|revoked|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
     toast(t('ac.iap.' + k));
     if ($('#ac-member')) memberSheet();
@@ -749,7 +845,7 @@
     const w = need('talk');
     const line = w === 'age' ? '<span>' + h('ac.s.age') + '</span><button class="btn small" data-act="ac_agepick">' + h('ac.age.btn') + '</button>'
       : w === 'parent' ? '<span>' + h('ac.s.parent') + '</span><button class="btn small" data-act="ac_consent">' + h('ac.btn.consent') + '</button>'
-      : '<span>' + h('ac.s.left', { n: Math.floor((talkLeft() || 0) / 60) }) + ' · <small>' + esc(planName(A.me)) + '</small></span><button class="btn small sun" data-act="ac_member">' + h('ac.btn.member') + '</button>';
+      : '<span>' + h('ac.s.left', { n: Math.floor((talkLeft() || 0) / 60) }) + (bankLeft() >= 60 ? ' · ' + h('ac.s.bank', { n: Math.floor(bankLeft() / 60) }) : '') + ' · <small>' + esc(planName(A.me)) + '</small></span><button class="btn small sun" data-act="ac_member">' + h('ac.btn.member') + '</button>';
     return '<div class="ac-strip">' + line + '<button class="btn small ghost" data-act="ac_account" aria-label="' + h('ac.s.account') + '">👤</button></div>';
   }
   // 设置页最上面一行
@@ -847,8 +943,10 @@
       ac_consent_send: () => consentSend(),
       ac_consent_check: () => consentCheck(true),
       ac_consent_again: () => { A.consentRe = true; consentSheet(); },
-      ac_member: () => { memberSheet(); if (signed()) { const before = JSON.stringify(A.me); refresh().then(() => { if ($('#ac-member') && !A.buying && JSON.stringify(A.me) !== before) memberSheet(); }); } },
+      ac_member: () => { memberSheet(''); if (signed()) { const before = JSON.stringify(A.me); refresh().then(() => { if ($('#ac-member') && !A.buying && JSON.stringify(A.me) !== before) memberSheet(); }); } },
       ac_buy: el => buy(el.dataset.k),
+      ac_packs: () => packSheet(),
+      ac_pack: el => buyPack(el.dataset.id),
       ac_restore: () => restore(),
       ac_manage: () => manage(),
       ac_account: () => accountSheet(),
@@ -863,7 +961,8 @@
 
   W.EchoAccount = {
     init, cfg: CFG, token, signed, me: () => A.me, refresh, askPub, wake, talkLeft, speechLang, talkLang, questLang, tipLang, aiProv, aiK, need, ask, nudge, fix, post, noteQuota, lost,
-    strip, settingsRow, gateWhy, failText, barText, barInfo, setupPage, setupSum, reportSheet, memberSheet, signInSheet, accountSheet,
-    reconcile, planName: () => planName(A.me), MIN_START,
+    strip, settingsRow, gateWhy, failText, barText, barInfo, setupPage, setupSum, reportSheet, memberSheet: f => memberSheet(f || ''), signInSheet, accountSheet,
+    reconcile, planName: () => planName(A.me), MIN_START, bankLeft, packSheet, outBlock, quotaFixLabel,
+    talkUse, packsOn: () => packsOn(),   // 家长页「这一周」下面的「⏱️ 加时」看 packsOn（这台手机能买加时包）
   };
 })();

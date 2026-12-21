@@ -19,9 +19,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sales = () => !!(D && D.sales);
   const nat = f => { try { return !!(window.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
-  const DOC_V = '2026-11-24';
+  const DOC_V = '2026-12-21';
   // 同意记下的版本：云端模式里处理方换成谷歌，版本后面多一截 +gm——在阿里云那一版上同意的，走向导时要重新勾（2026-12-09）
-  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
+  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-12-21：《使用条款》加了 AI 加时包（一次性购买、记在账号上、删号一起删）；2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
   const BASE_LOOK = P ? { boy: Object.assign({}, P.LOOKS.boy), girl: Object.assign({}, P.LOOKS.girl) } : {};   // 改造型之前的主角
   const BASE_STARTERS = window.MonsterGame ? MonsterGame.STARTERS.slice() : [];
 

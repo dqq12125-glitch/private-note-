@@ -174,8 +174,8 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/case "edition":\s*\n\s*return Bridge\.sales \? "sales" : "family"/.test(bridge) && /static let sales = BuildConfig\.edition != "family"/.test(bridge), 'edition()：不是 family 就是 sales（公开发的版本）');
   check(/k\.isEmpty \? BuildConfig\.dashscopeKey : k/.test(bridge), '手机上填的密钥（钥匙串）优先，没有才用打包时的');
   check(/"platform": "ios"/.test(bridge) && /"renderGone"/.test(bridge) && /"lastGone"/.test(bridge), 'diag() 有安卓那几个字段，另外写着 platform = ios');
-  check(/"appleSignIn": AppleSignIn\.available/.test(bridge) && /"iapProducts": \[BuildConfig\.iapMonthly, BuildConfig\.iapYearly\]/.test(bridge),
-    'diag() 还说这个包能不能通过 Apple 登录、订阅的两个商品编号（网页决定显不显示那个按钮）');
+  check(/"appleSignIn": AppleSignIn\.available/.test(bridge) && /"iapProducts": \[BuildConfig\.iapMonthly, BuildConfig\.iapYearly\]/.test(bridge) && /"iapPacks": Store\.list\(BuildConfig\.iapPacks\)/.test(bridge),
+    'diag() 还说这个包能不能通过 Apple 登录、订阅的两个商品编号、AI 加时包的商品编号（网页决定显不显示那个按钮）');
   // 手机烫不烫、低电量模式（2026-12 性能）：diag() 两项；变了发 echo-power；GameViewController 听系统的两个通知、回到前台也问一次
   check(/"thermal": Bridge\.thermalState\(\)/.test(bridge) && /"lowPower": ProcessInfo\.processInfo\.isLowPowerModeEnabled/.test(bridge) &&
       /case \.serious: return "serious"/.test(bridge) && /case \.critical: return "critical"/.test(bridge),
@@ -440,7 +440,15 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const salesIap = MC.compute({ edition: 'sales', env: { ECHO_IAP_MONTHLY: 'echo_monthly', ECHO_IAP_YEARLY: 'echo.yearly', ECHO_BUNDLE_ID: 'com.example.other' } });
   check(salesIap.cfg.iapMonthly === 'echo_monthly' && salesIap.cfg.iapYearly === 'echo.yearly', '销售版可以给商品编号（不是秘密，安全检查不拦）');
   check(MC.compute({ edition: 'sales', env: { ECHO_BUNDLE_ID: 'com.example.other' } }).cfg.iapYearly === 'com.example.other.premium.yearly', '换了 App 标识，默认的商品编号跟着换');
-  for (const bad of [{ ECHO_IAP_MONTHLY: 'has space' }, { ECHO_IAP_YEARLY: 'a-b' }, { ECHO_IAP_MONTHLY: 'same', ECHO_IAP_YEARLY: 'same' }, { ECHO_APPLE_SIGNIN: 'maybe' }]) {
+  // AI 加时包（消耗型）：默认 App 标识 + .time60 / .time200（和 cloud/wrangler.toml 的 APPLE_PACKS 对得上）
+  const cloudToml = read('cloud/wrangler.toml'), packsVar = (cloudToml.match(/^APPLE_PACKS = '(.*)'$/m) || [])[1];
+  check(auto.cfg.iapPacks === 'com.echoisland.app.time60,com.echoisland.app.time200' && /static let iapPacks = "com\.echoisland\.app\.time60,com\.echoisland\.app\.time200"/.test(auto.swift) &&
+    !!packsVar && JSON.stringify(Object.keys(JSON.parse(packsVar))) === JSON.stringify(auto.cfg.iapPacks.split(',')) && JSON.parse(packsVar)['com.echoisland.app.time60'] === 60 && JSON.parse(packsVar)['com.echoisland.app.time200'] === 200,
+    '加时包的商品编号：默认 App 标识 + .time60 / .time200，和服务器的 APPLE_PACKS（60、200 分钟）一样', { app: auto.cfg.iapPacks, cloud: packsVar });
+  check(famIap.cfg.iapPacks === 'com.echoisland.app.family.time60,com.echoisland.app.family.time200' && MC.compute({ edition: 'sales', env: { ECHO_IAP_PACKS: ' a.b , c_d ' } }).cfg.iapPacks === 'a.b,c_d' &&
+    MC.compute({ edition: 'sales', env: { ECHO_IAP_PACKS: ',' } }).cfg.iapPacks === '', '加时包：家庭版跟着它的 App 标识；可以自己给（逗号隔开）、给空的 = 不卖');
+  for (const bad of [{ ECHO_IAP_MONTHLY: 'has space' }, { ECHO_IAP_YEARLY: 'a-b' }, { ECHO_IAP_MONTHLY: 'same', ECHO_IAP_YEARLY: 'same' }, { ECHO_APPLE_SIGNIN: 'maybe' },
+    { ECHO_IAP_PACKS: 'a b' }, { ECHO_IAP_PACKS: 'x.a,x.a' }, { ECHO_IAP_PACKS: 'com.echoisland.app.premium.monthly' }]) {
     let t = '';
     try { MC.compute({ edition: 'sales', env: bad }); } catch (e) { t = e.message; }
     check(!!t, '写错就停下：' + JSON.stringify(bad), t);
@@ -635,7 +643,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/jwsRepresentation/.test(store) && /AppStore\.sync\(\)/.test(store) && /Transaction\.currentEntitlements/.test(store) && /Transaction\.unfinished/.test(store) &&
     /AppStore\.showManageSubscriptions\(in: s\)/.test(store) && /purchase\(confirmIn: vc, options: opts\)/.test(store),
     'StoreKit 2：jws、恢复（sync）、有效的订阅、没 finish 的、管理订阅面板、在游戏画面上弹购买确认');
-  check(/static let shared = Store\(monthly: BuildConfig\.iapMonthly, yearly: BuildConfig\.iapYearly\)/.test(store), '商品编号来自打包设置（make-config.mjs）');
+  check(/static let shared = Store\(monthly: BuildConfig\.iapMonthly, yearly: BuildConfig\.iapYearly, packs: Store\.list\(BuildConfig\.iapPacks\)\)/.test(store), '商品编号（订阅、AI 加时包）来自打包设置（make-config.mjs）');
+  check(/if ids\.isEmpty \{ ids = \[monthly, yearly\] \+ packs \}/.test(store) && /"kind": Store\.kindOf\(id: p\.id, consumable: p\.type == \.consumable/.test(store) && /o\["type"\] = t\.productType\.rawValue/.test(store) &&
+    /for await r in Transaction\.currentEntitlements where Store\.payload\(r\)\.productType != \.consumable/.test(store),
+    'AI 加时包：iapProducts 默认也问加时包（kind pack）、交易写明 type（Consumable）、「现在有效的订阅」/ 恢复购买不带消耗型的');
   const appleSig = [/nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization\)/,
     /nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithError error: Error\)/,
     /nonisolated func presentationAnchor\(for controller: ASAuthorizationController\) -> ASPresentationAnchor/];
@@ -648,7 +659,8 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     '没带权限的包：两个方法都当场回 unavailable，不碰系统');
   check(/case \.revoked: return "revoked"/.test(apple) && /\{"cancelled":true\}/.test(apple), '取消回 {cancelled:true}；Apple ID 停用了回 revoked');
 
-  // 本地 App Store（Store.storekit）：两个自动续期订阅在同一个组，商品编号 = 默认的那两个，价格 8.99 / 59.99，年度的例子是 7 天免费试用
+  // 本地 App Store（Store.storekit）：两个自动续期订阅在同一个组，商品编号 = 默认的那两个，价格 8.99 / 59.99，两个都是 7 天免费试用；
+  // 两个消耗型的 AI 加时包 4.99 / 12.99
   let kit = null;
   try { kit = JSON.parse(read('ios/App/Store.storekit')); } catch (e) { kit = null; }
   const groups = (kit && kit.subscriptionGroups) || [], subs = groups.length === 1 ? groups[0].subscriptions || [] : [];
@@ -658,8 +670,12 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     'Store.storekit：一个订阅组、两个自动续期订阅');
   check(mo.displayPrice === '8.99' && mo.recurringSubscriptionPeriod === 'P1M' && yr.displayPrice === '59.99' && yr.recurringSubscriptionPeriod === 'P1Y',
     'Store.storekit：月度 8.99 / 每月，年度 59.99 / 每年，商品编号和 make-config.mjs 默认的一样', { mo: mo.productID, yr: yr.productID });
-  check(!!yr.introductoryOffer && yr.introductoryOffer.paymentMode === 'free' && yr.introductoryOffer.subscriptionPeriod === 'P1W' && !mo.introductoryOffer,
-    'Store.storekit：年度带 7 天免费试用（例子），月度没有');
+  check([mo, yr].every(s => !!s.introductoryOffer && s.introductoryOffer.paymentMode === 'free' && s.introductoryOffer.subscriptionPeriod === 'P1W'),
+    'Store.storekit：月度、年度都带 7 天免费试用（2026-12-21 老板定）');
+  const kp = (kit && kit.products) || [], pk = id => kp.find(x => x.productID === id) || {};
+  const packIds = auto.cfg.iapPacks.split(',');
+  check(kp.length === 2 && kp.every(x => x.type === 'Consumable') && pk(packIds[0]).displayPrice === '4.99' && pk(packIds[1]).displayPrice === '12.99',
+    'Store.storekit：两个消耗型的 AI 加时包，商品编号和 make-config.mjs 默认的一样，4.99 / 12.99', kp.map(x => x.productID));
   check(kit && kit.settings && kit.settings._storefront === 'USA' && kit.settings._locale === 'en_US' && !('_developerTeamID' in kit.settings), 'Store.storekit：美国区、英文，没有团队编号');
   check(/run:\s*\n\s*config: Debug\s*\n(\s*#[^\n]*\n)?\s*storeKitConfiguration: App\/Store\.storekit/.test(proj) &&
     /EchoIslandTests:[\s\S]*?- path: App\/Store\.storekit\s*\n\s*buildPhase: resources/.test(proj),

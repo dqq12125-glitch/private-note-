@@ -3,7 +3,8 @@ import StoreKit
 import StoreKitTest
 @testable import EchoIsland
 
-// 订阅的真流程（StoreKit 2 + Xcode 的本地 App Store，App/Store.storekit）：商品、买、等家长批准、恢复、续费、过期、退款。
+// 订阅的真流程（StoreKit 2 + Xcode 的本地 App Store，App/Store.storekit）：商品、买、等家长批准、恢复、续费、过期、退款；
+// AI 加时包（消耗型）：商品、买、等服务器加好再 finish、不算「现在有效的订阅」。
 // 用的是 Store.swift 本身（和原生桥给网页的一样），不弹界面（disableDialogs）、不花钱、不连苹果。
 // 云上单独一步跑（.github/workflows/ios-simulator.yml「StoreKit tests」）：iOS 26.5 的模拟器上 SKTestSession 存不进配置
 // （苹果的已知问题，开发者论坛 FB22237318），所以那一步挑 26.2 / 26.1 的模拟器；别的单元测试那一步跳过这个类。
@@ -35,6 +36,7 @@ private func jwsPayload(_ jws: String) -> [String: Any] {
 final class StoreKitTests: XCTestCase {
     private let monthly = BuildConfig.iapMonthly
     private let yearly = BuildConfig.iapYearly
+    private let packs = Store.list(BuildConfig.iapPacks)
 
     // 每个测试一个干净的本地 App Store（Store.storekit 由 project.yml 放进测试包）
     @MainActor
@@ -133,9 +135,10 @@ final class StoreKitTests: XCTestCase {
         XCTAssertEqual((mo["period"] as? [String: Any])?["unit"] as? String, "month")
         XCTAssertEqual((yr["period"] as? [String: Any])?["unit"] as? String, "year")
         XCTAssertEqual(mo["groupId"] as? String, yr["groupId"] as? String, "两个在同一个订阅组（换档不会两份钱）")
-        XCTAssertTrue(mo["introOffer"] is NSNull, "月度没有首次优惠")
+        XCTAssertEqual((mo["introOffer"] as? [String: Any])?["paymentMode"] as? String, "freeTrial", "月度也是 7 天免费试用（2026-12-21 老板定：两个都开）")
+        XCTAssertEqual(mo["trial"] as? Bool, true)
         let intro = yr["introOffer"] as? [String: Any] ?? [:]
-        XCTAssertEqual(intro["paymentMode"] as? String, "freeTrial", "年度的例子：7 天免费试用")
+        XCTAssertEqual(intro["paymentMode"] as? String, "freeTrial", "年度：7 天免费试用")
         let ip = intro["period"] as? [String: Any] ?? [:]
         let unit = ip["unit"] as? String, value = ip["value"] as? Int
         XCTAssertTrue((unit == "week" && value == 1) || (unit == "day" && value == 7), "\(ip)")
@@ -145,6 +148,50 @@ final class StoreKitTests: XCTestCase {
         let none = await store.products("com.echoisland.app.none")
         XCTAssertTrue(none.ok)
         XCTAssertEqual(none.body["missing"] as? [String], ["com.echoisland.app.none"], "App Store 里没有的写在 missing")
+    }
+
+    // ---------- AI 加时包（消耗型）：问得到、买得到、等服务器加好再 finish、恢复购买不管它 ----------
+
+    @MainActor
+    func testTimePacks() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        XCTAssertEqual(packs.count, 2, "打包设置里默认两个加时包（App 标识 + .time60 / .time200）")
+        let store = Store(monthly: monthly, yearly: yearly, packs: packs)
+        let r = await store.products("")
+        XCTAssertTrue(r.ok, r.json)
+        let list = r.body["products"] as? [[String: Any]] ?? []
+        XCTAssertEqual(list.map { $0["id"] as? String ?? "" }, [monthly, yearly] + packs, "空的 = 两个订阅 + 加时包，按这个顺序")
+        let p60 = list.first { $0["id"] as? String == packs[0] } ?? [:]
+        XCTAssertEqual(p60["kind"] as? String, "pack"); XCTAssertEqual(p60["type"] as? String, "Consumable")
+        XCTAssertEqual(p60["price"] as? String, "4.99"); XCTAssertTrue(p60["period"] is NSNull); XCTAssertEqual(p60["trial"] as? Bool, false)
+        XCTAssertEqual((list.first { $0["id"] as? String == packs[1] } ?? [:])["price"] as? String, "12.99")
+
+        let token = UUID()
+        let b = await buy(store, packs[0], token)
+        XCTAssertTrue(b.ok, b.json)
+        XCTAssertEqual(b.body["status"] as? String, "purchased")
+        XCTAssertEqual(b.body["type"] as? String, "Consumable")
+        XCTAssertTrue(b.body["expires"] is NSNull, "加时包没有到期时间")
+        XCTAssertEqual(b.body["appAccountToken"] as? String, token.uuidString.lowercased())
+        let p = jwsPayload(b.body["jws"] as? String ?? "")
+        XCTAssertEqual(p["type"] as? String, "Consumable", "服务器从 JWS 里看得到是消耗型（cloud/src/iap.js 只收消耗型的加时包）")
+        let tx = try XCTUnwrap(b.body["transactionId"] as? String)
+        // 没 finish：iapPending 里有（服务器没加好之前 App 被杀了，下次打开再交）
+        var pend = await store.pending()
+        XCTAssertTrue((pend.body["transactions"] as? [[String: Any]] ?? []).contains { $0["transactionId"] as? String == tx }, pend.json)
+        // 不算「现在有效的订阅」：恢复购买不会把它再交一次
+        let cur = await store.current()
+        XCTAssertFalse((cur.body["entitlements"] as? [[String: Any]] ?? []).contains { $0["productId"] as? String == self.packs[0] }, cur.json)
+        // 服务器加好了：finish；以后不再出现
+        let f = await store.finish(tx)
+        XCTAssertEqual(f.body["finished"] as? Bool, true, f.json)
+        pend = await store.pending()
+        XCTAssertFalse((pend.body["transactions"] as? [[String: Any]] ?? []).contains { $0["transactionId"] as? String == tx })
+        // 消耗型的可以再买
+        let again = await buy(store, packs[0], token)
+        XCTAssertEqual(again.body["status"] as? String, "purchased", again.json)
+        XCTAssertNotEqual(again.body["transactionId"] as? String, tx, "再买一次是新的一笔")
     }
 
     // ---------- 买：带着账号的 UUID，finish 要等网页说服务器存好了 ----------

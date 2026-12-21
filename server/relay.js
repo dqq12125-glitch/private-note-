@@ -12,6 +12,7 @@
 // - 第二轮：别的语言的课里的委托 /talk?quest=<id>&lang=<语言>、/steps 的 q + lang（人设还是 quests.js 的英文原文，开场白 / 示范句 / 词
 //   用 ../talk-courses.js 的 quests 里这门语言的那一条）；/tip 多收 lang（别的语言的发音点评）；/health 多 questLangs、tipLangs
 // - 为你出的题：/gen（要练的词 + 难度档 → 新写的练习句，提示词在 ../talk-core.js 的 genBody）；/health 多 genLangs（GEN_LANGS）
+// - 上完课去用一用（2026-12-21）：dyn 的 p 里可以带 use（这节课的几句）、topic（今天的话题），/steps 多收 u（同一份 use）；/health 多 talkUse: true
 // 启动：cd server && npm install && node relay.js   （默认端口 8787；PORT 可改）
 'use strict';
 const http = require('http');
@@ -193,7 +194,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
     // talkLangs：这里会用哪些语言聊天（别的语言的课看它决定开不开聊天；老的中转服务没有这个字段 = 只会英语）
     // questLangs / tipLangs：支线委托、AI 发音点评会用哪些语言（没有这两个字段 = 只有英语的）
-    return res.end(JSON.stringify({ ok: true, model: MODEL, code: !!ACCESS_CODE, npcs: NPCS.list.map(n => n.id), talkLangs: TALK_LANGS, questLangs: QUEST_LANGS, tipLangs: TIP_LANGS, genLangs: GEN_LANGS }));
+    return res.end(JSON.stringify({ ok: true, model: MODEL, code: !!ACCESS_CODE, npcs: NPCS.list.map(n => n.id), talkLangs: TALK_LANGS, questLangs: QUEST_LANGS, tipLangs: TIP_LANGS, genLangs: GEN_LANGS, talkUse: true }));
   }
   if (u.pathname === '/logs') {
     if (ADMIN_TOKEN ? u.searchParams.get('token') !== ADMIN_TOKEN : !isLocal(req)) { res.writeHead(403); return res.end('forbidden'); }
@@ -257,11 +258,11 @@ function cloudHelp(u, req, res) {
         res.writeHead(200, cors); return res.end(JSON.stringify({ zh: CORE.parseZh(r) }));
       }
       if (u.pathname === '/steps') {   // 聊天中实时打勾
-        // 别的语言的课：npc 可以是课程角色的 id；npc=dyn 时 lang 说那个人说哪门语言（没给 = 英语）
+        // 别的语言的课：npc 可以是课程角色的 id；npc=dyn 时 lang 说那个人说哪门语言（没给 = 英语）、u 是「上完课去用一用」那几句（talk-core 的 personNpc）
         // q（委托的 id）+ lang：别的语言的课里的委托（这门语言这里不会、或者没有这条的译文：400 lang）
         const dl = !j.q && j.npc === 'dyn' ? talkLang(j.lang) : '';
         if (dl === null) return bad(400, 'lang');
-        const npc = j.q ? questNpc(j.q, j.lang) : j.npc === 'dyn' ? CORE.personNpc({ name: j.nm, lang: dl }) : npcById(j.npc);
+        const npc = j.q ? questNpc(j.q, j.lang) : j.npc === 'dyn' ? CORE.personNpc({ name: j.nm, lang: dl, use: j.u }) : npcById(j.npc);
         if (!npc) return bad(400, 'npc');
         if (npc === 'lang' || talkLang(npc.lang) === null) return bad(400, 'lang');   // 课程角色的语言这里没开
         const cl = npc.lang ? CORE.cleanText : clean;

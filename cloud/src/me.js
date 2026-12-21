@@ -4,6 +4,7 @@ import { clampTz, tzUpdate, dayOf, usageRow, quotaView, subView, planOf } from '
 import { appleRevoke } from './auth.js';
 import { CORE } from './shared.js';
 import { provOf } from './upstream.js';
+import { bankOf, packList } from './bank.js';
 
 const AGES = ['child', 'teen', 'adult'];
 const RANK = { child: 0, teen: 1, adult: 2 };
@@ -33,7 +34,7 @@ export function features(R, U) {
 }
 
 export async function meView(R, U) {
-  const row = await usageRow(R, U.id, dayOf(R.now, U.tz_min));
+  const [row, bank] = await Promise.all([usageRow(R, U.id, dayOf(R.now, U.tz_min)), bankOf(R, U.id)]);
   const pick = planOf(R.cfg, U.ents, R.now, U);
   return {
     id: U.id, email: U.email || null, apple: !!U.apple_sub, ageGroup: U.age_group || null, ui: U.ui || null,
@@ -44,9 +45,13 @@ export async function meView(R, U) {
     questLangs: R.cfg.questLangs.slice(),     // 支线委托认哪些语言（QUEST_LANGS，还要服务器上有这门语言的委托译文）；老服务器没有这个字段 = 只有英语的委托
     tipLangs: R.cfg.tipLangs.slice(),         // AI 发音点评认哪些语言（TIP_LANGS）；老服务器没有这个字段 = 只点评英语
     genLangs: R.cfg.genLangs.slice(),         // 「为你出的题」（/v1/gen）认哪些语言（GEN_LANGS）；老服务器没有这个字段 = 这台服务器不会出题
+    talkUse: true,                            // 认得「上完课去用一用」的聊天（连接参数 p 的 use、/v1/steps 的 u，2026-12-21）；老服务器没有 = App 不发这几句，照平常聊
     ai: provOf(R.cfg, U),                     // 这个账号的声音和文字交给哪家处理（dashscope / gemini）：App 的隐私要点、同意按它写；老服务器没有 = 阿里云
     plan: pick.plan, subscription: subView(pick.ent, R.now),
-    quota: quotaView(R.cfg, U, row, R.now),
+    quota: quotaView(R.cfg, U, row, R.now, bank),   // quota.bank：AI 加时包还剩多少（当天的聊天额度用完以后接着用它）
+    // 会员页写「每天聊天几分钟」「多几分钟聊天」要的数（服务器的配置 PLANS / APPLE_PACKS，App 不自己写一份）；老服务器没有这两个字段
+    plans: { free: { talkMin: R.cfg.plans.free.talkMin }, monthly: { talkMin: R.cfg.plans.monthly.talkMin }, yearly: { talkMin: R.cfg.plans.yearly.talkMin } },
+    packs: packList(R.cfg),
   };
 }
 
@@ -79,8 +84,10 @@ export async function mePatch(R, U, body) {
 // 删号：先删 D1 里的一切（马上），再撤销 Apple 授权（失败也不影响删号）
 export async function meDelete(R, U, body) {
   const DB = R.env.DB, id = U.id;
-  const tables = ['sessions', 'usage', 'talk_live', 'consents', 'reports', 'entitlements'];
+  const tables = ['sessions', 'usage', 'talk_live', 'consents', 'reports', 'entitlements', 'talk_bank'];
   await DB.batch(tables.map(t => DB.prepare('DELETE FROM ' + t + ' WHERE user_id = ?1').bind(id)).concat([
+    // 买过的加时包：那一行留着、去掉是谁的（同一笔交易换个账号再交上来也不会再加一次）
+    DB.prepare('UPDATE bank_tx SET user_id = NULL, app_token = NULL WHERE user_id = ?1').bind(id),
     U.email ? DB.prepare('DELETE FROM email_codes WHERE email = ?1').bind(U.email) : DB.prepare('SELECT 1'),
     DB.prepare('DELETE FROM users WHERE id = ?1').bind(id),
   ]));

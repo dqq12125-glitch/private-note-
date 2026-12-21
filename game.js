@@ -396,6 +396,10 @@
       'g.err.d': '游戏出错时自动记下最近 50 条，只存在这台设备里。手机上有问题时，可以把它发给帮你装游戏的人。',
       'g.set.reset': '清空进度', 'g.set.reset.btn': '清空全部进度', 'g.set.reset.d': '星星、金币、怪兽、复习记录都会清零，无法恢复。要家长密码，还要输入「清空」两个字。',
       'g.set.parent': '🔒 家长设置',
+      // 家长页「这一周」（2026-12-21）：最近 7 天，照这台手机上记的算
+      'g.wk.h': '📅 这一周', 'g.wk.d': '最近 7 天（含今天），按这台手机上记的算。',
+      'g.wk.min': '和岛民聊了 {n} 分钟', 'g.wk.min0': '和岛民聊了不到 1 分钟', 'g.wk.lines': '用语音说了 {n} 句', 'g.wk.words': '新用上的词 {n} 个', 'g.wk.les': '上了 {n} 次课', 'g.wk.lv': '闯关练习 {n} 次',
+      'g.wk.cards': '最近几次聊天', 'g.wk.card': '{name} · 说了 {n} 句', 'g.wk.used': '用上：{w}', 'g.wk.none': '还没有聊天记录', 'g.wk.sep': '、',
       'g.chest.pet': '<h2>开出限定宠物：{name}！</h2><p>宝箱限定，商店买不到哦。</p>',
       'g.chest.freeze': '<h2>开出连胜保护卡！</h2><p>哪天忘了打卡，它会自动帮你保住连续天数。</p>',
       'g.chest.coins': '<h2>开出 {n} 金币！</h2><p>明天再来，任务会刷新。</p>',
@@ -1103,6 +1107,12 @@
       'g.err.d': 'When the game has an error, the last 50 are saved automatically. They stay only on this device. If something goes wrong on your phone, you can send them to the person who installed the game.',
       'g.set.reset': 'Clear progress', 'g.set.reset.btn': 'Clear all progress', 'g.set.reset.d': 'Stars, coins, monsters and review records will all be cleared, and this cannot be undone. You need the parent PIN, and you must also type the word "clear".',
       'g.set.parent': '🔒 Parent Settings',
+      'g.wk.h': '📅 This week', 'g.wk.d': 'The last 7 days, including today, as recorded on this phone.',
+      'g.wk.min': { one: 'Chatted with islanders for {n} minute', other: 'Chatted with islanders for {n} minutes' }, 'g.wk.min0': 'Chatted with islanders for less than a minute',
+      'g.wk.lines': { one: 'Said {n} sentence out loud', other: 'Said {n} sentences out loud' },
+      'g.wk.words': { one: '{n} new word used', other: '{n} new words used' },
+      'g.wk.les': { one: '{n} lesson', other: '{n} lessons' }, 'g.wk.lv': { one: 'Level practice: {n} time', other: 'Level practice: {n} times' },
+      'g.wk.cards': 'Recent chats', 'g.wk.card': { one: '{name} · {n} sentence', other: '{name} · {n} sentences' }, 'g.wk.used': 'Used: {w}', 'g.wk.none': 'No chats yet', 'g.wk.sep': ', ',
       'g.chest.pet': '<h2>You got a chest-only pet: {name}!</h2><p>Only the chest gives this one. The shop does not sell it.</p>',
       'g.chest.freeze': '<h2>You got a streak saver card!</h2><p>If you forget a day, it keeps your days in a row for you.</p>',
       'g.chest.coins': { one: '<h2>You got {n} coin!</h2><p>Come back tomorrow. The tasks will be new.</p>', other: '<h2>You got {n} coins!</h2><p>Come back tomorrow. The tasks will be new.</p>' },
@@ -6552,10 +6562,43 @@
       '<button class="btn ghost wide" data-act="close">' + tr('place.done') + '</button>');
   }
   // 「🔒 家长设置」：默认收起来；看可以随便看，改要家长密码（parentOk）
+  // 家长页「这一周」（2026-12-21，任务单 B4）：最近 7 天（含今天），只读这台手机上记的，照实算——
+  //   聊了几分钟：每天的 chatSec（talk.js 每段聊完加上这段的秒数）；那天没有这一格（以前的版本）就把聊天记录里那天几段的秒数加起来
+  //     （记录只留最近 30 段，只会少算、不会多算）；
+  //   说了几句：每天的 voiceLines（聊天里用语音说的整句，同一句一天只算一次）；新用上的词：talk.js 记的「第一次用上」那天在这 7 天里的；
+  //   上课：新教学每天的 les（上完一节、半节、岛上的大聊天各算一次）；老的闯关首页没有课，写闯关练习的次数（pract）
+  function weekNow() {
+    const days = daysBack(7), lg = d => (S.log && S.log[d]) || {}, logT = S.talk && Array.isArray(S.talk.log) ? S.talk.log : [];
+    let sec = 0, lines = 0, les = 0, pract = 0;
+    days.forEach(d => {
+      const L = lg(d);
+      if (L.chatSec != null) sec += L.chatSec | 0;
+      else if (L.chats) sec += logT.filter(r => r && r.t && dayStr(new Date(r.t)) === d).reduce((a, r) => a + (r.sec | 0), 0);
+      lines += L.voiceLines | 0; les += L.les | 0; pract += L.pract | 0;
+    });
+    const words = window.EchoTalk && EchoTalk.wordsSince ? EchoTalk.wordsSince(days) : [];
+    return { sec, min: Math.round(sec / 60), lines, words, les, pract };
+  }
+  // 「这一周」那一块：四个数、最近几次聊天的成绩单（talk.js 的 recent），下面是「⏱️ 加时」「👑 会员」（公开版才有；这一页本来就在家长那一关后面，
+  // 孩子的加时包另外还要家长密码，account.js 的 packSheet 管）
+  function weekHTML() {
+    const w = weekNow(), sep = tr('g.wk.sep'), rc = window.EchoTalk && EchoTalk.recent ? EchoTalk.recent(5) : [], A = window.EchoAccount;
+    const day = t => new Date(t).toLocaleDateString(loc(), { month: 'numeric', day: 'numeric' });
+    return '<div class="set wk" id="set-week"><label>' + tr('g.wk.h') + '</label><ul class="wk-l">' +
+      '<li>' + (w.min || !w.sec ? trh('g.wk.min', { n: w.min }) : tr('g.wk.min0')) + '</li><li>' + trh('g.wk.lines', { n: w.lines }) + '</li>' +
+      '<li>' + trh('g.wk.words', { n: w.words.length }) + (w.words.length ? '<br><small>' + esc(w.words.slice(0, 12).join(sep)) + (w.words.length > 12 ? ' …' : '') + '</small>' : '') + '</li>' +
+      '<li>' + (TE ? trh('g.wk.les', { n: w.les }) : trh('g.wk.lv', { n: w.pract })) + '</li></ul>' +
+      '<b class="wk-h">' + tr('g.wk.cards') + '</b>' + (rc.length ? '<ul class="wk-c">' + rc.map(r => '<li><small>' + esc(day(r.t)) + '</small> ' + trh('g.wk.card', { name: r.name, n: r.voice }) +
+        (r.used.length ? '<br><small>' + trh('g.wk.used', { w: r.used.join(sep) }) + '</small>' : '') + '</li>').join('') + '</ul>' : '<small>' + tr('g.wk.none') + '</small>') +
+      (cloudOn() && A ? '<div class="say-row">' + (A.packsOn && A.packsOn() ? '<button class="btn small sun" data-act="ac_packs">' + trh('ac.pk.more') + '</button>' : '') +
+        '<button class="btn small ghost" data-act="ac_member">' + trh('ac.btn.member') + '</button></div>' : '') +
+      '<small>' + tr('g.wk.d') + '</small></div>';
+  }
   function parentHTML() {
     const st = S.settings, c = limitCfg(), ps = pinState(), nc = window.EchoTalk && EchoTalk.concerns ? EchoTalk.concerns() : 0;
     const cloud = !!(window.EchoTalk && EchoTalk.cloudSR && EchoTalk.cloudSR()), pk = pushKind(st.push);
-    const b = [], kid = kidMode();   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
+    const b = [], kid = kidMode();
+    if (window.EchoTalk) b.push(weekHTML());   // 这一周（最上面）   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
     if (kid) b.push('<div class="set"><label>' + tr('g.set.gate') + '</label><div class="seg">' +
       [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((TE ? st.teachGate === true : st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
       '</div><small>' + tr('g.set.gate.d') + '</small></div>');

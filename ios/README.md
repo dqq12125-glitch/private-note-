@@ -148,28 +148,29 @@ cd ios && xcodegen generate && open EchoIsland.xcodeproj
 
 ## 订阅和登录（iPhone 才有的方法）
 
-公开版：免费每天 5 分钟 AI；Premium 月度 US$8.99、年度 US$59.99（自动续期订阅，苹果要求用 App 内购买）；登录用邮箱验证码或**通过 Apple 登录**。账号、用量、订阅状态都在服务器（`cloud/API.md`）；这里只是原生这一侧：网页调下面 9 个方法，拿到苹果签名的东西交给服务器。
+公开版：免费每天 5 分钟 AI；Premium 月度 US$8.99（每天 15 分钟）、年度 US$59.99（每天 20 分钟）（自动续期订阅，苹果要求用 App 内购买）；
+AI 加时包 60 分钟 US$4.99、200 分钟 US$12.99（**消耗型**，一次买、不过期，当天的时间用完以后接着用，2026-12-21 加）；登录用邮箱验证码或**通过 Apple 登录**。账号、用量、订阅状态都在服务器（`cloud/API.md`）；这里只是原生这一侧：网页调下面 9 个方法，拿到苹果签名的东西交给服务器。
 
-都是**异步**的，和 `wsOpen` / `post` 一样：`webkit.messageHandlers.echo` 发过去，第一个参数是网页自己给的编号，结果回 `window.__echoNative(编号, 'ok' / 'fail', JSON 文字)`（`JSON.parse` 一下）；网页重建过就不回。`'fail'` 的 JSON 一律是 `{"error":"短代号","message":"英文说明"}`。安卓的 `EchoNative` 里没有它们（以后接 Google Play 结算）：网页先看 `typeof EchoNative.iapProducts === 'function'`。`diag()` 在 iPhone 上多两项：`appleSignIn`（这个包能不能通过 Apple 登录）、`iapProducts`（两个商品编号）。
+都是**异步**的，和 `wsOpen` / `post` 一样：`webkit.messageHandlers.echo` 发过去，第一个参数是网页自己给的编号，结果回 `window.__echoNative(编号, 'ok' / 'fail', JSON 文字)`（`JSON.parse` 一下）；网页重建过就不回。`'fail'` 的 JSON 一律是 `{"error":"短代号","message":"英文说明"}`。安卓的 `EchoNative` 里没有它们（以后接 Google Play 结算）：网页先看 `typeof EchoNative.iapProducts === 'function'`。`diag()` 在 iPhone 上多三项：`appleSignIn`（这个包能不能通过 Apple 登录）、`iapProducts`（两个订阅的商品编号）、`iapPacks`（AI 加时包的商品编号）。
 
 | 方法 | 说明 |
 | --- | --- |
-| `iapProducts(id, ids)` | 商品。`ids` 可以是数组或逗号分开的文字，空的 = 月度、年度两个。`ok`：`{products:[{id, kind:'monthly'/'yearly', title, description, displayPrice:'$8.99', price:'8.99', currency:'USD', groupId, period:{unit:'month',value:1}, introOffer:{paymentMode:'freeTrial'/'payAsYouGo'/'payUpFront', period, periodCount, displayPrice} 或 null, introEligible, trial}], missing:[App Store 里没有的编号], canPay}`。`trial` = 有免费试用且这个 Apple 账户还能用。`fail`：`bad-product`、`network`、`store`… |
+| `iapProducts(id, ids)` | 商品。`ids` 可以是数组或逗号分开的文字，空的 = 月度、年度两个 + AI 加时包。`ok`：`{products:[{id, kind:'monthly'/'yearly'/'pack', type:'Auto-Renewable Subscription'/'Consumable', title, description, displayPrice:'$8.99', price:'8.99', currency:'USD', groupId, period:{unit:'month',value:1}, introOffer:{paymentMode:'freeTrial'/'payAsYouGo'/'payUpFront', period, periodCount, displayPrice} 或 null, introEligible, trial}], missing:[App Store 里没有的编号], canPay}`。`trial` = 有免费试用且这个 Apple 账户还能用。加时包（`kind:'pack'`）的 `period`、`introOffer` 是 `null`、`trial` 是 `false`。`fail`：`bad-product`、`network`、`store`… |
 | `iapBuy(id, productId, appAccountToken)` | 买。`appAccountToken` 是服务器给这个账号的 UUID（`GET /v1/me` 的 `iapToken`），放进 `Product.PurchaseOption.appAccountToken`，苹果的服务器通知靠它找到账号；不是 UUID 就不买（`fail bad-token`）。在游戏画面上弹苹果的购买确认。`ok` 的 `status` 四种：`purchased`（核对过）/ `unverified`（手机这边核对没过，照样交给服务器，由服务器定）/ `pending`（「请求购买」等家长批准、或者付款要先处理，批准以后从 `echo-iap` 事件来）/ `cancelled`。`purchased` / `unverified` 带交易（见下）。`fail`：`busy`（上一个还没完）、`payments-disabled`（屏幕使用时间禁止了购买）、`not-found`、`network`、`purchase`… |
-| `iapRestore(id)` | 恢复购买：`AppStore.sync()`（可能要输 Apple 账户密码）再列有效的订阅。`ok`：`{synced, syncError?, cancelled?, entitlements:[交易…]}`——同步失败也照样列 |
-| `iapCurrent(id)` | 现在有效的订阅（`Transaction.currentEntitlements`，不弹界面）。`ok`：`{entitlements:[交易…]}` |
+| `iapRestore(id)` | 恢复购买：`AppStore.sync()`（可能要输 Apple 账户密码）再列有效的订阅。`ok`：`{synced, syncError?, cancelled?, entitlements:[交易…]}`——同步失败也照样列。**加时包不在里面**（消耗型的苹果本来就不列，这里再滤一次）：余额在服务器上，换手机登录同一个账号照样在 |
+| `iapCurrent(id)` | 现在有效的订阅（`Transaction.currentEntitlements`，不带消耗型的，不弹界面）。`ok`：`{entitlements:[交易…]}` |
 | `iapPending(id)` | 还没 `finish` 的交易（`Transaction.unfinished`）。`ok`：`{transactions:[交易 + kind…]}`。**网页每次打开（登录以后）问一次**：上次买完 App 被杀、或者网页还没打开时来的续费都在这里 |
 | `iapFinish(id, transactionId)` | 服务器存好了这一笔（`POST /v1/iap/apple` 回了 200）才调：`finish()`。`ok`：`{finished:true}`；已经 finish 过、没有这一笔是 `{finished:false, reason:'not-unfinished'}`（不算错）。**原生自己从不 finish**：没 finish 的苹果下次打开 App 再给一次 |
 | `iapManage(id)` | 系统的「管理订阅」面板（取消、换月度 / 年度）。关掉以后回 `ok {shown:true}`，网页再 `iapCurrent` |
 | `appleSignIn(id, nonce)` | 通过 Apple 登录。`nonce` 是网页生成的随机串（16–256 个看得见的 ASCII 字），原生把它的 SHA-256（小写十六进制）放进请求，网页把**原文**和 `identityToken` 一起交给 `POST /v1/auth/apple`。`ok`：`{identityToken, authorizationCode, user, email?, fullName?:{givenName, familyName…}, realUserStatus}`（`email`、`fullName` 只有第一次授权才给）；自己点了取消：`ok {cancelled:true}`。`fail`：`bad-nonce`、`unavailable`（这个包没有登录权限，见下）、`busy`、`unknown`（1000 号，带 `hint`）、`failed`… |
 | `appleCredentialState(id, user)` | 这个 Apple 用户编号还授权着没有：`ok {state:'authorized'/'revoked'/'notFound'/'transferred'}`。`revoked` = 用户在「设置」里停用了，网页应该退出登录。没有登录权限的包：`fail unavailable` |
 
-**交易**（`iapBuy`、`iapCurrent`、`iapRestore`、`iapPending` 和事件里的每一项）：`{jws, verified, verifyError?, transactionId, originalId, productId, purchaseDate, expires, revoked, revocationReason?, upgraded, appAccountToken, environment, ownership}`。`jws` = `VerificationResult.jwsRepresentation`，原样作为 `signedTransaction` 交给服务器；编号是**字符串**（UInt64，JavaScript 的数字放不下全部）；时间是毫秒，没有就是 `null`；`environment` 是 `Production` / `Sandbox` / `Xcode`。
+**交易**（`iapBuy`、`iapCurrent`、`iapRestore`、`iapPending` 和事件里的每一项）：`{jws, verified, verifyError?, transactionId, originalId, productId, type, purchaseDate, expires, revoked, revocationReason?, upgraded, appAccountToken, environment, ownership}`。`jws` = `VerificationResult.jwsRepresentation`，原样作为 `signedTransaction` 交给服务器；编号是**字符串**（UInt64，JavaScript 的数字放不下全部）；时间是毫秒，没有就是 `null`；`environment` 是 `Production` / `Sandbox` / `Xcode`；`type` 是 `Consumable`（加时包，没有 `expires`）/ `Auto-Renewable Subscription`。
 
 **事件** `echo-iap`（`window.addEventListener('echo-iap', e => …)`，和 `echo-mic` 一样的写法）：一开 App 原生就听 `Transaction.updates`，续费、退款 / 撤销、「请求购买」被批准、别的设备上买的、优惠码，来一笔发一次，`e.detail` = 交易 + `kind`：`purchase` / `renewal` / `revoked` / `expired` / `upgraded`（退款最先判）。网页收到就交给服务器，服务器回 200 再 `iapFinish`。网页还没打开时来的没 finish 的不会丢（`iapPending` 拿）；已经 finish 过、后来退了款的不在 `iapPending` 里，以服务器收到的 App Store 通知为准。
 StoreKit 只把交易交给**当时正在听**的人，所以 `Store.start()` 用 `userInitiated` 优先级（以前用 `background`，云上测试里任务一直没排上，家长批准的那一笔就丢了），序列自己结束了会重新订阅。
 
-网页那边的顺序（下一步做账号页和付费墙时照这个）：登录（邮箱验证码，或 `appleSignIn` → `POST /v1/auth/apple`）→ `GET /v1/me` 拿 `iapToken` → `iapPending`，有就逐笔交给服务器再 `iapFinish` → 付费墙 `iapProducts` → `iapBuy(…, iapToken)` → `purchased` / `unverified` 交给服务器 → `iapFinish`；「恢复购买」按钮 `iapRestore` → 每个 `jws` 交给服务器。苹果审核要求付费墙上写清价格、周期、自动续费、怎么取消，并有《使用条款》和《隐私政策》的链接（见下面的清单）。
+网页那边的顺序（下一步做账号页和付费墙时照这个）：登录（邮箱验证码，或 `appleSignIn` → `POST /v1/auth/apple`）→ `GET /v1/me` 拿 `iapToken` → `iapPending`，有就逐笔交给服务器再 `iapFinish` → 付费墙 `iapProducts` → `iapBuy(…, iapToken)` → `purchased` / `unverified` 交给服务器 → `iapFinish`；「恢复购买」按钮 `iapRestore` → 每个 `jws` 交给服务器。加时包一样：`iapBuy` → 交给服务器（`POST /v1/iap/apple`，回 200 或 `409 iap_owned` 都算记好了）→ `iapFinish`；服务器没回好就不 finish，下次打开从 `iapPending` 再交。苹果审核要求付费墙上写清价格、周期、自动续费、怎么取消，并有《使用条款》和《隐私政策》的链接（见下面的清单）。
 
 ### 通过 Apple 登录的权限：不签名的包 / 签名的包
 
@@ -185,9 +186,9 @@ TestFlight 的工作流先带着它签；苹果不肯（App ID 上没勾「Sign 
 
 ### 本地 App Store（StoreKit 测试）
 
-- `App/Store.storekit`：Xcode 的 StoreKit 配置文件，一个订阅组「Echo Island Premium」，两个自动续期订阅 `com.echoisland.app.premium.monthly`（US$8.99 / 月）、`com.echoisland.app.premium.yearly`（US$59.99 / 年，7 天免费试用——**例子**，真的价格和试用在 App Store Connect 里定，这个文件只给测试用）。改了 App 标识，这里的两个编号也要跟着改（`tests/ios.test.js` 核对）。
+- `App/Store.storekit`：Xcode 的 StoreKit 配置文件，一个订阅组「Echo Island Premium」，两个自动续期订阅 `com.echoisland.app.premium.monthly`（US$8.99 / 月）、`com.echoisland.app.premium.yearly`（US$59.99 / 年），都带 7 天免费试用；两个消耗型的 AI 加时包 `com.echoisland.app.time60`（US$4.99）、`com.echoisland.app.time200`（US$12.99）。真的价格和试用在 App Store Connect 里定，这个文件只给测试用。改了 App 标识，这里的编号也要跟着改（`tests/ios.test.js` 核对）。
 - 在 Mac 的 Xcode 里 ⌘R：scheme 的运行设置用它（`project.yml` 的 `storeKitConfiguration`），买东西不花钱、不连苹果；Debug → StoreKit → Manage Transactions 里能退款、让订阅过期、批准「请求购买」。正式包、TestFlight 不受影响。
-- 单元测试 `Tests/StoreKitTests.swift` 用 `SKTestSession(contentsOf:)` 读测试包里的那一份（不弹界面）：商品、买月度（JWS 里带着账号的 UUID）、`iapPending` → `iapFinish`、请求购买 → 批准以后从事件来、恢复、强制续费 → `renewal` 事件 → 过期以后不再有效、退款 → `revoked` 事件。要事件的测试先等 `store.listening`（听的任务跑起来了）再买，和 App 里一打开就听一样。`kind` 的规则（退款优先）另有不用 StoreKit 的单元测试（`AccountLogicTests.testTransactionKinds`）。取消只测了结果怎么回（`AccountLogicTests`：关掉了确认界面的测试里点不了「取消」）；`unverified` 在本地 App Store 里造不出来。
+- 单元测试 `Tests/StoreKitTests.swift` 用 `SKTestSession(contentsOf:)` 读测试包里的那一份（不弹界面）：商品、买月度（JWS 里带着账号的 UUID）、`iapPending` → `iapFinish`、请求购买 → 批准以后从事件来、恢复、强制续费 → `renewal` 事件 → 过期以后不再有效、退款 → `revoked` 事件；加时包（`testTimePacks`）：问得到（`kind pack`）、买（`type Consumable`、没有到期时间）→ `iapPending` 里有 → 不在有效的订阅里 → `iapFinish` → 能再买。要事件的测试先等 `store.listening`（听的任务跑起来了）再买，和 App 里一打开就听一样。`kind` 的规则（退款优先）另有不用 StoreKit 的单元测试（`AccountLogicTests.testTransactionKinds`）。取消只测了结果怎么回（`AccountLogicTests`：关掉了确认界面的测试里点不了「取消」）；`unverified` 在本地 App Store 里造不出来。
 - Xcode 本地 App Store 的交易是 Xcode 的证书签的：手机上算核对过，**服务器那边会拒**（`cloud/API.md`：只认 Apple Root CA – G3），这是对的。
 - UI 测试（`-EchoSelfTest store`）只要求异步桥一路通（网页 → `Store.swift` → `window.__echoNative`，用一个当场回的 `bad-token`）；问商品、有商品时弹不弹购买面板只记下来：`xcodebuild test` 不把配置文件交给模拟器（UI 测试里 `SKTestSession` 也管不到被测的 App），云上多半一个商品都没有。
 
@@ -337,8 +338,17 @@ git push origin testflight-20261119-1
   | Premium Yearly | `com.echoisland.app.premium.yearly` | 1 年 | US$59.99 |
 
   要换编号：打包时设 `ECHO_IAP_MONTHLY` / `ECHO_IAP_YEARLY`，服务器的 `APPLE_PRODUCTS` 也要一样（`cloud/API.md` §7）。
+- **AI 加时包**（2026-12-21）：我的 App → 回声岛 → App 内购买项目 → ＋ → 类型选**消耗型项目**，建两个：
+
+  | 参考名称 | 产品 ID（和 `make-config.mjs` 的默认值、服务器的 `APPLE_PACKS` 一字不差） | 价格 |
+  | --- | --- | --- |
+  | AI Time 60 | `com.echoisland.app.time60` | US$4.99 |
+  | AI Time 200 | `com.echoisland.app.time200` | US$12.99 |
+
+  显示名称、描述写「多 60 分钟 AI 聊天，不过期」这类（不写模型和公司名）；也要审核截图（会员页下面「AI 加时包」那一块）。分钟数只写在服务器的 `APPLE_PACKS` 里，改价格不用改代码。
+  要换编号：打包时设 `ECHO_IAP_PACKS`（逗号隔开），服务器的 `APPLE_PACKS` 也要一样。
 - 每个订阅填：显示名称和描述（至少英文、简体中文）、**审核截图**（付费墙的截图）、审核备注。
-- **首次优惠**（可选）：年度 7 天免费试用只是 `Store.storekit` 里的**例子**，在这里定真的（订阅 → 订阅价格 → 推介促销优惠）。
+- **首次优惠**：2026-12-21 老板定月度、年度**都开 7 天免费试用**（订阅 → 订阅价格 → 推介促销优惠 → 免费、1 周）。App 只照 StoreKit 说的显示（这个 Apple 账户还能用试用，按钮才写「免费试用 7 天」，下面一行写试用完多少钱），天数、价格都不写死。
 - 第一次提交审核时，订阅要和 App 的版本**一起**提交（版本页面「App 内购买项目和订阅」里勾上）。
 
 **2. App Store 服务器通知（V2）** —— App 信息 → App Store 服务器通知
@@ -364,7 +374,7 @@ git push origin testflight-20261119-1
 | --- | --- | --- | --- | --- |
 | 联系信息 → 电子邮件地址 | 是（登录、儿童账号的家长同意邮件） | 是 | 否 | App 功能 |
 | 标识符 → 用户 ID | 是（账号编号、Apple 的用户编号） | 是 | 否 | App 功能 |
-| 购买项目 → 购买历史记录 | 是（订阅） | 是 | 否 | App 功能 |
+| 购买项目 → 购买历史记录 | 是（订阅、AI 加时包） | 是 | 否 | App 功能 |
 | 用户内容 → 音频数据 | 是（说的话，转给 AI 识别和回答，不保存） | 是 | 否 | App 功能 |
 | 用户内容 → 其他用户内容 | 是（聊天打的字、举报的那几句） | 是 | 否 | App 功能 |
 

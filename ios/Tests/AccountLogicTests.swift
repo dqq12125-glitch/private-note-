@@ -59,6 +59,18 @@ final class StoreLogicTests: XCTestCase {
         XCTAssertEqual(Store.kind(revoked: nil, expires: nil, upgraded: false, id: 0, originalId: 0, now: now), "purchase", "本地 App Store 的编号从 0 开始也认得")
     }
 
+    // AI 加时包：打包设置里的逗号列表拆开；商品分类（订阅优先，写了的或者 App Store 说是消耗型的算加时包）
+    func testPackIdsAndKinds() {
+        XCTAssertEqual(Store.list(" a.time60, b.time200,,"), ["a.time60", "b.time200"])
+        XCTAssertEqual(Store.list(""), [])
+        let m = "x.premium.monthly", y = "x.premium.yearly", packs = ["x.time60", "x.time200"]
+        XCTAssertEqual(Store.kindOf(id: m, consumable: false, monthly: m, yearly: y, packs: packs), "monthly")
+        XCTAssertEqual(Store.kindOf(id: y, consumable: false, monthly: m, yearly: y, packs: packs), "yearly")
+        XCTAssertEqual(Store.kindOf(id: "x.time200", consumable: false, monthly: m, yearly: y, packs: packs), "pack")
+        XCTAssertEqual(Store.kindOf(id: "x.other", consumable: true, monthly: m, yearly: y, packs: packs), "pack", "没写进打包设置、但 App Store 说是消耗型的")
+        XCTAssertEqual(Store.kindOf(id: "x.other", consumable: false, monthly: m, yearly: y, packs: packs), "")
+    }
+
     // 还没开始听：listening 是 false；stop() 以后也是
     @MainActor
     func testListenerFlag() async {

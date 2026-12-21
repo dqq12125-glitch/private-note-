@@ -1,9 +1,11 @@
 import UIKit
 import StoreKit
 
-// 订阅（App 内购买，StoreKit 2）。iPhone 才有；安卓以后接 Google Play 结算，现在没有对应的方法。
+// 订阅和 AI 加时包（App 内购买，StoreKit 2）。iPhone 才有；安卓以后接 Google Play 结算，现在没有对应的方法。
+// AI 加时包（2026-12-21）是消耗型商品：买、交给服务器、服务器加好余额才 finish，和订阅走同一套方法；
+// 余额记在服务器上（换手机照样在），恢复购买不管它（苹果的「现在有效的」里本来就没有消耗型的，这里再滤一次）。
 // 给网页的几个异步方法（Bridge.callAsync → 这里 → window.__echoNative(id, 'ok' / 'fail', JSON 文字)）：
-//   iapProducts  两个订阅的名字、价格、周期、首次优惠（免费试用）和这个账号还能不能用首次优惠
+//   iapProducts  两个订阅和加时包的名字、价格、周期、首次优惠（免费试用）和这个账号还能不能用首次优惠
 //   iapBuy       买：带上服务器给这个账号的 UUID（appAccountToken），苹果的服务器通知按它找到账号
 //   iapRestore   恢复购买：AppStore.sync() 再列出现在有效的订阅
 //   iapCurrent   现在有效的订阅（不弹任何界面）
@@ -31,10 +33,11 @@ struct StoreReply {
 @MainActor
 final class Store {
     // App 里只有一个（AppDelegate 一开 App 就 start()，Bridge 设 onEvent）
-    static let shared = Store(monthly: BuildConfig.iapMonthly, yearly: BuildConfig.iapYearly)
+    static let shared = Store(monthly: BuildConfig.iapMonthly, yearly: BuildConfig.iapYearly, packs: Store.list(BuildConfig.iapPacks))
 
     let monthly: String
     let yearly: String
+    let packs: [String]          // AI 加时包（消耗型）的商品编号
     // 有交易从 Transaction.updates 来了（续费、退款……）：交给网页。detail 见 eventBody
     var onEvent: (@MainActor (_ detail: [String: Any]) -> Void)?
     private var listener: Task<Void, Never>?
@@ -43,9 +46,10 @@ final class Store {
     private var waiting: [UInt64: Transaction] = [:]      // 还没 finish 的（等网页说服务器存好了）
     private var buying = false
 
-    init(monthly: String, yearly: String) {
+    init(monthly: String, yearly: String, packs: [String] = []) {
         self.monthly = monthly
         self.yearly = yearly
+        self.packs = packs
     }
 
     // ---------- 小工具（纯逻辑，测试直接调） ----------
@@ -54,6 +58,19 @@ final class Store {
     nonisolated static func okId(_ id: String) -> Bool {
         let ok = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._")
         return !id.isEmpty && id.count <= 100 && id.unicodeScalars.allSatisfy { ok.contains($0) }
+    }
+
+    // "a, b,,c" → ["a", "b", "c"]（打包设置里的加时包商品编号、网页传来的商品编号都是逗号隔开）
+    nonisolated static func list(_ s: String) -> [String] {
+        return s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    // 商品是哪一类：monthly / yearly / pack（AI 加时包：打包设置里写了的，或者 App Store 说是消耗型的）/ ''
+    nonisolated static func kindOf(id: String, consumable: Bool, monthly: String, yearly: String, packs: [String]) -> String {
+        if id == monthly { return "monthly" }
+        if id == yearly { return "yearly" }
+        if packs.contains(id) || consumable { return "pack" }
+        return ""
     }
 
     // 时间 → 毫秒（和原生桥别的时间一样）
@@ -135,6 +152,7 @@ final class Store {
         o["transactionId"] = String(t.id)
         o["originalId"] = String(t.originalID)
         o["productId"] = t.productID
+        o["type"] = t.productType.rawValue                 // "Consumable"（加时包）/ "Auto-Renewable Subscription"……
         o["purchaseDate"] = ms(t.purchaseDate)
         o["expires"] = msOrNull(t.expirationDate)
         o["revoked"] = msOrNull(t.revocationDate)
@@ -218,10 +236,10 @@ final class Store {
 
     // ---------- 给网页的方法 ----------
 
-    // ids：逗号分开的商品编号（网页传数组也行，echo-native.js 转成 "a,b"）；空的 = 月度、年度两个
+    // ids：逗号分开的商品编号（网页传数组也行，echo-native.js 转成 "a,b"）；空的 = 月度、年度两个 + 加时包
     func products(_ list: String) async -> StoreReply {
-        var ids = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        if ids.isEmpty { ids = [monthly, yearly] }
+        var ids = Store.list(list)
+        if ids.isEmpty { ids = [monthly, yearly] + packs }
         guard ids.count <= 20, ids.allSatisfy(Store.okId) else { return .fail("bad-product", "product ids are letters, digits, dots and underscores") }
         do {
             let found = try await Product.products(for: ids)
@@ -241,7 +259,8 @@ final class Store {
     private func productBody(_ p: Product) async -> [String: Any] {
         var o: [String: Any] = [
             "id": p.id,
-            "kind": p.id == monthly ? "monthly" : p.id == yearly ? "yearly" : "",
+            "kind": Store.kindOf(id: p.id, consumable: p.type == .consumable, monthly: monthly, yearly: yearly, packs: packs),
+            "type": p.type.rawValue,
             "title": p.displayName,
             "description": p.description,
             "displayPrice": p.displayPrice,
@@ -294,10 +313,10 @@ final class Store {
         }
     }
 
-    // 现在有效的订阅（每一项和 describe 一样，网页把每个 jws 交给服务器）
+    // 现在有效的订阅（每一项和 describe 一样，网页把每个 jws 交给服务器）。消耗型的（加时包）不算：余额在服务器上，恢复购买不碰它
     func entitlements() async -> [[String: Any]] {
         var out: [[String: Any]] = []
-        for await r in Transaction.currentEntitlements { out.append(Store.describe(r)) }
+        for await r in Transaction.currentEntitlements where Store.payload(r).productType != .consumable { out.append(Store.describe(r)) }
         return out
     }
 

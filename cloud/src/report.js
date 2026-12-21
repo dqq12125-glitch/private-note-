@@ -1,6 +1,7 @@
 // 举报：孩子在某句 AI 的话上按「举报」，App 把最后几句发来，存 REPORT_DAYS 天（默认 90）给我们检查；服务器平时不存聊天记录。API.md §9
 import { HttpError, bad, json, randId, readJson, sameSecret, isoOrNull } from './util.js';
 import { hitD1 } from './ratelimit.js';
+import { foldStaleDb } from './quota.js';
 
 const REASONS = ['rude', 'scary', 'wrong', 'personal', 'other'];
 const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -44,8 +45,7 @@ export async function purge(env, cfg, now) {
     DB.prepare('DELETE FROM rl WHERE exp < ?1').bind(now),
     DB.prepare('DELETE FROM consents WHERE state = \'pending\' AND expires_at < ?1').bind(now),   // 家长没点的请求：过期就连家长邮箱一起删
     DB.prepare('DELETE FROM iap_notes WHERE at < ?1').bind(now - 60 * DAY),
-    DB.prepare('INSERT INTO usage (user_id, day, talk_sec) SELECT user_id, day, sec FROM talk_live WHERE beat_at < ?1 ON CONFLICT(user_id, day) DO UPDATE SET talk_sec = talk_sec + excluded.talk_sec').bind(stale),
-    DB.prepare('DELETE FROM talk_live WHERE beat_at < ?1').bind(stale),
+    ...foldStaleDb(DB, stale, now),   // 断掉的聊天：超出当天额度的那一截从加时包扣，再记进用量、删掉
     DB.prepare('DELETE FROM usage WHERE day < ?1').bind(keepDay),
   ]);
   return { reports: res[0].meta.changes, sessions: res[1].meta.changes };
