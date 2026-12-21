@@ -8,9 +8,9 @@
    渲染器接口和 world3d-open.js 一样：load / resize / draw / destroy / glState / glCheck / info / marks / orbit / quarter / camState / heading / probe / stats */
 (function () {
   'use strict';
-  // 三档画质：dpr 像素比上限，shadow 影子图，post 后期（描边 + 柔光 + 调色），msaa 抗锯齿，bloom 柔光缩几倍，det 东西多细，sub 洞穴山体每格切几份，lamps 同时几盏灯，over 机关地板每格多少像素，tex 墙和地板的贴图，cell 纸片人
+  // 三档画质：dpr 像素比上限（精美档最多 2 倍，和 world3d-open.js 一样：3 倍屏按 3 倍画太烫），shadow 影子图，post 后期（描边 + 柔光 + 调色），msaa 抗锯齿，bloom 柔光缩几倍，det 东西多细，sub 洞穴山体每格切几份，lamps 同时几盏灯，over 机关地板每格多少像素，tex 墙和地板的贴图，cell 纸片人
   const TIERS = {
-    high: { dpr: 3, shadow: 2048, post: true, msaa: 4, bloom: 4, det: 2, sub: 4, lamps: 6, over: 224, tex: 512, atlas: 1024, cell: 192, life: 1, aniso: 8 },
+    high: { dpr: 2, shadow: 2048, post: true, msaa: 4, bloom: 4, det: 2, sub: 4, lamps: 6, over: 224, tex: 512, atlas: 1024, cell: 192, life: 1, aniso: 8 },
     mid: { dpr: 1.5, shadow: 1024, post: true, msaa: 2, bloom: 6, det: 1, sub: 3, lamps: 5, over: 160, tex: 512, atlas: 1024, cell: 96, life: .6, aniso: 4 },
     low: { dpr: 1, shadow: 0, post: false, msaa: 0, bloom: 0, det: 1, sub: 2, lamps: 4, over: 112, tex: 256, atlas: 512, cell: 64, life: .3, aniso: 2 },
   };

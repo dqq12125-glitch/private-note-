@@ -51,6 +51,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         #endif
         AppAudio.configure()
         watchAudio()
+        watchPower()
         buildWebView()
         loadHome()
     }
@@ -191,6 +192,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             reopen()
         }
         bridge.notifyMic()
+        bridge.notifyPower()
         bridge.applyBackupPolicy()
         // 来电、Siri、闹钟打断过声音：让网页把被打断的声音接上
         runJS(GameViewController.wakeJS)
@@ -238,6 +240,19 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.audioInterrupted(ended: true) }
         })
+    }
+
+    // ---------- 手机变烫、低电量模式（2026-12 性能）----------
+
+    // 系统说温度档变了（ProcessInfo.thermalStateDidChangeNotification）、低电量模式开关了（NSProcessInfoPowerStateDidChange）：
+    // 告诉网页（事件 echo-power），网页在 serious / critical、低电量模式时主动降一档画质。两个通知可能从别的线程来，指定在主线程收
+    private func watchPower() {
+        let nc = NotificationCenter.default
+        for name in [ProcessInfo.thermalStateDidChangeNotification, Notification.Name.NSProcessInfoPowerStateDidChange] {
+            observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.bridge.notifyPower() }
+            })
+        }
     }
 
     private func audioInterrupted(ended: Bool) {

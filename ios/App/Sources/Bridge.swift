@@ -41,6 +41,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
     private let defaults = UserDefaults.standard
     private let backups = BackupStore()
     private var micLast = ""
+    private var powerLast = ""
     private(set) lazy var net = DashScope { [weak self] gen, id, type, data in self?.callback(gen, id, type, data) }
     // 「通过 Apple 登录」的面板挂在游戏画面的窗口上
     private lazy var apple = AppleSignIn { [weak self] in self?.host?.view.window }
@@ -61,6 +62,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             defaults.set(true, forKey: "installed")
         }
         micLast = Bridge.micState()
+        powerLast = Bridge.powerJson()
         // 订阅：Transaction.updates 来的交易（续费、退款、家长批准了的「请求购买」）发事件 echo-iap 给网页。
         // 网页还没打开时来的不会丢：网页打开后调 iapPending 拿还没 finish 的
         Store.shared.onEvent = { [weak self] detail in
@@ -320,6 +322,9 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             // iPhone 才有：这个包能不能「通过 Apple 登录」（签名的正式包才带权限），订阅的两个商品编号
             "appleSignIn": AppleSignIn.available,
             "iapProducts": [BuildConfig.iapMonthly, BuildConfig.iapYearly],
+            // 手机烫不烫、开没开低电量模式（world.js 的 heatTune 看它主动降一档画质；变了另外发事件 echo-power）
+            "thermal": Bridge.thermalState(),
+            "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
         ]
         return Bridge.json(o)
     }
@@ -342,6 +347,34 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
         case .notDetermined: return "denied"
         default: return "blocked"
         }
+    }
+
+    // ---------- 手机烫不烫、低电量模式（2026-12 性能：iPhone 玩久了发烫） ----------
+
+    // ProcessInfo.thermalState：nominal 正常 / fair 有点热 / serious 烫了（系统开始降频）/ critical 很烫。
+    // 网页只在 serious / critical 时主动降一档画质（world.js 的 heatTune），nominal / fair 不管
+    nonisolated static func thermalState() -> String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: return "nominal"
+        case .fair: return "fair"
+        case .serious: return "serious"
+        case .critical: return "critical"
+        @unknown default: return "nominal"
+        }
+    }
+
+    // {"thermal":"nominal","lowPower":false}：和 diag() 里的两项一样
+    nonisolated static func powerJson() -> String {
+        Bridge.json(["thermal": Bridge.thermalState(), "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled] as [String: Any])
+    }
+
+    // 手机变烫 / 凉下来、低电量模式开了 / 关了就告诉网页：事件 echo-power（detail = {thermal, lowPower}）。
+    // GameViewController 听系统的两个通知来叫它，回到前台也叫一次（在后台时变了的，网页收不到）
+    func notifyPower() {
+        let s = Bridge.powerJson()
+        let changed = !powerLast.isEmpty && powerLast != s
+        powerLast = s
+        if changed { emit("echo-power", "JSON.parse(" + Bridge.jsStr(s) + ")") }
     }
 
     // 麦克风状态变了（系统弹窗点完、从「设置」里打开回来）就告诉网页：事件 echo-mic

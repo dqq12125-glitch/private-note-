@@ -133,7 +133,7 @@ cd ios && xcodegen generate && open EchoIsland.xcodeproj
 | 方法 | iPhone 上 |
 | --- | --- |
 | 同步的 22 个 | 走 `prompt()`：网页在等原生回答时停一下（几毫秒）。网页自己换掉 `window.prompt` 不影响（先留了一份） |
-| `diag()` | 没有 `sdk` / `android`；有 `platform: "ios"`、`ios`（系统版本）、`model`；`webview` 是 `WebKit`；`lastCrash` 一直是 false（iPhone 分不出崩了还是被收内存）；`micLastDeny` 是空的 |
+| `diag()` | 没有 `sdk` / `android`；有 `platform: "ios"`、`ios`（系统版本）、`model`；`webview` 是 `WebKit`；`lastCrash` 一直是 false（iPhone 分不出崩了还是被收内存）；`micLastDeny` 是空的；另有 `thermal`（手机烫不烫，`ProcessInfo.thermalState`：`nominal` / `fair` / `serious` / `critical`）和 `lowPower`（低电量模式）。这两项变了发事件 `echo-power`（`detail` = `{thermal, lowPower}`，回到前台也核对一次）；网页在 `serious` / `critical` 或低电量模式时，自动画质主动降一档（`world.js` 的 `heatTune`，只管这一次打开） |
 | `micPermission()` | `denied` = 还没问过（再开口会弹系统框）；被拒绝过一次就是 `blocked`（iPhone 不会再弹框，只能去「设置」里打开） |
 | `openAppSettings()` | 打开「设置 → 回声岛」（里面有「麦克风」开关） |
 | `backupWrite()` / `backupList()` / `backupRead()` | 写在 App 的「文稿」里：「文件」App →「我的 iPhone」→「回声岛」看得到、拷得走。**删掉 App 这个文件夹跟着没了**（安卓的「下载/EchoIsland」卸载也不删），所以「导出存档」更要紧 |

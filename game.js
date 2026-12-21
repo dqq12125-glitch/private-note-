@@ -2575,19 +2575,23 @@
   const langNoCloud = () => !!LANG && cloudOn() && !localSR() && !langSrv();
   // 正在听的时候，亮着的话筒（哪个画面的都是 .mic.on）跟着声音大小鼓起一圈：一开口就看得到反应，不用等识别出字
   // （2026-11-24 老板：「说话那里还是有点卡」——手机出第一个字要一两秒，这之前画面一动不动）。响度是 talk.js 量的（EchoTalk.level()），
-  // 这里每一帧把它写成话筒上的 --lv（0–1）：往上跟得快、往下落得慢。不听了就停、把 --lv 拿掉
+  // 这里把它写成话筒上的 --lv（0–1）：往上跟得快、往下落得慢。不听了就停、把 --lv 拿掉。
+  // 每秒最多写 30 次、值没变就不写（2026-12 性能：每写一次整个话筒连光圈都要重画；以前每帧都写，不出声时也一直在写）
   function micMeter() {
     if (RT.meter || reduced || !window.EchoTalk || !EchoTalk.level || !window.requestAnimationFrame) return;
     RT.meter = true;
-    let lv = 0;
-    (function f() {
+    let lv = 0, at = 0, put = '';
+    (function f(now) {
       const on = RT.listening;
+      if (on && now && now - at < 30) { requestAnimationFrame(f); return; }
+      const k = at && now ? Math.min(100, now - at) / (1000 / 60) : 1; at = now || 0;   // 隔了几个「六十分之一秒」：照原来每帧的快慢算，隔一帧写也一样快
       const want = on ? Math.max(0, Math.min(1, (EchoTalk.level() - 0.012) / 0.07)) : 0;
-      lv = want > lv ? lv + (want - lv) * 0.6 : lv * 0.88;
-      $$('.mic.on').forEach(m => m.style.setProperty('--lv', lv.toFixed(3)));
+      lv = want > lv ? lv + (want - lv) * (1 - Math.pow(0.4, k)) : lv * Math.pow(0.88, k);
+      const v = lv < 0.005 ? '0' : lv.toFixed(2);
+      if (v !== put) { put = v; $$('.mic.on').forEach(m => m.style.setProperty('--lv', v)); }
       if (on) requestAnimationFrame(f);
       else { RT.meter = false; $$('.mic').forEach(m => m.style.removeProperty('--lv')); }
-    })();
+    })(0);
   }
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();

@@ -14,6 +14,8 @@
 //   iPhone 版：platform: 'ios' 时 diag() 照 ios/App/Sources/Bridge.swift 的 diagJson() 回——没有 sdk / android，有 platform 'ios'、
 //   ios（系统版本，默认 '26.1'）、model（hw.machine，默认 'iPhone17,3'）、webview 'WebKit'、micLastDeny {}；剩余空间照旧用 storage。
 //   这三个也能在页面里改（window.__fakeNative.ios = '17.5'），下一次 diag() 就是新的。
+//   iPhone 版的 diag() 还有 thermal（手机烫不烫：nominal / fair / serious / critical，默认 nominal）和 lowPower（低电量模式，默认 false），
+//   install 时传 thermal / lowPower；页面里 window.__fakeNative.power('serious', false) 改掉并发事件 echo-power（和 Bridge.swift 的 notifyPower 一样）。
 //   iPhone 才有的异步方法（订阅、通过 Apple 登录、口语题的本机识别 speechState / speechStart / speechStop + 事件 echo-speech）见下面 platform 'ios' 那一段；
 //   本机识别默认「这台手机没有」（和云上的模拟器一样），要用就传 speech: { state: {onDevice: true, …}, start: 'ok', script: [...] }。
 //   注意：网页只在 window.ECHO_IOS（真 App 里 echo-native.js 设的）时才用本机识别，测试要自己设。
@@ -39,6 +41,7 @@ function installFakeEchoNative(opts) {
     platform: opts.platform === 'ios' ? 'ios' : 'android',
     ios: opts.ios || '26.1',
     model: opts.model !== undefined ? opts.model : 'iPhone17,3',
+    thermal: opts.thermal || 'nominal', lowPower: !!opts.lowPower,
     okAt: 0,              // 最近一次输对密码的时间（setPin 改密码要 2 分钟内输对过）
     orient: 'portrait',
     fails: 0, lockUntil: 0, lockouts: 0, lastLock: 0,
@@ -49,6 +52,12 @@ function installFakeEchoNative(opts) {
   };
   const cb = (id, type, data) => setTimeout(() => { if (W.__echoNative) W.__echoNative(id, type, data); }, 0);
   const emit = (name, detail) => { try { W.dispatchEvent(new W.CustomEvent(name, { detail })); } catch (e) { /* 没有 DOM 时忽略 */ } };
+  // 手机变烫 / 低电量模式开关（只有 iPhone 版发事件）：变了才发，detail 和 diag() 里的两项一样
+  S.power = (thermal, lowPower) => {
+    const t = thermal || S.thermal, l = lowPower == null ? S.lowPower : !!lowPower, changed = t !== S.thermal || l !== S.lowPower;
+    S.thermal = t; S.lowPower = l;
+    if (changed && S.platform === 'ios') emit('echo-power', { thermal: t, lowPower: l });
+  };
   const day = () => { const d = new Date(S.now()); return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
   const NAME = /^echo-save-(\d{8})(?: \((\d{1,4})\))?\.json$/;
   const sorted = () => Object.keys(S.backups).filter(n => NAME.test(n))
@@ -87,7 +96,7 @@ function installFakeEchoNative(opts) {
     diag() {
       log('diag');
       return JSON.stringify(Object.assign(S.platform === 'ios'
-        ? { renderGone: 0, lastGone: 0, lastCrash: false, platform: 'ios', ios: S.ios, model: S.model, webview: 'WebKit', debug: true, micLastDeny: {} }
+        ? { renderGone: 0, lastGone: 0, lastCrash: false, platform: 'ios', ios: S.ios, model: S.model, webview: 'WebKit', debug: true, micLastDeny: {}, thermal: S.thermal, lowPower: S.lowPower }
         : { renderGone: 0, lastGone: 0, lastCrash: false, sdk: 35, android: '15', webview: 'fake', debug: true }, S.diagExtra || {}));
     },
     takeRecovered() { log('takeRecovered'); const r = S.recovered; S.recovered = false; return r; },

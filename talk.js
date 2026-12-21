@@ -614,7 +614,11 @@
   const glue = (list, len) => { const f = new Float32Array(len); let p = 0; list.forEach(c => { f.set(c, p); p += c.length; }); return f; };
 
   // ---------- 麦克风：16kHz 单声道 16 位 PCM ----------
-  const WORKLET = 'class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("tk-cap",P);';
+  // 收声音的小程序：攒够约 32 毫秒（16kHz 是 512 个样本）再交给网页一次。以前每 128 个样本（8 毫秒）就交一次，
+  // 麦克风开着（包括用完预热着的 15 秒）网页每秒要收 125 次（2026-12 性能）；识别、量响度都按样本数和时长算，块大一点不影响
+  const WORKLET = 'class P extends AudioWorkletProcessor{constructor(){super();this.N=Math.max(128,Math.round(sampleRate*0.032/128)*128);this.b=new Float32Array(this.N);this.n=0}' +
+    'process(i){const c=i[0]&&i[0][0];if(!c)return true;if(this.n+c.length>this.N)this.out();this.b.set(c,this.n);this.n+=c.length;if(this.n>=this.N)this.out();return true}' +
+    'out(){if(this.n)this.port.postMessage(this.b.slice(0,this.n));this.n=0}}registerProcessor("tk-cap",P);';
   const workletUrl = () => workletUrl.u || (workletUrl.u = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
   // got：这次按住收到了多少样本（一个都没有 = 麦克风死了，见 up）；st：换 16kHz 用的状态
   const MIC = { ctx: null, stream: null, node: null, on: false, buf: [], len: 0, rate: 16000, got: 0, st: { pos: 0 }, bad: false };   // bad：重开没开成

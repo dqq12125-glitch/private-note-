@@ -250,6 +250,9 @@
   let PAL = null;         // 新教学（teach/errand.js）让跟着走的怪兽站在哪一格、脸朝镜头：{ x, y, map }；平常 null，什么都不变
   let held = null, dlg = null, busy = false, wipeT = 0;
   const $ = id => document.getElementById(id);
+  // 玩久了、手机烫了、开着低电量模式：自动画质主动降一档（见 heatTune）。n 这次降了几档（frame 量出来慢还能再降），why 为什么（long / hot / lowPower），
+  // therm、low：原生说的手机温度（iPhone 的 ProcessInfo.thermalState：nominal / fair / serious / critical）和低电量模式；play0 从什么时候开始算「连着玩」，awayAt 切到后台的时刻
+  const HEAT = { n: 0, why: '', therm: '', low: false, read: false, play0: performance.now(), awayAt: 0 };
   // 新画风的户外地图可以转镜头（world3d-open.js 的 orbit）：摇杆 / 方向键 / 键盘按的「上」是朝镜头看过去的方向走。
   // 渲染器说镜头转了几个 90°（quarter()，别的渲染器没有这个函数 = 0），按的方向就在 CAMROT 里往后挪几格；held 里存的一直是按的那个方向。
   // qLatch：换地图的那一下要是键盘还按着（按键自己会重复），到松手之前都照换地图之前的算——不然进门以后镜头回了正北，同一个键变成往回走，又走出门去
@@ -2475,8 +2478,11 @@
   function gfxTier() {
     const st = E.S.settings, g = st.gfx || 'auto';
     if (g !== 'auto') return g;
-    return st.gfxAuto || (strongDevice() ? 'high' : 'mid');
+    let t = st.gfxAuto || (strongDevice() ? 'high' : 'mid');
+    for (let i = 0; i < HEAT.n; i++) t = TIER_DOWN[t] || t;   // 这次打开游戏里主动降过的（不存进设置）
+    return t;
   }
+  const TIER_DOWN = { high: 'mid', mid: 'low', low: '2d' };
   // 好手机（APK 里、8GB 以上内存、或 8 核以上 + WebGL2）自动档直接从「精美」开始；跑不动 autoTune 照样会往下降
   // 显卡是软件模拟的（SwiftShader、llvmpipe，比如显卡被浏览器拉黑）就不算好手机
   let strong = null;
@@ -2540,6 +2546,48 @@
     }
   }
   const glSrc = () => (R && R.look === 'new' ? 'world3d-open' : R && R.kind === '2d' ? 'world2d' : 'world3d');
+  // ---------- 玩久了、手机烫了、开着低电量模式：主动降一档（2026-12 性能：iPhone 16 Pro 玩久了发烫） ----------
+  // autoTune 原来只在帧率掉下来以后才降；手机一直画满帧、越玩越烫，帧率不掉它就不管。现在三种情况先降一档：
+  //   ① 连着玩了 HEAT_PLAY_MS（切到后台超过 HEAT_REST_MS 算歇过了，重新计时）；
+  //   ② 原生说手机烫了：iPhone 的 ProcessInfo.thermalState 到 serious / critical（diag().thermal，变了发事件 echo-power）；nominal / fair 不管；
+  //   ③ 开着低电量模式（diag().lowPower）。
+  // 只在「自动」画质下、只降一档（精美 → 标准 → 省电，不主动换 2D），只管这次打开游戏，不存进设置（下次打开照常从原来那一档开始，手机凉了也不会一直低着）。
+  // 换档要重建画面，所以在 autoTune 里做：不在对战、没在说话、页面在前台的时候（下一场对战按新的一档开，monsters.js 问的也是 gfxTier）
+  const HEAT_PLAY_MS = 15 * 60000, HEAT_REST_MS = 5 * 60000;
+  function powerRead(d) {
+    try {
+      if (!d) { const N = window.EchoNative; if (!N || typeof N.diag !== 'function') return; d = JSON.parse(N.diag() || '{}') || {}; }
+      if (typeof d.thermal === 'string') HEAT.therm = d.thermal;
+      if (d.lowPower != null) HEAT.low = !!d.lowPower;
+    } catch (e) { /* 老版本的原生没有这两项：当作不烫、没开低电量 */ }
+  }
+  window.addEventListener('echo-power', e => powerRead((e && e.detail) || {}));
+  document.addEventListener('visibilitychange', () => {
+    const now = performance.now();
+    if (document.hidden) { HEAT.awayAt = now; return; }
+    if (HEAT.awayAt && now - HEAT.awayAt >= HEAT_REST_MS) HEAT.play0 = now;   // 放下歇了一阵：重新算「连着玩」
+    HEAT.awayAt = 0;
+    if (HEAT.read) powerRead();   // 回到前台再问一次（在后台时的事件网页收不到）
+  });
+  function heatTune(now) {
+    if (HEAT.n) return false;
+    if (!HEAT.read) { HEAT.read = true; powerRead(); }
+    const why = HEAT.therm === 'serious' || HEAT.therm === 'critical' ? 'hot' : HEAT.low ? 'lowPower' : now - HEAT.play0 >= HEAT_PLAY_MS ? 'long' : '';
+    if (!why || R.tier === 'low' || PL.moving || held) return false;   // 走着的时候不换（重建画面要停一下），站住了再换
+    HEAT.n = 1; HEAT.why = why;
+    perf.n = 0; perf.sum = 0; perf.t0 = 0;   // 换了档重新量帧率
+    retier();
+    return true;
+  }
+  // 按 gfxTier() 换一个渲染器：镜头转到哪了、剧情给画面加的滤镜都带过去（和 rebuildGL 一样），不然一换档镜头就跳回正北
+  function retier() {
+    let cam = null, filter = '';
+    try { cam = R && R.camState ? R.camState() : null; } catch (e) { cam = null; }
+    try { const c = $('w-view').querySelector('canvas.w-canvas'); filter = (c && c.style.filter) || ''; } catch (e) { filter = ''; }
+    ensureRenderer(); loadR(); resize();
+    if (cam && R.camState) { try { R.camState(cam); } catch (e) { /* 留不住就是正北 */ } }
+    if (filter) { const c = $('w-view').querySelector('canvas.w-canvas'); if (c) c.style.filter = filter; }
+  }
   // 自动画质：进地图后量 3 秒帧率，太慢就降一档；之后每 30 秒再量一次（玩久了手机发烫降频，也能降下来，评估第 15 条）
   // 量的那几秒不按「站着不动 30 帧」限速（见 frame）。超过 250ms 的帧（页面在后台、被系统限流、正在切地图）不算；有效帧太少就过一会儿重新量
   const perf = { n: 0, sum: 0, t0: 0, on: true, checks: 0 };
@@ -2547,6 +2595,7 @@
   function autoTune(now, dt) {
     const st = E.S.settings;
     if ((st.gfx || 'auto') !== 'auto' || !R || R.kind === '2d' || busy || dlg || document.hidden) return;
+    if (heatTune(now)) return;
     if (!perf.t0) { perf.t0 = now; perf.on = true; return; }
     if (now < perf.t0) { perf.on = false; return; }   // 还没到下一次量的时候
     perf.on = true;
@@ -2560,6 +2609,13 @@
     perf.n = 0; perf.sum = 0; perf.t0 = now + TUNE_EVERY; perf.on = false; perf.checks++; perf.last = Math.round(avg);
     // 精美 > 20ms（不到 50 帧）降到标准；标准 > 24ms（不到 42 帧）降到省电；省电 > 45ms（不到 22 帧）才换 2D
     const cur = R.tier, next = cur === 'high' ? (avg > 20 ? 'mid' : null) : cur === 'mid' ? (avg > 24 ? 'low' : null) : (avg > 45 ? '2d' : null);
+    // 已经因为玩久了 / 烫了主动降过一档：这时候量的帧率不代表这台手机平时的样子，慢了就这次再降一档，什么都不存（存了下次打开就从低的那档开始了）
+    if (HEAT.n) {
+      if (!next) return;
+      HEAT.n++; retier();
+      if (next === '2d') E.toast(tx('w.gfx.slow'));
+      return;
+    }
     if (!next) { st.gfxAuto = cur; E.save(); return; }
     st.gfxAuto = next; E.save();
     ensureRenderer(); loadR(); resize();
@@ -2568,13 +2624,20 @@
   // 画布按画面那一层（#w-view）的大小排。排完记下当时量到的宽高；frame() 每画一帧之前再量一次（fitCheck），不一样就重排——
   // 手机转屏时系统的 resize 事件、ResizeObserver 和版面排好谁先谁后靠不住（2026-11-20 老板的 iPhone：竖屏主角在屏幕最右边、
   // 横屏只看得到天和屋顶），自己每帧核对最稳：量一次宽高很便宜，大小没变什么都不做
-  const fitted = { w: 0, h: 0 };
+  const fitted = { w: 0, h: 0, at: 0 };   // at：上一次量的时刻（见 fitCheck）
   function resize() {
     if (R) { try { R.resize(); } catch (e) { if (R.kind !== '2d' && !GL.bad) GL.bad = 'resize'; } }   // 排不了（画面坏了）：下一帧重建
     const v = $('w-view'); if (v) { fitted.w = v.clientWidth; fitted.h = v.clientHeight; }
     placeNote();   // 转屏以后提示条重新放到地名下面
   }
-  function fitCheck() { const v = $('w-view'); if (!v) return; const w = v.clientWidth, h = v.clientHeight; if (w > 0 && h > 0 && (w !== fitted.w || h !== fitted.h)) resize(); }
+  // 在原地打的时候（LB）每 250 毫秒才量一次（2026-12 性能）：打起来每帧都在改字、飘数字、换过场，量一次宽高就得先把整页版面排一遍，
+  // 战斗接着又改，浏览器到这一帧画之前还要再排一遍——出招时一帧排两次版。对战里画面那一层的大小基本不变；转屏有 resize / orientationchange（reFit），
+  // 万一都没来，最多晚 250 毫秒
+  function fitCheck(now) {
+    if (LB && now != null && now - fitted.at < 250) return;
+    fitted.at = now || 0;
+    const v = $('w-view'); if (!v) return; const w = v.clientWidth, h = v.clientHeight; if (w > 0 && h > 0 && (w !== fitted.w || h !== fitted.h)) resize();
+  }
   // ---------- 画面丢了 / 画不出来以后的恢复（评估第 15 条）----------
   // 2026-11-20 iPhone 模拟器里：新画风的画面一建好就丢了，three 编译着色器抛 TypeError，从 draw 里冒出来把 frame() 的循环带停，画面永远卡在一张死画布上。
   // 现在 frame() 这一帧里出什么错都照样约下一帧，下面三道保险哪一道发现了都走 rebuildGL：
@@ -2681,7 +2744,7 @@
     if (now < nextDraw - 2) return;
     nextDraw = Math.max(nextDraw + gap, now + gap - 6);
     const dt = lastNow ? now - lastNow : 16; lastNow = now;
-    fitCheck();
+    fitCheck(now);
     const V = view(now);
     if (GD) GD.tick(now, V, camYaw());
     // 画这一帧。抛了异常不往外冒（见 drawFail）；画成了就把「连着几帧画不出来」清掉、记一帧好的
@@ -3725,7 +3788,7 @@
     ctlMode: () => ctlMode(),
     placeLabel: () => { const ws = E.S.world; if (!ws.started || !ws.map || !window.EchoMaps) return null; const m = EchoMaps.get(ws.map); return m ? placeName(m) : null; },
     areaHabs,
-    _debug: () => ({ M, PL, FL, dlg, busy, R, perf, gl: GL, live: LB, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
+    _debug: () => ({ M, PL, FL, dlg, busy, R, perf, heat: HEAT, gl: GL, live: LB, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
       // 测试用：假装进大地图是在 d 这一天（检查过了零点回首页）；回声技能 / 徽章判断；重赛出题有没有换成课本
       fakeDay: d => { adv.day = d; }, adv, skillOpen: k => skillOpen(k), hasBadge: z => hasBadge(z), recentSrc: () => !!srcBak, debug: DEBUG,
       E, held: () => !!(dlg && dlg.hold), heard: () => HEARD.size,   // 测试用：game.js 给的那一套工具（换掉 say）、这一页是不是还等着听完

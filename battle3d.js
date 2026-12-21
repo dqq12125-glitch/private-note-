@@ -625,7 +625,7 @@ float dn3(vec3 p) {
       try { renderer = new T3.WebGLRenderer(Object.assign({ canvas }, GLOPT)); } catch (e) { return null; }
       if (!renderer.getContext()) return null;
       renderer.shadowMap.enabled = opts.shadows !== false;
-      renderer.shadowMap.type = T3.PCFShadowMap;
+      renderer.shadowMap.type = T3.PCFShadowMap; renderer.shadowMap.autoUpdate = false;   // 影子什么时候重画由 renderScene 定
       renderer.info.autoReset = false;
     }
     // 贴图各向异性过滤的上限：现在就问显卡。等远景画载完再问，正赶上显卡在编译着色器，这一句要白等几十毫秒
@@ -683,7 +683,7 @@ float dn3(vec3 p) {
       let nr = null;
       try { nr = new T3.WebGLRenderer(Object.assign({ canvas: nc }, GLOPT)); } catch (e) { nr = null; }
       if (!nr || !nr.getContext()) { GL.lost = performance.now(); return false; }   // 还是建不出来：过 2.5 秒再试
-      nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type; nr.info.autoReset = false;
+      nr.shadowMap.enabled = renderer.shadowMap.enabled; nr.shadowMap.type = renderer.shadowMap.type; nr.shadowMap.autoUpdate = false; nr.shadowMap.needsUpdate = true; nr.info.autoReset = false;
       const old = renderer, oc = canvas;
       renderer = nr; canvas = nc; glWatch(nc);
       glUnwatch(oc);
@@ -731,7 +731,7 @@ float dn3(vec3 p) {
     const lum = c => c.r * .3 + c.g * .59 + c.b * .11;   // 线性颜色的亮度
     const DIM = .09;
     // 统计（给 tools/fx.html、tools/fx-shots.js 看）：同时最多多少粒子、闪屏次数、被限频跳过的闪屏、出招超时
-    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0, calls: 0, tris: 0 };   // drawn：一共画了多少帧；calls / tris：画战斗那一遍（含影子）的绘制次数、三角形
+    const stats = { peak: 0, flashes: 0, flashSkipped: 0, over: 0, move: null, drawn: 0, calls: 0, tris: 0, shadows: 0 };   // drawn：一共画了多少帧；calls / tris：画战斗那一遍（含影子）的绘制次数、三角形；shadows：影子图重画了几次
 
     // ---------- 屏幕级的特效：一套字段，世界的后期和自己的合成读的是同一份（合同 §3.1 的 H.fx） ----------
     const FX0 = { mood: { k: 0, col: C('#22305a'), sky: C('#101a3a') }, distort: [], radial: { x: 0, y: 0, z: 0, k: 0 }, chroma: 0, bloom: 1, veil: { col: C('#ffffff'), k: 0 }, lights: [] };
@@ -1475,7 +1475,7 @@ void main() {
         if (m.hopT >= 0) {
           m.hopT += dt / .42;
           const k = m.hopT % 1;
-          if (m.hopT >= m.hopN || !calm) { m.hopT = -1; m.hopAt = 4 + Math.random() * 6; if (calm) puff(m.R.root.position, 5, .8, null, .7); }
+          if (m.hopT >= m.hopN || !calm) { m.hopT = -1; m.hopAt = 4 + Math.random() * 6; if (calm) puff(m.R.root.position, 5, .8, null, .7, true); }
           else {
             const cr = k < .22 ? Math.sin(k / .22 * Math.PI) : k > .84 ? Math.sin((k - .84) / .16 * Math.PI) : 0, ai = k > .18 && k < .86 ? Math.sin((k - .18) / .68 * Math.PI) : 0;
             y = ai * .16; sy *= 1 - cr * .085 + ai * .03; sx *= 1 + cr * .05 - ai * .015;
@@ -1746,7 +1746,8 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       P.attrs = ['position', 'color', 'size', 'alpha', 'tex', 'rot', 'cover'].map(k => g.attributes[k]);
       return P;
     })();
-    let pCount = 0;
+    // pLoud：其中不是「等着的时候」扬起来的粒子有几颗（小跳落地那一小撮土 calm，不为它按每秒 60 帧画，见 active）
+    let pCount = 0, pLoud = 0;
     // p：{ pos, vel, col, size, life, grav, drag, grow（到最后大小是开始的几倍，默认 .5）, fade（前百分之几不淡，默认 0）,
     //      spin（每秒转几弧度，配 star / smoke 才看得出）, tex（'glow' | 'star' | 'smoke' | 'ring'）,
     //      cover（0 叠加发光 … 1 普通颜色；不写按颜色深浅）, blend（老写法：'add' = cover 0，'normal' = cover 1）, alpha }
@@ -1762,18 +1763,20 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         p.r0 = p.spin ? rnd(0, 6.28) : (p.rot || 0);
         p.cv = p.cover != null ? p.cover : p.blend === 'normal' ? 1 : p.blend === 'add' ? 0 : lum(p.col) < DIM ? 1 : 0;
         PP.parts.push(p);
-        pCount++;
+        pCount++; if (!p.calm) pLoud++;
       }
     }
     function stepParticles(dt) {
       const P = PP, parts = P.parts;
+      let loud = 0;
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i]; p.t += dt;
         if (p.t >= p.life) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; }
         p.vel.y += (p.grav || 0) * dt; if (p.drag) p.vel.multiplyScalar(Math.max(0, 1 - p.drag * dt)); p.pos.addScaledVector(p.vel, dt);
+        if (!p.calm) loud++;
       }
       const n = parts.length;
-      pCount = n;
+      pCount = n; pLoud = loud;
       if (n > stats.peak) stats.peak = n;
       if (P.warm > 0) P.warm--;
       P.pts.visible = n > 0 || P.warm > 0;
@@ -2345,9 +2348,14 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       pass(PT.comp, null);
     }
     // 画战斗这一遍：影子 → 怪兽和人 → 特效（alpha 锁着，见 LOCK）。目标已经设好；世界里不清画面
+    // 影子图：有东西在动（active：出招、特效、镜头在拍、动作没播完）、有一只正在小跳时，每画一帧都重画；
+    // 只在等着（选招、说话：怪兽呼吸、东张西望）时隔一帧画一次——影子边是虚的，那点起伏隔一帧看不出来，影子这一遍少画一半
+    // （2026-12 性能：iPhone 玩久了发烫）。自己画的时候也这样：自己的渲染器 autoUpdate 关着，全看 needsUpdate
+    let shN = 0;
+    const hopping = () => { for (let i = 0; i < 2; i++) { const m = M[SIDES[i]]; if (m && m.hopT >= 0) return true; } return false; };
     function renderScene() {
       const n0 = (renderer.info.programs || []).length, ac = renderer.autoClear, c0 = renderer.info.render.calls, t0 = renderer.info.render.triangles;
-      if (sun.castShadow) renderer.shadowMap.needsUpdate = true;
+      if (sun.castShadow && (renderer.shadowMap.needsUpdate || !(shN++ & 1) || active() || hopping())) { renderer.shadowMap.needsUpdate = true; stats.shadows++; }
       WCLIP.value = H && H.water ? 0 : -1e4;   // 水上：训练师水下那截不画
       renderer.autoClear = !H;
       try { renderer.render(scene, cam); } finally { unlockA(); renderer.autoClear = ac; if ((renderer.info.programs || []).length !== n0) pinPrograms(n0); }
@@ -2675,11 +2683,12 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     const flatDir = side => { const A = POS[side], B = POS[other(side)]; return V(B.x - A.x, 0, B.z - A.z).normalize(); };
     const gapOf = side => { const A = POS[side], B = POS[other(side)], a = M[side], b = M[other(side)]; return Math.max(.4, Math.hypot(B.x - A.x, B.z - A.z) - (a ? a.hw : .5) * .8 - (b ? b.hw : .5) * .6); };
     // 脚下扬起来的土：dir 往哪边喷（没有就往四周）
-    function puff(at, n, sp, dir, sz) {
+    // calm：等着的时候（小跳落地）扬的土，不算「有东西在动」（见 active）
+    function puff(at, n, sp, dir, sz, calm) {
       const D = dustCol(), g = gy(at.x, at.z);
       emit(n, i => {
         const an = i / n * 6.28 + rnd(-.3, .3), q = rnd(.5, 1) * sp, v = dir ? V(dir.x * q + rnd(-.4, .4), rnd(.25, .8), dir.z * q + rnd(-.4, .4)) : V(Math.cos(an) * q, rnd(.15, .55), Math.sin(an) * q);
-        return { pos: V(at.x + (dir ? rnd(-.18, .18) : Math.cos(an) * .22), g + rnd(.03, .12), at.z + (dir ? rnd(-.18, .18) : Math.sin(an) * .22)), vel: v, col: Math.random() < .5 ? D[0] : D[1] || D[0], size: rnd(.34, .6) * (sz || 1), life: rnd(.4, .7), drag: 3.2, tex: 'smoke', cover: .75, grow: 1.9 };   // grow：越散越大
+        return { pos: V(at.x + (dir ? rnd(-.18, .18) : Math.cos(an) * .22), g + rnd(.03, .12), at.z + (dir ? rnd(-.18, .18) : Math.sin(an) * .22)), vel: v, col: Math.random() < .5 ? D[0] : D[1] || D[0], size: rnd(.34, .6) * (sz || 1), life: rnd(.4, .7), drag: 3.2, tex: 'smoke', cover: .75, grow: 1.9, calm: !!calm };   // grow：越散越大
       });
     }
     // 蹦出来的小土块
@@ -3544,12 +3553,13 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     // 都没有 = 只剩怪兽的待机动作、镜头很慢地绕（全按时间算，不按帧数）——等孩子读题、开口的那段时间。
     // 只剩地面贴花在慢慢淡出也不算（几秒才淡完）
     function active() {
-      if (fx.length > decals.length || pCount || anim.length || shot || punch || trauma > .01 || FL.on || CUT.run || CUT.banRun || SM || FZ || BB || WARM.on || DR.length || LTS.length || MD.dirty || insMove) return true;
+      // 等着出招时的小动作（呼吸、东张西望、隔几秒小跳一下、小跳落地扬的一点土）每秒 30 帧就够了，不算在这里（2026-12 性能：iPhone 玩久了发烫）
+      if (fx.length > decals.length || pLoud || anim.length || shot || punch || trauma > .01 || FL.on || CUT.run || CUT.banRun || SM || FZ || BB || WARM.on || DR.length || LTS.length || MD.dirty || insMove) return true;
       if (SCR.d.length || SCR.rad || SCR.chr || SCR.veil) return true;
       for (let i = 0; i < 2; i++) {
         const m = M[SIDES[i]], t = TR[SIDES[i]];
         if (t && (t.cue || t.run)) return true;
-        if (m && (m.flash > 0 || m.tintV > 0 || m.tinted || m.talk || m.hopT >= 0 || (!m.gone && m.R.mixer && m.R.cur && m.R.cur !== 'idle'))) return true;
+        if (m && (m.flash > 0 || m.tintV > 0 || m.tinted || m.talk || (!m.gone && m.R.mixer && m.R.cur && m.R.cur !== 'idle'))) return true;
       }
       return false;
     }
@@ -3754,7 +3764,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       let r = null;
       try { r = new T3.WebGLRenderer(Object.assign({ canvas: c }, GLOPT)); } catch (e) { r = null; }
       if (!r || !r.getContext()) return false;
-      r.shadowMap.enabled = opts.shadows !== false; r.shadowMap.type = T3.PCFShadowMap; r.info.autoReset = false;
+      r.shadowMap.enabled = opts.shadows !== false; r.shadowMap.type = T3.PCFShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.info.autoReset = false;
       H = null; canvas = c; renderer = r; glWatch(c); beatStop(); glFresh(); useFx(); bakeGround();
       SELF.key = Q + (opts.shadows !== false ? '+s' : '');
       setEnv(opts.theme); mount(host); last = 0; wake();
@@ -3781,7 +3791,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       while (LTS.length) lightOff(0);
       anim.splice(0).forEach(a => a.res());   // 还在等的动画都当完成了（别让放招一直卡着）
       dropBall();
-      PP.parts.length = 0; pCount = 0; PP.n = 0; PP.geo.setDrawRange(0, 0); PP.pts.visible = false; PP.warm = 0;
+      PP.parts.length = 0; pCount = 0; pLoud = 0; PP.n = 0; PP.geo.setDrawRange(0, 0); PP.pts.visible = false; PP.warm = 0;
       // 场景里只留常驻的（灯、场地的空壳、粒子、脚下的影子、影子片）：还在飞的弹道（fly 里的物件不归 addFx 管）之类全部拿掉、释放，不留到下一场
       const feetM = Object.keys(FOOT).map(k => FOOT[k]);
       scene.children.slice().forEach(o => { if (o !== env && o !== PP.pts && o !== PAD.m && o !== LOCK && !o.isLight && o !== sun.target && !feetM.includes(o)) { scene.remove(o); releaseObj(o); } });
@@ -3965,7 +3975,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       kit, quality: Q, compileAll: () => compileA(scene, cam),
       // 调试 / 工具用：粒子数和峰值、特效物件数、闪屏次数、显存对象数、着色器程序数
       // warm：开场预热还没做完；pace：现在每秒画几帧（没东西在动时 30，否则 60）；drawn：一共画了多少帧；calls / tris：战斗这一遍的绘制次数、三角形
-      fxStats: () => ({ parts: pCount, peak: stats.peak, fx: fx.length, anim: anim.length, flashes: stats.flashes, flashSkipped: stats.flashSkipped, over: stats.over, lights: LTS.length, move: stats.move, mem: Object.assign({}, renderer.info.memory), programs: renderer.info.programs ? renderer.info.programs.length : 0, warm: WARM.on, pace: wasAct ? 60 : 30, drawn: stats.drawn, calls: stats.calls, tris: stats.tris, live: !!H }),
+      fxStats: () => ({ parts: pCount, peak: stats.peak, fx: fx.length, anim: anim.length, flashes: stats.flashes, flashSkipped: stats.flashSkipped, over: stats.over, lights: LTS.length, move: stats.move, mem: Object.assign({}, renderer.info.memory), programs: renderer.info.programs ? renderer.info.programs.length : 0, warm: WARM.on, pace: wasAct ? 60 : 30, drawn: stats.drawn, shadows: stats.shadows, calls: stats.calls, tris: stats.tris, live: !!H }),
       // 着色器程序清单（查「哪一招现编译了哪个程序」用）：[名字, 用的次数, 缓存键的长度和校验]
       glPrograms: () => (renderer.info.programs || []).map(p => { let h = 0; const k = String(p.cacheKey || ''); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; return [p.name, p.usedTimes, k.length + ':' + (h >>> 0).toString(36), k]; }),
       fxReset: () => { stats.peak = pCount; stats.flashes = stats.flashSkipped = stats.over = 0; },

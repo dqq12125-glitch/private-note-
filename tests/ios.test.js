@@ -108,6 +108,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     check(IOSN.every(n => typeof fi[n] === 'function' && fi[n].length === IOS_ONLY[n][1]), 'tests/fake-native.js（platform ios）有 iPhone 才有的 ' + IOSN.length + ' 个方法，参数个数和 IOS_ONLY 一样', IOSN.filter(n => !(fi[n] && fi[n].length === IOS_ONLY[n][1])));
     check(!IOSN.some(n => n in fa), '安卓的假桥里没有 iPhone 才有的方法（网页按 typeof EchoNative.iapProducts 分安卓 / iPhone）');
     check(JSON.parse(fi.diag()).appleSignIn === true && Array.isArray(JSON.parse(fi.diag()).iapProducts), '假桥 iPhone 的 diag() 多两项：appleSignIn、iapProducts（和 Bridge.swift 一样）');
+    check(JSON.parse(fi.diag()).thermal === 'nominal' && JSON.parse(fi.diag()).lowPower === false && !('thermal' in JSON.parse(fa.diag())), '假桥 iPhone 的 diag() 有 thermal、lowPower（和 Bridge.swift 一样），安卓的没有');
   }
   // 真调一遍：同步的走 prompt('__echo_native__:{"m","a"}')，回的 JSON 原样交给网页；异步的走 postMessage、不碰 prompt
   answer = msg => { const o = JSON.parse(msg.slice('__echo_native__:'.length)); return o.m === 'edition' ? '"sales"' : o.m === 'hasPin' ? 'true' : o.m === 'version' ? '"{\\"code\\":5}"' : 'null'; };
@@ -175,6 +176,16 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/"platform": "ios"/.test(bridge) && /"renderGone"/.test(bridge) && /"lastGone"/.test(bridge), 'diag() 有安卓那几个字段，另外写着 platform = ios');
   check(/"appleSignIn": AppleSignIn\.available/.test(bridge) && /"iapProducts": \[BuildConfig\.iapMonthly, BuildConfig\.iapYearly\]/.test(bridge),
     'diag() 还说这个包能不能通过 Apple 登录、订阅的两个商品编号（网页决定显不显示那个按钮）');
+  // 手机烫不烫、低电量模式（2026-12 性能）：diag() 两项；变了发 echo-power；GameViewController 听系统的两个通知、回到前台也问一次
+  check(/"thermal": Bridge\.thermalState\(\)/.test(bridge) && /"lowPower": ProcessInfo\.processInfo\.isLowPowerModeEnabled/.test(bridge) &&
+      /case \.serious: return "serious"/.test(bridge) && /case \.critical: return "critical"/.test(bridge),
+    'diag() 说手机烫不烫（thermalState：nominal / fair / serious / critical）、开没开低电量模式');
+  {
+    const gvc = fs.readFileSync(path.join(SRC, 'GameViewController.swift'), 'utf8').replace(/\r\n/g, '\n');
+    check(/func notifyPower\(\)[\s\S]{0,240}emit\("echo-power"/.test(bridge) && /thermalStateDidChangeNotification/.test(gvc) && /NSProcessInfoPowerStateDidChange/.test(gvc) &&
+        /watchPower\(\)/.test(gvc) && /bridge\.notifyPower\(\)/.test(gvc),
+      '手机变烫 / 低电量模式开关：GameViewController 听系统通知，Bridge 发事件 echo-power 给网页');
+  }
   check(/Store\.shared\.onEvent = \{[\s\S]{0,200}emit\("echo-iap"/.test(bridge), 'Transaction.updates 来的交易发事件 echo-iap 给网页（和 echo-mic、echo-backup-picked 一样的写法）');
   // 口语题的本机识别（LocalSpeech.swift）：过程走事件 echo-speech，三个方法的结果和别的异步方法一样回 window.__echoNative
   check(/lazy var speech = LocalSpeech\(engine: HybridSpeechEngine\(\)\) \{[\s\S]{0,120}emit\("echo-speech"/.test(bridge) &&

@@ -44,11 +44,11 @@
   })();
 
   // 三档画质。high 给性能好的手机（画面里可以到一百万个三角形上下），mid 约三十万，low 约十二万——三档差得开，world.js 的自动降档才有用。
-  // dpr 是上限；shadow：影子图多大；sub：地面每格分成几段；det：圆的东西（树冠、石头）细分几次；grass / lawn：草丛、草坪的密度；
+  // dpr 是上限（精美档也最多 2 倍：3 倍屏的 iPhone 按 3 倍画，满屏的那几遍要多画 2.25 倍像素，玩久了发烫；按 2 倍画、抗锯齿 4 倍，手机上看不太出区别。2026-12 性能）；shadow：影子图多大；sub：地面每格分成几段；det：圆的东西（树冠、石头）细分几次；grass / lawn：草丛、草坪的密度；
   // ring：地图外面种几圈树；skirt：地图外面的地形做多宽；far：最远画到哪（雾在这里完全盖住）；msaa：抗锯齿采样数；bloom：柔光图缩小多少倍（0 = 不要）；
   // leaf / detail：树叶贴图、地面细节贴图的边长；mask：地面遮罩图每格几个像素
   const TIERS = {
-    high: { dpr: 3, shadow: 3072, post: true, msaa: 4, bloom: 4, sub: 4, det: 3, grass: 1, lawn: 1, ring: 12, skirt: 62, far: 340, clouds: 7, life: 1, cell: 192, mask: 16, leaf: 2048, detail: 1024 },
+    high: { dpr: 2, shadow: 3072, post: true, msaa: 4, bloom: 4, sub: 4, det: 3, grass: 1, lawn: 1, ring: 12, skirt: 62, far: 340, clouds: 7, life: 1, cell: 192, mask: 16, leaf: 2048, detail: 1024 },
     mid: { dpr: 1.5, shadow: 2048, post: true, msaa: 2, bloom: 6, sub: 3, det: 2, grass: .5, lawn: .3, ring: 8, skirt: 44, far: 260, clouds: 6, life: .5, cell: 96, mask: 8, leaf: 1024, detail: 512 },
     low: { dpr: 1, shadow: 0, post: false, msaa: 0, bloom: 0, sub: 2, det: 1, grass: .22, lawn: .1, ring: 5, skirt: 32, far: 180, clouds: 4, life: 0, cell: 64, mask: 6, leaf: 512, detail: 256 },
   };
