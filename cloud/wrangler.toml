@@ -53,7 +53,7 @@ ENVIRONMENT = "production"
 COMPANY_NAME = "Echo of Forest Pty Ltd"
 # 公开地址（家长同意邮件里的链接用）：换成真的域名，例如 https://api.example.com
 PUBLIC_URL = "https://echo-api.restaurantweb.com.au"
-PRIVACY_URL = ""
+PRIVACY_URL = "https://echo-island-7zl.pages.dev/privacy-en"   # 隐私政策（2026-12-21 放到网上，家长同意页底下链它；源文件 C:\Claude\handoff\legal\site）
 # App 的 Bundle ID（Sign in with Apple 的 aud、App Store 交易的 bundleId）——和 App Store Connect 里的一样
 APPLE_BUNDLE_ID = "com.echoisland.app"
 # 订阅的产品 id → 档位。产品 id 是在 App Store Connect 里建订阅时自己起的名字

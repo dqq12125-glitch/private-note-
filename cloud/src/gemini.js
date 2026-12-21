@@ -220,7 +220,7 @@ function talkBridge(R, ws, B) {
   };
   function setup(s) {
     s = s || {};
-    const lang = s.input_audio_transcription && s.input_audio_transcription.language;   // 只有别的语言的课才有；英语课不指定（说中文就显示中文，和以前一样）
+    const lang = s.input_audio_transcription && s.input_audio_transcription.language;   // 每门课都有（2026-12-21 起英语课也写 en：带口音的英语不再被写成中文）
     const vo = voiceOf(R, s.voice, lang || 'en'), sc = { voiceConfig: { prebuiltVoiceConfig: { voiceName: vo.v } } };
     if (vo.lc) sc.languageCode = vo.lc;
     const tx = lang ? { languageCodes: [langCode(R, lang)] } : {};

@@ -83,8 +83,8 @@ export default async function (C) {
     ok(gw && gw.key === KEY && /BidiGenerateContent\?key=/.test(gw.url), 'Live 连的是 BidiGenerateContent，钥匙在服务器这边（只在连谷歌的网址里）');
     const su = gw && gw.setup, want = CORE.instructions(npc, 'Kai', { goal: 1, memory: null, level: null, ui: 'en' });
     ok(su && su.model === 'models/gemini-4-live' && su.systemInstruction.parts[0].text === want && JSON.stringify(su.generationConfig.responseModalities) === '["AUDIO"]' &&
-      su.realtimeInputConfig.automaticActivityDetection.disabled === true && JSON.stringify(su.inputAudioTranscription) === '{"mode":"VERBATIM"}' && JSON.stringify(su.outputAudioTranscription) === '{}',
-      'setup：gemini-4-live、人设和安全规则（talk-core 拼的，一字不差）、按住说话（手动断句）、逐字听写双方（英语课不指定语言）', su && { model: su.model, rt: su.realtimeInputConfig, tx: su.inputAudioTranscription });
+      su.realtimeInputConfig.automaticActivityDetection.disabled === true && JSON.stringify(su.inputAudioTranscription) === '{"languageCodes":["en-US"],"mode":"VERBATIM"}' && JSON.stringify(su.outputAudioTranscription) === '{}',
+      'setup：gemini-4-live、人设和安全规则（talk-core 拼的，一字不差）、按住说话（手动断句）、逐字听写双方（英语课也指定英语 en-US，2026-12-21）', su && { model: su.model, rt: su.realtimeInputConfig, tx: su.inputAudioTranscription });
     const VM = { Jennifer: ['Aoede', 'en-US'], Aiden: ['Puck', 'en-US'], Mione: ['Leda', 'en-GB'] }[npc.voice];
     eq(su && [su.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, su.generationConfig.speechConfig.languageCode], VM, '音色：' + npc.voice + ' → ' + (VM && VM.join(' ')));
     const first = await c.next(m => m.type === 'npc_done');

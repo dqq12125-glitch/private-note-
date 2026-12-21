@@ -1319,13 +1319,13 @@
   // 学习者的气泡等不到最后的听写结果（2026-11-24 老板的截图：他说「¿De dónde eres?」，岛民听懂了、答了，可气泡停在边说边出的
   // 「te donde eres」——没有标点、没有重音，是还没定下来的字；这一句也没算进开口句数）。实时听写偶尔不给最后那一下。
   // 岛民答完 3 秒还没来：别的课把这一句的声音整段再认一遍（和口语题同一个整段识别，按这门语言，出来的带标点和重音），
-  // 认不出来、英语课（英语课的听写不指定语言，说中文要显示中文）就用边说边出的字。定下来以后照常算句数、词卡、打勾；
+  // 认不出来就用边说边出的字（英语课 2026-12-21 起也按英语整段再认）。定下来以后照常算句数、词卡、打勾；
   // 最后的结果晚到了只改字（上面 'you' 那一段的 c.soft）。服务器那边的记录里没有这一句（评语、句数以服务器的为准时会少算它）
   async function settleHeard(c, b) {
     if (c !== C || c.ending || !b.isConnected || !b.classList.contains('wait') || b._settling) return;
     b._settling = true;
     let text = '';
-    const pcm = b._pcm, lang = c.lang && G.lang && G.lang.asr ? G.lang.asr.cloud : '';
+    const pcm = b._pcm, lang = c.lang ? (G.lang && G.lang.asr ? G.lang.asr.cloud : '') : 'en';
     if (lang && pcm && pcm.len > pcm.rate * 0.3 && cloudSR()) {
       try { const r = await wholeAsr(pcm.chunks, pcm.len, pcm.rate, lang); text = (r && r.text) || ''; } catch (e) { text = ''; }
     }

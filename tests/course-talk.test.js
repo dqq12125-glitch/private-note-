@@ -858,7 +858,7 @@ const SAVE = () => ({
       check(ov.mic === '🎤 按住说英语' && !ov.ruby && ov.eg.every((t, k) => t === '例：' + g0.steps[k].en) && ov.words.every((t, k) => t === en.words[k] + (en.wordsZh[k] || '')) && /按住话筒说英语，说完松开。点岛民说的话可以看中文。/.test(ov.ready),
         '英语课 · 聊天界面：按住说英语、示范句、词卡和以前一样，没有读音', ov);
       check((UP.ins[UP.ins.length - 1] || '') === TC.instructions(en, 'Coco', { goal: 0 }) && ['Jennifer', 'Aiden', 'Mione'].includes(UP.voice[UP.voice.length - 1]), '英语课 · 服务器拼的人设和 talk-core 的一字不差，音色是英语的');
-      check(!!UP.tr && !('language' in UP.tr), '英语课 · 听写照旧不指定语言（说中文就显示中文）', UP.tr);
+      check(!!UP.tr && UP.tr.language === 'en', '英语课 · 听写指定英语（2026-12-21 老板：带口音的英语被写成了中文）', UP.tr);
       await speak(p, 'It is sunny and warm today.', [1]);
       await speak(p, 'Yes, sure.');
       await speak(p, '我喜欢秋天 because it is cool');
