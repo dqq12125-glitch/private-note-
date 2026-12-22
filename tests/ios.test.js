@@ -14,6 +14,8 @@
 //    finish 只在网页确认以后、没带权限的包当场回 unavailable、本地 App Store（Store.storekit）的商品和打包设置一样；
 //    口语题的本机识别（LocalSpeech.swift，也在 IOS_ONLY 里）：只在手机上识别、答案不交给识别、声音由网页送来（speechFeed，原生不碰声音会话、不录音）、
 //    后台当场停、Info.plist 有语音识别的说明、临时版写的 echo-sr = 'cloud' 只清一次
+// 10. 补查退款（2026-12-22）：原生（Store.sweep）的写法；网页收到退款（account.js 的 refunded）在 vm 里真跑：两条路只交一遍、
+//    没网下次再交、孩子模式 / 别的账号 / 很久以前的不提示
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -31,6 +33,74 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '
 const sha = s => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRight: [...b].filter(x => !a.includes(x)) });
+
+// account.js 的退款那一段在 vm 里真跑一遍：假的原生（iapPending / iapFinish）、假的服务器（POST /v1/iap/apple、GET /v1/me），记下交了几次、finish 了什么、提示了什么
+async function refundInPage() {
+  const TOK = '11111111-0000-4000-8000-000000000000', OTHER = '22222222-0000-4000-8000-000000000000', DAY = 864e5, M = 'com.echoisland.app.premium.monthly', PK = 'com.echoisland.app.time60';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function page(o) {
+    const L = { posts: [], fin: [], toasts: [], net: o.net !== false, plan: o.plan || 'monthly', pend: o.pend || [], slow: 0, kid: !!o.kid };
+    const ls = { 'echo-cloud-token': 'tk' }, on = {};
+    const me = () => ({ id: 'u1', iapToken: TOK, ageGroup: 'adult', plan: L.plan, subscription: { state: L.plan === 'free' ? 'revoked' : 'active', productId: o.sub || M }, packs: [{ productId: PK, min: 60 }], quota: { bank: { leftSec: 0 } } });
+    if (o.cached !== false) ls['echo-cloud-me'] = JSON.stringify(me());
+    const node = { hidden: true };
+    const w = {
+      __ECHO_BOOT: { cloudUrl: 'https://cloud.example.test' }, addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: () => {},
+      EchoNative: { iapProducts() {}, iapBuy() {}, diag: () => '{}' },
+      EchoTalk: { nativeCall: async (m, a) => { if (m === 'iapFinish') L.fin.push(a[0]); return { type: 'ok', data: JSON.stringify(m === 'iapPending' ? { transactions: L.pend } : m === 'iapCurrent' ? { entitlements: [] } : {}) }; } },
+    };
+    const g = {
+      window: w, location: { search: '' }, navigator: { onLine: true }, console, setTimeout, clearTimeout, setInterval, clearInterval, URLSearchParams, AbortController, CustomEvent: class { constructor(t, i) { this.type = t; this.detail = i && i.detail; } },
+      localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
+      document: { querySelector: s => (s === '#home' || s === '#modal' ? node : null), addEventListener() {} },
+      fetch: async (u, q) => {
+        if (L.slow) await wait(L.slow);
+        if (!L.net) throw new Error('offline');
+        const back = (status, j) => ({ ok: status === 200, status, text: async () => JSON.stringify(j) });
+        if (!/\/iap\/apple$/.test(u)) return back(200, me());
+        const tx = JSON.parse(JSON.parse(q.body).signedTransaction); L.posts.push(tx.transactionId);
+        if (o.refuse) return back(409, { error: 'conflict', reason: 'iap_owned' });
+        if (tx.type !== 'Consumable' && !o.keeps) L.plan = 'free';
+        return back(200, tx.type === 'Consumable' ? { pack: { state: o.packState || 'revoked' }, me: me() } : { me: me() });
+      },
+    };
+    w.EchoNative.iapFinish = () => {}; g.EchoNative = w.EchoNative; g.EchoTalk = w.EchoTalk;
+    vm.runInNewContext(read('account.js'), g);
+    w.EchoAccount.init({ toast: m => L.toasts.push(m), kidMode: () => L.kid, S: { settings: {} } });
+    L.fire = tx => (on['echo-iap'] || []).forEach(f => f({ detail: tx }));
+    L.A = w.EchoAccount; L.ls = ls;
+    return L;
+  }
+  const tx = o => { const t = Object.assign({ transactionId: '7', originalId: '7', productId: M, type: 'Auto-Renewable Subscription', kind: 'revoked', revoked: Date.now() - 60000, appAccountToken: TOK }, o); t.jws = JSON.stringify(t); return t; };
+  let P = page({}); const a = tx({});
+  P.slow = 30; P.fire(a); P.fire(a); await wait(150);
+  check(P.posts.length === 1 && P.fin.join() === '7' && P.toasts.join() === 'ac.iap.revoked', '退款：通知和补查同时来，只交一遍、finish 一次、提示一次', P);
+  P.fire(a); await wait(80);
+  check(P.posts.length === 1 && P.fin.join() === '7,7' && P.toasts.length === 1, '交好以后又来（原生没记上）：只再告诉原生一次，不再交、不再提示', P);
+  P = page({ net: false }); P.fire(a); await wait(40);
+  const off = P.posts.length + P.fin.length + P.toasts.length; P.net = true; P.fire(a); await wait(40);
+  check(off === 0 && P.posts.length === 1 && P.fin.length === 1 && P.toasts.length === 1, '没网：不 finish、不提示；有网了再来就交上', P);
+  P = page({ plan: 'free' }); P.fire(tx({ revoked: Date.now() - 90 * DAY })); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1 && !P.toasts.length, '换新手机查到三个月前的退款：交给服务器，不提示', P);
+  P = page({}); P.fire(tx({ revoked: Date.now() - 90 * DAY })); await wait(40);
+  check(P.posts.length === 1 && P.toasts.join() === 'ac.iap.revoked', '很久以前退的、服务器到现在才知道（会员这一下没了）：说一声', P);
+  P = page({ kid: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1 && !P.toasts.length, '孩子模式：交给服务器，不对孩子提示', P);
+  P = page({ keeps: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && !P.toasts.length, '还有别的会员在用：不说「现在是免费版」', P);
+  P = page({ plan: 'free', sub: 'none' }); P.fire(tx({ appAccountToken: OTHER })); await wait(40);
+  check(!P.posts.length && !P.fin.length && !P.toasts.length, '另一个游戏账号买的订阅：这个账号不交、不 finish（那个账号登录以后再来）', P);
+  P = page({}); P.fire(tx({ transactionId: '9', productId: PK, type: 'Consumable' })); P.fire(tx({ transactionId: '10', productId: PK, type: 'Consumable', appAccountToken: OTHER })); await wait(60);
+  check(P.posts.join() === '9,10' && P.fin.length === 2 && P.toasts.join() === 'ac.pk.refund', '加时包退款：谁的都交（服务器扣当初加给的账号），只有自己的才提示', P);
+  P = page({ packState: 'credited' }); P.fire(tx({ transactionId: '9', productId: PK, type: 'Consumable' })); await wait(40);
+  check(P.posts.length === 1 && P.fin.join() === '9' && !P.toasts.length, '加时包的退款早就撤销了（服务器说分钟还在）：finish，不说退款了', P);
+  P = page({ refuse: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && !P.fin.length && !P.toasts.length, '服务器说不是这个账号的（409）：不 finish、不提示', P);
+  P = page({ pend: [a] }); P.slow = 20; P.A.reconcile(); P.fire(a); await wait(200);
+  check(P.posts.length === 1 && P.toasts.length === 1, 'iapPending 里也有这一笔：还是只交一遍、提示一次', P);
+  P = page({ cached: false }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1, '手机里没有账号信息：先问一次服务器再交', P);
+}
 
 (async () => {
   // ---------- 1. 方法表：README ↔ 安卓 ↔ echo-native.js ↔ Bridge.swift ----------
@@ -294,6 +364,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(!urls.length, 'Swift 里没有写死别的网址', urls);
   const gvc = fs.readFileSync(path.join(SRC, 'GameViewController.swift'), 'utf8');
   check(/openOutside\(url\) \}\s*\n\s*decisionHandler\(\.cancel\)/.test(gvc), '网页要去外面的网址：交给系统浏览器，网页里不打开');
+  check(/scheme == "mailto" && navigationAction\.navigationType == \.linkActivated \{ openOutside\(url\) \}/.test(gvc), '写信的链接：人点的才交给系统的邮件 App');
+  // 条款、许可这几页开在 iframe 里：外面的网址不带 target="_blank" 的，上面那一条不放行，点了没反应
+  const dead = fs.readdirSync(path.join(ROOT, 'pages')).filter(x => x.endsWith('.html')).flatMap(x => (read('pages/' + x).match(/<a [^>]*href="https?:[^>]*>/g) || []).filter(a => !/target="_blank"/.test(a)).map(a => x + ' ' + a));
+  check(!dead.length, 'pages/ 里外面的网址都带 target="_blank"', dead);
   check(/requestMediaCapturePermissionFor[\s\S]{0,300}type == \.microphone && Bridge\.trusted\(origin\) \? \.grant : \.deny/.test(gvc), '麦克风只给自己的网页，摄像头一律不给');
 
   // ---------- 4. 会进仓库的文件里没有密钥 ----------
@@ -609,8 +683,11 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/bounces = false/.test(gvc) && /allowsLinkPreview = false/.test(gvc) && /pinchGestureRecognizer\?\.isEnabled = false/.test(gvc) && /prefersStatusBarHidden: Bool \{ return true \}/.test(gvc),
     '不回弹、不出链接预览、不缩放、不显示状态栏');
   const wah = fs.readFileSync(path.join(SRC, 'WebAssetHandler.swift'), 'utf8');
-  check(/live\.insert\(key\)/.test(wah) && /self\.live\.remove\(key\) != nil else \{ return \}/.test(wah) && /func webView\(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask\) \{\s*live\.remove/.test(wah),
+  check(/live\[key\] = urlSchemeTask/.test(wah) && /guard let task = live\.removeValue\(forKey: key\) else \{ return \}/.test(wah) &&
+    /func webView\(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask\) \{\s*for \(key, task\) in live where task === urlSchemeTask \{ live\[key\] = nil \}/.test(wah),
     '请求被 WebKit 叫停以后不再回（不然 App 会崩）');
+  const bg = wah.slice(wah.indexOf('io.async {'), wah.indexOf('// WebKit 不要这个请求了'));
+  check(!/urlSchemeTask/.test(bg) && !/@preconcurrency import/.test(wah), '后台线程不碰 WebKit 的请求对象（不是 Sendable）：只带编号，回主线程再取');
   check(['"ogg": "audio/ogg"', '"glb": "model/gltf-binary"', '"webp": "image/webp"', '"json": "application/json; charset=utf-8"', '"woff2": "font/woff2"'].every(s => wah.includes(s)) && /206/.test(wah) && /Content-Range/.test(wah),
     '类型对（ogg / glb / webp / json / 字体），带 Range 的回 206');
   const audio = fs.readFileSync(path.join(SRC, 'AppAudio.swift'), 'utf8');
@@ -647,6 +724,18 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/if ids\.isEmpty \{ ids = \[monthly, yearly\] \+ packs \}/.test(store) && /"kind": Store\.kindOf\(id: p\.id, consumable: p\.type == \.consumable/.test(store) && /o\["type"\] = t\.productType\.rawValue/.test(store) &&
     /for await r in Transaction\.currentEntitlements where Store\.payload\(r\)\.productType != \.consumable/.test(store),
     'AI 加时包：iapProducts 默认也问加时包（kind pack）、交易写明 type（Consumable）、「现在有效的订阅」/ 恢复购买不带消耗型的');
+  // ---------- 10. 补查退款 ----------
+  const app = read('ios/App/Sources/AppDelegate.swift'), pendBody = store.slice(store.indexOf('func pending('), store.indexOf('func finish('));
+  const sweepBody = store.slice(store.indexOf('func sweep('), store.indexOf('// ---------- 给网页的方法'));
+  check(/Store\.shared\.sweep\(\)/.test(app.slice(app.indexOf('sceneDidBecomeActive'))) && /pageReady = true[\s\S]*sweep\(force: true\)/.test(pendBody) && /guard pageReady else \{ return \}/.test(sweepBody) &&
+    /sweepEvery: TimeInterval = 600/.test(store) && /gap < sweepEvery/.test(sweepBody), '补查退款：网页问 iapPending 时一次、回到前台再查（10 分钟最多一次）；网页没来问过不查');
+  check(/for await r in Transaction\.all/.test(sweepBody) && /hand\(r\)/.test(sweepBody) && /private func hand\([\s\S]{0,160}onEvent\?\(Store\.eventBody\(r\)\)/.test(store) && (store.match(/onEvent\?\(/g) || []).length === 1,
+    '补查到的和 Transaction.updates 来的走同一个出口，事件一模一样');
+  check(/if let at = tx\.revocationDate \{ tell\(/.test(finishBody) && (store.match(/\btell\(/g) || []).length === 2 && /suffix\(200\)/.test(store),
+    '网页说服务器存好了（iapFinish）才记「交过了」，最多记 200 次');
+  check(!/SKIncludeConsumableInAppPurchaseHistory/.test(read('ios/App/Info.plist')), 'Info.plist 不写 SKIncludeConsumableInAppPurchaseHistory（退了款的加时包 Transaction.all 本来就列）');
+  await refundInPage();
+
   const appleSig = [/nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization\)/,
     /nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithError error: Error\)/,
     /nonisolated func presentationAnchor\(for controller: ASAuthorizationController\) -> ASPresentationAnchor/];

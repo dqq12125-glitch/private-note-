@@ -159,7 +159,7 @@
  "ja.1.1.use.q1": "¡Son tres monedas! ¿Quieres uno?",
  "ja.1.2.talk.a1": "¡Buenos días! (cuenta bolígrafos y no levanta la vista)",
  "ja.1.2.talk.b9": "No, no hay. (el gancho de la pared está vacío)",
- "ja.1.2.talk.c1": "Este bolígrafo cuesta ocho monedas. (levanta otro bolígrafo y habla entre dientes)",
+ "ja.1.2.talk.c1": "Este bolígrafo cuesta ___ monedas. (levanta otro bolígrafo y dice el número entre dientes)",
  "ja.1.2.talk.c9": "Sí: ¡seis, siete, ocho! (cuenta con los dedos y se detiene en ocho)",
  "ja.1.2.talk.d8": "¡Sí, así es!",
  "ja.1.2.talk.d9": "¡No, son ocho monedas!",

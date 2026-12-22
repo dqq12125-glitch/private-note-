@@ -13,7 +13,7 @@
 // - 年龄段没设：登录后先问（中性的三个按钮，不预选）；13 岁以下、家长还没同意：聊天前走「请家长同意」（家长邮箱 → 邮件 → 这里自动刷新）。
 // - 买会员（只有 iPhone：EchoNative.iapProducts 在）：服务器给的 iapToken → iapBuy → 交易的 JWS 交给 POST /v1/iap/apple →
 //   **服务器说存好了（200）才 iapFinish**；每次打开 App、每次登录先 iapPending（逐笔交服务器、存好再 finish）再 iapCurrent（交服务器核对）；
-//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
+//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish；退款原生还会自己补查（听漏了的），见 refunded。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
 // - AI 加时包（2026-12-21 老板定，消耗型内购，60 / 200 分钟，不过期）：会员页下面一块；当天的聊天时间用完了服务器接着从加时包扣（cloud/API.md §6），
 //   余额在 GET /v1/me 的 quota.bank。买的流程和会员一样（iapBuy → POST /v1/iap/apple → 200 或 409 iap_owned 才 iapFinish）。
 //   孩子不被推着买：时间用完了孩子只看到一句「今天的聊天时间用完了，明天再来吧」和一个小小的「🔒 家长」，家长输对密码才看到加时那一块；
@@ -137,10 +137,10 @@
       'ac.su.p3': '现在登录、以后再登录都可以。不登录也能玩冒险、闯关和复习，只是不能用 AI。',
       'ac.su.kid': '给孩子用：请<b>家长</b>来登录。13 岁以下的孩子，第一次聊天前还要家长在邮件里按「同意」。',
       'ac.su.signin': '现在登录', 'ac.su.done': '✅ 已登录：{who}', 'ac.su.sum': '🤖 AI 账号：{v}', 'ac.su.sum.in': '已登录', 'ac.su.sum.out': '还没登录（以后在设置里登录）',
-      'ac.su.pr.2.kid': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
-      'ac.su.pr.2.open': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
-      'ac.su.pr.2.kid.gm': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
-      'ac.su.pr.2.open.gm': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器只记账号、每天用了多少 AI，不存聊天记录和录音。',
+      'ac.su.pr.2.kid': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器会记账号信息（13 岁以下的还有家长的邮箱）和每天用了多少 AI，不存聊天记录和录音（举报的那几句除外，保留 90 天）。',
+      'ac.su.pr.2.open': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给阿里云（国际版）处理，处理完不保存；服务器会记账号信息（13 岁以下的还有家长的邮箱）和每天用了多少 AI，不存聊天记录和录音（举报的那几句除外，保留 90 天）。',
+      'ac.su.pr.2.kid.gm': '聊天和口语打分时，孩子说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器会记账号信息（13 岁以下的还有家长的邮箱）和每天用了多少 AI，不存聊天记录和录音（举报的那几句除外，保留 90 天）。',
+      'ac.su.pr.2.open.gm': '聊天和口语打分时，您说话的<b>声音和识别出来的文字</b>经过回声岛的服务器交给谷歌（Gemini API）处理；谷歌按它的条款会短期保留、用来查有没有被滥用，不拿来训练模型。回声岛的服务器会记账号信息（13 岁以下的还有家长的邮箱）和每天用了多少 AI，不存聊天记录和录音（举报的那几句除外，保留 90 天）。',
       'ac.su.pr.4': '随时可以在设置里退出登录、删除账号、清空进度，或者卸载 App 删掉这台设备里的全部数据。',
       'ac.su.kid.under': '不同意的话请不要继续。',
       'ac.su.who.kid.note': '给孩子用：下面几页请家长来填（同意书、设备检查、家长密码、AI 账号、家庭定制）。',
@@ -234,10 +234,10 @@
       'ac.su.p3': 'You can sign in now or later. Without an account you can still play the adventure, levels and reviews, just without AI.',
       'ac.su.kid': 'For a child: a <b>parent</b> should sign in. For children under 13, a parent also taps "I agree" in an email before the first chat.',
       'ac.su.signin': 'Sign in now', 'ac.su.done': '✅ Signed in: {who}', 'ac.su.sum': '🤖 AI account: {v}', 'ac.su.sum.in': 'signed in', 'ac.su.sum.out': 'not signed in (sign in later in Settings)',
-      'ac.su.pr.2.kid': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
-      'ac.su.pr.2.open': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server only keeps the account and how much AI was used each day, never chats or recordings.',
-      'ac.su.pr.2.kid.gm': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server only keeps the account and how much AI was used each day, never chats or recordings.',
-      'ac.su.pr.2.open.gm': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server only keeps the account and how much AI was used each day, never chats or recordings.',
+      'ac.su.pr.2.kid': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server keeps the account details (for children under 13, also the parent\'s email) and how much AI was used each day. It does not keep chats or recordings, except lines you report, which are kept for 90 days.',
+      'ac.su.pr.2.open': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Alibaba Cloud (international) for processing and are not kept afterwards. The server keeps the account details (for children under 13, also the parent\'s email) and how much AI was used each day. It does not keep chats or recordings, except lines you report, which are kept for 90 days.',
+      'ac.su.pr.2.kid.gm': 'When your child chats or their speaking is scored, <b>their voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server keeps the account details (for children under 13, also the parent\'s email) and how much AI was used each day. It does not keep chats or recordings, except lines you report, which are kept for 90 days.',
+      'ac.su.pr.2.open.gm': 'When you chat or your speaking is scored, <b>your voice and the recognised text</b> go through the Echo Island server to Google (Gemini API) for processing. Under its terms Google may keep them for a short time to check for abuse and does not use them to train its models. The Echo Island server keeps the account details (for children under 13, also the parent\'s email) and how much AI was used each day. It does not keep chats or recordings, except lines you report, which are kept for 90 days.',
       'ac.su.pr.4': 'At any time you can sign out, delete the account or clear progress in Settings, or uninstall the app to remove all data on this device.',
       'ac.su.kid.under': 'If you do not agree, please do not continue.',
       'ac.su.who.kid.note': 'For a child: a parent fills in the next pages (consent, device check, parent PIN, AI account, family setup).',
@@ -706,13 +706,42 @@
     if (kept && tx.transactionId) await native('iapFinish', [String(tx.transactionId)], 20000);
     return s;
   }
-  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）
+  // 退款 / 撤销（kind = revoked）：交给服务器，存好了再 iapFinish——原生这时才记下「这次退款交过了」，没交成的（没网、服务器忙）下次回到前台再发来。
+  // 同一次退款会从几条路来（苹果当场通知、原生补查、iapPending）：正在交的、交过的不再交一遍，也不再提示一遍。
+  // 说不说一句（服务器都要知道，话不一定要说）：
+  //   孩子模式不说（钱的事不对孩子说，家长在会员页看得到）；不是这个账号买的不说；还有别的会员在用的不说（「现在是免费版」是错的）；
+  //   很久以前退的（换了新手机、重装以后又查到）不说，除非会员就是这一下没了的
+  const RF = {}, RF_NEW = 7 * 864e5;   // RF：'交易编号:退款时间' → 1 正在交 / 2 交过了
+  const paid = me => !!me && (me.plan === 'monthly' || me.plan === 'yearly');
+  async function refunded(tx) {
+    if (held()) return;   // 新教学里还没同意：先不交，同意以后 iapPending 会再叫原生查一遍
+    const key = tx.transactionId + ':' + tx.revoked;
+    if (RF[key] === 1) return;
+    if (RF[key] === 2) { await native('iapFinish', [String(tx.transactionId)], 20000); return; }   // 交过了、原生没记上：再告诉它一次
+    RF[key] = 1;
+    try {
+      const me = A.me || await refresh(); if (!me) return;
+      const pack = isPack(tx), mine = !tx.appAccountToken || String(tx.appAccountToken).toLowerCase() === String(me.iapToken || '').toLowerCase();
+      // 别的账号买的订阅（同一个 Apple 账户、两个游戏账号）：这个账号交上去服务器不收（409），先不交；那个账号登录以后会再来。
+      // 加时包谁交都行，服务器扣的是当初加给的那个账号
+      if (!mine && !pack && !(me.subscription && me.subscription.productId === tx.productId)) return;
+      const was = paid(me), s = await settle(tx);
+      if (!s.ok) return;
+      RF[key] = 2;
+      if (pack && s.pack && s.pack.state !== 'revoked') return;   // 这次退款早就撤销了，分钟还在：不说「退款了」
+      const fresh = Date.now() - (+tx.revoked || 0) < RF_NEW, now = paid(A.me);
+      if (!kid() && mine && (pack ? fresh : !now && (fresh || was))) toast(t(pack ? 'ac.pk.refund' : 'ac.iap.revoked'));
+      if ($('#ac-member')) memberSheet();
+    } finally { if (RF[key] === 1) delete RF[key]; }
+  }
+  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）。
+  // iPhone 的原生收到 iapPending 还会顺手补查一遍退款（Store.swift 的 sweep），查到的从 echo-iap 事件来
   async function reconcile() {
     if (!signed() || !canIap() || A.reconciling) return;
     A.reconciling = true;
     try {
       const p = await native('iapPending', [], 20000);
-      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await settle(tx);
+      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await (tx.kind === 'revoked' ? refunded(tx) : settle(tx));
       const c = await native('iapCurrent', [], 20000);
       if (c.type === 'ok') for (const tx of parse(c.data).entitlements || []) await submit(tx);
       await refresh();
@@ -771,10 +800,11 @@
   // 原生听到的交易（续费、退款 / 撤销、到期、换方案、「询问购买」批准了、别的设备上买的）：交给服务器，存好了再 finish
   W.addEventListener('echo-iap', async e => {
     const tx = e && e.detail; if (!tx || !CLOUD.on || !signed()) return;   // 没登录：下次登录时 iapPending 会再给
+    if (tx.kind === 'revoked') { await refunded(tx); return; }
     const s = await settle(tx);
     if (!s.ok) return;
-    if (isPack(tx)) { toast(t(tx.kind === 'revoked' ? 'ac.pk.refund' : 'ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了、退款
-    const k = /^(purchase|renewal|revoked|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
+    if (isPack(tx)) { toast(t('ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了
+    const k = /^(purchase|renewal|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
     toast(t('ac.iap.' + k));
     if ($('#ac-member')) memberSheet();
   });

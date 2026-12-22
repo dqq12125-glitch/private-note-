@@ -313,7 +313,7 @@ s: {
 "The legendary {mon} is looking at you!":"神獸{mon}正盯著你！",
 "{mon} went back to sleep deep in the cave.":"{mon}回到洞穴深處睡著了。再也見不到牠了。",
 "Team Hush took our {crystal}!":"噓聲團把我們的{crystal}偷走了！",
-"Without the crystal, people forget the words of {text}.":"沒有水晶，大家會慢慢忘掉這座島的英語。",
+"Without the crystal, people forget the words of {text}.":"沒有水晶，大家會慢慢忘掉這座島上的詞語。",
 "You got the {crystal} back!":"你奪回了{crystal}！",
 "The statue lights up! ({n}/4)":"雕像亮起來了！（{n}/4）{…}",
 "Ring, ring! {who} is calling!":"鈴鈴鈴！{who} 打電話來了！",
@@ -515,6 +515,20 @@ s: {
 "It is on a road. It is far from the town. Walk through the woods first.":"牠在一條路上。牠離小鎮比較遠，要先穿過一片樹林。",
 "Something rare is close!":"這附近有稀有怪獸的氣息！",
 "Hello! I'm Captain Polly. Can you talk to me?":"你好！我是鸚鵡船長。你能和我說說話嗎？",
-"I'm Crabby the rainbow crab. What colour is my shell?":"我是彩虹蟹。我的殼是什麼顏色？"
+"I'm Crabby the rainbow crab. What colour is my shell?":"我是彩虹蟹。我的殼是什麼顏色？",
+"Welcome to Campus Island! Welcome to my school!":"歡迎來到校園島！歡迎來到我的學校！",
+"Welcome to my Family Tree, dear!":"歡迎來到我的家族樹，孩子！",
+"Welcome to my school!":"歡迎來到我的學校！",
+"Welcome to the Timetable Hall!":"歡迎來到課程表挑戰館！",
+"Welcome to Club Island! Join a club and have fun!":"歡迎來到社團島！加入一個社團，玩得開心！",
+"Welcome to Clock Island! Be on time!":"歡迎來到作息島！要守時喔！",
+"Welcome to Party Island! Every day is somebody's birthday!":"歡迎來到生日派對島！每天都是某個人的生日！",
+"Welcome to my Birthday Hall! It's party time!":"歡迎來到我的生日挑戰館！派對時間到！",
+"Welcome to the Paw Print Path!":"歡迎來到腳印小路！",
+"Welcome to Rule City. No rules, no order!":"歡迎來到規則城。沒有規矩，不成方圓！",
+"Welcome to the English Cup!":"歡迎來到英語冠軍賽！",
+"Ring, ring! Mom is calling!":"鈴鈴鈴！媽媽打電話來了！",
+"Ring, ring! Professor Echo is calling!":"鈴鈴鈴！回聲博士打電話來了！",
+"Ring, ring! Orion is calling!":"鈴鈴鈴！導師歐瑞打電話來了！"
 }
 }); });

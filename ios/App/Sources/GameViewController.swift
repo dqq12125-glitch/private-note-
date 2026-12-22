@@ -163,6 +163,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private func loadHome() {
         var url = WebAssets.home
         #if DEBUG
+        // 单元测试住在这个 App 里跑，用不着游戏网页：不开它。第一次打开时网页会问系统的朗读声音，主线程最长卡过 47 秒，
+        // 排在最前面的测试（StoreKitTests 的「请求购买」）就跟着等，看上去像卡死。UI 测试（带 -EchoUITest）照常打开
+        if GameViewController.launchArg("-EchoUITest") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         // 自动化测试：打开原生桥自测页（ios/www-test/selftest.html，只有调试包里有）。值是要跑的那一组：all / mic / share / pick / store
         if let mode = GameViewController.launchArg("-EchoSelfTest"),
            let t = URL(string: WebAssets.origin + WebAssets.testPrefix + "selftest.html?run=" + (mode.isEmpty ? "all" : mode)) { url = t }
@@ -337,6 +340,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             decisionHandler(.allow)
             return
         }
+        // 写信的链接（隐私政策里的邮箱）：人点的才交给系统的邮件 App
+        if scheme == "mailto" && navigationAction.navigationType == .linkActivated { openOutside(url) }
         if (scheme == "https" || scheme == "http") && navigationAction.targetFrame?.isMainFrame != false { openOutside(url) }
         decisionHandler(.cancel)
     }

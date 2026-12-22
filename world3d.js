@@ -1342,7 +1342,15 @@
       }
     }
     // marks：现在画着几块委托的「?」牌子（tests/quests.test.js 用）；wants：几个想要东西的泡泡、hearts：伙伴头上几颗心（tests/basket.test.js 用）
-    return { kind: '3d', load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length,
+    // 老画风的伙伴是纸片，点它时把中心投到页面坐标。
+    function followerPoint() {
+      if (!follower || !follower.root.visible) return null;
+      const p = follower.root.position.clone();
+      p.y += .5; p.project(camera);
+      const r = renderer.domElement.getBoundingClientRect();
+      return { x: r.left + (1+p.x)*r.width/2, y: r.top + (1-p.y)*r.height/2 };
+    }
+    return { kind: '3d', followerPoint, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length,
       wants: () => sprites.filter(s => s.want && s.want.visible && s.root.visible).length, hearts: () => (follower && follower.hearts ? follower.hearts.filter(o => o.visible).length : 0) };
   }
 

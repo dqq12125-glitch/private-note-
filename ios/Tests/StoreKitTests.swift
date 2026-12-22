@@ -1,9 +1,10 @@
 import XCTest
+import UIKit
 import StoreKit
 import StoreKitTest
 @testable import EchoIsland
 
-// 订阅的真流程（StoreKit 2 + Xcode 的本地 App Store，App/Store.storekit）：商品、买、等家长批准、恢复、续费、过期、退款；
+// 订阅的真流程（StoreKit 2 + Xcode 的本地 App Store，App/Store.storekit）：商品、买、等家长批准、恢复、续费、过期、退款（通知 + 自己补查）；
 // AI 加时包（消耗型）：商品、买、等服务器加好再 finish、不算「现在有效的订阅」。
 // 用的是 Store.swift 本身（和原生桥给网页的一样），不弹界面（disableDialogs）、不花钱、不连苹果。
 // 云上单独一步跑（.github/workflows/ios-simulator.yml「StoreKit tests」）：iOS 26.5 的模拟器上 SKTestSession 存不进配置
@@ -23,6 +24,12 @@ private actor Lines {
     func add(_ s: String) { items.append(s) }
 }
 
+// 有时限的一步的结果放这里（StoreReply 带着 [String: Any]，不能直接从任务里带出来）
+@MainActor
+private final class Box<T> {
+    var value: T?
+}
+
 // JWS 中间那段（交易本身）解出来看：服务器看到的就是它
 private func jwsPayload(_ jws: String) -> [String: Any] {
     let parts = jws.split(separator: ".")
@@ -37,6 +44,9 @@ final class StoreKitTests: XCTestCase {
     private let monthly = BuildConfig.iapMonthly
     private let yearly = BuildConfig.iapYearly
     private let packs = Store.list(BuildConfig.iapPacks)
+
+    // iOS 27 起（27.0 的模拟器上退了款 Transaction.updates 不响）
+    private static let ios27 = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
 
     // 每个测试一个干净的本地 App Store（Store.storekit 由 project.yml 放进测试包）
     @MainActor
@@ -65,6 +75,39 @@ final class StoreKitTests: XCTestCase {
         if await ok() { return true }
         XCTFail("等了 \(Int(seconds)) 秒还没到：" + what)
         return false
+    }
+
+    // 问 StoreKit 的一步：到点还没回就当场失败、写明卡在哪一步（以前卡住了只看得到整个测试超时，不知道是买、是批准还是等事件）
+    @MainActor
+    private func step<T>(_ what: String, seconds: Double = 20, _ work: @escaping @MainActor () async -> T) async throws -> T {
+        let box = Box<T>(), done = expectation(description: what), t0 = Date()
+        let task = Task { @MainActor in
+            box.value = await work()
+            done.fulfill()
+        }
+        await fulfillment(of: [done], timeout: seconds)
+        print("EchoIsland StoreKit step [\(what)]: \(box.value == nil ? "STUCK" : "done") after \(Int(Date().timeIntervalSince(t0) * 1000)) ms")
+        if box.value == nil { task.cancel() }
+        return try XCTUnwrap(box.value, "卡在这一步：" + what)
+    }
+
+    // 这个测试自己的一份「交过的退款」（不和 App 的、别的测试的混在一起）
+    @MainActor
+    private func freshMemory() throws -> UserDefaults {
+        let name = "echo-tests-refunds-" + UUID().uuidString
+        let d = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
+        return d
+    }
+
+    // 退款：记下来的文字放进结果里（.xcresult 里看得到，不用翻日志）
+    @MainActor
+    private func note(_ name: String, _ text: String) {
+        print("EchoIsland StoreKit [\(name)]: \(text)")
+        let a = XCTAttachment(string: text)
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
     }
 
     // 像 App 里一样先听着 Transaction.updates，再买（App 一打开就 start()，买的时候早就在听了）
@@ -247,15 +290,22 @@ final class StoreKitTests: XCTestCase {
         await listen(store, events)
         defer { store.stop() }
         let token = UUID()
-        let r = await buy(store, monthly, token)
+        let r = try await step("买：要回 pending") { await self.buy(store, self.monthly, token) }
         XCTAssertTrue(r.ok, r.json)
         XCTAssertEqual(r.body["status"] as? String, "pending", "要等家长批准")
+        // 回了 pending，那一笔不一定马上就列得出来：等它出现再批准
+        await waitFor("本地 App Store 里出现等批准的那一笔", seconds: 10) { session.allTransactions().contains { $0.pendingAskToBuyConfirmation } }
         let waiting = session.allTransactions().first { $0.pendingAskToBuyConfirmation }
         try session.approveAskToBuyTransaction(identifier: try XCTUnwrap(waiting, "本地 App Store 里有一笔等批准的").identifier)
         let arrived = await waitFor("家长批准以后，这一笔从 Transaction.updates 发给网页（echo-iap）") {
             events.items.contains { $0["productId"] as? String == self.monthly && $0["kind"] as? String == "purchase" }
         }
-        if !arrived { await dump("ask-to-buy", session) }
+        if !arrived {
+            await dump("ask-to-buy", session)
+            // 事件没来时玩家还有一条路：下次打开网页问 iapPending。那条路通不通也记下来
+            let pend = await store.pending()
+            note("ask-to-buy", "no event from Transaction.updates; iapPending = \(pend.json.prefix(400))")
+        }
         let e = events.items.first { $0["productId"] as? String == monthly } ?? [:]
         XCTAssertEqual(e["appAccountToken"] as? String, token.uuidString.lowercased(), "批准以后还是这个账号的")
         XCTAssertEqual(e["verified"] as? Bool, true)
@@ -315,13 +365,17 @@ final class StoreKitTests: XCTestCase {
         }
     }
 
-    // ---------- 退款（撤销）：从 Transaction.updates 来，kind = revoked ----------
+    // ---------- 退款（撤销）：网页一定要知道，kind = revoked ----------
+    // 两条路：苹果当场通知（Transaction.updates）、自己补查（Store.sweep：网页打开时、回到前台时）。
+    // 前一条 iOS 26 上一定要响；iOS 27.0 的模拟器上不响，27 起只记下来。后一条一定要通；交给服务器以后不再发第二遍
 
     @MainActor
     func testRefundArrivesAsRevokedEvent() async throws {
         let session = try makeSession()
         defer { session.clearTransactions() }
-        let store = Store(monthly: monthly, yearly: yearly)
+        let memory = try freshMemory()
+        let store = Store(monthly: monthly, yearly: yearly, memory: memory)
+        store.sweepEvery = 0
         let events = Events()
         await listen(store, events)
         defer { store.stop() }
@@ -332,21 +386,106 @@ final class StoreKitTests: XCTestCase {
         let local = try XCTUnwrap(session.allTransactions().filter { $0.productIdentifier == monthly }.max { $0.purchaseDate < $1.purchaseDate },
                                   "本地 App Store 里有这一笔")
         try session.refundTransaction(identifier: local.identifier)
-        let arrived = await waitFor("退款从 Transaction.updates 发给网页，kind = revoked") {
-            events.items.contains { $0["productId"] as? String == self.monthly && $0["kind"] as? String == "revoked" }
-        }
-        if !arrived {
+        // 第一条路：这时候网页还没问过 iapPending，补查还没开始，来的只会是 Transaction.updates 的。等 8 秒，来没来都记下来
+        let refunded: @MainActor () -> [[String: Any]] = { events.items.filter { $0["productId"] as? String == self.monthly && $0["kind"] as? String == "revoked" } }
+        let end = Date().addingTimeInterval(8)
+        while Date() < end && refunded().isEmpty { try? await Task.sleep(nanoseconds: 200_000_000) }
+        let byUpdates = !refunded().isEmpty
+        if !byUpdates {
             await dump("refund", session)
-            let fresh = await freshUpdates(seconds: 5)
-            let seen = events.items.map { "\($0["transactionId"] ?? "?") \($0["kind"] ?? "?")" }
-            print("EchoIsland StoreKit [refund]: a fresh Transaction.updates subscription got \(fresh); events so far: \(seen)")
+            let fresh = await freshUpdates(seconds: 3)
+            note("refund-updates", "Transaction.updates did NOT deliver the refund on iOS \(UIDevice.current.systemVersion); a fresh listener got \(fresh)")
+        } else {
+            note("refund-updates", "Transaction.updates delivered the refund on iOS \(UIDevice.current.systemVersion)")
         }
-        let e = events.items.first { $0["kind"] as? String == "revoked" } ?? [:]
+        if !StoreKitTests.ios27 { XCTAssertTrue(byUpdates, "iOS 26 上苹果当场通知的退款要发给网页（received 别多吞）") }
+
+        // 第二条路：网页打开了（问 iapPending）→ 补查 → 同样的事件。网页还没说交好了，所以第一条路来过也照样再发
+        events.items = []
+        _ = await store.pending()
+        await waitFor("补查把退款发给网页，kind = revoked") { !refunded().isEmpty }
+        let e = refunded().first ?? [:]
+        XCTAssertEqual(e["transactionId"] as? String, tx)
         XCTAssertGreaterThan(e["revoked"] as? Int64 ?? 0, 0, "带撤销时间")
-        XCTAssertFalse((e["jws"] as? String ?? "").isEmpty, "服务器按 jws 把订阅标成 revoked")
+        XCTAssertNotNil(jwsPayload(e["jws"] as? String ?? "")["revocationDate"], "服务器从 jws 里看得到撤销时间")
+
+        // 没交成（没网）：回到前台再发；交好了（iapFinish）：回到前台、关掉重开都不再发
+        try? await Task.sleep(nanoseconds: 500_000_000)      // 上一遍查完
+        events.items = []
+        await store.sweep()
+        XCTAssertEqual(refunded().count, 1, "还没交成：回到前台再发一次")
+        _ = await store.finish(tx)
+        events.items = []
+        await store.sweep()
+        XCTAssertEqual(refunded().count, 0, "交好了就不再发")
+        let reopened = Store(monthly: monthly, yearly: yearly, memory: memory), later = Events()
+        reopened.onEvent = { later.items.append($0) }
+        _ = await reopened.pending()
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        XCTAssertFalse(later.items.contains { $0["kind"] as? String == "revoked" }, "关掉重开也不再发")
+        // 换了一台新手机（没记过）：再交一次，服务器才一定知道（要不要对玩家说一句由网页定）
+        let phone = Store(monthly: monthly, yearly: yearly, memory: try freshMemory()), there = Events()
+        phone.onEvent = { there.items.append($0) }
+        _ = await phone.pending()
+        await waitFor("新手机上再交一次") { there.items.contains { $0["kind"] as? String == "revoked" && $0["transactionId"] as? String == tx } }
+
         await waitFor("退了款不再算有效") {
             let ent = await store.entitlements()
             return !ent.contains { $0["productId"] as? String == self.monthly }
         }
+    }
+
+    // 网页还没来问过（没打开、没登录）：有退款也不发、不算查过；网页一来问就发，只发一次
+    @MainActor
+    func testSweepWaitsForThePage() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let first = Store(monthly: monthly, yearly: yearly, memory: try freshMemory())
+        let r = await buy(first, monthly)
+        XCTAssertEqual(r.body["status"] as? String, "purchased", r.json)
+        let tx = try XCTUnwrap(r.body["transactionId"] as? String)
+        _ = await first.finish(tx)
+        let local = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == self.monthly }, "本地 App Store 里有这一笔")
+        try session.refundTransaction(identifier: local.identifier)
+        // 先等 StoreKit 自己看得到这笔退款，下面的「一个都没发」才说明问题
+        await waitFor("Transaction.all 里已经是撤销的") {
+            for await v in Transaction.all where Store.payload(v).revocationDate != nil { return true }
+            return false
+        }
+        let store = Store(monthly: monthly, yearly: yearly, memory: try freshMemory()), events = Events()      // 不 start()：来的只会是补查的
+        store.onEvent = { events.items.append($0) }
+        await store.sweep()
+        await store.sweep(force: true)
+        XCTAssertEqual(events.items.count, 0, "网页还没来问：不发")
+        _ = await store.pending()
+        await waitFor("网页来问了：发") { !events.items.isEmpty }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(events.items.count, 1, "只发一次")
+        XCTAssertEqual(events.items.first?["kind"] as? String, "revoked")
+        XCTAssertEqual(events.items.first?["transactionId"] as? String, tx)
+    }
+
+    // 加时包退款：finish 过的消耗型平时不在 Transaction.all 里，退了款的在（苹果文档写的；所以 Info.plist 不用加那个键）
+    @MainActor
+    func testRefundedTimePackIsFound() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let store = Store(monthly: monthly, yearly: yearly, packs: packs, memory: try freshMemory()), events = Events()
+        store.onEvent = { events.items.append($0) }
+        let r = await buy(store, packs[0])
+        XCTAssertEqual(r.body["status"] as? String, "purchased", r.json)
+        let tx = try XCTUnwrap(r.body["transactionId"] as? String)
+        _ = await store.finish(tx)
+        let local = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == self.packs[0] }, "本地 App Store 里有这一笔")
+        try session.refundTransaction(identifier: local.identifier)
+        store.sweepEvery = 0
+        _ = await store.pending()
+        let found = await waitFor("补查到加时包的退款") {
+            await store.sweep()
+            return events.items.contains { $0["transactionId"] as? String == tx && $0["kind"] as? String == "revoked" }
+        }
+        if !found { await dump("pack-refund", session) }
+        let e = events.items.first { $0["kind"] as? String == "revoked" } ?? [:]
+        XCTAssertEqual(e["type"] as? String, "Consumable", "网页按 type 知道是加时包")
     }
 }

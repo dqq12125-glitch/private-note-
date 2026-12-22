@@ -63,8 +63,8 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
         }
         micLast = Bridge.micState()
         powerLast = Bridge.powerJson()
-        // 订阅：Transaction.updates 来的交易（续费、退款、家长批准了的「请求购买」）发事件 echo-iap 给网页。
-        // 网页还没打开时来的不会丢：网页打开后调 iapPending 拿还没 finish 的
+        // 订阅：Transaction.updates 来的交易（续费、退款、家长批准了的「请求购买」）、补查到的退款（Store.sweep）发事件 echo-iap 给网页。
+        // 网页还没打开时来的不会丢：网页打开后调 iapPending 拿还没 finish 的，退款那时再补查一遍
         Store.shared.onEvent = { [weak self] detail in
             self?.emit("echo-iap", "JSON.parse(" + Bridge.jsStr(Bridge.json(detail)) + ")")
         }

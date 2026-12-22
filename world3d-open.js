@@ -4215,6 +4215,7 @@
       marks: () => cur.marks(),
       wants: () => (cur.wants ? cur.wants() : 0), hearts: () => (cur.hearts ? cur.hearts() : 0),   // 想要东西的泡泡、伙伴头上的心（finds.js，测试用；屋里那个不画）
       using: () => (cur === open ? 'open' : cur === inn ? 'in' : 'std'),     // 现在这张地图是谁在画（测试用）
+      followerPoint: () => cur.followerPoint?.(),
       screenAt: (x, y, h) => (cur === open ? open.screenAt(x, y, h) : cur === inn && inn.screenAt ? inn.screenAt(x, y, h) : null),   // 一格在画面上哪儿（新教学「去用一下」用；老画面给 null）
       // 转镜头只在新画风画的地图上有（户外、屋里都行）：老渲染器画的时候不能转（orbit 返回 null），摇杆的方向照原样（quarter 是 0）
       // 在原地打：哪个渲染器在画就问哪个（老渲染器、屋里那个还没做的时候没有，返回 null = 走老办法）

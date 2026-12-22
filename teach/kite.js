@@ -573,13 +573,24 @@
     function fitDune() {
       const d = curScr && curScr.dune;
       if (fitting || !d || !d.isConnected || large) return;
-      const over = () => d.scrollHeight > d.clientHeight + 1 || (!wide && d.offsetHeight > viewH * .75 + 1);
+      // 竖着拿：天上那块木牌垂下来压着沙丘上第一行字几个像素（首页「今天够了」），也算放不下。量静止的位置（offset*），不算摆动和进场动画
+      const hang = () => { const y = curScr.sky, g = !wide && y && y.querySelector(':scope > .te-tag'), f = g && d.firstElementChild; return f ? Math.max(0, y.offsetTop + g.offsetTop + g.offsetHeight - curScr.duneWrap.offsetTop - d.offsetTop - f.offsetTop) : 0; };
+      const over = () => d.scrollHeight > d.clientHeight + 1 || (!wide && d.offsetHeight > viewH * .75 + 1) || hang() > 0;
       const was = FITS.find(c => d.classList.contains(c)) || '';
       fitting = true;
-      d.classList.remove(...FITS);
+      d.classList.remove(...FITS, 'more'); d.style.maxHeight = '';
       let now = '';
+      const kites = curScr.sky ? [...curScr.sky.querySelectorAll(':scope > .te-kite')].filter(k => k._size) : [];
+      kites.forEach(k => k._size());   // 先回到原来的大小再量
       if (!d.dataset.scroll) for (const c of FITS) { if (!over()) break; if (now) d.classList.remove(now); d.classList.add(c); now = c; }
       if (now !== was) paintables.forEach(fn => { try { fn(); } catch (e) { /* 节点已移除时跳过 */ } });   // 字变了，纸条的底和杆子照新的大小重画
+      // 字收到最后一级牌子还压着（小屏、葡语印尼语）：带牌子的那只风筝小一号、再小一号
+      for (const z of ['mid', 'small']) if (hang()) kites.forEach(k => k._size(z));
+      // 首页：还压着就让沙丘矮一截、里面能滚；滚得动的时候（横屏右边那一栏也是）最下面那排按钮钉住，上沿渐隐（teach.css 的 .more）
+      if (curScr.el.classList.contains('te-sh-home')) {
+        const h = hang(); if (h) d.style.maxHeight = Math.max(200, d.offsetHeight - h - 4) + 'px';
+        d.classList.toggle('more', d.scrollHeight > d.clientHeight + 1);
+      }
       // 竖着拿、句子长：天空不够高，拼词块的时候那只风筝被沙丘和杆子盖住一截 → 先收起来（意思在牌子上，「听一遍」在下面那一排），拼完了再出来
       const rods = !wide && d.querySelector('.te-rod');
       if (!wide && curScr.sky) curScr.sky.querySelectorAll(':scope > .te-kite').forEach(k => k.classList.toggle('sunk', !!(k._icon || rods) && k.offsetTop + k.offsetHeight - curScr.sky.clientHeight > k.offsetHeight * .3));
@@ -1659,6 +1670,8 @@
       }
 
       paint();
+      const size0 = st.size;
+      el._size = z => { const to = z && size0 !== 'small' ? z : size0; if (to !== st.size) { st.size = to; paint(); } };   // fitDune 用：放不下时小一号
       paintables.add(paint);
 
       // 挂在风筝元素上的方法

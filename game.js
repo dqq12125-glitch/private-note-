@@ -2856,7 +2856,9 @@
   // 没有 AI 密钥时只能测麦克风：开 2.5 秒，看声音够不够大
   async function micProbe(ms) {
     let stream, ctx;
+    const music = MUS();
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return { err: 'mic', why: (e && e.name) || 'mic' }; }
+    if (music) music.hold(true);   // 拿到话筒才静音：iPhone 上等权限有时一直不回，先静音就再也没声音了
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { /* 忽略 */ } }
@@ -2871,7 +2873,7 @@
       }
       return { ok: true, loud: peak > 0.02, peak };
     } catch (e) { return { ok: true, loud: true }; }
-    finally { try { stream.getTracks().forEach(t => t.stop()); } catch (e) { /* 忽略 */ } try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ } }
+    finally { try { stream.getTracks().forEach(t => t.stop()); } catch (e) { /* 忽略 */ } if (music) music.hold(false); try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ } }
   }
   // 小检查要说的那个词：英语 Hello；别的课用第一座岛的第一个词（「你好」那一类）
   const chkWord = () => (LANG && W[0] && W[0].words && W[0].words[0] ? W[0].words[0][0] : 'Hello');
@@ -7110,7 +7112,7 @@
     setTts: t => { S.settings.tts = t.dataset.m; RT.ttsBroken = false; save(); settingsSheet(); primeTTS(); say('Hello! How are you?'); },
     setGfx: t => { S.settings.gfx = t.dataset.m; if (t.dataset.m === 'auto') S.settings.gfxAuto = ''; save(); settingsSheet(); if (window.EchoWorld) EchoWorld.setGfx(); },
     setLook: t => { const on = t.dataset.m === 'new'; if (on === lookOn()) return; try { localStorage.setItem('echo-look', on ? 'new' : 'std');   /* 选经典也记下来：公开版不选的时候默认是新画风 */ } catch (e) { /* 存不下：只管这一次 */ } lookApply(on); settingsSheet(); },
-    sfx: t => { S.settings.sfx = t.dataset.v === '1'; save(); settingsSheet(); },
+    sfx: t => { S.settings.sfx = t.dataset.v === '1'; if (!S.settings.sfx) window.MonCry?.stopAll(); save(); settingsSheet(); },
     setMusic: t => { S.settings.music = t.dataset.v; save(); musicVol(); sceneMusic(); settingsSheet(); },
     // 「全部关卡直接开放」只对闯关练习有效；打开要家长密码，关上不用
     unlock: t => {
@@ -8158,7 +8160,8 @@
   // 测试用：课本出题来源、每日复习
   window.EchoGame = { lineOf: (en, o) => lineOf(en, o), entryOf: t => entryOf(t), rubyLine: t => (LANG ? rubyLine(t) : esc(t)), termOf: (c, en) => termOf(c, en), termHTML: (c, en) => termHTML(c, en), hintTx: (k, p) => hintTx(k, p), personOf: en => personOf(en),goUnit: wi => goUnit(wi), src: z => src(z), dueList: () => dueList(), revAddFree: (en, zh) => revAddFree(en, zh), revRight: (q, r) => revRight(q, r), curIdx: () => curIdx(), curUnit: () => curUnit(), gate: () => gate(), dayLog: d => dayLog(d), reportSheet: () => reportSheet(), say: (t, r, g) => say(t, r, g), goHome: t => goHome(t), closeModal: () => closeModal(), get S() { return S; },
     // 走路只记位置、整份存档晚一点才存（见 savePos）：测试 / 工具要直接读 localStorage 里的位置、步数之前，先 flush() 一下
-    flush: () => flushWalk() };
+    flush: () => flushWalk(),
+    sfxContext: ac };
   // 测试用：打分（tests/review.test.js）、复习排期引擎、直接出指定的题（[题型, 编号, 第几条] 的列表）
   Object.assign(window.EchoGame, {
     speech: { scoreSpeech, bestScore, earlyMatch, recognize: (on, tg) => recognize(on, tg) },

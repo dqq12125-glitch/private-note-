@@ -721,6 +721,9 @@
       } catch (e) {
         return { alts: [], loud: false, fail: 'mic', why: (e && e.name) || 'mic' };
       }
+      // 等权限的时候已经退出这一课了：把话筒关掉，不录
+      if (sess.dead) { stream.getTracks().forEach(tr => tr.stop()); return { alts: [], loud: false, stopped: true }; }
+      if (root.EchoMusic) root.EchoMusic.hold(true);   // 开着话筒：配乐、怪兽的声音都停，别录进去
       return new Promise(resolve => {
         let finished = false;
         const finish = (userStopped) => {
@@ -731,6 +734,7 @@
           K.level(0, 'me');
           const doneCleanup = () => {
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
+            if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
             resolve({ alts: [], loud: peak > 0.02, stopped: !!userStopped && peak <= 0.02 });
           };
@@ -794,6 +798,9 @@
       } catch (e) {
         return { alts: [], loud: false, fail: 'mic', why: (e && e.name) || 'mic' };
       }
+      // 等权限的时候已经退出这一课了：把话筒关掉，不录
+      if (sess.dead) { stream.getTracks().forEach(tr => tr.stop()); return { alts: [], loud: false, stopped: true }; }
+      if (root.EchoMusic) root.EchoMusic.hold(true);   // 开着话筒：配乐、怪兽的声音都停，别录进去
       return new Promise(resolve => {
         let finished = false;
         const finish = () => {
@@ -804,6 +811,7 @@
           K.level(0, 'me');
           const done = () => {
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
+            if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
             let selfAudio = null;
             if (chunks.length && typeof URL !== 'undefined' && typeof Audio !== 'undefined') {

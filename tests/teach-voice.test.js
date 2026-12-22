@@ -72,7 +72,7 @@ function isOggOpus(fn) {
   let totalClips = 0, totalBytes = 0;
 
   for (const lang of VL.LANGS) {
-    const spec = VL.list(lang);
+    const spec = VL.list(lang); spec.clips = spec.clips.filter(c => c.u <= 1);   // 第 2 座岛起的不在安装包里（teach/units.js、tests/teach-units.test.js）
     check(spec.clash.length === 0, `${lang} 名单零撞键`, spec.clash.slice(0, 5));
     check(spec.unread.length === 0, `${lang} 名单零缺读音`, spec.unread.slice(0, 5));
     check(spec.clips.length > 500, `${lang} 名单有 ${spec.clips.length} 段配音`);

@@ -159,7 +159,7 @@ AI 加时包 60 分钟 US$4.99、200 分钟 US$12.99（**消耗型**，一次买
 | `iapBuy(id, productId, appAccountToken)` | 买。`appAccountToken` 是服务器给这个账号的 UUID（`GET /v1/me` 的 `iapToken`），放进 `Product.PurchaseOption.appAccountToken`，苹果的服务器通知靠它找到账号；不是 UUID 就不买（`fail bad-token`）。在游戏画面上弹苹果的购买确认。`ok` 的 `status` 四种：`purchased`（核对过）/ `unverified`（手机这边核对没过，照样交给服务器，由服务器定）/ `pending`（「请求购买」等家长批准、或者付款要先处理，批准以后从 `echo-iap` 事件来）/ `cancelled`。`purchased` / `unverified` 带交易（见下）。`fail`：`busy`（上一个还没完）、`payments-disabled`（屏幕使用时间禁止了购买）、`not-found`、`network`、`purchase`… |
 | `iapRestore(id)` | 恢复购买：`AppStore.sync()`（可能要输 Apple 账户密码）再列有效的订阅。`ok`：`{synced, syncError?, cancelled?, entitlements:[交易…]}`——同步失败也照样列。**加时包不在里面**（消耗型的苹果本来就不列，这里再滤一次）：余额在服务器上，换手机登录同一个账号照样在 |
 | `iapCurrent(id)` | 现在有效的订阅（`Transaction.currentEntitlements`，不带消耗型的，不弹界面）。`ok`：`{entitlements:[交易…]}` |
-| `iapPending(id)` | 还没 `finish` 的交易（`Transaction.unfinished`）。`ok`：`{transactions:[交易 + kind…]}`。**网页每次打开（登录以后）问一次**：上次买完 App 被杀、或者网页还没打开时来的续费都在这里 |
+| `iapPending(id)` | 还没 `finish` 的交易（`Transaction.unfinished`）。`ok`：`{transactions:[交易 + kind…]}`。**网页每次打开（登录以后）问一次**：上次买完 App 被杀、或者网页还没打开时来的续费都在这里。回完话原生顺手补查一遍退款（见下面「补查退款」） |
 | `iapFinish(id, transactionId)` | 服务器存好了这一笔（`POST /v1/iap/apple` 回了 200）才调：`finish()`。`ok`：`{finished:true}`；已经 finish 过、没有这一笔是 `{finished:false, reason:'not-unfinished'}`（不算错）。**原生自己从不 finish**：没 finish 的苹果下次打开 App 再给一次 |
 | `iapManage(id)` | 系统的「管理订阅」面板（取消、换月度 / 年度）。关掉以后回 `ok {shown:true}`，网页再 `iapCurrent` |
 | `appleSignIn(id, nonce)` | 通过 Apple 登录。`nonce` 是网页生成的随机串（16–256 个看得见的 ASCII 字），原生把它的 SHA-256（小写十六进制）放进请求，网页把**原文**和 `identityToken` 一起交给 `POST /v1/auth/apple`。`ok`：`{identityToken, authorizationCode, user, email?, fullName?:{givenName, familyName…}, realUserStatus}`（`email`、`fullName` 只有第一次授权才给）；自己点了取消：`ok {cancelled:true}`。`fail`：`bad-nonce`、`unavailable`（这个包没有登录权限，见下）、`busy`、`unknown`（1000 号，带 `hint`）、`failed`… |
@@ -167,7 +167,14 @@ AI 加时包 60 分钟 US$4.99、200 分钟 US$12.99（**消耗型**，一次买
 
 **交易**（`iapBuy`、`iapCurrent`、`iapRestore`、`iapPending` 和事件里的每一项）：`{jws, verified, verifyError?, transactionId, originalId, productId, type, purchaseDate, expires, revoked, revocationReason?, upgraded, appAccountToken, environment, ownership}`。`jws` = `VerificationResult.jwsRepresentation`，原样作为 `signedTransaction` 交给服务器；编号是**字符串**（UInt64，JavaScript 的数字放不下全部）；时间是毫秒，没有就是 `null`；`environment` 是 `Production` / `Sandbox` / `Xcode`；`type` 是 `Consumable`（加时包，没有 `expires`）/ `Auto-Renewable Subscription`。
 
-**事件** `echo-iap`（`window.addEventListener('echo-iap', e => …)`，和 `echo-mic` 一样的写法）：一开 App 原生就听 `Transaction.updates`，续费、退款 / 撤销、「请求购买」被批准、别的设备上买的、优惠码，来一笔发一次，`e.detail` = 交易 + `kind`：`purchase` / `renewal` / `revoked` / `expired` / `upgraded`（退款最先判）。网页收到就交给服务器，服务器回 200 再 `iapFinish`。网页还没打开时来的没 finish 的不会丢（`iapPending` 拿）；已经 finish 过、后来退了款的不在 `iapPending` 里，以服务器收到的 App Store 通知为准。
+**事件** `echo-iap`（`window.addEventListener('echo-iap', e => …)`，和 `echo-mic` 一样的写法）：一开 App 原生就听 `Transaction.updates`，续费、退款 / 撤销、「请求购买」被批准、别的设备上买的、优惠码，来一笔发一次，`e.detail` = 交易 + `kind`：`purchase` / `renewal` / `revoked` / `expired` / `upgraded`（退款最先判）。网页收到就交给服务器，服务器回 200 再 `iapFinish`。网页还没打开时来的没 finish 的不会丢（`iapPending` 拿）；已经 finish 过、后来退了款的不在 `iapPending` 里，由下面的「补查退款」发。
+
+**补查退款**（`Store.sweep`，2026-12-22）：iOS 27.0 的模拟器上退了款，`Transaction.all` 里已经是撤销的，`Transaction.updates` 却不响。所以网页问 `iapPending` 的时候、之后每次回到前台（10 分钟最多一次），原生把 `Transaction.all` 翻一遍，撤销了、还没交过的，发一模一样的 `echo-iap`（`kind:'revoked'`）。
+- 「交过了」= 网页调了 `iapFinish`（服务器回了 200）。记在 `UserDefaults` 的 `iapRefundsTold`（交易编号 + 退款时间，最近 200 次）；没网、没登录、服务器忙就没记，下次再发。换新手机、重装会再交一次，服务器重复收没关系。
+- 订阅只看最新的那一期：老早退掉的一期后来又续了、又订了的不发，和现在的会员没关系。这种退款从通知或 `Transaction.updates` 来时服务器自己会挡（`cloud/src/iap.js` 的 `store`，`cloud/migrations/0003_refund_order.sql`）；退款后来又撤销了、手机还拿旧的来交，也不动会员和分钟。
+- 加时包也查得到：苹果的 `Transaction.all` 平时不列 finish 过的消耗型，但退了款的一定列。所以 `Info.plist` 不写 `SKIncludeConsumableInAppPurchaseHistory`。
+- 网页（`account.js` 的 `refunded`）：同一次退款从两条路来只交一遍、只提示一遍；孩子模式、不是这个账号买的、还有别的会员在用、一个星期以前退的（会员不是这一下没的）都不提示，只交给服务器。
+- 主要还是靠服务器收的 App Store 通知（`REFUND` / `REVOKE`），这一条是给手机上的显示和漏掉的通知兜底。
 StoreKit 只把交易交给**当时正在听**的人，所以 `Store.start()` 用 `userInitiated` 优先级（以前用 `background`，云上测试里任务一直没排上，家长批准的那一笔就丢了），序列自己结束了会重新订阅。
 
 网页那边的顺序（下一步做账号页和付费墙时照这个）：登录（邮箱验证码，或 `appleSignIn` → `POST /v1/auth/apple`）→ `GET /v1/me` 拿 `iapToken` → `iapPending`，有就逐笔交给服务器再 `iapFinish` → 付费墙 `iapProducts` → `iapBuy(…, iapToken)` → `purchased` / `unverified` 交给服务器 → `iapFinish`；「恢复购买」按钮 `iapRestore` → 每个 `jws` 交给服务器。加时包一样：`iapBuy` → 交给服务器（`POST /v1/iap/apple`，回 200 或 `409 iap_owned` 都算记好了）→ `iapFinish`；服务器没回好就不 finish，下次打开从 `iapPending` 再交。苹果审核要求付费墙上写清价格、周期、自动续费、怎么取消，并有《使用条款》和《隐私政策》的链接（见下面的清单）。
@@ -188,7 +195,7 @@ TestFlight 的工作流先带着它签；苹果不肯（App ID 上没勾「Sign 
 
 - `App/Store.storekit`：Xcode 的 StoreKit 配置文件，一个订阅组「Echo Island Premium」，两个自动续期订阅 `com.echoisland.app.premium.monthly`（US$8.99 / 月）、`com.echoisland.app.premium.yearly`（US$59.99 / 年），都带 7 天免费试用；两个消耗型的 AI 加时包 `com.echoisland.app.time60`（US$4.99）、`com.echoisland.app.time200`（US$12.99）。真的价格和试用在 App Store Connect 里定，这个文件只给测试用。改了 App 标识，这里的编号也要跟着改（`tests/ios.test.js` 核对）。
 - 在 Mac 的 Xcode 里 ⌘R：scheme 的运行设置用它（`project.yml` 的 `storeKitConfiguration`），买东西不花钱、不连苹果；Debug → StoreKit → Manage Transactions 里能退款、让订阅过期、批准「请求购买」。正式包、TestFlight 不受影响。
-- 单元测试 `Tests/StoreKitTests.swift` 用 `SKTestSession(contentsOf:)` 读测试包里的那一份（不弹界面）：商品、买月度（JWS 里带着账号的 UUID）、`iapPending` → `iapFinish`、请求购买 → 批准以后从事件来、恢复、强制续费 → `renewal` 事件 → 过期以后不再有效、退款 → `revoked` 事件；加时包（`testTimePacks`）：问得到（`kind pack`）、买（`type Consumable`、没有到期时间）→ `iapPending` 里有 → 不在有效的订阅里 → `iapFinish` → 能再买。要事件的测试先等 `store.listening`（听的任务跑起来了）再买，和 App 里一打开就听一样。`kind` 的规则（退款优先）另有不用 StoreKit 的单元测试（`AccountLogicTests.testTransactionKinds`）。取消只测了结果怎么回（`AccountLogicTests`：关掉了确认界面的测试里点不了「取消」）；`unverified` 在本地 App Store 里造不出来。
+- 单元测试 `Tests/StoreKitTests.swift` 用 `SKTestSession(contentsOf:)` 读测试包里的那一份（不弹界面）：商品、买月度（JWS 里带着账号的 UUID）、`iapPending` → `iapFinish`、请求购买 → 批准以后从事件来、恢复、强制续费 → `renewal` 事件 → 过期以后不再有效、退款 → 补查一定发得出 `revoked` 事件、交好了不再发（`Transaction.updates` 响没响记在结果的 `refund-updates` 里：iOS 26 上不响算没过，27 起只记下来）；加时包退款也查得到；加时包（`testTimePacks`）：问得到（`kind pack`）、买（`type Consumable`、没有到期时间）→ `iapPending` 里有 → 不在有效的订阅里 → `iapFinish` → 能再买。要事件的测试先等 `store.listening`（听的任务跑起来了）再买，和 App 里一打开就听一样。`kind` 的规则（退款优先）另有不用 StoreKit 的单元测试（`AccountLogicTests.testTransactionKinds`）。取消只测了结果怎么回（`AccountLogicTests`：关掉了确认界面的测试里点不了「取消」）；`unverified` 在本地 App Store 里造不出来。
 - Xcode 本地 App Store 的交易是 Xcode 的证书签的：手机上算核对过，**服务器那边会拒**（`cloud/API.md`：只认 Apple Root CA – G3），这是对的。
 - UI 测试（`-EchoSelfTest store`）只要求异步桥一路通（网页 → `Store.swift` → `window.__echoNative`，用一个当场回的 `bad-token`）；问商品、有商品时弹不弹购买面板只记下来：`xcodebuild test` 不把配置文件交给模拟器（UI 测试里 `SKTestSession` 也管不到被测的 App），云上多半一个商品都没有。
 

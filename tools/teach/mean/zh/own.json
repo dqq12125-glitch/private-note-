@@ -1,6 +1,7 @@
 {
  "country.saudi-arabia": "沙特阿拉伯",
  "drink.wine": "葡萄酒",
+ "drink.cola@es": "汽水",
  "name.ana": "Ana",
  "name.emma": "Emma",
  "name.sofia": "Sofia",
@@ -24,5 +25,15 @@
  "who.pen": "Pen 女士",
  "who.lucy": "Lucy",
  "who.clerk": "店员 Tom",
- "who.brush": "Brush 先生"
+ "who.brush": "Brush 先生",
+ "who.kid": "小 Lucy",
+ "who.may": "May 奶奶",
+ "who.joe": "农民 Joe",
+ "who.green": "Green 太太",
+ "who.tim": "Tim",
+ "who.bell": "Bell 老师",
+ "who.coach": "Lee 教练",
+ "who.lily": "Lily",
+ "who.cook": "厨师 Dan",
+ "who.joy": "Joy"
 }
