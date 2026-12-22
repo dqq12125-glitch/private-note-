@@ -17,8 +17,9 @@ import StoreKit
 // 退款不能只靠它（2026-12-22）：iOS 27 的模拟器上退了款 Transaction.all 里已经是撤销的，Transaction.updates 一直不响；App 关着时退的也有人报告收不到。
 // 所以另外自己查（sweep）：网页打开以后（它问 iapPending 的时候）查一遍，每次回到前台再查（10 分钟最多一次），
 // 有撤销了、还没交给网页的，发一模一样的 echo-iap。网页交给服务器、回来调 iapFinish 才算交过（记在手机里，见 told）；没网、服务器忙的下次再发。
-// 加时包（消耗型）也查得到：苹果的 Transaction.all 不列 finish 过的消耗型，但退了款的一定列，
-// 所以 Info.plist **不写** SKIncludeConsumableInAppPurchaseHistory（写了每次要翻遍买过的每一包，还要防重装以后重复加）。
+// 加时包（消耗型）：finish 过又退了款的，苹果说 Transaction.all 会列，iOS 27.0 的模拟器上其实不列（2026-12-22 在 Mac 上量的）。
+// 所以 Info.plist 写了 SKIncludeConsumableInAppPurchaseHistory = YES：买过的每一包都会列出来，补查只挑撤销了的（missed），
+// 没退款的不会再交；就算交了，服务器按交易编号只加一次（cloud/src/bank.js 的 packCredit）。
 // **finish() 只在 iapFinish 里调**：网页把签名的交易（jws）交给服务器、服务器回了 200 才调。没 finish 的交易苹果下次打开 App 会再给一次。
 // 交易的签名（jws）由服务器核对（cloud/API.md §7 POST /v1/iap/apple），这里的 verified 只是手机这一侧看的。
 // 全部在主线程上（@MainActor），和 Bridge 一样。

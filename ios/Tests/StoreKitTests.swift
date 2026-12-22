@@ -221,7 +221,13 @@ final class StoreKitTests: XCTestCase {
         XCTAssertEqual(p["type"] as? String, "Consumable", "服务器从 JWS 里看得到是消耗型（cloud/src/iap.js 只收消耗型的加时包）")
         let tx = try XCTUnwrap(b.body["transactionId"] as? String)
         // 没 finish：iapPending 里有（服务器没加好之前 App 被杀了，下次打开再交）
+        // 刚买完那一下 Transaction.unfinished 偶尔还是空的（Mac 上碰到过一次，连跑 20 次没再出现）：最多等 3 秒
         var pend = await store.pending()
+        for _ in 0..<10 {
+            if (pend.body["transactions"] as? [[String: Any]] ?? []).contains(where: { $0["transactionId"] as? String == tx }) { break }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            pend = await store.pending()
+        }
         XCTAssertTrue((pend.body["transactions"] as? [[String: Any]] ?? []).contains { $0["transactionId"] as? String == tx }, pend.json)
         // 不算「现在有效的订阅」：恢复购买不会把它再交一次
         let cur = await store.current()

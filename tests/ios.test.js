@@ -733,7 +733,7 @@ async function refundInPage() {
     '补查到的和 Transaction.updates 来的走同一个出口，事件一模一样');
   check(/if let at = tx\.revocationDate \{ tell\(/.test(finishBody) && (store.match(/\btell\(/g) || []).length === 2 && /suffix\(200\)/.test(store),
     '网页说服务器存好了（iapFinish）才记「交过了」，最多记 200 次');
-  check(!/SKIncludeConsumableInAppPurchaseHistory/.test(read('ios/App/Info.plist')), 'Info.plist 不写 SKIncludeConsumableInAppPurchaseHistory（退了款的加时包 Transaction.all 本来就列）');
+  check(/<key>SKIncludeConsumableInAppPurchaseHistory<\/key>\s*<true\/>/.test(read('ios/App/Info.plist')), 'Info.plist 打开了 SKIncludeConsumableInAppPurchaseHistory（不然退了款的加时包 Transaction.all 里没有，补查找不到）');
   await refundInPage();
 
   const appleSig = [/nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization\)/,

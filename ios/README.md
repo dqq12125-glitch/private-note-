@@ -172,7 +172,7 @@ AI 加时包 60 分钟 US$4.99、200 分钟 US$12.99（**消耗型**，一次买
 **补查退款**（`Store.sweep`，2026-12-22）：iOS 27.0 的模拟器上退了款，`Transaction.all` 里已经是撤销的，`Transaction.updates` 却不响。所以网页问 `iapPending` 的时候、之后每次回到前台（10 分钟最多一次），原生把 `Transaction.all` 翻一遍，撤销了、还没交过的，发一模一样的 `echo-iap`（`kind:'revoked'`）。
 - 「交过了」= 网页调了 `iapFinish`（服务器回了 200）。记在 `UserDefaults` 的 `iapRefundsTold`（交易编号 + 退款时间，最近 200 次）；没网、没登录、服务器忙就没记，下次再发。换新手机、重装会再交一次，服务器重复收没关系。
 - 订阅只看最新的那一期：老早退掉的一期后来又续了、又订了的不发，和现在的会员没关系。这种退款从通知或 `Transaction.updates` 来时服务器自己会挡（`cloud/src/iap.js` 的 `store`，`cloud/migrations/0003_refund_order.sql`）；退款后来又撤销了、手机还拿旧的来交，也不动会员和分钟。
-- 加时包也查得到：苹果的 `Transaction.all` 平时不列 finish 过的消耗型，但退了款的一定列。所以 `Info.plist` 不写 `SKIncludeConsumableInAppPurchaseHistory`。
+- 加时包（消耗型）：finish 过又退了款的，iOS 27.0 的模拟器上 `Transaction.all` 不列（和苹果文档写的不一样，2026-12-22 在 Mac 上量的），所以 `Info.plist` 写了 `SKIncludeConsumableInAppPurchaseHistory` = YES。买过的每一包都会列出来，但补查只挑撤销了的；就算多交，服务器按交易编号只加一次。真手机上没验过。
 - 网页（`account.js` 的 `refunded`）：同一次退款从两条路来只交一遍、只提示一遍；孩子模式、不是这个账号买的、还有别的会员在用、一个星期以前退的（会员不是这一下没的）都不提示，只交给服务器。
 - 主要还是靠服务器收的 App Store 通知（`REFUND` / `REVOKE`），这一条是给手机上的显示和漏掉的通知兜底。
 StoreKit 只把交易交给**当时正在听**的人，所以 `Store.start()` 用 `userInitiated` 优先级（以前用 `background`，云上测试里任务一直没排上，家长批准的那一笔就丢了），序列自己结束了会重新订阅。
