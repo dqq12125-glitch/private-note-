@@ -19,9 +19,9 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sales = () => !!(D && D.sales);
   const nat = f => { try { return !!(window.EchoNative && typeof EchoNative[f] === 'function'); } catch (e) { return false; } };
-  const DOC_V = '2026-12-21.3';
+  const DOC_V = '2026-12-22.1';
   // 同意记下的版本：云端模式里处理方换成谷歌，版本后面多一截 +gm——在阿里云那一版上同意的，走向导时要重新勾（2026-12-09）
-  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-12-21.2：公开版换成自己的隐私政策 pages/privacy-en.html / privacy-zh.html；2026-12-21：《使用条款》加了 AI 加时包（一次性购买、记在账号上、删号一起删）；2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
+  const docV = () => DOC_V + (cloud() && window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini' ? '+gm' : '');   // 隐私说明 / 同意书的版本：同意的记录里存这个，以后改了文书要重新同意（2026-12-22.1：写准服务器记什么——账号信息（13 岁以下的还有家长的邮箱）、每天用了多少 AI，举报的那几句留 90 天；以前向导和同意那一页写的「只记账号」不对，《使用条款》第 2 条的清单也补全了（时区、Apple 的用户编号、家长的邮箱和同意状态）；后面几座岛的声音改成按座下载，那一页写明每座多大、前面缺的也会补；2026-12-21.2：公开版换成自己的隐私政策 pages/privacy-en.html / privacy-zh.html；2026-12-21：《使用条款》加了 AI 加时包（一次性购买、记在账号上、删号一起删）；2026-11-24：「为你出的题」把要练的词和难度档发给 AI 写练习句；2026-11-20.2：iPhone 的口语题在手机上识别、声音不上传；2026-11-22：改准——手机这一次没认出来时，这一句接着交给云端识别）
   const BASE_LOOK = P ? { boy: Object.assign({}, P.LOOKS.boy), girl: Object.assign({}, P.LOOKS.girl) } : {};   // 改造型之前的主角
   const BASE_STARTERS = window.MonsterGame ? MonsterGame.STARTERS.slice() : [];
 
@@ -31,7 +31,7 @@
     privacy: ['su.doc.privacy', 'pages/privacy.html'],
     consent: ['su.doc.consent', 'pages/consent.html'],
     guide: ['su.doc.guide', 'pages/bailian-guide.html'],
-    terms: ['su.doc.terms', 'pages/terms.html'],   // 公开版（云端模式）的使用条款：会员页、登录页、向导第一页链接它（草稿，要老板 / 律师审定）
+    terms: ['su.doc.terms', 'pages/terms-zh.html'],   // 公开版（云端模式）的使用条款：会员页、登录页、向导第一页链接它；英文的在 terms-en.html
     licenses: ['su.doc.licenses', 'pages/licenses.html'],
   };
   function openDoc(k) {
@@ -39,6 +39,7 @@
     // 公开版（云端模式）的隐私政策是另一份：pages/privacy-en.html / privacy-zh.html（和网上 https://echo-island-7zl.pages.dev/ 的一字不差）；
     // pages/privacy.html 是家庭版的（家长自己的阿里云密钥、没有中转服务器），对公开版不对。中文、繁体中文界面给中文，别的给英文
     if (k === 'privacy' && cloud()) d = [null, 'pages/privacy-' + (/^zh/.test((G && G.S && G.S.settings && G.S.settings.ui) || 'zh') ? 'zh' : 'en') + '.html', t('ac.m.privacy').replace(/^\S+\s+/, '')];
+    if (k === 'terms' && !/^zh/.test((G && G.S && G.S.settings && G.S.settings.ui) || 'zh')) d = [d[0], 'pages/terms-en.html'];
     closeDoc();
     const el = document.createElement('div');
     el.id = 'su-doc'; el.className = 'su-doc';
@@ -91,9 +92,9 @@
       'su.open.pr.3': '不收集真名、照片、住址、电话、生日。起名字时请用<b>昵称</b>；能力检测只记下年龄段。',
       'su.open.pr.4': '随时可以在设置里删掉 AI 密钥（就不再连 AI）、清空进度，或者卸载 App 删掉全部数据。',
       'su.open.doc': '📄 隐私说明（全文）',
-      'su.open.consent': '我是使用者本人，已年满 14 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给阿里云处理）。',
-      'su.open.consent.gm': '我是使用者本人，已年满 14 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给谷歌的 Gemini API 处理）。',
-      'su.open.under': '不满 14 周岁请选上面的「给孩子用」，由家长来设置。不同意的话请不要继续。',
+      'su.open.consent': '我是使用者本人，已年满 {age} 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给阿里云处理）。',
+      'su.open.consent.gm': '我是使用者本人，已年满 {age} 周岁，已经读过隐私说明，<b>同意</b>使用 AI 聊天和口语打分（我说话的声音和识别出来的文字会发给谷歌的 Gemini API 处理）。',
+      'su.open.under': '不满 {age} 周岁请选上面的「给孩子用」，由家长来设置。不同意的话请不要继续。',
       'su.open.need': '请先勾选同意（在这一页最下面）',
       'su.open.done.t': '设置好了！', 'su.open.done.key': '🗝️ AI 密钥：{v}', 'su.open.done.dev': '🩺 设备检查：{v}',
       'su.key.ok': '测试通过', 'su.key.has': '已粘贴（还没测试通过）', 'su.key.none': '还没有（口语不能自动打分，也不能和岛民聊天）',
@@ -203,9 +204,9 @@
       'su.open.pr.3': 'No real name, photo, address, phone number or birthday is collected. Please use a <b>nickname</b>. The level check only keeps an age group.',
       'su.open.pr.4': 'At any time you can delete the AI key in Settings (the app then stops using AI), clear your progress, or uninstall the app to remove everything.',
       'su.open.doc': '📄 Privacy notice (full text, in Chinese)',
-      'su.open.consent': 'I am the user, I am 14 or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Alibaba Cloud for processing).',
-      'su.open.consent.gm': 'I am the user, I am 14 or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Google\'s Gemini API for processing).',
-      'su.open.under': 'If you are under 14, choose "A child" above and ask a parent to do the setup. If you do not agree, please do not continue.',
+      'su.open.consent': 'I am the user, I am {age} or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Alibaba Cloud for processing).',
+      'su.open.consent.gm': 'I am the user, I am {age} or older, I have read the privacy notice, and I <b>agree</b> to use AI chat and speech scoring (my voice and the recognised text are sent to Google\'s Gemini API for processing).',
+      'su.open.under': 'If you are under {age}, choose "A child" above and ask a parent to do the setup. If you do not agree, please do not continue.',
       'su.open.need': 'Please tick the consent box at the bottom of this page first',
       'su.open.done.t': 'All set!', 'su.open.done.key': '🗝️ AI key: {v}', 'su.open.done.dev': '🩺 Device check: {v}',
       'su.key.ok': 'tested and working', 'su.key.has': 'entered (not tested yet)', 'su.key.none': 'none yet (speaking cannot be scored and you cannot chat with islanders)',
@@ -483,14 +484,15 @@
   const prKey = (who, k) => (cloud() && k === 2 ? EchoAccount.aiK('ac.su.pr.2.' + who) : cloud() && k === 4 ? 'ac.su.pr.4' : 'su.' + who + '.pr.' + k);
   // ① 欢迎（我自己学）：AI 说明、隐私要点、本人同意
   function pWelcomeSelf() {
+    const age = cloud() ? 13 : 14;   // 几岁可以自己同意：和各自的隐私说明一样（有账号的版本 pages/privacy-*.html 写 13；自己填密钥的版本 pages/privacy.html 写 14）
     const F = draft(), on = !!(F.consent && F.consent.v === docV());
     return '<div class="su-hero">🏝️</div><h2>' + h('su.open.title') + '</h2>' +
       '<p class="su-lead">' + h('su.open.lead') + '</p>' +
       '<div class="su-card ai"><b>' + h('su.open.ai.t') + '</b><p>' + h('su.open.ai') + '</p></div>' +
       '<div class="su-card"><b>' + h('su.open.pr.t') + '</b><ul>' + [1, 2, 3, 4].map(k => '<li>' + h(prKey('open', k)) + '</li>').join('') + '</ul></div>' +
       '<div class="su-links"><button class="btn small ghost" data-act="suDoc" data-doc="privacy">' + h('su.open.doc') + '</button>' + (cloud() ? '<button class="btn small ghost" data-act="suDoc" data-doc="terms">' + h('ac.m.terms') + '</button>' : '') + '</div>' +
-      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h(cloud() ? EchoAccount.aiK('su.open.consent') : 'su.open.consent') + '</span></label>' +
-      '<p class="su-small">' + h('su.open.under') + '</p>';
+      '<label class="su-check"><input type="checkbox" id="su-consent" data-act="suConsent"' + (on ? ' checked' : '') + '><span>' + h(cloud() ? EchoAccount.aiK('su.open.consent') : 'su.open.consent', { age }) + '</span></label>' +
+      '<p class="su-small">' + h('su.open.under', { age }) + '</p>';
   }
   // ④ 完成（我自己学）
   function pDoneSelf() {

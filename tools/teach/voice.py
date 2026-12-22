@@ -1,4 +1,4 @@
-# 回声岛 · 第 0、1 座岛的配音（合同 tools/teach/TEACH.md §13）。本机的 Kokoro 合成、本机的 whisper 听写检查，不联网、不花钱。
+# 回声岛 · 教学的配音（合同 tools/teach/TEACH.md §13）。本机的 Kokoro 合成、本机的 whisper 听写检查，不联网、不花钱。
 #
 # ==================== 出来的东西（网页照这个读）====================
 # assets/teach/voice/<语言>/<声音>/<键>.ogg   Opus 放在 Ogg 里，单声道 32 kbit/s；首尾静音剪掉了，响度一样
@@ -16,6 +16,8 @@
 # ==================== 怎么跑 ====================
 #   D:/Claude/tools/kokoro/Scripts/python -X utf8 tools/teach/voice.py [en] [es] [ja] [zh] [选项]
 #     不写语言 = 四门都做。只做没有的、读法或者配方变了的；不用了的删掉；可以反复跑。自己把优先级降到「低于正常」。
+#   --unit=<岛号>  第 2 座岛起：只做这一座岛新要的，放在 dist/teach-voice/<语言>/u<两位岛号>/（不进仓库；环境变量 ECHO_TEACH_VOICE 改地方），
+#             再用 tools/teach/voice-pack.js 打成一座岛一个文件。不写 = 第 0、1 座岛，放在 assets/teach/voice（跟着安装包走）
 #   --dry     只数还差几段        --force 全部重做        --only=<键>,<键>  只重做这几段
 #   --check   已有的也全部重新听写一遍（平常只听新做的）        --nocheck 不听写
 #   --demo=<目录>  每个声音各念一句存成 wav，打印音高，调配方用
@@ -29,6 +31,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'assets', 'teach', 'voice')
 MADE_FN = os.path.join(ROOT, 'tools', 'teach', 'voice-made.json')
 CHECK_FN = os.path.join(ROOT, 'tools', 'teach', 'voice-check.json')
+FAR = os.environ.get('ECHO_TEACH_VOICE') or os.path.join(ROOT, 'dist', 'teach-voice')   # 第 2 座岛起
 LANGS = ['en', 'es', 'ja', 'zh']
 SR, KBPS = 24000, 32
 LOUD = -19.0          # 说话那几段的响度（K 计权，和老配音差不多）
@@ -88,6 +91,34 @@ ARGV = sys.argv[1:]
 opt = dict(a[2:].split('=', 1) for a in ARGV if a.startswith('--') and '=' in a)
 has = lambda x: '--' + x in ARGV
 PICK = [a for a in ARGV if a in LANGS] or LANGS
+UNIT = int(opt['unit']) if 'unit' in opt else None
+if UNIT is not None and UNIT < 2: sys.exit('第 0、1 座岛不用写 --unit')
+
+# ---------- 第 2 座岛起的岛民：照样子（spine.json 的 look、g）配声音 ----------
+# 音色从这门语言的声音里挑两个掺，节奏用第一个；孩子抬高、老人压低，同一类的人之间再错开一点。编号 = 名字 + 岛号（lucy6）
+POOL = {
+    'en': {'f': ['af_heart', 'af_bella', 'af_nicole'], 'm': ['am_michael', 'am_fenrir', 'am_puck'], 'xf': [], 'xm': []},
+    'es': {'f': ['ef_dora'], 'm': ['em_alex'], 'xf': ['af_bella', 'af_heart', 'af_nicole'], 'xm': ['am_fenrir', 'am_puck', 'am_michael']},
+    'ja': {'f': ['jf_alpha', 'jf_gongitsune', 'jf_tebukuro', 'jf_nezumi'], 'm': ['jm_kumo'], 'xf': [], 'xm': ['am_fenrir', 'am_puck', 'zm_yunxi', 'am_michael']},
+    'zh': {'f': ['zf_xiaoxiao', 'zf_xiaoyi', 'zf_xiaoni', 'zf_xiaobei'], 'm': ['zm_yunxi', 'zm_yunyang', 'zm_yunjian', 'zm_yunxia'], 'xf': [], 'xm': []},
+}
+AGE = {'kid': 'kid', 'kidF': 'kid', 'student': 'teen', 'studentF': 'teen', 'studentF2': 'teen', 'grandpa': 'old', 'granny': 'old', 'grannyB': 'old', 'monk': 'old'}
+CAST = {}   # 声音编号 → 'f' / 'm'
+def cast_voices():
+    S = json.load(open(os.path.join(ROOT, 'tools', 'teach', 'spine.json'), encoding='utf-8'))
+    i = {'f': 0, 'm': 0}
+    for u in S['units']:
+        if u['z'] < 2: continue
+        for who, c in u['cast'].items():
+            g = c['g']; n = i[g]; i[g] += 1; age = AGE.get(c['look'], 'adult'); vid = who + str(u['z']); CAST[vid] = g
+            for l in LANGS:
+                P = POOL[l][g]; X = POOL[l]['x' + g] or P
+                a = P[n % len(P)]; b = X[(n // len(P) + n + 1) % len(X)]
+                j = ((n * 7) % 5 - 2) * .015   # −.03 … +.03
+                k = {'kid': 1.21 if g == 'f' else 1.18, 'teen': 1.07 if g == 'f' else 1.05, 'adult': 1.0, 'old': .89}[age] + j
+                sp = {'kid': .94, 'teen': .97, 'adult': .95, 'old': .86}[age]
+                VOICES[l][vid] = V(a if a == b else {a: .65, b: .35}, a, round(k, 3), sp)
+cast_voices()
 
 def wants(lang):
     p = subprocess.run(['node', os.path.join(ROOT, 'tools', 'teach', 'voice-list.js'), lang], capture_output=True, encoding='utf-8')
@@ -95,7 +126,7 @@ def wants(lang):
     d = json.loads(p.stdout)
     if d['clash']: sys.exit('同一个文件名有两种念法：' + json.dumps(d['clash'], ensure_ascii=False))
     if d['unread']: sys.exit('没有读音：' + json.dumps(d['unread'], ensure_ascii=False))
-    return d['clips']
+    return [c for c in d['clips'] if (c['u'] <= 1 if UNIT is None else c['u'] == UNIT)]
 
 def low():   # 低于正常的优先级（BELOW_NORMAL_PRIORITY_CLASS），别的活先用电脑
     try: ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
@@ -265,6 +296,7 @@ os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['TRANSFORMERS_OFFLINE'] = '1'
 WHISPER_PT = os.environ.get('ECHO_WHISPER_PT', os.path.join(os.path.expanduser('~'), '.cache', 'whisper', 'small.pt'))
 SEX = {'f': 'f', 'm': 'm', 'sam': 'm', 'costa': 'm', 'rosa': 'f', 'tom': 'm', 'polly': 'm', 'echo': 'f', 'hugo': 'm', 'rick': 'm', 'pen': 'f', 'lucy': 'f', 'clerk': 'm', 'brush': 'm'}
+SEX.update(CAST)
 ALT_POOL = {
     'en': {'f': ['af_bella', 'af_heart', 'af_nicole'], 'm': ['am_fenrir', 'am_michael', 'am_puck']},
     'es': {'f': ['ef_dora'], 'm': ['em_alex']},
@@ -684,7 +716,7 @@ def run_demo(out_dir):   # 每个声音念一句存成 wav，打印响度和基�
         pieces = front(t, r)
         print(f'=== DEMO {lang} ===', flush=True)
         wavs, vids, metas = [], [], []
-        for vid in VOICES[lang]:
+        for vid in [x for x in VOICES[lang] if (x in CAST) == ('far' in ARGV)]:
             w, dcs, tms = synth.render(lang, vid, pieces, TAKES[0])
             fn = os.path.join(out_dir, f'{lang}_{vid}.wav')
             write_wav(fn, w)
@@ -703,6 +735,8 @@ def main():
         return
     dry = has('dry'); force = has('force'); recheck = has('check'); nocheck = has('nocheck')
     only = set(x.strip() for x in opt['only'].split(',') if x.strip()) if 'only' in opt else None
+    global MADE_FN, CHECK_FN
+    if UNIT is not None: MADE_FN, CHECK_FN = (os.path.join(FAR, 'u%02d-%s.json' % (UNIT, x)) for x in ('made', 'check'))
     made = load_json(MADE_FN, {})
     bad_all = load_json(CHECK_FN, {})
     synth = None
@@ -713,7 +747,7 @@ def main():
         t0 = time.time()
         clips = wants(lang)
         front = FRONT[lang]()
-        ldir = os.path.join(OUT, lang)
+        ldir = os.path.join(OUT, lang) if UNIT is None else os.path.join(FAR, lang, 'u%02d' % UNIT)
         idx_fn = os.path.join(ldir, 'index.json')
         tm_fn = os.path.join(ldir, 'time.json')
         idx = load_json(idx_fn, {})

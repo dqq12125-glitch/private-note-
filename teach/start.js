@@ -292,7 +292,9 @@
           M().guessCountry();
           st.step = st.old ? 'find' : 'much';
           M().save();
-          go(st.step);
+          // 孩子：先请家长设密码（game.js 的 pinInvite；可以先不设，只问一次），再往下走。大人直接往下
+          const e = E(), on = () => go(st.step);
+          if (e && e.pinInvite) e.pinInvite(on); else on();
         },
       });
       btn.dataset.who = o.id;
@@ -601,7 +603,7 @@
       const kid = E() && E().kidMode && E().kidMode();
       const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
       // 同意的是什么写在这一页上（七种语言）：声音交给谁处理（谷歌的另有一句，和存下来的 docV 的 +gm 对得上）、服务器留什么、
-      // 不满 14 岁要家长（以前的首次设置也是这一条）。孩子：家长看，家长密码在后面
+      // 不满 13 岁要家长（以前的首次设置也是这一条）。孩子：家长看，家长密码在后面
       const gm = !!(window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini');
       const noteLines = [kid ? t('ad.kid') : '', t('ad.read'), '· ' + t(gm ? 'ad.note.gm' : 'ad.note'), '· ' + t('ad.keep'), kid ? '' : t('ad.age')].filter(Boolean).join('\n');
       // 隐私说明：公开版（云端）openDoc 会换成公开版自己的那份（pages/privacy-en.html / privacy-zh.html，2026-12-21 起），家庭版是 pages/privacy.html

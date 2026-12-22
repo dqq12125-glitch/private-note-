@@ -542,6 +542,44 @@ const SAVE = learner => ({
       check(end.coins === 500 && end.seen && end.ls === 500 && end.store === 'idb', '数据库开好以后：读的是原来的存档，首页出来了', end);
       await ctx.close();
     }
+
+    // ================= L 数据库的连接断了 =================
+    console.log('— L IndexedDB 的连接断了（iPhone 退到后台会这样）：重新连上，装得下、放得出来、删得掉');
+    for (const told of want('L') ? [true, false] : []) {
+      resetSrv();
+      const w = told ? '（有通知）' : '（没有通知）';
+      const ctx = await newCtx({ init: () => {
+        const o = IDBFactory.prototype.open; window.__opens = 0;
+        IDBFactory.prototype.open = function (n, v) {   // 游戏开库带版本号，测试自己去数的不带
+          if (n === 'echo-packs' && window.__dead) throw new DOMException('no', 'UnknownError');
+          const r = o.apply(this, arguments);
+          if (n === 'echo-packs' && v) { window.__opens++; r.addEventListener('success', () => { window.__db = r.result; }); }
+          return r;
+        };
+      } });
+      const p = await openPage(ctx, '?packs=' + encodeURIComponent(PACKS));
+      const cut = () => p.evaluate(t => { window.__opens = 0; __db.close(); if (t) __db.dispatchEvent(new Event('close')); }, told);
+      await cut();
+      await p.evaluate(() => { EchoPacks.install('en'); });
+      check(await waitState(p, 'full') && (await p.evaluate(() => __opens)) === 1, '断了以后再装' + w + '：只重连一次，装得完', await info(p));
+      await cut();
+      const r = await sayIt(p, CORE_T);
+      check(r.src.startsWith('blob:') && r.ok === true, '又断了' + w + '：装好的那段照样放得出来', r);
+      await cut();
+      await p.evaluate(() => EchoPacks.remove('en'));
+      check((await info(p)).state === 'none' && (await idbCount(p)) === 0, '又断了' + w + '：照样删得掉', await info(p));
+      if (told) {
+        const bins = () => Object.keys(SRV.hits).filter(u => /\.bin$/.test(u)).length;
+        const n0 = bins();
+        await cut();
+        await p.evaluate(() => { window.__dead = true; });
+        const okD = await p.evaluate(() => EchoPacks.install('en'));
+        check(okD === false && (await info(p)).err.code === 'store' && bins() === n0, '断了又连不上：说存不了，不白下', await info(p));
+        await p.evaluate(() => { window.__dead = false; EchoPacks.install('en'); });
+        check(await waitState(p, 'full'), '后来又连得上了：再点一次就装好', await info(p));
+      }
+      await ctx.close();
+    }
   } catch (e) {
     check(false, '跑到一半出错：' + (e && e.stack || e));
   } finally {

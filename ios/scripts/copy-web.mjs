@@ -130,7 +130,7 @@ export function sync(files, out) {
 
 // 一定要在包里的文件：老模式要配音的索引；课程包模式不要配音，要 packs.js
 export function requiredFiles(packs) {
-  return ['index.html', 'style.css', 'game.js', 'dex.js', 'setup.js', 'vendor/three.min.js', packs ? 'packs.js' : 'assets/voice/index.json', 'pages/privacy.html'];
+  return ['index.html', 'style.css', 'game.js', 'dex.js', 'mon-cry.js', 'assets/cry/index.json', 'setup.js', 'vendor/three.min.js', packs ? 'packs.js' : 'assets/voice/index.json', 'pages/privacy.html'];
 }
 
 function main(argv) {

@@ -1342,12 +1342,19 @@
     if (!wild) cue('foe', 'throw');
     if (B3) B3.enter('foe', !wild);
     await (said || hello());
+    // 下一句会立刻开始朗读。只给有声音的对手留一个回应的空当，下载慢时照常走。
+    if (!live(b)) return;
+    if (window.MonCry) {
+      const ms = await Promise.race([MonCry.play(f.sp, 'cry'), sleep(300).then(() => 0)]);
+      if (ms) await sleep(ms);
+    }
     if (!live(b)) return;
     msg(hx('b.go', { name: nm(me()) }));
     cue('me', 'throw');
     if (B3) B3.enter('me', true);
     await E.say(nm(me()) + ', your turn!');
     if (!live(b)) return;
+    window.MonCry?.play(me().sp, 'cry');
     menu();
   }
 
@@ -1456,6 +1463,7 @@
       cue('me', 'throw');
       if (B3) B3.enter('me', true);
       await E.say(n.en + ', your turn!');
+      if (live(b)) window.MonCry?.play(n.id, 'cry');
     }, { priority: true }));
   }
 
@@ -2007,7 +2015,11 @@
   // info = { name, zh, sp }：招式英文名、中文名、出招的物种（3D 战斗的大招过场 / 中招横幅显示）
   async function strike(fromId, toId, type, dmg, labels, tier, info) {
     const crit = labels.includes(tx('b.crit')), to = toId === 'b-me' ? 'me' : 'foe', from = to === 'me' ? 'foe' : 'me';
-    const jolt = () => { const c = document.querySelector('#b-arena .hpcard.' + to); if (c) { c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); } };   // 挨打的那块名牌抖一下
+    const jolt = () => {
+      // 只有自己的怪兽叫疼：对手挨打时「某某，用某某招！」还没念完，等念完再叫已经晚了快两秒，它那边有受击音效就够了
+      if (B && to === 'me') window.MonCry?.play(me().sp, 'hurt', { wait: 1100 });
+      const c = document.querySelector('#b-arena .hpcard.' + to); if (c) { c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); }
+    };   // 挨打的那块名牌抖一下
     cue(from, 'command');
     if (B3) {
       await B3.attack(from, type, tier || 0, false, info);
@@ -2318,10 +2330,14 @@
     if (B3) B3.faint('foe');
     cue('foe', 'sad'); cue('me', 'cheer');
     msg(hx('b.tired', { name: spN(sf) }));
-    E.say(sf.en + ' is too tired to go on.');
     shareXp(10 + f.lv * 8);
     const eb = $('b-exp'), cm = me(); if (eb && cm) eb.style.width = (cm.xp / xpNeed(cm.lv) * 100) + '%';
     E.save();
+    // 先叫一声再念旁白：倒过来的话，旁白比下面的停顿长，叫声会拖到下一只上场才响。没有叫声的不多等
+    const ms = window.MonCry ? await Promise.race([MonCry.play(f.sp, 'faint', { wait: 800 }), sleep(900).then(() => 0)]) : 0;
+    if (ms) await sleep(ms);
+    if (!live(b)) return;
+    E.say(sf.en + ' is too tired to go on.');
     await sleep(1400);
     if (!live(b)) return;
     if (B.fi + 1 < B.foes.length) {
@@ -2340,6 +2356,7 @@
       if (B3) B3.enter('foe', true);
       await E.say(n.en + ', your turn!', undefined, 'm');
       if (!live(b)) return;
+      window.MonCry?.play(n.id, 'cry');
       menu();
     } else win(b, false);
   }
@@ -2352,6 +2369,9 @@
     const m = me();
     $('b-me').classList.add('faint');
     if (B3) B3.faint('me');
+    // 最多等 0.8 秒，比下面的停顿短，不会拖到下一只上场。先停一下：快进时，还排着队的那声叫疼会和这声一起响
+    window.MonCry?.stopAll();
+    window.MonCry?.play(m.sp, 'faint', { wait: 800 });
     cue('me', 'sad'); cue('foe', 'cheer');
     msg(hx('b.down', { name: nm(m) }));
     m.st = null;
@@ -2370,6 +2390,7 @@
       if (B3) B3.enter('me', true);
       await E.say(nm(me()) + ', your turn!');
       if (!live(b)) return;
+      window.MonCry?.play(me().sp, 'cry');
       menu();
     } else lose(b);
   }
@@ -2415,6 +2436,7 @@
       E.jingle('catch', E.SFX.win); E.confetti(140);
       msg(hx('b.caught', { name: spN(sf), zh: zhOfL(sf) }));
       E.say('Yes! ' + sf.en + ' is your new friend!');
+      window.MonCry?.play(f.sp, 'happy', { wait: true });
       E.save();
       await sleep(1200);
       if (!live(b)) return 'end';

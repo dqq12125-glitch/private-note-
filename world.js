@@ -373,7 +373,8 @@
     if (n.role === 'nurse') return { name: 'Amy', g: 'f', look: LOOKS.nurse };   // 休息站的站长（角色名 nurse 是老的叫法，只在代码里）
     if (n.role === 'clerk') return { name: 'Clerk Tom', g: 'm', look: LOOKS.clerk };
     if (n.role === 'hiker') return { name: 'Hiker Bob', g: 'm', look: HIKER_LOOK };
-    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: 'm', look: Object.assign({}, leaderLook(M.z), { shirt: E.W[M.z].color }), emo: b.emoji }; }
+    // 岛主是男是女写在地图上（n.g；没写的都是男的，和他们的造型一样）：定他说话用哪个声音、和他聊天时 AI 当他是谁
+    if (n.role === 'leader') { const b = E.W[M.z].boss; return { name: bossName(b), g: n.g || 'm', look: Object.assign({}, leaderLook(M.z), { shirt: E.W[M.z].color }), emo: b.emoji }; }
     const v = notMe(VILLAGER_LOOKS, M.z * 3 + n.seed, 2);
     return { name: v[0], g: v[1], look: v[2] };
   }
@@ -1142,6 +1143,23 @@
     // 今日目击（sighting.js）：在线索说的那张地图、那种地形里走够了步数，那只稀有怪兽一定出来——这一步就不再掷普通的遇怪
     if (sightOn() && EchoSight.onStep({ map: M, hab: rate ? wildHab() : '', surf: !!PL.surf, spray: ws.repel > 0, idle: !dlg && !busy && !overlay })) return;
     if (rate && !(ws.repel > 0) && Math.random() < rate && MG.anyAlive()) encounter();
+    else if (!busy && !dlg && !overlay && window.MonCry) {
+      for (const n of M.npcs) {
+        if (!n.mon || n.hidden || !npcVisible(n)) continue;
+        const distance = Math.hypot(n.x - PL.x, n.y - PL.y);
+        MonCry.nearby(n.mon, M.id + '/' + (n.id || n.mon), distance);
+      }
+      // 草丛里的野怪没有常驻模型。每四格取一个固定落点，按本区遇怪表选声音，不生成战斗对象。
+      if (!ws.repel && MG.wildTable) {
+        const x = 4 * Math.round(PL.x / 4), y = 4 * Math.round(PL.y / 4);
+        const terrain = M.grid[y]?.[x];
+        if (terrain && (PL.surf ? isWater(x, y) : EM.ENCOUNTER[terrain])) {
+          const pool = MG.wildTable(M.z, wildHab());
+          const s = pool[(x * 7 + y * 11) / 4 % pool.length];
+          if (s) MonCry.nearby(s.id, M.id + '/wild/' + s.id, Math.hypot(x - PL.x, y - PL.y));
+        }
+      }
+    }
   }
   // 蛋孵出来了
   function hatchScene(ev) {
@@ -1656,7 +1674,11 @@
     if (FR.on) faceThing(f);
     if (f.n) { lookAtMe(f.n); if (!(E.teach && E.teach.talkTo && E.teach.talkTo(f.n, M)) && !story('talk', f.n) && !questTalk(f.n) && !(window.EchoFinds && EchoFinds.wantTalk(f.n))) npcTalk(f.n); }   // 剧情优先，其次是 TA 身上的委托，再是今天想要的东西（finds.js），再是平常的话（新教学：还欠着「去用一下」的人先说那件事）
     else if (f.s) signTalk(f.s);
-    else if (f.follower) { E.SFX.tap(); MG.talkSheet(MG.lead().uid); }
+    else if (f.follower) {
+      const lead = MG.lead();
+      E.SFX.tap(); MG.talkSheet(lead.uid);
+      window.MonCry?.play(lead.sp, 'cry', { wait: true });
+    }
     else if (f.pc) { E.SFX.tap(); E.say('Welcome to the monster box!'); MG.pcSheet(); }
     else if (f.statue) { if (!story('tile', f)) markTalk(f); }
     else if (f.gate) { if (!story('tile', f)) talk([{ who: tx('w.who.nar'), emo: '🚧', en: 'The gate is closed.', zh: '机关门关着。' }]); }
@@ -3085,7 +3107,7 @@
     cv.className = 'w-canvas';
     view.prepend(cv);
     const ctx = cv.getContext('2d');
-    let T = 40, VW = 0, VH = 0, SC = null, key = '', m = null;
+    let T = 40, VW = 0, VH = 0, SC = null, key = '', m = null, folX, folY;
     function resize() {
       const dpr = window.devicePixelRatio || 1;
       VW = view.clientWidth; VH = view.clientHeight;
@@ -3324,6 +3346,7 @@
       V.obst.forEach(o => ents.push({ y: o.y, f: () => obst2d('O', o.x * T - camX, o.y * T - camY) }));
       (m.gates || []).forEach(q => { if (!V.open || !V.open.has(q.x + ',' + q.y)) ents.push({ y: q.y, f: () => gate2d(q.x * T - camX, q.y * T - camY) }); });
       const fx = V.fx * T - camX, fy = V.fy * T - camY;
+      folX = fx + T / 2; folY = fy + (.35 - V.fhop) * T;
       if (V.showF && !V.surf) ents.push({ y: V.fy, f: () => { follower(fx, fy - V.fhop * T, now, V); if (V.fjoy) hearts2d(fx + T / 2, fy - V.fhop * T - T * .15, V.fjoy); } });
       ents.push({ y: V.py + .01, f: () => {
         const cx = px - camX + T / 2, fyy = py - camY + T * .9 - V.hop * T;
@@ -3427,6 +3450,10 @@
     }
     return {
       kind: '2d',
+      followerPoint() {
+        const r = cv.getBoundingClientRect();
+        return { x: r.left + folX, y: r.top + folY };
+      },
       load(map) {
         m = map; resize();
         obstTiles = [];
@@ -3464,6 +3491,25 @@
     hudLang = I18N ? I18N.lang() : 'zh';
     ctlMode();
     // 摇杆：按下的地方就是摇杆中心，往哪边推得多就往哪边走（格子地图只有上下左右），松手就停
+    // 摇杆和转镜头各占半个屏幕。在捕获阶段认轻点，不改变拖动、按钮和对话。
+    let tap = null;
+    sec.addEventListener('pointerdown', e => {
+      if (e.button === 0 && e.target.closest('#w-ctrl, #w-view') && !e.target.closest('button')) {
+        tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+      }
+    }, true);
+    sec.addEventListener('pointerup', e => {
+      if (tap?.id !== e.pointerId) return;
+      const p = tap; tap = null;
+      if (e.timeStamp - p.t > 320 || Math.hypot(p.x - e.clientX, p.y - e.clientY) > 10) return;
+      if (!R || busy || dlg || overlay || !$('modal').hidden || !folShown()) return;
+      let at = R.followerPoint?.();
+      if (!at && R.screenAt) {
+        const v = view0(performance.now());
+        at = R.screenAt(v.fx, v.fy, .48 + v.fhop);
+      }
+      if (at && Math.hypot(p.x - at.x, p.y - at.y) < 34) window.MonCry?.play(MG.lead().sp, 'cry');
+    }, true);
     const jz = $('w-joy'), jb = jz.querySelector('.joy-base'), jk = jz.querySelector('.joy-knob');
     const J = { id: null, x: 0, y: 0, dir: null };
     jz.addEventListener('pointerdown', e => {

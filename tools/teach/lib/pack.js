@@ -50,11 +50,13 @@ function packMean(X, M, opt) {
     const u = P.S.units[z], S = M.spine || {}, title = (id, o, k) => { const v = S[k + '.' + id] || (o[k] || {})[M.m]; if (v) put(k + '.' + id, v); else miss.push(k + '.' + id); };
     title(String(z), u, 'title'); title(String(z), u, 'can'); u.lessons.forEach(l => { title(l.id, l, 'title'); title(l.id, l, 'can'); });
     u.lessons.forEach(l => l.concepts.forEach(c => [c.id, c.id + '@' + X.lang].forEach(w => { const k = 'want.' + w, v = S[k] || (M.m === 'en' ? P.S.wants[w] : ''); if (v) put(k, v); else if (P.S.wants[w]) miss.push(k); })));
+    // 不是概念的「你想说什么」（go.straight.left：一直走，然后左拐）：对话里用到的也放进来
+    X.units[z].talks.forEach(t => Object.values(t.nodes || {}).forEach(({ want: w }) => { const k = 'want.' + w; if (!w || P.C[w] || out[k]) return; const v = S[k] || (M.m === 'en' ? P.S.wants[w] : ''); if (v) put(k, v); else if (P.S.wants[w] && !miss.includes(k)) miss.push(k); }));
     Object.entries(u.cast).forEach(([k, c]) => put('who.' + k, (M.own || {})['who.' + k] || c.name));
   });
-  // 小词、自己的词：这门课用到的
+  // 小词、自己的词：这门课用到的。「编号@课」是只给这门课的意思（中文课的 kin.cousin 是表哥，只指年长的男的）
   Object.entries(X.glue).forEach(([id, g]) => { const v = (M.glue || {})[id]; if (v) put(id, v); else if (M.m !== 'en') miss.push(id); });
-  Object.entries(X.own).forEach(([c, list]) => Object.keys(list).forEach(id => { if (c === 'who') return; const v = (M.own || {})[id]; if (v) put(id, v); else if (c !== 'n' && !(M.m === 'en' && c === 'name')) miss.push(id); else if (c === 'n') put(id, id.slice(2)); else put(id, list[id].t); }));
+  Object.entries(X.own).forEach(([c, list]) => Object.keys(list).forEach(id => { if (c === 'who') return; const v = (M.own || {})[id + '@' + X.lang] || (M.own || {})[id]; if (v) put(id, v); else if (c !== 'n' && !(M.m === 'en' && c === 'name')) miss.push(id); else if (c === 'n') put(id, id.slice(2)); else put(id, list[id].t); }));
   return { map: out, miss };
 }
 

@@ -240,6 +240,7 @@ function serve() {
     const T3 = await open({ edition: 'sales', save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null }, aiGm: true });
     const gmTxt = await T3.until(async () => { const t = await T3.p.textContent('#su-box').catch(() => ''); return /谷歌（Gemini API）/.test(t) ? t : ''; }, 8000);
     check(!!gmTxt && !/阿里云/.test(gmTxt) && /不拿来训练模型/.test(gmTxt), '服务器的 ai 是 gemini：欢迎页的隐私要点写「交给谷歌（Gemini API）」，不提阿里云', (gmTxt || await T3.p.textContent('#su-box')).slice(0, 400));
+    check(/13 岁以下的还有家长的邮箱/.test(gmTxt) && /保留 90 天/.test(gmTxt) && !/只记账号/.test(gmTxt), '隐私要点写全服务器记什么：账号信息（13 岁以下的还有家长的邮箱）、用了多少 AI、举报的那几句留 90 天', gmTxt.slice(0, 600));
     const dv = await T3.E(() => [EchoSetup.DOC_V, EchoSetup.docV(), EchoAccount.aiProv()]);
     check(dv[1] === dv[0] + '+gm' && dv[2] === 'gemini', '同意的文书版本跟着处理方：DOC_V + "+gm"', dv);
     await T3.p.click('#su-consent'); await T3.W(150);
@@ -642,7 +643,7 @@ function serve() {
   // =====================================================================================================
   console.log('\n— 14. 公开版（销售版 + 云端模式）：课本单元全部开放，没有打不开的锁；不是云端模式的销售版照旧只开放七上、七下');
   if (want(14)) {
-    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-12-21.3' }, avatar: {}, starters: [], members: [] };
+    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-12-22.1' }, avatar: {}, starters: [], members: [] };
     const books = async T => {
       await T.E(() => window.EchoGame.closeModal()); await T.W(150);
       await T.E(() => { const x = document.querySelector('[data-act=tab][data-t=quiz]'); if (x) x.click(); }); await T.W(250);

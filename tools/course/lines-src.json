@@ -2364,7 +2364,7 @@
    {"id":"l1j7rfru","en":"Stonecub eats small rocks in deep caves. It is very rare.","zh":"石幼崽在深深的山洞里吃小石头，非常少见。","src":"dex.js","kind":"ui","who":"Stonecub","g":["f"]},
    {"id":"l1d7sbjf","en":"Duskrock wakes up at dusk. Its hard body can break big rocks.","zh":"暮岩兽在黄昏时醒来，它坚硬的身体能撞碎大石头。","src":"dex.js","kind":"ui","who":"Duskrock","g":["f"]},
    {"id":"l12y75pf","en":"Duskdragon flies over mountains at dusk. Its wings cover the evening sky.","zh":"暮岩龙黄昏时飞过群山，它的翅膀能遮住傍晚的天空。","src":"dex.js","kind":"ui","who":"Duskdragon","g":["f"]},
-   {"id":"ljz6qkc","en":"Foglet comes out on foggy mornings. It likes to play hide-and-seek.","zh":"雾灵灵在起雾的早上出来，最喜欢玩捉迷藏。","src":"dex.js","kind":"ui","who":"Foglet","g":["f"]},
+   {"id":"ljz6qkc","en":"Foglet comes out on foggy mornings. It likes to play hide-and-seek.","zh":"雾团团在起雾的早上出来，最喜欢玩捉迷藏。","src":"dex.js","kind":"ui","who":"Foglet","g":["f"]},
    {"id":"lpa0acf","en":"Nightfog covers the whole town at night. Keep your lamp on.","zh":"夜雾灵晚上会把整个小镇盖住。记得把灯开着。","src":"dex.js","kind":"ui","who":"Nightfog","g":["f"]},
    {"id":"l1plqstn","en":"Paperkite was a kite lost in the wind. Now it flies alone at night.","zh":"纸鸢灵原本是一只被风吹走的风筝，现在它在夜里独自飞行。","src":"dex.js","kind":"ui","who":"Paperkite","g":["f"]},
    {"id":"l8l6y5v","en":"Ribbonlet dances like a red ribbon. It appears near festival boats.","zh":"彩带龙宝像红丝带一样跳舞，常在节日龙舟附近出现。","src":"dex.js","kind":"ui","who":"Ribbonlet","g":["f"]},

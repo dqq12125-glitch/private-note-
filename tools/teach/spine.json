@@ -36,7 +36,7 @@
     "LANG": {"own": true, "from": "0.4", "info": "languages"},
     "DRINK": {"own": true, "from": "1.3", "info": "drinks; beer and wine only for adults"},
     "FOOD": {"own": true, "from": "1.3", "info": "things to eat"},
-    "PLACE": {"own": true, "from": "3.4", "info": "places in a town"},
+    "PLACE": {"own": true, "from": "3.1", "info": "places in a town"},
     "KIN": {"own": true, "from": "2.1", "info": "family members and pets"},
     "JOB": {"own": true, "from": "2.5", "info": "jobs"},
     "SUBJECT": {"own": true, "from": "4.1", "info": "school subjects, children only"},
@@ -239,7 +239,68 @@
     "pay.card": "Ask if you can pay the way you like.",
     "that.all": "Say you need nothing else.",
     "ask.total": "Ask what it costs all together.",
-    "price.high": "Say, in a friendly way, that it is a lot of money."
+    "price.high": "Say, in a friendly way, that it is a lot of money.",
+    "kin.mother": "Name the person: the mother.",
+    "kin.father": "Name the person: the father.",
+    "have.kin": "Say who is in your family.",
+    "ask.family": "Ask if they have brothers or sisters.",
+    "have.not": "Say that you have none.",
+    "family.n": "Say how many people are in your family.",
+    "ask.age": "Ask how old this person is.",
+    "num.tens": "Say the number.",
+    "tell.age": "Say how old this person is.",
+    "num.join": "Say the number.",
+    "ask.hisname": "Ask what this person is called.",
+    "tell.hisname": "Say what this person is called.",
+    "ask.who": "Ask who that is.",
+    "that.is": "Say who that is.",
+    "kin.child": "Name the person: the child of the family.",
+    "who.man": "Name the person: a man.",
+    "who.woman": "Name the person: a woman.",
+    "say.dontknow": "Say you do not know.",
+    "ask.look": "Ask what this person looks like.",
+    "be.adj": "Say what this person is like.",
+    "trait.tall": "Say how this person looks: tall.",
+    "look.longhair": "Say what the hair is like: long.",
+    "very.x": "Say it more strongly.",
+    "trait.kind": "Say something nice about this person.",
+    "ask.hisjob": "Ask what work this person does.",
+    "be.job": "Say what work this person does.",
+    "job.student": "Name it: somebody who studies.",
+    "job.doctor": "Name it: somebody who helps ill people.",
+    "state.busy": "Say there is a lot to do.",
+    "at.home": "Say this person does not go out to work.",
+    "excuse.me": "You do not know this person. Get their attention politely.",
+    "ask.where": "Ask where it is.",
+    "place.toilet": "Name the place: the toilet.",
+    "loc.here": "Say it is right here.",
+    "loc.there": "Point and say it is over there.",
+    "place.station": "Name the place: the station.",
+    "place.shop": "Name the place: the shop.",
+    "loc.next": "Say what it is next to.",
+    "loc.near": "Say it is not far from here.",
+    "place.school": "Name the place: the school.",
+    "loc.front": "Say what it is in front of.",
+    "loc.inside": "Say it is inside.",
+    "turn.left": "Tell them to turn left.",
+    "turn.right": "Tell them to turn right.",
+    "go.straight": "Tell them to keep going straight.",
+    "ask.way": "Ask how to get there.",
+    "go.then": "Say what comes next.",
+    "go.straight.left": "Send her straight on, then left.",
+    "ask.far": "Ask if it is a long way.",
+    "ask.there": "Ask if there is one around here.",
+    "there.is": "Say that there is one.",
+    "place.cafe": "Name the place: the cafe.",
+    "place.hotel": "Name the place: the hotel.",
+    "place.park": "Name the place: the park.",
+    "place.local": "Name the place people here look for most.",
+    "im.lost": "Say you have lost your way.",
+    "ask.help": "Ask them to help you.",
+    "sure.do": "They need help. Say yes, gladly.",
+    "show.map": "Ask them to show it to you on the map.",
+    "come.with": "Offer to go there together.",
+    "thanks.much": "They helped you a lot. Thank them warmly."
   },
   "isles": {
     "isle.0": "Hello Island",
@@ -1447,7 +1508,7 @@
       "cast": {
         "max": {"map": "t4", "npc": "kidL", "name": "Student Max", "look": "student", "g": "m", "is": "a student who thinks everything is difficult"},
         "ivy": {"map": "t4", "npc": "sci", "name": "Scientist Ivy", "look": "scientistF2", "g": "f", "is": "a scientist who works at the big dish"},
-        "tim": {"map": "t4", "npc": "sail", "name": "Sailor Tim", "look": "dadB", "g": "m", "is": "a sailor off the ferry; lives in two places"},
+        "stim": {"map": "t4", "npc": "sail", "name": "Sailor Tim", "look": "dadB", "g": "m", "is": "a sailor off the ferry; lives in two places"},
         "gale": {"map": "t4", "npc": "gale", "name": "Captain Gale", "look": "gale", "g": "m", "is": "captain of the ferry at the west pier"},
         "orion": {"map": "i4A2", "npc": "orion", "name": "Orion", "look": "orion", "g": "m", "is": "explorer and language collector in the observatory"}
       },
@@ -1462,7 +1523,7 @@
           "id": "4.1",
           "title": {"en": "What do you do", "zh": "你是做什么的"},
           "can": {"en": "You can say whether you work or study.", "zh": "你能说自己是上班还是上学。"},
-          "who": "tim",
+          "who": "stim",
           "concepts": [
             {"id": "ask.do", "kind": "phrase", "g": "What do you do? (work or study)", "pair": ["be.job", "do.work", "do.study"]},
             {"id": "do.work", "kind": "phrase", "g": "I work.", "in": ["ACT", "DAILY"], "answers": ["ask.do"]},
@@ -1472,21 +1533,21 @@
             {"id": "job.status", "kind": "phrase", "g": "a truthful other answer (looking for work, at home, retired)", "local": true}
           ],
           "talk": [
-            {"by": "tim", "fn": "greet", "info": "hello; his name", "uses": ["greet.hello", "tell.name"]},
+            {"by": "stim", "fn": "greet", "info": "hello; his name", "uses": ["greet.hello", "tell.name"]},
             {"by": "you", "fn": "ask", "info": "the own name; what does he do", "uses": ["tell.name", "ask.do"]},
-            {"by": "tim", "fn": "tell", "info": "he works (on the ferry)", "uses": ["do.work"]},
-            {"by": "tim", "fn": "ask", "info": "and the learner", "uses": ["ask.back"]},
+            {"by": "stim", "fn": "tell", "info": "he works (on the ferry)", "uses": ["do.work"]},
+            {"by": "stim", "fn": "ask", "info": "and the learner", "uses": ["ask.back"]},
             {"by": "you", "fn": "tell", "info": "works, or studies (whatever is true)", "uses": ["do.work", "do.study"]},
-            {"by": "tim", "fn": "tell", "info": "he does not work now (the ferry stays in the harbour)", "uses": ["do.not", "do.work", "time.now"]},
+            {"by": "stim", "fn": "tell", "info": "he does not work now (the ferry stays in the harbour)", "uses": ["do.not", "do.work", "time.now"]},
             {"by": "you", "fn": "tell", "info": "the own answer for now (looking for work, at home, retired ...)", "uses": ["time.now", "job.status"]},
-            {"by": "tim", "fn": "close", "info": "he is busy now (the horn calls); goodbye", "uses": ["state.busy", "time.now", "greet.bye"]}
+            {"by": "stim", "fn": "close", "info": "he is busy now (the horn calls); goodbye", "uses": ["state.busy", "time.now", "greet.bye"]}
           ],
           "back": ["tell.name", "ask.back", "state.busy", "be.job", "job.doctor", "job.student", "place.school", "ask.hisname"],
           "look": {"on": "do.not", "does": "saying that you do not do something"},
           "swap": {"on": "be.job", "slot": "JOB", "with": ["job.student", "job.doctor", "own:JOB"]},
           "fresh": [{"info": "the child studies; and that man, what does he do", "uses": ["kin.child", "do.study", "who.man", "ask.hisjob"]}, {"info": "I do not work now, I study", "uses": ["do.not", "do.work", "time.now", "do.study"]}],
           "errand": {
-            "who": "tim",
+            "who": "stim",
             "plot": "social",
             "need": "Sailor Tim wants you to work on his ferry, right now. Tell him kindly what you do and that you are busy.",
             "say": ["do.work", "do.study", "state.busy", "time.now"],
@@ -2032,7 +2093,7 @@
       "maps": ["t6", "i6A"],
       "cast": {
         "bun": {"map": "t6", "npc": "3", "name": "Baker Bun", "look": "chef", "g": "m", "is": "the baker; up before everybody else"},
-        "lucy": {"map": "t6", "npc": "4", "name": "Student Lucy", "look": "studentF", "g": "f", "is": "a student who is always a little late"},
+        "slucy": {"map": "t6", "npc": "4", "name": "Student Lucy", "look": "studentF", "g": "f", "is": "a student who is always a little late"},
         "tick": {"map": "t6", "npc": "5", "name": "Mayor Tick", "look": "grandpa", "g": "m", "is": "the mayor; his whole day is a list"},
         "hal": {"map": "t6", "npc": "7", "name": "Hiker Hal", "look": "hiker", "g": "m", "is": "a hiker who wants to see everything in one day"},
         "hands": {"map": "t6", "npc": "6", "name": "Mrs. Hands", "look": "granny", "g": "f", "is": "sells watches that all show a different time"},
@@ -2236,7 +2297,7 @@
           "id": "6.5",
           "title": {"en": "Sorry, I am late", "zh": "对不起，来晚了"},
           "can": {"en": "You can say you are late and how long it will take.", "zh": "你能说自己迟到了、还要多久。"},
-          "who": "lucy",
+          "who": "slucy",
           "concepts": [
             {"id": "say.sorry", "kind": "phrase", "g": "I am sorry."},
             {"id": "im.late", "kind": "phrase", "g": "I am late."},
@@ -2246,13 +2307,13 @@
             {"id": "late.reason", "kind": "phrase", "g": "the most usual reason for being late here (the bus, the traffic, overslept)", "local": true}
           ],
           "talk": [
-            {"by": "lucy", "fn": "apologise", "info": "sorry, she is late", "uses": ["say.sorry", "im.late"]},
+            {"by": "slucy", "fn": "apologise", "info": "sorry, she is late", "uses": ["say.sorry", "im.late"]},
             {"by": "you", "fn": "react", "info": "no problem; the learner is late too", "uses": ["no.problem", "me.too", "im.late"]},
-            {"by": "lucy", "fn": "tell", "info": "the reason", "uses": ["late.reason"]},
+            {"by": "slucy", "fn": "tell", "info": "the reason", "uses": ["late.reason"]},
             {"by": "you", "fn": "react", "info": "the learner too, often", "uses": ["me.too", "freq.often"]},
-            {"by": "lucy", "fn": "tell", "info": "and a friend of hers is late too", "uses": ["my.friend", "im.late"], "twist": true},
+            {"by": "slucy", "fn": "tell", "info": "and a friend of hers is late too", "uses": ["my.friend", "im.late"], "twist": true},
             {"by": "you", "fn": "ask", "info": "where is he now (speaks into her phone)", "uses": ["ask.whereyou"]},
-            {"by": "lucy", "fn": "tell", "info": "at home; in 20 minutes", "uses": ["place.home", "in.min", "num.16-20"]},
+            {"by": "slucy", "fn": "tell", "info": "at home; in 20 minutes", "uses": ["place.home", "in.min", "num.16-20"]},
             {"by": "you", "fn": "suggest", "info": "first let us go to the cafe", "uses": ["seq.first", "lets.go", "place.cafe"]}
           ],
           "back": ["place.home", "num.16-20", "place.cafe", "freq.often", "my.friend", "place.station", "lets.go"],
@@ -2260,7 +2321,7 @@
           "swap": {"on": "in.min", "slot": "N", "with": ["n:5", "n:10", "n:20"]},
           "fresh": [{"info": "sorry, I am at the station; in ten minutes", "uses": ["say.sorry", "place.station", "in.min", "num.6-10"]}, {"info": "no problem, I am late too", "uses": ["no.problem", "me.too", "im.late"]}],
           "errand": {
-            "who": "lucy",
+            "who": "slucy",
             "plot": "social",
             "need": "You wanted to meet Student Lucy and you are late yourself. She calls you: say sorry, and in how many minutes you will be there.",
             "say": ["say.sorry", "im.late", "in.min"],
@@ -2278,7 +2339,7 @@
       "big": {
         "title": {"en": "One time for four people", "zh": "给四个人约一个时间"},
         "who": "keeper",
-        "with": ["bun", "lucy", "tick"],
+        "with": ["bun", "slucy", "tick"],
         "info": "The clock is going again and the keeper wants to show it to everybody. Baker, student and mayor have different days; find one time. Their times change every time you play.",
         "beats": [
           {"grp": "A", "by": "keeper", "fn": "ask", "info": "hello; when shall they meet", "uses": ["greet.hello", "ask.meetwhen"]},
@@ -2286,9 +2347,9 @@
           {"grp": "B", "by": "bun", "fn": "refuse", "info": "no, he works in the morning", "uses": ["say.no", "do.work", "part.morning"]},
           {"grp": "B", "by": "you", "fn": "ask", "info": "and after work: what time does he go to bed", "uses": ["seq.after", "do.work", "ask.whendo", "daily.bed"]},
           {"grp": "B", "by": "bun", "fn": "tell", "info": "at 8 in the evening; 4 in the afternoon is fine", "uses": ["at.time", "part.evening", "part.afternoon", "fine.forme", "num.6-10", "num.1-5"]},
-          {"grp": "C", "by": "lucy", "fn": "refuse", "info": "sorry; at 4 she swims", "uses": ["say.sorry", "at.time", "act.swim", "num.1-5"], "twist": true},
+          {"grp": "C", "by": "slucy", "fn": "refuse", "info": "sorry; at 4 she swims", "uses": ["say.sorry", "at.time", "act.swim", "num.1-5"], "twist": true},
           {"grp": "C", "by": "you", "fn": "suggest", "info": "and is half past 7 fine", "uses": ["ask.isok", "time.half", "num.6-10"]},
-          {"grp": "C", "by": "lucy", "fn": "agree", "info": "fine, after dinner", "uses": ["fine.forme", "seq.after", "daily.dinner"]},
+          {"grp": "C", "by": "slucy", "fn": "agree", "info": "fine, after dinner", "uses": ["fine.forme", "seq.after", "daily.dinner"]},
           {"grp": "D", "by": "you", "fn": "ask", "info": "is half past 7 fine for him too (asks the mayor)", "uses": ["ask.isok", "time.half", "num.6-10"]},
           {"grp": "D", "by": "tick", "fn": "agree", "info": "no problem", "uses": ["no.problem"]},
           {"grp": "E", "by": "keeper", "fn": "check", "info": "sorry, half past 9 (he is a little deaf)", "uses": ["fix.again", "time.half", "num.6-10"], "twist": true},
@@ -2312,7 +2373,7 @@
       "maps": ["t7", "i7A"],
       "cast": {
         "rose": {"map": "t7", "npc": "1", "name": "Granny Rose", "look": "granny", "g": "f", "is": "an old lady with a wall full of birthdays"},
-        "amy": {"map": "t7", "npc": "2", "name": "Amy", "look": "kidF", "g": "f", "is": "a small girl who wants to invite everybody"},
+        "kamy": {"map": "t7", "npc": "2", "name": "Amy", "look": "kidF", "g": "f", "is": "a small girl who wants to invite everybody"},
         "sugar": {"map": "t7", "npc": "3", "name": "Baker Sugar", "look": "chef", "g": "m", "is": "the pastry cook; bakes only to order"},
         "clown": {"map": "t7", "npc": "4", "name": "Balloon Clown", "look": "clown", "g": "m", "is": "the balloon clown; comes to every party"},
         "ann": {"map": "i7A", "npc": "p2", "name": "Guest Ann", "look": "granny", "g": "f", "is": "a guest in the Cake House; arrives first, leaves last"}
@@ -2383,7 +2444,7 @@
           "id": "7.2",
           "title": {"en": "Come to my party", "zh": "来参加派对吧"},
           "can": {"en": "You can invite somebody.", "zh": "你能邀请别人。"},
-          "who": "amy",
+          "who": "kamy",
           "concepts": [
             {"id": "have.party", "kind": "phrase", "g": "I am having a party."},
             {"id": "invite.come", "kind": "phrase", "g": "Would you like to come?", "pair": ["accept.love", "decline.cant"]},
@@ -2393,13 +2454,13 @@
             {"id": "invite.polite", "kind": "phrase", "g": "the more careful way to invite (somebody older, somebody you hardly know)", "local": true}
           ],
           "talk": [
-            {"by": "amy", "fn": "invite", "info": "she is having a party; would the learner like to come", "uses": ["have.party", "invite.come"]},
+            {"by": "kamy", "fn": "invite", "info": "she is having a party; would the learner like to come", "uses": ["have.party", "invite.come"]},
             {"by": "you", "fn": "ask", "info": "when and where", "uses": ["ask.when", "ask.where"]},
-            {"by": "amy", "fn": "tell", "info": "at the weekend, at 3, next to the park", "uses": ["event.at", "day.weekend", "time.oclock", "loc.next", "place.park", "num.1-5"]},
+            {"by": "kamy", "fn": "tell", "info": "at the weekend, at 3, next to the park", "uses": ["event.at", "day.weekend", "time.oclock", "loc.next", "place.park", "num.1-5"]},
             {"by": "you", "fn": "agree", "info": "good idea; free at the weekend", "uses": ["sure.yes", "im.free", "day.weekend"]},
             {"by": "you", "fn": "ask", "info": "who is coming", "uses": ["ask.whocoming"]},
-            {"by": "amy", "fn": "tell", "info": "a friend, with her mother", "uses": ["my.friend", "with.x", "kin.mother"]},
-            {"by": "amy", "fn": "invite", "info": "would he like to come (she asks the mayor, in the careful wording)", "uses": ["invite.polite"], "twist": true},
+            {"by": "kamy", "fn": "tell", "info": "a friend, with her mother", "uses": ["my.friend", "with.x", "kin.mother"]},
+            {"by": "kamy", "fn": "invite", "info": "would he like to come (she asks the mayor, in the careful wording)", "uses": ["invite.polite"], "twist": true},
             {"by": "you", "fn": "agree", "info": "good; the learner with a friend, then", "uses": ["sure.yes", "with.x", "my.friend", "go.then"]}
           ],
           "back": ["day.weekend", "time.oclock", "loc.next", "place.park", "im.free", "sure.yes", "ask.where", "ask.when"],
@@ -2428,7 +2489,7 @@
           "id": "7.3",
           "title": {"en": "Yes please, or sorry", "zh": "答应和推掉"},
           "can": {"en": "You can say yes or no to an invitation in a friendly way.", "zh": "你能大方地答应，也能客气地推掉。"},
-          "who": "amy",
+          "who": "kamy",
           "with": ["ann"],
           "concepts": [
             {"id": "accept.love", "kind": "phrase", "g": "I would love to.", "answers": ["invite.come", "how.about"]},
@@ -2439,13 +2500,13 @@
             {"id": "decline.soft", "kind": "phrase", "g": "the sentence that makes a no friendly here", "local": true}
           ],
           "talk": [
-            {"by": "amy", "fn": "invite", "info": "the party is on Friday; would the learner like to come (the day has changed)", "uses": ["have.party", "invite.come", "event.at", "day.thu-fri"]},
+            {"by": "kamy", "fn": "invite", "info": "the party is on Friday; would the learner like to come (the day has changed)", "uses": ["have.party", "invite.come", "event.at", "day.thu-fri"]},
             {"by": "you", "fn": "refuse", "info": "sorry, cannot come; works on Friday", "uses": ["decline.cant", "on.day", "day.thu-fri", "do.work"]},
-            {"by": "amy", "fn": "react", "info": "what a pity", "uses": ["what.pity"]},
+            {"by": "kamy", "fn": "react", "info": "what a pity", "uses": ["what.pity"]},
             {"by": "you", "fn": "tell", "info": "(the friendly extra); next time", "uses": ["decline.soft", "next.time"]},
-            {"by": "amy", "fn": "suggest", "info": "and is the weekend fine", "uses": ["ask.isok", "day.weekend"], "twist": true},
+            {"by": "kamy", "fn": "suggest", "info": "and is the weekend fine", "uses": ["ask.isok", "day.weekend"], "twist": true},
             {"by": "you", "fn": "agree", "info": "would love to", "uses": ["accept.love"]},
-            {"by": "amy", "fn": "invite", "info": "and Ann: would she like to come", "uses": ["invite.come"]},
+            {"by": "kamy", "fn": "invite", "info": "and Ann: would she like to come", "uses": ["invite.come"]},
             {"by": "ann", "fn": "refuse", "info": "sorry; she already has plans", "uses": ["say.sorry", "have.plans"]}
           ],
           "back": ["invite.come", "event.at", "on.day", "do.work", "day.weekend", "day.thu-fri", "ask.isok", "say.sorry", "state.busy"],
@@ -2516,7 +2577,7 @@
           "id": "7.5",
           "title": {"en": "Happy birthday", "zh": "生日快乐"},
           "can": {"en": "You can congratulate somebody and give a present.", "zh": "你能祝贺别人，把礼物送出去。"},
-          "who": "amy",
+          "who": "kamy",
           "concepts": [
             {"id": "wish.birthday", "kind": "phrase", "g": "Happy birthday!"},
             {"id": "give.this", "kind": "frame", "g": "This is for ___.", "slots": ["PERSON", "NAME"]},
@@ -2527,17 +2588,17 @@
           ],
           "talk": [
             {"by": "you", "fn": "congratulate", "info": "happy birthday", "uses": ["wish.birthday"]},
-            {"by": "amy", "fn": "thank", "info": "thanks", "uses": ["say.thanks"]},
+            {"by": "kamy", "fn": "thank", "info": "thanks", "uses": ["say.thanks"]},
             {"by": "you", "fn": "offer", "info": "this is for her", "uses": ["give.this", "thing.gift"]},
-            {"by": "amy", "fn": "ask", "info": "can she open it", "uses": ["ask.open"]},
+            {"by": "kamy", "fn": "ask", "info": "can she open it", "uses": ["ask.open"]},
             {"by": "you", "fn": "agree", "info": "of course", "uses": ["sure.do"]},
-            {"by": "amy", "fn": "react", "info": "beautiful; (how kind)", "uses": ["adj.beautiful", "thanks.kind"]},
-            {"by": "amy", "fn": "tell", "info": "and the cake: very beautiful (the baker has just won a prize for it)", "uses": ["food.cake", "very.x", "adj.beautiful"], "twist": true},
+            {"by": "kamy", "fn": "react", "info": "beautiful; (how kind)", "uses": ["adj.beautiful", "thanks.kind"]},
+            {"by": "kamy", "fn": "tell", "info": "and the cake: very beautiful (the baker has just won a prize for it)", "uses": ["food.cake", "very.x", "adj.beautiful"], "twist": true},
             {"by": "you", "fn": "congratulate", "info": "congratulations (turns to the baker)", "uses": ["wish.congrats"]}
           ],
           "back": ["thing.gift", "sure.do", "food.cake", "say.thanks", "kin.mother", "very.x", "colour.red", "ask.hisname"],
           "look": {"on": "give.this", "does": "who something is for"},
-          "swap": {"on": "give.this", "slot": "PERSON", "with": ["kin.mother", "my.friend", "name:amy"]},
+          "swap": {"on": "give.this", "slot": "PERSON", "with": ["kin.mother", "my.friend", "name:kamy"]},
           "fresh": [
             {"info": "happy birthday; I think this is beautiful", "uses": ["wish.birthday", "think.x", "adj.beautiful"]},
             {"info": "this present is for my mother; congratulations", "uses": ["give.this", "thing.gift", "kin.mother", "wish.congrats"]}
@@ -2560,23 +2621,23 @@
       ],
       "big": {
         "title": {"en": "Plan a party", "zh": "一起办派对"},
-        "who": "amy",
+        "who": "kamy",
         "with": ["sugar", "clown"],
         "info": "Amy has a date, a list and no idea. You plan with her; guests, date and what is missing change every time.",
         "beats": [
-          {"grp": "A", "by": "amy", "fn": "tell", "info": "she is having a party; can the learner help", "uses": ["have.party", "ask.help"]},
+          {"grp": "A", "by": "kamy", "fn": "tell", "info": "she is having a party; can the learner help", "uses": ["have.party", "ask.help"]},
           {"grp": "A", "by": "you", "fn": "ask", "info": "of course; when is it", "uses": ["sure.do", "ask.when"]},
-          {"grp": "B", "by": "amy", "fn": "tell", "info": "10 June, a Wednesday", "uses": ["date.on", "month.5-8", "day.mon-wed", "num.6-10"]},
+          {"grp": "B", "by": "kamy", "fn": "tell", "info": "10 June, a Wednesday", "uses": ["date.on", "month.5-8", "day.mon-wed", "num.6-10"]},
           {"grp": "B", "by": "you", "fn": "suggest", "info": "is the weekend fine", "uses": ["ask.isok", "day.weekend"]},
-          {"grp": "B", "by": "amy", "fn": "react", "info": "no; her father works at the weekend", "uses": ["say.no", "kin.father", "do.work", "day.weekend"], "twist": true},
+          {"grp": "B", "by": "kamy", "fn": "react", "info": "no; her father works at the weekend", "uses": ["say.no", "kin.father", "do.work", "day.weekend"], "twist": true},
           {"grp": "B", "by": "you", "fn": "suggest", "info": "then on Wednesday, at 4, after school", "uses": ["go.then", "event.at", "day.mon-wed", "time.oclock", "seq.after", "do.study", "num.1-5"]},
-          {"grp": "C", "by": "amy", "fn": "invite", "info": "would he like to come with his friends (asks the clown)", "uses": ["invite.come", "with.x", "my.friend"]},
+          {"grp": "C", "by": "kamy", "fn": "invite", "info": "would he like to come with his friends (asks the clown)", "uses": ["invite.come", "with.x", "my.friend"]},
           {"grp": "C", "by": "clown", "fn": "refuse", "info": "would love to, but he already has plans", "uses": ["accept.love", "but.x", "have.plans"], "twist": true},
           {"grp": "C", "by": "you", "fn": "react", "info": "what a pity; next time", "uses": ["what.pity", "next.time"]},
           {"grp": "D", "by": "you", "fn": "ask", "info": "what shall the learner bring", "uses": ["ask.bring"]},
           {"grp": "D", "by": "sugar", "fn": "tell", "info": "he brings the cake; they need water", "uses": ["bring.x", "food.cake", "need.x", "drink.water"]},
           {"grp": "D", "by": "you", "fn": "offer", "info": "beautiful (a picture of the cake); brings the water and a present", "uses": ["adj.beautiful", "bring.x", "drink.water", "thing.gift"]},
-          {"grp": "E", "by": "amy", "fn": "thank", "info": "thanks; goodbye", "uses": ["say.thanks", "greet.bye"]},
+          {"grp": "E", "by": "kamy", "fn": "thank", "info": "thanks; goodbye", "uses": ["say.thanks", "greet.bye"]},
           {"grp": "E", "by": "you", "fn": "close", "info": "goodbye; on Wednesday then", "uses": ["greet.bye", "day.mon-wed", "go.then"]}
         ],
         "order": ["A", "B", ["C", "D"], "E"]
@@ -2594,9 +2655,9 @@
       "can": {"en": "You can get help in an emergency.", "zh": "遇到急事，你能找到帮助。"},
       "maps": ["t8", "i8A"],
       "cast": {
-        "tom": {"map": "t8", "npc": "1", "name": "Zookeeper Tom", "look": "ranger", "g": "m", "is": "the zookeeper at the gate; counts his animals"},
-        "amy": {"map": "t8", "npc": "3", "name": "Little Amy", "look": "kidF", "g": "f", "is": "a small girl who loses things and friends"},
-        "max": {"map": "t8", "npc": "4", "name": "Explorer Max", "look": "hiker", "g": "m", "is": "an explorer who walks into every thorn bush"},
+        "zootom": {"map": "t8", "npc": "1", "name": "Zookeeper Tom", "look": "ranger", "g": "m", "is": "the zookeeper at the gate; counts his animals"},
+        "lamy": {"map": "t8", "npc": "3", "name": "Little Amy", "look": "kidF", "g": "f", "is": "a small girl who loses things and friends"},
+        "emax": {"map": "t8", "npc": "4", "name": "Explorer Max", "look": "hiker", "g": "m", "is": "an explorer who walks into every thorn bush"},
         "wu": {"map": "t8", "npc": "5", "name": "Granny Wu", "look": "granny", "g": "f", "is": "an old lady who knows every herb"},
         "ranger": {"map": "i8A", "npc": "ranger", "name": "Ranger Rosa", "look": "rangerF", "g": "f", "is": "the ranger; looks after hurt animals"}
       },
@@ -2615,7 +2676,7 @@
           "id": "8.1",
           "title": {"en": "What does it look like", "zh": "它长什么样"},
           "can": {"en": "You can describe an animal.", "zh": "你能说清楚一只动物长什么样。"},
-          "who": "tom",
+          "who": "zootom",
           "concepts": [
             {"id": "thing.animal", "kind": "word", "g": "animal", "in": ["THING"]},
             {"id": "part.tail", "kind": "word", "g": "tail", "in": ["BODY"]},
@@ -2625,13 +2686,13 @@
             {"id": "adj.small", "kind": "word", "g": "small", "in": ["SIZE", "ADJ"]}
           ],
           "talk": [
-            {"by": "tom", "fn": "ask", "info": "an animal is missing; what does it look like", "uses": ["there.isnt", "thing.animal", "ask.look"]},
+            {"by": "zootom", "fn": "ask", "info": "an animal is missing; what does it look like", "uses": ["there.isnt", "thing.animal", "ask.look"]},
             {"by": "you", "fn": "tell", "info": "it has a blue tail", "uses": ["it.has", "colour.blue", "part.tail"]},
-            {"by": "tom", "fn": "check", "info": "here; it has a red tail (brings one)", "uses": ["loc.here", "it.has", "colour.red", "part.tail"]},
+            {"by": "zootom", "fn": "check", "info": "here; it has a red tail (brings one)", "uses": ["loc.here", "it.has", "colour.red", "part.tail"]},
             {"by": "you", "fn": "correct", "info": "no, a blue tail; a long one", "uses": ["say.no", "colour.blue", "part.tail", "adj.long"]},
-            {"by": "tom", "fn": "check", "info": "here (brings the next one: very big)", "uses": ["loc.here", "very.x", "adj.big"], "twist": true},
+            {"by": "zootom", "fn": "check", "info": "here (brings the next one: very big)", "uses": ["loc.here", "very.x", "adj.big"], "twist": true},
             {"by": "you", "fn": "correct", "info": "no, a small animal", "uses": ["say.no", "adj.small", "thing.animal"]},
-            {"by": "tom", "fn": "check", "info": "small; and yellow", "uses": ["adj.small", "colour.yellow"]},
+            {"by": "zootom", "fn": "check", "info": "small; and yellow", "uses": ["adj.small", "colour.yellow"]},
             {"by": "you", "fn": "tell", "info": "yes, yellow; the tail, blue and very long", "uses": ["say.yes", "colour.yellow", "colour.blue", "part.tail", "very.x", "adj.long"]}
           ],
           "back": ["ask.look", "colour.yellow", "colour.blue", "colour.red", "there.isnt", "very.x", "loc.here", "be.adj"],
@@ -2642,7 +2703,7 @@
             {"info": "a big animal; it has a long tail; it is over there", "uses": ["adj.big", "thing.animal", "it.has", "adj.long", "part.tail", "loc.there"]}
           ],
           "errand": {
-            "who": "tom",
+            "who": "zootom",
             "plot": "help",
             "need": "Zookeeper Tom counts his animals and one is missing. Describe the one you have just seen; then he describes the next one to you.",
             "say": ["it.has", "adj.long", "part.tail"],
@@ -2665,7 +2726,7 @@
           "id": "8.2",
           "title": {"en": "I have lost it", "zh": "东西丢了"},
           "can": {"en": "You can report something you have lost.", "zh": "东西丢了，你能说清楚。"},
-          "who": "amy",
+          "who": "lamy",
           "concepts": [
             {"id": "lost.my", "kind": "frame", "g": "I have lost my ___.", "slots": ["THING"]},
             {"id": "thing.phone", "kind": "word", "g": "phone", "in": ["THING"]},
@@ -2675,14 +2736,14 @@
             {"id": "lost.where", "kind": "frame", "g": "I left it (on the bus, in the cafe).", "slots": ["PLACE"], "local": true}
           ],
           "talk": [
-            {"by": "amy", "fn": "request", "info": "can the learner help; she has lost her phone", "uses": ["ask.help", "lost.my", "thing.phone"]},
+            {"by": "lamy", "fn": "request", "info": "can the learner help; she has lost her phone", "uses": ["ask.help", "lost.my", "thing.phone"]},
             {"by": "you", "fn": "ask", "info": "what colour is it", "uses": ["ask.colour"]},
-            {"by": "amy", "fn": "tell", "info": "red; and small", "uses": ["colour.red", "adj.small"]},
-            {"by": "amy", "fn": "tell", "info": "she does not know where; at the cafe, perhaps", "uses": ["say.dontknow", "lost.where", "place.cafe"]},
+            {"by": "lamy", "fn": "tell", "info": "red; and small", "uses": ["colour.red", "adj.small"]},
+            {"by": "lamy", "fn": "tell", "info": "she does not know where; at the cafe, perhaps", "uses": ["say.dontknow", "lost.where", "place.cafe"]},
             {"by": "you", "fn": "ask", "info": "this bag here: can the learner open it", "uses": ["thing.bag", "loc.here", "ask.open"]},
-            {"by": "amy", "fn": "agree", "info": "of course", "uses": ["sure.do"]},
+            {"by": "lamy", "fn": "agree", "info": "of course", "uses": ["sure.do"]},
             {"by": "you", "fn": "tell", "info": "found it; and a key", "uses": ["found.it", "thing.key"], "twist": true},
-            {"by": "amy", "fn": "thank", "info": "thanks; she has lost her key too", "uses": ["say.thanks", "lost.my", "thing.key"]}
+            {"by": "lamy", "fn": "thank", "info": "thanks; she has lost her key too", "uses": ["say.thanks", "lost.my", "thing.key"]}
           ],
           "back": ["ask.help", "thing.bag", "colour.red", "adj.small", "say.dontknow", "place.station", "ask.open", "thing.gift", "ask.this", "place.cafe"],
           "look": {"on": "lost.my", "does": "something that has happened and matters now"},
@@ -2692,7 +2753,7 @@
             {"info": "what is this; a pen; I have found it at the station", "uses": ["ask.this", "tell.this", "thing.pen", "found.it", "place.station"]}
           ],
           "errand": {
-            "who": "amy",
+            "who": "lamy",
             "plot": "help",
             "need": "Little Amy stands in front of her door without a key. Ask what colour it is: you have just picked one up in the grass.",
             "say": ["ask.colour", "thing.key", "found.it"],
@@ -2806,7 +2867,7 @@
           "id": "8.5",
           "title": {"en": "Help!", "zh": "救命"},
           "can": {"en": "You can call for help and look after somebody.", "zh": "你能喊人帮忙，也能照看别人。"},
-          "who": "max",
+          "who": "emax",
           "concepts": [
             {"id": "shout.help", "kind": "phrase", "g": "Help!"},
             {"id": "ask.ok", "kind": "phrase", "g": "Are you OK?", "pair": ["im.ok"]},
@@ -2816,12 +2877,12 @@
             {"id": "shout.careful", "kind": "phrase", "g": "Careful! (stop, watch out)", "local": true}
           ],
           "talk": [
-            {"by": "max", "fn": "request", "info": "help (a shout from the bushes)", "uses": ["shout.help"]},
+            {"by": "emax", "fn": "request", "info": "help (a shout from the bushes)", "uses": ["shout.help"]},
             {"by": "you", "fn": "ask", "info": "is he OK", "uses": ["ask.ok"]},
-            {"by": "max", "fn": "tell", "info": "yes, he is OK (but he does not get up)", "uses": ["say.yes", "im.ok"]},
+            {"by": "emax", "fn": "tell", "info": "yes, he is OK (but he does not get up)", "uses": ["say.yes", "im.ok"]},
             {"by": "you", "fn": "ask", "info": "what is wrong", "uses": ["ask.wrong"]},
-            {"by": "max", "fn": "tell", "info": "the head hurts; call an ambulance", "uses": ["hurt.x", "body.head", "call.for", "helper.ambulance"]},
-            {"by": "max", "fn": "warn", "info": "careful; there is an animal (points behind the learner)", "uses": ["shout.careful", "there.is", "thing.animal"]},
+            {"by": "emax", "fn": "tell", "info": "the head hurts; call an ambulance", "uses": ["hurt.x", "body.head", "call.for", "helper.ambulance"]},
+            {"by": "emax", "fn": "warn", "info": "careful; there is an animal (points behind the learner)", "uses": ["shout.careful", "there.is", "thing.animal"]},
             {"by": "you", "fn": "react", "twist": true, "info": "a friend, a small one (it is the monster)", "uses": ["my.friend", "adj.small"]},
             {"by": "you", "fn": "offer", "info": "calls a doctor; come with the learner", "uses": ["call.for", "job.doctor", "come.with"]}
           ],
@@ -2830,7 +2891,7 @@
           "swap": {"on": "call.for", "slot": "HELPER", "with": ["helper.ambulance", "job.doctor", "kin.mother"]},
           "fresh": [{"info": "help, my child cannot swim", "uses": ["shout.help", "kin.child", "cant.x", "act.swim"]}, {"info": "it hurts here very much, call the ambulance", "uses": ["hurt.here", "very.x", "call.for", "helper.ambulance"]}],
           "errand": {
-            "who": "max",
+            "who": "emax",
             "plot": "help",
             "need": "Explorer Max sits in a thorn bush and cannot get out. Ask him, and call the right person.",
             "say": ["ask.ok", "call.for", "come.with"],
@@ -2854,7 +2915,7 @@
       "big": {
         "title": {"en": "One animal is missing", "zh": "有一只不见了"},
         "who": "ranger",
-        "with": ["tom"],
+        "with": ["zootom"],
         "info": "At the ranger's station. An animal is missing, you have seen it. Its size, colour and where it hurts change every time.",
         "beats": [
           {"grp": "A", "by": "you", "fn": "request", "info": "excuse me; can she help", "uses": ["excuse.me", "ask.help"]},
@@ -2866,9 +2927,9 @@
           {"grp": "B", "by": "you", "fn": "correct", "info": "no, a small yellow one", "uses": ["say.no", "adj.small", "colour.yellow"]},
           {"grp": "C", "by": "ranger", "fn": "ask", "info": "and where", "uses": ["ask.where"]},
           {"grp": "C", "by": "you", "fn": "tell", "info": "in front of the cafe, at 3", "uses": ["loc.front", "place.cafe", "at.time", "num.1-5"]},
-          {"grp": "D", "by": "tom", "fn": "request", "info": "help; he has found it; call a doctor", "uses": ["shout.help", "found.it", "call.for", "job.doctor"], "twist": true},
+          {"grp": "D", "by": "zootom", "fn": "request", "info": "help; he has found it; call a doctor", "uses": ["shout.help", "found.it", "call.for", "job.doctor"], "twist": true},
           {"grp": "D", "by": "you", "fn": "ask", "info": "is it OK", "uses": ["ask.ok"]},
-          {"grp": "D", "by": "tom", "fn": "tell", "info": "no; it hurts here, the head", "uses": ["say.no", "hurt.here", "body.head"]},
+          {"grp": "D", "by": "zootom", "fn": "tell", "info": "no; it hurts here, the head", "uses": ["say.no", "hurt.here", "body.head"]},
           {"grp": "E", "by": "ranger", "fn": "offer", "info": "here is medicine: 2 times a day", "uses": ["here.you", "thing.medicine", "times.day", "num.1-5"]},
           {"grp": "E", "by": "you", "fn": "ask", "info": "thanks; before dinner; is it OK now", "uses": ["say.thanks", "seq.before", "daily.dinner", "ask.ok", "time.now"]}
         ],
@@ -3179,9 +3240,9 @@
       "maps": ["t10"],
       "cast": {
         "mei": {"map": "t10", "npc": "1", "name": "Chef Mei", "look": "chefmei", "g": "f", "is": "cooks at the food festival and waits at the tables herself"},
-        "coach": {"map": "t10", "npc": "2", "name": "Coach Tom", "look": "athlete", "g": "m", "is": "the coach; eats for three before every race"},
-        "joe": {"map": "t10", "npc": "4", "name": "Grandpa Joe", "look": "grandpa", "g": "m", "is": "an old runner who may not eat everything any more"},
-        "sam": {"map": "t10", "npc": "3", "name": "Little Sam", "look": "kid", "g": "m", "is": "a small boy who thinks everything is too spicy"}
+        "ctom": {"map": "t10", "npc": "2", "name": "Coach Tom", "look": "athlete", "g": "m", "is": "the coach; eats for three before every race"},
+        "gjoe": {"map": "t10", "npc": "4", "name": "Grandpa Joe", "look": "grandpa", "g": "m", "is": "an old runner who may not eat everything any more"},
+        "lilsam": {"map": "t10", "npc": "3", "name": "Little Sam", "look": "kid", "g": "m", "is": "a small boy who thinks everything is too spicy"}
       },
       "event": {"map": "t10", "info": "Sports day and food festival at the same time. Between the races you order for your team: who may eat what, what is sold out, who pays.", "uses": ["order.have", "cant.eat", "order.without", "ask.bill"]},
       "hall": {
@@ -3269,7 +3330,7 @@
           "swap": {"on": "order.have", "slot": "FOOD", "with": ["food.chicken", "food.rice", "food.cake"]},
           "fresh": [{"info": "how do you say this; without chicken, please", "uses": ["fix.howsay", "order.without", "food.chicken", "want.x"]}, {"info": "I will have the rice; that is all", "uses": ["order.have", "food.rice", "that.all"]}],
           "errand": {
-            "who": "coach",
+            "who": "ctom",
             "plot": "serve",
             "need": "Coach Tom has five minutes before the race. Help him at the counter: ask what is good, and order.",
             "say": ["ask.recommend", "order.have", "order.without"],
@@ -3293,7 +3354,7 @@
           "id": "10.3",
           "title": {"en": "I cannot eat that", "zh": "这个我不能吃"},
           "can": {"en": "You can say what you cannot eat.", "zh": "你能说自己不能吃什么。"},
-          "who": "joe",
+          "who": "gjoe",
           "with": ["mei"],
           "concepts": [
             {"id": "cant.eat", "kind": "frame", "g": "I do not eat ___. / I cannot eat ___.", "slots": ["FOOD"]},
@@ -3304,12 +3365,12 @@
             {"id": "diet.own", "kind": "phrase", "g": "the food rule that matters most here (vegetarian, halal, no pork, no alcohol)", "local": true}
           ],
           "talk": [
-            {"by": "joe", "fn": "tell", "info": "the doctor says: he cannot eat meat", "uses": ["cant.eat", "food.meat", "job.doctor"]},
+            {"by": "gjoe", "fn": "tell", "info": "the doctor says: he cannot eat meat", "uses": ["cant.eat", "food.meat", "job.doctor"]},
             {"by": "you", "fn": "ask", "info": "is there meat in the rice (asks the cook)", "uses": ["ask.inside", "food.meat", "food.rice"]},
             {"by": "mei", "fn": "tell", "info": "no; there are nuts in it", "uses": ["say.no", "there.is", "food.nuts"]},
             {"by": "you", "fn": "tell", "info": "allergic to nuts (or: a friend is)", "uses": ["im.allergic", "food.nuts"]},
             {"by": "mei", "fn": "suggest", "info": "without nuts, then", "uses": ["order.without", "food.nuts", "go.then"]},
-            {"by": "joe", "fn": "ask", "info": "and the cake: is there meat in it (he asks every time)", "uses": ["food.cake", "ask.inside", "food.meat"]},
+            {"by": "gjoe", "fn": "ask", "info": "and the cake: is there meat in it (he asks every time)", "uses": ["food.cake", "ask.inside", "food.meat"]},
             {"by": "mei", "fn": "react", "info": "no, but nuts: the learner cannot eat it", "uses": ["say.no", "but.x", "food.nuts", "cant.eat"], "twist": true},
             {"by": "you", "fn": "tell", "info": "(the own food rule); the learner has the rice, without nuts", "uses": ["diet.own", "order.have", "food.rice", "order.without", "food.nuts"]}
           ],
@@ -3321,7 +3382,7 @@
             {"info": "help, she is allergic to nuts; call an ambulance", "uses": ["shout.help", "im.allergic", "food.nuts", "call.for", "helper.ambulance"]}
           ],
           "errand": {
-            "who": "joe",
+            "who": "gjoe",
             "plot": "serve",
             "need": "Grandpa Joe would like something from the festival but has to know what is in it. Ask for him and tell him.",
             "say": ["ask.inside", "food.meat", "cant.eat"],
@@ -3340,7 +3401,7 @@
           "id": "10.4",
           "title": {"en": "How is it", "zh": "味道怎么样"},
           "can": {"en": "You can say how the food tastes.", "zh": "你能说味道怎么样。"},
-          "who": "sam",
+          "who": "lilsam",
           "concepts": [
             {"id": "ask.taste", "kind": "phrase", "g": "How is it? (the food)", "pair": ["taste.good"]},
             {"id": "taste.good", "kind": "phrase", "g": "It is delicious.", "in": ["TASTE"], "answers": ["ask.taste"]},
@@ -3351,12 +3412,12 @@
           ],
           "talk": [
             {"by": "you", "fn": "ask", "info": "how is the rice", "uses": ["ask.taste", "food.rice"]},
-            {"by": "sam", "fn": "tell", "info": "spicy; water, please", "uses": ["taste.spicy", "want.x", "drink.water"]},
+            {"by": "lilsam", "fn": "tell", "info": "spicy; water, please", "uses": ["taste.spicy", "want.x", "drink.water"]},
             {"by": "you", "fn": "offer", "info": "here, water", "uses": ["here.you", "drink.water"]},
-            {"by": "sam", "fn": "react", "info": "too spicy for him; and how is it (the plate of the learner)", "uses": ["taste.too", "taste.spicy", "ask.taste"]},
+            {"by": "lilsam", "fn": "react", "info": "too spicy for him; and how is it (the plate of the learner)", "uses": ["taste.too", "taste.spicy", "ask.taste"]},
             {"by": "you", "fn": "tell", "info": "delicious; and how is the cake", "uses": ["taste.good", "ask.taste", "food.cake"]},
-            {"by": "sam", "fn": "tell", "info": "very sweet, but good", "uses": ["very.x", "taste.sweet", "but.x", "taste.good"]},
-            {"by": "sam", "fn": "offer", "info": "here, one more; a big one", "uses": ["here.you", "num.1-5", "adj.big", "food.cake"], "twist": true},
+            {"by": "lilsam", "fn": "tell", "info": "very sweet, but good", "uses": ["very.x", "taste.sweet", "but.x", "taste.good"]},
+            {"by": "lilsam", "fn": "offer", "info": "here, one more; a big one", "uses": ["here.you", "num.1-5", "adj.big", "food.cake"], "twist": true},
             {"by": "you", "fn": "refuse", "info": "full; thanks", "uses": ["meal.full", "say.thanks"]}
           ],
           "back": ["food.rice", "food.cake", "drink.water", "here.you", "very.x", "adj.big", "but.x", "adj.small", "num.1-5", "wish.congrats"],
@@ -3367,7 +3428,7 @@
             {"info": "what is wrong; too spicy; my stomach hurts", "uses": ["ask.wrong", "taste.too", "taste.spicy", "hurt.x", "body.stomach"]}
           ],
           "errand": {
-            "who": "sam",
+            "who": "lilsam",
             "plot": "help",
             "need": "Little Sam has to choose the best plate of the festival and is afraid to say anything wrong. Taste, and tell him.",
             "say": ["taste.good", "taste.too", "taste.sweet"],
@@ -3390,7 +3451,7 @@
           "title": {"en": "The bill, please", "zh": "买单"},
           "can": {"en": "You can pay and say when the bill is wrong.", "zh": "你能买单，账算错了也能说。"},
           "who": "mei",
-          "with": ["coach"],
+          "with": ["ctom"],
           "concepts": [
             {"id": "ask.bill", "kind": "phrase", "g": "The bill, please.", "pair": ["here.you"]},
             {"id": "ask.split", "kind": "phrase", "g": "Can we pay separately?", "pair": ["pay.me"]},
@@ -3404,9 +3465,9 @@
             {"by": "mei", "fn": "tell", "info": "here you are; 320", "uses": ["here.you", "tell.price", "num.hundreds", "num.16-20"]},
             {"by": "you", "fn": "correct", "info": "sorry, they did not order the cake", "uses": ["say.sorry", "bill.notorder", "food.cake"]},
             {"by": "mei", "fn": "apologise", "info": "sorry, no cake: 280", "uses": ["say.sorry", "food.cake", "tell.price", "num.hundreds", "num.tens"], "twist": true},
-            {"by": "coach", "fn": "ask", "info": "can they pay separately", "uses": ["ask.split"]},
+            {"by": "ctom", "fn": "ask", "info": "can they pay separately", "uses": ["ask.split"]},
             {"by": "you", "fn": "offer", "info": "no, this is on the learner", "uses": ["say.no", "pay.me"]},
-            {"by": "coach", "fn": "thank", "info": "thanks; and the rice to take away, please", "uses": ["say.thanks", "food.rice", "to.go", "want.x"]},
+            {"by": "ctom", "fn": "thank", "info": "thanks; and the rice to take away, please", "uses": ["say.thanks", "food.rice", "to.go", "want.x"]},
             {"by": "you", "fn": "close", "info": "(a word to the cook); goodbye", "uses": ["meal.thanks", "greet.bye"]}
           ],
           "hear": [{"info": "to eat here, or to take away", "reply": ["to.go"]}, {"info": "the receipt", "reply": ["say.no", "say.thanks"]}],
@@ -3418,7 +3479,7 @@
             {"info": "can I pay by card; my phone is not working; the cake to take away", "uses": ["pay.card", "its.broken", "thing.phone", "food.cake", "to.go"]}
           ],
           "errand": {
-            "who": "coach",
+            "who": "ctom",
             "plot": "trade",
             "need": "Coach Tom has to run to his next race and has not finished eating. Ask for the bill, and for his food to take away.",
             "say": ["ask.bill", "ask.split", "to.go"],
@@ -3440,7 +3501,7 @@
       "big": {
         "title": {"en": "Dinner at the festival", "zh": "在美食节吃一顿"},
         "who": "mei",
-        "with": ["coach"],
+        "with": ["ctom"],
         "info": "You take Coach Tom to dinner. What is sold out, what is inside and what is wrong on the bill change every time.",
         "beats": [
           {"grp": "A", "by": "mei", "fn": "ask", "info": "good evening; how many people", "uses": ["greet.evening", "ask.people"]},
@@ -3449,11 +3510,11 @@
           {"grp": "B", "by": "you", "fn": "request", "info": "water, please: 2", "uses": ["want.x", "drink.water", "want.n", "num.1-5"]},
           {"grp": "C", "by": "you", "fn": "ask", "info": "what does she recommend", "uses": ["ask.recommend"]},
           {"grp": "C", "by": "mei", "fn": "tell", "info": "the chicken", "uses": ["food.chicken"]},
-          {"grp": "C", "by": "coach", "fn": "tell", "info": "he cannot eat meat", "uses": ["cant.eat", "food.meat"], "twist": true},
+          {"grp": "C", "by": "ctom", "fn": "tell", "info": "he cannot eat meat", "uses": ["cant.eat", "food.meat"], "twist": true},
           {"grp": "C", "by": "you", "fn": "ask", "info": "is there meat in the rice", "uses": ["ask.inside", "food.meat", "food.rice"]},
           {"grp": "C", "by": "mei", "fn": "tell", "info": "no, but nuts; without nuts: in 10 minutes", "uses": ["say.no", "but.x", "food.nuts", "order.without", "in.min", "num.6-10"]},
           {"grp": "D", "by": "you", "fn": "ask", "info": "how is it", "uses": ["ask.taste"]},
-          {"grp": "D", "by": "coach", "fn": "tell", "info": "delicious, but too spicy", "uses": ["taste.good", "but.x", "taste.too", "taste.spicy"]},
+          {"grp": "D", "by": "ctom", "fn": "tell", "info": "delicious, but too spicy", "uses": ["taste.good", "but.x", "taste.too", "taste.spicy"]},
           {"grp": "E", "by": "you", "fn": "request", "info": "the bill, please; can they pay separately", "uses": ["ask.bill", "ask.split"]},
           {"grp": "E", "by": "mei", "fn": "tell", "info": "of course; the rice, the water and a cake", "uses": ["sure.do", "food.rice", "drink.water", "food.cake"], "twist": true},
           {"grp": "E", "by": "you", "fn": "correct", "info": "sorry, they did not order the cake; by card", "uses": ["say.sorry", "bill.notorder", "food.cake", "pay.card"]}
@@ -3478,7 +3539,7 @@
         "skier": {"map": "t11", "npc": "skier11", "name": "Skier Lily", "look": "skierF", "g": "f", "is": "a skier with a plan for every day"},
         "frost": {"map": "t11", "npc": "man11", "name": "Mr. Frost", "look": "fisher", "g": "m", "is": "fishes through a hole in the ice; has only one coat"},
         "skye": {"map": "i11W", "npc": "skye", "name": "Dr. Skye", "look": "weather", "g": "f", "is": "the weather scientist; on the phone all day"},
-        "ken": {"map": "i11W", "npc": "sci11", "name": "Weather Man Ken", "look": "scientist", "g": "m", "is": "reads the forecast on the radio and trusts nobody else's"}
+        "wken": {"map": "i11W", "npc": "sci11", "name": "Weather Man Ken", "look": "scientist", "g": "m", "is": "reads the forecast on the radio and trusts nobody else's"}
       },
       "event": {
         "map": "t11",
@@ -3675,7 +3736,7 @@
           "title": {"en": "On the phone", "zh": "打电话"},
           "can": {"en": "You can book something on the phone.", "zh": "你能打电话订位、订房。"},
           "who": "skye",
-          "with": ["ken"],
+          "with": ["wken"],
           "concepts": [
             {"id": "phone.this", "kind": "frame", "g": "Hello, this is ___. (on the phone)", "slots": ["NAME"]},
             {"id": "ask.speakto", "kind": "frame", "g": "Can I speak to ___?", "slots": ["NAME", "PERSON"], "pair": ["sure.do"]},
@@ -3686,13 +3747,13 @@
           ],
           "talk": [
             {"by": "you", "fn": "greet", "info": "hello, this is ... (the own name)", "uses": ["phone.this"]},
-            {"by": "ken", "fn": "greet", "info": "hello, this is Ken (the weather station; he also takes the bookings for the hut on the mountain)", "uses": ["phone.this"]},
+            {"by": "wken", "fn": "greet", "info": "hello, this is Ken (the weather station; he also takes the bookings for the hut on the mountain)", "uses": ["phone.this"]},
             {"by": "you", "fn": "ask", "info": "can the learner speak to Dr. Skye", "uses": ["ask.speakto"]},
-            {"by": "ken", "fn": "react", "info": "sorry, she is busy now; the learner has to wait", "uses": ["say.sorry", "state.busy", "time.now", "must.x", "act.wait"]},
+            {"by": "wken", "fn": "react", "info": "sorry, she is busy now; the learner has to wait", "uses": ["say.sorry", "state.busy", "time.now", "must.x", "act.wait"]},
             {"by": "you", "fn": "request", "info": "would like to book 2 nights on the mountain", "uses": ["want.book", "for.nights", "num.1-5", "place.mountain"]},
-            {"by": "ken", "fn": "react", "info": "sorry, he cannot hear the learner well; once more", "uses": ["cant.hear", "fix.again"], "twist": true},
+            {"by": "wken", "fn": "react", "info": "sorry, he cannot hear the learner well; once more", "uses": ["cant.hear", "fix.again"], "twist": true},
             {"by": "you", "fn": "request", "info": "2 nights; can he send a message", "uses": ["for.nights", "num.1-5", "send.message"]},
-            {"by": "ken", "fn": "agree", "info": "no problem; (he calls back)", "uses": ["no.problem", "call.back"]}
+            {"by": "wken", "fn": "agree", "info": "no problem; (he calls back)", "uses": ["no.problem", "call.back"]}
           ],
           "back": ["sure.do", "place.mountain", "for.nights", "table.for", "fix.again", "state.busy", "tell.name", "in.min", "im.late", "time.now", "order.have", "ask.people"],
           "look": {"on": "phone.this", "does": "who is speaking when nobody can see you"},
@@ -3756,7 +3817,7 @@
       "can": {"en": "You can tell what happened.", "zh": "你能讲发生过的事。"},
       "maps": ["t12"],
       "cast": {
-        "mei": {"map": "t12", "npc": "girl12", "name": "Mei", "look": "kidF", "g": "f", "is": "a girl who asks everybody about their day"},
+        "kmei": {"map": "t12", "npc": "girl12", "name": "Mei", "look": "kidF", "g": "f", "is": "a girl who asks everybody about their day"},
         "tang": {"map": "t12", "npc": "old12", "name": "Grandpa Tang", "look": "grandpa", "g": "m", "is": "an old man with a photo of every year"},
         "monk": {"map": "t12", "npc": "monk12", "name": "Monk Ren", "look": "monk", "g": "m", "is": "a monk who has only ever heard about the sea"}
       },
@@ -3771,7 +3832,7 @@
           "id": "12.1",
           "title": {"en": "Yesterday", "zh": "昨天"},
           "can": {"en": "You can say what you did yesterday.", "zh": "你能说昨天做了什么。"},
-          "who": "mei",
+          "who": "kmei",
           "concepts": [
             {"id": "ask.did", "kind": "frame", "g": "What did you do ___?", "slots": ["WHEN", "DAY"], "pair": ["was.at", "did.meet"]},
             {"id": "time.yesterday", "kind": "word", "g": "yesterday", "in": ["WHEN"]},
@@ -3781,13 +3842,13 @@
             {"id": "did.nothing", "kind": "phrase", "g": "nothing special", "local": true}
           ],
           "talk": [
-            {"by": "mei", "fn": "ask", "info": "what did the learner do yesterday", "uses": ["ask.did", "time.yesterday"]},
+            {"by": "kmei", "fn": "ask", "info": "what did the learner do yesterday", "uses": ["ask.did", "time.yesterday"]},
             {"by": "you", "fn": "tell", "info": "was at home", "uses": ["was.at", "place.home"]},
-            {"by": "mei", "fn": "check", "info": "at home, and in the evening", "uses": ["place.home", "part.evening", "ask.thenwhat"]},
+            {"by": "kmei", "fn": "check", "info": "at home, and in the evening", "uses": ["place.home", "part.evening", "ask.thenwhat"]},
             {"by": "you", "fn": "tell", "info": "nothing special; met a friend", "uses": ["did.nothing", "did.meet", "my.friend"]},
             {"by": "you", "fn": "ask", "info": "and what did she do yesterday", "uses": ["ask.did", "time.yesterday"]},
-            {"by": "mei", "fn": "tell", "info": "she was at school", "uses": ["was.at", "place.school"]},
-            {"by": "mei", "fn": "ask", "info": "and last week, at the station (she is sure that she saw the learner there)", "uses": ["time.lastweek", "was.at", "place.station"], "twist": true},
+            {"by": "kmei", "fn": "tell", "info": "she was at school", "uses": ["was.at", "place.school"]},
+            {"by": "kmei", "fn": "ask", "info": "and last week, at the station (she is sure that she saw the learner there)", "uses": ["time.lastweek", "was.at", "place.station"], "twist": true},
             {"by": "you", "fn": "correct", "info": "no; was on the mountain last week", "uses": ["say.no", "time.lastweek", "was.at", "place.mountain"]}
           ],
           "back": ["place.home", "place.school", "place.mountain", "place.station", "my.friend", "part.evening", "wx.snow", "ask.recommend", "time.thisweekend", "ask.bill", "ask.split"],
@@ -3798,7 +3859,7 @@
             {"info": "last week my child was at home; now she is OK", "uses": ["time.lastweek", "kin.child", "was.at", "place.home", "time.now", "im.ok"]}
           ],
           "errand": {
-            "who": "mei",
+            "who": "kmei",
             "plot": "fact",
             "need": "Mei writes down what happened in the village. The page for yesterday is empty: what did you do.",
             "say": ["was.at", "did.meet", "time.yesterday"],

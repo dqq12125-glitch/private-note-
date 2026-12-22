@@ -42,6 +42,15 @@ const tn = require(R + 'talk-npcs.js').list, WOMAN = { Jennifer: 'f', Mione: 'f'
 tn.forEach(p => { const l = look(p.look), g = WOMAN[p.voice]; if (!l || !g) chat.push([p.id, p.look, p.voice, '没有这个造型或者不认识的音色']); else if (sex(P.modelOf(l)) !== g) chat.push([p.id, p.name, p.voice, P.modelOf(l)]); });
 ok(tn.length > 40 && !chat.length, '聊天的角色（' + tn.length + ' 个）：女声的是女的，男声的是男的', chat);
 
+// ③b 13 位岛主：地图上写的男女（没写 = 男）是对的，画出来的也对得上；大地图、剧情说话都照地图上写的。
+//    Polly 是女船长（老板 2026-12-22 定），她的新样子还没画好，造型这一条先不查她；新样子换上来以后把 NOT_YET 清空
+const LEAD = 'f m f m m m m m m m m m m'.split(' '), NOT_YET = [0], LL = eval(/const LEADER_LOOK = (\[[^\]]+\])/.exec(rd('world.js'))[1]);
+const lead = LEAD.map((_, z) => EM.get('i' + z + 'G').npcs.find(p => p.role === 'leader')), nameOf = z => w.WORLDS[z].boss.en;
+ok(lead.every((p, z) => p && (p.g || 'm') === LEAD[z]), '13 位岛主是男是女', lead.map((p, z) => nameOf(z) + ' ' + (p && p.g)));
+ok(lead.every((p, z) => NOT_YET.includes(z) || sex(P.modelOf(look(p.look || LL[z]))) === LEAD[z]), '岛主画出来的和写的一样', lead.map((p, z) => nameOf(z) + ' ' + P.modelOf(look(p.look || LL[z]))));
+ok(/n\.role === 'leader'\) \{[^\n]*g: n\.g \|\| 'm'/.test(rd('world.js')) && /const L = \(en, zh\) => \(\{ who: b\.name, emo: b\.emoji, g: n\.g \|\| 'm'/.test(rd('story.js')), '岛主说话的声音照地图上写的（大地图、剧情）');
+{ const TC = require(R + 'talk-core.js'), v = (g, lang) => TC.personNpc({ name: 'Captain Polly', role: 'the Isle Master', g, lang }).voice; ok(v('f') !== v('m') && v('f', 'es') !== v('m', 'es'), '和岛主聊天：女的用女声、男的用男声', [v('f'), v('m'), v('f', 'es'), v('m', 'es')]); }
+
 // ④ 照描述找人的三处谜题：该是谁就是谁
 const on = (map, want) => { const m = EM.get(map), got = {}; (m.npcs || []).forEach(p => { if (p.id in want) got[p.id] = P.modelOf(look(p.look)); }); ok(JSON.stringify(Object.entries(got).sort()) === JSON.stringify(Object.entries(want).sort()), map + '：要找的人和照片上的是同一个、别的人长得不一样', got); };
 on('t2', { tim: 'kid', timMom: 'momR', timDad: 'dadG', timGran: 'granny', mom: 'momR', momB: 'momB', momC: 'momC', dad: 'dadG', dadB: 'teacher', dadC: 'farmG', gran: 'granny', granB: 'grannyB', granC: 'grandpa' });

@@ -286,7 +286,7 @@
     ],
     links: { e: 't0' },
     npc: {
-      1: { role: 'leader' },
+      1: { role: 'leader', g: 'f' },
       2: { role: 'trainer', name: 'Sailor Jack', look: 'dad', face: 'right', sight: 4, types: ['flying', 'water'], n: 1, lines: [['Good afternoon, young trainer! Ahoy!', '下午好，小训练师！啊嗬！']], win: ['Good job! The captain is waiting.', '干得好！船长在等你。'] },
       3: { role: 'trainer', name: 'Sailor Nina', look: 'swimmerF', g: 'f', face: 'left', sight: 4, types: ['flying', 'normal'], n: 2, lines: [['Good evening! Do you know the right words?', '晚上好！你知道该说什么吗？']], win: ['You say hello very well!', '你打招呼打得真好！'] },
     },

@@ -1,4 +1,4 @@
-// 回声岛 · 第 0、1 座岛要录哪些话（tools/teach/voice.py 照它录，tests/teach-voice.test.js 照它查）。合同 tools/teach/TEACH.md §13。
+// 回声岛 · 每座岛要录哪些话（tools/teach/voice.py 照它录，tests/teach-voice.test.js 照它查）。合同 tools/teach/TEACH.md §13。
 //
 //   node tools/teach/voice-list.js <en|es|ja|zh>          → JSON：{ lang, clips: [{ v 声音, k 文件名, t 念的字, r: [[字, 读音]…] | null, kind }], clash, unread }
 //   node tools/teach/voice-list.js <语言> --count         → 只数一数
@@ -8,11 +8,14 @@
 // 教的两个声音念：回声、句子、看一眼的例子、要听懂的话、自己的词（连形式）、数、人名、字母，空格填好的句子，拼句子的字块。
 // 说话的人念：自己的每句话（有 v 的念 v）。带 {COUNTRY} 这种空格的分两段：那个词一段、别的字一段（teach/dialog.js 的 voice）。
 // 这些字全部由真的 teach/course.js、teach/dialog.js 算出来，不另写一套。带学的人自己名字的句子录不了（名字每个人不一样）。
+// u = 第一次要用它的岛。第 0、1 座岛的跟着安装包走（assets/teach/voice），后面的一座岛一个文件、快到了才下（teach/units.js）。
+// 第 2 座岛起，说话的人的声音编号后面带岛号（lucy6 = 第 6 座岛的 Lucy，和第 1 座岛的 lucy 不是一个人）。
 // 字块的写法：掉头去尾的标点（tile()）。同一个字块在不同句子里读音不一样的（一 yī / yí / yì、何 なん / なに）只录单念的那个。
 'use strict';
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
 const { key, norm } = require('../voice/key.js');
+const Z = require('./lib/src.js');
 const LANGS = ['en', 'es', 'ja', 'zh'];
 
 const arr = x => (Array.isArray(x) ? x : x ? [x] : []);
@@ -38,6 +41,10 @@ function list(lang) {
   const D = globalThis.TEACH_DATA[lang], C = Course.wrap(D), cj = lang === 'ja' || lang === 'zh';
   const clips = new Map(), clash = [], unread = [];
   const flat = r => (r || []).map(x => x[1]).join('').replace(/\s+/g, '');
+  let cur = 0;                                                                                  // 现在这一条是哪座岛的
+  const zOf = e => Math.max(0, parseInt(e && e.lesson, 10) || 0), ownZ = {};
+  for (let z = 0; z < 13; z++) { let N; try { N = Z.needOwn(z); } catch (e) { break; } Object.values(N).forEach(ids => ids.forEach(id => { if (!(id in ownZ)) ownZ[id] = z; })); }
+  const wz = id => ownZ[id] || 0, last = Math.max(0, ...D.units.map(u => u.z));
   function add(v, t, r, kind) {
     t = norm(t); if (!t || /[{}]/.test(t) || !bare(t)) return;
     const k = key(t), id = v + '/' + k, old = clips.get(id);
@@ -45,23 +52,24 @@ function list(lang) {
       r = (r || [[bare(t), '']]).map(x => (x[1] ? x : [x[0], lang === 'ja' && /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(x[0]) ? x[0] : '']));
       if (r.some(x => !x[1])) unread.push([v, t]);
     }
-    if (old) { if (old.t !== t) clash.push(['同一个文件名', v, old.t, t]); else if (cj && kind !== 'tile' && flat(old.r) !== flat(r)) clash.push(['读音不一样', v, t, flat(old.r), flat(r)]); return; }
-    clips.set(id, { v, k, t, r: cj ? r : null, kind });
+    if (old) { old.u = Math.min(old.u, cur); if (old.t !== t) clash.push(['同一个文件名', v, old.t, t]); else if (cj && kind !== 'tile' && flat(old.r) !== flat(r)) clash.push(['读音不一样', v, t, flat(old.r), flat(r)]); return; }
+    clips.set(id, { v, k, t, r: cj ? r : null, kind, u: cur });
   }
   const both = (t, r, kind) => ['f', 'm'].forEach(v => add(v, t, r, kind));
   const known = new Map(); Object.values(D.own).forEach(c => Object.values(c).forEach(w => [[w.t, w.r]].concat(Object.values(w.f || {}).filter(Array.isArray)).forEach(x => { if (x[1] && !known.has(bare(x[0]))) known.set(bare(x[0]), x[1]); })));
   const pr = p => arr(p).map(q => [bare(q[0]), q[2] || (cj && known.get(bare(q[0]))) || '']).filter(q => q[0]);      // 空格填上的那一块，读音在自己的词里
 
   /* ---------- 教的两个声音 ---------- */
-  const entry = (e, kind) => { [e].concat(Object.values(e.alt || {})).forEach(x => { if (!/\{/.test(x.t)) both(x.t, pr(x.p), kind); }); };
+  const entry = (e, kind) => { cur = zOf(e); [e].concat(Object.values(e.alt || {})).forEach(x => { if (!/\{/.test(x.t)) both(x.t, pr(x.p), kind); }); };
   Object.values(D.items).forEach(e => entry(e, 'item'));
   Object.values(D.lines).forEach(e => entry(e, 'line'));
   Object.values(D.hear || {}).forEach(e => entry(e, 'hear'));
-  Object.values(D.own).forEach(c => Object.values(c).forEach(w => {
+  Object.values(D.own).forEach(c => Object.keys(c).forEach(id => {
+    const w = c[id]; cur = Math.min(last, wz(id));
     both(w.t, [[bare(w.t), w.r || '']], 'own');
     Object.values(w.f || {}).forEach(f => { const t = Array.isArray(f) ? f[0] : f, r = Array.isArray(f) ? f[1] : ''; both(t, [[bare(t), r]], 'own'); });
   }));
-  (D.letters || []).forEach(x => both(x.t, [[x.t, x.r]], 'letter'));
+  cur = 0; (D.letters || []).forEach(x => both(x.t, [[x.t, x.r]], 'letter'));
 
   // 空格填好的句子：真的让对话那一块去填（TeachDialog 的 show / cards）
   const fill = (t, p, own) => {                                                                // 借一句假的岛民的话，把空格填上
@@ -71,12 +79,13 @@ function list(lang) {
   const ALL = { COUNTRY: ids('COUNTRY'), LANG: ids('LANG'), N: ids('N'), COLOUR: ids('COLOUR'), WORD: ids('WORD') };   // 这几类每个都录；东西（THING）只录用得到的
   Object.values(D.items).concat(Object.values(D.lines)).forEach(e => {
     const s = slotOf(e.t); if (s.length !== 1 || !ALL[s[0]]) return;
-    ALL[s[0]].forEach(v => { const x = fill(e.t, e.p, { [s[0]]: v }); if (x) both(x.t, pr(x.p), 'fill'); });
+    ALL[s[0]].forEach(v => { cur = Math.min(last, Math.max(zOf(e), wz(v))); const x = fill(e.t, e.p, { [s[0]]: v }); if (x) both(x.t, pr(x.p), 'fill'); });
   });
   const owns = [{}, { COUNTRY: 'country.brazil', LANG: 'lang.portuguese' }];
+  const tz = (tid, T) => (T.lesson ? zOf(T) : parseInt(tid.split('.')[1], 10) || 0);
   let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   Object.keys(D.talks).forEach(tid => {
-    const T = D.talks[tid];
+    const T = D.talks[tid]; cur = tz(tid, T);
     Object.keys(T.nodes).forEach(k => owns.forEach(own => {
       const mk = () => Dialog.create(tid, { course: C, own, nodes: [k], rng }); let d = mk(); const t = d.turn(); if (!t || t.kind !== 'say') return;
       arr(d.show()).forEach(c => both(c.t, pr(c.p), 'show'));
@@ -86,29 +95,30 @@ function list(lang) {
 
   /* ---------- 说话的人 ---------- */
   Object.keys(D.talks).forEach(tid => {
-    const T = D.talks[tid];
+    const T = D.talks[tid], z = tz(tid, T), vo = who => (z > 1 ? who + z : who);
     Object.keys(T.nodes).forEach(k => {
       const n = T.nodes[k];
       [].concat(n.say || [], n.react || [], n.openq || []).forEach(s => {
         const one = Object.assign({}, s); delete one.if; delete one.ifnot;
         const cls = slotOf(s.t).filter(c => c !== 'NAME' && c !== 'WHO')[0], vals = cls ? ids(cls) : [''];
         vals.forEach(v => {
+          cur = Math.min(last, Math.max(z, v ? wz(v) : 0));
           const own = { name: 'Qq' }; if (cls) own[cls] = v;
           const d = Dialog.create({ id: tid, who: T.who, start: 'a', nodes: { a: { say: [one] } } }, { course: C, own }), x = d.turn().say; if (!x || !x.voice.length) return;
           if (x.who !== (s.who || T.who)) throw new Error('说话的人不对：' + tid + '.' + s.id);
           const p = arr(x.p).length ? x.p : arr(s.p);
-          x.voice.forEach(q => { const w = C.word(q.id); if (w && cls) { const r = cj ? [[bare(q.t), [w].concat(Object.values(w.f || {}).map(f => ({ t: f[0], r: f[1] }))).find(y => y.t === q.t).r]] : null; add(x.who, q.t, r, 'word'); } else add(x.who, q.t, readBy(q.t, p), 'say'); });
+          x.voice.forEach(q => { const w = C.word(q.id); if (w && cls) { const r = cj ? [[bare(q.t), [w].concat(Object.values(w.f || {}).map(f => ({ t: f[0], r: f[1] }))).find(y => y.t === q.t).r]] : null; add(vo(x.who), q.t, r, 'word'); } else add(vo(x.who), q.t, readBy(q.t, p), 'say'); });
         });
       });
     });
   });
 
   /* ---------- 拼句子的字块 ---------- */
-  const tiles = new Map();
+  const tiles = new Map(), tileZ = new Map();
   Object.values(D.lines).concat(Object.values(D.items), Object.values(D.hear || {})).forEach(e => [e].concat(Object.values(e.alt || {})).forEach(x => arr(x.seg).forEach((g, i) => {
-    if (/\{/.test(g)) return; const t = tile(g); if (!t) return; const r = String((x.r || [])[i] || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}ー]+$/gu, ''), m = tiles.get(t) || {}; m[r] = (m[r] || 0) + 1; tiles.set(t, m);
+    if (/\{/.test(g)) return; const t = tile(g); if (!t) return; const r = String((x.r || [])[i] || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}ー]+$/gu, ''), m = tiles.get(t) || {}; m[r] = (m[r] || 0) + 1; tiles.set(t, m); tileZ.set(t, Math.min(tileZ.has(t) ? tileZ.get(t) : 99, zOf(e)));
   })));
-  tiles.forEach((m, t) => both(t, [[bare(t), (ALONE[lang] || {})[t] || Object.keys(m).sort((a, b) => m[b] - m[a])[0]]], 'tile'));
+  tiles.forEach((m, t) => { cur = tileZ.get(t); both(t, [[bare(t), (ALONE[lang] || {})[t] || Object.keys(m).sort((a, b) => m[b] - m[a])[0]]], 'tile'); });
 
   return { lang, clips: [...clips.values()], clash, unread };
 }
@@ -117,7 +127,7 @@ module.exports = { list, tile, readBy, LANGS };
 if (require.main === module) {
   const a = process.argv.slice(2), L = a.filter(x => LANGS.includes(x)); if (!L.length) { console.error('要写语言：' + LANGS.join(' / ')); process.exit(1); }
   if (a.includes('--count')) L.forEach(l => {
-    const x = list(l), n = {}; x.clips.forEach(c => { const g = c.v === 'f' || c.v === 'm' ? c.v + ':' + c.kind : c.v; n[g] = (n[g] || 0) + 1; });
+    const x = list(l), n = {}; x.clips.forEach(c => { const g = c.v === 'f' || c.v === 'm' ? c.v + ':' + c.kind : c.v; n[g] = (n[g] || 0) + 1; n['岛' + c.u] = (n['岛' + c.u] || 0) + 1; });
     console.log(l, x.clips.length, JSON.stringify(n)); x.clash.forEach(c => console.log('  撞：', c.join(' | '))); x.unread.forEach(c => console.log('  没有读音：', c.join(' | ')));
   }); else process.stdout.write(JSON.stringify(list(L[0])));
 }

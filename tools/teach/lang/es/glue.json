@@ -110,7 +110,8 @@
  "es.g.hablo": {
   "t": "Hablo",
   "g": "I speak",
-  "from": "0.4"
+  "from": "0.4",
+  "as": ["hablar"]
  },
  "es.g.hablas": {
   "t": "Hablas",
@@ -151,7 +152,8 @@
  "es.g.mi": {
   "t": "mi",
   "g": "my",
-  "from": "0.5"
+  "from": "0.5",
+  "as": ["mis"]
  },
  "es.g.amigo": {
   "t": "amigo",
@@ -282,5 +284,272 @@
   "g": "of course",
   "from": "1.5",
   "only": "islander"
+ },
+ "es.g.tengo": {
+  "t": "Tengo",
+  "g": "I have",
+  "from": "2.1"
+ },
+ "es.g.hermanos": {
+  "t": "hermanos",
+  "g": "brothers, or brothers and sisters",
+  "from": "2.1"
+ },
+ "es.g.somos": {
+  "t": "Somos",
+  "g": "we are, there are ... of us",
+  "from": "2.1"
+ },
+ "es.g.tu_de": {
+  "t": "tu",
+  "as": ["tus"],
+  "g": "your",
+  "from": "2.1"
+ },
+ "es.g.familia": {
+  "t": "familia",
+  "g": "family",
+  "from": "2.1"
+ },
+ "es.g.cuantos_anos": {
+  "t": "Cuántos años",
+  "g": "how old (how many years)",
+  "from": "2.2"
+ },
+ "es.g.tiene": {
+  "t": "tiene",
+  "g": "he has, she has",
+  "from": "2.2"
+ },
+ "es.g.anos": {
+  "t": "años",
+  "g": "years",
+  "from": "2.2"
+ },
+ "es.g.se_llama": {
+  "t": "se llama",
+  "g": "he is called, she is called",
+  "from": "2.2"
+ },
+ "es.g.su": {
+  "t": "su",
+  "g": "his, her",
+  "from": "2.2"
+ },
+ "es.g.quien": {
+  "t": "Quién",
+  "g": "who",
+  "from": "2.3"
+ },
+ "es.g.ese": {
+  "t": "Ese",
+  "as": ["Esa"],
+  "g": "that, that one (Ese for un hombre, Esa for una mujer)",
+  "from": "2.3"
+ },
+ "es.g.foto": {
+  "t": "foto",
+  "as": ["fotos"],
+  "g": "photo",
+  "from": "2.3"
+ },
+ "es.g.pelo": {
+  "t": "pelo",
+  "g": "hair",
+  "from": "2.4"
+ },
+ "es.g.largo": {
+  "t": "largo",
+  "g": "long",
+  "from": "2.4"
+ },
+ "es.g.muchos": {
+  "t": "muchos",
+  "as": ["muchas"],
+  "g": "many",
+  "from": "2.4"
+ },
+ "es.g.mujeres": {
+  "t": "mujeres",
+  "g": "women",
+  "from": "2.4"
+ },
+ "es.g.trabaja": {
+  "t": "trabaja",
+  "g": "he works, she works",
+  "from": "2.5"
+ },
+ "es.g.esta": {
+  "t": "está",
+  "g": "he is, she is (right now, or in a place)",
+  "from": "2.5"
+ },
+ "es.g.casa": {
+  "t": "casa",
+  "g": "home, house",
+  "from": "2.5"
+ },
+ "es.g.enfermo": {
+  "t": "enfermo",
+  "as": ["enferma"],
+  "g": "ill",
+  "from": "2.5"
+ },
+ "es.g.donde": {
+  "t": "dónde",
+  "g": "where",
+  "from": "3.1"
+ },
+ "es.g.aqui": {
+  "t": "aquí",
+  "g": "here",
+  "from": "3.1"
+ },
+ "es.g.alli": {
+  "t": "allí",
+  "g": "over there",
+  "from": "3.1"
+ },
+ "es.g.nuevo": {
+  "t": "nuevo",
+  "as": ["nueva"],
+  "g": "new",
+  "from": "3.1"
+ },
+ "es.g.para": {
+  "t": "para",
+  "g": "for",
+  "from": "3.1"
+ },
+ "es.g.al_lado": {
+  "t": "al lado",
+  "g": "next (to), at the side",
+  "from": "3.2"
+ },
+ "es.g.cerca": {
+  "t": "cerca",
+  "g": "near",
+  "from": "3.2"
+ },
+ "es.g.enfrente": {
+  "t": "enfrente",
+  "g": "in front, across from it",
+  "from": "3.2"
+ },
+ "es.g.adentro": {
+  "t": "adentro",
+  "g": "inside",
+  "from": "3.2"
+ },
+ "es.g.dobla": {
+  "t": "Dobla",
+  "as": ["doblar"],
+  "g": "turn (go round the corner)",
+  "from": "3.3"
+ },
+ "es.g.izquierda": {
+  "t": "a la izquierda",
+  "as": ["izquierda"],
+  "g": "left",
+  "from": "3.3"
+ },
+ "es.g.derecha": {
+  "t": "a la derecha",
+  "as": ["derecha"],
+  "g": "right",
+  "from": "3.3"
+ },
+ "es.g.sigue": {
+  "t": "Sigue",
+  "as": ["sigo"],
+  "g": "go on, keep going",
+  "from": "3.3"
+ },
+ "es.g.recto": {
+  "t": "recto",
+  "g": "straight",
+  "from": "3.3"
+ },
+ "es.g.llego": {
+  "t": "llego",
+  "g": "I get there",
+  "from": "3.3"
+ },
+ "es.g.lejos": {
+  "t": "lejos",
+  "g": "far",
+  "from": "3.3"
+ },
+ "es.g.espera": {
+  "t": "Espera",
+  "g": "wait",
+  "from": "3.3"
+ },
+ "es.g.hay": {
+  "t": "Hay",
+  "g": "there is, there are",
+  "from": "3.4"
+ },
+ "es.g.pero": {
+  "t": "pero",
+  "g": "but",
+  "from": "3.4"
+ },
+ "es.g.perdido": {
+  "t": "perdido",
+  "as": ["perdida"],
+  "g": "lost",
+  "from": "3.5"
+ },
+ "es.g.me": {
+  "t": "me",
+  "g": "me",
+  "from": "3.5"
+ },
+ "es.g.puedes": {
+  "t": "puedes",
+  "g": "you can, can you",
+  "from": "3.5"
+ },
+ "es.g.ayudar": {
+  "t": "ayudar",
+  "g": "help",
+  "from": "3.5"
+ },
+ "es.g.por_supuesto": {
+  "t": "Por supuesto",
+  "g": "of course",
+  "from": "3.5"
+ },
+ "es.g.mapa": {
+  "t": "mapa",
+  "g": "map",
+  "from": "3.5"
+ },
+ "es.g.ven": {
+  "t": "Ven",
+  "as": ["venir"],
+  "g": "come",
+  "from": "3.5"
+ },
+ "es.g.conmigo": {
+  "t": "conmigo",
+  "g": "with me",
+  "from": "3.5"
+ },
+ "es.g.muchisimas": {
+  "t": "Muchísimas",
+  "g": "so many, so very many",
+  "from": "3.5"
+ },
+ "es.g.celular": {
+  "t": "celular",
+  "g": "mobile phone",
+  "from": "3.5"
+ },
+ "es.g.puerta": {
+  "t": "puerta",
+  "g": "door",
+  "from": "3.5"
  }
 }

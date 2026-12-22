@@ -228,6 +228,7 @@
  "es.1.big.c2d": "Quatro bolsas?",
  "es.1.big.c2e": "Cinco bolsas?",
  "es.1.big.c2f": "Ai! Quantas? (são tantas!)",
+ "es.1.big.e1": "Qual você quer? (vermelha, azul, amarela)",
  "es.1.big.f2": "Ai! Não tem. O vermelho ou o azul? (ela mostra os dois)",
  "es.1.big.f3": "Ai! Não tem. O azul ou o amarelo? (ela mostra os dois)",
  "es.1.big.f5s1": "Ai! Não tem. O vermelho ou o azul? (ela mostra os dois)",
@@ -250,11 +251,11 @@
  "es.1.1.talk.b9": "Isto? É uma caneta. (ele segura outra coisa de cabeça para baixo)",
  "es.1.2.talk.a9": "É uma caneta. (nem parece: tem uma pena e um sininho)",
  "es.1.2.use.b1": "Custa quatro moedas. (ela está com as mãos ocupadas: repita o preço e escreva na etiqueta)",
- "es.1.3.talk.d2a": "Uma bolsa?",
+ "es.1.3.talk.d2a": "Uma bolsa? (ela já ouviu)",
  "es.1.3.use.q": "Qual você quer? O vermelho ou o azul? (um pintor chama do ateliê)",
  "es.1.4.talk.b1": "O vermelho ou o azul? (nem ele sabe qual é qual)",
  "es.1.4.talk.b10": "Aqui está. (ele abre um pote, e essa cor também volta)",
  "es.1.4.talk.b5r3": "Aqui está. (ele abre um pote, e essa cor também volta)",
- "es.1.big.c2a": "Uma bolsa?",
+ "es.1.big.c2a": "Uma bolsa? (ela já ouviu)",
  "es.1.again.d4": "É só isso?"
 }

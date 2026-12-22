@@ -137,12 +137,53 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
       t = await open('zh-CN'); p = t.p;
       await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
       await p.locator('#teach-start [data-lang=en]').click(); await p.waitForSelector('[data-who=small]'); await p.locator('[data-who=small]').click();
+      // 选了孩子：当场请家长设密码（只问一次，能先不设）；大人那几条路上没有这个框（上面点了 5 下就开口）
+      await p.waitForSelector('#pin-pad');
+      const ask = await p.evaluate(() => { const b = document.querySelector('#modal'), k = document.querySelector('#pin-pad [data-k="1"]'), r = k.getBoundingClientRect(); return { t: b.innerText, top: k.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; });
+      check(/请家长来设，不要告诉孩子/.test(ask.t) && /先不用/.test(ask.t) && !/取消/.test(ask.t) && ask.top, '选了孩子：请家长设密码，写着可以先不设，盖在最上面', ask);
+      await p.locator('#modal [data-act=close]').click();
       await p.waitForSelector('[data-know=some]'); await p.waitForTimeout(200);
       await p.reload(); await p.waitForSelector('[data-know=some]');
       check(await p.evaluate(() => EchoTeach.S.teach.who === 'small' && EchoTeach.S.settings.learner === 'kid'), '走到一半关掉：再打开从「会多少」接着走，孩子照旧是孩子模式');
       await p.locator('[data-know=some]').click(); await p.waitForTimeout(700);
       const two = (await uiText(p)).join(' ');
-      check(/2/.test(two) && await p.evaluate(() => document.querySelectorAll('#teach-start button').length >= 2), '会一点：照实说现在有 2 座岛，给「先聊一段试试」和「从头学」', two);
+      check(!/\d+ ?座岛/.test(two) && /刚开始学/.test(two) && await p.evaluate(() => document.querySelectorAll('#teach-start button').length >= 2), '会一点：照实说这里的课给刚开始学的人（不写几座岛，加了岛也不用改），给「先聊一段试试」和「从头学」', two);
+      check(!t.errs.length, '没有报错', t.errs);
+      await t.ctx.close();
+
+      // 家长当场设好：接着往下走，以后孩子要改家长设置得先输它；自己换成「孩子」也问；七种语言的框都放得下
+      t = await open('en-US'); p = t.p;
+      await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+      await p.locator('#teach-start [data-lang=es]').click(); await p.waitForSelector('[data-who=kid]'); await p.locator('[data-who=kid]').click();
+      await p.waitForSelector('#pin-pad');
+      const setUi = ui => p.evaluate(ui => new Promise(r => EchoI18n.load(ui, () => { EchoGame.S.settings.ui = ui; EchoI18n.set(ui); r(); })), ui), asks = new Set();
+      await p.setViewportSize({ width: 375, height: 667 });   // 最小的 iPhone
+      for (const ui of ['zh', 'en', 'es', 'pt', 'ja', 'zh-Hant', 'id']) {
+        await setUi(ui);
+        const f = await p.evaluate(async () => {
+          EchoGame.pinInviteT(); await new Promise(r => setTimeout(r, 700));   // 等弹出来的动画停
+          const s = document.querySelector('#sheet'), r = s.getBoundingClientRect(), b = s.querySelector('[data-act=close]').getBoundingClientRect(), z = s.querySelector('[data-k="0"]').getBoundingClientRect();
+          return { t: s.innerText, why: s.querySelector('.pin-why').innerText, w: s.scrollWidth - s.clientWidth, top: r.top, h: innerHeight - b.bottom, k0: Math.round(b.top - z.bottom), over: s.scrollHeight - s.clientHeight };
+        });
+        asks.add(f.why);
+        check(f.w <= 1 && f.top >= 0 && f.h >= 0 && f.k0 >= 0 && !/te\.|\{/.test(f.t), ui + '：请家长设密码的框放得下（最小的手机上「0」和「先不用」都在画面里）', f);
+      }
+      check(asks.size === 7, '七种语言各是各的字', [...asks]);
+      await setUi('en');
+      for (const k of '37423742') { await p.locator('#pin-pad [data-k="' + k + '"]').click(); await p.waitForTimeout(220); }
+      await p.waitForSelector('[data-know=none]');
+      check(await p.evaluate(() => EchoGame.S.settings.pin === '3742' && EchoGame.S.settings.learner === 'kid' && document.querySelector('#modal').hidden), '设好密码：存下来，接着问会多少');
+      check(await p.evaluate(() => { EchoTeach.E.parentOk('x', () => { window.__in = 1; }); return !window.__in && !document.querySelector('#modal').hidden; }), '刚设完也不留空子：家长设置照样要密码');
+      // 设置里：孩子那几句说的是公开版现在的规矩；大人换成「孩子」也先请家长设密码，关掉回到设置页
+      await p.evaluate(() => { EchoGame.closeModal(); EchoGame.T.settings(); });
+      const st = await p.evaluate(() => ({ txt: document.querySelector('#sheet').textContent, want: ['set.kid.d', 'set.gate.d', 'set.lim.d'].map(k => EchoI18n.t('te.' + k)) }));
+      check(st.want.every(x => st.txt.includes(x)) && !/Daily review|6 sentences|Weekly report/.test(st.txt), '家长设置的说明：一节课开锁，冒险时间照样算，没有以前的规矩', st);
+      await p.evaluate(() => { const s = EchoGame.S.settings; s.learner = 'open'; s.pin = ''; EchoGame.pinInviteT(); EchoGame.T.settings(); });
+      check(!await p.locator('#pin-pad').count(), '大人：不问');
+      await p.locator('#set-learner [data-m=kid]').click(); await p.waitForSelector('#pin-pad');
+      await p.locator('#modal [data-act=close]').click(); await p.waitForSelector('#set-learner');
+      check(await p.evaluate(() => EchoGame.S.settings.learner === 'kid' && !EchoGame.S.settings.pin && document.querySelector('#set-learner .on').dataset.m === 'kid'), '设置里换成「孩子」：请家长设密码，先不设就回到设置页');
+      await p.evaluate(() => { EchoGame.closeModal(); });
       check(!t.errs.length, '没有报错', t.errs);
       await t.ctx.close();
 

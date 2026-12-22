@@ -337,6 +337,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             decisionHandler(.allow)
             return
         }
+        // 写信的链接（隐私政策里的邮箱）：人点的才交给系统的邮件 App
+        if scheme == "mailto" && navigationAction.navigationType == .linkActivated { openOutside(url) }
         if (scheme == "https" || scheme == "http") && navigationAction.targetFrame?.isMainFrame != false { openOutside(url) }
         decisionHandler(.cancel)
     }

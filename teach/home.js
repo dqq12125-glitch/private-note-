@@ -210,6 +210,17 @@
     dune.appendChild(card);
   }
 
+  // 说过「先不用」的：现在这座岛的录音还没有，就留一行小字，想下的时候点（teach/app.js 的 askDl）
+  function mountVoice(dune, before, z) {
+    M().voiceAsk(z).then(yes => {
+      if (!yes || !before.isConnected) return;
+      const b = K.plain({ icon: 'spk', t: t('voice.more'), onTap: () => { b.disabled = true; M().voiceGet(z).then(ok => { b.disabled = false; if (!ok) return; b.remove(); if (stage && before.isConnected) stage.sync(); }); } });
+      b.dataset.home = 'voice';
+      dune.insertBefore(b, before);
+      if (stage) stage.sync();
+    }).catch(() => {});
+  }
+
   function mountStageCast(st, job, hookWho) {
     if (!st) return;
     try {
@@ -445,6 +456,7 @@
     talkBtn.dataset.home = 'talk';
     const bottomRow = K.row([advBtn, talkBtn], { even: true });
     scr.dune.appendChild(bottomRow);
+    mountVoice(scr.dune, bottomRow, job.unit || (job.more && job.more.unit) || 0);
 
     // 第 1 天录音的回听卡片（有且到了里程碑才插在底部按钮上面）
     checkDay1Offer(ms => {

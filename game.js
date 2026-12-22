@@ -2856,7 +2856,9 @@
   // 没有 AI 密钥时只能测麦克风：开 2.5 秒，看声音够不够大
   async function micProbe(ms) {
     let stream, ctx;
+    const music = MUS();
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return { err: 'mic', why: (e && e.name) || 'mic' }; }
+    if (music) music.hold(true);   // 拿到话筒才静音：iPhone 上等权限有时一直不回，先静音就再也没声音了
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (ctx.state !== 'running') { try { await ctx.resume(); } catch (e) { /* 忽略 */ } }
@@ -2871,7 +2873,7 @@
       }
       return { ok: true, loud: peak > 0.02, peak };
     } catch (e) { return { ok: true, loud: true }; }
-    finally { try { stream.getTracks().forEach(t => t.stop()); } catch (e) { /* 忽略 */ } try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ } }
+    finally { try { stream.getTracks().forEach(t => t.stop()); } catch (e) { /* 忽略 */ } if (music) music.hold(false); try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ } }
   }
   // 小检查要说的那个词：英语 Hello；别的课用第一座岛的第一个词（「你好」那一类）
   const chkWord = () => (LANG && W[0] && W[0].words && W[0].words[0] ? W[0].words[0][0] : 'Hello');
@@ -6556,7 +6558,7 @@
       (window.EchoI18n ? '<div class="set" id="set-ui"><label>' + trh('place.set.ui') + '</label><div class="seg' + (EchoI18n.choices().length > 2 ? ' wrap' : '') + '">' + EchoI18n.choices().map(l => '<button class="' + ((st.ui || 'zh') === l.id ? 'on' : '') + '" data-act="setUi" data-l="' + l.id + '">' + esc(l.name) + '</button>').join('') + '</div>' +
         (tr('place.lang.partial') ? '<small>' + trh('place.lang.partial') + '</small>' : '') + '</div>' : '') +
       '<div class="set" id="set-learner"><label>' + trh('place.set.learner') + '</label><div class="seg">' + [['kid', 'place.learner.kid'], ['open', 'place.learner.open']].map(([m, k]) => '<button class="' + ((kidMode() ? 'kid' : 'open') === m ? 'on' : '') + '" data-act="setLearner" data-m="' + m + '">' + trh(k) + '</button>').join('') +
-        '</div><small>' + trh('place.learner.' + (kidMode() ? 'kid' : 'open') + '.note') + '</small></div>' +
+        '</div><small>' + trh(TE && kidMode() ? 'te.set.kid.d' : 'place.learner.' + (kidMode() ? 'kid' : 'open') + '.note') + '</small></div>' +
       parentHTML() +
       '<p class="set-ver">' + esc(verText()) + ' · <button class="link" data-act="suDoc" data-doc="licenses">' + tr('g.set.lic') + '</button></p>' +
       '<button class="btn ghost wide" data-act="close">' + tr('place.done') + '</button>');
@@ -6601,9 +6603,9 @@
     if (window.EchoTalk) b.push(weekHTML());   // 这一周（最上面）   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
     if (kid) b.push('<div class="set"><label>' + tr('g.set.gate') + '</label><div class="seg">' +
       [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((TE ? st.teachGate === true : st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
-      '</div><small>' + tr('g.set.gate.d') + '</small></div>');
+      '</div><small>' + tr(TE ? 'te.set.gate.d' : 'g.set.gate.d') + '</small></div>');   // 公开版的规矩不一样（上完一节课就开，冒险时间照样算）
     if (kid) b.push('<div class="set"><label>' + tr('g.set.lim') + '</label><div class="say-row"><span class="set-v">' + esc(limText(c)) + '</span><button class="btn small ghost" data-act="limEdit">' + tr('g.set.edit') + '</button></div>' +
-      '<small>' + tr('g.set.lim.d') + '</small></div>');
+      '<small>' + tr(TE ? 'te.set.lim.d' : 'g.set.lim.d') + '</small></div>');
     if (BK.length) b.push('<div class="set"><label>' + tr('g.set.mix') + '</label><div class="seg">' +
       [[.6, 'a'], [.3, 'b'], [0, 'none']].map(([m, n]) => '<button class="' + (S.book.mix === m ? 'on' : '') + '" data-act="setBookMix" data-m="' + m + '">' + tr('g.set.mix.' + n) + '</button>').join('') +
       '</div><small>' + trh('g.set.mix.d', { unit: unitTxt(curUnit()) }) + '</small></div>');
@@ -6880,7 +6882,7 @@
     setLearner: t => {
       const m = t.dataset.m === 'open' ? 'open' : 'kid';
       if (m === (kidMode() ? 'kid' : 'open')) return;
-      const go = () => { S.settings.learner = m; RT.parentUntil = 0; save(); toast(tr('place.learner.to.' + m)); settingsSheet(); if (!$('#home').hidden) renderHome(); };
+      const go = () => { S.settings.learner = m; RT.parentUntil = 0; save(); toast(tr(TE && m === 'kid' ? 'te.set.kid.to' : 'place.learner.to.' + m)); pinInvite(() => { settingsSheet(); if (!$('#home').hidden) renderHome(); }); };
       // 有家长密码的地方（安装包；网页版设过密码的）要输对才换；网页版从来没设过密码的直接换（没有密码可问）
       const ps = pinState();
       if (m === 'open' && (ps.has || ps.native)) parentOk(tr('place.who.pin'), go); else go();
@@ -7110,7 +7112,7 @@
     setTts: t => { S.settings.tts = t.dataset.m; RT.ttsBroken = false; save(); settingsSheet(); primeTTS(); say('Hello! How are you?'); },
     setGfx: t => { S.settings.gfx = t.dataset.m; if (t.dataset.m === 'auto') S.settings.gfxAuto = ''; save(); settingsSheet(); if (window.EchoWorld) EchoWorld.setGfx(); },
     setLook: t => { const on = t.dataset.m === 'new'; if (on === lookOn()) return; try { localStorage.setItem('echo-look', on ? 'new' : 'std');   /* 选经典也记下来：公开版不选的时候默认是新画风 */ } catch (e) { /* 存不下：只管这一次 */ } lookApply(on); settingsSheet(); },
-    sfx: t => { S.settings.sfx = t.dataset.v === '1'; save(); settingsSheet(); },
+    sfx: t => { S.settings.sfx = t.dataset.v === '1'; if (!S.settings.sfx) window.MonCry?.stopAll(); save(); settingsSheet(); },
     setMusic: t => { S.settings.music = t.dataset.v; save(); musicVol(); sceneMusic(); settingsSheet(); },
     // 「全部关卡直接开放」只对闯关练习有效；打开要家长密码，关上不用
     unlock: t => {
@@ -7416,7 +7418,7 @@
       save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
-      qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, parentOk, music, jingle, sceneMusic,
+      qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, parentOk, pinInvite, music, jingle, sceneMusic,
       reduced, dayStr,
       // AI 打分用不了时（评估第 3 条）：aiDown() 现在该不该给「先跳过 / 听音选」；failHint(res) 没听到时的一行提示；
       // revLater(q 或 {en, zh}) 先跳过的题放进复习、联网后要补说；SKIP_TXT 跳过按钮上的字（按界面语言，和 world.js 的 w.aiskip 一样）
@@ -7726,7 +7728,7 @@
       pass: ['📵', trh('g.adv.stop.pass.h'), trh('g.adv.stop.pass.p', { n: PASS_MIN })],
     }[why] || ['⏰', trh('g.adv.stop.def'), ''];
     openModal('<div class="big">' + H[0] + '</div><h2>' + H[1] + '</h2><p>' + H[2] + '</p>' +
-      (why === 'time' && more > 0 ? '<p class="tip">' + trh('g.adv.stop.more', { n: more }) + '</p>' : '') +
+      (why === 'time' && more > 0 ? '<p class="tip">' + trh(TE ? 'te.adv.more' : 'g.adv.stop.more', { n: more }) + '</p>' : '') +
       '<button class="btn wide" data-act="close" data-focus>' + trh('g.adv.ok') + '</button>');
   }
   // 大地图里现在空着吗（没在说话、没在播剧情、没有弹窗、没在和岛民聊天）
@@ -7767,7 +7769,7 @@
         '<div class="set"><label>' + trh('g.adv.sheet.we') + '</label>' + seg('we', [45, 60, 90, 120, 180], mins) + '</div>' +
         '<div class="set"><label>' + trh('g.adv.sheet.from') + '</label>' + seg('from', ['20:30', '21:00', '21:30', '22:00', ''], v => v || trh('g.adv.sheet.any')) + '</div>' +
         '<div class="set"><label>' + trh('g.adv.sheet.to') + '</label>' + seg('to', ['06:30', '07:00', '07:30', '08:00'], clockTxt) + '</div>' +
-        '<div class="set"><label>' + trh('g.adv.sheet.max') + '</label>' + seg('max', [0, 30, 60], v => v ? trh('g.adv.sheet.plus', { n: v }) : trh('g.adv.sheet.none')) + '<small>' + trh('g.adv.sheet.small') + '</small></div>' : '') +
+        '<div class="set"><label>' + trh('g.adv.sheet.max') + '</label>' + seg('max', [0, 30, 60], v => v ? trh('g.adv.sheet.plus', { n: v }) : trh('g.adv.sheet.none')) + '<small>' + trh(TE ? 'te.set.lim.s' : 'g.adv.sheet.small') + '</small></div>' : '') +
       '<button class="btn wide" data-act="setBack" data-focus>' + trh('g.adv.sheet.done') + '</button>');
   }
 
@@ -7825,6 +7827,18 @@
     RT.pin = { why: why || '', onOk: onOk || null, redo: redo || null, mode: mode || 'check', buf: '', first: '', msg: mode === 'set1' && !pinState().has ? tr('g.pin.first') : '' };
     pinRender();
   }
+  // 公开版：刚选了「孩子」，请家长当场设密码——不然谁先点到要密码的地方谁就能设，孩子也能。
+  // 可以先不设；这一次打开 App 只问一次；大人、已经有密码的不问。设完、关掉都接着走 cb
+  function pinInvite(cb) {
+    const ps = pinState();
+    if (!TE || !kidMode() || ps.has || (ps.native && !ps.sales) || RT.pinAsk) { cb(); return; }
+    RT.pinAsk = 1;
+    let iv = 0, done = false;
+    const end = () => { if (done) return; done = true; clearInterval(iv); RT.parentUntil = 0; cb(); };
+    pinPad(tr('te.pin.ask'), end, 'set1');
+    RT.pin.skip = 1; RT.pin.msg = ''; pinRender();   // 上面那句已经说了是家长设、别告诉孩子；小手机上再多一句数字键就挤下去了
+    iv = setInterval(() => { if ($('#modal').hidden || !RT.pin) end(); }, 200);
+  }
   function pinRender(shake) {
     const p = RT.pin; if (!p) return;
     const st = pinState(), locked = p.mode === 'check' && st.locked;
@@ -7837,7 +7851,7 @@
           : '<button class="pin-k" data-act="pinKey" data-k="' + k + '"' + dis + '>' + k + '</button>').join('');
     openModal('<div class="pin"><div class="pin-ico">🔒</div><h2>' + trh('g.pin.h') + '</h2>' + (p.why ? '<p class="pin-why">' + esc(p.why) + '</p>' : '') +
       '<p class="pin-t">' + t + '</p><div class="pin-dots' + (shake ? ' shake' : '') + '" id="pin-dots"></div><p class="pin-msg" id="pin-msg"></p>' +
-      '<div class="pin-pad" id="pin-pad">' + keys + '</div></div><button class="btn ghost wide" data-act="close">' + trh('g.cancel') + '</button>');
+      '<div class="pin-pad" id="pin-pad">' + keys + '</div></div><button class="btn ghost wide" data-act="close">' + trh(p.skip ? 'te.skip' : 'g.cancel') + '</button>');
     pinUpd();
   }
   function pinUpd() {
@@ -8158,7 +8172,8 @@
   // 测试用：课本出题来源、每日复习
   window.EchoGame = { lineOf: (en, o) => lineOf(en, o), entryOf: t => entryOf(t), rubyLine: t => (LANG ? rubyLine(t) : esc(t)), termOf: (c, en) => termOf(c, en), termHTML: (c, en) => termHTML(c, en), hintTx: (k, p) => hintTx(k, p), personOf: en => personOf(en),goUnit: wi => goUnit(wi), src: z => src(z), dueList: () => dueList(), revAddFree: (en, zh) => revAddFree(en, zh), revRight: (q, r) => revRight(q, r), curIdx: () => curIdx(), curUnit: () => curUnit(), gate: () => gate(), dayLog: d => dayLog(d), reportSheet: () => reportSheet(), say: (t, r, g) => say(t, r, g), goHome: t => goHome(t), closeModal: () => closeModal(), get S() { return S; },
     // 走路只记位置、整份存档晚一点才存（见 savePos）：测试 / 工具要直接读 localStorage 里的位置、步数之前，先 flush() 一下
-    flush: () => flushWalk() };
+    flush: () => flushWalk(),
+    sfxContext: ac };
   // 测试用：打分（tests/review.test.js）、复习排期引擎、直接出指定的题（[题型, 编号, 第几条] 的列表）
   Object.assign(window.EchoGame, {
     speech: { scoreSpeech, bestScore, earlyMatch, recognize: (on, tg) => recognize(on, tg) },
@@ -8167,6 +8182,7 @@
     playQs: (list, review) => startLevel(NB, 0, !!review, list.map(([t, w, i]) => makeQ(t, w, i))),
     // 🎯 为你出的题（测试用）：plan 这一轮练什么、go(gen) 直接用给好的 AI 结果开始一轮（不问 AI）、start 和点卡片一样、state 存档里的那一块
     // 新手照顾（测试用）：on() 现在开没开、metN(q) 学过几次、fade(q) 单词小招给多少提示、pick(kind, z, used, opt) 对战出题
+    pinInviteT: () => { closeModal(); RT.pinAsk = 0; pinInvite(() => {}); },   // 请家长设密码的框再弹一次（测试量七种语言放不放得下）
     gentle: { on: () => gentleOn(), metN: q => metN(q), fade: q => gentleFade(q), pick: (kind, z, used, opt) => revPick(kind, z, used, opt) },
     // 先教再考（测试用）：on() 开没开、fade(q) 单词小招给多少提示、back() 等着回头再考的、reset() 清掉
     meet: { on: () => meetOn(), fade: q => wordFade(q), back: () => MEET_BACK.map(x => ({ kind: x.kind, w: x.q.w, i: x.q.i, c: x.c })), reset: () => { MEET_BACK = []; MEET_N = 0; } },

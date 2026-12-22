@@ -666,7 +666,7 @@
   }
   function leaderGate(C, n) {
     const z = C.map.z, b = C.E.W[z].boss;
-    const L = (en, zh) => ({ who: b.name, emo: b.emoji, g: 'm', en, zh });
+    const L = (en, zh) => ({ who: b.name, emo: b.emoji, g: n.g || 'm', en, zh });
     if (ISLES[C.map.isle]) {
       if (z >= 1 && !C.flag(chFlag(z)) && !C.E.S.mon.badges[z]) return () => C.talk([L(...(ISLES[C.map.isle].busy || ['Something is wrong on our island. I cannot battle now.', '岛上出事了，我现在没心思对战。'])), L('Please help the people on the island first!', '请你先去帮帮岛上的人吧！')]);
       return null;

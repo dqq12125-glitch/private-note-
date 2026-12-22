@@ -294,6 +294,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(!urls.length, 'Swift 里没有写死别的网址', urls);
   const gvc = fs.readFileSync(path.join(SRC, 'GameViewController.swift'), 'utf8');
   check(/openOutside\(url\) \}\s*\n\s*decisionHandler\(\.cancel\)/.test(gvc), '网页要去外面的网址：交给系统浏览器，网页里不打开');
+  check(/scheme == "mailto" && navigationAction\.navigationType == \.linkActivated \{ openOutside\(url\) \}/.test(gvc), '写信的链接：人点的才交给系统的邮件 App');
+  // 条款、许可这几页开在 iframe 里：外面的网址不带 target="_blank" 的，上面那一条不放行，点了没反应
+  const dead = fs.readdirSync(path.join(ROOT, 'pages')).filter(x => x.endsWith('.html')).flatMap(x => (read('pages/' + x).match(/<a [^>]*href="https?:[^>]*>/g) || []).filter(a => !/target="_blank"/.test(a)).map(a => x + ' ' + a));
+  check(!dead.length, 'pages/ 里外面的网址都带 target="_blank"', dead);
   check(/requestMediaCapturePermissionFor[\s\S]{0,300}type == \.microphone && Bridge\.trusted\(origin\) \? \.grant : \.deny/.test(gvc), '麦克风只给自己的网页，摄像头一律不给');
 
   // ---------- 4. 会进仓库的文件里没有密钥 ----------
