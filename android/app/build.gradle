@@ -195,5 +195,10 @@ tasks.register('copyWeb', Sync) {
     }
     if (SALES) from(salesDir) { include 'dex.js', 'assets/mon3d/index.json', 'assets/mon2d/index.json' }
     into "$buildDir/generated/web/www"
+    doLast {
+        ['mon-cry.js', 'assets/cry/index.json'].each { name ->
+            if (!new File(destinationDir, name).isFile()) throw new GradleException("缺少怪兽叫声文件 ${name}")
+        }
+    }
 }
 preBuild.dependsOn 'copyWeb'

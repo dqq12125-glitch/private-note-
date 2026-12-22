@@ -149,6 +149,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
       await p.waitForSelector('#teach-start [data-who=' + o.who + ']');
       await tap('[data-who=' + o.who + ']');
+      if (/kid|small/.test(o.who)) await tap('#modal:has(#pin-pad) [data-act=close]');   // 请家长设密码：这里先不设
       await p.waitForSelector('[data-know=none]');
       await tap('[data-know=none]');
       // 不用 T.hear、不用 T.fast：话筒、声音、存档都照真的走；卡住的地方点「对的那个 / 主按钮 / 话筒」
@@ -195,7 +196,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await shut(); await p.waitForTimeout(300);
       await act('prSlowU', { t: 'b' }); await p.waitForTimeout(500);
       await act('ac_signin'); await p.waitForTimeout(900);
-      // 同意那一页写着同意的是什么：声音经过服务器交给谁处理、服务器留什么、不满 14 岁要家长（孩子：请家长来看）；
+      // 同意那一页写着同意的是什么：声音经过服务器交给谁处理、服务器留什么、不满 13 岁要家长（孩子：请家长来看）；
       // 公开版不链家庭版的隐私说明（那份写的是自己的阿里云密钥、没有中转服务器）
       const ag = await p.evaluate(() => {
         const t = k => EchoI18n.t('te.' + k), box = [...document.querySelectorAll('.te .te-in')].pop(), txt = box ? box.innerText : '';

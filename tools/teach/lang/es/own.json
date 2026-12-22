@@ -192,6 +192,14 @@
   "isle.1": {
    "t": "Isla Colores",
    "no": "learner"
+  },
+  "isle.2": {
+   "t": "Isla Familia",
+   "no": "learner"
+  },
+  "isle.3": {
+   "t": "Isla Campus",
+   "no": "learner"
   }
  },
  "lang": {
@@ -755,6 +763,36 @@
   },
   "who.brush": {
    "t": "Brush"
+  },
+  "who.kid": {
+   "t": "Lucy"
+  },
+  "who.may": {
+   "t": "May"
+  },
+  "who.joe": {
+   "t": "Joe"
+  },
+  "who.green": {
+   "t": "Green"
+  },
+  "who.tim": {
+   "t": "Tim"
+  },
+  "who.bell": {
+   "t": "Bell"
+  },
+  "who.coach": {
+   "t": "Lee"
+  },
+  "who.lily": {
+   "t": "Lily"
+  },
+  "who.cook": {
+   "t": "Dan"
+  },
+  "who.joy": {
+   "t": "Joy"
   }
  },
  "n": {
@@ -818,6 +856,254 @@
   },
   "n.20": {
    "t": "veinte"
+  },
+  "n.21": {
+   "t": "veintiuno",
+   "ok": ["veintiún", "veintiuna"]
+  },
+  "n.22": {
+   "t": "veintidós"
+  },
+  "n.23": {
+   "t": "veintitrés"
+  },
+  "n.24": {
+   "t": "veinticuatro"
+  },
+  "n.25": {
+   "t": "veinticinco"
+  },
+  "n.26": {
+   "t": "veintiséis"
+  },
+  "n.27": {
+   "t": "veintisiete"
+  },
+  "n.28": {
+   "t": "veintiocho"
+  },
+  "n.29": {
+   "t": "veintinueve"
+  },
+  "n.30": {
+   "t": "treinta"
+  },
+  "n.31": {
+   "t": "treinta y uno",
+   "ok": ["treinta y un", "treinta y una"]
+  },
+  "n.32": {
+   "t": "treinta y dos"
+  },
+  "n.33": {
+   "t": "treinta y tres"
+  },
+  "n.34": {
+   "t": "treinta y cuatro"
+  },
+  "n.35": {
+   "t": "treinta y cinco"
+  },
+  "n.36": {
+   "t": "treinta y seis"
+  },
+  "n.37": {
+   "t": "treinta y siete"
+  },
+  "n.38": {
+   "t": "treinta y ocho"
+  },
+  "n.39": {
+   "t": "treinta y nueve"
+  },
+  "n.40": {
+   "t": "cuarenta"
+  },
+  "n.41": {
+   "t": "cuarenta y uno",
+   "ok": ["cuarenta y un", "cuarenta y una"]
+  },
+  "n.42": {
+   "t": "cuarenta y dos"
+  },
+  "n.43": {
+   "t": "cuarenta y tres"
+  },
+  "n.44": {
+   "t": "cuarenta y cuatro"
+  },
+  "n.45": {
+   "t": "cuarenta y cinco"
+  },
+  "n.46": {
+   "t": "cuarenta y seis"
+  },
+  "n.47": {
+   "t": "cuarenta y siete"
+  },
+  "n.48": {
+   "t": "cuarenta y ocho"
+  },
+  "n.49": {
+   "t": "cuarenta y nueve"
+  },
+  "n.50": {
+   "t": "cincuenta"
+  },
+  "n.51": {
+   "t": "cincuenta y uno",
+   "ok": ["cincuenta y un", "cincuenta y una"]
+  },
+  "n.52": {
+   "t": "cincuenta y dos"
+  },
+  "n.53": {
+   "t": "cincuenta y tres"
+  },
+  "n.54": {
+   "t": "cincuenta y cuatro"
+  },
+  "n.55": {
+   "t": "cincuenta y cinco"
+  },
+  "n.56": {
+   "t": "cincuenta y seis"
+  },
+  "n.57": {
+   "t": "cincuenta y siete"
+  },
+  "n.58": {
+   "t": "cincuenta y ocho"
+  },
+  "n.59": {
+   "t": "cincuenta y nueve"
+  },
+  "n.60": {
+   "t": "sesenta"
+  },
+  "n.61": {
+   "t": "sesenta y uno",
+   "ok": ["sesenta y un", "sesenta y una"]
+  },
+  "n.62": {
+   "t": "sesenta y dos"
+  },
+  "n.63": {
+   "t": "sesenta y tres"
+  },
+  "n.64": {
+   "t": "sesenta y cuatro"
+  },
+  "n.65": {
+   "t": "sesenta y cinco"
+  },
+  "n.66": {
+   "t": "sesenta y seis"
+  },
+  "n.67": {
+   "t": "sesenta y siete"
+  },
+  "n.68": {
+   "t": "sesenta y ocho"
+  },
+  "n.69": {
+   "t": "sesenta y nueve"
+  },
+  "n.70": {
+   "t": "setenta"
+  },
+  "n.71": {
+   "t": "setenta y uno",
+   "ok": ["setenta y un", "setenta y una"]
+  },
+  "n.72": {
+   "t": "setenta y dos"
+  },
+  "n.73": {
+   "t": "setenta y tres"
+  },
+  "n.74": {
+   "t": "setenta y cuatro"
+  },
+  "n.75": {
+   "t": "setenta y cinco"
+  },
+  "n.76": {
+   "t": "setenta y seis"
+  },
+  "n.77": {
+   "t": "setenta y siete"
+  },
+  "n.78": {
+   "t": "setenta y ocho"
+  },
+  "n.79": {
+   "t": "setenta y nueve"
+  },
+  "n.80": {
+   "t": "ochenta"
+  },
+  "n.81": {
+   "t": "ochenta y uno",
+   "ok": ["ochenta y un", "ochenta y una"]
+  },
+  "n.82": {
+   "t": "ochenta y dos"
+  },
+  "n.83": {
+   "t": "ochenta y tres"
+  },
+  "n.84": {
+   "t": "ochenta y cuatro"
+  },
+  "n.85": {
+   "t": "ochenta y cinco"
+  },
+  "n.86": {
+   "t": "ochenta y seis"
+  },
+  "n.87": {
+   "t": "ochenta y siete"
+  },
+  "n.88": {
+   "t": "ochenta y ocho"
+  },
+  "n.89": {
+   "t": "ochenta y nueve"
+  },
+  "n.90": {
+   "t": "noventa"
+  },
+  "n.91": {
+   "t": "noventa y uno",
+   "ok": ["noventa y un", "noventa y una"]
+  },
+  "n.92": {
+   "t": "noventa y dos"
+  },
+  "n.93": {
+   "t": "noventa y tres"
+  },
+  "n.94": {
+   "t": "noventa y cuatro"
+  },
+  "n.95": {
+   "t": "noventa y cinco"
+  },
+  "n.96": {
+   "t": "noventa y seis"
+  },
+  "n.97": {
+   "t": "noventa y siete"
+  },
+  "n.98": {
+   "t": "noventa y ocho"
+  },
+  "n.99": {
+   "t": "noventa y nueve"
+  },
+  "n.100": {
+   "t": "cien"
   }
  },
  "word": {
@@ -831,6 +1117,545 @@
    "t": "crayón",
    "f": {
     "un": "un crayón"
+   }
+  }
+ },
+ "kin": {
+  "kin.mother": {
+   "t": "madre",
+   "ok": ["mamá", "una mamá", "mamás"],
+   "f": {
+    "un": "una madre",
+    "pl": "madres"
+   }
+  },
+  "kin.father": {
+   "t": "padre",
+   "ok": ["papá", "un papá"],
+   "f": {
+    "un": "un padre",
+    "pl": "padres"
+   }
+  },
+  "kin.child": {
+   "t": "hijo",
+   "ok": ["hija", "una hija", "hijas"],
+   "f": {
+    "un": "un hijo",
+    "pl": "hijos"
+   }
+  },
+  "kin.older-brother": {
+   "t": "hermano mayor",
+   "f": {
+    "un": "un hermano mayor",
+    "pl": "hermanos mayores"
+   }
+  },
+  "kin.younger-brother": {
+   "t": "hermano menor",
+   "ok": ["hermano", "un hermano", "hermanos", "hermanito", "un hermanito", "hermanitos"],
+   "f": {
+    "un": "un hermano menor",
+    "pl": "hermanos menores"
+   }
+  },
+  "kin.older-sister": {
+   "t": "hermana mayor",
+   "f": {
+    "un": "una hermana mayor",
+    "pl": "hermanas mayores"
+   }
+  },
+  "kin.younger-sister": {
+   "t": "hermana menor",
+   "ok": ["hermana", "una hermana", "hermanas", "hermanita", "una hermanita", "hermanitas"],
+   "f": {
+    "un": "una hermana menor",
+    "pl": "hermanas menores"
+   }
+  },
+  "kin.son": {
+   "t": "hijo",
+   "f": {
+    "un": "un hijo",
+    "pl": "hijos"
+   }
+  },
+  "kin.daughter": {
+   "t": "hija",
+   "f": {
+    "un": "una hija",
+    "pl": "hijas"
+   }
+  },
+  "kin.husband": {
+   "t": "esposo",
+   "ok": ["marido", "un marido"],
+   "f": {
+    "un": "un esposo",
+    "pl": "esposos"
+   }
+  },
+  "kin.wife": {
+   "t": "esposa",
+   "ok": ["mujer"],
+   "f": {
+    "un": "una esposa",
+    "pl": "esposas"
+   }
+  },
+  "kin.partner": {
+   "t": "pareja",
+   "f": {
+    "un": "una pareja",
+    "pl": "parejas"
+   }
+  },
+  "kin.grandmother": {
+   "t": "abuela",
+   "ok": ["abuelita", "una abuelita", "abuelitas"],
+   "f": {
+    "un": "una abuela",
+    "pl": "abuelas"
+   }
+  },
+  "kin.grandfather": {
+   "t": "abuelo",
+   "ok": ["abuelito", "un abuelito", "abuelitos"],
+   "f": {
+    "un": "un abuelo",
+    "pl": "abuelos"
+   }
+  },
+  "kin.uncle": {
+   "t": "tío",
+   "f": {
+    "un": "un tío",
+    "pl": "tíos"
+   }
+  },
+  "kin.aunt": {
+   "t": "tía",
+   "f": {
+    "un": "una tía",
+    "pl": "tías"
+   }
+  },
+  "kin.cousin": {
+   "t": "primo",
+   "ok": ["prima", "una prima", "primas"],
+   "f": {
+    "un": "un primo",
+    "pl": "primos"
+   }
+  },
+  "kin.dog": {
+   "t": "perro",
+   "ok": ["perrito", "un perrito", "perritos", "perra", "una perra"],
+   "f": {
+    "un": "un perro",
+    "pl": "perros"
+   }
+  },
+  "kin.cat": {
+   "t": "gato",
+   "ok": ["gatito", "un gatito", "gatitos", "gata", "una gata"],
+   "f": {
+    "un": "un gato",
+    "pl": "gatos"
+   }
+  }
+ },
+ "trait": {
+  "trait.tall": {
+   "t": "alto",
+   "ok": ["alta"],
+   "f": {
+    "f": "alta",
+    "pl": "altos",
+    "fpl": "altas"
+   }
+  },
+  "trait.kind": {
+   "t": "amable",
+   "f": {
+    "f": "amable",
+    "pl": "amables",
+    "fpl": "amables"
+   }
+  }
+ },
+ "job": {
+  "job.student": {
+   "t": "estudiante",
+   "f": {
+    "f": "estudiante"
+   }
+  },
+  "job.doctor": {
+   "t": "médico",
+   "ok": ["doctor", "doctora", "médica"],
+   "f": {
+    "f": "médica"
+   }
+  },
+  "job.teacher": {
+   "t": "maestro",
+   "ok": ["maestra", "profesor", "profesora"],
+   "f": {
+    "f": "maestra"
+   }
+  },
+  "job.nurse": {
+   "t": "enfermero",
+   "ok": ["enfermera"],
+   "f": {
+    "f": "enfermera"
+   }
+  },
+  "job.driver": {
+   "t": "conductor",
+   "ok": ["conductora", "chofer", "taxista"],
+   "f": {
+    "f": "conductora"
+   }
+  },
+  "job.cook": {
+   "t": "cocinero",
+   "ok": ["cocinera", "chef"],
+   "f": {
+    "f": "cocinera"
+   }
+  },
+  "job.waiter": {
+   "t": "mesero",
+   "ok": ["mesera", "camarero", "camarera", "mozo"],
+   "f": {
+    "f": "mesera"
+   }
+  },
+  "job.shop-assistant": {
+   "t": "empleado de tienda",
+   "ok": ["empleada de tienda", "dependiente", "dependienta"],
+   "f": {
+    "f": "empleada de tienda"
+   }
+  },
+  "job.office-worker": {
+   "t": "oficinista",
+   "ok": ["empleado de oficina", "empleada de oficina"],
+   "f": {
+    "f": "oficinista"
+   }
+  },
+  "job.engineer": {
+   "t": "ingeniero",
+   "ok": ["ingeniera"],
+   "f": {
+    "f": "ingeniera"
+   }
+  },
+  "job.programmer": {
+   "t": "programador",
+   "ok": ["programadora", "desarrollador", "desarrolladora"],
+   "f": {
+    "f": "programadora"
+   }
+  },
+  "job.builder": {
+   "t": "albañil",
+   "ok": ["constructor", "constructora"],
+   "f": {
+    "f": "albañil"
+   }
+  },
+  "job.farmer": {
+   "t": "agricultor",
+   "ok": ["agricultora", "granjero", "granjera", "campesino", "campesina"],
+   "f": {
+    "f": "agricultora"
+   }
+  },
+  "job.cleaner": {
+   "t": "empleado de limpieza",
+   "ok": ["empleada de limpieza"],
+   "f": {
+    "f": "empleada de limpieza"
+   }
+  },
+  "job.designer": {
+   "t": "diseñador",
+   "ok": ["diseñadora"],
+   "f": {
+    "f": "diseñadora"
+   }
+  },
+  "job.artist": {
+   "t": "artista",
+   "f": {
+    "f": "artista"
+   }
+  },
+  "job.musician": {
+   "t": "músico",
+   "ok": ["música"],
+   "f": {
+    "f": "música"
+   }
+  },
+  "job.police-officer": {
+   "t": "policía",
+   "f": {
+    "f": "policía"
+   }
+  },
+  "job.manager": {
+   "t": "gerente",
+   "ok": ["gerenta"],
+   "f": {
+    "f": "gerente"
+   }
+  },
+  "job.accountant": {
+   "t": "contador",
+   "ok": ["contadora"],
+   "f": {
+    "f": "contadora"
+   }
+  },
+  "job.salesperson": {
+   "t": "vendedor",
+   "ok": ["vendedora"],
+   "f": {
+    "f": "vendedora"
+   }
+  },
+  "job.hairdresser": {
+   "t": "peluquero",
+   "ok": ["peluquera", "estilista"],
+   "f": {
+    "f": "peluquera"
+   }
+  },
+  "job.mechanic": {
+   "t": "mecánico",
+   "ok": ["mecánica"],
+   "f": {
+    "f": "mecánica"
+   }
+  },
+  "job.electrician": {
+   "t": "electricista",
+   "f": {
+    "f": "electricista"
+   }
+  },
+  "job.scientist": {
+   "t": "científico",
+   "ok": ["científica"],
+   "f": {
+    "f": "científica"
+   }
+  },
+  "job.writer": {
+   "t": "escritor",
+   "ok": ["escritora"],
+   "f": {
+    "f": "escritora"
+   }
+  },
+  "job.own-business": {
+   "t": "dueño de un negocio",
+   "ok": ["dueña de un negocio", "empresario", "empresaria"],
+   "f": {
+    "f": "dueña de un negocio"
+   }
+  },
+  "job.care-worker": {
+   "t": "cuidador",
+   "ok": ["cuidadora"],
+   "f": {
+    "f": "cuidadora"
+   }
+  }
+ },
+ "place": {
+  "place.toilet": {
+   "t": "baño",
+   "ok": ["servicio", "sanitario", "aseo"],
+   "f": {
+    "un": "un baño",
+    "el": "el baño",
+    "de": "del baño",
+    "al": "al baño",
+    "pl": "baños"
+   }
+  },
+  "place.station": {
+   "t": "estación",
+   "ok": ["estación de tren", "estación de trenes"],
+   "f": {
+    "un": "una estación",
+    "el": "la estación",
+    "de": "de la estación",
+    "al": "a la estación",
+    "pl": "estaciones"
+   }
+  },
+  "place.shop": {
+   "t": "tienda",
+   "f": {
+    "un": "una tienda",
+    "el": "la tienda",
+    "de": "de la tienda",
+    "al": "a la tienda",
+    "pl": "tiendas"
+   }
+  },
+  "place.school": {
+   "t": "escuela",
+   "ok": ["colegio", "el colegio", "un colegio", "del colegio", "al colegio"],
+   "f": {
+    "un": "una escuela",
+    "el": "la escuela",
+    "de": "de la escuela",
+    "al": "a la escuela",
+    "pl": "escuelas"
+   }
+  },
+  "place.cafe": {
+   "t": "cafetería",
+   "ok": ["café", "un café", "el café", "del café", "al café"],
+   "f": {
+    "un": "una cafetería",
+    "el": "la cafetería",
+    "de": "de la cafetería",
+    "al": "a la cafetería",
+    "pl": "cafeterías"
+   }
+  },
+  "place.hotel": {
+   "t": "hotel",
+   "f": {
+    "un": "un hotel",
+    "el": "el hotel",
+    "de": "del hotel",
+    "al": "al hotel",
+    "pl": "hoteles"
+   }
+  },
+  "place.park": {
+   "t": "parque",
+   "f": {
+    "un": "un parque",
+    "el": "el parque",
+    "de": "del parque",
+    "al": "al parque",
+    "pl": "parques"
+   }
+  },
+  "place.airport": {
+   "t": "aeropuerto",
+   "f": {
+    "un": "un aeropuerto",
+    "el": "el aeropuerto",
+    "de": "del aeropuerto",
+    "al": "al aeropuerto",
+    "pl": "aeropuertos"
+   }
+  },
+  "place.supermarket": {
+   "t": "supermercado",
+   "f": {
+    "un": "un supermercado",
+    "el": "el supermercado",
+    "de": "del supermercado",
+    "al": "al supermercado",
+    "pl": "supermercados"
+   }
+  },
+  "place.restaurant": {
+   "t": "restaurante",
+   "f": {
+    "un": "un restaurante",
+    "el": "el restaurante",
+    "de": "del restaurante",
+    "al": "al restaurante",
+    "pl": "restaurantes"
+   }
+  },
+  "place.hospital": {
+   "t": "hospital",
+   "f": {
+    "un": "un hospital",
+    "el": "el hospital",
+    "de": "del hospital",
+    "al": "al hospital",
+    "pl": "hospitales"
+   }
+  },
+  "place.cash-machine": {
+   "t": "cajero",
+   "ok": ["cajero automático"],
+   "f": {
+    "un": "un cajero",
+    "el": "el cajero",
+    "de": "del cajero",
+    "al": "al cajero",
+    "pl": "cajeros"
+   }
+  },
+  "place.market": {
+   "t": "mercado",
+   "f": {
+    "un": "un mercado",
+    "el": "el mercado",
+    "de": "del mercado",
+    "al": "al mercado",
+    "pl": "mercados"
+   }
+  },
+  "place.beach": {
+   "t": "playa",
+   "f": {
+    "un": "una playa",
+    "el": "la playa",
+    "de": "de la playa",
+    "al": "a la playa",
+    "pl": "playas"
+   }
+  },
+  "place.museum": {
+   "t": "museo",
+   "f": {
+    "un": "un museo",
+    "el": "el museo",
+    "de": "del museo",
+    "al": "al museo",
+    "pl": "museos"
+   }
+  },
+  "place.bus-stop": {
+   "t": "parada de autobús",
+   "ok": ["parada de bus", "parada"],
+   "f": {
+    "un": "una parada de autobús",
+    "el": "la parada de autobús",
+    "de": "de la parada de autobús",
+    "al": "a la parada de autobús",
+    "pl": "paradas de autobús"
+   }
+  },
+  "place.police-station": {
+   "t": "estación de policía",
+   "ok": ["comisaría"],
+   "f": {
+    "un": "una estación de policía",
+    "el": "la estación de policía",
+    "de": "de la estación de policía",
+    "al": "a la estación de policía",
+    "pl": "estaciones de policía"
    }
   }
  }

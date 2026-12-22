@@ -432,6 +432,7 @@
     E.save(); if (E.SFX && E.SFX.ok) E.SFX.ok(2);
     if (shown) joyT = { t0: performance.now(), n: love ? 2 : 1 };
     say1(linePage(love ? 'love' : 'yum', id, who), shown);
+    root.MonCry?.play(L.sp, 'happy', { wait: true });
     E.toast(tx('fd.xp', { name, n: xp }), 'gold');
     if (WH.hud) WH.hud();
   }

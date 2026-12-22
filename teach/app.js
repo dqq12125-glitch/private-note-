@@ -25,6 +25,7 @@
 // EchoTeach.mode()        → { mute 不能说, deaf 听不见 }；setMode({ mute, deaf })：管到 App 关掉 30 分钟以后
 // EchoTeach.touch()       说了一句也算在学（学习时间）；每次听完叫一下
 // EchoTeach.firstVoice    第一次打开的那一节：第一句只量有没有声音，不要「语音识别」的权限（§2）
+// EchoTeach.dlOk()        第 2 座岛起的录音能不能下（teach/units.js 问）；voiceAsk(岛号) → Promise<首页要不要摆「下载岛上的声音」>；voiceGet(岛号) 点了就下
 // EchoTeach.count(什么)    'tap' | 'dialog' | 'voice'：量第一次开口以前用了几下（测试看）；countWords(el) 记字数
 // EchoTeach.guessCountry() 照手机地区猜国家，写进 own.COUNTRY（不覆盖已选的）
 // EchoTeach.mountStage(el, K, opts)  挂 TeachStage（未就绪或少图时退回渐变天空，不报错）
@@ -114,7 +115,7 @@
 
   // ---------- 把别的文件插进来（排在这个文件后面、game.js 前面）----------
   // 加了文件写在这里（排在 home 前面）；公开版的开场（§2.1）也在 errand.js 里：第 1 节的「去用一下」就是开场
-  const FILES = ['know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'errand', 'home'];
+  const FILES = ['units', 'know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'errand', 'home'];
   if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="teach/teach.css">' + FILES.map(f => '<script src="teach/' + f + '.js"></' + 'script>').join(''));
 
   const DAY = 86400000, BUNDLED = ['es', 'ja', 'zh'];
@@ -247,10 +248,39 @@
     if (location.protocol === 'file:') return (voP = Promise.resolve(null));
     voP = fetch('assets/teach/voice/' + l + '/index.json').then(r => (r.ok ? r.json() : null)).then(j => {
       VO = parseVoiceIndex(j);
-      return VO;
-    }).catch(() => null);
+    }).catch(() => null).then(() => { farP = far(l); return VO; });   // 不等它：安装包里的录音用不着那个库（有的 WebKit 第一次开库 6 秒都不回话）
     return voP;
   }
+  // 第 2 座岛起的录音（teach/units.js）：下好的那几座并进来。VO.far：'声音/键' → 岛号；VO.tm：时间点
+  let farP = null;
+  function far(l) {
+    const TU = window.TeachUnits; if (!TU || !TU.on) return Promise.resolve();
+    return TU.load(l).then(us => {
+      if (l !== voLang || !us.length) return;
+      if (!VO) VO = parseVoiceIndex({ keys: {} });
+      VO.far = VO.far || {}; VO.tm = VO.tm || {};
+      us.forEach(u => Object.keys(u.dur).forEach(v => {
+        const s = VO.by[v] = VO.by[v] || new Set(), d = VO.dur[v] = VO.dur[v] || {}, t = VO.tm[v] = VO.tm[v] || {};
+        Object.keys(u.dur[v]).forEach(k => { if (s.has(k) && !VO.far[v + '/' + k]) return; s.add(k); d[k] = u.dur[v][k]; VO.far[v + '/' + k] = u.z; if (u.time[v] && u.time[v][k]) t[k] = u.time[v][k]; });
+        if (v === 'f' || v === 'm') VO.g[v] = v;
+      }));
+    }).catch(() => null);
+  }
+  // 现在在第几座岛上课（open 记的）：第 2 座岛起，岛民的声音编号后面带岛号（lucy6 和第 1 座岛的 lucy 不是一个人）
+  let unitZ = 0;
+  const whoV = (who, a) => (who ? [who + unitZ, who].concat(a.filter(v => v.replace(/\d+$/, '') === who)).find(v => a.includes(v)) || '' : '');
+  // 快到哪座岛就先下到哪座：正在上的这座的下一座。这一版课程里没有的岛不下（新的岛的录音可能已经放到网上了）
+  function wantUnits(z) {
+    const TU = window.TeachUnits; if (!TU || !TU.on || !C || !(z >= 1) || !dlOk()) return;
+    const to = Math.min(z + 1, Math.max(...C.units.map(u => u.z)));
+    if (to >= 2) TU.want(M.lang, to, z);
+  }
+  // 后面几座岛的录音能不能下：在「下载这座岛的声音？」那一页答过的照答的（T.dl：1 下载，0 先不用）；没答过的，同意过 AI 条款就能下。
+  // 录音是回声岛自己服务器上的普通文件，和 AI 没关系，所以另外问（askDl），不要家长密码；没点下载以前一个请求都不发
+  const dlOk = () => { const d = T().dl; return d === 1 || (d !== 0 && !held()); };
+  const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  // 找录音。没找到、又在第 2 座岛以后：下来的那些可能还没从库里读出来，等它一次再找
+  const clipOf = (L, q, isTile) => { const h = resolveClip(L, q, isTile); return h.v || unitZ < 2 || !farP ? h : within(farP, 6000).then(() => resolveClip(L, q, isTile)); };
   function timeIndex() {
     const l = M.lang;
     if (tmP && tmLang === l) return tmP;
@@ -269,14 +299,14 @@
     return e && e.t ? { t: e.t, v: e.v || e.t, g: '', who: e.who } : { t: '', v: '' };
   }
   const sexOf = who => {
-    const u = C && C.units.find(x => x.cast && x.cast[who]);
+    const w = String(who).replace(/\d+$/, ''), us = C ? C.units.filter(x => x.cast && x.cast[w]) : [], u = us.find(x => x.z === unitZ) || us[0]; who = w;
     return u ? u.cast[who].g || 'm' : 'm';
   };
   function voicesForKey(k) { return VO && k ? Object.keys(VO.by).filter(x => VO.by[x].has(k)) : []; }
   function pickVoice(k, o) {
     const a = voicesForKey(k); if (!a.length) return '';
     if (o.voice && a.includes(o.voice)) return o.voice;
-    if (o.who && a.includes(o.who)) return o.who;
+    const own = whoV(o.who, a); if (own) return own;
     const mapped = o.who && VO.who[o.who];
     if (mapped && a.includes(mapped)) return mapped;
     const g = o.g || (o.who ? sexOf(o.who) : '');
@@ -303,12 +333,13 @@
     const L = lineOf(x); if (!L.v) return Promise.resolve(false);
     const q = { voice: o.voice, who: o.who || L.who, g: o.g || (/^[fm]$/.test(L.g || '') ? L.g : '') };
     const rate = o.rate || (o.slow ? .62 : 0);
-    return voIndex().then(() => {
+    return voIndex().then(() => clipOf(L, q, !!o.tile)).then(hit => {
       if (n !== sayN) return false;
-      const hit = resolveClip(L, q, !!o.tile);
       const g = q.g || (q.who ? sexOf(q.who) : '') || undefined;
       const old = () => E.say(L.v || L.t, rate || undefined, g, true);
-      const p = hit.v ? E.sayFile('assets/teach/voice/' + M.lang + '/' + hit.v + '/' + hit.k + '.' + VO.ext, L.v || L.t, rate, old) : old();
+      const z = hit.v && VO.far && VO.far[hit.v + '/' + hit.k];
+      const p = z ? TeachUnits.url(M.lang, z, hit.v, hit.k).then(u => (n !== sayN ? null : u ? E.sayFile(u, L.v || L.t, rate, old) : old()))
+        : hit.v ? E.sayFile('assets/teach/voice/' + M.lang + '/' + hit.v + '/' + hit.k + '.' + VO.ext, L.v || L.t, rate, old) : old();
       return Promise.resolve(p).then(() => n === sayN);
     });
   }
@@ -336,14 +367,14 @@
     o = o || {};
     const L = lineOf(x); if (!L.v) return Promise.resolve(null);
     const q = { voice: o.voice, who: o.who || L.who, g: o.g || (/^[fm]$/.test(L.g || '') ? L.g : '') };
-    return Promise.all([voIndex(), timeIndex()]).then(() => {
-      if (!TM) return null;
-      const hit = resolveClip(L, q, !!o.tile);
-      let arr = hit.v && TM[hit.v] && TM[hit.v][hit.k];
+    return Promise.all([voIndex(), timeIndex()]).then(() => clipOf(L, q, !!o.tile)).then(hit => {
+      const F = (VO && VO.tm) || null; if (!TM && !F) return null;
+      const at = (v, k) => (F && F[v] && F[v][k]) || (TM && TM[v] && TM[v][k]);
+      let arr = hit.v && at(hit.v, hit.k);
       if (!Array.isArray(arr)) {
         const k = hit.k;
-        const cand = [q.voice, q.who, 'f', 'm'].filter(Boolean);
-        for (let i = 0; i < cand.length && !Array.isArray(arr); i++) arr = TM[cand[i]] && TM[cand[i]][k];
+        const cand = [q.voice, q.who && q.who + unitZ, q.who, 'f', 'm'].filter(Boolean);
+        for (let i = 0; i < cand.length && !Array.isArray(arr); i++) arr = at(cand[i], k);
       }
       return Array.isArray(arr) ? arr.map(cs => Math.round(Number(cs) * 10)) : null;
     }).catch(() => null);
@@ -360,7 +391,7 @@
       if (mapped) return mapped;
       if (v === 'f') return 'rosa';
       if (v === 'm') return 'costa';
-      return C && C.units.some(u => u.cast && u.cast[v]) ? v : '';
+      const w = String(v).replace(/\d+$/, ''); return C && C.units.some(u => u.cast && u.cast[w]) ? w : '';
     };
     return two.map(v => {
       const w = whoOf(v);
@@ -474,12 +505,94 @@
   const lesson = () => window.TeachLesson || {};
   const busy = () => !!(E && E.RT.scr === 'teach');
   // job：TeachPlan 给的那种，或者第几节（'0.2'）；o = { first, done, quit, hooks, onDone(go, sum) }（后两个是「去用一下」给的，teach/errand.js）
+  // 要先问、先等录音的时候（第 2 座岛起），同一节又点一次给的是同一个；换了别的一节、离开了这一屏，前一个就不开了（返回 false，不把人拉回来）
+  let OP = null;   // 正在打开的：{ key, scr 等的时候在哪一屏, dead 为什么不开了, shut 收掉盖着的那一页, p }
+  const jobKey = j => (j && typeof j === 'object' ? [j.kind, j.unit, j.lesson, j.part, j.talk].join('|') : String(j || ''));
   function open(job, o) {
     o = o || {};
-    return ready().then(() => {
+    const key = jobKey(job);
+    if (OP && OP.key === key && !OP.dead && (!OP.scr || OP.scr === E.RT.scr)) return OP.p;
+    if (OP) quitOpen('other');
+    const op = OP = { key, scr: '', dead: '', shut: null, p: null };
+    return (op.p = ready().then(() => {
+      if (op.dead) return false;
       if (!job) job = P.today();
       if (typeof job === 'string') job = jobOf(job);
       if (!job || job.kind === 'done' || job.kind === 'end') { home(true); return false; }
+      return unitVoice(job.unit, op).then(() => {
+        if (op.scr && op.scr !== E.RT.scr) op.dead = op.dead || 'left';
+        if (op.dead) { if (op.dead === 'back') home(true); return false; }
+        unitZ = job.unit || 0;
+        return go(job, o);
+      });
+    }).catch(e => { log(e, 'open'); if (E) { E.toast(M.t('err')); home(true); } return false; }).then(r => { if (OP === op) OP = null; return r; }));
+  }
+  function quitOpen(why) { const op = OP; if (!op || op.dead) return; op.dead = why; if (op.shut) op.shut(); }
+  // 第 2 座岛起：录音还没下好就先问能不能下（只问一次）、最多等 8 秒；下不到照样上课（没有录音的句子照原来的路念）
+  function unitVoice(z, op) {
+    const TU = window.TeachUnits;
+    if (!TU || !TU.on || !(z >= 2)) { wantUnits(z); return Promise.resolve(); }
+    op.scr = E.RT.scr;   // 从这儿起就算在等：库开得慢的时候离开了，也不拉回来
+    const l = M.lang; let left = 8000;   // 读库、下载、并进来一共最多等这么久（人看那一页的时间不算）
+    const clock = f => { const t0 = performance.now(); return within(f(), left).then(() => { left = Math.max(0, left - (performance.now() - t0)); }); };
+    return clock(() => TU.load(l)).then(() => {
+      if (op.dead || !TU.ok(l) || TU.have(l, z)) return null;   // 库打不开：下了也没地方放，不问也不等
+      const watch = setInterval(() => { if (OP === op && E.RT.scr !== op.scr) quitOpen('left'); }, 250);
+      const ask = !dlOk() && T().dl === undefined && navigator.onLine !== false ? askDl(op) : Promise.resolve();
+      return ask.then(() => { if (op.dead || !dlOk()) return null; wantUnits(z); const t0 = performance.now(); return waitDl(op, TU.ready(l, z, left)).then(() => { left = Math.max(0, left - (performance.now() - t0)); }); }).then(() => clearInterval(watch));
+    }).then(() => { if (op.dead) return null; wantUnits(z); return clock(() => voIndex().then(() => (farP = far(l)))); });
+  }
+  // 盖在现在这一屏上面的一小页（要问、要等的时候）
+  function coverSheet(cfg, notes, more) {
+    const wrap = document.createElement('div'); wrap.className = 'te te-dl'; wrap.style.cssText = 'position:fixed;inset:0;z-index:45';
+    document.body.appendChild(wrap);
+    const km = TeachKite.mount(wrap, { lang: M.lang, mean: M.ui });
+    const sh = km.sheet(Object.assign({}, cfg, { closeLabel: M.t('back'), onClose: () => { safe(() => km.destroy(), 'cover'); wrap.remove(); cfg.onClose(); } }));
+    const box = sh.el.querySelector('.te-in');
+    if (notes) box.insertBefore(km.note(notes), box.querySelector('.rows'));
+    if (more) box.appendChild(km.plain({ t: more.t, onTap: () => { more.onTap(); sh.close(); } }));
+    // 小手机上字多放不下（日语、印尼语）：字和间距一级一级收紧（teach.css 的 .fit1–.fit3），「先不用」不能藏在底下
+    for (const c of ['fit1', 'fit2', 'fit3']) { if (box.scrollHeight <= box.clientHeight + 1) break; box.classList.remove('fit1', 'fit2'); box.classList.add(c); }
+    return sh;
+  }
+  // 「下载这座岛的声音？」：多大、从哪儿来、不发出去什么。点了「下载」「先不用」才算答过；按返回、点旁边是不开这一节了，下次再问
+  // 只认第一下：那一页收起来要 0.18 秒，边收边往下滑，手快连点两下「先不用」，第二下会落在上面的「下载」上
+  function askDl(op) {
+    return new Promise(res => {
+      let ans = null;
+      const sh = coverSheet({
+        title: M.t('voice.ask'), go: { t: M.t('voice.ask.go'), onTap: () => { if (ans === null) ans = 1; } },
+        onClose: () => { op.shut = null; if (ans === null) op.dead = op.dead || 'back'; else if (!op.dead) { T().dl = ans; M.save(); } res(); },
+      }, M.t('voice.ask.p'), { t: M.t('skip'), onTap: () => { if (ans === null) ans = 0; } });
+      op.shut = () => sh.close();
+    });
+  }
+  // 等着：0.4 秒还没好就盖一页（一直在，不是闪一下的小条），可以不等、先上课
+  function waitDl(op, p) {
+    return new Promise(res => {
+      let sh = null, over = false, go = false;
+      const end = () => { if (over) return; over = true; clearTimeout(tm); op.shut = null; if (sh) sh.close(); else res(); };
+      const tm = setTimeout(() => {
+        sh = coverSheet({ title: M.t('voice.get'), go: { t: M.t('voice.skip'), onTap: () => { go = true; } },
+          onClose: () => { if (!over && !go) op.dead = op.dead || 'back'; over = true; op.shut = null; res(); } });
+      }, 400);
+      op.shut = end;
+      p.then(end, end);
+    });
+  }
+  // 首页那一行小字「下载岛上的声音」（teach/home.js；点了连前面缺的几座也会补上，所以写的是每座多大）：说过先不用、这座岛又还没有的才摆
+  function voiceAsk(z) {
+    const TU = window.TeachUnits;
+    if (!TU || !TU.on || !(z >= 2) || T().dl !== 0) return Promise.resolve(false);
+    return TU.load(M.lang).then(() => TU.ok(M.lang) && !TU.have(M.lang, z));
+  }
+  function voiceGet(z) {
+    if (navigator.onLine === false) { E.toast(M.t('voice.no')); return Promise.resolve(false); }
+    T().dl = 1; M.save(); wantUnits(z); E.toast(M.t('voice.get'));
+    return TeachUnits.ready(M.lang, z, 120000).then(ok => { E.toast(M.t(ok ? 'voice.ok' : 'voice.no')); return ok; });
+  }
+  function go(job, o) {
+    return Promise.resolve().then(() => {
       hush(); if (window.TeachHome) TeachHome.stop();
       const box = root(); box.innerHTML = '';
       E.RT.oldHome = false; job0 = job;
@@ -497,7 +610,7 @@
       if (!lesson().open) { log('TeachLesson.open missing', 'open'); home(true); return false; }
       lesson().open(job, { E, el: box, root: box, first: !!o.first, hooks: o.hooks || null, onEnd: end, onQuit: () => { M.save(); if (o.quit) o.quit(); else home(true); } });
       return true;
-    }).catch(e => { log(e, 'open'); if (E) { E.toast(M.t('err')); home(true); } return false; });
+    });
   }
   // 指定第几节（「以前的」重上一遍、练习用）：没上过的照今天那一节的排法
   function jobOf(id) {
@@ -508,7 +621,7 @@
   // 「去用一下」（teach/errand.js）：能在大地图上演就去大地图，不能就在上课的画面里演
   function errand(les, done) {
     return ready().then(() => {
-      const l = C.lesson(les), u = l && C.get(l.use);
+      const l = C.lesson(les), u = l && C.get(l.use); if (l) { unitZ = l.z; wantUnits(unitZ); }
       if (!u || !window.TeachErrand) { if (done) done(); else home(true); return false; }
       return TeachErrand.run(l.id, { done: done ? () => done() : null });
     });
@@ -562,6 +675,7 @@
   function stop() { hush(); safe(() => lesson().stop && lesson().stop(), 'stop'); safe(() => window.TeachErrand && TeachErrand.abort && TeachErrand.abort(), 'stop'); const b = root(); if (b) b.innerHTML = ''; job0 = null; }
   // 返回键：上面盖着的 → 上课 → 以前的练习回到新首页；都没有就给 game.js 自己办
   function back() {
+    if (OP && OP.shut) { OP.dead = OP.dead || 'back'; OP.shut(); return true; }   // 正盖着「要不要下」「正在取」：不开这一节了
     if (window.TeachStart && TeachStart.isOpen()) return TeachStart.back();
     if (window.TeachErrand && TeachErrand.back()) return true;   // 大地图上正在「去用一下」
     if (busy()) { if (!(lesson().back && lesson().back())) home(true); return true; }
@@ -580,7 +694,7 @@
     // 加载时 account.js、packs.js 看到的是还没读进来的空存档（当成没同意，什么都不发）；
     // 存档读进来以后才知道以前同意过：在这里补上同意以后才做的事（账号信息、没下完的课程包、目录）。两边自己只做一次
     if (!held()) wakeCloud();
-    if (t.step === 'done') { counting = false; ready().then(() => { comeIn(); home(); }, () => home()); return true; }
+    if (t.step === 'done') { counting = false; ready().then(() => { comeIn(); home(); safe(() => { const j = P.today(); unitZ = j.unit || 0; wantUnits(unitZ); }, 'units'); }, () => home()); return true; }
     // 以前玩过、还没有新教学的存档：语言和谁在学照旧的，不再问；复习本里的抄过来一次，只问从哪儿开始
     if (!t.step && past(s)) {
       const w = { child: 'kid', teen: 'teen', adult: 'adult' }[s.place && s.place.who] || (s.settings.learner === 'open' ? 'adult' : s.settings.learner === 'kid' && s.settings.family && s.settings.family.who ? 'kid' : '');
@@ -597,8 +711,8 @@
   }
   function importOld() { return safe(() => { const n = K.importOld(S(), C, E.WX); M.save(); return n; }, 'import', 0); }
   const own = () => { const t = T(); return t.own || (t.own = {}); };
-  // 清空进度：留下谁在学、自己的名字这些、学过多少、在学的语言；别的清掉，回首页，第 1 节准备好
-  const freshSave = old => ({ v: 1, who: (old && old.who) || 'adult', own: JSON.parse(JSON.stringify((old && old.own) || {})), know: (old && old.know) || 'none', step: 'done' });
+  // 清空进度：留下谁在学、自己的名字这些、学过多少、在学的语言、要不要下后面几座岛的录音；别的清掉，回首页，第 1 节准备好
+  const freshSave = old => Object.assign(old && old.dl !== undefined ? { dl: old.dl } : {}, { v: 1, who: (old && old.who) || 'adult', own: JSON.parse(JSON.stringify((old && old.own) || {})), know: (old && old.know) || 'none', step: 'done' });
   function wiped(s, was) { s.teach = freshSave(was); if (was && was.own && was.own.name) s.player.name = was.own.name; fields(s); K && safe(() => K.data(), 'wipe'); }
   // 以前由首次设置和能力检测写的那几格（§2）：不写别的地方会出错。t.who、t.know → 存档
   function fields(s) {
@@ -614,6 +728,7 @@
   // 换一门课：谁在学、名字这些抄进那门课的存档（game.js 的 courseGo 叫）。s = 那门课的存档（对象），改了返回 true
   function carry(s) {
     const t = T(), to = s.teach = s.teach && typeof s.teach === 'object' ? s.teach : { v: 1 }, cur = S();
+    if (t.dl !== undefined) to.dl = t.dl;   // 要不要下后面几座岛的录音：答过一次，换了课不再问
     if (cur.settings.ui) s.settings.ui = cur.settings.ui;
     if (cur.settings.mean) s.settings.mean = cur.settings.mean; else delete s.settings.mean;
     if (to.step === 'done' || past(s)) { if (!to.who && t.who) to.who = t.who; return true; }
@@ -700,6 +815,7 @@
       else if (E && E.RT.scr === 'home' && !E.RT.oldHome) home();
     });
     voIndex();
+    if (window.TeachUnits && TeachUnits.on) TeachUnits.on_(x => { if (x.lang === voLang) far(x.lang); });
     return window.TeachHome && TeachHome.actions ? TeachHome.actions() : {};
   }
   function gymOK(z) {
@@ -737,7 +853,7 @@
   }
 
   Object.assign(M, {
-    init, start, home, stop, back, open, errand, ensureAdult, adultNeed, agreed, held, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
+    init, start, home, stop, back, open, errand, ensureAdult, adultNeed, agreed, held, dlOk, voiceAsk, voiceGet, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
     guessCountry, mountStage,
     silent: () => busy() || !!(window.TeachStart && TeachStart.isOpen()),
     courses: () => BUNDLED.slice(),

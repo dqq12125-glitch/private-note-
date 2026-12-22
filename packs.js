@@ -349,23 +349,33 @@
       if (!r) { rej(new Error('no indexedDB')); return; }
       const to = setTimeout(() => rej(new Error('indexedDB open timed out')), 6000);
       r.onupgradeneeded = () => { const d = r.result; for (const s of ['meta', 'clip', 'doc']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
-      r.onsuccess = () => { clearTimeout(to); const d = r.result; d.onversionchange = () => { try { d.close(); } catch (e) { /* 忽略 */ } }; res(d); };
+      r.onsuccess = () => { clearTimeout(to); const d = r.result; d.onclose = () => lost(d); d.onversionchange = () => { try { d.close(); } catch (e) { /* 忽略 */ } lost(d); }; res(d); };
       r.onerror = () => { clearTimeout(to); rej(r.error || new Error('indexedDB open failed')); };
     });
   }
+  // 连接断了（iPhone 退到后台，系统会把它关掉）：这一个不要了，下次用的时候重新连。
+  // 断了不一定有通知，所以先开一个空的只读事务试试，开不了就重连一次（和 teach/units.js 的 conn 一样）。用库的地方都从 conn() 拿
+  const lost = d => { if (db === d) db = null; };
+  let opening = null;
+  function conn() {
+    if (db) { try { db.transaction('meta', 'readonly'); return Promise.resolve(db); } catch (e) { db = null; } }
+    if (!opening) opening = idbOpen().then(d => { opening = null; return (db = d); }, e => { opening = null; throw e; });
+    return opening;
+  }
   const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const txP = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error('transaction failed')); tx.onabort = () => rej(tx.error || new Error('transaction aborted')); });
-  const dbGet = (s, k) => reqP(db.transaction(s, 'readonly').objectStore(s).get(k));
-  function dbPut(s, k, v) { const tx = db.transaction(s, 'readwrite'); tx.objectStore(s).put(v, k); return txP(tx); }
-  function dbDel(s, k) { const tx = db.transaction(s, 'readwrite'); tx.objectStore(s).delete(k); return txP(tx); }
+  const dbGet = (s, k) => conn().then(d => reqP(d.transaction(s, 'readonly').objectStore(s).get(k)));
+  const dbWrite = (s, fn) => conn().then(d => { const tx = d.transaction(s, 'readwrite'); fn(tx.objectStore(s)); return txP(tx); });
+  const dbPut = (s, k, v) => dbWrite(s, st => st.put(v, k));
+  const dbDel = (s, k) => dbWrite(s, st => st.delete(k));
   const KEY_END = String.fromCharCode(0xffff);   // 「这个前缀开头的都算」的上界
-  function dbDelPrefix(s, pre) { const tx = db.transaction(s, 'readwrite'); tx.objectStore(s).delete(IDBKeyRange.bound(pre, pre + KEY_END)); return txP(tx); }
+  const dbDelPrefix = (s, pre) => dbWrite(s, st => st.delete(IDBKeyRange.bound(pre, pre + KEY_END)));
   function dbMetas() {
-    return new Promise((res, rej) => {
-      const out = [], r = db.transaction('meta', 'readonly').objectStore('meta').openCursor();
+    return conn().then(d => new Promise((res, rej) => {
+      const out = [], r = d.transaction('meta', 'readonly').objectStore('meta').openCursor();
       r.onsuccess = () => { const c = r.result; if (c) { out.push(c.value); c.continue(); } else res(out); };
       r.onerror = () => rej(r.error);
-    });
+    }));
   }
   // 存 meta：失败（空间满了）不让下载停在半路——下一个文件再存一次
   const saveMeta = m => dbPut('meta', m.lang, m).catch(e => { throw quota(e) ? errOf('space', { need: 0, free: 0 }) : errOf('store'); });
@@ -399,6 +409,9 @@
     };
   }
   const state = l => stateOf(M[l]);
+  // 教学里第 2 座岛起的录音（teach/units.js，另一个库）：占了几个字节。没有这个文件、还没从库里读出来 = 0
+  const units = () => (root.TeachUnits && root.TeachUnits.on ? root.TeachUnits : null);
+  const unitUsed = l => { const U = units(); return U ? U.used(l) : 0; };
   const hasClip = (k, g) => !!(KEYS[g] && KEYS[g].has(k));
 
   // ---------- 启动 ----------
@@ -419,7 +432,7 @@
     return bootP || Promise.resolve();
   }
   async function boot() {
-    try { db = await idbOpen(); STORE = 'idb'; } catch (e) { STORE = 'none'; emitState(course()); return; }
+    try { await conn(); STORE = 'idb'; } catch (e) { STORE = 'none'; emitState(course()); return; }
     try {
       for (const m of await dbMetas()) if (m && m.lang && Array.isArray(m.list) && m.keys) M[m.lang] = m;
       setKeys(course());
@@ -623,13 +636,13 @@
         if (f.n != null && items.length !== f.n) throw errOf('bad');
         for (let i = 0; i < items.length; i += BATCH) {
           if (J.paused) throw Object.assign(new Error('paused'), { name: 'AbortError' });
-          const tx = db.transaction('clip', 'readwrite'), st = tx.objectStore('clip');
-          for (let j = i; j < Math.min(items.length, i + BATCH); j++) {
-            const it = items[j];
-            st.put(buf.slice(at[j], at[j] + it[2]), l + '/' + it[0] + '/' + it[1]);   // 一段一个 ArrayBuffer（slice 是复制，不连着整个包）
-            if (add[it[0]]) add[it[0]].push(it[1]);
-          }
-          await txP(tx);
+          await dbWrite('clip', st => {
+            for (let j = i; j < Math.min(items.length, i + BATCH); j++) {
+              const it = items[j];
+              st.put(buf.slice(at[j], at[j] + it[2]), l + '/' + it[0] + '/' + it[1]);   // 一段一个 ArrayBuffer（slice 是复制，不连着整个包）
+              if (add[it[0]]) add[it[0]].push(it[1]);
+            }
+          });
         }
       }
     } catch (e) {
@@ -662,9 +675,7 @@
     const keep = { f: new Set(nm.keys.f), m: new Set(nm.keys.m) }, gone = [];
     for (const g of ['f', 'm']) for (const k of m.keys[g] || []) if (!keep[g].has(k)) gone.push(l + '/' + g + '/' + k);
     for (let i = 0; i < gone.length; i += BATCH) {
-      const tx = db.transaction('clip', 'readwrite'), st = tx.objectStore('clip');
-      gone.slice(i, i + BATCH).forEach(k => st.delete(k));
-      await txP(tx);
+      await dbWrite('clip', st => gone.slice(i, i + BATCH).forEach(k => st.delete(k)));
     }
     emitState(l);
   }
@@ -694,6 +705,7 @@
       await dbDel('meta', l);
       await dbDel('doc', l + '/course');
       await dbDel('doc', l + '/course@next');
+      if (units()) await units().clear(l);   // 教学里后面几座岛的配音（teach/units.js）
     } finally {
       delete M[l];
       setKeys(l);
@@ -824,19 +836,21 @@
     if (e.code === 'space') return t('pk.err.space', { mb: mbOf(Math.max(1, (e.need || 0) - (e.free || 0))) });
     return t({ net: 'pk.err.net', cat: 'pk.err.cat', store: 'pk.err.store', bad: 'pk.err.bad', gone: 'pk.err.gone' }[e.code] || 'pk.err.net');
   }
-  function stText(i) {
+  function stText(i, l) {
     if (STORE === 'none') return t('pk.err.store');
+    if (i.state === 'none' && !i.busy && unitUsed(l)) return t('te.pk.units', { mb: mbOf(unitUsed(l)) });   // 语音包没下，后面几座岛的录音下过：不能说「还没下载」
     if (i.busy) return t('pk.st.busy') + ' ' + pctOf(i.done, i.bytes) + '%';
     if (i.paused && i.state !== 'full') return t('pk.st.paused');
     return t('pk.st.' + i.state);
   }
+  let UNITL = [];   // 哪几门语言存着岛上的录音（sheet 打开时问 teach/units.js）
   // 这一页列哪几门：目录里有、引擎支持的，加上已经装了的；别的语言的课（learnable）也列
   function shown() {
     const ls = new Set(LANGS.filter(l => !CAT || !CAT.packs || CAT.packs[l] || M[l]));
     for (const l of Object.keys(M)) if (langOk(l)) ls.add(l);
     ls.add(course());
     learnable().forEach(l => { if (l !== 'en') ls.add(l); });
-    return [...ls].filter(langOk);
+    return [...ls].filter(langOk).concat(UNITL.filter(l => unitUsed(l) && !(ls.has(l) && langOk(l))));   // 只有岛上录音的也列出来，不然删不掉
   }
 
   // 首页一条（game.js 的 homeBars）：没下 / 下了一部分 / 正在下 / 出错 / 有新版本；装好了就没有
@@ -863,25 +877,26 @@
   function settingsRow() {
     if (!ON || !G) return '';
     const L = course();
-    return '<div class="set" id="set-packs"><label>' + h('pk.set.row') + '</label><div class="say-row"><span class="set-v">' + esc(langName(L)) + ' · ' + esc(stText(info(L))) + '</span>' +
+    return '<div class="set" id="set-packs"><label>' + h('pk.set.row') + '</label><div class="say-row"><span class="set-v">' + esc(langName(L)) + ' · ' + esc(stText(info(L), L)) + '</span>' +
       '<button class="btn small ghost" data-act="pkSet">' + h('pk.set.open') + '</button></div><small>' + h('pk.set.note') + '</small></div>';
   }
   function rowHTML(l) {
     const i = info(l), btn = (act, k, p, cls) => '<button class="btn small' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-l="' + esc(l) + '">' + h(k, p) + '</button>';
-    const b = [];
+    const b = [], uu = unitUsed(l);
     if (STORE === 'idb') {
       if (i.busy) b.push(btn('pkPause', 'pk.btn.pause', null, 'ghost'));
       else if (i.state === 'none') b.push(i.bytes ? btn('pkGet', 'pk.btn.get', { mb: mbOf(i.bytes) }) : btn('pkGet', 'pk.bar.go'));   // 不知道多大：目录取不到，点了会说清楚
       else if (i.state !== 'full' || i.next) b.push(btn('pkGet', i.err ? 'pk.btn.retry' : 'pk.btn.resume'));
       else if (i.update) b.push(btn('pkGet', 'pk.btn.upd', { mb: mbOf((CAT && CAT.packs[l] && CAT.packs[l].bytes) || 0) }));
-      if (i.state !== 'none' && !i.busy) b.push(btn('pkDel', 'pk.btn.del', null, 'ghost'));
+      if ((i.state !== 'none' || uu) && !i.busy) b.push(btn('pkDel', 'pk.btn.del', null, 'ghost'));
     }
     // 别的语言的课（tools/course/ENGINE.md §1）：能学的、不是现在这门的，一行「学这门」（换课：每门课一份存档）
     if (l !== course() && G && G.courseGo && learnable().includes(l)) b.push(LEARN === l ? '<span class="set-v">' + h('pk.learn.wait') + '</span>' : btn('pkLearn', 'pk.btn.learn', null, 'sun'));
     const prog = i.state !== 'none' || i.busy;
-    return '<div class="pk-row" data-l="' + esc(l) + '"><div class="pk-top"><b>' + esc(langName(l)) + (l === course() ? ' ✓' : '') + '</b><span id="pk-st-' + esc(l) + '">' + esc(stText(i)) + '</span></div>' +
+    return '<div class="pk-row" data-l="' + esc(l) + '"><div class="pk-top"><b>' + esc(langName(l)) + (l === course() ? ' ✓' : '') + '</b><span id="pk-st-' + esc(l) + '">' + esc(stText(i, l)) + '</span></div>' +
       (prog ? '<div class="pk-prog"><i id="pk-p-' + esc(l) + '" style="width:' + pctOf(i.done, i.bytes) + '%"></i></div><small id="pk-t-' + esc(l) + '">' + h('pk.size', { done: mbOf(i.done), all: mbOf(i.bytes) }) + '</small>'
         : i.bytes ? '<small>' + h('pk.size.all', { mb: mbOf(i.bytes) }) + '</small>' : '') +
+      (uu && prog ? '<small>' + h('te.pk.units.too', { mb: mbOf(uu) }) + '</small>' : '') +
       (i.next ? '<small>' + h('pk.sh.upding', { ver: i.next }) + '</small>' : i.update ? '<small>' + h('pk.sh.upd', { ver: CAT.packs[l].ver }) + '</small>' : '') +
       (i.err ? '<p class="pk-warn">' + esc(errText(i.err)) + '</p>' : '') +
       (b.length ? '<div class="say-row">' + b.join('') + '</div>' : '') + '</div>';
@@ -891,7 +906,7 @@
   function sheet(fromSettings) {
     if (!G) return;
     if (fromSettings !== undefined) fromSet = !!fromSettings;
-    const L = course(), used = Object.keys(M).reduce((s, l) => s + info(l).used, 0);
+    const L = course(), used = [...new Set(Object.keys(M).concat(UNITL))].reduce((s, l) => s + info(l).used + unitUsed(l), 0);
     G.openModal('<div id="pk-sheet"><h2>' + h('pk.sh.title') + '</h2>' +
       '<p>' + h('pk.sh.cur', { lang: langName(L) }) + '</p>' +
       (STORE === 'none' ? '<p class="pk-warn">' + h('pk.err.store') + '</p>' : '') +
@@ -899,6 +914,8 @@
       '<p class="tip">' + h('pk.sh.total', { mb: mbOf(used) }) + ' ' + h('pk.sh.cell') + '</p>' +
       '<button class="btn wide" data-act="' + (fromSet ? 'setBack' : 'close') + '" data-focus>' + h('pk.btn.done') + '</button></div>');
     if (!CAT_FRESH) catalog().then(() => { if ($('#pk-sheet')) sheet(); }, () => {});
+    // 岛上的录音占多少要从库里读：读出来和刚画的不一样就再画一次
+    if (units()) { const sig = () => UNITL.map(l => l + unitUsed(l)).join(), was = sig(); units().all().then(ls => { UNITL = ls; if (sig() !== was && $('#pk-sheet')) sheet(); }); }
   }
   // ---------- 换一门课（tools/course/ENGINE.md §1）：「学这门」→ 确认（孩子模式要家长密码）→ 这门课的 core 没装先装 → game.js 的 courseGo（新存档、重新打开页面） ----------
   let LEARN = '';   // 点了「学这门」、正在等 core 下完的那门课
@@ -923,7 +940,7 @@
     else if (info(l).err) LEARN = '';   // 没下成：「学这门」按钮回来，那一行写着原因
   }
   function delAsk(l) {
-    const go = () => G.openModal('<div class="big">🗑️</div><h2>' + h('pk.del.h', { lang: langName(l) }) + '</h2><p>' + h('pk.del.p') + '</p>' +
+    const go = () => G.openModal('<div class="big">🗑️</div><h2>' + h('pk.del.h', { lang: langName(l) }) + '</h2><p>' + h('pk.del.p') + '</p>' + (unitUsed(l) ? '<p class="tip">' + h('te.pk.units.del') + '</p>' : '') +
       '<div class="row"><button class="btn ghost" data-act="pkSheet" data-focus>' + h('pk.del.no') + '</button><button class="btn" data-act="pkDelGo" data-l="' + esc(l) + '">' + h('pk.del.ok') + '</button></div>');
     // 孩子模式要家长密码（「自己学」时 parentOk 直接过）
     if (G.kidMode && G.kidMode()) G.parentOk(t('pk.del.why'), go); else go();
@@ -970,7 +987,7 @@
     if (p) p.style.width = pct + '%';
     if (tx) tx.textContent = t('pk.size', { done: mbOf(i.done), all: mbOf(i.bytes) });
     const st = document.getElementById('pk-st-' + d.lang);
-    if (st) st.textContent = stText(i);
+    if (st) st.textContent = stText(i, d.lang);
     if (((FIRST && FIRST.lang === d.lang && FIRST.live()) || MISS === d.lang) && !(i.state === 'core' || i.state === 'full')) {
       const fp = $('#pk-first-p'), ft = $('#pk-first-t'), cp = pctOf(i.coreDone, i.core);
       if (fp) fp.style.width = cp + '%';
@@ -1022,6 +1039,7 @@
     G = api;
     on_('progress', onProgress);
     on_('state', onState);
+    if (units()) units().on_(() => { if ($('#pk-sheet')) sheet(); });   // 开着这一页时又下好一座：数字跟上
     return {
       // 首页那一条：没下 / 没下完 / 出错 → 点一下就开始下（第一次下要人点这一下，条上写着多少 MB）；正在下、装好了 → 打开那一页
       // 还不知道多大（目录还没取到）：先打开那一页（那一页去取目录、写上大小），不直接开始下
@@ -1048,6 +1066,7 @@
   const api = {
     get on() { return ON; }, get base() { return BASE; }, get store() { return STORE; },
     LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, setCourse, on_, learnable,
+    freeSpace,   // teach/units.js 下之前也看够不够
     wake: () => { if (ON && STORE === 'idb' && !held()) resumeOnce(); },
     content: () => (course() === 'en' ? null : CONTENT),
     // 写死的英语台词在这门课里的说法（course.json 的 LINES / LINES_T / TERMS，tools/course/SPEC.md §8）→ { t, seg?, r? }，没有返回 null。

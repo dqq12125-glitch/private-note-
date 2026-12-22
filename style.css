@@ -1818,6 +1818,8 @@ details.parent[open] > summary { margin-bottom: 10px; }
   .pin-ico { font-size: 30px; }
   .parent-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* 竖着拿的小手机（iPhone SE）：数字键矮一点，最下面一排不被「取消」盖住 */
+@media (orientation: portrait) and (max-height: 700px) { .pin-k { height: 46px; } .pin-ico { font-size: 30px; } }
 
 /* ---------- 3D 战斗：大招过场、中招名字横幅、睡眠的 Z（battle3d.js 建的 DOM；位置、透明度每帧由 JS 驱动，FX_SPEC §4.1） ---------- */
 /* 大招过场：盖在战场上（血条卡片上面）；尺寸都按战场大小算（容器查询单位 cqw / cqh），竖屏横屏都合适。

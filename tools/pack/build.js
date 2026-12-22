@@ -178,6 +178,8 @@ function catalog(o) {
   // Cloudflare 的 _headers：同一个头写两遍会用逗号连起来，所以每条路径的 Cache-Control 只写一处
   const H = ['/*', '  Access-Control-Allow-Origin: *', '', '/catalog.json', '  Cache-Control: public, max-age=300', ''];
   for (const l of Object.keys(packs)) H.push('/' + l + '/*', '  Cache-Control: public, max-age=31536000, immutable', '');
+  // 教学里第 2 座岛起的配音（tools/teach/voice-pack.js）
+  if (fs.existsSync(path.join(o.out, 'teach'))) H.push('/teach/:lang/index.json', '  Cache-Control: public, max-age=300', '', '/teach/:lang/u*', '  Cache-Control: public, max-age=31536000, immutable', '');
   fs.writeFileSync(path.join(o.out, '_headers'), H.join('\n'));
   return cat;
 }
