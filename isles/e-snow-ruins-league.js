@@ -15,6 +15,7 @@
   const uiW = en => (window.EchoGame && EchoGame.termOf ? EchoGame.termOf('ui', en) : en);
   if (I18N) I18N.add({
     zh: {
+      'ie.note.match': '🃏 踩牌翻面，把词和对应的意思或图片配成一对',
       'ie.note.weather': '📻 按天气预报的顺序打开天气开关 · 已打开 <b>{n}/3</b>（听不清就去问收音机）',
       // 别的课（.c）：按钮上的英语词换成这门语言的（{w}，台词翻译表的 terms.ui）
       'ie.opt.on.c': ' {w} 打开', 'ie.opt.notnow.c': '{w} 先不', 'ie.note.cards.c': '🃏 踩在牌上翻开它：一张{lang}、一张中文，配成一对',
@@ -22,6 +23,7 @@
       'ie.toast.thanks': '💠 金回声球 +3（默先生还回来的谢礼）', 'ie.note.cards': '🃏 踩在牌上翻开它：一张英文、一张中文，配成一对',
     },
     en: {
+      'ie.note.match': '🃏 Step on a card to flip it. Match each word with its meaning or picture',
       'ie.note.weather': '📻 Turn on the weather switches in the order of the forecast · On: <b>{n}/3</b> (If you cannot hear it, ask the radio)',
       'ie.opt.on.c': ' {w}', 'ie.opt.notnow.c': '{w}', 'ie.note.cards.c': '🃏 Step on a card to flip it. Match each {lang} word with its picture',
       'ie.opt.on': ' Turn it on!', 'ie.opt.notnow': 'Not now',
@@ -519,6 +521,19 @@
   // @i18n-content 单词牌的中文面 / 天气词的中文意思：内容（词的中文意思），英语界面不显示
   const MEM_PAIRS = [['went', '去了', '🚶'], ['saw', '看见了', '👀'], ['ate', '吃了', '🍽️'], ['bought', '买了', '🛍️'], ['trip', '旅行', '🧳'], ['beach', '海滩', '🏖️']];
   // @i18n-content-end
+  // @i18n-content 公开课的最后两对换成学过的地点，仍用原来的配对编号和开门旗标。
+  const places12 = [
+    ['school', '学校', '🏫', 'escuela', '学校'],
+    ['shop', '商店', '🏪', 'tienda', '店'],
+  ];
+  // 两块词牌的读音（写法见 story.js 的 reads）
+  const READ_E = { ja: ['学校[がっこう]', '店[みせ]'], zh: ['学校[xué xiào]', '商店[shāng diàn]'] };
+  // @i18n-content-end
+  function pair12(i, E) {
+    if (!E?.teach || i < 4) return MEM_PAIRS[i];
+    const place = places12[i - 4];
+    return [place[({ es: 3, ja: 4, zh: 1 })[E.course] || 0], place[1], place[2]];
+  }
   const MEM_SECTIONS = [
     { y: 14, gate: 2, cards: [[0, 'en'], [1, 'zh'], [0, 'zh'], [1, 'en']] },
     { y: 10, gate: 1, cards: [[3, 'zh'], [2, 'en'], [3, 'en'], [2, 'zh']] },
@@ -532,7 +547,11 @@
   const memMean = p => (I18N ? I18N.gloss({ zh: p[1] }) : p[1]);
   // 别的课（台词翻译表，tools/course/SPEC.md §8）：词牌写这门语言的那个词（went → fue / 行った / 去了）；英语课、没翻的照旧是英文
   const memWord = p => { const ln = window.EchoGame && EchoGame.lineOf ? EchoGame.lineOf(p[0], { zh: p[1] }) : null; return ln ? ln.t : p[0]; };
-  const memFace = c => { const p = MEM_PAIRS[c.pair]; return c.side === 'en' ? memWord(p) : memMean(p) || p[2]; };
+  const memFace = c => {
+    const E = window.EchoTeach?.E, p = pair12(c.pair, E);
+    if (E?.teach && c.pair >= 4) return c.side === 'en' ? p[0] : p[2];
+    return c.side === 'en' ? memWord(p) : memMean(p) || p[2];
+  };
   // 牌面写成 getter：world.js 每次重画都读 paint[字].t，换了界面语言也跟着变
   MEM_CARDS.forEach(c => {
     G12_PAINT['abcdefghijkl'[c.i]] = { c: '#fff8e1', get t() { return memFace(c); }, tc: '#4e342e' };
@@ -1229,11 +1248,13 @@
     return () => flipCard(C, c);
   }
   async function flipCard(C, c) {
-    const p = MEM_PAIRS[c.pair], CARD = (en, zh, x) => Object.assign({ who: 'Memory Card', emo: '🃏', en, zh }, x || {});
+    const place = !!C.E.teach && c.pair >= 4;
+    if (place) L.reads(C, READ_E);
+    const p = pair12(c.pair, C.E), CARD = (en, zh, x) => Object.assign({ who: 'Memory Card', emo: '🃏', en, zh }, x || {});
     C.setOver(c.x, c.y, memChar(c)); C.refresh(); C.E.SFX.tap();
     // 没有意思可显示（英语界面）：意思牌就是一张图，翻开时只亮出这张图
-    const mean = memMean(p);
-    await C.talk([c.side === 'en' ? CARD(p[0], p[2] + '（英文牌）') : mean ? CARD('', p[1] + ' ' + p[2] + '（中文牌）') : CARD('', '', { emo: p[2] })]);
+    const mean = !place && memMean(p);
+    await C.talk([c.side === 'en' ? CARD(p[0], place ? '' : p[2] + '（英文牌）', { lang: place, own: place, ui: place ? '' : undefined }) : mean ? CARD('', p[1] + ' ' + p[2] + '（中文牌）') : CARD('', '', { emo: p[2] })]);
     if (!memFirst) { memFirst = c; return; }
     const a = memFirst;
     memFirst = null;
@@ -1243,9 +1264,10 @@
       C.E.SFX.ok(3);
       // 别的课：配好的这一页正文就是这个词（world.js 换成这门语言的那个词，标读音、念它），下面一行是意思（中文界面「配对成功！fue 就是“去了”。」，
       // 英语界面是英文原词）；不走「went = 去了」那个模板（第二个空是中文意思，翻不成这门语言）
-      const pairPg = C.E.lang ? CARD(p[0], '配对成功！' + p[0] + ' 就是“' + p[1] + '”。', mean ? {} : { emo: p[2] })
+      const placeOwn = place && L.own(C, places12[c.pair - 4][0], p[1], { emo: p[2] });
+      const pairPg = place ? CARD(p[0], p[1], placeOwn) : C.E.lang ? CARD(p[0], '配对成功！' + p[0] + ' 就是“' + p[1] + '”。', mean ? {} : { emo: p[2] })
         : mean ? CARD(p[0] + ' = ' + p[1] + '. It\'s a pair!', '配对成功！' + p[0] + ' 就是“' + p[1] + '”。') : CARD('It\'s a pair: ' + p[0] + '!', '', { emo: p[2] });
-      await C.talk([pairPg, L.speak(C, p[0], '把这个词大声读一遍')]);
+      await C.talk([pairPg, L.speak(C, p[0], '把这个词大声读一遍', place ? L.own(C, places12[c.pair - 4][0], p[1]) : {})]);
       const sec = MEM_SECTIONS[c.sec];
       if (sec.cards.every(([pi]) => C.flag('mem12:' + pi)) && !C.gateOpen(sec.gate)) {
         C.openGate(sec.gate, true);
@@ -1324,7 +1346,7 @@
         if (!C.flag('leg:echodrake') && !C.npc(n => n.mon === 'echodrake')) return () => { C.spawn({ mon: 'echodrake', role: 'legend', x: 10, y: 6, face: 'down' }); };
       }
       if (id === 'v2' && !C.flag('leg:irongiant') && !C.npc(n => n.mon === 'irongiant')) return () => { C.spawn({ mon: 'irongiant', role: 'legend', x: 3, y: 3, face: 'down' }); };
-      if (id === 'i12G') return () => { memSync(C); C.refresh(); if (!C.gateOpen(0)) C.note(tx('ie.note.cards')); };
+      if (id === 'i12G') return () => { memSync(C); C.refresh(); if (!C.gateOpen(0)) C.note(tx(C.E.teach ? 'ie.note.match' : 'ie.note.cards')); };
       return null;
     },
     step(C) {

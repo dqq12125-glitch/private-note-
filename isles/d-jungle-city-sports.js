@@ -3,7 +3,7 @@
 // 第 9 岛 t9 规则城（当一天小交警）→ s9 10 号水路 → 潜海 u9 海底隧道 → s10 11 号水路
 // 第 10 岛 t10 运动美食岛（妈妈电话、对手接力赛、嘘声团垃圾食品）→ c10 冰洞（11 枚徽章）→ r10 雪原 → t11
 // 界面语言：这些函数的第几个参数是台词的中文意思（内容，不进字表；英语界面用 gloss() 不显示）
-// @i18n-content-calls nar:1 S:1 speak:2 rosa:1 radio:2 lee:1 orion:1 kai:1 quiz:3 mom:1 A:1 B:1 door:1 W:1 chef:1 coach:1
+// @i18n-content-calls call8:2 nar:1 S:1 speak:2 rosa:1 radio:2 lee:1 orion:1 kai:1 quiz:3 mom:1 A:1 B:1 door:1 W:1 chef:1 coach:1
 (function () {
   'use strict';
   const EM = window.EchoMaps, ST = window.EchoStory, L = ST.lib, P = window.EchoPeople, LK = P.LOOKS;
@@ -21,6 +21,7 @@
     zh: {
       'id.note.door': '🔒 口令门：走到门前按 A，说出口令', 'id.who.door': '口令门', 'id.who.radio': '📢 广播',
       'id.opt.push': '🔴 按下去 Push it!', 'id.opt.notnow': '先不 Not now',
+      'id.note.colour': '🐾 路口 {k}/3 · 听动物特征和脚印的底色，选一条路',
       'id.note.paw': '🐾 第 {k} / 3 个路口：听广播，跟着对的脚印走', 'id.note.pawgo': '🐾 往前走，听广播',
       // 别的课（.c）：按钮上的英语词换成这门语言的（{w}，台词翻译表的 terms.ui）
       'id.opt.push.c': '🔴 按下去 {w}', 'id.opt.notnow.c': '先不 {w}', 'id.light.go.c': '🚦 <b>🟢 {w}</b> 绿灯，可以走斑马线（还剩 {n} 秒）', 'id.light.stop.c': '🚦 <b>🔴 {w}</b> 红灯，请在人行道上等（{n} 秒后变绿）',
@@ -30,6 +31,7 @@
     en: {
       'id.note.door': '🔒 Password door: walk up to the door, press A and say the password', 'id.who.door': 'Password Door', 'id.who.radio': '📢 Speaker',
       'id.opt.push': '🔴 Push it!', 'id.opt.notnow': 'Not now',
+      'id.note.colour': '🐾 Fork {k}/3 · Listen for the animal and the tile colour, then choose a path',
       'id.note.paw': '🐾 Fork {k} / 3: listen to the speaker and follow the right paw prints', 'id.note.pawgo': '🐾 Walk on and listen to the speaker',
       'id.opt.push.c': '🔴 {w}', 'id.opt.notnow.c': '{w}',
       'id.light.go.c': { one: '🚦 <b>🟢 {w}</b> You can cross the road ({n} second left)', other: '🚦 <b>🟢 {w}</b> You can cross the road ({n} seconds left)' },
@@ -592,24 +594,59 @@
   }
 
   // 挑战馆：脚印小路
+  // @i18n-content 公开课把脚印涂成教过的颜色。颜色说的是脚印，不是动物本身。
+  const lessonD = (C, words) => words[({ es: 1, ja: 2, zh: 3 })[C.E.course] || 0];
+  // 第 8、9、10 岛门厅里日语、中文每一句的读音（写法见 story.js 的 reads）
+  const READ_D = {
+    ja: ['赤。[あか]', '青。[あお]', '黄色。[きいろ]', '大きいです。[おおきいです]', '小さいです。[ちいさいです]', 'しっぽが|長いです。[ながいです]', '頭が[あたまが]|大きいです。[おおきいです]',
+      '道を[みちを]|渡って[わたって]|ください。', '待って[まって]|ください。|渡っては[わたっては]|いけません。', '水[みず]'],
+    zh: ['红色。[hóng sè]', '蓝色。[lán sè]', '黄色。[huáng sè]', '它[tā]|很大。[hěn dà]', '它[tā]|很小。[hěn xiǎo]', '它[tā]|有[yǒu]|长长的[cháng cháng de]|尾巴。[wěi ba]', '它的[tā de]|头[tóu]|很大。[hěn dà]',
+      '可以[kě yǐ]|过[guò]|马路[mǎ lù]|了。[le]', '等[děng]|一下，[yí xià]|不能[bù néng]|过。[guò]', '米饭[mǐ fàn]', '鸡肉[jī ròu]', '水[shuǐ]', '蛋糕[dàn gāo]'],
+  };
+  const prints8 = {
+    r: ['#ff6868', 'Red.', 'Rojo.', '赤。', '红色。'],
+    b: ['#539ffa', 'Blue.', 'Azul.', '青。', '蓝色。'],
+    y: ['#ffe02b', 'Yellow.', 'Amarillo.', '黄色。', '黄色。'],
+  };
+  const traits8 = {
+    big: ['It is big.', 'Es grande.', '大きいです。', '它很大。'],
+    small: ['It is small.', 'Es pequeño.', '小さいです。', '它很小。'],
+    tail: ['It has a long tail.', 'Tiene la cola larga.', 'しっぽが長いです。', '它有长长的尾巴。'],
+    head: ['It has a big head.', 'Tiene la cabeza grande.', '頭が大きいです。', '它的头很大。'],
+  };
+  const clues8 = {
+    e: ['b', 'big'], m: ['r', 'tail'], g: ['y', 'big'],
+    k: ['y', 'small'], t: ['b', 'tail'], p: ['r', 'head'],
+    z: ['r', 'big'], q: ['y', 'small'], l: ['b', 'head'],
+  };
+  // @i18n-content-end
+  function call8(C, k, hint) {
+    const id = PAWS8[k][G8.ans[k]], [colour, trait] = clues8[id];
+    if (C.E.teach) L.reads(C, READ_D);
+    // 两句连着念：日语、中文的句号后面不空格
+    const en = C.E.teach ? L.readRow(C, [lessonD(C, traits8[trait]), lessonD(C, prints8[colour].slice(1))], C.E.course === 'ja' || C.E.course === 'zh' ? '' : ' ') : PAW[id][3];
+    return { who: tx('id.who.radio'), emo: '📢', en, zh: hint, hideEn: true, ...(C.E.teach ? L.ownHear('st.hall.path') : {}) };
+  }
   const G8 = { ans: [0, 0, 0], said: [false, false, false] };
   DBG.g8 = () => ({ ans: G8.ans.map((a, k) => PAWS8[k][a]), cols: PAW_COL, said: G8.said.slice() });
   function g8Reset() { G8.ans = PAWS8.map(() => Math.floor(Math.random() * 3)); G8.said = [false, false, false]; }
   async function g8Say(C, k) {
     G8.said[k] = true;
-    const a = PAW[PAWS8[k][G8.ans[k]]];
-    C.note(tx('id.note.paw', { k: k + 1 }));
+    C.note(tx(C.E.teach ? 'id.note.colour' : 'id.note.paw', { k: k + 1 }));
     await C.talk([
       { who: tx('id.who.radio'), emo: '📢', en: k ? 'Next path! Listen again.' : 'Welcome to the Paw Print Path!', zh: k ? '下一个路口！再仔细听。' : '欢迎来到脚印小路！' },
-      { who: tx('id.who.radio'), emo: '📢', en: a[3], zh: '仔细听：说的是哪种动物？跟着它的脚印走！（点右上角的喇叭可以再听一遍，也可以对着喇叭按 A）', hideEn: true },
+      call8(C, k, '仔细听：说的是哪种动物？跟着它的脚印走！（点右上角的喇叭可以再听一遍，也可以对着喇叭按 A）'),
     ]);
   }
   async function g8Wrong(C, k, ch) {
-    const a = PAW[PAWS8[k][G8.ans[k]]], w = PAW[ch];
+    const w = PAW[ch];
     C.E.SFX.bad && C.E.SFX.bad();
-    await C.talk([nar('Oops! These are ' + w[2] + ' prints. Back to the start!', '哎呀！这是' + w[0] + '的脚印，走错了。回到路口重新来！')]);
+    const colour = prints8[clues8[ch][0]];
+    if (C.E.teach) L.reads(C, READ_D);
+    await C.talk(C.E.teach ? [nar(lessonD(C, colour.slice(1)), colour[4], L.own(C, colour[1], colour[4], { emo: w[0] })), L.ownWrong()]
+      : [nar('Oops! These are ' + w[2] + ' prints. Back to the start!', '哎呀！这是' + w[0] + '的脚印，走错了。回到路口重新来！')]);
     C.teleport(7, JUNCTION[k], 'up');
-    await C.talk([{ who: tx('id.who.radio'), emo: '📢', en: a[3], zh: '再听一遍，跟着对的脚印走！', hideEn: true }]);
+    await C.talk([call8(C, k, '再听一遍，跟着对的脚印走！')]);
   }
   function g8Step(C) {
     if (C.gateOpen(0)) return null;
@@ -629,7 +666,7 @@
     const k = f.y === 22 ? 0 : f.y === 17 ? 1 : f.y === 12 ? 2 : -1;
     if (k < 0) return false;
     if (C.gateOpen(0)) { await C.talk([nar('The speaker is quiet now.', '广播已经安静了。')]); return true; }
-    await C.talk([{ who: tx('id.who.radio'), emo: '📢', en: PAW[PAWS8[k][G8.ans[k]]][3], zh: '再听一遍：说的是哪种动物？', hideEn: true }]);
+    await C.talk([call8(C, k, '再听一遍：说的是哪种动物？')]);
     return true;
   }
 
@@ -643,7 +680,16 @@
       }
       if (id === 'j8' && C.flag('a8find') && !C.flag('a8cloud') && !C.npc(n => n.id === 'cloud')) return () => { C.spawn({ id: 'cloud', mon: 'cloudsheep', x: 25, y: 7, face: 'down' }); };
       if (id === 'h8a' && !C.gateOpen(0)) return () => { C.note(C.flag('a8over') ? tx('id.note.door') : null); };
-      if (id === 'i8G') { g8Reset(); if (!C.gateOpen(0)) return () => { C.note(tx('id.note.pawgo')); }; }
+      if (id === 'i8G') {
+        g8Reset();
+        if (!C.gateOpen(0)) return () => {
+          if (C.E.teach) {
+            for (const [ch, [colour]] of Object.entries(clues8)) C.map.def.paint[ch].c = prints8[colour][0];
+            C.refresh();
+          }
+          C.note(tx('id.note.pawgo'));
+        };
+      }
       return null;
     },
     step(C) {
@@ -878,13 +924,26 @@
     marks: [[['A shark statue. "Rules first!"', '一座鲨鱼雕像：“规则第一！”']], [['A shark statue. "Rules first!"', '一座鲨鱼雕像：“规则第一！”']]],
     links: { e: 't9' },
   });
-  let g9Timer = 0;
+  let g9Timer = 0, spoken9 = null, seen9 = null;   // spoken9：这一次变灯报过没有；seen9：现在是什么灯
   function g9Note(C) {
     const l = lightNow();
+    // 灯换了就算「还没报」：对话一直开到下一次同样的灯，关掉以后照样报
+    if (seen9 !== l.green) { seen9 = l.green; spoken9 = null; }
+    // 灯变色才报一次；剩下不到 3 秒就不报了（话还没念完灯又变了）。对话、菜单和离开地图后不抢声音。
+    if (C.E.teach && spoken9 !== l.green && l.left >= 3 && typeof document !== 'undefined' && !document.hidden && document.getElementById('w-dlg')?.hidden &&
+        document.getElementById('modal')?.hidden && document.getElementById('w-view')?.offsetWidth) {
+      spoken9 = l.green;
+      // @i18n-content 红绿灯的两句口令
+      C.E.say(lessonD(C, l.green ? ['Cross the road.', 'Cruza la calle.', '道を渡ってください。', '可以过马路了。']
+        : ["Wait! You can't cross.", '¡Espera! No puedes cruzar.', '待ってください。渡ってはいけません。', '等一下，不能过。']), undefined, undefined, true);
+      // @i18n-content-end
+    }
     C.note(tx(l.green ? 'id.light.go' : 'id.light.stop', { n: l.left, w: uiW(l.green ? 'Green light — Walk!' : 'Red light — Stop!') }));
   }
   function g9Start(C) {
     clearInterval(g9Timer);
+    spoken9 = seen9 = null;
+    if (C.E.teach) L.reads(C, READ_D);
     g9Timer = setInterval(() => {
       if (C.map.id !== 'i9G' || C.gateOpen(0)) { clearInterval(g9Timer); g9Timer = 0; if (C.map.id === 'i9G') C.note(null); return; }
       g9Note(C);
@@ -1320,22 +1379,34 @@
     marks: [[['A sea lion statue holding a ball.', '一座顶着球的海狮雕像。']], [['A sea lion statue holding a ball.', '一座顶着球的海狮雕像。']]],
     links: { e: 't10' },
   });
+  // @i18n-content 只换图案和读音，原来能停下的三格和罚回的四格不变。
+  const meal10 = {
+    a: ['🍚', 'rice', 'arroz', 'ごはん', '米饭'], b: ['🍗', 'chicken', 'pollo', 'とりにく', '鸡肉'],
+    c: ['💧', 'water', 'agua', '水', '水'], cake: ['🍰', 'cake', 'pastel', 'ケーキ', '蛋糕'],
+  };
+  // @i18n-content-end
+  const dish10 = ch => meal10[ch] || meal10.cake;
+  const name10 = (C, ch) => {
+    const [emo, ...words] = dish10(ch);
+    return nar(lessonD(C, words), words[3], L.own(C, words[0], words[3], { emo }));
+  };
   let g10n = 0;
   DBG.g10 = () => g10n;
   function g10Reset(C) {
     const def = C.map.def;
     def.over.forEach((r, y) => [...r].forEach((c, x) => C.setOver(x, y, c)));
+    if (C.E.teach) { L.reads(C, READ_D); for (const [ch, tile] of Object.entries(def.paint)) tile.t = dish10(ch)[0]; }
     g10n = 0;
     C.refresh();
   }
   const g10Note = C => C.note(tx('id.note.slide', { n: g10n }));
   function g10Step(C) {
     if (C.gateOpen(0)) return null;
-    const { x, y } = C.pl, f = FOOD[C.over(x, y)];
+    const { x, y } = C.pl, ch = C.over(x, y), f = FOOD[ch];
     if (!f) return null;
     if (!f[2]) return async () => {
       C.E.SFX.bad && C.E.SFX.bad();
-      await C.talk([nar('Oh no! ' + f[0] + ' ' + f[1][0].toUpperCase() + f[1].slice(1) + ' is junk food! Back to the start!', '哎呀！' + f[0] + ' 是垃圾食品！滑回起点重新来！')]);
+      await C.talk(C.E.teach ? [name10(C, ch), L.ownWrong()] : [nar('Oh no! ' + f[0] + ' ' + f[1][0].toUpperCase() + f[1].slice(1) + ' is junk food! Back to the start!', '哎呀！' + f[0] + ' 是垃圾食品！滑回起点重新来！')]);
       C.teleport(7, 14, 'up');
     };
     return async () => {
@@ -1344,7 +1415,7 @@
       g10n++;
       C.E.SFX.coin && C.E.SFX.coin();
       g10Note(C);
-      await C.talk([nar('Yummy! ' + f[0] + ' The ' + f[1] + ' is healthy food! (' + g10n + '/3)', '好吃！' + f[0] + ' 是健康食物！（' + g10n + '/3）')]);
+      await C.talk([C.E.teach ? name10(C, ch) : nar('Yummy! ' + f[0] + ' The ' + f[1] + ' is healthy food! (' + g10n + '/3)', '好吃！' + f[0] + ' 是健康食物！（' + g10n + '/3）')]);
       if (g10n >= 3) { C.openGate(0, true); C.note(null); C.E.SFX.win(); await C.talk([nar('You ate three healthy foods! The gate to Coach Seal is open.', '你吃到了三种健康食物！通往海狮教练的门打开了。')]); }
     };
   }

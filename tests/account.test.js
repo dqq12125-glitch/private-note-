@@ -498,6 +498,28 @@ function serve() {
     await T.p.click('#sheet .ac-prod[data-kind=monthly] [data-act=ac_buy]'); await T.W(800);
     check(posts === n0, '在苹果的确认框里点了取消：不交服务器、不 finish');
     await T.close();
+    // App 一直没关、会员到期了、苹果那声续费通知没来：回到前台自己核对（iapCurrent）；10 分钟最多一次；退了款的不查
+    const V = await signup(A, 'adult');
+    const T2 = await open({ token: V.token });
+    await T2.until(async () => (await T2.fake()).iap.log.indexOf('iapCurrent') >= 0, 8000); await T2.W(500);
+    await T2.E(async o => {
+      const F = window.__fakeNative, old = await F.newTx(o.p, { token: o.tok, expires: Date.now() + 2500 });
+      F.iap.entitlements = [old]; await EchoAccount.reconcile(); F.iap.entitlements = []; window.__old = old;
+    }, { p: MONTHLY, tok: V.me.iapToken });
+    check((await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', '先是月度会员（两秒半后到期）');
+    await T2.W(3000);
+    const curN = async () => (await T2.fake()).iap.log.filter(m => m === 'iapCurrent').length;
+    const front = () => T2.E(() => document.dispatchEvent(new Event('visibilitychange')));
+    await T2.E(async o => { const F = window.__fakeNative; F.iap.entitlements = [await F.newTx(o.p, { kind: 'renewal', original: window.__old.originalId, token: o.tok })]; }, { p: MONTHLY, tok: V.me.iapToken });
+    const c0 = await curN(); await front();
+    await T2.until(async () => (await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', 6000);
+    const back = (await A.api('GET', '/v1/me', { token: V.token })).json;
+    check(back.plan === 'monthly' && Date.parse(back.subscription.expiresAt) > Date.now() + 20 * 864e5 && (await curN()) === c0 + 1, '续费通知没来：回到前台核对一次，会员接上了', { sub: back.subscription, n: (await curN()) - c0 });
+    await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '没到期：再回到前台不查');
+    await T2.E(() => { EchoAccount.me().subscription = { state: 'expired', expiresAt: new Date(Date.now() - 1000).toISOString() }; }); await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '到期了，可是 10 分钟以内查过：不再查');
+    await T2.close();
   }
 
   // =====================================================================================================

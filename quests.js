@@ -203,6 +203,24 @@
       thanks: [['I went to the maths club, and it was fun this time!', '我去数学社了，这次还挺有意思的！'], ['You gave me good reasons. This is my thank-you gift.', '你说的理由很有道理。这是我的谢礼。']],
       bye: ['Hi! I got a better mark in maths this week!', '嗨！我这周数学考得好多了！'],
     },
+    {
+      id: 'q4-cover', z: 4, map: 't4', npc: 'sci', who: 'Scientist Ivy', g: 'f', kid: false, place: 'Subject Island', role: 'a scientist visiting a school',
+      zh: '一本书，两门课', en: 'One Book, Two Classes',
+      ask: [
+        [ 'My book about old trees has two labels.', '我那本讲古树的书上贴了两张标签。' ],
+        [ 'History or science? Help me plan my school visit.', '去学校该讲历史还是科学呢？帮我想想吧。' ],
+      ],
+      persona: 'You study old trees. On Monday you teach the history of old trees at a school with this book. You are free on Friday and never thought of using the book again. Reveal each fact when asked. You think you must pull one label off. When the student suggests a Friday science class, be delighted: both labels can stay.',
+      opener: 'Which label should I take off?',
+      goal: "Ask about Ivy's job and Monday class, then suggest a Friday class for the same book.",
+      goalZh: '问 Ivy 做什么工作、周一教什么，再提议周五用这本书上另一门课。',
+      steps: [ [ '问她做什么工作', 'What do you do?' ], [ '问她周一教什么', 'What do you teach on Monday?' ], [ '提议周五用它上科学课', 'Use it for science on Friday.' ] ],
+      words: [ [ 'job', '工作' ], [ 'teach', '教' ], [ 'Monday', '星期一' ], [ 'Friday', '星期五' ], [ 'science', '科学' ] ],
+      need: { badges: 4 },
+      reward: { coins: 100, items: [ [ 'superball', 3 ] ] },
+      thanks: [ [ 'Both labels can stay. Thank you!', '两张标签都能留着了，谢谢！' ], [ 'One tree can teach us two things.', '一棵树能教我们两件事。' ] ],
+      bye: [ 'Monday history, Friday science. My book is busy now!', '周一历史，周五科学，我的书可忙啦！' ],
+    },
 
     // ---------------- 第 6 岛 · 社团岛（can / can't）----------------
     {
@@ -222,6 +240,24 @@
       reward: { items: [['waterstone', 1], ['superball', 3]] },
       thanks: [['I joined the club, and I drew a picture of my chess set!', '我进了社团，还画了一幅我的国际象棋！'], ['You asked very good questions. Here, this is for you!', '你问的问题真好。给，这个送你！']],
       bye: ['Hi! Come and see my pictures at the club show!', '嗨！来社团展上看我的画吧！'],
+    },
+    {
+      id: 'q5-hands', z: 5, map: 't5', npc: '3', who: 'Juggler Pip', g: 'm', kid: false, place: 'Club Island', role: 'a juggler planning a club show',
+      zh: '腾不出手的杂耍人', en: 'Hands Full!',
+      ask: [
+        [ 'I need music for my show. Can you help?', '我的节目缺音乐，能帮帮我吗？' ],
+        [ 'I can juggle five balls, but I have no hands for a drum!', '我会抛五个球，可腾不出手打鼓！' ],
+      ],
+      persona: 'You like juggling best. You juggle five balls, so your hands are full and you cannot play a drum. You cannot sing; say so if asked. Be delighted when the student offers to sing or dance while you juggle.',
+      opener: 'How can I make music like this?',
+      goal: 'Ask Pip what he likes doing and if he can sing. Then offer to sing in his show.',
+      goalZh: '问 Pip 喜欢做什么、会不会唱歌，再主动提出你来唱。',
+      steps: [ [ '问他喜欢做什么', 'What do you like doing?' ], [ '问他能不能唱歌', 'Can you sing?' ], [ '主动提出你来唱歌', 'I can sing for your show.' ] ],
+      words: [ [ 'like', '喜欢' ], [ 'sing', '唱歌' ], [ 'music', '音乐' ], [ 'show', '表演' ], [ 'drum', '鼓' ] ],
+      need: { badges: 5 },
+      reward: { coins: 110, items: [ [ 'waterstone', 1 ] ] },
+      thanks: [ [ 'You sang and I juggled. No drum needed!', '你唱歌，我抛球，不用鼓也行！' ], [ 'Even the balls kept time. Thanks!', '连球都跟上了节拍，谢谢！' ] ],
+      bye: [ 'Come and sing at my next show!', '下次表演也来唱歌吧！' ],
     },
 
     // ---------------- 第 7 岛 · 作息岛（一天的安排、时间）----------------
@@ -243,6 +279,24 @@
       thanks: [['The mayor came at the right time, and we had a lovely tea.', '镇长来的时间刚刚好，我们喝了一顿很棒的下午茶。'], ['You are good with time, dear. Please take these.', '你真会安排时间，孩子。这些请收下。']],
       bye: ['Hello, dear! It is tea time. I am never late now.', '你好呀，孩子！到喝茶的时间了，我现在从不迟到。'],
     },
+    {
+      id: 'q6-noon', z: 6, map: 't6', npc: '7', who: 'Hiker Hal', g: 'm', kid: false, place: 'Clock Island', role: 'a hiker who draws the mountain',
+      zh: '迟到的山影', en: 'Too Late at Noon',
+      ask: [
+        [ 'I draw the mountain every day at twelve.', '我每天十二点都画那座山。' ],
+        [ 'Every picture is grey. Can we meet earlier?', '每幅画都是灰的。我们能早点见面吗？' ],
+      ],
+      persona: 'At noon the mountain sends up smoke that hides the peak. Explain when asked. You eat at eleven and can meet at half past eleven by the clock. Accept another reasonable time before noon if it fits.',
+      opener: 'I want to draw the top for once!',
+      goal: 'Ask what happens at noon. Set an earlier time and a meeting place with Hal.',
+      goalZh: '问清中午会发生什么，和 Hal 约好早点见面的时间和地点。',
+      steps: [ [ '问中午发生什么', 'What happens at noon?' ], [ '约十一点半见', "Let's meet at half past eleven." ], [ '确认在钟下见', 'Shall we meet by the clock?' ] ],
+      words: [ [ 'noon', '中午' ], [ 'half past eleven', '十一点半' ], [ 'meet', '见面' ], [ 'clock', '钟' ], [ 'early', '早' ] ],
+      need: { badges: 6 },
+      reward: { coins: 120, items: [ [ 'sunstone', 1 ] ] },
+      thanks: [ [ 'Look, a green mountain at last!', '看，终于画出一座绿色的山了！' ], [ 'Thanks for getting me here before the smoke.', '谢谢你让我赶在冒烟前到了这里。' ] ],
+      bye: [ 'I still draw the smoke on Sundays.', '星期天我还是会画那团烟。' ],
+    },
 
     // ---------------- 第 8 岛 · 生日派对岛（日期、食物、礼物）----------------
     {
@@ -262,6 +316,24 @@
       reward: { coins: 120, items: [['superball', 5], ['revive', 2]] },
       thanks: [['Surprise! Pop loved the party. It danced all afternoon!', '惊喜成功！Pop 可喜欢这个派对了，跳了一下午的舞！'], ['A good planner gets a party bag. Here you are!', '策划高手也有一份派对礼包。给你！']],
       bye: ['Happy birthday... oh, it is you! Pop says hello!', '生日快乐……哦，是你呀！Pop 向你问好！'],
+    },
+    {
+      id: 'q7-deck', z: 7, map: 't7', npc: '6', who: 'Fisher Joe', g: 'm', kid: false, place: 'Party Island', role: 'a fisherman with a birthday invitation',
+      zh: '船上的生日歌', en: 'A Song on the Boat',
+      ask: [
+        [ "I got a birthday card, but it isn't my birthday!", '我收到一张生日卡，可今天不是我的生日！' ],
+        [ "Oh, it's an invitation. I have to fish that day.", '原来是请柬。可那天我得出海。' ],
+      ],
+      persona: 'The card invites you to a party on May fifth. You ask the student to play the host and invite you, so that you can practise your answer. You cannot come: you must fish that day. When invited, decline politely and explain. You come back that evening. Accept an invitation to sing on the boat then. The party is fictional. Never ask about real birthdays.',
+      opener: 'Can you ask me, like the card does? Then I can practise my answer.',
+      goal: 'Play the host and invite Joe to the party on May fifth. After he declines, ask when he will be back and invite him to sing.',
+      goalZh: '扮主人邀请 Joe 参加五月五日的派对。他推辞后，问他何时回来，再请他一起唱歌。',
+      steps: [ [ '邀请他五月五日来参加派对', 'Can you come to the party on May fifth?' ], [ '问他什么时候回来', 'When will you be back?' ], [ '邀请他晚上在船上唱歌', "Let's sing on the boat that evening." ] ],
+      words: [ [ 'party', '派对' ], [ 'May fifth', '五月五日' ], [ 'come', '来' ], [ 'evening', '晚上' ], [ 'boat', '船' ] ],
+      need: { badges: 7 },
+      reward: { coins: 130, items: [ [ 'revive', 2 ] ] },
+      thanks: [ [ 'Thanks for saving a song for me!', '谢谢你给我留了一首歌！' ], [ 'Even the fish came up to listen.', '连鱼都浮上来听了。' ] ],
+      bye: [ 'I keep that card on my boat.', '那张卡片我一直放在船上。' ],
     },
 
     // ---------------- 第 9 岛 · 动物岛（描述动物；七下 Unit 3 现在进行时、Unit 4 方位）----------------
@@ -284,6 +356,24 @@
       thanks: [['We found it behind the tree house. It is safe now!', '我们在树屋后面找到它了，现在它很安全！'], ['It left an egg in its bed. A good trainer should have it. Take it!', '它在窝里留下了一个蛋，应该交给一位好训练师。你带走吧！']],
       bye: ['Hello! Our Nightpaw is sleeping now. Shh!', '你好！我们的夜爪狸正在睡觉呢。嘘！'],
     },
+    {
+      id: 'q8-net', z: 8, map: 't8', npc: '2', who: 'Fisher Bob', g: 'm', kid: false, place: 'Animal Island', role: 'a fisherman watching a dolphin',
+      zh: '不肯游走的小海豚', en: 'The Dolphin That Stayed',
+      ask: [
+        [ 'A little dolphin keeps coming back to the boat.', '一只小海豚总游回船边。' ],
+        [ 'Wait! Its tail is in a net. Call for help!', '等等！它的尾巴在网里，快叫人帮忙！' ],
+      ],
+      persona: 'You are on the pier with a radio. The student speaks through it to the rescue team. Relay their words, confirming the animal, the tail caught in a net and the location as each is given. Keep everyone on shore. Only trained rescuers handle the net.',
+      opener: 'The rescue team is listening.',
+      goal: "Call for help, explain what happened to the dolphin's tail and tell the team where to come.",
+      goalZh: '呼救，说清海豚的尾巴怎么了，告诉救援队去哪里。',
+      steps: [ [ '为小海豚求救', 'Please help the little dolphin!' ], [ '说明它的尾巴在网里', 'Its tail is in a net.' ], [ '请救援队到船边来', 'Come to the boat, please.' ] ],
+      words: [ [ 'help', '帮助' ], [ 'dolphin', '海豚' ], [ 'tail', '尾巴' ], [ 'net', '网' ], [ 'boat', '船' ] ],
+      need: { badges: 8 },
+      reward: { coins: 140, items: [ [ 'superball', 4 ] ] },
+      thanks: [ [ 'The team got the net off. Thank you!', '救援队解开了网，谢谢你！' ], [ 'It came back once more, just to jump!', '它又游回来一次，这次是来跳给我们看的！' ] ],
+      bye: [ 'There goes that little tail again!', '那条小尾巴又出现啦！' ],
+    },
 
     // ---------------- 第 10 岛 · 规则城（规则、礼貌地请求；说服守门人）----------------
     {
@@ -303,6 +393,24 @@
       reward: { items: [['icestone', 1], ['superpotion', 3]] },
       thanks: [['You were polite, and you kept every rule. Well done!', '你很有礼貌，规矩也都遵守了。做得好！'], ['Polite words open many doors. This is a gift from the city.', '有礼貌，走到哪儿门都会为你开。这是市里送你的礼物。']],
       bye: ['Good day! Remember: ask politely, and people will listen.', '你好！记住：有礼貌地说，别人才愿意听。'],
+    },
+    {
+      id: 'q9-ticket', z: 9, map: 't9', npc: '2', who: 'Mr. Grey', g: 'm', kid: false, place: 'Rule City', role: 'a ticket seller on his day off, taking the bus to the library',
+      zh: '两张蓝卡片', en: 'Two Blue Cards',
+      ask: [
+        [ 'I have two blue cards in my pocket, and my bus is coming!', '我口袋里有两张蓝卡片，公交车要来了！' ],
+        [ 'One is for the bus, one is for the library. Which is which? Oh, the light is red!', '一张坐车用，一张借书用，哪张是哪张？哎，红灯了！' ],
+      ],
+      persona: 'You live in Rule City. Today is your day off and you want to take the bus to the library. You have a bus card and a library card, both blue, and you left your glasses at home. One card has a picture of a bus, the other a picture of a book. Say this when asked. You plan to cross on red to catch the bus. Accept a reminder to wait for green.',
+      opener: 'Which one do I need for the bus?',
+      goal: 'Ask where Mr. Grey is going, tell him to use the bus card and stop him from crossing on red.',
+      goalZh: '问 Mr. Grey 要去哪儿，告诉他用公交卡，再劝他别闯红灯。',
+      steps: [ [ '问他要去哪里', 'Where are you going?' ], [ '告诉他用公交卡', 'Use the bus card.' ], [ '提醒他等绿灯', 'Wait for the green light.' ] ],
+      words: [ [ 'bus', '公交车' ], [ 'card', '卡片' ], [ 'library', '图书馆' ], [ 'wait', '等' ], [ 'green light', '绿灯' ] ],
+      need: { badges: 9 },
+      reward: { coins: 150, items: [ [ 'icestone', 1 ] ] },
+      thanks: [ [ 'Thanks! I caught the bus safely.', '谢谢！我平安赶上了公交车。' ], [ 'And my library card is safe too!', '我的借书卡也没丢！' ] ],
+      bye: [ 'I keep the cards in different pockets now.', '现在我把两张卡分开放在不同的口袋里。' ],
     },
 
     // ---------------- 第 11 岛 · 运动美食岛（点餐、数量、价钱）----------------
@@ -325,6 +433,24 @@
       thanks: [['The team ate everything. They say thank you!', '运动队把饭吃得干干净净，他们说谢谢你！'], ['A good helper gets a gift from the chef. Enjoy!', '好帮手有厨师的礼物。请收下！']],
       bye: ['Hello! Are you hungry? My noodles are the best on the island!', '你好！饿了吗？我的面条可是全岛最好吃的！'],
     },
+    {
+      id: 'q10-share', z: 10, map: 't10', npc: '3', who: 'Little Sam', g: 'm', kid: true, place: 'Sports Island', role: 'a young basketball player at a food stall',
+      zh: '一碗饭，两把勺', en: 'One Bowl, Two Spoons',
+      ask: [
+        [ 'We won the game! Now there is just one bowl of rice left.', '我们赢了比赛！可现在只剩一碗饭了。' ],
+        [ 'My teammate is hungry too. Can you order for us?', '我的队友也饿了。你能帮我们点餐吗？' ],
+      ],
+      persona: 'You and another player are at a stall. Repeat each request to the cook. There is only one bowl of chicken and rice. The cook can split it, and there is plenty of water. Be delighted when both players can eat.',
+      opener: 'There are two of us. What can we do?',
+      goal: 'Order chicken and rice, ask to share the last bowl and get water for both players.',
+      goalZh: '点一份鸡肉饭，请摊主把最后一碗分成两份，再给两位球员要水。',
+      steps: [ [ '点鸡肉饭', 'Chicken and rice, please.' ], [ '请把一碗分成两份', 'Can we share one bowl?' ], [ '要两杯水', 'Two glasses of water, please.' ] ],
+      words: [ [ 'chicken', '鸡肉' ], [ 'rice', '米饭' ], [ 'share', '分享' ], [ 'bowl', '碗' ], [ 'water', '水' ] ],
+      need: { badges: 10 },
+      reward: { coins: 160, items: [ [ 'fullheal', 3 ] ] },
+      thanks: [ [ 'Thanks! We each got a spoon.', '谢谢！我们一人拿到一把勺子。' ], [ 'We finished at exactly the same time!', '我们居然同时吃完了！' ] ],
+      bye: [ 'We share the ball and our lunch now.', '现在我们既传球，也分午饭。' ],
+    },
 
     // ---------------- 第 12 岛 · 天气岛（天气、建议；七下 Unit 7 祈使句）----------------
     {
@@ -346,6 +472,25 @@
       thanks: [['I skied in the morning sun and came home before the snow. Perfect!', '我趁上午出太阳滑了雪，下雪前就回家了。太完美了！'], ['I found this egg near the ice lake. It needs a good trainer like you.', '这个蛋是我在冰湖边发现的，它需要一位像你这样的好训练师。']],
       bye: ['Hi! I always check the weather report before I ski now.', '嗨！我现在滑雪前都先看天气预报。'],
     },
+    {
+      id: 'q11-paper', z: 11, map: 't11', npc: 'man11', who: 'Mr. Frost', g: 'm', kid: false, place: 'Weather Island', role: 'a newspaper reader planning a picnic',
+      zh: '会飞的野餐布', en: 'The Flying Picnic Blanket',
+      ask: [
+        [ 'I put the picnic blanket on the snow. It flew right back up!', '我刚在雪地上铺好野餐布，它就飞起来了！' ],
+        [ 'The paper says "Sunny"! Can we still have our picnic?', '报纸上写着「晴」！我们还能野餐吗？' ],
+      ],
+      note: [ 'The forecast says: Sunny and windy today. Rain tomorrow.', '预报上写着：今天晴，风很大。明天有雨。' ],
+      persona: 'You want a picnic on the snow today. You read only the first word of the forecast, "Sunny", and you do not know the rest: it is windy today, and tomorrow it will rain. Let the student tell you. You have a picnic basket ready. Accept a plan to eat inside today instead of waiting until tomorrow.',
+      opener: 'Should we try again tomorrow?',
+      goal: "Point out today's wind and tomorrow's rain. Move the picnic indoors.",
+      goalZh: '指出今天有风、明天有雨，提议把野餐改到室内。',
+      steps: [ [ '说今天风大', "It's windy today." ], [ '说明天会下雨', 'It will rain tomorrow.' ], [ '提议改在屋里吃', "Let's eat inside instead." ] ],
+      words: [ [ 'windy', '有风的' ], [ 'today', '今天' ], [ 'rain', '下雨' ], [ 'tomorrow', '明天' ], [ 'inside', '在屋里' ] ],
+      need: { badges: 11 },
+      reward: { coins: 170, items: [ [ 'superpotion', 4 ] ] },
+      thanks: [ [ 'Thanks! We had a picnic on the floor.', '谢谢！我们坐在地板上野餐了。' ], [ 'The blanket stayed put this time.', '这次野餐布没飞走。' ] ],
+      bye: [ 'It was sunny and windy that day. Now I read the whole forecast.', '那天是晴天，风也很大。现在我会把预报读完。' ],
+    },
 
     // ---------------- 第 13 岛 · 回忆岛（一般过去时；复述一件事）----------------
     {
@@ -366,6 +511,24 @@
       reward: { coins: 300, egg: 'scalepup', shiny: true },
       thanks: [['Now I remember it all: the waterfall, the rainbow, my little dragon.', '现在我全想起来了：瀑布、彩虹，还有我的小龙。'], ['My old partner left this egg for a brave trainer. I think it shines for you.', '我的老伙伴留下了这个蛋，要送给一位勇敢的训练师。我看它是在为你发光。']],
       bye: ['Hello again. Thanks to you, I tell my story to the children every day.', '又见面了。多亏了你，我现在每天都给孩子们讲这个故事。'],
+    },
+    {
+      id: 'q12-dream', z: 12, map: 't12', npc: 'girl12', who: 'Mei', g: 'f', kid: true, place: 'Memory Island', role: 'a girl writing down a dream',
+      zh: '梦里的小票', en: 'A Receipt from a Dream',
+      ask: [
+        [ 'I dreamed I saw a dragon at the shop.', '我梦见自己在商店里看见了龙。' ],
+        [ 'This morning I found a receipt for a cake!', '早上醒来，我发现了一张买蛋糕的小票！' ],
+      ],
+      persona: 'You went to the shop yesterday and bought a cake. A dragon was on the box. Last night you saw it fly in a dream. Reveal the box when asked about the cake. Ask the student to help separate yesterday from the dream. Stay playful.',
+      opener: 'Did I really see a dragon?',
+      goal: 'Ask where Mei went and what she bought. Explain where she saw the dragon fly.',
+      goalZh: '问 Mei 去了哪儿、买了什么，再说清她在哪儿见到龙飞起来。',
+      steps: [ [ '问她昨天去哪儿了', 'Where did you go yesterday?' ], [ '问她买了什么', 'What did you buy?' ], [ '说她在梦里看见龙飞了', 'You saw it fly in your dream.' ] ],
+      words: [ [ 'yesterday', '昨天' ], [ 'went', '去了' ], [ 'bought', '买了' ], [ 'saw', '看见了' ], [ 'dream', '梦' ] ],
+      need: { badges: 12 },
+      reward: { coins: 180, items: [ [ 'revive', 3 ] ] },
+      thanks: [ [ 'Thanks! The dragon on the box is still there.', '谢谢！盒子上的龙还在。' ], [ 'But the cake is gone. I ate it yesterday!', '可是蛋糕不见了，昨天我就吃掉啦！' ] ],
+      bye: [ 'I saved the box and wrote down the dream.', '我留下了盒子，还把梦写了下来。' ],
     },
   ];
   const api = { list: QUESTS, byId: Object.fromEntries(QUESTS.map(q => [q.id, q])) };

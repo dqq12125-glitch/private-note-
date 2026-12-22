@@ -121,6 +121,104 @@ if (want('node') || !ONLY.length) {
       ok(B.T.taught().length === n0, tag + '凑数的答对了也不记进记忆（教过的还是 ' + n0 + ' 个）', { before: n0, after: B.T.taught().length, pi, wi });
     }
   }
+  // 一句话用它自己的意思（2026-12-22 模拟器上看到：「What's your name?」下面写着「我叫 Ana。」，改成听的那一题里真的意思根本不在选项里）——
+  // 出题以后又拼了一包，那一包里有岛民拿这句来问的对话；后登记的不许把先登记的盖掉
+  {
+    const src = fs.readFileSync(path.join(ROOT, 'monsters.js'), 'utf8').replace(/\r/g, ''), cut = n => { const a = src.indexOf('  function ' + n + '('), b = src.indexOf('\n  }\n', a); return src.slice(a, b + 4); };
+    const real = (E, pickQ) => new Function('E', 'shuffle', 'pickQ', 'SOFT', 'listenOpts', cut('meanOpts') + cut('langDef') + 'return { meanOpts, langDef };')(E, a => a.slice().reverse(), pickQ, {}, () => { throw new Error('意思凑不够三个'); });
+    const key = Mean.key;
+    const world = (lang, ml, nl, seed, name) => {
+      require('../teach/data/' + lang + '.js'); require('../teach/data/mean-' + lang + '-' + ml + '.js'); require('../teach/data/mean-' + lang + '-en.js');
+      const CC = Course.get(lang), WW = Mean.create({ course: CC, lang: ml }), S = { teach: { v: 1, who: 'adult', own: name ? { name } : {}, done: {} }, settings: {} };
+      const K = Know.create(() => S.teach, { now: () => 1e12, uses: id => CC.uses(id) });
+      CC.lessons.slice(0, nl).forEach(l => { S.teach.done[l.id] = { a: 1, b: 1 }; l.items.forEach(id => K.mark(id, { skill: 'say', rung: 3, ok: true, help: 1, where: 'lesson' })); });
+      if (nl >= CC.lessons.length) CC.lessons.forEach(l => { S.teach.done[l.id.split('.')[0] + '.big'] = { p: 1 }; });   // 全上完的人，几座岛的大聊天也聊过了（2026-12-22 起没聊过的大聊天不拿来问）
+      const said = [], old = { bestScore: (t, alts) => ({ score: alts.includes(t) ? 100 : 20, heard: alts[0], marks: [] }) };
+      const E = { S, RT: { scr: 'battle' }, save() {}, dayLog: () => ({}), kidMode: () => false, contentAdd: a => { E.reg = (E.reg || []).concat(a); } };
+      const B = BR.create({ E, old, course: () => CC, know: () => K, mean: () => WW, own: () => S.teach.own, teach: () => S.teach, rng: rngOf(seed), say: x => { said.push(x); return Promise.resolve(true); }, contentAdd: () => {}, t: k => k });
+      Object.assign(E, B.fns);
+      return { CC, WW, S, K, E, B, f: B.fns, said, taught: new Set(B.T.taught()) };
+    };
+    // 课里那些「问的那句本身就是教过的回声」：[问的字, 回声, 拿来答的回声]
+    const echoQs = CC => { const by = {}, out = {}; CC.order.forEach(id => { by[CC.get(id).t] = id; }); CC.order.forEach(id => CC.replies(id).forEach(([t, k]) => CC.data.talks[t].nodes[k].say.forEach(s => { if (by[s.t] && by[s.t] !== id) out[s.t] = [s.t, by[s.t], id]; }))); return Object.values(out); };
+    // 1 照着模拟器上那样：英语课、中文界面、第一场
+    {
+      const Q = "What's your name?", id = 'en.whats_name', yes = '你叫什么名字？', bad = []; let w = null, n = 0;
+      for (let seed = 1; seed <= 12; seed++) {   // 换 12 个随机数：抽到这一句，那一包随后就拼好了（和真的对战一样，中间不另外叫什么）
+        w = world('en', 'zh', 1, seed, 'Ana'); let r = null;
+        for (let i = 0; i < 60 && !(r && r.it[0] === Q); i++) r = w.f.revPick(i % 2 ? 'sent' : 'word', 0, new Set(), {});
+        if (!r || r.it[0] !== Q) continue; n++;
+        const m = w.f.meanText(Q), o = real(w.E).meanOpts({ kind: r.q.kind, d: r.d, target: Q, mean: m }), te = w.B.T.idsOf({ en: Q });
+        if (m !== yes) bad.push({ 意思: m });
+        if (o.filter(x => x.c).length !== 1 || o.find(x => x.c).t !== yes || o.filter(x => x.t === yes).length !== 1) bad.push({ 选项: o.map(x => (x.c ? '对 ' : '') + x.t) });
+        if (te.join() !== id) bad.push({ 记在: te });
+      }
+      ok(n >= 6 && !bad.length, '第一场「' + Q + '」（' + n + ' 次）：意思是它自己的；改成听时真的意思在里面、只有一个；记在它自己的回声上', bad);
+      w.f.say(Q); ok(w.said[0] === id, '念的是问句自己的录音', w.said);
+      const alt = (w.CC.get(id).ok || [])[0]; ok(!alt || w.f.bestScore(Q, [alt]).score === 100, '打分认的是问句自己的几种说法', { alt, s: alt && w.f.bestScore(Q, [alt]) });
+      const ans = w.f.bestScore(Q, (w.CC.get('en.im_x').ok || []).map(x => x.replace('{NAME}', 'Ana')).slice(0, 1)); ok(ans.score < 55, '说成回答的不算说对问句', ans);
+    }
+    // 2 四门课：每个教过的回声、每段「问 → 答」；先登记谁都一样
+    for (const lang of ['en', 'es', 'ja', 'zh']) {
+      const ml = lang === 'zh' ? 'en' : 'zh', w = world(lang, ml, 99, 11, 'Ana'), CC = w.CC, bad = [], T = w.B.T;
+      let qs = echoQs(CC); const n = CC.order.length, got = new Set();   // got：真的会问到的（离了那段对话听不懂的不问：「And you?」）
+      for (const back of [false, true]) {
+        const L = back ? CC.order.slice().reverse() : CC.order;
+        L.forEach(id => { for (let h = 0; h < Math.max(1, CC.replies(id).length); h++) { const it = T.dlgIt && T.dlgIt(id, CC.order, h); if (it) got.add(it[0]); } });
+        qs = qs.filter(x => got.has(x[0]));
+        qs.forEach(([t, id]) => { if (w.f.meanText(t) !== w.WW.show(id, w.S.teach.own) || T.idsOf({ en: t }).join() !== id) bad.push([back, t, w.f.meanText(t), T.idsOf({ en: t })]); w.said.length = 0; w.f.say(t); if (w.said[0] !== id) bad.push(['念', t, w.said[0]]); });
+      }
+      ok(T.dlgIt && qs.length > 0 && !bad.length, lang + '：' + qs.length + ' 句问话本身是教过的回声，意思、记分、念都是它自己（' + n + ' 个回声的对话都登记过，正着倒着都一样）', bad);
+      // 问的不是回声：意思是对话里那一句的；念的是它，不是回答；空格填好
+      const wrong = []; let c = 0;
+      CC.order.forEach(id => CC.replies(id).forEach((x, h) => {
+        const it = T.dlgIt && T.dlgIt(id, CC.order, h); if (!it) return; c++;
+        // 离了前情不能单独问的那几处不出，第 h 个不一定是第 h 处：按问的字找回是哪一处
+        const nodeOf = y => CC.data.talks[y[0]].nodes[y[1]]; x = CC.replies(id).find(y => nodeOf(y).say.some(s => s.t.replace(/\{NAME\}/g, 'Ana') === it[0])) || x;
+        const nd = nodeOf(x), ks = nd.say.map(s => key(String(w.WW.of(x[0] + '.' + s.id)).replace(/\{NAME\}/g, 'Ana')));
+        const q = it[0], echo = qs.some(e => e[0] === q);
+        if (/\{/.test(q + it[3].m) || (!/___/.test(w.WW.of(x[0] + '.' + nd.say[0].id)) && !/\{(?!NAME)/.test(nd.say[0].t) && !ks.includes(key(it[3].m)))) wrong.push([q, it[3].m]);
+        if (key(w.f.meanText(q)) === key(it[3].am) && key(it[3].m) !== key(it[3].am)) wrong.push(['意思是回答的', q]);
+        w.said.length = 0; w.f.say(q); const s = w.said[0], sid = typeof s === 'string' ? CC.get(s).t : s && s.t; const self = CC.get(nd.you).t === q;   // 「早上好！」答「早上好！」：问的答的是同一个回声
+        if (!s || (typeof s === 'string' ? s === nd.you && !self : sid !== q)) wrong.push(['念成了回答', q, s]);
+        if (!echo && !self && T.idsOf({ en: q }).includes(id) && !nd.say.some(z => (z.p || []).length === 1)) wrong.push(['记到回答上', q]);
+        if (it[3].uses.some(u => CC.type(u) !== 'item')) wrong.push(['uses 不是回声', it[3].uses]);
+        if (it[2].some(o => key(o) === key(it[1]))) wrong.push(['错的选项就是对的', it]);
+      }));
+      ok(c > 20 && !wrong.length, lang + '：' + c + ' 段「问 → 答」，问句有自己的意思和声音，空格都填好', wrong.slice(0, 6));
+    }
+    // 3 四门课、上过 1 / 2 / 6 节：小招、中招改成听，防守：真的意思正好一个，别的都不是对的意思
+    for (const lang of ['en', 'es', 'ja', 'zh']) {
+      const ml = lang === 'zh' ? 'en' : 'zh', bad = []; let c = 0;
+      for (const nl of [1, 2, 6]) for (let seed = 1; seed <= 4; seed++) {
+        const w = world(lang, ml, nl, seed * 97, seed % 2 ? 'Ana' : ''), all = [], fns = real(w.E, kind => all[kind === 'word' ? 0 : 1]);
+        ['word', 'sent'].forEach(k => all.push(w.f.revPick(k, 0, new Set(), { soft: true }))); w.f.src(0); w.f.revPick('dlg', 0, new Set(), {});
+        all.forEach((r, i) => {
+          c++; const own = r.it[3].m, mt = w.f.meanText(r.it[0]), o = fns.meanOpts({ kind: i ? 'sent' : 'word', d: r.d, target: r.it[0], mean: own }), d = fns.langDef(i ? 1 : 0, r);
+          if (key(mt) !== key(own)) bad.push([nl, r.it[0], mt, own]);
+          [o, d.opts].forEach(L => { if (L.length < 3 || L.filter(x => key(x.t) === key(own)).length !== 1 || L.filter(x => x.c).length !== 1 || L.find(x => x.c).t !== own || new Set(L.map(x => key(x.t))).size !== L.length) bad.push([nl, r.it[0], L]); });
+        });
+      }
+      ok(!bad.length, lang + '：' + c + ' 道题改成听、防守，真的意思都正好一个，没有第二个也对的', bad.slice(0, 4));
+    }
+    // 4 单独拿出来问，对的只有一个：该答「再说一遍」「不知道」的（「你叫……」）不问；别处要另一个答法的不问（「どこから来ましたか？」问朋友那一处）；巴西人不问「是巴西人吗」答「不是」
+    for (const lang of ['en', 'es', 'ja', 'zh']) {
+      const w = world(lang, lang === 'zh' ? 'en' : 'zh', 99, 5, 'Ana'), CC = w.CC, T = w.B.T, bad = [], home = { en: 'country.canada', es: 'country.mexico', ja: 'country.brazil', zh: 'country.netherlands' }[lang], text = CC.data.own.country[home].t; let c = 0, no = 0;
+      w.S.teach.own.COUNTRY = home; const L = CC.order;
+      L.forEach(id => { for (let h = 0; h < Math.max(4, CC.replies(id).length); h++) { const it = T.dlgIt(id, L, h); if (!it) return; c++; const cs = it[3].uses.map(u => CC.get(u).c); if (cs.some(x => /^fix\.|dontknow/.test(x))) bad.push(it.slice(0, 2)); if (cs.includes('say.no')) { no++; if (it[0].includes(text)) bad.push(it.slice(0, 2)); } } });
+      if (lang === 'ja') { const it = T.dlgIt('ja.tomodachi_wa_x', L, 0); if (it && it[0] === 'どこから来ましたか？') bad.push(it.slice(0, 2)); ok(T.dlgIt('ja.x_desu', L, 0)[3].m === '你叫什么名字？', 'ja：「お名前は？」答的是名字'); }
+      ok(c > 20 && (no > 0 || lang === 'en') && !bad.length, lang + '：' + c + ' 段都能单独问，没有「再说一遍」「不知道」当答案的，也不对着' + home + '的人答「不是」', bad.slice(0, 5));
+    }
+    // 5 一样的字一直是一个意思（西语 hijo：孩子 / 儿子）；打分的别的说法不拿第一个空格的词凑第二个
+    {
+      const w = world('es', 'zh', 99, 9, 'Ana'), by = {}; ['es.no_tengo_x', 'es.tengo_x', 'es.es_mi_x'].forEach(id => { for (let i = 0; i < 200; i++) { const f = w.B.T.fill(id); (by[f.t] = by[f.t] || new Set()).add(f.m); } });
+      const two = Object.keys(by).filter(t => by[t].size > 1); ok(!two.length && [...by['No tengo hijos.']].join() === '我没有孩子。', 'es：「No tengo hijos.」一直是「我没有孩子。」，没有一句话两个意思', two.map(t => [t, [...by[t]]]));
+      const J = world('ja', 'zh', 11, 9, 'Ana'); let hit = null;
+      for (let i = 0; i < 200 && !hit; i++) { const x = J.B.api.probe(9, { tap: true }).find(y => y.id === 'ja.x_ga_imasu'); hit = x && x.target; }
+      const kin = String(hit).replace('がいます。', ''); ok(hit && J.f.bestScore(hit, [kin + 'と' + kin + 'がいます。']).score < 55, 'ja：「' + hit + '」不认「' + kin + 'と' + kin + 'がいます。」');
+    }
+    ok(/t\.mean = E\.teach && t\.it \? E\.meanOf\(t\.it\) : E\.meanText\(t\.target\)/.test(src), 'monsters.js：咒语下面的意思跟着这一题走（字一样、意思不一样的也不会拿错）');
+  }
   // 记分：revRight / revWrong / revMiss / addWrong / revLater
   {
     const Y = make({ lessons: 2, scr: 'battle' }), id = C.lessons[0].items[0], r0 = JSON.stringify(Y.K.rec(id));
@@ -175,6 +273,7 @@ if (want('node') || !ONLY.length) {
     const s = X.f.src(0), it = s.d.sents[0];
     X.f.say(it[0], 1, 'f'); X.f.say('Totally unknown line.', 1, 'f');
     ok(X.said.length === 1 && X.calls.includes('say'), 'say：教过的走新教学的录音（EchoTeach.say），别的交回老的', X.said);
+    ok(/o\.say\(k\.say, \{ rate: rate \|\| 0, g, raw: true \}\)\)\.then\(r => \(r === false \|\| r === 'cut' \? r : undefined\)\)/.test(fs.readFileSync(path.join(ROOT, 'teach/bridge.js'), 'utf8')), 'say：没出声（false）、还没响就被换掉（cut）带回去，藏着的字靠它亮出来');
     const b = X.f.bestScore(it[0], [it[0]]); ok(b && typeof b.score === 'number' && 'heard' in b && Array.isArray(b.marks), 'bestScore：{ score, heard, marks }', b);
   }
   // E.teach：岛主、第一场、台词、神兽、力量

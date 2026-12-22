@@ -2,7 +2,7 @@
 //
 //   node tools/teach/voice-list.js <en|es|ja|zh>          → JSON：{ lang, clips: [{ v 声音, k 文件名, t 念的字, r: [[字, 读音]…] | null, kind }], clash, unread }
 //   node tools/teach/voice-list.js <语言> --count         → 只数一数
-//   require('./voice-list.js').list(语言)                 → 同上
+//   require('./voice-list.js').list(语言)                 → 同上；list(语言, { noShow: 1 }) 不算对话里亮给人看的那几张卡（最慢的一段），ask-check.js 只查有没有录音用
 //
 // 声音：'f'、'm' = 教的两个声音（女、男）；别的 = 说话的人（sam、costa…，编号照 units[].cast），一个人一个声音。
 // 教的两个声音念：回声、句子、看一眼的例子、要听懂的话、自己的词（连形式）、数、人名、字母，空格填好的句子，拼句子的字块。
@@ -35,7 +35,7 @@ function readBy(text, pieces) {
   flush(); return out;
 }
 
-function list(lang) {
+function list(lang, o) {
   const Course = require(path.join(ROOT, 'teach/course.js')), Dialog = require(path.join(ROOT, 'teach/dialog.js'));
   const file = path.join(ROOT, 'teach/data', lang + '.js'); delete require.cache[require.resolve(file)]; require(file);
   const D = globalThis.TEACH_DATA[lang], C = Course.wrap(D), cj = lang === 'ja' || lang === 'zh';
@@ -88,7 +88,7 @@ function list(lang) {
   });
   const owns = [{}, { COUNTRY: 'country.brazil', LANG: 'lang.portuguese' }];
   let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  Object.keys(D.talks).forEach(tid => {
+  if (!(o && o.noShow)) Object.keys(D.talks).forEach(tid => {
     const T = D.talks[tid]; cur = tz(tid, T);
     Object.keys(T.nodes).forEach(k => owns.forEach(own => {
       const mk = () => Dialog.create(tid, { course: C, own, nodes: [k], rng }); let d = mk(); const t = d.turn(); if (!t || t.kind !== 'say') return;

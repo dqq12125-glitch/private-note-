@@ -32,7 +32,7 @@ const CAST_LIST = [
   { who: 'tom',   model: 'fisher',  role: 'npc' },
   { who: 'sam',   model: 'kid',     role: 'npc' },
   { who: 'costa', model: 'grandpa', role: 'npc' },
-  { who: 'polly', model: 'leader',  role: 'npc' },
+  { who: 'polly', model: 'polly',   role: 'npc' },
   { who: 'rick',  model: 'student', role: 'npc' },
   { who: 'pen',   model: 'msli',    role: 'npc' },
   { who: 'lucy',  model: 'kidF',    role: 'npc' },
@@ -50,28 +50,30 @@ const CAST_LIST = [
 //   ear = 眼睛那一行从外眼角往外、皮肤断开的地方再加 .004；留胡子的（stache）y 取胡子下面露出来的上嘴唇。
 const CAST_FACE = {
   prof:    { mouth: [.0012, .8273, .031], eyes: [[-.0288, .8702], [.0292, .8702]], er: [.0155, .0092], fx: .0002, ear: .056 },
-  guard:   { mouth: [.0004, .8389, .036], eyes: [[-.0316, .8899], [.0284, .8899]], er: [.017, .0125], fx: -.0006, ear: .062 },
+  guard:   { mouth: [.0005, .8330, .034], eyes: [[-.0302, .8777], [.0289, .8777]], er: [.0149, .0091], fx: -.0006, ear: .067, cuff: 1 },
   granny:  { mouth: [0, .8223, .049], eyes: [[-.0338, .8756], [.0336, .8756]], er: [.0169, .0073], fx: -.0001, ear: .064 },
-  fisher:  { mouth: [.0001, .8548, .04], eyes: [[-.0299, .9078], [.0291, .9078]], er: [.017, .0115], fx: .0001, ear: .068 },
+  fisher:  { mouth: [0, .8351, .039], eyes: [[-.0273, .8840], [.0270, .8840]], er: [.0135, .0083], fx: -.0002, ear: .067, front: .035, elbow: [.85, -1, .15] },
   kid:     { mouth: [.0002, .7921, .044], eyes: [[-.0400, .8421], [.0402, .8421]], er: [.0198, .0188], fx: .0001, ear: .070 },
   grandpa: { mouth: [.0008, .8426, .024], eyes: [[-.0289, .9066], [.0289, .9066]], er: [.0153, .0064], fx: 0, ear: .057, stache: 1 },
-  leader:  { mouth: [.0005, .8578, .026], eyes: [[-.0295, .9143], [.0275, .9143]], er: [.0155, .0085], fx: -.0005, ear: .062, stache: 1 },
+  // 波利船长的模型自带五种画好的表情（形态键 calm / talk / laugh / surprise / sorry，tools/blender/people/polly.py）：嘴和眼睛用她自己的，不印图。
+  // own：哪个动作用哪种（没写的 = 平常那个露牙的笑）；jaw：talk1 的嘴合上一半——[上唇, 下唇, 下巴尖] 的高度、下唇抬多少、嘴的半宽
+  polly:   { mouth: [.0003, .8185, .044], eyes: [[-.0269, .8581], [.0271, .8581]], er: [.0171, .0103], fx: .0001, ear: .063, cuff: 1, elbow: [.85, -1, .15],
+    own: { talk1: 'talk', talk2: 'talk', listen: 'calm', wait: 'calm', ask: 'surprise', happy: 'laugh' }, jaw: { talk1: [.8255, .8060, .7900, .0075, .024] } },
   student: { mouth: [0, .8298, .032], eyes: [[-.0330, .8725], [.0326, .8725]], er: [.0170, .0135], fx: 0, ear: .062 },
-  msli:    { mouth: [.0002, .8504, .032], eyes: [[-.0328, .8974], [.0332, .8974]], er: [.019, .0150], fx: .0002, ear: .070 },
+  msli:    { mouth: [.0005, .8436, .027], eyes: [[-.0337, .8880], [.0334, .8880]], er: [.0185, .0126], fx: -.0002, ear: .084, cuff: 1 },
   kidF:    { mouth: [0, .8067, .037], eyes: [[-.0424, .8592], [.0420, .8592]], er: [.0220, .0185], fx: -.0002, ear: .071 },
-  clerk:   { mouth: [.0008, .838, .04], eyes: [[-.0322, .884], [.0328, .884]], er: [.019, .0165], fx: .0008, ear: .068 },
-  teacher: { mouth: [.0014, .8477, .042], eyes: [[-.0296, .9037], [.0324, .9037]], er: [.0165, .0105], fx: .0004, ear: .066 },
+  clerk:   { mouth: [.0004, .8346, .038], eyes: [[-.0324, .8810], [.0316, .8810]], er: [.0155, .0138], fx: -.0004, ear: .073, elbow: [.85, -1, .15] },
+  teacher: { mouth: [.0003, .8411, .038], eyes: [[-.0291, .8909], [.0289, .8909]], er: [.0141, .0089], fx: -.0001, ear: .071 },
   boy:     { mouth: [0, .8328, .034], eyes: [[-.0325, .8790], [.0320, .8790]], er: [.0170, .0135], fx: 0, ear: .060 },
   girl:    { mouth: [0, .8072, .031], eyes: [[-.0335, .8490], [.0330, .8490]], er: [.0180, .0145], fx: 0, ear: .062 },
 };
 
 // 需要修手臂粘连权重（衣摆、背心、外套、背包）的模型；未列出的原本就很干净
-// （prof、grandpa 换成 Blender 第三版以后不用修了：修了反而把外套、袖子剪出碎片，2026-12-21 拍了修 / 不修对比）
-const RIG_FIX = {
-  leader:  { cutDrop: 0.118, innerCut: 0.036, coreK: 0.78, wristPad: 0.025, maxRad: 0.072, snip: true },
-  fisher:  { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.068, snip: true },
-  clerk:   { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.070, snip: true },
-};
+// （换成 Blender 第三版的人都不用修了：修了反而把外套、袖子剪出碎片——prof、grandpa 2026-12-21，fisher、clerk 2026-12-22 拍了修 / 不修对比。
+//   现在名单是空的；再有老做法的模型要拍，写成 { cutDrop: .095, innerCut: .030, coreK: .84, wristPad: .030, maxRad: .070, snip: true }）
+const RIG_FIX = {};
+// 试拍：PREVIEW=目录 POSES=wait,listen node tools/teach/plates.js people tom ——只把 png 放进那个目录，不压图、不改 META
+const PREVIEW = process.env.PREVIEW || '', ONLY_POSES = (process.env.POSES || '').split(',').filter(Boolean);
 
 // -------------------- 地方列表（第 0、1 岛：竖屏 / 平板 / 横屏，早晨 + 傍晚） --------------------
 const SKY_DAY = ['#5d9ee8', '#88c5f2', '#cae7f8'];
@@ -104,6 +106,7 @@ const SIZES = [
 const PROPS = ['shell', 'shell-open', 'tea', 'rod', 'honey', 'books', 'stall', 'coins', 'paints', 'potion'];
 
 // -------------------- Python WebP 压图工具（一次批量，省进程开销） --------------------
+const LATER = [];   // 人物图等浏览器关了再压（压图慢，别一直占着浏览器）
 function encodeBatch(jobs) {
   if (!jobs.length) return;
   const tmpJson = path.join(ROOT, 'assets', 'teach', '_enc_jobs.json');
@@ -179,11 +182,13 @@ window.PG = (async function () {
 
   function mat(kind, p) {
     const m = new T.MeshToonMaterial({ gradientMap: ramp, map: p.map, side: T.DoubleSide, transparent: false });
-    m.userData.u = { uPart: { value: 0 }, uFace: { value: blank }, uFB: { value: new T.Vector4(0, 0, 1, 1) } };
+    m.userData.u = { uPart: { value: 0 }, uFace: { value: blank }, uFB: { value: new T.Vector4(0, 0, 1, 1) }, uJaw: { value: new T.Vector4(0, 0, 0, 0) }, uJawX: { value: new T.Vector2(0, 1) } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, m.userData.u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aRest; attribute vec3 aPart; varying vec3 vRest; varying vec3 vPart;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\\nvRest = aRest; vPart = aPart;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aRest; attribute vec3 aPart; varying vec3 vRest; varying vec3 vPart; uniform vec4 uJaw; uniform vec2 uJawX;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\\nvRest = aRest; vPart = aPart;')
+        // 嘴合上一半：上唇不动、下唇抬 uJaw.w、到下巴尖又回到 0；出了嘴角就不动——再往外是脸的轮廓，动了下巴会凹进去两块
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\\nif (uJaw.w > 0. && aPart.x > .5) { float jy = aRest.y > uJaw.y ? 1. - smoothstep(uJaw.y, uJaw.x, aRest.y) : smoothstep(uJaw.z, uJaw.y, aRest.y); transformed.y += uJaw.w * jy * (1. - smoothstep(uJawX.y * .4, uJawX.y * .9, abs(aRest.x - uJawX.x))); }');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vRest; varying vec3 vPart; uniform float uPart; uniform sampler2D uFace; uniform vec4 uFB;')
         .replace('#include <map_fragment>', \`#include <map_fragment>
           if (vPart.y > .5) discard;
@@ -198,7 +203,8 @@ window.PG = (async function () {
     const m = base.clone(), pv = base.onBeforeCompile; m.userData = { pLine: true };
     m.onBeforeCompile = s => {
       pv.call(m, s); s.uniforms.uPart = u.uPart;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aPart; varying vec3 vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\\nvPart = aPart;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aPart; varying vec3 vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\\nvPart = aPart;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\\ngl_Position.z += .0012 * aPart.z * gl_Position.w;');   // 胳膊肘那一圈的描边往后退一点：弯得厉害时里面那一层会从袖子里戳出来，像个黑洞
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vPart; uniform float uPart;').replace('void main() {', 'void main() {\\n  if (vPart.y > .5 || (uPart > 1.5 && vPart.x < .5) || (uPart > .5 && uPart < 1.5 && vPart.x > .8)) discard;');
     };
     m.customProgramCacheKey = () => 'plates-line'; return m;
@@ -311,7 +317,7 @@ window.PG = (async function () {
   }
 
   const cache = new Map();
-  async function model(id, rigOpt) {
+  async function model(id, rigOpt, C) {
     if (cache.has(id)) return cache.get(id);
     const inst = P3.create(EchoPeople.MODELS[id] || { id }, { mat }); await inst.ready;
     const mesh = inst.body, sk = mesh.skeleton, B = inst.bones, rest = {};
@@ -344,6 +350,15 @@ window.PG = (async function () {
       }
       return best;
     };
+    // 袖子到手腕的人（CAST_FACE 里写了 cuff）：手是单独的几块（有的人每根手指各是一块），整块连手腕一起不画（不然手腕上的阴影、碎片从捏的手旁边露出来），袖口一个面都不切
+    if (C && C.cuff) {
+      const id = new Map(), W = new Int32Array(n), f = []; for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(q => Math.round(aR[i * 3 + q] * 2e4)).join(); if (!id.has(k)) { id.set(k, f.length); f.push(f.length); } W[i] = id.get(k); }
+      const top = a => { while (f[a] !== a) a = f[a] = f[f[a]]; return a; }; for (let t = 0; t < ind.length; t += 3) { const a = top(W[ind[t]]); f[top(W[ind[t + 1]])] = a; f[top(W[ind[t + 2]])] = a; }
+      const all = {}, hd = {}; for (let i = 0; i < n; i++) { const c = top(W[i]); all[c] = (all[c] || 0) + 1; if (aP[i * 3 + 1] > .5) hd[c] = (hd[c] || 0) + 1; }
+      const own = Object.keys(hd).filter(c => hd[c] > all[c] * .5); if (own.length < 2) throw new Error(inst.id + ' 的手不是单独的块，别写 cuff');
+      const S = new Set(own.map(Number)); for (let i = 0; i < n; i++) aP[i * 3 + 1] = S.has(top(W[i])) ? 1 : 0;
+    }
+    for (const nm of ['farmR', 'farmL']) if (rest[nm]) for (let i = 0; i < n; i++) if (Math.hypot(aR[i * 3] - rest[nm].x, aR[i * 3 + 1] - rest[nm].y, aR[i * 3 + 2] - rest[nm].z) < .062) aP[i * 3 + 2] = 1;   // 胳膊肘一圈，见 lineFor
     if (inst.line) { inst.line.geometry = g; inst.line.frustumCulled = false; inst.line.material = lineFor(inst.line.material, o.u); }   // Blender 做的人自带描边：手换成捏的，手的描边也不要
     if (rigOpt) fixModelRig(o, rigOpt);
     scene.remove(inst.root);
@@ -373,7 +388,7 @@ window.PG = (async function () {
     const cone = (p, s) => { const [a, b, ra, rb] = s, bax = b[0] - a[0], bay = b[1] - a[1], baz = b[2] - a[2], pax = p[0] - a[0], pay = p[1] - a[1], paz = p[2] - a[2], t = Math.max(0, Math.min(1, (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz))); return R3(pax - bax * t, pay - bay * t, paz - baz * t) - (ra + (rb - ra) * t); };
     const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
     const sd = (x, y, z) => { const p = [x, y, z * 1.12]; let d = 9; for (const s of palm) d = smin(d, cone(p, s), .010); let f = 9; for (const ch of fing) { let e = 9; for (const s of ch) e = smin(e, cone(p, s), .0035); f = Math.min(f, e); } return smin(d, f, .0042); };
-    const st = .00115, lo = [-.036, -.022, -.026], hi = [.048, .096, .060], N = lo.map((a, i) => Math.ceil((hi[i] - a) / st) + 1), [nx, ny, nz] = N, F = new Float32Array(nx * ny * nz);
+    const st = .00115, lo = [-.036, -.022, -.026], hi = [.060, .096, .060], N = lo.map((a, i) => Math.ceil((hi[i] - a) / st) + 1), [nx, ny, nz] = N, F = new Float32Array(nx * ny * nz);
     let q = 0; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[q++] = sd(lo[0] + i * st, lo[1] + j * st, lo[2] + k * st);
     const id = new Int32Array(F.length).fill(-1), pos = [], idx = [], C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], at = (i, j, k) => k * nx * ny + j * nx + i;
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
@@ -431,13 +446,20 @@ window.PG = (async function () {
     const t = new T.CanvasTexture(cv); t.premultiplyAlpha = true; t.generateMipmaps = true; return m.faces[key] = { t, box: [C.fx, cy, -.02, FS] };
   }
   function skinOf(m, C) { const my = C.mouth[1], ey = C.eyes[0][1], L = []; for (const e of C.eyes) for (const t of [.45, .55, .65]) for (const d of [-.006, 0, .006]) { const q = m.texAt(e[0] * .85 + d, ey + (my - ey) * t); if (q) L.push(q.c); } L.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])); return L[Math.floor(L.length * .6)] || [235, 198, 170]; }
+  // 模型自带的表情：开一种、别的关掉；jaw 见 CAST_FACE.polly
+  function own(m, C, pn) {
+    const D = m.mesh.morphTargetDictionary, I = m.mesh.morphTargetInfluences; if (!D || !I) return false;
+    const k = C.own && pn ? C.own[pn] : '', J = C.jaw && pn && C.jaw[pn]; I.fill(0); if (k) { if (!(k in D)) throw new Error(m.id + ' 没有表情 ' + k); I[D[k]] = 1; }
+    if (J) { m.u.uJaw.value.set(J[0], J[1], J[2], J[3] / m.mesh.getWorldScale(V3()).y); m.u.uJawX.value.set(C.mouth[0], J[4]); } else m.u.uJaw.value.w = 0;
+    return !!C.own;
+  }
   function face(m, C, o) { const u = m.u; if (!o || (!o.mouth && !o.eyes)) { u.uFace.value = blank; return; } const f = faceTex(m, C, o); u.uFace.value = f.t; u.uFB.value.set(...f.box); }
 
   const hands = new T.Group(); scene.add(hands);
   const ft = (a, b) => Q().setFromUnitVectors(a.clone().normalize(), b.clone().normalize());
 
   function posesFor(m, C) {
-    const r = m.rest, sx = Math.abs(r.uarmR.x), sy = r.uarmR.y, arm = r.uarmR.distanceTo(r.farmR) + r.farmR.distanceTo(r.handR), k = arm / .305, ey = (C.mouth[1] + C.eyes[0][1]) / 2, ex = C.ear;
+    const r = m.rest, sx = Math.abs(r.uarmR.x), sy = r.uarmR.y, arm = r.uarmR.distanceTo(r.farmR) + r.farmR.distanceTo(r.handR), k = arm / .305, ey = (C.mouth[1] + C.eyes[0][1]) / 2, ex = C.ear, fz = C.front || 0;   // elbow：手放在耳边时胳膊肘朝哪（袖子在肘弯里折出黑缝的人换个方向）； front：衣服厚（马甲口袋）的人，两手叠在身前时往前多少
     const at = (x, y, z) => [sx + x * k, sy + y * k, z * k];
     const down = { u: [.17, -1, -.02], f: [.08, -1, .14], fd: [.02, -1, .10], pn: [-1, .02, .12], h: 'relax' };
     const near = [.35, -1, -.15];
@@ -445,8 +467,8 @@ window.PG = (async function () {
       idle:     { R: down, L: down },
       talk1:    { R: { at: at(.078, -.108, .085), el: near, fd: [.24, 1, .05], pn: [-.55, .12, .85], h: 'flat' }, L: down },
       talk2:    { R: { at: at(.098, -.140, .075), el: near, fd: [.62, .80, .10], pn: [-.35, .30, .85], h: 'flat' }, L: { at: at(.092, -.150, .085), el: near, fd: [.55, .85, .10], pn: [-.35, .28, .85], h: 'flat' } },
-      listen:   { R: { at: [Math.max(ex + .022, sx + .012), ey - .052, .012], el: [.42, -1, .75], fd: [-.06, 1, -.05], pn: [-.50, 0, .85], h: 'cup' }, L: down },
-      wait:     { R: { at: [.034, sy - .262 * k, .112], el: [1, -.6, -.2], fd: [-.95, -.42, .10], pn: [.05, -.25, -1], h: 'relax' }, L: { at: [.026, sy - .255 * k, .092], el: [1, -.6, -.2], fd: [-.95, -.40, .05], pn: [.05, -.25, -1], h: 'relax' } },
+      listen:   { R: { at: [Math.max(ex + .022, sx + .012), ey - .052, .012], el: C.elbow || [.42, -1, .75], fd: [-.06, 1, -.05], pn: [-.50, 0, .85], h: 'cup' }, L: down },
+      wait:     { R: { at: [.034, sy - .262 * k, .112 + fz], el: [1, -.6, -.2 + fz * 14], fd: [-.95, -.42, .10], pn: [.05, -.25, -1], h: 'relax' }, L: { at: [.026, sy - .255 * k, .092 + fz], el: [1, -.6, -.2 + fz * 14], fd: [-.95, -.40, .05], pn: [.05, -.25, -1], h: 'relax' } },
       ask:      { R: { at: at(.120, -.165, .060), el: near, fd: [.95, .34, .12], pn: [-.20, .60, .80], h: 'flat' }, L: { at: at(.120, -.165, .060), el: near, fd: [.95, .34, .12], pn: [-.20, .60, .80], h: 'flat' } },
       wave:     { R: { at: [Math.max(ex + .062, sx + .092), sy + .006 * k, .062], el: [.45, -1, -.05], fd: [.30, 1, 0], pn: [-.10, 0, 1], h: 'open' }, L: down },
       hold:     { R: { at: at(.058, -.062, .090), el: near, fd: [-.05, 1, .10], pn: [-.70, 0, .70], h: 'hold' }, L: down },
@@ -622,7 +644,7 @@ window.PG = (async function () {
     return png;
   }
 
-  return window.PGx = { skinOf, face, model, posesFor, pose, shot, shotProp };
+  return window.PGx = { skinOf, face, own, model, posesFor, pose, shot, shotProp };
 })();
 `;
 
@@ -693,7 +715,7 @@ async function shootPeople(browser, base, filter) {
   for (const item of list) {
     const C = CAST_FACE[item.model];
     const rigOpt = RIG_FIX[item.model] || null;
-    meta[item.who] = meta[item.who] || { model: item.model, role: item.role, f: {}, q: {}, b: {} };
+    meta[item.who] = meta[item.who] || { model: item.model, role: item.role, f: {}, q: {}, b: {} }; meta[item.who].model = item.model;   // 换了模型，旧的名字别留着
     const views = item.role === 'npc'
       ? [
           { key: 'f', yaw: 0,   w: 460, h: 600, ss: 2, poses: NPC_POSES, prefix: item.who + '-' },
@@ -704,16 +726,17 @@ async function shootPeople(browser, base, filter) {
           { key: 'b', yaw: 180, w: 420, h: 550, ss: 2, poses: PLAYER_POSES, prefix: item.who + '-b-' },
         ];
 
+    if (PREVIEW && ONLY_POSES.length) views.forEach(v => { v.poses = v.poses.filter(q => ONLY_POSES.includes(q[0])); });
     for (const v of views) {
       const out = await p.evaluate(async ([modelId, faceCfg, rig, view]) => {
         const G = window.PGx;
-        const m = await G.model(modelId, rig);
+        const m = await G.model(modelId, rig, faceCfg);
         if (!m.skin) m.skin = G.skinOf(m, faceCfg);
         const P = G.posesFor(m, faceCfg);
         const res = [];
         for (const [pn, expr] of view.poses) {
           const poseKey = (view.key === 'b' && pn === 'hold') ? 'holdBack' : pn;
-          G.face(m, faceCfg, view.key === 'b' ? null : expr);
+          G.face(m, faceCfg, view.key === 'b' || G.own(m, faceCfg, pn) ? null : expr);
           let s = null;
           for (let k = 0; k < 14; k++) {   // 手碰到图边：手往身子这边收、手指往上竖一点，再拍一次（最多收十几回）
             const q = Object.assign({ yaw: view.yaw }, P[poseKey]), f = 1 - k * .045;
@@ -728,6 +751,7 @@ async function shootPeople(browser, base, filter) {
       }, [item.model, C, rigOpt, v]);
 
       for (const r of out) {
+        if (PREVIEW) { fs.mkdirSync(PREVIEW, { recursive: true }); fs.writeFileSync(path.join(PREVIEW, v.prefix + r.pn + '.png'), Buffer.from(r.png.split(',')[1], 'base64')); continue; }
         const tmpPng = path.join(OUT_PEOPLE, '_' + v.prefix + r.pn + '.png');
         const dstWebp = path.join(OUT_PEOPLE, v.prefix + r.pn + '.webp');
         fs.writeFileSync(tmpPng, Buffer.from(r.png.split(',')[1], 'base64'));
@@ -737,8 +761,7 @@ async function shootPeople(browser, base, filter) {
     }
     console.log('  [people]', item.who, '(' + item.model + ') ok');
   }
-  encodeBatch(encJobs);
-  fs.writeFileSync(META_FN, JSON.stringify(meta, null, 2));
+  if (!PREVIEW) { LATER.push(...encJobs); fs.writeFileSync(META_FN, JSON.stringify(meta, null, 2)); }
   await ctx.close();
 }
 
@@ -921,7 +944,7 @@ function writeMeta() {
   const fn = path.join(ROOT, 'teach', 'stage.js'), src = fs.readFileSync(fn, 'utf8');
   const re = /(\/\*__META_START__\*\/)[\s\S]*?(\/\*__META_END__\*\/)/;
   if (!re.test(src)) throw new Error('teach/stage.js 找不到 META 的位置');
-  fs.writeFileSync(fn, src.replace(re, (m, a, b) => a + '\n  const META = {\n' + rows.join('\n') + '\n  };\n  ' + b));
+  fs.writeFileSync(fn, src.replace(re, (m, a, b) => a + ['', '  const META = {', ...rows, '  };', '  '].join(src.includes('\r\n') ? '\r\n' : '\n') + b));   // 换行跟着文件走
   console.log('teach/stage.js 的 META：' + rows.length + ' 个人');
 }
 
@@ -933,13 +956,14 @@ function writeMeta() {
   const { s, base } = await startServer();
   const browser = await launchBrowser();
   try {
-    if (mode === 'all' || mode === 'people') { await shootPeople(browser, base, filter); writeMeta(); }
+    if (mode === 'all' || mode === 'people') { await shootPeople(browser, base, filter); if (!PREVIEW) writeMeta(); }
     if (mode === 'all' || mode === 'props')  await shootProps(browser, base, filter);
     if (mode === 'all' || mode === 'places') await shootPlaces(browser, base, filter);
   } finally {
     await browser.close();
     s.close();
   }
+  encodeBatch(LATER);
 
   // 统计体积
   const sumDir = dir => {

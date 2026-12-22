@@ -316,20 +316,48 @@
     words.forEach((w, k) => toks(w).forEach(t => { T.push(t); owner.push(k); }));
     if (!T.length || !String(heard || '').trim()) return zero;
     const names = nameIdx(words, ctx.names);
-    const isName = T.map((t, i) => names.has(owner[i]) && !FUNC.has(t.w) && !NOT_NAME.has(t.w) && t.w.length >= 3);
+    const isName = T.map((t, i) => names.has(owner[i]) && !FUNC.has(t.w) && !NOT_NAME.has(t.w) && !CARDINAL.has(t.w) && t.w.length >= 3);
     const wt = T.map(t => (FUNC.has(t.w) && !QW.has(t.a) ? 1 : 2));
-    const acc = ACC.test(String(heard).toLowerCase());
+    // 「No, no tengo.」后面自己还有否定：开头的 No 说不说意思一样，不算关键的词（没说照样不给 Perfect）
+    // 「No, tengo hermanos」多了一个逗号，意思正好反过来：那个 No 是开头的，后面的 no 没说
+    // 「No, no. Hablo español.」后面没有否定，刚好相反：no hablo español 是反的，断开了的 no, hablo español 才对
+    const alone = /^\P{L}*no\s*[,.;!]\s*(?!no(?!\p{L}))/iu.test(String(heard));
+    const lead = T[0].w === 'no' && T.some((t, i) => i && NEGW.has(t.w)) && (/^\P{L}*no\s*,\s*no\s*[.;!]/iu.test(target) ? alone : !(alone && /^\P{L}*no\s*[,.;]\s*no(?!\p{L})/iu.test(target)));
+    if (lead) wt[0] = 1;
+    // 目标在数数（Uno, dos, tres.）：数和数之间有标点
+    const list = T.some((t, i) => i + 1 < T.length && CARDINAL.has(t.w) && CARDINAL.has(T[i + 1].w) && owner[i] !== owner[i + 1] && /[^\p{L}\p{N}]$/u.test(words[owner[i]]));
+    const acc = ACC.test(String(heard).toLowerCase()), TW = new Set(T.map(t => t.w));
     let best = null;
-    for (const hv of variants(heard)) {
+    for (const hv of variants(heard).concat(countRun(words, heard).flatMap(variants))) {
       let H = toks(hv);
       if (!H.length) continue;
       H = rejoin(T, H, isName);
-      const r = one(T, H, owner, P, isName, wt, acc);
-      if (!best || r.score > best.score) best = r;
+      // 说到一半从头再来的（tengo, tengo dos gatos）：重复的那一截只算一份，再打一次分
+      // 中间夹着嗯啊的（cuesta dos, eh, cuesta dos monedas）先去掉嗯啊再找；目标里有的词（este 也是「这个」）不去
+      const same = { key: t => t.w, num: t => !list && CARDINAL.has(t.w), T }, bare = H.filter(t => TW.has(t.w) || !/^(eh+|em+|um+|mm+|este)$/.test(t.w));
+      [H, L.once(H, same), bare.length < H.length ? L.once(bare, same) : null].forEach(h => {
+        const r = h && one(T, h, owner, P, isName, wt, acc, lead);
+        if (r && (!best || r.score > best.score)) best = r;
+      });
     }
     return best || zero;
   }
-  function one(T, H, owner, P, isName, wt, acc) {
+  // 目标在数数（Seis, siete, ocho.）：识别会连着写成 678 / 1112131415。正好是目标里挨着的几个数连起来，才拆开
+  function countRun(words, heard) {
+    const val = words.map(w => { const t = toks(w), v = t.length === 1 ? CARD1.indexOf(t[0].w) : -1; return v; }), out = new Set();
+    String(heard).replace(/\d[\d.,]*\d/g, (m, at) => {
+      const d = m.replace(/[.,]/g, '');
+      if (d.length < 3) return m;
+      for (let i = 0; i < val.length; i++) for (let k = i, s = ''; k < val.length && val[k] >= 0 && s.length < d.length; k++) {
+        s += val[k];
+        if (s === d && k > i) { out.add(heard.slice(0, at) + ' ' + val.slice(i, k + 1).join(' ') + ' ' + heard.slice(at + m.length)); return m; }
+        if (!/[^\p{L}\p{N}]$/u.test(words[k])) break;
+      }
+      return m;
+    });
+    return Array.from(out);
+  }
+  function one(T, H, owner, P, isName, wt, acc, lead) {
     const n = T.length, memo = new Map();
     const val = (i, k, j) => {
       if (j !== k + 1) return 0;
@@ -340,8 +368,19 @@
     const sp = () => [1, 1];
     const { got, at } = L.alignSpans(n, H.length, wt, val, sp, () => 1);
     // 多说了一个 no / nunca……（目标里没有）：意思反了
-    const cov = L.covered(at, got, H.length), negs = x => x.filter(t => NEGW.has(t.w)).length;
-    const extraNeg = negs(H) > negs(T) && H.some((t, k) => NEGW.has(t.w) && !cov[k]);
+    // 连着说几个 no 算一个；lead：开头的 No 不算（「No, gracias.」没有这一条，漏了 No 不行）。
+    // 听到的那边，开头的 No 真的说了才减：「no es una bolsa, no es un bolígrafo」的第一个 no 是后面那句的
+    const cov = L.covered(at, got, H.length), nneg = x => x.filter(t => NEGW.has(t.w)).length;
+    const negs = x => { const y = x.filter((t, k) => t.w !== 'no' || !x[k - 1] || x[k - 1].w !== 'no'); return nneg(y) - (lead && (x === T || got[0]) && y.length > 1 && y[0].w === 'no' && nneg(y.slice(1)) ? 1 : 0); };
+    const nT = negs(T), nH = negs(H);
+    const extraNeg = nH < nT || (nH > nT && H.some((t, k) => NEGW.has(t.w) && !cov[k]));
+    // 数字展开后，不能跳过其中一段（如 ciento diez 里的 ciento）。只差词尾的（uno / un、doscientos / doscientas）照旧算半对。
+    const wrongNumber = T.some((t, k) => CARDINAL.has(t.w) && !got[k]) ||
+      H.some((t, k) => CARDINAL.has(t.w) && !cov[k] && !(t.w === 'mil' && H[k + 1] && H[k + 1].w === 'gracias' && !(H[k - 1] && CARDINAL.has(H[k - 1].w))));   // mil gracias 不是数
+    // 开头的 No 说成了 Sí（sí, no tengo / claro, no tengo / oye, sí, no tengo）：不是少说，是说错了
+    const n0 = H.findIndex(t => NEGW.has(t.w)), yes = lead && H.slice(0, Math.max(0, n0)).some(t => /^(si|sip|claro|supuesto|yes)$/.test(t.w) && !T.some(x => x.w === t.w)) && nneg(H) < nneg(T);
+    // las tres / las tres y media、y cuarto、menos cuarto：不是数，单独数，多了就是另一个时间
+    const part = x => x.filter((t, k) => k > 1 && ((t.w === 'media' && x[k - 1].w === 'y') || (t.w === 'cuarto' && /^(y|menos)$/.test(x[k - 1].w))) && (x[k - 2].w === 'una' || CARDINAL.has(x[k - 2].w))).length;
     const items = T.map((t, i) => ({ wt: wt[i], n: 1, piece: owner[i], name: isName[i] }));
     let whole = null;
     if (n <= 2) {
@@ -351,8 +390,11 @@
       whole = { eq, split: n !== H.length, sim: (1 - L.lev(a, b) / Math.max(a.length, b.length, 1)) * 0.95 };
     }
     const contig = n <= 3 && L.contig(n, H.length, val, sp);
-    return L.negCap(L.finish({ items, got, pieces: P, nH: H.length, whole, contig }), extraNeg);
+    return L.negCap(L.finish({ items, got, pieces: P, nH: H.length, whole, contig }), extraNeg || wrongNumber || yes || part(H) > part(T));
   }
+  const CARDINAL = new Set([...U, ...T10, ...C100, ...C100.map(x => x.replace(/os$/, 'as')),
+    'veintiun', 'veintiuna', 'cien', 'mil', 'millon', 'millones'].map(fold));
+  const CARD1 = U.map(fold);   // 一个词的数，0–29
   const NEGW = set('no nunca jamas tampoco ni');
 
   // ---------- 提示、排句子、聊天 ----------

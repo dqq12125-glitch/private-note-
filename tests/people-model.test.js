@@ -19,7 +19,7 @@ if (process.env.CHROMIUM_PATH) opts.executablePath = process.env.CHROMIUM_PATH;
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; };
 const TRIS_MAX = 9000, TRIS_HD = 30000, TRIS_LO = 9000;
-const HERO = ['boy', 'girl', 'leo', 'mia', 'prof', 'whisper', 'rumble', 'mute', 'champion'];   // 和 people.js 里的 HERO 一样：别人不许长成他们
+const HERO = ['boy', 'girl', 'leo', 'mia', 'prof', 'whisper', 'rumble', 'mute', 'champion', 'polly'];   // 和 people.js 里的 HERO 一样：别人不许长成他们
 const BONES15 = ['hips', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 // 空白页：只加载 three、people.js、people3d.js（ECHO_BASE 写在 people3d.js 之前，它一加载就去读索引）
 const BLANK = '<!doctype html><meta charset="utf-8"><title>blank</title><canvas id="gl" width="128" height="128"></canvas><script src="/vendor/three.min.js"></script><script src="/people.js"></script><script>window.ECHO_BASE = "/";</script><script src="/people3d.js"></script>';

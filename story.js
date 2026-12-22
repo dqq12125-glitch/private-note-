@@ -28,6 +28,8 @@
   const typeName = t => { const T = window.DEX && DEX.TYPES[t]; return T ? (I18N ? I18N.label(T) : T.zh) : t; };
   if (I18N) I18N.add({
     zh: {
+      'st.hall.listen': '仔细听！点右上角的喇叭可以再听一遍。', 'st.hall.pick': '听一听，选出你听到的颜色，再大声说出来。', 'st.hall.order': '仔细听，再按顺序踩地上的格子。',
+      'st.hall.next': '刚才听到的下一个是星期几？选出来，再大声说出来。', 'st.hall.clock': '仔细听，把钟拨到这个时间。', 'st.hall.path': '仔细听，再选一条路。', 'st.hall.right': '说对了！门开了！', 'st.hall.wrong': '不是这个。回到起点，再试一次！',
       'st.who.nar': '旁白', 'st.who.statue': '雕像',
       // 开场：小岛通行证
       'st.pass.boy': '男孩', 'st.pass.girl': '女孩',
@@ -145,6 +147,8 @@
       'st.mile.streak': '连续打卡 30 天', 'st.mile.recall': '不看字说对 300 句英语',
     },
     en: {
+      'st.hall.listen': 'Listen! Tap the speaker at the top right to hear it again.', 'st.hall.pick': 'Listen, choose the colour you hear and say it out loud.', 'st.hall.order': 'Listen, then step on the tiles in the same order.',
+      'st.hall.next': 'Which day did you hear next? Choose it and say it out loud.', 'st.hall.clock': 'Listen, then set the clock to that time.', 'st.hall.path': 'Listen, then choose a path.', 'st.hall.right': 'That\'s right! The door is open!', 'st.hall.wrong': 'Not this one! Back to the start.',
       'st.who.nar': 'Narrator', 'st.who.statue': 'Statue',
       'st.pass.boy': 'Boy', 'st.pass.girl': 'Girl',
       'st.name.ph': 'Type an English name', 'st.name.ok': 'OK',
@@ -652,10 +656,12 @@
   async function statueQuiz(C, f) {
     const z = C.map.z, key = 'g' + z + ':' + f.x + ':' + f.y, w = C.E.W[z], nar = (en, zh, x) => Object.assign({ who: tx('st.who.statue'), emo: '🗿', en, zh }, x || {});
     if (C.flag(key)) { await C.talk([nar('The statue is shining.', '这座雕像已经亮了。')]); return; }
-    const sr = C.E.src ? C.E.src(z) : { w: z, d: w }, k = Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
-    const opts = [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))].sort(() => Math.random() - .5);
+    const sr = C.E.src ? C.E.src(z) : { w: z, d: w }, T = C.E.teach, ak = T ? T.asks(sr.d.dlgs) : [], k = ak.length ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * sr.d.dlgs.length);   // 有几成换成课本正在学的单元
+    // 新教学：教过的里还没有一句能单独问的，雕像就念一个教过的词，点出它的意思（和村民送药水一样）；不拿没教过的来问
+    const h = T && !ak.length ? C.E.revPick('word', z, new Set(), { soft: true }) : null, it = h ? h.it : sr.d.dlgs[k], m = x => C.E.meanOf(x), q = h ? h.q : { kind: 'dlg', w: sr.w, i: k };
+    const opts = (h ? [{ c: true, t: m(it) || it[0] }, ...h.d.words.filter(x => x[0] !== it[0] && (!m(it) || (m(x) && m(x) !== m(it)))).slice(0, 2).map(x => ({ t: m(it) ? m(x) : x[0] }))] : [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]).sort(() => Math.random() - .5);
     let ok = false;
-    await C.talk([nar(it[0], '雕像在问你问题。选出合适的回答，再大声说出来。', { kind: 'answer', opts, q: { kind: 'dlg', w: sr.w, i: k }, pass: () => { ok = true; return []; }, fail: () => [nar('The statue stays dark. Try again!', '雕像没有亮。再试一次吧！')] })]);
+    await C.talk([nar(it[0], h ? '' : '雕像在问你问题。选出合适的回答，再大声说出来。', Object.assign({ kind: 'answer', opts, q, pass: () => { ok = true; return []; }, fail: () => [nar('The statue stays dark. Try again!', '雕像没有亮。再试一次吧！')] }, h ? { pickMean: true, ui: T.t('br.pick'), pic: it[2] || null } : null))]);
     if (!ok) return;
     C.set(key);
     const n = litN(C, z);
@@ -666,7 +672,7 @@
   }
   function leaderGate(C, n) {
     const z = C.map.z, b = C.E.W[z].boss;
-    const L = (en, zh) => ({ who: b.name, emo: b.emoji, g: n.g || 'm', en, zh });
+    const g = n.g || (window.EchoWorld && EchoWorld.leaderG ? EchoWorld.leaderG(z) : 'm'), L = (en, zh) => ({ who: b.name, emo: b.emoji, g, en, zh });
     if (ISLES[C.map.isle]) {
       if (z >= 1 && !C.flag(chFlag(z)) && !C.E.S.mon.badges[z]) return () => C.talk([L(...(ISLES[C.map.isle].busy || ['Something is wrong on our island. I cannot battle now.', '岛上出事了，我现在没心思对战。'])), L('Please help the people on the island first!', '请你先去帮帮岛上的人吧！')]);
       return null;
@@ -1040,10 +1046,38 @@
     // 输了 / 逃跑：它还在这里，准备好了再对着它按 A
   }
 
+  // ---------- 公开版的门厅：题目直接用这门课写（isles/*.js 里按语言排好的那几句）----------
+  // own：说的就是要学的那句。en / zh 是同一句的英语、中文，下面那行意思照界面语言查（界面语言就是在学的语言：没有这一行）
+  // ownHear：只听的那页。不出意思（出了等于把答案写出来），写一句该做什么（k 是字表的键）
+  const own = (C, en, zh, x) => Object.assign({ lang: true, own: true, gl: I18N ? I18N.gloss({ en, zh }, (C.E && C.E.course) || 'en') : zh }, x || {});
+  const ownHear = (k, x) => Object.assign({ lang: true, own: true, hideEn: true, ui: tx(k) }, x || {});
+  // 踩错了、停错了：上一页是那个词，这一页用界面语言说清楚「不是这个，回到起点」（没有要学的话，也没有 🔊）
+  const ownWrong = () => ({ who: tx('st.who.nar'), emo: '↩️', en: '', zh: '', lang: true, own: true, plain: true, ui: tx('st.hall.wrong') });
+  // 日语、中文的门厅台词的读音。T = { ja: [...], zh: [...] }，一句写成「店の[みせの]|となりです。[となりです]」：| 分词块，[] 里是这一块的读音（整块都是假名的不用写）。
+  // 开题以前调一次：登记进条目表（game.js 的 contentAdd），题目、选项、要说的词就都标上读音，打分、手机朗读也照这个读音。西语、英语没有读音，不登记
+  const READS = new WeakMap();   // 这次打开的游戏（C.E）→ { 句子: 条目 }
+  function readsOf(C) { let m = READS.get(C.E); if (!m) READS.set(C.E, m = new Map()); return m; }
+  function readAdd(C, list) {
+    const M = readsOf(C), add = list.filter(e => !M.has(e.t));
+    if (!add.length) return;
+    add.forEach(e => M.set(e.t, e));
+    if (C.E.contentAdd) C.E.contentAdd(add);
+  }
+  const reads = (C, T) => readAdd(C, (T[C.E.course] || []).map(s => {
+    const ps = s.split('|').map(p => /^([^[]+)(?:\[([^\]]+)\])?$/.exec(p)), seg = ps.map(p => p[1]);
+    return { t: seg.join(''), seg, r: ps.map(p => p[2] || p[1].replace(/[、。？！…]+$/, '')), zh: '', en: '' };
+  }));
+  // 几句（几个词）连成一句念：中间放 sep、最后放 end。每一句都登记过读音的，连起来的这一句也登记
+  function readRow(C, list, sep, end) {
+    const es = list.map(t => readsOf(C).get(t)), tail = i => (i < list.length - 1 ? sep : end || ''), t = list.map((w, i) => w + tail(i)).join('');
+    if (es.every(Boolean)) readAdd(C, [{ t, seg: es.flatMap((e, i) => e.seg.map((s, k) => (k === e.seg.length - 1 ? s + tail(i) : s))), r: es.flatMap(e => e.r), zh: '', en: '' }]);
+    return t;
+  }
+
   // ---------- 对外 ----------
   window.EchoStory = {
     isle(z, hooks) { ISLES[z] = hooks; },
-    lib: { P, prof, mom, nar, HUSH, CH, rival1, rivalStand, approach, sayer, me, speak, ask, hushFight, rivalFight, rivalTeam, restoreCrystal, echodrakeWakes, legendMeet, leagueBattle, hallOfFame, chFlag },
+    lib: { P, prof, mom, nar, HUSH, CH, rival1, rivalStand, approach, sayer, me, speak, ask, own, ownHear, ownWrong, reads, readRow, hushFight, rivalFight, rivalTeam, restoreCrystal, echodrakeWakes, legendMeet, leagueBattle, hallOfFame, chFlag },
     // 现在该去哪、做什么：{ zh, z }（z = 下一枚徽章的岛，13 = 冠军赛 / 打通以后，-1 = 先去休息站）
     objective: C => objective(C), WHERE, WHERE_VAGUE: VAGUE,
     // 传说的线索：四只学习里程碑神兽的进度 [{ id, icon, en, zh, task, have, need, done, caught, back }]
@@ -1084,6 +1118,7 @@
     },
     step(C) {
       const m = C.map, pl = C.pl;
+      const rh = window.EchoRideLearn && EchoRideLearn.story('step', C); if (rh) return rh;   // 守卫雨果教骑着跑（ride-learn.js）
       const ih = isleHook('step', C); if (ih) return ih;
       if (!legacy(C)) return null;
       const rk = RIVAL_AT[m.id];
@@ -1094,6 +1129,7 @@
     talk(C, n) {
       if (n.role === 'mlegend') return () => mileMeet(C, n);
       if (C.map.id === 'i0H' && n.role === 'house') return () => momTalk(C, n);
+      const rh = window.EchoRideLearn && EchoRideLearn.story('talk', C, n); if (rh) return rh;
       const ih = isleHook('talk', C, n); if (ih) return ih;
       if (n.role === 'legend') return () => legendMeet(C, n);
       if (n.role === 'hush') return () => hushBattle(C, n);

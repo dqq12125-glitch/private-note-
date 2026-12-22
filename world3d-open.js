@@ -2912,12 +2912,12 @@
     }
 
     // ---------- 跟着走的怪兽：用会动的模型（走路 / 待机，朝着走的方向，转身是慢慢转过去的）；模型没有或者还没下载好就用纸片图标 ----------
-    const fol = { root: new T3.Group(), key: '', R: null, icon: person(null), yaw: 0, lx: 0, lz: 0, still: 0, mode: '', want: null };
+    const fol = { root: new T3.Group(), key: '', R: null, rig: null, fade: null, k0: 1, k: 1, dim: 0, icon: person(null), yaw: 0, lx: 0, lz: 0, still: 0, mode: '', want: null };
     fol.root.add(fol.icon.root);
     // Mon3D.dispose 不放骨骼贴图，要自己放（不然换一次跟着走的怪兽漏一小张）
     function monDrop(R) { try { R.root.traverse(o => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); window.Mon3D.dispose(R); } catch (e) { /* 忽略 */ } }
     function folDrop() {
-      if (fol.R) { fol.root.remove(fol.R.root); monDrop(fol.R); fol.R = null; }
+      if (fol.R) { fol.root.remove(fol.R.root); monDrop(fol.R); if (fol.fade) fol.fade.free(); fol.R = fol.rig = fol.fade = null; }
     }
     function folSet(sp) {
       const M3 = window.Mon3D, key = sp ? sp.id : '';
@@ -2932,14 +2932,25 @@
         if (R && R.rig) {
           // 大小：第一阶大约到主角腰上面一点，最大的也不比主角高太多；新模型连耳朵、翅膀一共（R.top）也不超过上限多少
           const tall = Math.min(clamp(R.height * .7, .55, 1.02), 1.05 * R.height / (R.top || R.height));
-          R.root.scale.multiplyScalar(tall / R.height);
+          const row = ride && EchoRide.live() ? EchoRide.row(sp.id) : null;   // 背得动人的：能画大、能骑（ride3d.js）
+          if (row) { const s0 = R.root.scale.x; fol.rig = EchoRide3D.fit(R, row); fol.k0 = s0 * tall / R.height / fol.rig.k1; fol.k = fol.k0; EchoRide3D.size(fol.rig, fol.k0); fol.fade = EchoRide3D.patch(R); fol.dim = 0; }
+          else R.root.scale.multiplyScalar(tall / R.height);
           R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });
-          fol.root.add(R.root); fol.R = R; fol.tall = tall; fol.mode = '';
+          fol.root.add(R.root); fol.R = R; fol.tall = fol.tall0 = tall; fol.mode = '';
         } else if (R) monDrop(R);
       }
       fol.icon.root.visible = !fol.R;
       if (!fol.R) iconSheet(fol.icon, sp, 1.0);
     }
+
+    // 骑着怪兽（ride.js 管什么时候骑，ride3d.js 管怎么坐）：骑的不是身边那只的时候另造一只
+    const folR = { R: null, rig: null, k: 1, x: 0, z: 0, on: false };
+    const ride = window.EchoRide && window.EchoRide3D ? EchoRide3D.make({
+      world: scene, at: (x, z) => LAND.at(x, z), cam: () => CAM.orb, drop: monDrop,
+      // 进不去的：墙、树、水、站着人（跳下去的台阶不算；地图外面不算，出镇的时候不往后退）
+      solid(x, z) { const c = tIn(Math.floor(x), Math.floor(z)); if (c && c !== 'L' && !WALKY.includes(c)) return true; const N = lastV && lastV.npcs; if (N) for (let i = 0; i < N.length; i++) { const dx = N[i].x + .5 - x, dz = N[i].y + .5 - z; if (dx * dx + dz * dz < .1) return true; } return false; }, lead: () => { folR.R = fol.R; folR.rig = fol.rig; folR.k = fol.k; folR.x = fol.lx; folR.z = fol.lz; folR.on = !!fol.drawn; return folR; },
+      build(sp) { const M3 = window.Mon3D; if (!M3 || !M3.hasModel(sp) || !M3.isLoaded(sp)) return null; let R = null; try { R = M3.build(sp); } catch (e) { R = null; } if (R && !R.rig) { monDrop(R); R = null; } if (R) R.root.traverse(o => { if (o.isMesh) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } }); return R; },
+    }) : null;
 
     // ---------- 天：头顶是深一些的蓝，往下越来越浅，贴着地平线一条暖白；太阳在左前方（画面左上角亮一片）；几朵又大又软的积云慢慢飘；隔着海的远岛和远山 ----------
     const skyMat = new T3.ShaderMaterial({
@@ -3588,6 +3599,8 @@
       return { to: CAM.orbT, tilt: CAM.tilt, q: CAM.q };
     }
     const NEAR0 = 2.4, LIFT = .6, atTalk = function (q) { return q.x + q.y * 1000 === +this; };   // atTalk：说话的那一格站着人没有（some 的第二个参数是那一格）
+    const hides = (ax, az, so, co, w) => { const al = ax * so + az * co; return al > .1 && al < 3.4 && Math.abs(ax * co - az * so) < w; };   // 离这个人 (ax, az) 的伙伴是不是正好挡在 TA 和镜头中间
+    const camF = { k: 1, s: 0 };   // 教怪兽背人的时候镜头退远几倍、往右挪几格
     const camT = new T3.Vector3(-999, 0, 0), look = new T3.Vector2(), _v = new T3.Vector3();
     const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
     let VW = 1, VH = 1, bufW = 1, bufH = 1, baseFov = 58, lastV = null, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1];
@@ -3731,20 +3744,23 @@
       if (hB && V.surf) { const q = arena.back('pal', px + so * .05, pz + co * .05); hB = q ? { x: q.x - so * .05, z: q.z - co * .05, yaw: q.yaw, v: 0, ride: true } : null; }
       player.root.visible = !arena.hidden('me'); doze(player.root, !player.root.visible);
       if (bt) U.uArP.value.set(hB ? hB.x : px, hB ? hB.z : pz, 1e4, 1e4);
+      const rd = ride ? ride.step(dt, V, px, py, pz, snapCam) : null, on = !!(rd && rd.act), rideUp = rd ? rd.up : 0;   // 骑着怪兽
+      _st.snap = on;
       player.root.position.set(hB ? hB.x : px, hB && !hB.ride ? L.at(hB.x, hB.z) : py, hB ? hB.z : pz);
       player.root.rotation.y = player.inst ? 0 : CAM.orb;   // 纸片人正对镜头（3D 小人自己管朝向）
       if (player.inst && player.root.visible) {
         // 踏浪：站在怪兽背上；骑车：坐在车上；跳台阶：world.js 只给了离地多高，上升还是下落看它比上一帧高了还是低了；冰面上滑的时候不迈步
         const hN = clamp(V.hop / .55, 0, 1), rising = V.hop >= (player.hop0 || 0), tc = tIn(Math.round(V.px), Math.round(V.py));
         player.hop0 = V.hop;
-        if (hB) animate3(player, dt, hB.x, hB.z, V.pdir, !hB.ride, hB.ride ? 'surf' : '', null, hB.yaw, hB.v);
+        if (on) animate3(player, dt, px, pz, V.pdir, false, 'ride', null, rd.yaw, 0);
+        else if (hB) animate3(player, dt, hB.x, hB.z, V.pdir, !hB.ride, hB.ride ? 'surf' : '', null, hB.yaw, hB.v);
         else animate3(player, dt, px, pz, V.pdir, V.pmoving && tc !== 'I' && tc !== 'w', V.surf ? 'surf' : V.bike ? 'bike' : V.hop > .002 ? 'hop' : '', V.hop > .002 ? (rising ? Math.asin(hN) / Math.PI : 1 - Math.asin(hN) / Math.PI) : null, V.pyaw, V.pspeed);
         player.inst.root.position.y = V.hop + (V.surf ? (fol.R ? clamp(fol.tall * .5, .26, .6) : .34) + Math.sin(t * 2.2) * .03 : V.bike && !bikeM ? .16 : 0);
       } else if (player.mesh) {
         setFrame(player, scrDir(V.pdir), V.pmoving ? 1 + (Math.floor(now / 85) % 2) : 0);
-        player.mesh.position.y = V.hop + (V.surf ? .36 + Math.sin(t * 2.2) * .03 : V.bike ? .16 : 0);
+        player.mesh.position.y = V.hop + (on ? rideUp * 1.4 : V.surf ? .36 + Math.sin(t * 2.2) * .03 : V.bike ? .16 : 0);
       }
-      if (!V.surf && player.root.visible) blobAt(player.root.position.x, player.root.position.y, player.root.position.z, .78 - V.hop * .35, .46 - V.hop * .2);
+      if (!V.surf && !(on && rd.w > .5) && player.root.visible) blobAt(player.root.position.x, player.root.position.y, player.root.position.z, .78 - V.hop * .35, .46 - V.hop * .2);
       bike.visible = !!V.bike && player.root.visible && !hB;
       if (V.bike) { bike.position.set(px, py, pz); bike.rotation.y = V.pyaw != null ? V.pyaw : V.pdir === 'left' || V.pdir === 'right' ? Math.PI / 2 : 0; }
       if (V.bike && bikeM && player.inst) { const P = player.inst; bike.position.y = py + V.hop; bike.scale.setScalar(P.height / 1.24 * P3S); bike.rotation.y = P.pivot ? P.pivot.rotation.y : bike.rotation.y; bikeM.tick(dt, V.pmoving ? player.spd / (P.height / 1.24) : 0, P.crank); }   // 车头跟着人转，脚蹬和脚一起转
@@ -3757,23 +3773,28 @@
       for (let i = 0; i < sparkS.length; i++) { const sp = sparkS[i], h = V.sparkles[i]; sp.visible = !!h && !bt; if (h) { sp.rotation.y = CAM.orb; sp.position.set(h.x + .5, L.at(h.x + .5, h.y + .5) + .28, h.y + .5); sp.material.opacity = .4 + .6 * (Math.sin(now / 230 + i * 2) + 1) / 2; sp.scale.setScalar(.7 + .5 * (Math.sin(now / 300 + i) + 1) / 2); } }
       if (boatG) { boatG.position.y = boatG.userData.y0 + Math.sin(t * 1.3) * .035 - .04; boatG.rotation.z = Math.sin(t * .9) * .05; boatG.rotation.x = Math.sin(t * 1.1 + 1) * .03; }
       // 跟着走的怪兽
-      const showF = (V.showF || (V.surf && !!V.lead)) && !arena.hidden('pal');
-      fol.root.visible = showF; doze(fol.root, bt && !showF);
-      if (showF) {
+      const showF = (V.showF || (V.surf && !!V.lead)) && !arena.hidden('pal'), mine = on && rd.own;   // mine：正骑着的就是它
+      fol.root.visible = showF || mine; doze(fol.root, bt && !showF);
+      if (mine) { folSet(V.lead); fol.root.position.set(0, 0, 0); fol.k = rd.k; fol.dim = 0; fol.mode = ''; if (fol.rig) fol.tall = rd.h * rd.k; }
+      if (showF && !mine) {
         folSet(V.lead);
+        const big = fol.rig ? V.fbig || 0 : 0;   // 背得动人的画多大：0 和以前一样，1 大的
+        if (fol.rig) { fol.k = lerp(fol.k0, 1, big); fol.tall = lerp(fol.tall0, fol.rig.row.h, big); EchoRide3D.size(fol.rig, fol.k, V.fcr); fol.R.root.position.set(0, 0, 0); fol.R.root.rotation.x = 0; }
         let fx = V.fx + .5, fz = V.fy + .5, fy;
         if (V.surf) { fx = px + so * .05; fz = pz + co * .05; fy = wl - (fol.R ? fol.tall * .45 : .22); }
         else {
           // 一格跟一格地走时，它正好在主角身后 = 挡在镜头和主角中间：往旁边让开大半格（哪边能走让哪边），慢慢挪过去
           const rx = fx - px, rz = fz - pz, al = rx * so + rz * co, la = rx * co - rz * so;
           let wantO = 0;
-          if (al > .15 && Math.abs(la) < .85 && !V.fcam) {
+          if (al > .15 && Math.abs(la) < .85 && !V.fcam && big < .5) {
             const s0 = fol.sideS || (la >= 0 ? 1 : -1), free = s => { const c = tIn(Math.floor(px + rx * .55 + co * s * .85), Math.floor(pz + rz * .55 - so * s * .85)); return WALKY.includes(c); };
             const s1 = free(s0) ? s0 : free(-s0) ? -s0 : 0; fol.sideS = s1 || s0; wantO = s1 * .88 - la * Math.abs(s1);
           }
           fol.off = (fol.off || 0) + (wantO - (fol.off || 0)) * (1 - Math.exp(-dt * 6)); if (snapCam) fol.off = wantO;
           fx += co * fol.off; fz -= so * fol.off;
           { const k2 = Math.min(1, Math.abs(fol.off) / .88) * Math.max(0, al) * .4; fx -= so * k2; fz -= co * k2; }
+          // 刚从它背上下来：从刚才的地方慢慢挪过去，不跳
+          if (rd && rd.ease > 0) { if (rd.ease === 1) { fol.ex = rd.oldX - fx; fol.ez = rd.oldZ - fz; } rd.ease = Math.max(0, rd.ease - dt * 2.5); const q = rd.ease * rd.ease; fx += fol.ex * q; fz += fol.ez * q; }
           fy = hopY(jumpF, V.fhop, fx, fz, L.at(fx, fz));
         }
         const fB = bt ? arena.back('pal', fx, fz) : null; if (fB) { fx = fB.x; fz = fB.z; if (!V.surf) fy = L.at(fx, fz); }   // 踏浪：游回来，还是半截在水里
@@ -3791,11 +3812,20 @@
         let dy = want - fol.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         fol.yaw += dy * (1 - Math.exp(-dt * 11));
         if (fol.R) {
-          fol.R.root.rotation.y = fol.yaw;
+          fol.R.root.rotation.y = fol.yaw + (fol.rig && fol.rig.row.seat.yaw || 0) * Math.PI / 180;
+          // 大的：该跑就跑（ride3d.js 的 gait）；挡在镜头和主角中间就用网点变成半透明，走开了再变回来
+          // 说着话的时候，挡住对面那个人也算；个子特别大的再淡一点
+          if (fol.fade) {
+            const hh = fol.rig.row.h, wide = hh * (hh > 1.7 ? .62 : .5);
+            let cover = big > .3 && !bt && hides(fx - px, fz - pz, so, co, wide); if (!cover && big > .3 && !bt && V.dlg) for (let i = 0; i < V.npcs.length; i++) { const q = V.npcs[i], d = Math.hypot(q.x + .5 - px, q.y + .5 - pz); if (d < 1.8 && hides(fx - q.x - .5, fz - q.y - .5, so, co, wide)) { cover = true; break; } }
+            fol.dim += ((cover ? hh > 1.7 ? .69 : .5 : 0) - fol.dim) * (1 - Math.exp(-dt * (cover ? 22 : 11))); if (!cover && fol.dim < .02) fol.dim = 0; fol.fade.u.value = fol.dim;
+          }
+          if (big > .5) { if (fol.mode !== 'big') { fol.mode = 'big'; fol.rig.mode = ''; } EchoRide3D.gait(fol.rig, moving ? (V.fspeed != null ? V.fspeed : V.bike ? 8 : 4) : 0); M3.animate(fol.R, t); }
+          else {
           const mode = moving ? 'walk' : 'idle';
           const pace = mode !== 'walk' ? 1 : V.fspeed != null ? clamp(.55 + V.fspeed * .22, .8, 2) : V.bike ? 1.8 : 1.2;   // 自由跑：跑得快腿就快
           if (fol.mode !== mode || Math.abs((fol.pace || 1) - pace) > .25) { fol.mode = mode; fol.pace = pace; M3.play(fol.R, mode, pace); }
-          M3.animate(fol.R, t);
+          M3.animate(fol.R, t); }
         } else if (fol.icon.mesh) {
           fol.icon.root.rotation.y = CAM.orb;   // 纸片图标正对镜头；朝左还是朝右按画面上主角在它哪边
           const fdx = (px - fx) * co - (pz - fz) * so;
@@ -3806,7 +3836,13 @@
         if (!V.surf) blobAt(fx, fy, fz, fol.R ? fol.tall * .95 : .7, fol.R ? fol.tall * .62 : .4);
         hearts3(!V.surf && !bt ? V.fjoy : null, fx, fy + V.fhop + (fol.R ? fol.tall : .8) + .3, fz);
         U.uFollow.value.set(fx, fy, fz);
-      } else U.uFollow.value.set(-99, 0, -99);
+      } else if (!on) U.uFollow.value.set(-99, 0, -99);
+      fol.drawn = showF || mine;
+      if (ride) {
+        const gu = ride.guest(dt, t, bt ? null : V.guest); if (gu) blobAt(gu.x, gu.y, gu.z, gu.h * .9, gu.h * .55);   // 雨果的看门犬
+        ride.draw(dt, t, player.inst && player.root.visible ? player.inst : null, px, py, pz, V.hop);
+        if (on && rd.rig) { const h = rd.h * rd.k; blobAt(rd.x, rd.y - V.hop, rd.z, h * .9, h * .55); U.uFollow.value.set(rd.x, rd.y, rd.z); if (mine) { fol.lx = rd.x; fol.lz = rd.z; fol.yaw = rd.yaw; if (fol.fade) fol.fade.u.value = 0; hearts3(V.fjoy, rd.x, rd.y + h + .3, rd.z); } }
+      }
       // 其他人物：位置平滑跟上（训练师走过来时不会一格一格跳）
       seenTick++;
       const kN = 1 - Math.exp(-dt * 14), cpx = camera.position.x, cpz = camera.position.z;
@@ -3858,7 +3894,7 @@
         else if (s.wantB) s.wantB.visible = false;
       }
       // 标准档：外壳最多给最近的 LINE_N 个人画（全换成新模型以后 t2 有 14 个人，人人都画外壳要 41 万个三角形、143 次 draw call，超预算）
-      if (LINE_N && lineC.length) { lineC.sort((a, b) => a[0] - b[0]); for (let k = 0; k < lineC.length && k < LINE_N; k++) lineC[k][1].visible = true; }
+      if (LINE_N && lineC.length) { let lnT = 0; lineC.sort((a, b) => a[0] - b[0]); for (let k = 0; k < lineC.length && k < LINE_N; k++) { const g = lineC[k][1].geometry, n = g && g.index ? g.index.count / 3 : 0; if (k && (lnT += n) > LINE_T) break; if (!k) lnT = n; lineC[k][1].visible = true; } }
       for (let i = 0; i < spriteList.length; i++) { const s = spriteList[i]; if (s.seen !== seenTick) { s.root.visible = false; if (s.inst && seenTick - (s.seen || 0) > 600) { dropMesh(s); s.key = ''; } } }   // 很久没露面的（剧情里走掉的、被藏起来的）：把 3D 小人收掉，回来再建
       // 地上的道具
       for (let i = 0; i < pickS.length; i++) {
@@ -3882,17 +3918,25 @@
       blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true;
       // 镜头：稍微慢半拍跟上，往主角面朝的方向多看一点
       const dv = DIRV[V.pdir] || DIRV.down, kl = 1 - Math.exp(-dt * 2.4), dvx = V.pyaw != null ? Math.sin(V.pyaw) : dv[0], dvz = V.pyaw != null ? Math.cos(V.pyaw) : dv[1];
-      const lkR = (dvx * co - dvz * so) * .4, lkF = -(dvx * so + dvz * co) * .35;   // 主角面朝的方向在画面上是往右多少、往里多少（左右多看 .4 格，前后 .35 格）
+      // 教怪兽背人的时候（ride-learn.js）：V.frame 里那几样（人、狗、它要跑到的地方）都要拍进画面——照画面有多宽退远，中间挪到这几样的中间
+      const fo = V.frame; let fK = 1, fS = 0;
+      if (fo && fo.n) {
+        const yq = CAM.orb + CAM.yaw, sq = Math.sin(yq), cq = Math.cos(yq), tan = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * .94; let lo = 1e9, hi = -1e9, dn = 0;
+        for (let i = 0; i < fo.n; i++) { const s = (fo.x[i] + .5 - px) * cq - (fo.y[i] + .5 - pz) * sq; lo = Math.min(lo, s - fo.r[i]); hi = Math.max(hi, s + fo.r[i]); } fS = (lo + hi) / 2;
+        for (let i = 0; i < fo.n; i++) { const ax = fo.x[i] + .5 - px, az = fo.y[i] + .5 - pz; dn = Math.max(dn, (Math.abs(ax * cq - az * sq - fS) + fo.r[i]) / tan + ax * sq + az * cq); } fK = clamp(dn / CAM.D, 1.15, 2.6);
+      }
+      { const kf = snapCam ? 1 : 1 - Math.exp(-dt * (fo && fo.n ? 5 : 3)); camF.k += (fK - camF.k) * kf; camF.s += (fS - camF.s) * kf; }
+      const lkN = fo && fo.n ? 0 : 1, lkR = (dvx * co - dvz * so) * .4 * lkN, lkF = -(dvx * so + dvz * co) * .35 * lkN;   // 主角面朝的方向在画面上是往右多少、往里多少（左右多看 .4 格，前后 .35 格）
       look.x += (co * lkR - so * lkF - look.x) * kl; look.y += (-so * lkR - co * lkF - look.y) * kl;
-      const gx = px + look.x - so * .15, gz = pz + look.y - co * .15;
+      const gx = px + look.x - so * .15 + co * camF.s, gz = pz + look.y - co * .15 - so * camF.s;
       if (snapCam) { camT.set(px - so * .15, py, pz - co * .15); look.set(0, 0); camLift = 0; }
       else { const kc = 1 - Math.exp(-dt * (V.free ? 9 : 6.5)); camT.x += (gx - camT.x) * kc; camT.z += (gz - camT.z) * kc; camT.y += (py - camT.y) * (1 - Math.exp(-dt * 5)); }
       // 岩壁挡在镜头和主角中间：俯角加大（镜头抬高），从它上面看过去；抬到头还挡着就靠「圆窗」。房子不抬镜头，淡出去（fadeBuildings）
       // 镜头和主角中间：从主角往镜头那边一格一格地看过去（镜头转到哪边就往哪边看）
-      const fy0 = camT.y + .55;
+      const fy0 = camT.y + .55 + rideUp, DD = CAM.D * (rd ? rd.zoom : 1) * camF.k;   // 骑着：看高一点、退远一点；教它背人的时候也退远一点（上面的 V.frame）
       // 平常的俯角是 resize() 算好的那个；手指上下拖可以调（CAM.tilt），最低、最高按「往下看的角度」算（PMIN…PMAX）
       const base = CAM.tilt ? clamp(CAM.dl + CAM.tilt, Math.min(CAM.dl, PMIN + CAM.phi), Math.max(CAM.dl, PMAX + CAM.phi)) : CAM.dl;
-      let need = base;
+      let need = base + (on ? Math.max(0, Math.cos(rd.yaw - CAM.orb)) * rd.w * clamp((rd.h - 1.5) / .8, 0, 1) * .22 : 0);   // 骑着大个子朝镜头跑：它的头正好挡住人，镜头抬高一点从头顶上看过来
       for (let sI = 0; sI < 22; sI++) {
         for (let k = -1; k <= 1; k++) {
           const xx = Math.floor(camT.x + co * k * .6 + so * .6 + so * sI * .5), zz = Math.floor(camT.z + co * .6 + co * sI * .5 - so * k * .6);
@@ -3904,7 +3948,7 @@
       // 转过去以后（或者把镜头压低了），中间还可能隔着地图外面的山、台阶上面那一层：俯角加大到视线能从地面上面过去。
       // 朝北、没压低的时候不查——南边外面的山本来就压低了（见 buildLand 的 southK），画面和原来一样
       if (CAM.orb !== 0 || CAM.tilt !== 0) {
-        const chN = Math.cos(need) * CAM.D;
+        const chN = Math.cos(need) * DD;
         for (let al = 1.5; al < chN + 1; al += .75) { const a = Math.atan2(L.ground(camT.x + so * al, camT.z + co * al) + .3 - fy0, al); if (a > need) need = a; }
       }
       // 岩壁、山最多抬到 LIFT：再高就成了从头顶往下看，天和路都没了。还挡着就往主角这边收（下面），收不够的靠「圆窗」。
@@ -3912,7 +3956,7 @@
       let cap = LIFT;
       if (need > LIFT) {
         const tl = Math.tan(LIFT); let nb = 0;
-        for (let al = .6; al < CAM.D * .7; al += .3) {
+        for (let al = .6; al < DD * .7; al += .3) {
           const gx1 = Math.floor(camT.x + so * al), gz1 = Math.floor(camT.z + co * al);
           if (gx1 >= 0 && gz1 >= 0 && gx1 < m.W && gz1 < m.H && occH[gz1 * m.W + gx1] + .1 > fy0 + tl * al) nb++;
         }
@@ -3932,14 +3976,14 @@
       if (Math.abs(CAM.yaw) < .002 && !yawT) CAM.yaw = 0;
       if (snapCam || !CAM.cur) { CAM.cur = need; CAM.curV = 0; } else ease('cur', 'curV', need, need > CAM.cur ? .3 : .6, dt);
       // 说话时（对话框开着）主角往画面上面挪，下面让给对话框
-      CAM.talk = snapCam ? 0 : CAM.talk + ((talking && V.npcs.some(atTalk, talkX + talkY * 1000) ? 1 : 0) - CAM.talk) * (1 - Math.exp(-dt * 4)); if (CAM.talk < .002) CAM.talk = 0;
-      const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk) * (1 - .6 * sstep(0, .55, CAM.cur - base));   // 被岩壁逼着抬高的时候看不到天了，主角往画面中间挪
+      CAM.talk = snapCam ? 0 : CAM.talk + ((talking && ((fo && fo.n) || V.npcs.some(atTalk, talkX + talkY * 1000)) ? 1 : 0) - CAM.talk) * (1 - Math.exp(-dt * 4)); if (CAM.talk < .002) CAM.talk = 0;
+      const ya = CAM.orb + CAM.yaw, phi = lerp(CAM.phi, CAM.phiT, CAM.talk) * (1 - .6 * sstep(0, .55, CAM.cur - base)) * (on && camera.aspect > 1 ? 1 - .4 * rd.w * clamp((rd.h - .9) / 1.2, 0, 1) : 1);   // 被岩壁逼着抬高的时候看不到天了，主角往画面中间挪；横着拿手机、骑着大个子也挪一点，不然它的脚在画面外面
       // 拉近：镜头那边是岩壁、山坡，抬高了也还挡着的时候，镜头往主角这边收（收得快、放得慢）
-      { let dm = CAM.D; const s1 = Math.sin(ya), c1 = Math.cos(ya), cc = Math.cos(CAM.cur), ss = Math.sin(CAM.cur);
-        for (let al = 1.2; al < CAM.D; al += .3) {
+      { let dm = DD; const s1 = Math.sin(ya), c1 = Math.cos(ya), cc = Math.cos(CAM.cur), ss = Math.sin(CAM.cur);
+        for (let al = 1.2; al < DD; al += .3) {
           const wx = camT.x + s1 * cc * al, wz = camT.z + c1 * cc * al, gx0 = Math.floor(wx), gz0 = Math.floor(wz);
           let top = L.ground(wx, wz); if (gx0 >= 0 && gz0 >= 0 && gx0 < m.W && gz0 < m.H) top = Math.max(top, occH[gz0 * m.W + gx0]);
-          if (top + .12 > fy0 + ss * al) { dm = Math.max(CAM.D * .58, al - .35); break; }
+          if (top + .12 > fy0 + ss * al) { dm = Math.max(DD * .58, al - .35); break; }
         }
         if (snapCam || !CAM.d) { CAM.d = dm; CAM.dV = 0; } else ease('d', 'dV', dm, dm < CAM.d ? .2 : .75, dt); }
       const ch = Math.cos(CAM.cur) * CAM.d, cx = camT.x + Math.sin(ya) * ch, cz = camT.z + Math.cos(ya) * ch;
@@ -3962,7 +4006,7 @@
         U.uBc.value.set(vco, vso);
       }
       // 贴着岩壁站、镜头在岩壁那一边：抬到头、收到头都看不过去，整个画面是一面石头只剩一个小圆窗——窗开大，看得到周围的地
-      { const t = sstep(.12, .5, over) * sstep(1, .72, CAM.d / CAM.D) * 1.1; CAM.hw = snapCam ? t : CAM.hw + (t - CAM.hw) * (1 - Math.exp(-dt * 4)); if (CAM.hw < .002) CAM.hw = 0; }
+      { const t = sstep(.12, .5, over) * sstep(1, .72, CAM.d / DD) * 1.1; CAM.hw = snapCam ? t : CAM.hw + (t - CAM.hw) * (1 - Math.exp(-dt * 4)); if (CAM.hw < .002) CAM.hw = 0; }
       // 镜头转到了地图外面（西、北、东三面外面是成片的林子；朝北看的时候镜头只会到南边外面，那里跟前不种树）：镜头跟前的树叶淡掉。
       // 平常也淡掉贴着镜头的（NEAR0 格以内）：镜头离主角近了，走进树下时树叶会糊满画面
       U.uNear.value = Math.max(NEAR0, CAM.orb ? 5 * sstep(.5, 3, Math.hypot(Math.max(-cx, cx - m.W, 0), Math.max(-cz, 0))) * sstep(0, .3, Math.abs(CAM.orb)) : 0);
@@ -3971,10 +4015,10 @@
       lifeMat.uniforms.uCen.value.set(vx - vso * lerp(7, 2, bk), vy, vz - vco * lerp(7, 2, bk));
       // 主角在画面上的位置（给「圆窗」用）：圆心在主角腰上，半径比主角高一点
       camera.updateMatrixWorld();
-      _v.set(px, py + .66 + V.hop, pz).applyMatrix4(camera.matrixWorldInverse);
+      _v.set(px, py + .66 + V.hop + rideUp, pz).applyMatrix4(camera.matrixWorldInverse);
       const pd = -_v.z;
       _v.applyMatrix4(camera.projectionMatrix);
-      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, CAM.D / Math.max(1, CAM.d)) * (1 + CAM.hw), pd - .5); U.uHoleY.value = py + .38;
+      U.uHole.value.set((_v.x * .5 + .5) * bufW, (_v.y * .5 + .5) * bufH, CAM.frac * .74 * bufH * Math.min(1.6, DD / Math.max(1, CAM.d)) * (1 + CAM.hw), pd - .5); U.uHoleY.value = py + .38 + rideUp;
       liftFor(V, px, py, pz);
       if (bt) { if (bk > .25) U.uHole.value.w = -1; else U.uHole.value.z *= 1 - bk * 4 + .001; }   // 打起来：主角身上那扇「圆窗」收掉
       // 草：一块一块地算，离主角越远画的簇越少（每块里的簇按「能留到多远」排好了序，只画前面那些；着色器里用同一个数把它们缩回地里）
@@ -4047,7 +4091,7 @@
     }
     // 三角形的上限：这一帧画得多了就把草收近一点，宽裕了再慢慢放回来（中间留一段不动，不来回跳）；草是一簇簇缩回地里的，看不出跳。重画影子的那一帧不算数
     const TRI_CAP = tier === 'high' ? 900000 : tier === 'mid' ? 265000 : 125000, grassD = [9, 28];
-    const LINE_PX = tier === 'mid' ? 44 : 0, LINE_N = tier === 'mid' ? 5 : 0;   // 标准档：人在画面上不到这么高（CSS 像素）就不画描边外壳（省电档根本没有外壳，见 people3d.js）
+    const LINE_PX = tier === 'mid' ? 44 : 0, LINE_N = tier === 'mid' ? 5 : 0, LINE_T = 28000;   // LINE_T：这几层外壳加起来最多多少个三角形——走到跟前的人换成细的（2.6 万），那一刻只有 TA 描边，远处几个先不描（守路的 Hugo 重做以后，站在 TA 旁边往镇里看要 37 万，超预算）。标准档：人在画面上不到这么高（CSS 像素）就不画描边外壳（省电档根本没有外壳，见 people3d.js）
     let grassK = 1;
     function budget(n) {
       const k = n > TRI_CAP ? Math.max(.55, grassK - .012) : n < TRI_CAP * .9 ? Math.min(1, grassK + .004) : grassK;
@@ -4063,7 +4107,7 @@
         arena.destroy();
         clear();
         scene.remove(world);
-        folDrop(); dropMesh(fol.icon); dropMesh(player);
+        folDrop(); if (ride) ride.destroy(); dropMesh(fol.icon); dropMesh(player);
         if (window.EchoPeople3D && EchoPeople3D.release) { try { EchoPeople3D.release(); } catch (e) { /* 忽略 */ } }   // 3D 小人共用的网格、脸的贴图、材质
         if (window.EchoProps3D && EchoProps3D.release) EchoProps3D.release();   // 道具的模型
         Object.values(atlasCache).forEach(t => t.dispose());
@@ -4128,7 +4172,10 @@
       wants: () => spriteList.filter(s => s.wantB && s.wantB.visible && s.root.visible).length, hearts: () => (heartS ? heartS.filter(o => o.visible).length : 0),
       // 场景里每种东西（按材质分）有几个网格、多少三角形（按多到少），查「哪样东西最费」用；只算现在画着的
       stats: () => { const by = {}; world.traverse(o => { const g = o.geometry; if (!g || !o.visible) return; const n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = (o.material.userData.o || {}).key || o.material.type, r = by[k] || (by[k] = [0, 0, k]); r[0] += Math.round(n); r[1]++; }); return Object.values(by).sort((a, b) => b[0] - a[0]); },
+      // 骑着的时候主角的屁股离怪兽背上的座位多远（测试用）；没骑是 0
+      rideGap: () => { const q = ride && ride.me; if (!q || !q.act || !q.rig || q.w < 1 || !player.inst || !player.inst.bones) return 0; const h = player.inst.bones.hips; h.updateWorldMatrix(true, false); _v.setFromMatrixPosition(h.matrixWorld); const o = player.root.position, d = q.rig.rd.seat; return Math.max(Math.hypot(_v.x - q.rig.p.x, _v.z - q.rig.p.z), Math.abs(_v.y - .114 - (o.y + player.inst.root.position.y + d[1]))); },
       probe: () => ({
+        ride: ride ? Object.assign(ride.probe(), { fol: fol.rig ? { k: fol.k / 1, h: fol.tall, dim: fol.dim } : null }) : null,
         arena: arena.c ? (a => ({ map: m && m.id, x: +a.cx.toFixed(2), y: +a.cy.toFixed(2), z: +a.cz.toFixed(2), yaw: +a.yaw.toFixed(3), s: a.s, k: +arena.k.toFixed(3), water: a.water, phase: a.phase, find: Math.round(a.find), score: +a.spot.score.toFixed(2), loose: a.spot.loose, surface: a.H.surface.name, info: a.info, why: a.spot.why, B: !!a.B }))(arena.c) : null,   // 在原地打的那一场
         texMB: texMB(), buildMs, grassK, geoMs, line: !!(post && post.line), tier, look: INFO,
         grass: { chunks: grassChunks.filter(c => !c.extra).length, near: grassChunks.filter(c => c.near && !c.extra).length, drawn: grassChunks.reduce((a, c) => a + c.parts.reduce((b, p) => b + (p.im.visible ? p.im.count : 0), 0), 0), all: grassChunks.reduce((a, c) => a + c.parts.reduce((b, p) => b + (p.fine ? 0 : p.n), 0), 0) },
@@ -4225,6 +4272,7 @@
       orbit: (op, a, b) => (cur.orbit ? cur.orbit(op, a, b) : null),
       quarter: () => (cur.quarter ? cur.quarter() : 0),
       // 镜头现在转到哪了（弧度）：「离开镜头」在地上是 (-sin, -cos)。摇杆按它算方向
+      rideGap: () => (cur.rideGap ? cur.rideGap() : 0),
       heading: () => (cur.heading ? cur.heading() : cur === open ? open.orbit().yaw : 0),
       probe: () => (cur.probe ? cur.probe() : null),
       statsOpen: () => (cur.stats ? cur.stats() : null),

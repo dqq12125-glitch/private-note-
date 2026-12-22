@@ -163,6 +163,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private func loadHome() {
         var url = WebAssets.home
         #if DEBUG
+        // 单元测试住在这个 App 里跑，用不着游戏网页：不开它。第一次打开时网页会问系统的朗读声音，主线程最长卡过 47 秒，
+        // 排在最前面的测试（StoreKitTests 的「请求购买」）就跟着等，看上去像卡死。UI 测试（带 -EchoUITest）照常打开
+        if GameViewController.launchArg("-EchoUITest") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         // 自动化测试：打开原生桥自测页（ios/www-test/selftest.html，只有调试包里有）。值是要跑的那一组：all / mic / share / pick / store
         if let mode = GameViewController.launchArg("-EchoSelfTest"),
            let t = URL(string: WebAssets.origin + WebAssets.testPrefix + "selftest.html?run=" + (mode.isEmpty ? "all" : mode)) { url = t }
@@ -476,7 +479,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
               window.__echoWT = (window.__echoWT || 0) + 1;
               if (window.__echoWT % 8 !== 1) return;
               var go = document.querySelector('[data-act=wEnter]');
-              if (go) go.click(); else window.__echoWT = 0;
+              // 新教学的首页上没有老的「去冒险」按钮：那儿的「去冒险」调的就是 EchoTeach.E.play
+              var et = window.EchoTeach && EchoTeach.E;
+              if (go) go.click(); else if (et && et.play && EchoTeach.S && EchoTeach.S.teach && EchoTeach.S.teach.step === 'done') et.play(); else window.__echoWT = 0;
               return;
             }
             var d = EchoWorld._debug();

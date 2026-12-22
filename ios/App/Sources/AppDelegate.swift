@@ -41,6 +41,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         UIApplication.shared.isIdleTimerDisabled = true      // 玩的时候屏幕常亮
         game?.appBecameActive()
+        Task { await Store.shared.sweep() }                  // 退款有时候系统不通知：回到前台自己查一遍（10 分钟最多一次）
     }
 
     // 要离开前台（来电、下拉通知中心、切到别的 App）：先让网页把存档存好

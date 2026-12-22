@@ -338,6 +338,169 @@
         "Mi viejo compañero dejó este huevo para alguien valiente. Creo que brilla para ti."
       ],
       "bye": "Hola otra vez. Gracias a ti, todos los días les cuento mi historia a los niños."
+    },
+    "q4-cover": {
+      "ask": [
+        "Mi libro sobre árboles viejos tiene dos etiquetas.",
+        "¿Historia o ciencias? Ayúdame a preparar mi visita a la escuela."
+      ],
+      "opener": "¿Qué etiqueta quito?",
+      "steps": [
+        "¿En qué trabajas?",
+        "¿Qué enseñas los lunes?",
+        "Úsalo en la clase de ciencias el viernes."
+      ],
+      "words": ["el trabajo", "enseñar", "el lunes", "el viernes", "las ciencias"],
+      "thanks": [
+        "¡Puedo dejar las dos etiquetas! ¡Gracias!",
+        "Un árbol nos enseña dos cosas."
+      ],
+      "bye": "¡Lunes, historia; viernes, ciencias! ¡Mi libro ya no descansa!"
+    },
+    "q5-hands": {
+      "ask": [
+        "Necesito música para mi número. ¿Me ayudas?",
+        "Sé hacer malabares con cinco pelotas, ¡pero no me quedan manos para el tambor!"
+      ],
+      "opener": "¿Cómo hago música así?",
+      "steps": [
+        "¿Qué te gusta hacer?",
+        "¿Sabes cantar?",
+        "Puedo cantar en tu número."
+      ],
+      "words": ["gustar", "cantar", "la música", "el número", "el tambor"],
+      "thanks": [
+        "Tú cantaste y yo hice malabares. ¡No hizo falta el tambor!",
+        "¡Hasta los malabares siguieron el ritmo! ¡Gracias!"
+      ],
+      "bye": "¡Ven a cantar en mi próximo número!"
+    },
+    "q6-noon": {
+      "ask": [
+        "Dibujo la montaña todos los días a las doce.",
+        "Todo sale gris. ¿Podemos vernos antes?"
+      ],
+      "opener": "¡Por una vez quiero dibujar la cima!",
+      "steps": [
+        "¿Qué pasa al mediodía?",
+        "Nos vemos a las once y media.",
+        "¿Nos vemos junto al reloj?"
+      ],
+      "words": ["el mediodía", "las once y media", "vernos", "el reloj", "temprano"],
+      "thanks": [
+        "¡Mira, por fin una montaña verde!",
+        "¡Gracias! Llegamos antes del humo."
+      ],
+      "bye": "Los domingos todavía dibujo el humo."
+    },
+    "q7-deck": {
+      "ask": [
+        "Me llegó una tarjeta de cumpleaños, ¡pero hoy no es mi cumpleaños!",
+        "¡Ah, es una invitación! Ese día tengo que pescar."
+      ],
+      "opener": "¿Me invitas como dice la tarjeta? Así practico mi respuesta.",
+      "steps": [
+        "¿Puedes venir a la fiesta el cinco de mayo?",
+        "¿Cuándo vuelves?",
+        "Vamos a cantar en el barco esa noche."
+      ],
+      "words": ["la fiesta", "el cinco de mayo", "venir", "la noche", "el barco"],
+      "thanks": [
+        "¡Gracias por guardarme una canción!",
+        "Hasta los peces subieron a escuchar."
+      ],
+      "bye": "Guardo esa tarjeta en el barco."
+    },
+    "q8-net": {
+      "ask": [
+        "Un delfín pequeño vuelve al barco una y otra vez.",
+        "¡Espera! Tiene la cola atrapada en una red. ¡Pide ayuda!"
+      ],
+      "opener": "El equipo de rescate te escucha.",
+      "steps": [
+        "¡Ayuden al delfín pequeño, por favor!",
+        "Tiene la cola en una red.",
+        "Vengan al barco, por favor."
+      ],
+      "words": ["la ayuda", "el delfín", "la cola", "la red", "el barco"],
+      "thanks": [
+        "El equipo quitó la red. ¡Gracias!",
+        "¡Volvió una vez más, solo para saltar!"
+      ],
+      "bye": "¡Ahí va esa colita otra vez!"
+    },
+    "q9-ticket": {
+      "ask": [
+        "Tengo dos tarjetas azules en el bolsillo, ¡y ya viene mi autobús!",
+        "Una es para el autobús y otra para la biblioteca. ¿Cuál es cuál? ¡Ay, el semáforo está en rojo!"
+      ],
+      "opener": "¿Cuál necesito para el autobús?",
+      "steps": [
+        "¿Adónde vas?",
+        "Usa la tarjeta del autobús.",
+        "Espera la luz verde."
+      ],
+      "words": ["el autobús", "la tarjeta", "la biblioteca", "esperar", "la luz verde"],
+      "thanks": [
+        "¡Gracias! Subí al autobús sin peligro.",
+        "¡Y tampoco perdí la tarjeta de la biblioteca!"
+      ],
+      "bye": "Ahora guardo las tarjetas en bolsillos distintos."
+    },
+    "q10-share": {
+      "ask": [
+        "¡Ganamos el partido! Solo queda un plato de arroz.",
+        "Mi compañero también tiene hambre. ¿Pides por nosotros?"
+      ],
+      "opener": "Somos dos. ¿Qué hacemos?",
+      "steps": [
+        "Pollo con arroz, por favor.",
+        "¿Podemos compartir un plato?",
+        "Dos vasos de agua, por favor."
+      ],
+      "words": ["el pollo", "el arroz", "compartir", "el plato", "el agua"],
+      "thanks": [
+        "¡Gracias! Tenemos una cuchara cada uno.",
+        "¡Terminamos a la vez!"
+      ],
+      "bye": "Ahora compartimos el balón y el almuerzo."
+    },
+    "q11-paper": {
+      "ask": [
+        "¡Puse el mantel en la nieve y salió volando!",
+        "¡El periódico dice «Soleado»! ¿Podemos hacer el pícnic?"
+      ],
+      "note": "El pronóstico dice: hoy, sol y mucho viento. Mañana, lluvia.",
+      "opener": "¿Lo intentamos mañana?",
+      "steps": [
+        "Hoy hace mucho viento.",
+        "Mañana va a llover.",
+        "Mejor vamos a comer adentro."
+      ],
+      "words": ["hacer viento", "hoy", "llover", "mañana", "adentro"],
+      "thanks": [
+        "¡Gracias! Hicimos un pícnic en el suelo.",
+        "Esta vez el mantel no se movió."
+      ],
+      "bye": "Ese día hizo sol y viento. Ahora leo todo el pronóstico."
+    },
+    "q12-dream": {
+      "ask": [
+        "Soñé que vi un dragón en la tienda.",
+        "¡Esta mañana encontré el recibo de un pastel!"
+      ],
+      "opener": "¿De verdad vi un dragón?",
+      "steps": [
+        "¿Adónde fuiste ayer?",
+        "¿Qué compraste?",
+        "Lo viste volar en tu sueño."
+      ],
+      "words": ["ayer", "fuiste", "compraste", "viste", "el sueño"],
+      "thanks": [
+        "¡Gracias! El dragón sigue en la caja.",
+        "Pero el pastel ya no está. ¡Me lo comí ayer!"
+      ],
+      "bye": "Guardé la caja y escribí mi sueño."
     }
   }
 }

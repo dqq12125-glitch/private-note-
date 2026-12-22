@@ -13,7 +13,7 @@
 // - 年龄段没设：登录后先问（中性的三个按钮，不预选）；13 岁以下、家长还没同意：聊天前走「请家长同意」（家长邮箱 → 邮件 → 这里自动刷新）。
 // - 买会员（只有 iPhone：EchoNative.iapProducts 在）：服务器给的 iapToken → iapBuy → 交易的 JWS 交给 POST /v1/iap/apple →
 //   **服务器说存好了（200）才 iapFinish**；每次打开 App、每次登录先 iapPending（逐笔交服务器、存好再 finish）再 iapCurrent（交服务器核对）；
-//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
+//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish；退款原生还会自己补查（听漏了的），见 refunded。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
 // - AI 加时包（2026-12-21 老板定，消耗型内购，60 / 200 分钟，不过期）：会员页下面一块；当天的聊天时间用完了服务器接着从加时包扣（cloud/API.md §6），
 //   余额在 GET /v1/me 的 quota.bank。买的流程和会员一样（iapBuy → POST /v1/iap/apple → 200 或 409 iap_owned 才 iapFinish）。
 //   孩子不被推着买：时间用完了孩子只看到一句「今天的聊天时间用完了，明天再来吧」和一个小小的「🔒 家长」，家长输对密码才看到加时那一块；
@@ -337,6 +337,17 @@
     refreshing = call('GET', '/me').then(r => { refreshing = null; if (r.ok && r.json) setMe(r.json); return r.ok ? A.me : null; }, () => { refreshing = null; return null; });
     return refreshing;
   }
+  // 会员到期那一刻过了、App 一直没关：续费的那声通知苹果有时候不送来（iOS 27 模拟器上 7 次漏 2 次），服务器那边也可能还没收到，
+  // 付了钱的人会看到「会员已经到期」。所以回到前台、或者刚从服务器拿到「到期了」的时候，自己向苹果核对一遍（10 分钟最多一次；退了款的不查）
+  let dueAt = 0;
+  function renewCheck() {
+    if (document.hidden || A.reconciling || !CLOUD.on || !A.booted || !signed() || !canIap() || held()) return;
+    const s = (A.me && A.me.subscription) || {}, end = Date.parse(s.expiresAt || ''), now = Date.now();
+    if (!/^(active|grace|expired)$/.test(s.state || '') || (s.state !== 'grace' && !(end <= now)) || Math.abs(now - dueAt) < 600000) return;
+    dueAt = now; reconcile();
+  }
+  document.addEventListener('visibilitychange', renewCheck);
+  W.addEventListener('echo-account', renewCheck);
   // 令牌没用了（401）：本机清掉，下次用 AI 时请他重新登录
   function lost() { clearLocal(); A.again = true; }
   function clearLocal() { LS(K.tok, null); LS(K.me, null); LS(K.apple, null); A.me = null; A.at = 0; A.prods = null; A.packs = null; changed(); }
@@ -706,13 +717,42 @@
     if (kept && tx.transactionId) await native('iapFinish', [String(tx.transactionId)], 20000);
     return s;
   }
-  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）
+  // 退款 / 撤销（kind = revoked）：交给服务器，存好了再 iapFinish——原生这时才记下「这次退款交过了」，没交成的（没网、服务器忙）下次回到前台再发来。
+  // 同一次退款会从几条路来（苹果当场通知、原生补查、iapPending）：正在交的、交过的不再交一遍，也不再提示一遍。
+  // 说不说一句（服务器都要知道，话不一定要说）：
+  //   孩子模式不说（钱的事不对孩子说，家长在会员页看得到）；不是这个账号买的不说；还有别的会员在用的不说（「现在是免费版」是错的）；
+  //   很久以前退的（换了新手机、重装以后又查到）不说，除非会员就是这一下没了的
+  const RF = {}, RF_NEW = 7 * 864e5;   // RF：'交易编号:退款时间' → 1 正在交 / 2 交过了
+  const paid = me => !!me && (me.plan === 'monthly' || me.plan === 'yearly');
+  async function refunded(tx) {
+    if (held()) return;   // 新教学里还没同意：先不交，同意以后 iapPending 会再叫原生查一遍
+    const key = tx.transactionId + ':' + tx.revoked;
+    if (RF[key] === 1) return;
+    if (RF[key] === 2) { await native('iapFinish', [String(tx.transactionId)], 20000); return; }   // 交过了、原生没记上：再告诉它一次
+    RF[key] = 1;
+    try {
+      const me = A.me || await refresh(); if (!me) return;
+      const pack = isPack(tx), mine = !tx.appAccountToken || String(tx.appAccountToken).toLowerCase() === String(me.iapToken || '').toLowerCase();
+      // 别的账号买的订阅（同一个 Apple 账户、两个游戏账号）：这个账号交上去服务器不收（409），先不交；那个账号登录以后会再来。
+      // 加时包谁交都行，服务器扣的是当初加给的那个账号
+      if (!mine && !pack && !(me.subscription && me.subscription.productId === tx.productId)) return;
+      const was = paid(me), s = await settle(tx);
+      if (!s.ok) return;
+      RF[key] = 2;
+      if (pack && s.pack && s.pack.state !== 'revoked') return;   // 这次退款早就撤销了，分钟还在：不说「退款了」
+      const fresh = Date.now() - (+tx.revoked || 0) < RF_NEW, now = paid(A.me);
+      if (!kid() && mine && (pack ? fresh : !now && (fresh || was))) toast(t(pack ? 'ac.pk.refund' : 'ac.iap.revoked'));
+      if ($('#ac-member')) memberSheet();
+    } finally { if (RF[key] === 1) delete RF[key]; }
+  }
+  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）。
+  // iPhone 的原生收到 iapPending 还会顺手补查一遍退款（Store.swift 的 sweep），查到的从 echo-iap 事件来
   async function reconcile() {
     if (!signed() || !canIap() || A.reconciling) return;
     A.reconciling = true;
     try {
       const p = await native('iapPending', [], 20000);
-      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await settle(tx);
+      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await (tx.kind === 'revoked' ? refunded(tx) : settle(tx));
       const c = await native('iapCurrent', [], 20000);
       if (c.type === 'ok') for (const tx of parse(c.data).entitlements || []) await submit(tx);
       await refresh();
@@ -771,10 +811,11 @@
   // 原生听到的交易（续费、退款 / 撤销、到期、换方案、「询问购买」批准了、别的设备上买的）：交给服务器，存好了再 finish
   W.addEventListener('echo-iap', async e => {
     const tx = e && e.detail; if (!tx || !CLOUD.on || !signed()) return;   // 没登录：下次登录时 iapPending 会再给
+    if (tx.kind === 'revoked') { await refunded(tx); return; }
     const s = await settle(tx);
     if (!s.ok) return;
-    if (isPack(tx)) { toast(t(tx.kind === 'revoked' ? 'ac.pk.refund' : 'ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了、退款
-    const k = /^(purchase|renewal|revoked|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
+    if (isPack(tx)) { toast(t('ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了
+    const k = /^(purchase|renewal|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
     toast(t('ac.iap.' + k));
     if ($('#ac-member')) memberSheet();
   });

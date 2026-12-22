@@ -301,15 +301,32 @@
   ];
   const GREET_OPTS = ['Good morning!', 'Good afternoon!', 'Good evening!', 'Good night!'];
   const parrot = (en, zh, x) => Object.assign({ who: 'Parrot', emo: '🦜', en, zh }, x || {});
+  // 公开课：题目写成界面语言（几点了、说哪一句），要说的只有选项
+  const askUi = g => (window.EchoI18n ? window.EchoI18n.pick({ en: g.ask[0], zh: g.ask[1] }) : g.ask[1]);
   async function greetGate(C, g) {
     const E = C.E;
     if (C.gateOpen(g.gate)) return;
+    // 公开课只选学过的三句，每道门的第一句是对的。「你好」什么时候说都对：只放在它就是答案的那道门，别的门换成学过的「再见」。
+    // 西语下午和日落共用一句。日语的「こんにちは」早上、晚上都不说，三句照用。
+    // @i18n-content 三道门的课程问候语
+    const greetings = E.teach && ({
+      en: [['Good evening!', 'Good morning!', 'Bye!'], ['Hi!', 'Good evening!', 'Good morning!'], ['Good morning!', 'Good evening!', 'Bye!']],
+      es: [['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenos días.', 'Buenas tardes.', '¡Adiós!']],
+      ja: [['こんばんは。', 'こんにちは。', 'おはようございます。'], ['こんにちは。', 'こんばんは。', 'おはようございます。'], ['おはようございます。', 'こんにちは。', 'こんばんは。']],
+      zh: [['晚上好！', '早上好！', '再见！'], ['你好！', '晚上好！', '早上好！'], ['早上好！', '晚上好！', '再见！']],
+    }[E.course || 'en'])[g.gate];
+    if (greetings) L.reads(C, { zh: ['晚上[wǎn shang]|好！[hǎo]', '早上[zǎo shang]|好！[hǎo]', '你好！[nǐ hǎo]', '再见！[zài jiàn]'] });
+    // @i18n-content-end
+    const answer = greetings ? greetings[0] : g.en;
+    const choices = greetings || GREET_OPTS;
+    // 西语日落那道门说的也是「Buenas tardes.」：图上只有夕阳，没有月亮（天黑了要说 Buenas noches.，还没教）
+    const pic = greetings && g.gate === 0 && E.course === 'es' ? '🌇' : g.pic;
     let ok = false;
     await C.talk([
       parrot('Squawk! Look at the window. What time is it?', '嘎！看看窗外。现在是什么时候？'),
-      parrot(g.ask[0], g.ask[1], {
-        kind: 'answer', pic: g.pic, cap: g.time, opts: GREET_OPTS.map(t => ({ t, c: t === g.en })).sort(() => Math.random() - .5),
-        pass: () => { ok = true; return [parrot(g.en + ' Squawk!', '说对了！' + g.zh + '门开了！')]; },
+      parrot(greetings ? '' : g.ask[0], g.ask[1], {
+        kind: 'answer', lang: !!greetings, own: !!greetings, ui: greetings ? askUi(g) : undefined, pic, cap: g.time, opts: choices.map(t => ({ t, c: t === answer })).sort(() => Math.random() - .5),
+        pass: () => { ok = true; return [parrot(greetings ? answer : g.en + ' Squawk!', '说对了！' + g.zh + '门开了！', greetings ? { lang: true, own: true, ui: tx('st.hall.right') } : {})]; },
         fail: () => [parrot('Squawk! Wrong greeting! Back to the door!', '嘎！说错啦！回到门口重来！')],
       }),
     ]);

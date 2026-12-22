@@ -4,7 +4,7 @@
 // 剧情：第 5 岛才艺表演（集社团贴纸、清唱）/ 第 6 岛钟楼停了（问起床时间、拨钟）+ 钟山山顶闷雷、醒狮 / 第 7 岛对手的生日派对（生日日历、闷雷抢蛋糕、对手第 3 战、爸爸送踏浪）
 // 挑战馆：i5G 音符地板 / i6G 时钟转门 / i7G 礼物盒
 // 界面语言：这些函数的第几个参数是台词的中文意思（内容，不进字表；英语界面用 gloss() 不显示）
-// @i18n-content-calls nar:1 RV:1 K:1 B:1 X:1 speak:2 O:1 D:1 radio:1 ask:2 mom:1 T:1 R:1 RB:1 PF:1 PC:1 G1:1 G2:1 G:1
+// @i18n-content-calls play5:2 nar:1 RV:1 K:1 B:1 X:1 speak:2 O:1 D:1 radio:1 ask:2 mom:1 T:1 R:1 RB:1 PF:1 PC:1 G1:1 G2:1 G:1
 (function () {
   'use strict';
   const EM = window.EchoMaps, ST = window.EchoStory, L = ST.lib, P = window.EchoPeople, LK = P.LOOKS;
@@ -48,7 +48,7 @@
   const S = L.sayer;
   const nar = (en, zh, emo) => ({ who: NAR(), emo: emo || '📣', en, zh });
   // 广播：只听不看英文
-  const radio = (en, zh) => ({ who: tx('ic.who.radio'), emo: '📢', en, zh: zh || '（仔细听！点右上角的喇叭可以再听一遍）', hideEn: true });
+  const radio = (en, zh, x) => ({ who: tx('ic.who.radio'), emo: '📢', en, zh: zh || '（仔细听！点右上角的喇叭可以再听一遍）', hideEn: true, ...x });
   const openRow = (C, y, keep) => C.map.gates.filter(g => g.y === y).forEach(g => C.openGate(g.i, keep));
   const rowOpen = (C, y) => C.map.gates.some(g => g.y === y && C.gateOpen(g.i));
 
@@ -900,22 +900,49 @@
     { row: 7, band: [4, 6], gate: 3, seq: ['D', 'M', 'S', 'D'], en: 'Do, mi, sol, do!' },
   ];
   const NOTE5 = { d: ['Drum', '🥁'], p: ['Piano', '🎹'], g: ['Guitar', '🎸'], D: ['Do', 'Do'], M: ['Mi', 'Mi'], S: ['Sol', 'Sol'] };
+  // @i18n-content 公开课的四个动作。两种格码共用一个动作时，所在的段不同。
+  const activities5 = {
+    d: ['🎤', 'Sing', 'Cantar', '歌う', '唱歌'], p: ['🏊', 'Swim', 'Nadar', '泳ぐ', '游泳'],
+    g: ['💃', 'Dance', 'Bailar', 'おどる', '跳舞'], D: ['♟️', 'Play chess', 'Jugar al ajedrez', 'チェスをする', '下棋'],
+  };
+  // 第 5、6 岛门厅里日语、中文每一句的读音（写法见 story.js 的 reads）
+  const READ_C = {
+    ja: ['歌う[うたう]', '泳ぐ[およぐ]', 'おどる', 'チェスを|する', '三時です。[さんじです]', '六時半です。[ろくじはんです]', '四時半です。[よじはんです]'],
+    zh: ['唱歌[chàng gē]', '游泳[yóu yǒng]', '跳舞[tiào wǔ]', '下棋[xià qí]', '三点。[sān diǎn]', '六点[liù diǎn]|半。[bàn]', '四点[sì diǎn]|半。[bàn]'],
+  };
+  const hallText = (C, list) => list[({ es: 2, ja: 3, zh: 4 })[C.E.course] || 1];
+  const actOf = ch => activities5[{ M: 'd', S: 'g' }[ch] || ch];
+  const noteAt = (C, ch) => {
+    if (!C.E.teach) return NOTE5[ch];
+    const act = actOf(ch);
+    return [hallText(C, act), act[0]];
+  };
+  // 一串动作连着念：日语、中文用顿号；英语、西语从第二个起小写
+  const song5 = (C, s) => {
+    const cjk = C.E.course === 'ja' || C.E.course === 'zh';
+    L.reads(C, READ_C);
+    return L.readRow(C, G5[s].seq.map((ch, i) => { const w = noteAt(C, ch)[0]; return i && !cjk ? w[0].toLowerCase() + w.slice(1) : w; }), cjk ? '、' : ', ');
+  };
+  // @i18n-content-end
+  const play5 = (C, s, hint) => C.E.teach
+    ? radio(song5(C, s), hint, L.ownHear('st.hall.order'))
+    : radio(G5[s].en, hint);
   const g5 = { stage: -1, k: 0, heard: -1 };
-  const note5 = (C, s) => C.note(tx('ic.note.notes', { seq: G5[s].seq.map((c, i) => i < g5.k ? '<b>' + NOTE5[c][1] + '</b>' : '❓').join(' → ') }));
+  const note5 = (C, s) => C.note(tx('ic.note.notes', { seq: G5[s].seq.map((c, i) => i < g5.k ? '<b>' + noteAt(C, c)[1] + '</b>' : '❓').join(' → ') }));
   async function cast5(C, s) {
     g5.heard = s; g5.stage = s; g5.k = 0;
-    await C.talk([
+    await C.talk((C.E.teach ? [] : [
       nar(s === 0 ? 'Welcome to the Music Hall! Listen to the speaker, then step on the notes in order.' : 'Here comes the next song!', s === 0 ? '欢迎来到音乐挑战馆！仔细听广播，再按顺序踩地上的格子。踩错了就回到起点。' : '下一首歌来了！这一首更长。', '🎵'),
-      radio(G5[s].en, '（仔细听！一共 ' + G5[s].seq.length + ' 个，按顺序踩）'),
-    ]);
+    ]).concat(play5(C, s, '（仔细听！一共 ' + G5[s].seq.length + ' 个，按顺序踩）')));
     note5(C, s);
   }
   async function wrong5(C, s, ch) {
     C.E.SFX.bad();
     g5.k = 0;
-    await C.talk([nar('Oops! That is the ' + NOTE5[ch][0] + '. Back to the start!', '哎呀，那是 ' + NOTE5[ch][0] + '，踩错了！回到起点重新来。', '🎵')]);
+    if (C.E.teach) L.reads(C, READ_C);
+    await C.talk(C.E.teach ? [{ ...radio(noteAt(C, ch)[0], actOf(ch)[4]), ...L.own(C, actOf(ch)[1], actOf(ch)[4]), hideEn: false, emo: noteAt(C, ch)[1] }, L.ownWrong()] : [nar('Oops! That is the ' + NOTE5[ch][0] + '. Back to the start!', '哎呀，那是 ' + NOTE5[ch][0] + '，踩错了！回到起点重新来。', '🎵')]);
     C.teleport(7, G5[s].row, 'up');
-    await C.talk([radio(G5[s].en, '（再听一遍！按顺序踩）')]);
+    await C.talk([play5(C, s, '（再听一遍！按顺序踩）')]);
     note5(C, s);
   }
   async function done5(C, s) {
@@ -936,7 +963,7 @@
     const q = G5[b];
     if (ch !== q.seq[g5.k]) return () => wrong5(C, b, ch);
     g5.k++;
-    C.E.say(NOTE5[ch][0]);
+    C.E.say(noteAt(C, ch)[0], undefined, undefined, !!C.E.teach);
     C.E.SFX.ok(1);
     note5(C, b);
     return g5.k >= q.seq.length ? () => done5(C, b) : null;
@@ -945,7 +972,7 @@
     const s = f.x === 2 ? G5.findIndex(q => q.row === f.y) : -1;
     if (s < 0) return () => C.talk([nar('A golden music note statue.', '一座金色的音符雕像。', '🎵')]);
     if (rowOpen(C, G5[s].gate)) return () => C.talk([nar('The song is over. The gate is open.', '这一首已经唱完了，门开着。', '🔊')]);
-    return () => C.talk([radio(G5[s].en, '（再听一遍！按顺序踩）')]).then(() => { g5.heard = s; note5(C, s); });
+    return () => C.talk([play5(C, s, '（再听一遍！按顺序踩）')]).then(() => { g5.heard = s; note5(C, s); });
   }
 
   ST.isle(5, {
@@ -954,7 +981,12 @@
       const id = C.map.id;
       if (id === 't5') { if (!C.flag('c5intro')) return () => intro5(C); if (!C.flag('ch5') && clubN(C) < 3) return () => clubNote(C); return null; }
       if (id === 'i5A' && C.flag('c5intro') && clubN(C) >= 3 && !C.flag('ch5')) return () => show5(C);
-      if (id === 'i5G') { g5.stage = -1; g5.k = 0; g5.heard = -1; }
+      if (id === 'i5G') { g5.stage = -1; g5.k = 0; g5.heard = -1;
+        if (C.E.teach) {
+          for (const [ch, tile] of Object.entries(C.map.def.paint)) tile.t = noteAt(C, ch)[1];
+          return () => C.refresh();
+        }
+      }
       return null;
     },
     step(C) { return C.map.id === 'i5G' ? step5(C) : null; },
@@ -1199,11 +1231,20 @@
   const g6 = { r: 0 };
   const note6 = C => C.note(tx('ic.note.clock', { n: g6.r }));
   async function round6(C, i) {
-    const q = R6[i];
+    // @i18n-content 只考整点和半点，候选钟面也一样。
+    const times = [
+      ['3:00', "It's three o'clock.", 'Son las tres.', '三時です。', '三点。'],
+      ['6:30', "It's half past six.", 'Son las seis y media.', '六時半です。', '六点半。'],
+      ['4:30', "It's half past four.", 'Son las cuatro y media.', '四時半です。', '四点半。'],
+    ];
+    // @i18n-content-end
+    if (C.E.teach) L.reads(C, READ_C);
+    const q = C.E.teach ? { en: hallText(C, times[i]), v: times[i][0],
+      opts: [['9:00', '3:00', '12:00'], R6[1].opts, ['4:00', '5:30', '4:30']][i] } : R6[i];
     let ok = false;
     await C.talk([
       { who: 'Rooster Rex', emo: '🐓', en: 'Cock-a-doodle-doo! Listen to the time!', zh: '喔喔喔！听好时间！' },
-      Object.assign(radio(q.en, '（仔细听！把钟拨到这个时间）'), { kind: 'choice', opts: q.opts.map(v => ({ html: clockCard(v) })), pick: k => { ok = q.opts[k] === q.v; return []; } }),
+      Object.assign(radio(q.en, '（仔细听！把钟拨到这个时间）'), C.E.teach ? L.ownHear('st.hall.clock') : {}, { kind: 'choice', opts: q.opts.map(v => ({ html: clockCard(v) })), pick: k => { ok = q.opts[k] === q.v; return []; } }),
     ]);
     if (!ok) {
       C.E.SFX.bad();

@@ -14,8 +14,8 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 // ws：根目录没装，借 server/ 或 cloud/ 的（cd server && npm install，或 cd cloud && npm ci）
 const WSMOD = ['server', 'cloud'].map(d => path.join(ROOT, d, 'node_modules', 'ws')).find(d => fs.existsSync(path.join(d, 'package.json')));
-if (!WSMOD) { console.log('✗ 没有 ws：先 cd server && npm install（或 cd cloud && npm ci）'); process.exit(1); }
-const { WebSocketServer } = require(WSMOD);
+// 离线工作树可能只装了根目录依赖，借用 Playwright 已带的 WebSocket 服务端。
+const WebSocketServer = WSMOD ? require(WSMOD).WebSocketServer : require('../node_modules/playwright-core/lib/utilsBundle.js').wsServer;
 const CB = require(path.join(ROOT, 'tools', 'course', 'build.js'));
 const PK = require(path.join(ROOT, 'packs.js'))._;
 const { key } = require(path.join(ROOT, 'tools', 'voice', 'key.js'));

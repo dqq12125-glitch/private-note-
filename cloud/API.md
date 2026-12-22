@@ -316,7 +316,9 @@ The server verifies the JWS (certificate chain up to Apple Root CA – G3, signa
 environment) and stores the entitlement keyed by `originalTransactionId` (sending the same one again is safe).
 
 Response `200`: `{ "subscription": { …as in me.subscription… }, "me": { …§4… } }` — also for an expired or refunded
-transaction (then `state` says so).
+transaction (then `state` says so). One row per subscription holds its **latest billing period** (by `purchaseDate`): a refund
+of an earlier period, or one that Apple has reversed since, also gets `200` but changes nothing — `state` is then the current
+one. Finish the transaction all the same.
 Errors: `400 bad_request` with `field: "signedTransaction"` and `reason`:
 `format` · `chain` (certificate chain not from Apple) · `signature` · `bundle` · `product` · `environment`;
 `409 conflict` with `reason: "iap_owned"` (this subscription belongs to another Echo Island account).
@@ -335,14 +337,15 @@ would lose it — leave it unfinished and send it again from `Transaction.unfini
 **once**, whoever sends it first (the app or the `ONE_TIME_CHARGE` notification).
 
 Response `200`: `{ "pack": { "transactionId": "…", "productId": "…", "min": 60, "state": "credited", "added": true }, "me": {…} }`
-— `added: false` when this transaction was credited before; `state: "revoked"` when it was refunded (nothing added).
+— `added: false` when this transaction was credited before; `state: "revoked"` when it was refunded (nothing added);
+`"credited"` in answer to a refunded transaction means Apple has reversed that refund (nothing taken).
 Owner: the account whose `iapToken` is the transaction's `appAccountToken`; if that is another existing account the pack is
 credited **there** and the sender gets `409 conflict`, `reason: "iap_owned"`, `pack: true`. Without a token (or with an unknown
 one) the sender gets it. Restore does not bring consumables back (Apple does not list them); the balance lives on the server and
 follows the account to any device.
 
 Notifications: `ONE_TIME_CHARGE` credits the owner by `appAccountToken` (unknown: kept until an account sends that transaction);
-`REFUND` / `REVOKE` take the seconds back (may go negative); `REFUND_REVERSED` gives them back; others (`CONSUMPTION_REQUEST`, …)
+`REFUND` / `REVOKE` take the seconds back (may go negative); `REFUND_REVERSED` gives them back, and that refund no longer counts if it is sent again; others (`CONSUMPTION_REQUEST`, …)
 change nothing.
 
 ## 8. Voice AI

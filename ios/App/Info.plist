@@ -36,6 +36,8 @@
 	<string>Echo Island listens for scoring and chatting.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Speech becomes text on this phone for scoring, and the audio is not uploaded.</string>
+	<key>SKIncludeConsumableInAppPurchaseHistory</key>
+	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIFileSharingEnabled</key>

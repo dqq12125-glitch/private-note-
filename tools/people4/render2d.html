@@ -21,6 +21,8 @@
   scene.add(sun, hemi);
   await EchoPeople3D.ready();
   const [who, fit] = id.split('+'), look = Object.assign({}, EchoPeople.MODELS[who] || Object.assign({}, EchoPeople.LOOKS.boy, { id: who }), fit ? { fit } : {});   // boy+farm = 男孩穿背带裤
+  // people.js 里还没写这个人的造型：以前会不声不响拍成「最像的」别人（波利船长的头像就拍成过水手，2026-12-22），现在直接报错
+  if (EchoPeople.modelOf(look) !== who) throw new Error('people.js 的 LOOKS 里还没有 id 是 ' + who + ' 的造型，会拍成 ' + EchoPeople.modelOf(look));
   const inst = EchoPeople3D.create(look, { seed: .2 }); await inst.ready; scene.add(inst.root);
   inst.set({ yaw: num('yaw', kind === 'stand' ? 15 : 28) * Math.PI / 180, moving: false, speed: 0, state: '', snap: true });
   for (let i = 0; i < 60; i++) inst.tick(1 / 60);

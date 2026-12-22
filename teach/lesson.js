@@ -699,9 +699,9 @@
 
     /* ---------- 听学的人说话（测试队列 / 只量音量 / 自听录音 / 真正识别） ---------- */
     let activeStopMic = null;
-    const stopListen = () => {
-      if (activeStopMic) { try { activeStopMic(); } catch (e) { /* 忽略 */ } }
-      if (E && typeof E.stopListening === 'function') { try { E.stopListening(); } catch (e) { /* 忽略 */ } }
+    const stopListen = (reason) => {
+      if (activeStopMic) { try { activeStopMic(reason); } catch (e) { /* 忽略 */ } }
+      if (E && typeof E.stopListening === 'function') { try { E.stopListening(reason); } catch (e) { /* 忽略 */ } }
     };
 
     const micOff = () => { const A = root.EchoTalk; if (A && typeof A.micOff === 'function') { try { A.micOff(); } catch (e) { /* 忽略 */ } } };
@@ -918,7 +918,7 @@
       };
       if (!reduced && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
 
-      activeStopMic = () => { stoppedByUser = true; if (E.stopListening) E.stopListening(); };
+      activeStopMic = () => { stoppedByUser = true; };
       const t0 = Date.now();
       let rec;
       try {
@@ -1012,12 +1012,12 @@
     const onVis = () => {
       if (sess.dead) return;
       if (document.hidden) {
-        stopListen();
+        stopListen('cancel');
         hush();
         save();
       }
     };
-    const onHide = () => { if (!sess.dead) { stopListen(); hush(); save(); } };
+    const onHide = () => { if (!sess.dead) { stopListen('cancel'); hush(); save(); } };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
     if (typeof window !== 'undefined') window.addEventListener('pagehide', onHide);
 
@@ -1101,7 +1101,7 @@
       if (sess.dead) return;
       sess.dead = true;
       if (sess.waitCancel) sess.waitCancel();
-      stopListen();
+      stopListen('cancel');
       micOff();
       hush();
       if (sess.sheet) { try { sess.sheet.close(); } catch (e) { /* 忽略 */ } sess.sheet = null; }
@@ -1179,7 +1179,7 @@
         const stepCtx = Object.create(ctxBase, {
           dead: { get: () => sess.dead || stepDead },
         });
-        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen(); hush(); r('__RESTART__'); }; });
+        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen('cancel'); hush(); r('__RESTART__'); }; });
 
         // 收尾前检查是否要展示「听听第一天的你？」（第 3 天 / 第 5 节 / 大聊天以后，§3.1）
         if (step.kind === 'end') {

@@ -1,0 +1,57 @@
+{
+  "n:One Book, Two Classes": "Satu Buku, Dua Pelajaran",
+  "n:Ask about Ivy's job and Monday class, then suggest a Friday class for the same book.": "Tanyakan pekerjaan Ivy dan pelajaran hari Senin. Usulkan pelajaran lain dengan buku yang sama untuk hari Jumat.",
+  "n:Hands Full!": "Tangan Penuh!",
+  "n:Ask Pip what he likes doing and if he can sing. Then offer to sing in his show.": "Tanyakan apa yang Pip suka lakukan dan apakah ia bisa bernyanyi. Lalu tawarkan diri untuk bernyanyi di pertunjukannya.",
+  "n:Too Late at Noon": "Siang Sudah Terlambat",
+  "n:Ask what happens at noon. Set an earlier time and a meeting place with Hal.": "Tanyakan apa yang terjadi saat tengah hari. Sepakati waktu yang lebih awal dan tempat bertemu dengan Hal.",
+  "n:A Song on the Boat": "Lagu di Atas Perahu",
+  "n:Play the host and invite Joe to the party on May fifth. After he declines, ask when he will be back and invite him to sing.": "Berperanlah sebagai tuan rumah dan undang Joe ke pesta tanggal lima Mei. Setelah ia menolak, tanyakan kapan ia pulang dan ajak ia bernyanyi.",
+  "n:The Dolphin That Stayed": "Lumba-Lumba yang Tak Pergi",
+  "n:Call for help, explain what happened to the dolphin's tail and tell the team where to come.": "Minta bantuan, jelaskan apa yang terjadi pada ekor lumba-lumba dan beri tahu tim harus ke mana.",
+  "n:Two Blue Cards": "Dua Kartu Biru",
+  "n:Ask where Mr. Grey is going, tell him to use the bus card and stop him from crossing on red.": "Tanyakan ke mana Mr. Grey pergi, minta ia memakai kartu bus dan cegah ia menyeberang saat lampu merah.",
+  "n:One Bowl, Two Spoons": "Satu Mangkuk, Dua Sendok",
+  "n:Order chicken and rice, ask to share the last bowl and get water for both players.": "Pesan nasi ayam, minta agar porsi terakhir dibagi dan pesan air untuk kedua pemain.",
+  "n:The Flying Picnic Blanket": "Tikar Terbang",
+  "n:Point out today's wind and tomorrow's rain. Move the picnic indoors.": "Jelaskan bahwa hari ini berangin dan besok hujan. Usulkan piknik di dalam rumah.",
+  "n:A Receipt from a Dream": "Struk dari Mimpi",
+  "n:Ask where Mei went and what she bought. Explain where she saw the dragon fly.": "Tanyakan ke mana Mei pergi dan apa yang ia beli. Jelaskan di mana ia melihat naga terbang.",
+  "ib.n4g.days": "📅 Injak hari sesuai urutan · {k} ({n}/4)<br><small>Tekan A di dekat pengeras suara untuk mengulang</small>",
+  "id.note.colour": "🐾 Simpang {k}/3 · Dengarkan ciri hewan dan warna ubin, lalu pilih jalan.",
+  "ie.note.match": "🃏 Injak kartu untuk membaliknya. Pasangkan tiap kata dengan arti atau gambarnya.",
+  "tk.err.quest": "Permintaan ini belum siap. Datang lagi lain hari, ya!",
+  "tk.e.quest.h": "📋 Belum siap",
+  "st.hall.listen": "Dengarkan! Ketuk pengeras suara di kanan atas untuk mengulang.",
+  "st.hall.pick": "Dengarkan, pilih warna yang kamu dengar, lalu ucapkan dengan lantang.",
+  "st.hall.order": "Dengarkan, lalu injak ubin dengan urutan yang sama.",
+  "st.hall.next": "Hari apa yang kamu dengar berikutnya? Pilih, lalu ucapkan dengan lantang.",
+  "st.hall.clock": "Dengarkan, lalu setel jam ke waktu itu.",
+  "st.hall.path": "Dengarkan, lalu pilih jalan.",
+  "st.hall.right": "Benar! Pintunya terbuka!",
+  "ib.n2g.tree": "🌳 Pohon keluarga: {list}<br><small>Tekan A di foto keluarga di dinding untuk mendengarnya lagi</small>",
+  "ib.n2g.colour": "🌳 Dengarkan, cari orang yang berdiri di warna itu, lalu tekan A di depannya · {list}<br><small>Tekan A di foto keluarga di dinding untuk mendengarnya lagi</small>",
+  "ib.n2g.done": "🐢 Kamu sudah menemukan seluruh keluarga! Temui Nenek Kura-kura",
+  "ib.n3g.now": "🧑‍🏫 Tekan A di depan papan tulis dan jawab. Kalau benar, pintunya terbuka ({n}/3)",
+  "ib.n3g.done": "🦉 Kamu lulus tiga ruang kelas! Temui Kepala Sekolah Burung Hantu",
+  "ib.n4g.done": "🐙 Kedua jadwalnya benar! Temui Doktor Octo",
+  "ic.note.notes": "🎵 Injak dengan urutan ini: {seq} <small>Tekan A di dekat pengeras suara sebelah kiri untuk mendengarnya lagi</small>",
+  "ic.note.clock": "🕰️ Setel jamnya <b>{n}/3</b> <small>Tekan A di jam besar di ruangan ini dan dengarkan waktunya</small>",
+  "ic.who.radio": "Pengeras suara",
+  "id.who.radio": "📢 Pengeras suara",
+  "id.note.slide": "🧊 Meluncurlah dan berhenti di makanan sehat: <b>{n} / 3</b> (kalau berhenti di makanan tidak sehat, kamu kembali ke awal)",
+  "id.note.pawgo": "🐾 Terus berjalan dan dengarkan pengeras suara",
+  "id.light.go": {
+    "other": "🚦 <b>🟢 Green light — Walk!</b> Kamu boleh menyeberang (sisa {n} detik)"
+  },
+  "id.light.stop": {
+    "other": "🚦 <b>🔴 Red light — Stop!</b> Tunggu di trotoar (hijau dalam {n} detik)"
+  },
+  "id.light.go.c": {
+    "other": "🚦 <b>🟢 {w}</b> Kamu boleh menyeberang (sisa {n} detik)"
+  },
+  "id.light.stop.c": {
+    "other": "🚦 <b>🔴 {w}</b> Tunggu di trotoar (hijau dalam {n} detik)"
+  },
+  "st.hall.wrong": "Bukan yang ini! Kembali ke awal."
+}

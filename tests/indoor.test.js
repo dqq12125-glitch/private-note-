@@ -113,15 +113,28 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
 
   // 主角那一块的画面有多亮（0–255）
   const bright = async () => { const h = (await t.probe()).hole, r = await t.E(() => { const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(q => q.style.display !== 'none'), q = c.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height, W: c.width, H: c.height }; }); const cx = r.x + h[0] / r.W * r.w, cy = r.y + (1 - h[1] / r.H) * r.h, lum = async clip => { const buf = await t.p.screenshot({ clip }); return t.E(src => new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; res(Math.round(s / (d.length / 4))); }; im.src = 'data:image/png;base64,' + src; }), buf.toString('base64')); }; return { near: await lum({ x: cx - 45, y: cy - 45, width: 90, height: 90 }), far: await lum({ x: cx - 60, y: Math.max(90, cy - 190), width: 120, height: 50 }) }; };
+  // 等画面稳了再量：连着两次（隔 0.7 秒）主角身边、远处都差不到 2 才算（刚换图时画面还在变，量出来忽高忽低）；最多量 13 次，还不稳就用最后一次的数去比。
+  // 刚传送过去、镜头还在追主角的时候，主角那一块可能在画面外面（截图报 Clipped area）：也算没稳，接着等；一直不进画面照样抛出来
+  const steady = async () => {
+    let a = null, bad = null;
+    for (let i = 0; i < 13; i++) {
+      if (i) { await t.W(700); await t.frames(3); }
+      let b; try { b = await bright(); bad = null; } catch (e) { if (!/Clipped area/.test(e.message)) throw e; bad = e; a = null; continue; }
+      if (a && Math.abs(a.near - b.near) < 2 && Math.abs(a.far - b.far) < 2) return b;
+      a = b;
+    }
+    if (bad) throw bad;
+    return a;
+  };
   if (on(5)) {
     t = await open({ gfx: 'mid' });
     await t.to('c0'); await t.tp(15, 17, 'up'); await t.W(900); await t.frames(6);
-    const a = await bright(), p0 = await t.probe();
+    const a = await steady(), p0 = await t.probe();
     await t.E(() => { EchoWorld._debug().M._flash = true; }); await t.W(2200); await t.frames(10);
-    const c = await bright(), p1 = await t.probe();
+    const c = await steady(), p1 = await t.probe();
     check(p0.look.mood === 'dark' && a.near > 22 && a.near > a.far * 1.5, '黑洞穴没点灯：主角身边看得见、远处黑 ' + JSON.stringify(a));
     check(c.far > a.far * 1.25 && p1.light.range > p0.light.range * 1.6 && p1.light.fog[1] > p0.light.fog[1] * 1.5, '点了灯：照得更远 ' + JSON.stringify(c) + ' ' + JSON.stringify([p0.light.fog, p1.light.fog].map(f => f.map(v => Math.round(v * 10) / 10))));
-    await t.to('c3'); const q = await t.probe(), d = await bright(); check(q.look.mood === 'cave' && d.near > a.near, '别的洞穴不黑，有火把（' + q.look.torch + ' 支） ' + JSON.stringify(d));
+    await t.to('c3'); const q = await t.probe(), d = await steady(); check(q.look.mood === 'cave' && d.near > a.near, '别的洞穴不黑，有火把（' + q.look.torch + ' 支） ' + JSON.stringify(d));
     check(!t.errs.length, '黑洞穴没有报错'); await t.ctx.close();
   }
 

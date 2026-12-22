@@ -179,6 +179,21 @@ export default async function (C) {
   eq((await A.one('SELECT state FROM bank_tx WHERE tx_id = ?1', t60.transactionId)).state, 'refunded', '那一笔记成 refunded');
   await notify(note('REFUND_REVERSED', t60));
   eq(before - await raw(M), 0, '通知 REFUND_REVERSED：再加回来');
+  // 撤销以后，手机（或者迟到的通知）又拿那次旧的退款来：不再扣；真的又退了一次才扣（migrations/0003）
+  const RV = await C.signup(A, { age: 'adult' }), rvx = mkPack(RV), at = Date.now(), gone = (o, w) => Object.assign({}, rvx, { revocationDate: w, revocationReason: 0, signedDate: at }, o);
+  await post(RV, rvx); await notify(note('REFUND', gone({}, at)));
+  const v0 = await raw(RV);
+  await notify(note('REFUND_REVERSED', gone({}, at), { signedDate: at + 5000 }));
+  const s1 = await post(RV, gone({}, at)), s2 = await post(RV, gone({ signedDate: at + 9000 }, at));
+  await notify(note('REFUND', gone({}, at)));
+  eq([v0, s1.status, s1.json.pack.state, s2.status, await raw(RV)], [0, 200, 'credited', 200, 3600], '撤销退款以后手机又交上那次旧的退款（签得早、签得晚）、退款的通知也又来一次：200 credited，分钟不再扣');
+  await post(RV, gone({ signedDate: at + 20000 }, at + 20000));
+  eq(await raw(RV), 0, '撤销以后又退了一次（退款时间更晚）：扣一次');
+  // 撤销的通知比退款的通知先到
+  const RW = await C.signup(A, { age: 'adult' }), rwx = mkPack(RW);
+  await notify(note('REFUND_REVERSED', rwx, { signedDate: at + 5000 }));
+  await notify(note('REFUND', Object.assign({}, rwx, { revocationDate: at })));
+  eq([(await post(RW, rwx)).status, await raw(RW)], [200, 3600], '撤销的通知先到、退款的通知后到：分钟在，只加一次');
   // 余额不够扣：记成负数，聊不了；下次买先抵
   const N = await C.signup(A, { age: 'adult' });
   const dn = await dayOf(N);

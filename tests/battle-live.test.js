@@ -75,6 +75,19 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
       on: () => p.waitForFunction(() => !!window.__sb && __sb.draws > 1).then(() => true, () => false),
       end: r => E(r => { __endBattle(r); }, r || 'win'),
       done: () => p.waitForFunction(() => !document.body.classList.contains('battle-live') && window.__after, null, { timeout: 20000 }).then(() => true, () => false),
+      // 转屏以后等画面真的跟上：战斗那一份又画了至少 n 帧，并且两个镜头连着 5 帧没再变（慢机器上固定等 1.5 秒画不了几帧，镜头还在半路上）。
+      // 这里只管等，对不对由后面那条查：跟不上的，停下来的那个数照样是错的
+      still: async n => {
+        await E(() => { window.__still = { d0: __sb.draws, d: -1, v: '', same: 0 }; });
+        return p.waitForFunction(n => {
+          const q = window.__still, c = document.querySelector('#w-view canvas'), w = EchoWorld._debug().R.arenaCam().projectionMatrix.elements; if (__sb.draws === q.d) return false;
+          const v = [c.clientWidth, c.clientHeight, __sb.cam.aspect.toFixed(3), (w[5] / w[0]).toFixed(3)].join(); q.same = v === q.v ? q.same + 1 : 0; q.v = v; q.d = __sb.draws;
+          return q.d - q.d0 >= n && q.same >= 5;
+        }, n, { timeout: 30000 }).then(() => true, () => false);
+      },
+      // 等这个渲染器画满 60 帧、撑满 8 秒（world.js 的 GL_OK_FRAMES / GL_OK_MS）再去弄丢它：不到这么久就丢算「没画成」，连着两次会退到经典 3D（那是对的，可这里要测的是原地重建）。
+      // 快的机器开局 4 秒多就走到弄丢那一步，正好凑成两次
+      proven: () => p.waitForFunction(() => { const g = EchoWorld._debug().gl; return g.good >= 60 && performance.now() - g.born >= 8000; }, null, { timeout: 120000 }).then(() => true, () => false),
       mem: () => E(() => { const i = EchoWorld._debug().R.info(); return { geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length }; }),
       // 比「涨没涨」用的：先等世界静下来再量——至少再画 3 帧，连着两次（隔 250 毫秒）读到的一样（最多等 3 秒）。
       // three 的贴图是第一次画到它时才传到显卡、才算进数里；收摊那一下刚露面的东西传没传上去看机器快慢，不等的话同一份东西会差一两张
@@ -181,12 +194,13 @@ if (process.argv.includes('--data')) { console.log(fails ? '\n' + fails + ' 项�
 
   if (want('turn')) {
     const t = await open({ q: 'live=1', gfx: 'mid' }); await t.at(12, 18, 'up'); await t.start('wild', { noWhiteout: true }); await t.on();
-    await t.p.setViewportSize({ width: 640, height: 300 }); await t.W(1500);
+    await t.p.setViewportSize({ width: 640, height: 300 }); await t.W(1500); await t.still(12);
     const a = await t.E(() => { const c = document.querySelector('#w-view canvas'), z = __H.size(), w = EchoWorld._debug().R.arenaCam(); return { z, cw: c.clientWidth, ch: c.clientHeight, asp: w.projectionMatrix.elements[5] / w.projectionMatrix.elements[0], cam: __sb.cam.aspect, live: document.body.classList.contains('battle-live') }; });
     ok(a.live && a.z.w === a.cw && Math.abs(a.asp - 640 / 300) < .05 && Math.abs(a.cam - a.asp) < .01, '打到一半转屏：画布、H.size()、两个镜头都跟上', a);
     await t.p.screenshot({ path: path.join(__dirname, 'screenshots', 'battle-live-land.png') });
     await t.p.setViewportSize({ width: 300, height: 560 }); await t.W(600); await t.end('win'); ok(await t.done(), '转回来，照样收得了摊');
     // 画面丢了
+    ok(await t.proven(), '弄丢之前：这个渲染器画满 60 帧、撑满 8 秒');
     await t.start('wild', { noWhiteout: true }); await t.on(); await t.E(() => { window.__H0 = __H; const R = EchoWorld._debug().R; window.__R0 = R; const c = document.querySelector('#w-view canvas'), gl = c.getContext('webgl2'); gl.getExtension('WEBGL_lose_context').loseContext(); });
     await t.p.waitForFunction(() => window.__H && __H !== __H0 && window.__sb && __sb.draws > 2, null, { timeout: 40000 }).catch(() => {});
     ok(await t.E(() => !!__H && __H !== __H0 && __sb.draws > 2 && document.body.classList.contains('battle-live')), '画面丢了：重建以后接着打（MonsterGame.rehost 拿到新的 H）');

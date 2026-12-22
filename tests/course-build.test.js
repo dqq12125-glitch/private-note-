@@ -469,7 +469,7 @@ try {
       // check.js：小样可以不全（只提醒）；写法不对的拦下
       console.log('\n— 委托和今日目击的检查 —');
       const okS = chk('ja', ['--quests', path.join(tmpQ, 'quests-ja.json'), '--sight', path.join(tmpQ, 'sight-ja.json')]);
-      check(okS.status === 0 && /提醒.*小样里没有的委托 16 条/.test(okS.stdout) && /提醒.*小样里没有的线索 \d+ 句/.test(okS.stdout) && /ja quests\.json \/ sight\.json：0 处错/.test(okS.stdout), 'check.js --quests 文件 --sight 文件：小样缺的只提醒，退出码 0', okS.stdout.slice(-300));
+      check(okS.status === 0 && /提醒.*小样里没有的委托 25 条/.test(okS.stdout) && /提醒.*小样里没有的线索 \d+ 句/.test(okS.stdout) && /ja quests\.json \/ sight\.json：0 处错/.test(okS.stdout), 'check.js --quests 文件 --sight 文件：小样缺的只提醒，退出码 0', okS.stdout.slice(-300));
       const badQ = (lang, mut, what, re) => {
         const j = JSON.parse(JSON.stringify(QF.QUESTS[lang])); mut(j.quests, j);
         const f = path.join(tmpQ, 'bad-quests-' + lang + '.json'); fs.writeFileSync(f, JSON.stringify(j));
