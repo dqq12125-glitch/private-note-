@@ -115,7 +115,7 @@
   // ---------- 着色器里公用的几段 ----------
   // 雾（隔着空气的颜色）：近处不变，中间一段先灰一点，越远越浅越蓝（远山成了淡蓝色的剪影）；低处的空气更浓，山脚先淡掉、山顶露在外面；
   // 最远那一截化进地平线上的暖白色。uFogP = (开始距离, 浓度, 最远)；d 离镜头多远，y 这一点多高
-  const FOG_PARS = 'uniform vec3 uFogA; uniform vec3 uHaze; uniform vec3 uFogP;\n' +
+  let FOG_PARS = 'uniform vec3 uFogA; uniform vec3 uHaze; uniform vec3 uFogP;\n' +
     'vec3 airFog(vec3 c, float d, float y) { c = min(c, 0.58) + 0.34 * (1.0 - exp(-max(c - 0.58, 0.0) / 0.40)); float lowK = 1.0 - smoothstep(-1.0, 12.0, y); float f = 1.0 - exp(-max(0.0, d - uFogP.x) * uFogP.y * (1.0 + 0.5 * lowK)); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(c, vec3(l), f * 0.26); c = mix(c, uFogA, f * 0.9); return mix(c, uHaze, smoothstep(uFogP.z * 0.4, uFogP.z, d) * (0.3 + 0.62 * (1.0 - smoothstep(2.0, 45.0, y)))); }\n';
   // 云影：一大片一大片的明暗慢慢滑过去。地面、草、树、屋顶、水、人都查这一个函数，所以是「同一片云」。返回 0 = 太阳底下，1 = 云影正中
   const CLOUD = 'uniform sampler2D uNoise;\nfloat cloudSh(highp vec2 p) { highp vec2 q = p * 0.0105 + uTime * vec2(0.021, 0.009); float a = texture2D(uNoise, q).a; float b = texture2D(uNoise, q * 2.3 + vec2(0.37, 0.11)).r; return smoothstep(0.48, 0.6, a * 0.82 + b * 0.18); }\n';
@@ -141,7 +141,10 @@
   function createOpen(view, tier, A) {
     const T3 = window.THREE;
     if (!T3) return null;
-    const Q = TIERS[tier] || TIERS.mid;
+    let Q = TIERS[tier] || TIERS.mid;
+    // 开放大地图样机（openworld.html，spike）：A.ow 有值时最后多交出一组内部的工具；CK = 正在建的那一块（平常 null，下面带 CK 的分支都不走）
+    const OW = (A && A.ow) || null; let CK = null;
+    if (OW) FOG_PARS = FOG_PARS.replace('(0.3 + 0.62 *', '(0.3 + 0.70 *');   // 大地图看得到真正的天边：最远处要完全化进地平线的颜色
     const canvas = document.createElement('canvas');
     canvas.className = 'w-canvas';
     let renderer;
@@ -400,9 +403,11 @@
         if (AR) AR.bind(u, U);
         if (mat.userData.u) Object.assign(u, mat.userData.u);
         const v = ['#include <begin_vertex>', 'vec3 oW = vec3(0.0); vGust = 0.0;',
-          '#ifdef USE_INSTANCING', 'vec3 ip = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float isc = length(instanceMatrix[1].xyz);', '#else', 'vec3 ip = vec3(0.0); float isc = 1.0;', '#endif'];
+          '#ifdef USE_INSTANCING', 'vec3 ip = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float isc = length(instanceMatrix[1].xyz);', '#else', 'vec3 ip = vec3(0.0); float isc = 1.0;', '#endif'];
         // o.bill：这样东西是「朝着镜头立着」的，镜头绕着主角转了多少它就跟着绕竖轴转多少（uBc）。'o'：绕自己的原点（一簇草、一朵小花）；
         // 'pv'：每个顶点带着自己绕哪一点转（aPv = 那一点的 x、z，第三个数 1 = 要转）——一棵树上每团叶子的贴片各绕各的那团转，棕榈叶、藤这些真的立体的不转
+        if (o.mip) v.push('ip = (modelMatrix * vec4(aIp, 1.0)).xyz;');   // 大地图：好多样道具拼成的一个网格，每个顶点带着「自己那样东西站在哪」
+        if (o.far) v.push('vFc = aCol.rgb * aCol.rgb; vFl = aCol.a; vFu = position.xz * uFw + 0.5;');
         if (o.bill === 'o') v.push('transformed.xz = vec2(transformed.x * uBc.x + transformed.z * uBc.y, transformed.z * uBc.x - transformed.x * uBc.y);');
         if (o.bill === 'pv') v.push('if (aPv.z > 0.5) { vec2 bd = transformed.xz - aPv.xy; transformed.xz = aPv.xy + vec2(bd.x * uBc.x + bd.y * uBc.y, bd.y * uBc.x - bd.x * uBc.y); }');
         if (o.lod) v.push('transformed *= 1.0 - smoothstep(' + o.lod[0].toFixed(1) + ', ' + o.lod[1].toFixed(1) + ', length(ip.xz - uCamT.xz));');
@@ -423,12 +428,15 @@
         // o.tintW：每个实例的颜色只染「纯白」的顶点（铅笔的笔杆和笔芯、棒棒糖的糖、蜡笔花丛的花），别的顶点（木头、商标纸、叶子）只跟着轻轻深浅一点
         if (o.bill === 'pv') sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n  if (aPv.z > 0.5) objectNormal.xz = vec2(objectNormal.x * uBc.x + objectNormal.z * uBc.y, objectNormal.z * uBc.x - objectNormal.x * uBc.y);');
         if (o.tintW) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', ['#include <color_vertex>', '#if defined( USE_INSTANCING_COLOR ) && defined( USE_COLOR )',
-          '  { float wk = step(2.99, color.r + color.g + color.b); vColor.rgb = color * mix(vec3(0.93 + 0.14 * fract(instanceColor.r * 7.0 + instanceColor.b * 3.0)), instanceColor.rgb, wk); }', '#endif'].join('\n'));
-        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + GUST + (AR ? AR.GLSL.vpars : '') +
+          '  { float wk = step(2.99, color.r + color.g + color.b); vColor.rgb = color.rgb * mix(vec3(0.93 + 0.14 * fract(instanceColor.r * 7.0 + instanceColor.b * 3.0)), instanceColor.rgb, wk);' + (o.sq ? ' vColor.rgb *= color.rgb;' : '') + ' }', '#endif'].join('\n'));
+        // o.sq：颜色存的是开过方的 0…255（烘焙出来的岛），这里乘回去；o.petal：花瓣是哪种颜色看这一朵（顶点颜色 r > 1.5 的地方 = 花瓣，1 + 深浅）
+        if (o.sq && !o.tintW) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n  vColor.rgb *= color.rgb;');
+        if (o.petal) sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n  vColor.rgb = color.r > 1.05 ? instanceColor.rgb * (color.r - 1.0) : color.rgb;\n#endif');
+        sh.vertexShader = 'uniform highp float uTime; uniform vec3 uPlayer; uniform vec3 uFollow; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + (o.grass ? GRASS_VPARS : o.lod ? 'uniform vec3 uCamT;\n' : '') + (o.bill ? 'uniform vec2 uBc;\n' + (o.bill === 'pv' ? 'attribute vec3 aPv;\n' : '') : '') + (o.mip ? 'attribute vec3 aIp;\n' : '') + (o.far ? 'attribute vec4 aCol; uniform vec2 uFw; varying vec3 vFc; varying vec2 vFu; varying float vFl;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + GUST + (AR ? AR.GLSL.vpars : '') +
           sh.vertexShader.replace('#include <begin_vertex>', v.join('\n'))
             .replace('#include <project_vertex>', ['vec4 mvPosition = vec4(transformed, 1.0);', '#ifdef USE_INSTANCING', 'mvPosition = instanceMatrix * mvPosition;', '#endif',
               'mvPosition = modelMatrix * mvPosition; mvPosition.xyz += oW; vWp = mvPosition.xyz;', 'mvPosition = viewMatrix * mvPosition; vDep = -mvPosition.z;', 'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
-        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (AR ? AR.GLSL.fpars : '') + (o.terrain ? TERRAIN_PARS : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + sh.fragmentShader;
+        let f = 'uniform highp float uTime; uniform vec3 uSunC; varying float vGust; varying highp float vDep; varying highp vec3 vWp;\n' + FOG_PARS + CLOUD + BAYER + HOLE + (AR ? AR.GLSL.fpars : '') + (o.terrain ? TERRAIN_PARS : '') + (o.shd ? 'uniform sampler2D uShd; uniform vec4 uShO; uniform vec4 uShB;\n' : '') + (o.far ? 'uniform sampler2D uAlb; varying vec3 vFc; varying vec2 vFu; varying float vFl;\n' : '') + (o.grass ? 'varying vec3 vGc;\n' : '') + (o.rock ? 'varying float vNy;\n' : '') + (o.cor ? 'varying float vCor;\n' : '') + (o.sprite ? 'varying float vPf;\n' : '') + sh.fragmentShader;
         if (o.occ) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT + (o.near ? '\n' + NEAR_CUT : '') + (o.cor ? '\n  if (vCor > 0.03 && bayer4(gl_FragCoord.xy + 3.0) < vCor) discard;' : ''));
         if (AR && ARC.includes(o.key)) f = f.replace('void main() {', 'void main() {\n' + (o.key === 'rock' ? AR.GLSL.fcutRock : AR.GLSL.fcut));
         if (o.grass) f = f.replace('void main() {', 'void main() {\n' + HOLE_CUT.replace('vWp.y > uHoleY', 'vWp.y > uHoleY + 1.0'));   // 岩壁顶上的草跟着岩壁一起开圆窗；主角身边的草不挖
@@ -437,6 +445,8 @@
         // 房子淡出去以后只留一圈矮矮的石头墙基，圈里是草地（墙基的顶面也挖掉，露出底下的地，草见 buildHouseGrass）——原来是一整块木地板，镜头低了以后占掉小半个屏幕
         if (o.floor) f = 'uniform vec4 uRect;\n' + f.replace('void main() {', 'void main() {\n  if (uFade > 0.01 && vWp.y > uFadeY - 0.05) { vec2 fe = min(vWp.xz - uRect.xy, uRect.zw - vWp.xz); if (min(fe.x, fe.y) > 0.13 && bayer4(gl_FragCoord.xy + 2.0) < uFade) discard; }');
         if (o.terrain) f = f.replace('#include <color_fragment>', TERRAIN_COLOR);
+        // 远处的岛：地面的颜色在一张小图里（影子也揉进去了），树、房子、石头是顶点颜色；vFl：1 = 地面，0.5 = 树叶（亮面偏暖、暗面偏冷），0 = 别的
+        if (o.far) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vFl > 0.9 ? texture2D(uAlb, vFu).rgb : vFc; float fLf = step(0.25, vFl) * step(vFl, 0.75);');
         if (o.grass) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vGc * (1.0 + vGust * 0.34) + vec3(0.05, 0.055, 0.008) * vGust;');
         // 石头：侧面画上一层层的岩层（层和层深浅不一样，层之间一道细缝，线跟着噪声弯一弯）；朝上的面不画
         if (o.rock) f = f.replace('#include <color_fragment>', ['#include <color_fragment>',
@@ -449,11 +459,13 @@
         if (o.leaf) f = f.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal = normalize(vNormal);');
         if (o.leaf && !o.bill) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n  { float l1 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.80, 0.60)), vWp.y * 1.15) * 0.15).b, l2 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.58, -0.81)), vWp.y * 1.05 + 1.7) * 0.17).b, l3 = texture2D(uNoise, vec2(dot(vWp.xz, vec2(0.2, 0.98)), vWp.y + vWp.x * 0.5) * 0.46).b; diffuseColor.rgb *= 0.72 + 0.56 * smoothstep(0.30, 0.70, l1 * 0.36 + l2 * 0.36 + l3 * 0.28); }');
         // 光：云影挡掉一部分太阳光；背光和影子里偏蓝紫；树叶亮面偏暖、暗面偏冷；逆光的边上一圈暖色
-        const L = ['{ float cs = cloudSh(vWp.xz) * ' + cs.toFixed(2) + ';',
+        // o.shd（大地图的地面）：影子图照不到的地方，用烘焙好的影子（树、房子、石坎的影子一张小图）；uShB = 影子图照着的那一块：中心 x、z，半边多大（0 = 没开），
+        const L = [(o.shd ? '{ float bs = texture2D(uShd, (vWp.xz - uShO.xy) * uShO.zw).r; vec2 bd = abs(vWp.xz - uShB.xy); reflectedLight.directDiffuse *= mix(1.0, bs, uShB.z > 0.0 ? smoothstep(uShB.z - 6.0, uShB.z - 1.0, max(bd.x, bd.y)) : 1.0); }\n' : '') + '{ float cs = cloudSh(vWp.xz) * ' + cs.toFixed(2) + ';',
           '  float lit0 = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / max(dot(diffuseColor.rgb, uSunC), 0.0001), 0.0, 1.0); float lit = lit0 * (1.0 - cs);',
           '  reflectedLight.directDiffuse *= 1.0 - cs;',
           '  reflectedLight.indirectDiffuse *= mix(vec3(0.88, 0.97, 1.20), vec3(1.0), lit0) * (1.0 - 0.12 * cs);'];   // 蓝紫只给背光面和东西投下的影子；云影只是太阳光少了一截
         if (o.leaf) L.push('  reflectedLight.directDiffuse *= vec3(1.12, 1.03, 0.76); reflectedLight.indirectDiffuse *= mix(vec3(0.80, 0.98, 1.12), vec3(1.0, 1.0, 0.96), lit);');
+        if (o.far) L.push('  reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(1.12, 1.03, 0.76), fLf); reflectedLight.indirectDiffuse *= mix(vec3(1.0), mix(vec3(0.80, 0.98, 1.12), vec3(1.0, 1.0, 0.96), lit), fLf);');
         if (o.rim) L.push('#if NUM_DIR_LIGHTS > 0',
           '  { float rk = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.5, dot(normal, directionalLights[0].direction)) * (1.0 - smoothstep(16.0, 40.0, vDep));',
           '    reflectedLight.directDiffuse += (diffuseColor.rgb * 0.6 + 0.4) * uSunC * rk * ' + o.rim.toFixed(2) + ' * (1.0 - cs); }',
@@ -533,13 +545,17 @@
       '  diffuseColor.rgb = col; }',
     ].join('\n');
 
-    const terrainMat = (() => {
+    // OWL：大地图 + 有烘焙好的远景（openworld-far*.js）。平常的游戏里永远是 false，下面带 OWL 的都不会跑
+    const OWL = !!(OW && window.OWFar && window.OWFAR_DATA), owShB = { value: new T3.Vector4(0, 0, 0, 0) }, owWhite = OWL ? new T3.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1) : null; if (owWhite) owWhite.needsUpdate = true;
+    const mkTerrainMat = () => {
       const mt = new T3.MeshToonMaterial({ gradientMap: softTex, vertexColors: true });
       mt.userData.u = { uMask: { value: null }, uDetail: { value: detailTex }, uMapO: { value: new T3.Vector4(0, 0, 1, 1) }, uSeaY: { value: -1 }, uPathK: { value: 0 }, uSandK: { value: 0 } };
       ['uG0', 'uG1', 'uG2', 'uTall', 'uForest', 'uSand', 'uSandWet', 'uPath', 'uPathRim'].forEach(k => { mt.userData.u[k] = { value: C('#ffffff') }; });
+      if (OWL) Object.assign(mt.userData.u, { uShd: { value: owWhite }, uShO: { value: new T3.Vector4(0, 0, 1, 1) }, uShB: owShB });
       keep.push(mt);
-      return paint(mt, { key: 'terrain', terrain: true, flag: 0 });
-    })();
+      return paint(mt, OWL ? { key: 'terrainS', terrain: true, shd: true, flag: 0 } : { key: 'terrain', terrain: true, flag: 0 });
+    };
+    let terrainMat = mkTerrainMat();
     const COR_T = [7.6, 8.0, 2.3, 2.7, .85, .6];   // 树：离「镜头 → 主角」这条线左右多近整棵淡掉、多远不淡；离镜头多近 / 多远；比主角近多少就开始淡、淡完
     const solidMat = toon({ shadowSide: T3.DoubleSide }, { key: 'solid', occ: true, flag: 0, rim: .5 });        // 拼在一起的静物（栅栏、码头、楼梯……）：不描边
     const thingMat = toon({ shadowSide: T3.DoubleSide }, { key: 'thing', occ: true, rim: .5 });                  // 能对着按 A 的静物（告示牌、地标）：留一圈细细的描边
@@ -547,12 +563,13 @@
     const propMat = toon({}, { key: 'prop', rim: .5 });                       // 会动 / 会消失的小物件（障碍、机关门、小船）
     const propsMat = toon({ side: T3.DoubleSide, shadowSide: T3.DoubleSide }, { key: 'props', occ: true, near: true, cor: [1.3, 2.0, 2.0, 2.9, 1.1, .5], flag: 0, rim: .5 });   // 摆在外面的道具（props3d.js）
     const pebbleMat = toon({ gradientMap: softTex }, { key: 'pebble', flag: 0, lod: [tier === 'high' ? 20 : 13, tier === 'high' ? 30 : 20] });   // 路边的小石子：远了缩没
-    const grassMat = (() => {
+    const mkGrassMat = () => {
       const mt = new T3.MeshToonMaterial({ gradientMap: softTex, side: T3.DoubleSide }), tu = terrainMat.userData.u;
       mt.userData.u = { uG0: tu.uG0, uG1: tu.uG1, uG2: tu.uG2, uTall: tu.uTall };   // 和地面用同一套颜色
       keep.push(mt);
       return paint(mt, { key: 'grass', grass: true, flag: 0, bill: 'o' });
-    })();
+    };
+    let grassMat = mkGrassMat();
     const flowerMat = toon({ side: T3.DoubleSide }, { key: 'flower', wind: .05, flag: 0, bill: 'o' });
     // 树：树干和一团团树冠（不透明），树叶贴片 / 棕榈叶（镂空的贴图，两面都画）。fringe 是不随风动的贴片（石坎顶上垂下来的草边）
     const treeMat = toon({ gradientMap: softTex }, { key: 'tree', wind: .022, occ: true, near: true, cor: COR_T, flag: 0, leaf: true, rim: .55 });
@@ -599,16 +616,17 @@
     //   · 走不了的边界树（# 和成片的 T）底下鼓起一道矮坡；地图外面是一块一块的山，山和山之间的地往海里落下去（从地图里能从山中间、树顶上看到海和远处的岛）；
     //     出口外面是一条山谷：路缓缓升到一个垭口再落向海，两边各一座山夹着；靠海的那几边外面就是海
     const MG = 2, CUT = .72, STEP = .46;
-    function chamfer(isK, tw, th, S) {
+    const chamfer = (a, b, c, d) => owRun(chamferG(a, b, c, d));
+    function* chamferG(isK, tw, th, S) {
       const nx = tw * S + 1, nz = th * S + 1, d = new Float32Array(nx * nz).fill(1e3), a = 1 / S, b = Math.SQRT2 / S;
       for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) if (isK[ty * tw + tx]) for (let j = ty * S; j <= ty * S + S; j++) for (let i = tx * S; i <= tx * S + S; i++) d[j * nx + i] = 0;
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      yield; for (let j = 0; j < nz; j++) for (let i = (j % 96 ? 0 : (yield, 0)); i < nx; i++) {
         const k = j * nx + i; let v = d[k];
         if (i > 0) v = Math.min(v, d[k - 1] + a);
         if (j > 0) { v = Math.min(v, d[k - nx] + a); if (i > 0) v = Math.min(v, d[k - nx - 1] + b); if (i < nx - 1) v = Math.min(v, d[k - nx + 1] + b); }
         d[k] = v;
       }
-      for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
+      yield; for (let j = nz - 1; j >= 0; j--) for (let i = (j % 96 ? nx - 1 : (yield, nx - 1)); i >= 0; i--) {
         const k = j * nx + i; let v = d[k];
         if (i < nx - 1) v = Math.min(v, d[k + 1] + a);
         if (j < nz - 1) { v = Math.min(v, d[k + nx] + a); if (i < nx - 1) v = Math.min(v, d[k + nx + 1] + b); if (i > 0) v = Math.min(v, d[k + nx - 1] + b); }
@@ -621,7 +639,8 @@
       if (d <= .55) return 0;
       return sstep(.55, 3.2, d) * (.2 + .5 * fbm(x * .21 + 7, z * .21 + 3)) + sstep(1.6, 6, d) * .55 * fbm(x * .09 + 40, z * .09 + 9);
     }
-    function buildLand() {
+    const buildLand = () => owRun(buildLandG());
+    function* buildLandG() {
       const W = m.W, H = m.H, S = Q.sub, tw = W + MG * 2, th = H + MG * 2, nx = tw * S + 1, nz = th * S + 1;
       const walkSet = (window.EchoMaps && EchoMaps.WALK) || '.,=F^v<>o@S:_ueI%U';
       // ---- 每格是什么 ----
@@ -635,6 +654,7 @@
         else if (c === '=' && nWater(x, y) >= 2) cls[y * W + x] = 3;
         else if (c === 'Z' && nWater(x, y) >= 2) cls[y * W + x] = 5;
       }
+      if (m.pier) m.pier.forEach(k => { cls[k] = 3; });   // 大地图：新修的跨海木桥（两格宽，四面数水数不出来）
       // 码头接着码头：挨着码头、另一边是水的小路也算（T 字形的码头）
       for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (cls[y * W + x] || m.grid[y][x] !== '=') continue;
@@ -651,7 +671,7 @@
         kSand[k] = !w && (c === 'S' || c === 'U') ? 1 : 0;
         kExit[k] = !w && EXITS.includes(c) && (x <= 0 || y <= 0 || x >= W - 1 || y >= H - 1) ? 1 : 0;
       }
-      const F = { dWalk: chamfer(kFlat, tw, th, S), dWat: chamfer(kWater, tw, th, S), dLand: chamfer(kLand, tw, th, S), dSand: chamfer(kSand, tw, th, S), dExit: chamfer(kExit, tw, th, S) };
+      yield; const F = { dWalk: yield* chamferG(kFlat, tw, th, S), dWat: yield* chamferG(kWater, tw, th, S), dLand: yield* chamferG(kLand, tw, th, S), dSand: yield* chamferG(kSand, tw, th, S), dExit: yield* chamferG(kExit, tw, th, S) };
       // ---- 台阶：解出每格的「层高」 ----
       const lev = new Float32Array(W * H);
       let step = STEP, hasL = false;
@@ -659,8 +679,9 @@
       if (hasL) {
         const isL = (x, y) => m.grid[y][x] === 'L' && y + 1 < H && m.grid[y + 1][x] !== 'L';
         const fix = new Uint8Array(W * H);   // 连着地图边的水（海）定在 0
+        if (CK) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m.seaAt(x, y)) fix[y * W + x] = 1;   // 大地图：整片海都是 0
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x === 0 || y === 0 || x === W - 1 || y === H - 1) && isWater(x, y)) fix[y * W + x] = 1;
-        for (let it = 0; it < 260; it++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        for (let it = 0; it < 260; it++) for (let y = (it % 12 ? 0 : (yield, 0)); y < H; y++) for (let x = 0; x < W; x++) {
           const k = y * W + x;
           if (fix[k]) continue;
           let s = 0, n = 0;
@@ -725,34 +746,34 @@
       // 离岸多远：先把直角抹圆（糊两遍），再按噪声里外挪一点，岸线就不是沿着格子的直线了
       for (let k = 0; k < nx * nz; k++) sd[k] = F.dWat[k] - F.dLand[k];
       for (let pass = 0; pass < 4; pass++) {
-        const src = new Float32Array(sd);
-        for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; sd[k] = (src[k] * 4 + (src[k - 1] + src[k + 1] + src[k - nx] + src[k + nx]) * 2 + src[k - nx - 1] + src[k - nx + 1] + src[k + nx - 1] + src[k + nx + 1]) / 16; }
+        yield; const src = new Float32Array(sd);
+        for (let j = 1; j < nz - 1; j++) for (let i = (j % 64 ? 1 : (yield, 1)); i < nx - 1; i++) { const k = j * nx + i; sd[k] = (src[k] * 4 + (src[k - 1] + src[k + 1] + src[k - nx] + src[k + nx]) * 2 + src[k - nx - 1] + src[k - nx + 1] + src[k + nx - 1] + src[k + nx + 1]) / 16; }
       }
       { // 每个点附近（1.3 格）的水面、陆地最宽有多宽：两边都宽的地方岸线才大进大出，一格宽的小河、小堤只轻轻弯一下
         const rW = Math.round(1.3 * S), mW = new Float32Array(nx * nz), mL = new Float32Array(nx * nz), tW = new Float32Array(nx * nz), tL = new Float32Array(nx * nz);
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, i - rW); q <= Math.min(nx - 1, i + rW); q++) { const v = sd[j * nx + q]; if (-v > a) a = -v; if (v > b) b = v; } tW[j * nx + i] = a; tL[j * nx + i] = b; }
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, j - rW); q <= Math.min(nz - 1, j + rW); q++) { if (tW[q * nx + i] > a) a = tW[q * nx + i]; if (tL[q * nx + i] > b) b = tL[q * nx + i]; } mW[j * nx + i] = a; mL[j * nx + i] = b; }
-        for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        yield; for (let j = 0; j < nz; j++) for (let i = (j % 48 ? 0 : (yield, 0)); i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, i - rW); q <= Math.min(nx - 1, i + rW); q++) { const v = sd[j * nx + q]; if (-v > a) a = -v; if (v > b) b = v; } tW[j * nx + i] = a; tL[j * nx + i] = b; }
+        yield; for (let j = 0; j < nz; j++) for (let i = (j % 48 ? 0 : (yield, 0)); i < nx; i++) { let a = -9, b = -9; for (let q = Math.max(0, j - rW); q <= Math.min(nz - 1, j + rW); q++) { if (tW[q * nx + i] > a) a = tW[q * nx + i]; if (tL[q * nx + i] > b) b = tL[q * nx + i]; } mW[j * nx + i] = a; mL[j * nx + i] = b; }
+        for (let j = 0; j < nz; j++) for (let i = (j % 16 ? 0 : (yield, 0)); i < nx; i++) {
           const k = j * nx + i, x = X0 + i / S, z = Z0 + j / S, s = sd[k]; if (Math.abs(s) >= 1.4) continue;
           const amp = .13 + .37 * sstep(.45, 1.15, Math.min(mW[k], mL[k])), n = (fbm(x * .55 + 3, z * .55 + 7) - .5) * 1.5 + (fbm(x * 1.6 + 11, z * 1.6 + 5) - .5) * .7;
           sd[k] = s + amp * (clamp(n, -.62, 1) + .12) * (1 - Math.abs(s) / 1.4);   // 多半是岸往水里伸，往岸上凹的少（人要站得住）
         } }
       const southK = z => 1 - .72 * sstep(H - 2.5, H + 4, z);
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      for (let j = 0; j < nz; j++) for (let i = (j % 16 ? 0 : (yield, 0)); i < nx; i++) {
         const k = j * nx + i, x = X0 + i / S, z = Z0 + j / S, s = sd[k], base = levAt(x, z), sandK = 1 - sstep(0, .6, F.dSand[k]);
         const edge = lerp(.12, .3, sandK);
         shoreH[k] = base - edge;
-        if (s >= 0) hgt[k] = base + bankH(F.dWalk[k], x, z) * southK(z) * sstep(.1, 1.6, s) - lerp(.19 * Math.pow(1 - Math.min(1, s / .6), 1.6), .37 * Math.pow(1 - Math.min(1, s / 2.4), 1.9), sandK);
+        if (s >= 0) hgt[k] = base + (m.hillAt ? m.hillAt(x, z) : 0) + bankH(F.dWalk[k], x, z) * (m.hillAt ? 1 : southK(z)) * sstep(.1, 1.6, s) - lerp(.19 * Math.pow(1 - Math.min(1, s / .6), 1.6), .37 * Math.pow(1 - Math.min(1, s / 2.4), 1.9), sandK);
         else hgt[k] = base - edge - .07 - (Math.min(.5, -s) * .34 + .56 * sstep(0, 1.3, -s));
       }
       // ---- 水：连在一起的算一片，水面比这一片最低的岸再低一点 ----
-      const body = new Int16Array(W * H).fill(-1), wlev = [];
+      yield; const body = new Int16Array(W * H).fill(-1), wlev = [];
       let SEA = 1e9;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) for (let x = (y % 8 ? 0 : (yield, 0)); x < W; x++) {
         if (!(cls[y * W + x] & 1) || body[y * W + x] >= 0 || m.grid[y][x] === 'w') continue;
         const id = wlev.length, q = [[x, y]]; let lo = 1e9, sea = false;
         body[y * W + x] = id;
-        while (q.length) {
+        for (let qn = 1; q.length; qn++) { if (qn % 600 === 0) yield;
           const [cx, cy] = q.pop();
           if (cx === 0 || cy === 0 || cx === W - 1 || cy === H - 1) sea = true;
           for (let jj = (cy + MG) * S; jj <= (cy + MG + 1) * S; jj++) for (let ii = (cx + MG) * S; ii <= (cx + MG + 1) * S; ii++) if (F.dLand[jj * nx + ii] < .01) lo = Math.min(lo, shoreH[jj * nx + ii]);
@@ -775,7 +796,7 @@
       });
       const waterLevel = (x, y) => { const k = clamp(y, 0, H - 1) * W + clamp(x, 0, W - 1); return wfL[k] === wfL[k] ? wfL[k] : bodyLevel(x, y); };
       // 码头：木板面比水面高一点，主角走在木板上（地形本身在水底下）
-      const srf = new Float32Array(hgt);
+      yield; const srf = new Float32Array(hgt);
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (cls[y * W + x] === 3) {
         const dy = waterLevel(x, y) + .2;
         for (let jj = (y + MG) * S; jj <= (y + MG + 1) * S; jj++) for (let ii = (x + MG) * S; ii <= (x + MG + 1) * S; ii++) srf[jj * nx + ii] = dy;
@@ -869,6 +890,7 @@
     const mixC = (a, b, t) => C(a).lerp(C(b), t);
     const _lush = new T3.Color(), LUSH = { party: [.56, .72, .52], crayon: [.60, .67, .44], lab: [.60, .64, .48], farm: [.70, .58, .36], circus: [.68, .61, .38], ruins: [.64, .62, .46], clock: [.64, .62, .42] };   // 草的颜色往哪边压（线性空间里乘）
     function buildTerrain() {
+      if (CK) return OWL ? paintGround() : owTerrain();
       const L = LAND, S = L.S, P = PAL;
       // 网格：地图里面（外加两格）是细的，往外一圈比一圈粗
       const ring = []; { let d = 0, st = 1; while (d < Q.skirt) { d += st; ring.push(d); st = Math.min(10, st * 1.32 + .2); } }
@@ -899,9 +921,15 @@
       g.setIndex(new T3.BufferAttribute(idx, 1));
       g.computeVertexNormals();
       own.push(g);
-      const u = terrainMat.userData.u, tw = m.W + MG * 2, th = m.H + MG * 2;
-      u.uMask.value = paintMask();
-      u.uMapO.value.set(-MG, -MG, 1 / tw, 1 / th); u.uSeaY.value = L.SEA;
+      paintGround();
+      const ms = new T3.Mesh(g, terrainMat);
+      ms.frustumCulled = false;
+      still(add(ms, false));
+    }
+    function paintGround() {   // 这张图地面的颜色和遮罩（大地图：每一块各自一份材质）
+      const L = LAND, P = PAL, u = terrainMat.userData.u, tw = m.W + MG * 2, th = m.H + MG * 2;
+      if (!(OWL && CK)) u.uMask.value = paintMask();   // 大地图：遮罩是烘焙好的一张图（openworld-far.js 装上）
+      u.uMapO.value.set(-MG + (CK ? CK.x : 0), -MG + (CK ? CK.z : 0), 1 / tw, 1 / th); u.uSeaY.value = CK ? 0 : L.SEA;
       _lush.fromArray(LUSH[m.theme] || [.64, .61, .40]); const lush = c => c.multiply(_lush);   // 草的颜色（线性空间里乘）：深一点、黄一点，亮度交给太阳
       u.uG0.value.copy(lush(C(P.grass))); u.uG1.value.copy(lush(mixC(P.grass, '#f2dc7a', .34))); u.uG2.value.copy(lush(mixC(A.shade(P.grass, .84), '#2f9a6a', .18)));
       if (P.snow) { u.uG1.value.set('#f8fbfd'); u.uG2.value.set('#cddcea'); }   // 雪地：白里透一块块淡淡的蓝（背阴、被风吹出来的雪窝）
@@ -919,17 +947,40 @@
       if (sk === 2) u.uSand.value.copy(mixC(P.sand, '#cfd5da', .3));
       else if (sk === 3) u.uSand.value.copy(mixC(A.shade(P.sand, .62), '#6e625a', .45));
       else if (sk === 4) u.uSand.value.set('#f4f8fb');
-      const ms = new T3.Mesh(g, terrainMat);
-      ms.frustumCulled = false;
-      still(add(ms, false));
     }
 
     // ---------- 水：浅的地方清澈的青绿，越深越蓝；岸边一道道浪花往岸上推；朝着太阳的方向一条碎碎的亮光；云影也落在水上 ----------
     // 照平常的透明混颜色，但不改画布里的 alpha（那里存着「这一点要不要描边」，见后期）：数字是 three 的常量 CustomBlending / SrcAlpha / OneMinusSrcAlpha / Zero / One
     const KEEP_A = { blending: 5, blendEquation: 100, blendSrc: 204, blendDst: 205, blendSrcAlpha: 200, blendDstAlpha: 201 };
     const arC = (c, s) => (AR ? 'arMood(' + c + ', ' + (s ? '1.0' : '0.0') + ')' : c), arP = AR ? AR.GLSL.fpars : '';   // 自己写着色器的几种（水、瀑布、冰、天、云、空气里飘的）也跟着变暗
+    // 大地图：近处照旧；远了换成粗一些、转过方向的噪声（不然一格一个周期，远处排成一张网），再远慢慢淡掉
+    const OWGLINT = ' { float k1 = smoothstep(16.0, 40.0, vDep), k2 = smoothstep(55.0, 130.0, vDep); highp vec2 q1 = vec2(p.x * 0.82 + p.y * 0.57, p.y * 0.82 - p.x * 0.57), q2 = vec2(p.x * 0.45 - p.y * 0.89, p.y * 0.45 + p.x * 0.89); float g1 = min(texture2D(uNoise, q1 * 0.31 + vec2(t * 0.03, t * 0.02)).g, texture2D(uNoise, q2 * 0.41 - vec2(t * 0.02, t * 0.03)).g), g2 = min(texture2D(uNoise, q2 * 0.083 + vec2(t * 0.012, t * 0.008)).g, texture2D(uNoise, q1 * 0.111 - vec2(t * 0.008, t * 0.012)).g); gl = mix(mix(gl, g1, k1), g2, k2); sp *= 0.78 - 0.3 * k1 - 0.3 * k2; }';
+    // 大地图的海：一整片只有几百个三角形，离岸多远从一张图里读（uShore）；画出来和下面那一份一样，只是看不出差别的地方少读几次噪声（海占半个画面，省的是手机的电和热）
+    const OWSEA = !OWL ? null : { vertexShader: 'attribute float aDeep; varying float vD; varying highp vec3 vW; varying highp float vDep; void main(){ vD = aDeep; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDep = -mv.z; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: ['uniform highp float uTime; uniform vec3 uShallow; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uSkyM; uniform vec3 uSunC; uniform vec3 uSunV; uniform sampler2D uShore; uniform highp vec4 uShoreO; varying float vD; varying highp vec3 vW; varying highp float vDep;', FOG_PARS, CLOUD, arP, AR ? AR.GLSL.waterPars : '',
+        'void main(){ highp vec2 p = vW.xz; highp float t = uTime; float q = texture2D(uShore, (p - uShoreO.xy) * uShoreO.zw).r, vS = q < 0.8 ? q * 3.25 : 2.6 + (q - 0.8) * 24.5;',
+        '  float n1 = texture2D(uNoise, p * 0.06 + vec2(t * 0.012, t * 0.008)).g, n2 = 0.5; if (vS < 5.0) n2 = texture2D(uNoise, p * 0.17 - vec2(t * 0.02, -t * 0.015)).r;',
+        '  float d = vS + (n2 - 0.5) * 0.22; vec3 c = mix(uShallow, uMid, smoothstep(0.05, 1.1, d)); c = mix(c, uDeep, smoothstep(0.9, 4.6, d));',
+        '  c = mix(c, vec3(0.05, 0.2, 0.46), vD * 0.8); if (vD > 0.01 && vDep < 26.0) c += vec3(0.7) * smoothstep(0.86, 0.9, texture2D(uNoise, p * 2.2 + vec2(0.0, t * 0.3)).a) * vD * (1.0 - smoothstep(6.0, 26.0, vDep));',
+        '  float sw = sin(dot(p, vec2(0.07, 0.23)) + t * 0.55 + n1 * 3.0); c *= 1.0 + 0.045 * sw * smoothstep(0.6, 2.5, d);',
+        '  vec4 wa = texture2D(uNoise, p * 0.11 + vec2(t * 0.016, t * 0.010)), wb = texture2D(uNoise, p * 0.26 - vec2(t * 0.022, -t * 0.017) + wa.rg * 0.05);',
+        '  float am = mix(1.0, 0.25, smoothstep(14.0, 90.0, vDep)); vec3 n = normalize(vec3((wa.r + wb.g - 1.0) * 0.28 * am, 1.0, (wa.g + wb.r - 1.0) * 0.28 * am));', AR ? AR.GLSL.waterN : '',
+        '  c *= 0.9 + 0.22 * wa.a; c += vec3(0.10, 0.17, 0.15) * smoothstep(0.62, 0.80, wa.r * 0.6 + wb.g * 0.4) * smoothstep(0.2, 1.0, d) * am;',
+        '  float cs = cloudSh(p); c *= 1.0 - 0.30 * cs;',
+        '  vec3 v = normalize(vW - cameraPosition), r = reflect(v, n); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);',
+        '  vec3 sk = mix(uSky, uSkyM, smoothstep(0.02, 0.35, r.y)); c = mix(c, sk * (1.0 - 0.15 * cs), clamp(fr, 0.0, 1.0) * 0.74);',
+        '  float sp = pow(max(dot(r, uSunV), 0.0), 14.0), k1 = smoothstep(16.0, 40.0, vDep), k2 = smoothstep(55.0, 130.0, vDep), g0 = 0.0, g1 = 0.0, g2 = 0.0; highp vec2 q1 = vec2(p.x * 0.82 + p.y * 0.57, p.y * 0.82 - p.x * 0.57), q2 = vec2(p.x * 0.45 - p.y * 0.89, p.y * 0.45 + p.x * 0.89);',
+        '  if (k1 < 1.0) g0 = min(texture2D(uNoise, p * 1.05 + vec2(t * 0.06, t * 0.04)).g, texture2D(uNoise, p * 1.37 - vec2(t * 0.05, t * 0.07)).g);',
+        '  if (k1 > 0.0 && k2 < 1.0) g1 = min(texture2D(uNoise, q1 * 0.31 + vec2(t * 0.03, t * 0.02)).g, texture2D(uNoise, q2 * 0.41 - vec2(t * 0.02, t * 0.03)).g);',
+        '  if (k2 > 0.0) g2 = min(texture2D(uNoise, q2 * 0.083 + vec2(t * 0.012, t * 0.008)).g, texture2D(uNoise, q1 * 0.111 - vec2(t * 0.008, t * 0.012)).g);',
+        '  float gl = mix(mix(g0, g1, k1), g2, k2); sp *= 0.78 - 0.3 * k1 - 0.3 * k2; c += uSunC * smoothstep(0.70 - sp * 0.2, 0.77 - sp * 0.2, gl) * (0.35 + sp) * (1.0 - 0.8 * cs) * smoothstep(0.3, 1.2, d);',
+        '  float foam = 0.0; if (d < 2.4) { float lc = texture2D(uNoise, p * 0.62 + vec2(t * 0.018, -t * 0.014) + wa.rg * 0.12).b, e0 = d + sin(t * 0.9 + p.x * 0.7 + p.y * 0.5 + wa.g * 5.0) * 0.07, e1 = smoothstep(0.52, 0.86, 1.0 - e0 / 0.40 + (lc - 0.5) * 1.2) * smoothstep(-0.30, -0.02, d + lc * 0.1);',
+        '    float w1 = fract(d * 0.8 + t * 0.14 + wa.g * 0.7), e2 = smoothstep(0.74, 0.92, w1) * (1.0 - smoothstep(0.94, 1.0, w1)) * smoothstep(2.1, 0.3, d) * smoothstep(0.42, 0.62, lc * 0.6 + wb.g * 0.4) * step(0.0, d); foam = max(e1, e2 * 0.8); }',
+        '  foam = clamp(foam' + (AR ? ' + arF' : '') + ', 0.0, 1.0); c = mix(c, vec3(0.94, 0.98, 1.0) * (1.0 - 0.18 * cs), foam);',
+        '  float a = mix(0.42, 0.95, smoothstep(0.0, 1.6, d)); a = max(a, foam); a = max(a, fr);',
+        '  gl_FragColor = vec4(' + arC('airFog(c, vDep, 0.0)') + (AR ? ' + (c * 0.5 + 0.12) * arLit(vW, n)' : '') + ', a);', '  #include <colorspace_fragment>', '}'].join('\n') };
     const waterMat = new T3.ShaderMaterial({
-      uniforms: { ...arU, uTime: U.uTime, uNoise: U.uNoise, uFogA: U.uFogA, uHaze: U.uHaze, uFogP: U.uFogP, uShallow: { value: C('#86ecd4') }, uMid: { value: C('#27aebf') }, uDeep: { value: C('#125fa8') }, uSky: { value: C('#bfe4f6') }, uSkyM: { value: C('#5fb3f1') }, uSunC: U.uSunC, uSunV: { value: new T3.Vector3(-.5, .42, -.76).normalize() }, uHot: { value: 0 } },
+      uniforms: { ...(OWL ? { uShore: { value: owWhite }, uShoreO: { value: new T3.Vector4(0, 0, 1, 1) } } : {}), ...arU, uTime: U.uTime, uNoise: U.uNoise, uFogA: U.uFogA, uHaze: U.uHaze, uFogP: U.uFogP, uShallow: { value: C('#86ecd4') }, uMid: { value: C('#27aebf') }, uDeep: { value: C('#125fa8') }, uSky: { value: C('#bfe4f6') }, uSkyM: { value: C('#5fb3f1') }, uSunC: U.uSunC, uSunV: { value: new T3.Vector3(-.5, .42, -.76).normalize() }, uHot: { value: 0 } },
       vertexShader: 'attribute float aShore; attribute float aDeep; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep; void main(){ vS = aShore; vD = aDeep; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vDep = -mv.z; gl_Position = projectionMatrix * mv; }',
       fragmentShader: [
         'uniform highp float uTime; uniform vec3 uShallow; uniform vec3 uMid; uniform vec3 uDeep; uniform vec3 uSky; uniform vec3 uSkyM; uniform vec3 uSunC; uniform vec3 uSunV; uniform float uHot; varying float vS; varying float vD; varying highp vec3 vW; varying highp float vDep;', FOG_PARS, CLOUD, arP, AR ? AR.GLSL.waterPars : '',
@@ -951,7 +1002,7 @@
         '  vec3 v = normalize(vW - cameraPosition), r = reflect(v, n); r.y = abs(r.y); float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-v, n), 0.0), 4.0);',
         '  vec3 sk = mix(uSky, uSkyM, smoothstep(0.02, 0.35, r.y)); c = mix(c, sk * (1.0 - 0.15 * cs), clamp(fr, 0.0, 1.0) * 0.74);',
         // 太阳在水面上碎碎的亮光
-        '  float lc = texture2D(uNoise, p * 0.62 + vec2(t * 0.018, -t * 0.014) + wa.rg * 0.12).b, gl = min(texture2D(uNoise, p * 1.05 + vec2(t * 0.06, t * 0.04)).g, texture2D(uNoise, p * 1.37 - vec2(t * 0.05, t * 0.07)).g), sp = pow(max(dot(r, uSunV), 0.0), 14.0); c += uSunC * smoothstep(0.70 - sp * 0.2, 0.77 - sp * 0.2, gl) * (0.35 + sp) * (1.0 - 0.8 * cs) * smoothstep(0.3, 1.2, d);',
+        '  float lc = texture2D(uNoise, p * 0.62 + vec2(t * 0.018, -t * 0.014) + wa.rg * 0.12).b, gl = min(texture2D(uNoise, p * 1.05 + vec2(t * 0.06, t * 0.04)).g, texture2D(uNoise, p * 1.37 - vec2(t * 0.05, t * 0.07)).g), sp = pow(max(dot(r, uSunV), 0.0), 14.0);' + (OW ? OWGLINT : '') + ' c += uSunC * smoothstep(0.70 - sp * 0.2, 0.77 - sp * 0.2, gl) * (0.35 + sp) * (1.0 - 0.8 * cs) * smoothstep(0.3, 1.2, d);',
         // 岸边的浪花：贴着岸一圈白边，外面一圈圈往岸上推的白沫（碎的）
         '  float e0 = d + sin(t * 0.9 + p.x * 0.7 + p.y * 0.5 + wa.g * 5.0) * 0.07; float e1 = smoothstep(0.52, 0.86, 1.0 - e0 / 0.40 + (lc - 0.5) * 1.2) * smoothstep(-0.30, -0.02, d + lc * 0.1);',
         '  float w1 = fract(d * 0.8 + t * 0.14 + wa.g * 0.7); float e2 = smoothstep(0.74, 0.92, w1) * (1.0 - smoothstep(0.94, 1.0, w1)) * smoothstep(2.1, 0.3, d) * smoothstep(0.42, 0.62, lc * 0.6 + wb.g * 0.4) * step(0.0, d);',
@@ -965,7 +1016,7 @@
         '  #include <colorspace_fragment>',
         '}',
       ].join('\n'),
-      transparent: true, depthWrite: false, ...KEEP_A,
+      transparent: true, depthWrite: false, ...KEEP_A, ...OWSEA,
     });
     keep.push(waterMat);
     const steamMat = new T3.ShaderMaterial({
@@ -976,6 +1027,7 @@
     });
     keep.push(steamMat);
     function buildWater() {
+      if (CK) return OWL ? undefined : owWater();   // 海是一整片（owSea）
       const L = LAND, S = L.S, pos = [], sh = [], idx = [], dp = [];
       // 深水（D）有多深：按四周格子中心插值，边上是软的
       const isD = (x, y) => (tIn(x, y) === 'D' ? 1 : 0), deepAt = (px, pz) => { const gx = px - .5, gz = pz - .5, x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0; return lerp(lerp(isD(x0, z0), isD(x0 + 1, z0), fx), lerp(isD(x0, z0 + 1), isD(x0 + 1, z0 + 1), fx), fz); };
@@ -1185,7 +1237,16 @@
     function weld(g) {
       const names = Object.keys(g.attributes), atts = names.map(n => g.attributes[n]), n = atts[0].count, seen = new Map(), idx = new Uint32Array(n), outs = atts.map(() => []);
       let cnt = 0;
-      for (let i = 0; i < n; i++) {
+      if (OWL) {   // 大地图：同样的「一样」标准（1/2048），用整数查表，不拼字符串，快好几倍
+        const W1 = atts.reduce((a, t) => a + t.itemSize, 0), Q1 = new Int32Array(n * W1); let o1 = 0;
+        atts.forEach(t => { const s = t.itemSize, arr = t.array; for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) Q1[i * W1 + o1 + k] = Math.round(arr[i * s + k] * 2048); o1 += s; });
+        let cap = 16; while (cap < n * 2) cap *= 2; const tab = new Int32Array(cap).fill(-1), first = [];
+        for (let i = 0; i < n; i++) {
+          const b = i * W1; let h = 17; for (let k = 0; k < W1; k++) h = Math.imul(h ^ Q1[b + k], 0x01000193) ^ (h >>> 15); h = (h ^ (h >>> 13)) & (cap - 1);
+          for (;;) { const f = tab[h]; if (f < 0) { tab[h] = cnt; first.push(i); idx[i] = cnt++; break; } const c = first[f] * W1; let same = true; for (let k = 0; k < W1; k++) if (Q1[b + k] !== Q1[c + k]) { same = false; break; } if (same) { idx[i] = f; break; } h = (h + 1) & (cap - 1); }
+        }
+        atts.forEach((t, a) => { const s = t.itemSize, arr = t.array, out = outs[a]; for (const i of first) for (let k = 0; k < s; k++) out.push(arr[i * s + k]); });
+      } else for (let i = 0; i < n; i++) {
         let key = '';
         for (let a = 0; a < atts.length; a++) { const s = atts[a].itemSize, arr = atts[a].array; for (let k = 0; k < s; k++) key += Math.round(arr[i * s + k] * 2048) + ','; }
         let j = seen.get(key);
@@ -1292,7 +1353,8 @@
       for (const v of [[a, na, ca], [b, nb, cb], [c, nc, cc], [a, na, ca], [c, nc, cc], [d, nd, cd]]) { bag.p.push(v[0][0], v[0][1], v[0][2]); bag.n.push(v[1][0], v[1][1], v[1][2]); bag.c.push(v[2].r, v[2].g, v[2].b); }
     }
     let boatG = null;
-    function buildStatics() {
+    const buildStatics = () => owRun(buildStaticsG());
+    function* buildStaticsG() {
       const L = LAND, S = L.S, bag = Bag(), rk = Bag(), th = Bag(), fr = BagU(), P = PAL, W = m.W, H = m.H, hiD = tier === 'high';
       const rock = P.rock || '#a39b8b', earth = mixC(rock, '#8f6b47', .42).getStyle(), rLo = mixC(A.shade(rock, .62), '#6b4a30', .4), rMid = C(earth), rHi = mixC(A.shade(rock, 1.04), '#b98f63', .3);
       const tp = Bag(), tpC = C('#000000');   // 台阶上沿伸出去的那一条地面：交给地面的材质画（顶点颜色 = 不在树林里、不湿、不在地图外面）
@@ -1306,6 +1368,7 @@
       };
       // 台阶：细网格上「线北边」和「线南边」两排点之间差多少，石坎就多高（到缺口那里自己收成 0）。坎面往外鼓一点，顶上一条草边垂下来
       for (let y = 0; y < H - 1; y++) {
+        if (!(y & 7)) yield;
         if (!m.grid[y].includes('L')) continue;
         if (!L.step) {   // 高度没用上（数据对不上）：只画一道矮坎
           for (let x = 0; x < W; x++) if (m.grid[y][x] === 'L') box(rk, 1.01, .2, .3, topSide(A.shade(P.grass, .95), A.shade(rock, .85)), x + .5, 0, y + .8);
@@ -1347,7 +1410,7 @@
       const KS = hiD ? [0, .14, .3, .44, .6, .74, .88, 1] : tier === 'mid' ? [0, .2, .42, .62, .82, 1] : [0, .4, .8, 1];
       const cliffC = [];   // 每一层的颜色（从下往上）：最下面暗，中间几层深浅交替，最上面亮
       for (let j = 0; j < KS.length; j++) { const k = KS[j], cc = kLo.clone().lerp(kMid, sstep(0, .35, k)).lerp(kHi, sstep(.5, 1, k)); cc.multiplyScalar(1 + (j % 2 ? -1 : 1) * GND.band * .25); cliffC.push(cc); }
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) for (let x = (y & 3 ? 0 : (yield, 0)); x < W; x++) {
         const c = m.grid[y][x], cx = x + .5, cz = y + .5;
         if (isCliff(x, y)) {
           // 岩壁：一格一块，挨着的拼成一整面（四个角的高度是共用的，顶面连成一片，越往里越高）；侧面一层层的岩层、底下往外鼓，角上的法线朝斜外（拐角是圆着过去的），
@@ -1470,7 +1533,7 @@
       const kinds = (m.def && m.def.markKinds) || [];
       let zi = 0;
       boatG = null;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) for (let x = (y & 3 ? 0 : (yield, 0)); x < W; x++) {
         if (m.grid[y][x] !== 'Z') continue;
         const k0 = kinds[zi++] || MARK_OF[m.theme] || 'statue', kind = k0 === 'light' && m.theme === 'clock' ? 'machine' : k0, onWater = L.cls[y * W + x] === 5;
         if (onWater) { const b = Bag(); markInto(b, 'boat', 0, 0, 0); const g = bake(b); own.push(g); boatG = new T3.Mesh(g, propMat); boatG.position.set(x + .5, L.waterLevel(x, y), y + .5); boatG.userData.y0 = boatG.position.y; add(boatG, true); }
@@ -1493,7 +1556,7 @@
           }
         }
       }
-      [[bag, solidMat], [rk, rockMat], [th, thingMat]].forEach(([b, mt]) => { if (!b.p.length) return; const g = bake(b); own.push(g); still(add(new T3.Mesh(g, mt), true)); });
+      for (const [b, mt] of [[bag, solidMat], [rk, rockMat], [th, thingMat]]) { yield; if (!b.p.length) continue; const g = bake(b); own.push(g); still(add(new T3.Mesh(g, mt), true)); }
       if (tp.p.length) { const g = bake(tp); own.push(g); still(add(new T3.Mesh(g, terrainMat), false)); }
       if (fr.p.length) { const g = bakeU(fr); own.push(g); still(add(new T3.Mesh(g, fringeMat), false)); }
     }
@@ -1686,6 +1749,12 @@
         bc = [0, -.5, 0];
         blob(.95, 0, .6, 0, 1.3, .72, lf, { ring: 10, dab: 4, a0: .0, a1: Math.PI, cs: .72, det: Math.max(1, Q.det - 1) });
         top = 1.5;
+      } else if (lod === 2 && OWL && CK && !v) {
+        // 大地图里几十格外的一棵：还是一棵树（细细一根树干顶着一团树冠），不是趴在地上的一团
+        trunkTo(S, [[0, -.06, 0], [0, 1.05, 0]], .17, .09, 4, C(A.shade(trunkC, .68)), C(trunkC));
+        bc = [0, 1.3, 0];
+        blob(.8, 0, 1.5, 0, 1.08, .95, lf, { ring: 7, dab: 0, a0: .0, a1: Math.PI, cs: .9, det: Math.max(0, Q.det - 2) });
+        top = 2.2;
       } else if (lod === 2) {
         // 远处山上的林子：一团压扁的大树冠，顶上一排树叶
         bc = [0, -.5, 0];
@@ -1707,7 +1776,8 @@
       }
       return { geo: weld(bake(S)), cards: Cd.p.length ? weld(bakeU(Cd)) : null, top, spin, tint };
     }
-    function buildTrees() {
+    const buildTrees = () => owRun(buildTreesG());
+    function* buildTreesG() {
       const L = LAND, P = PAL, style = THEME.tree || 'round', W = m.W, H = m.H, palm = style === 'palm', lolli = style === 'lolli';
       // 名单：main0* 地图里的树（细）；main1 外面近处的（省）；main2 外面远处平地上的；side0* / side1 棕榈岛上混着种的阔叶树；mound 山上的一团团树冠；bush* 树群之间的矮灌木
       // 名字前面带 _ 的是地图南边外面的（镜头转过去朝南看才看得到）：另外记在 southL 里，不占下面的三角形预算——朝北看的时候它们一棵也不画，原来的树一棵不少
@@ -1715,9 +1785,10 @@
       const push = (key, x, z, s, r, spin, edge) => { const T = key[0] === '_' ? southL : lists; s *= key.includes('bush') ? 1.05 : key.includes('mound') || key === 'main2' ? 1.12 : 1.28; (T[key] || (T[key] = [])).push({ x, y: L.ground(x, z) - .04, z, s, ry: spin ? r * 6.2832 : (r - .5) * .5, r, edge }); };
       const woody = (x, y) => { const c = tIn(x, y); return c === '' || c === '#' || c === 'T'; };
       const grp = (x, y) => vnoise(x * .37 + 13.7, y * .37 + 5.1);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) for (let x = (y & 15 ? 0 : (yield, 0)); x < W; x++) {
         const c = m.grid[y][x];
         if (c !== '#' && c !== 'T' || propCut.has(x + ',' + y)) continue;
+        if (CK && m.hillAt(x + .5, y + .5) > 1.1) { const q = rnd(x, y, 7), q2 = rnd(y, x, 9); if (q < .36) push('moundn', x + q2, y + rnd(x, y, 11), 1.15 + q2 * .8, q2); else if (q < .5) push(palm && q2 < .5 ? 'main1' : palm || lolli ? 'side1' : 'main1', x + .5, y + .5, .95 + q2 * .4, q2); continue; }
         const r = rnd(x, y, 7), r2 = rnd(y, x, 9), edge = c === '#';
         const px = x + .5 + (r - .5) * (edge ? .5 : .24), pz = y + .5 + (r2 - .5) * (edge ? .5 : .24);
         if (L.samp(L.sd, px, pz) < .25) continue;
@@ -1780,9 +1851,11 @@
           case 'mound': return treeKit(palm || lolli ? 'round' : style, P, 2, 1);
           case 'moundn': return /pine|cypress|pencil/.test(style) ? treeKit(style, P, 1, 1) : treeKit('moundn', P, 1, 1);
           case 'busha': return treeKit(style === 'pencil' ? 'cbush' : style === 'jungle' ? 'fern' : 'bush', P, 0, 0);
+          case 'bush1': case 'bush2': return treeKit(style === 'pencil' ? 'cbush' : style === 'jungle' ? 'fern' : 'bush', P, key === 'bush1' ? 1 : 2, 0);
           default: return treeKit(style === 'pencil' ? 'cbush' : style === 'jungle' ? 'fern' : 'bush', P, 0, 1);
         }
       };
+      if (CK) return Object.keys(lists).length ? yield* owTreeKindsG(lists, kitOf, style, lolli) : 0;
       const kits = {}, kit = key => kits[key] || (kits[key] = kitOf(key)), nTri = key => triCount(kit(key).geo) + triCount(kit(key).cards);
       const used = new Set(), COARSE = { main0: 'main1', main0a: 'main1', main0b: 'main1b', side0a: 'side1', side0b: 'side1', main1: 'main2', main1b: 'main2', side1: 'side2' };   // 细的树换成省的时用哪一种
       INFO.tree = style;
@@ -1851,15 +1924,16 @@
       try { PLAN = P3.plan(m) || []; } catch (e) { PLAN = []; if (window.EchoErr) EchoErr.log('look', 'props: ' + (e && e.message), m.id); }
       PLAN.forEach(p => (p.cells || []).forEach(c => propCut.add(c)));
     }
-    function buildProps() {
+    const buildProps = () => owRun(buildPropsG());
+    function* buildPropsG() {
       const P3 = window.EchoProps3D, L = LAND, by = {}, o = new T3.Object3D(), q = tier === 'high' ? .7 : tier === 'mid' ? .5 : .35, flat = [];
       INFO.props = 0; INFO.propKinds = 0;
       if (!P3 || !PLAN.length) return;
       PLAN.forEach(p => (by[p.kind] || (by[p.kind] = [])).push(p));
-      Object.keys(by).forEach(k => {
-        const list = by[k], meta = P3.KINDS[k] || {}, g = P3.geo(k, q);
-        if (!g) return;
-        const im = new T3.InstancedMesh(g, propsMat, list.length);
+      for (const k of Object.keys(by)) {
+        yield; const list = by[k], meta = P3.KINDS[k] || {}, g = P3.geo(k, q);
+        if (!g) continue;
+        const im = new T3.InstancedMesh(g, propsMat, list.length); im.userData.hh = meta.h || 0;
         list.forEach((p, i) => {
           // 站在斜坡上的：四个角里最低的那个也要着地，所以按「中间和最低角的平均」放，不会悬空一边
           let y = p.sea ? L.SEA : L.at(p.x, p.z);
@@ -1873,7 +1947,7 @@
         });
         im.computeBoundingSphere(); own.push(im, g); add(still(im), (meta.h || 0) > .12);
         INFO.props += list.length; INFO.propKinds++;
-      });
+      }
       if (flat.length) inst(new T3.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blobMat, flat, false);
     }
 
@@ -1881,8 +1955,9 @@
     // 草坪是一根根细细的草叶（每根两三截，到顶收成尖），一簇几根；根的颜色就是脚下地面的颜色，只有草尖浅一点、黄一点（都在着色器里算，见 GRASS_V）。
     // 草丛（会遇到怪兽的那种）高得多、颜色深、顶上带草穗、摆得更厉害，一眼分得出。草地里零星有三叶草和小花。
     // 离主角近的地方是满的，越远越稀，最后只剩地面上画的草叶笔触——没有一条看得见的分界线
-    function bladeKit(kind, coarse) {   // kind：0 草坪；1 草坪 + 三叶草和小花；2 草丛。coarse：远处用的省的那种（根数少、每根宽一点，盖住的地方差不多）
-      const p = [], b = [], tallK = kind === 2, n = coarse ? (tallK ? 5 : 3) : tallK ? 10 : (tier === 'high' ? 7 : 5), seg3 = tier === 'high' && !coarse, wK = coarse ? (tallK ? 1.7 : 2.1) : 1;
+    function bladeKit(kind, coarse) {   // coarse = 'm'（只有大地图用）：根数和细的一样多，每根少一截
+      const midK = coarse === 'm'; if (midK) coarse = false;   // kind：0 草坪；1 草坪 + 三叶草和小花；2 草丛。coarse：远处用的省的那种（根数少、每根宽一点，盖住的地方差不多）
+      const p = [], b = [], tallK = kind === 2, n = coarse ? (tallK ? 5 : 3) : tallK ? 10 : (tier === 'high' ? 7 : 5), seg3 = tier === 'high' && !coarse && !midK, wK = coarse ? (tallK ? 1.7 : 2.1) : 1;
       const T3v = (A0, ta, B0, tb, C0, tc, r, kd) => { p.push(A0[0], A0[1], A0[2], B0[0], B0[1], B0[2], C0[0], C0[1], C0[2]); b.push(ta, r, kd, tb, r, kd, tc, r, kd); };
       const ts = seg3 ? [0, .38, .72, 1] : [0, .55, 1], ws = seg3 ? [1, .84, .52, 0] : [1, .68, 0];
       for (let i = 0; i < n; i++) {
@@ -1902,14 +1977,14 @@
         // 三叶草：三片圆圆的小叶子平着摊开；小花：一根细茎，顶上一圈花瓣朝着镜头仰着，中间一点花心
         for (let i = 0; i < 4; i++) {
           const cx = (hash2(i, 311) * 2 - 1) * .15, cz = (hash2(i, 312) * 2 - 1) * .15, cy = .035 + hash2(i, 313) * .05, R = .034 + hash2(i, 314) * .016, a0 = hash2(i, 315) * 6.28, sh = hash2(i, 316);
-          for (let j = 0; j < 3; j++) { const a = a0 + j * 2.0944, P0 = [cx, cy, cz], tip = [cx + Math.cos(a) * R, cy + .012, cz + Math.sin(a) * R], l = [cx + Math.cos(a - .62) * R * .74, cy + .008, cz + Math.sin(a - .62) * R * .74], r = [cx + Math.cos(a + .62) * R * .74, cy + .008, cz + Math.sin(a + .62) * R * .74]; T3v(P0, .2, l, .25, tip, .28, sh, 3); T3v(P0, .2, tip, .28, r, .25, sh, 3); }
+          for (let j = 0; j < 3; j++) { const a = a0 + j * 2.0944, P0 = [cx, cy, cz], tip = [cx + Math.cos(a) * R, cy + .012, cz + Math.sin(a) * R], l = [cx + Math.cos(a - .62) * R * .74, cy + .008, cz + Math.sin(a - .62) * R * .74], r = [cx + Math.cos(a + .62) * R * .74, cy + .008, cz + Math.sin(a + .62) * R * .74]; if (midK) { T3v(P0, .2, [l[0] * 1.3 - cx * .3, l[1], l[2] * 1.3 - cz * .3], .27, [r[0] * 1.3 - cx * .3, r[1], r[2] * 1.3 - cz * .3], .27, sh, 3); continue; } T3v(P0, .2, l, .25, tip, .28, sh, 3); T3v(P0, .2, tip, .28, r, .25, sh, 3); }
         }
         for (let i = 0; i < 1; i++) {
           const fx = (hash2(i, 321) * 2 - 1) * .13, fz = (hash2(i, 322) * 2 - 1) * .13, fh = .17 + hash2(i, 323) * .1, R = .03 + hash2(i, 324) * .008, C0 = [fx, fh, fz + .004];
           T3v([fx - .005, 0, fz], 0, [fx + .005, 0, fz], 0, [fx, fh, fz], .9, .5, 0);
           const pt = (a, rr) => [fx + Math.cos(a) * rr, fh + Math.sin(a) * rr * .62, fz + .004 - Math.sin(a) * rr * .55 + .006];
-          for (let j = 0; j < 6; j++) { const a = j / 6 * 6.2832; T3v(C0, .9, pt(a - .3, R * .72), .9, pt(a, R), .9, .5, 4); T3v(C0, .9, pt(a, R), .9, pt(a + .3, R * .72), .9, .5, 4); }
-          for (let j = 0; j < 5; j++) { const a = j / 5 * 6.2832, a2 = (j + 1) / 5 * 6.2832, q = (aa) => { const v = pt(aa, R * .3); return [v[0], v[1] + .003, v[2] + .006]; }; T3v([C0[0], C0[1] + .003, C0[2] + .008], .9, q(a), .9, q(a2), .9, .5, 5); }
+          for (let j = 0; j < 6; j++) { const a = j / 6 * 6.2832; if (midK) { T3v(C0, .9, pt(a - .3, R * .95), .9, pt(a + .3, R * .95), .9, .5, 4); continue; } T3v(C0, .9, pt(a - .3, R * .72), .9, pt(a, R), .9, .5, 4); T3v(C0, .9, pt(a, R), .9, pt(a + .3, R * .72), .9, .5, 4); }
+          for (let j = 0, nj = midK ? 3 : 5; j < nj; j++) { const a = j / nj * 6.2832, a2 = (j + 1) / nj * 6.2832, q = (aa) => { const v = pt(aa, R * .3); return [v[0], v[1] + .003, v[2] + .006]; }; T3v([C0[0], C0[1] + .003, C0[2] + .008], .9, q(a), .9, q(a2), .9, .5, 5); }
         }
       }
       const g = new T3.BufferGeometry(), nrm = new Float32Array(p.length);
@@ -1918,13 +1993,15 @@
       return weld(g);
     }
     const grassChunks = [], treeBands = [], southCh = [];   // treeBands：地图里的树按南北分的一条条，每条有细的和省的两份（draw 里按远近换）；southCh：地图南边外面的树（draw 里整块在镜头身后就不画）
-    function buildGrass() {
-      const L = LAND, P = PAL, W = m.W, H = m.H, CH = tier === 'high' ? 8 : 12, lists = {}, flowers = [[], [], [], []];   // 一块多大：精美档分得细（按远近换零件更准），另外两档分得粗（少几次绘制）
+    const buildGrass = () => owRun(buildGrassG());
+    function* buildGrassG() {
+      const L = LAND, P = PAL, W = m.W, H = m.H, CH = tier === 'high' ? 8 : OWL && CK ? 16 : 12, lists = {}, flowers = [[], [], [], []];   // 一块多大：精美档分得细（按远近换零件更准），另外两档分得粗（少几次绘制）
       const nT = Math.max(2, Math.round(11 * Q.grass)), nL = Math.max(3, Math.round(32 * Q.lawn * (P.snow ? .35 : 1) * (tier === 'high' && INFO.heavy ? .85 : 1)));   // 雪地里的草大多埋在雪下面；树多的图（精美档）草坪稀一点
       const bareT = m.theme === 'crayon';   // 铅笔树底下也种（笔杆光溜溜的，遮不住地）
       const listsX = {};   // 带三叶草和小花的那些簇很稀，细的那一种按 16×16 格一块（少几次绘制）
       const into = (kind, x, y, it) => { const k = Math.floor(x / CH) + ',' + Math.floor(y / CH); (lists[k] || (lists[k] = [[], [], []]))[kind].push(it); if (kind === 1) { const k2 = Math.floor(x / CH / 2) + ',' + Math.floor(y / CH / 2); (listsX[k2] || (listsX[k2] = [])).push(it); } };
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const RC = (CK && CK.rect) || [0, 0, W, H];   // 大地图：草一小块一小块地种（走近了才种）
+      for (let y = RC[1]; y < RC[3]; y++) for (let x = (y & 1 ? RC[0] : (yield, RC[0])); x < RC[2]; x++) {
         const c = m.grid[y][x];
         if (c === ',') {
           const g = Math.ceil(Math.sqrt(nT));
@@ -1953,6 +2030,7 @@
       // 岩壁顶上也长草（草皮、苔藓盖着的那些）：从下面、对面看过去不是一块光板
       if (tier !== 'low' && (GND.cap === 'grass' || GND.cap === 'moss' || !GND.cap)) Object.keys(cliffQ).forEach(key => {
         const x = key % W, y = (key - x) / W, cr = cliffQ[key], n = Math.ceil(nL * .6);
+        if (x < RC[0] || x >= RC[2] || y < RC[1] || y >= RC[3]) return;
         for (let k = 0; k < n; k++) {
           const u = .05 + .9 * rnd(x * 5 + k, y, 71), v = .05 + .9 * rnd(x, y * 5 + k, 72), r = rnd(x + k * 3, y + k, 73), a = cr[0], d = cr[2], b = u > v ? cr[1] : cr[3], kb = Math.abs(u - v), kd = Math.min(u, v), at = q => a[q] + (b[q] - a[q]) * kb + (d[q] - a[q]) * kd;
           into(0, x, y, { x: at('x'), y: at('h') - .012, z: at('z'), s: .9 + r * .35, sy: .72 + rnd(k, x - y, 74) * .62, ry: (r - .5) * 1.2, c: new T3.Color(rnd(x * 7 + k, y * 5 + 2, 75), rnd(k + x, y * 3, 76), rnd(x + 2 * k, y + 5, 77)) });
@@ -1960,21 +2038,27 @@
       });
       // 每块：近处用细的零件（草坪、草丛各一个网格，带三叶草小花的另算），远处换成省的（草坪一个、草丛一个）。
       // 每个网格里的簇按「能留到多远」从大到小排好：远了只画前面那些（着色器里用同一个数把它们缩回地里）
-      const kits = {}, kit = (kind, coarse) => kits[kind + (coarse ? 'c' : '')] || (kits[kind + (coarse ? 'c' : '')] = bladeKit(kind, coarse)), fineOK = GRASS_NEAR > 0;
+      const kits = {}, kit = (kind, coarse) => kits[kind + (coarse === 'm' ? 'm' : coarse ? 'c' : '')] || (kits[kind + (coarse === 'm' ? 'm' : coarse ? 'c' : '')] = CK ? owBlade(kind, coarse) : bladeKit(kind, coarse)), fineOK = GRASS_NEAR > 0;
       let any = false;
-      const part = (parts, kind, coarse, list) => { if (!list.length) return; const l2 = list.slice().sort((a, b) => b.c.r - a.c.r); parts.push({ im: inst(kit(kind, coarse), grassMat, l2, false), rs: Float32Array.from(l2, q => q.c.r), n: l2.length, tall: kind === 2, fine: !coarse }); };
-      Object.keys(lists).forEach(key => {
-        const [cx, cz] = key.split(',').map(Number), ls = lists[key], parts = [];
+      const part = (parts, kind, coarse, list) => { if (!list.length) return; if (OWL && CK && !coarse) { const l3 = list.slice().sort((a, b) => b.c.r - a.c.r), g0 = kit(kind, false), g1 = kit(kind, 'm'); parts.push({ im: inst(g0, grassMat, l3, false), geos: [g0, g1], rs: Float32Array.from(l3, q => q.c.r), n: l3.length, tall: kind === 2, fine: true }); return; } const l2 = list.slice().sort((a, b) => b.c.r - a.c.r); parts.push({ im: inst(kit(kind, coarse), grassMat, l2, false), rs: Float32Array.from(l2, q => q.c.r), n: l2.length, tall: kind === 2, fine: !coarse }); };
+      for (const key of Object.keys(lists)) {
+        yield; const [cx, cz] = key.split(',').map(Number), ls = lists[key], parts = [];
         if (fineOK) { part(parts, 0, false, ls[0]); part(parts, 2, false, ls[2]); }
         part(parts, 0, true, ls[0].concat(ls[1])); part(parts, 2, true, ls[2]);
         if (ls[2].length) any = true;
         grassChunks.push({ x0: cx * CH, x1: cx * CH + CH, z0: cz * CH, z1: cz * CH + CH, parts, near: false });
-      });
-      if (fineOK) Object.keys(listsX).forEach(key => {
+      }
+      yield; if (fineOK) Object.keys(listsX).forEach(key => {
         const [cx, cz] = key.split(',').map(Number), parts = [];
         part(parts, 1, false, listsX[key]);
         grassChunks.push({ x0: cx * CH * 2, x1: cx * CH * 2 + CH * 2, z0: cz * CH * 2, z1: cz * CH * 2 + CH * 2, parts, near: false, extra: true });
       });
+      // 大地图：四种颜色的小花合成一个网格（花瓣的颜色跟着每一朵走），一小块地只画一次
+      if (OWL && CK) {
+        yield; const all = [], PC = ['#ffffff', '#ff7fa8', '#ffd84a', '#b79bff'].map(c => C(c)); flowers.forEach((l, i) => l.forEach(f => { f.c = PC[i]; all.push(f); }));
+        if (all.length) { const g = owFlower || (owFlower = owFlowerGeo()); owKeepGeo.add(g); CK.flower = inst(g, owFlowerMat || (owFlowerMat = toon({ side: T3.DoubleSide }, { key: 'flowerP', wind: .05, flag: 0, bill: 'o', petal: true })), all, false); }
+        return any;
+      }
       // 四种颜色的小花：五片花瓣朝着镜头这边仰着，一根短短的茎
       [['#ffffff', '#ffd54f'], ['#ff7fa8', '#ffe082'], ['#ffd84a', '#ff8f3d'], ['#b79bff', '#fff59d']].forEach(([pc, cc], fi) => {
         if (!flowers[fi].length) return;
@@ -1995,9 +2079,9 @@
     // 路边、沙滩上的小石子（很小，一脚就跨过去了，不会被当成挡路的东西）：远了缩没
     function buildPebbles() {
       if (tier === 'low') return;
-      const L = LAND, P = PAL, W = m.W, H = m.H, list = [], rock = P.rock || '#a39b8b';
+      const L = LAND, P = PAL, W = m.W, H = m.H, list = [], rock = P.rock || '#a39b8b', RC = (CK && CK.rect) || [0, 0, W, H];
       const isPath = (x, y) => { const c = tIn(x, y); return c === '=' && !L.isPier(x, y) && !L.isWater(x, y); };
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      for (let y = RC[1]; y < RC[3]; y++) for (let x = RC[0]; x < RC[2]; x++) {
         const c = m.grid[y][x], path = isPath(x, y), sand = c === 'S';
         if (!path && !sand) continue;
         const n = path ? (tier === 'high' ? 3 : 2) : rnd(x, y, 71) < .28 ? 1 : 0;
@@ -2011,13 +2095,13 @@
       }
       if (!list.length) return;
       const bag = Bag(), lo = mixC(A.shade(rock, .82), '#8d8791', .3).getStyle(), hiC = mixC(A.shade(rock, 1.12), '#ffffff', .35).getStyle();
-      ball(bag, 1, Math.max(1, Q.det - 2), 0, .55, 0, { lump: .16, col: leafC(lo, mixC(rock, '#d6cfc2', .5).getStyle(), hiC), seed: 5 });
-      inst(weld(bake(bag)), pebbleMat, list, false);
+      ball(bag, 1, OWL && CK ? 0 : Math.max(1, Q.det - 2), 0, .55, 0, { lump: .16, col: leafC(lo, mixC(rock, '#d6cfc2', .5).getStyle(), hiC), seed: 5 });
+      const pim = inst(weld(bake(bag)), pebbleMat, list, false); if (CK) CK.pebble = pim;
     }
     const BOOKC = ['#c0504d', '#3f74b6', '#5f9e4a', '#e3a92f', '#7b5aa6', '#d0603a', '#2f8f8a'].map(h => C(h)), PAGEC = C('#efe6cf');   // 书山的书皮、书页
     const PASTEL = [[1, 1, 1], [.78, 1.3, 1.25], [1.08, 1.32, .8], [.95, 1.12, 1.35], [1.05, 1.18, 1.05]];   // 棉花糖树：粉、薄荷绿、奶黄、淡紫、桃色（乘在粉色的树冠上）
     const AUTUMN = [[1.12, 1.06, .7], [1, .78, .62], [1.05, .9, .78], [.92, 1.12, .72], [1.1, .7, .56], [1, 1, 1]];   // 秋天的树：金黄、红、橙、黄绿、深红、原色
-    const TREE_TRIS = tier === 'high' ? 470000 : tier === 'mid' ? 110000 : 42000;
+    let TREE_TRIS = tier === 'high' ? 470000 : tier === 'mid' ? 110000 : 42000;
     const SOUTH0 = 11.5;   // 地图南边外面多远以内不种树（镜头朝北看的时候待在这上面）
 
     // ---------- 房子：每座岛的风格不一样；休息站（青绿屋顶）、商店（琥珀色屋顶）哪座岛都一个样 ----------
@@ -2051,7 +2135,8 @@
     }
     const HCOL = ['#ffd1dc', '#c8e6ff', '#fff3b0', '#d4f5c9', '#e6d4ff', '#ffe0c2'];
     const HK = 1.42;   // 房子是按大头小人的尺寸搭的；人换成正常身材以后整栋往上拔高这么多倍（占的格子不变）。不该拉长的（招牌、钟）先压扁 1/HK
-    function buildBuildings() {
+    const buildBuildings = () => owRun(buildBuildingsG());
+    function* buildBuildingsG() {
       const list = Object.values(m.buildings || {});
       if (!list.length) return;
       const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 1024;
@@ -2059,8 +2144,8 @@
       const tex = new T3.CanvasTexture(cv); tex.colorSpace = T3.SRGBColorSpace; tex.anisotropy = 4;
       own.push(tex);
       const house0 = THEME.house || 'med', P = PAL;
-      list.forEach(b => {
-        const L = b.L, gym = L === 'G', std = L === 'C' || L === 'M', home = L === 'H' || L === 'J', style = b.style || (std ? 'std' : house0);
+      for (const b of list) {
+        yield; const L = b.L, gym = L === 'G', std = L === 'C' || L === 'M', home = L === 'H' || L === 'J', style = b.style || (std ? 'std' : house0);
         (INFO.houses || (INFO.houses = [])).push(style);
         const x0 = b.x0, x1 = b.x1 + 1, z0 = b.y0, z1 = b.y1 + 1, w = x1 - x0, cx = (x0 + x1) / 2;
         const front = z1 - .22, back = z0 + .28, d = front - back, cz = (front + back) / 2, hsh = rnd(b.x0, b.y0, 3);
@@ -2411,8 +2496,9 @@
             round *= 1.04; top = sH + 1.9; wallH = sH;
             break;
           }
-          default: wall(wallH); gable(1.0, roofC, .36); if (home) chimney();
+          default: wall(wallH); yield; gable(1.0, roofC, .36); if (home) chimney();
         }
+        yield;
         // 门：圆顶的门、门前一级台阶；圆房子的门贴在最前面
         const lift = style === 'hut' ? .45 : 0;
         if (b.door) {
@@ -2533,20 +2619,20 @@
         // 整栋往上拔高 HK 倍（法线跟着改：竖着拉长以后斜面更陡）
         { const bp = bag.p, bn = bag.n; for (let i = 1; i < bp.length; i += 3) { bp[i] = y0 + (bp[i] - y0) * HK; const ny = bn[i] / HK, l = Math.hypot(bn[i - 1], ny, bn[i + 1]) || 1; bn[i - 1] /= l; bn[i] = ny / l; bn[i + 1] /= l; } for (let i = 1; i < dq.p.length; i += 3) dq.p[i] = y0 + (dq.p[i] - y0) * HK; top *= HK; }
         // 两个网格：上色的和贴画的，共用一个「淡掉多少」
-        const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
+        yield; const fade = { value: 0 }, bm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, vertexColors: true, shadowSide: T3.DoubleSide }), { key: 'bld', occ: true, fade: true, floor: true, flag: .3, rim: .4 });
         bm.userData.u = { uFade: fade, uFadeY: { value: fnd ? y0 + .15 * HK + .006 : y0 - 99 }, uRect: { value: new Float32Array(fnd || [0, 0, -1, -1]) } };   // 分界线比墙基顶面高一点点。圆房子没有方墙基：整栋都淡掉（门前那级台阶也是），不留几块白石头在草地上
         const sg = bake(bag); own.push(sg, bm);
-        const sMesh = still(add(new T3.Mesh(sg, bm), true));
+        const sMesh = still(add(new T3.Mesh(sg, bm), true)); let deco = null;
         if (dq.p.length) {
           const dm = paint(new T3.MeshToonMaterial({ gradientMap: rampTex, map: tex, alphaTest: .5 }), { key: 'bldDecal', occ: true, fade: true, flag: .3 });
           dm.userData.u = { uFade: fade, uFadeY: bm.userData.u.uFadeY };
           const dg = new T3.BufferGeometry();
           dg.setAttribute('position', new T3.Float32BufferAttribute(dq.p, 3)); dg.setAttribute('normal', new T3.Float32BufferAttribute(dq.n, 3)); dg.setAttribute('uv', new T3.Float32BufferAttribute(dq.u, 2));
           own.push(dg, dm);
-          still(add(new T3.Mesh(dg, dm), false));
+          deco = still(add(new T3.Mesh(dg, dm), false));
         }
-        BLD.push({ x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh, rect: fnd, gr: null });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
-      });
+        BLD.push({ deco, x0, x1, z0: back - .15, zS: z1, top: y0 + top, fade, cur: 0, mesh: sMesh, rect: fnd, gr: null });   // 地基的范围（x0…x1、z0 北边…zS 南边）和房顶多高
+      }
       function gearCell() {
         return atlasCell('gear', 64, 64, g => {
           g.fillStyle = '#b8862b'; g.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * 6.2832, r = k % 2 ? 26 : 31; g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r); } g.closePath(); g.fill();
@@ -4113,6 +4199,257 @@
         return ok / 144;
       } catch (e) { post.quad.material = post.comp; renderer.setRenderTarget(null); return null; }
     }
+    //@@OW-BEGIN@@
+    // ==================== 开放大地图样机（spike，只有 openworld.html 用；A.ow 没给就什么都不做） ====================
+    // 原来：一个渲染器一次只有「一张地图」——地形、材质、房子、树……全是上面那一组变量。这里把那一组变量整套换进换出，
+    // 于是同一批 build*() 可以一块接一块地建，每块自己一个 Group、自己一份地面材质，放到大地图上该在的地方。
+    const owShared = [BLD, spinners, grassChunks, treeBands, southCh];
+    const owSnap = () => ({ world, m, own, THEME, PAL, LAND, MOOD, GND, INFO, occH, cliffTop, cliffQ, atlas, terrainMat, grassMat, Q, tier, obstM, bouldM, gateM, pickS, boatG, PLAN, propCut, CK, TREE_TRIS });
+    const owSet = s => { ({ world, m, own, THEME, PAL, LAND, MOOD, GND, INFO, occH, cliffTop, cliffQ, atlas, terrainMat, grassMat, Q, tier, obstM, bouldM, gateM, pickS, boatG, PLAN, propCut, CK, TREE_TRIS } = s); };
+    function owIn(ck, fn) {
+      const keepS = owSnap(), arr = owShared.map(a => a.splice(0));
+      try { owSet(ck.st); CK = ck; return fn(); } finally { ck.st = owSnap(); owSet(keepS); owShared.forEach((a, i) => { a.length = 0; arr[i].forEach(v => a.push(v)); }); }
+    }
+    // 建一块（一座岛 = 几张地图 + 新的海岸和山拼成的一张大格子图）。o = { x, z 放在大地图哪里, far 远处的省的那种, q 画质里要改的几个数, tier }
+    let owPhase = '';   // 现在建到哪一样了（量哪一步慢用）
+    function* owBuildG(map, o) {
+      const g = new T3.Group(); g.matrixAutoUpdate = false; g.name = map.id;
+      const ck = { id: map.id, map, x: o.x, z: o.z, y: 0, far: !!o.far, ms: {}, tiles: [], grass: new Map(), people: [], bld: [], spin: [], trees: [], pools: {}, g, isle: map.isle };
+      ck.st = Object.assign(owSnap(), { world: g, m: map, own: [], THEME: (window.EchoMaps && EchoMaps.THEMES[map.theme]) || {}, PAL: Object.assign({ grass: '#9ad66e', tall: '#55ab40', blade: '#2f7d2a', path: '#f1dfb2', tree: '#3f9a4a', treeHi: '#6cc15a', sand: '#f7e8bb', rock: '#a39b8b' }, map.pal || {}),
+        LAND: null, MOOD: MOODS[clamp(map.isle | 0, 0, 12)] || MOODS[0], GND: GROUND[map.theme] || GROUND.hello, INFO: {}, occH: new Float32Array(map.W * map.H), cliffTop: new Float32Array(map.W * map.H), cliffQ: {}, atlas: null,
+        Q: Object.assign({}, Q, o.q || {}), tier: o.tier || tier, TREE_TRIS: 1e12, PLAN: [], propCut: new Set() });
+      const t00 = performance.now(), keepB = [], keepS = [], T = (n, f) => { owPhase = n; const a = performance.now(), c0 = g.children.length; owIn(ck, () => { BLD.push(...keepB.splice(0)); spinners.push(...keepS.splice(0)); f(); keepB.push(...BLD); keepS.push(...spinners); }); for (let i = c0; i < g.children.length; i++) g.children[i].userData.part = n; ck.ms[n] = +((ck.ms[n] || 0) + performance.now() - a).toFixed(1); };
+      // 一步一步做：每个 yield 是一处可以先停下来、让画面喘口气的地方（K.build 一口气做完；K.buildAsync 每次只做几毫秒）
+      const G = function* (n, gen) { const it = gen(); for (;;) { let d; T(n, () => { d = it.next().done; }); if (d) break; yield; } };
+      T('land', () => { terrainMat = mkTerrainMat(); grassMat = mkGrassMat(); });
+      yield* G('land', buildLandG); T('land', () => { ck.y = -LAND.SEA; }); g.position.set(o.x, ck.y, o.z); g.updateMatrix(); yield;
+      T('terrain', buildTerrain); yield; T('water', buildWater); yield;
+      if (!ck.far) {
+        T('falls', buildFalls); yield; yield* G('statics', buildStaticsG); T('trees', planProps); yield; yield* G('trees', buildTreesG); yield* G('props', buildPropsG); yield* G('buildings', buildBuildingsG); T('houseGrass', () => { if (!OWL) buildHouseGrass(); }); T('movables', buildMovables); yield;
+        owIn(ck, () => {
+          pickS.forEach(p => { p.o.position.y = LAND.at(p.p.x + .5, p.p.y + .55) + .03; });
+          keepB.forEach(b => { const u = b.mesh.material.userData.u; b.x0 += o.x; b.x1 += o.x; b.z0 += o.z; b.zS += o.z; b.top += ck.y; if (b.rect) { b.rect = [b.rect[0] + o.x, b.rect[1] + o.z, b.rect[2] + o.x, b.rect[3] + o.z]; } if (u) { u.uFadeY.value += ck.y; const r = u.uRect.value; if (r[2] > r[0]) { r[0] += o.x; r[2] += o.x; r[1] += o.z; r[3] += o.z; } } ck.bld.push(b); });
+          keepS.forEach(s => ck.spin.push(s));
+        });
+      } else { T('trees', buildTrees); T('houses', owFarHouses); }
+      owIn(ck, () => { ck.land = LAND; ck.info = INFO; ck.occ = occH; ck.terrainMat = terrainMat; });
+      ck.ms.total = +(performance.now() - t00).toFixed(1);
+      if (!ck.far) (map.npcs || []).forEach(n => { const s = person(n); s.wx = n.x + .5 + o.x; s.wz = n.y + .5 + o.z; g.add(s.root); s.root.visible = false; ck.people.push(s); });
+      owRoot.add(g); g.updateMatrixWorld(true);
+      return ck;
+    }
+    const owRun = it => { for (;;) { const r = it.next(); if (r.done) return r.value; } };   // 一口气做完
+    const owBuild = (map, o) => owRun(owBuildG(map, o));
+    // ---- 地形：一个大顶点表，切成 16×16 格的小块，每块三份索引（细 / 半 / 粗）；块和块接缝上一律用最细的点，远近换来换去也不会裂开。海底不画 ----
+    // 裁剪过的 three 没有把 Sphere 露出来：借一个几何体自己算出来的球
+    let owSph = null;
+    const owSphere = (x, y, z, r) => { if (!owSph) { const g = new T3.BoxGeometry(1, 1, 1); g.computeBoundingSphere(); owSph = g.boundingSphere; } const s = owSph.clone(); s.center.set(x, y, z); s.radius = r; return s; };
+    function owTerrain() {
+      const L = LAND, S = L.S, nx = L.nx, nz = L.nz, N = nx * nz, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), nor = new Float32Array(N * 3), h = L.hgt, sd = L.sd;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const q = j * nx + i, k = q * 3, x = L.X0 + i / S, z = L.Z0 + j / S, s = sd[q], hl = m.hillAt(x, z);
+        pos[k] = x; pos[k + 1] = h[q]; pos[k + 2] = z;
+        col[k] = s > 0 ? Math.max(sstep(.7, 2.6, L.F.dWalk[q]) * sstep(.2, 1.4, s), sstep(.4, 2.2, hl)) : 0; col[k + 1] = s > 0 ? 1 - sstep(0, .8, s) : 1;
+        const a = h[j * nx + Math.max(0, i - 1)], b = h[j * nx + Math.min(nx - 1, i + 1)], c = h[Math.max(0, j - 1) * nx + i], d = h[Math.min(nz - 1, j + 1) * nx + i], vx = (a - b) * S / 2, vz = (c - d) * S / 2, l = Math.hypot(vx, 1, vz);
+        nor[k] = vx / l; nor[k + 1] = 1 / l; nor[k + 2] = vz / l;
+      }
+      const aP = new T3.BufferAttribute(pos, 3), aC = new T3.BufferAttribute(col, 3), aN = new T3.BufferAttribute(nor, 3), deep = CK.far ? -.9 : -2.4;
+      paintGround();
+      const TL = (CK.far ? 1e4 : 16) * S, steps = CK.far ? [1, 2, 4] : S === 4 ? [1, 2, 4] : S === 3 ? [1, 3] : [1, 2];
+      for (let j0 = 0; j0 < nz - 1; j0 += TL) for (let i0 = 0; i0 < nx - 1; i0 += TL) {
+        const i1 = Math.min(nx - 1, i0 + TL), j1 = Math.min(nz - 1, j0 + TL), lods = [];
+        for (const st of steps) {
+          const id = [];
+          for (let j = j0; j < j1; j += st) for (let i = i0; i < i1; i += st) {
+            const ie = Math.min(i1, i + st), je = Math.min(j1, j + st), A0 = j * nx + i, B0 = j * nx + ie, C0 = je * nx + i, D0 = je * nx + ie;
+            if (sd[A0] < deep && sd[B0] < deep && sd[C0] < deep && sd[D0] < deep) continue;
+            const eN = j === j0, eS = je === j1, eW = i === i0, eE = ie === i1;
+            if (st === 1 || !(eN || eS || eW || eE) || ie - i < 2 || je - j < 2) { id.push(A0, C0, B0, B0, C0, D0); continue; }
+            const M = ((j + je) >> 1) * nx + ((i + ie) >> 1), ring = [];   // 边上的大格：从中间往一圈点铺扇形，靠边那一侧用最细的点
+            for (let q = i; q < ie; q += eN ? 1 : ie - i) ring.push(j * nx + q);
+            for (let q = j; q < je; q += eE ? 1 : je - j) ring.push(q * nx + ie);
+            for (let q = ie; q > i; q -= eS ? 1 : ie - i) ring.push(je * nx + q);
+            for (let q = je; q > j; q -= eW ? 1 : je - j) ring.push(q * nx + i);
+            for (let q = 0; q < ring.length; q++) id.push(M, ring[(q + 1) % ring.length], ring[q]);
+          }
+          if (!id.length) break;
+          let lo = 1e9, hi = -1e9; for (let q = 0; q < id.length; q += 3) { const y = h[id[q]]; if (y < lo) lo = y; if (y > hi) hi = y; }
+          const g = new T3.BufferGeometry(); g.setAttribute('position', aP); g.setAttribute('normal', aN); g.setAttribute('color', aC); g.setIndex(new T3.BufferAttribute(new Uint32Array(id), 1));
+          const cx = L.X0 + (i0 + i1) / 2 / S, cz = L.Z0 + (j0 + j1) / 2 / S, cy = (lo + hi) / 2;
+          g.boundingSphere = owSphere(cx, cy, cz, Math.hypot((i1 - i0) / 2 / S, (j1 - j0) / 2 / S, (hi - lo) / 2) + 1); lods.push(g); own.push(g);
+        }
+        if (!lods.length) continue;
+        const ms = new T3.Mesh(lods[0], terrainMat); still(add(ms, false)); CK.tiles.push({ ms, lods, k: 0, x0: L.X0 + i0 / S + CK.x, x1: L.X0 + i1 / S + CK.x, z0: L.Z0 + j0 / S + CK.z, z1: L.Z0 + j1 / S + CK.z });
+      }
+    }
+    // ---- 水：只铺归这一块管的格子（m.mine）；近岸细，离岸远的一格一片，再远的连成长条。离岸多远按整张大地图算（m.shoreAt），两块之间颜色接得上 ----
+    function owWater() {
+      const L = LAND, S = L.S, pos = [], sh = [], dp = [], idx = [];
+      const isD = (x, y) => (tIn(x, y) === 'D' ? 1 : 0), deepAt = (px, pz) => { const gx = px - .5, gz = pz - .5, x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0; return lerp(lerp(isD(x0, z0), isD(x0 + 1, z0), fx), lerp(isD(x0, z0 + 1), isD(x0 + 1, z0 + 1), fx), fz); };
+      const quadW = (x0, z0, x1, z1, lv) => { const b = pos.length / 3; [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].forEach(([px, pz]) => { pos.push(px, lv, pz); sh.push(Math.max(1.6, m.shoreAt(px, pz))); dp.push(deepAt(px, pz)); }); idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); };
+      let fine = 0, coarse = 0;
+      for (let y = 0; y < m.H; y++) {
+        let run = -1; const flush = x => { if (run >= 0) { quadW(run, y, x, y + 1, L.SEA); coarse++; run = -1; } };
+        for (let x = 0; x < m.W; x++) {
+          if (!m.mine(x, y) || tIn(x, y) === 'w' && !CK.far) { flush(x); continue; }
+          const wet = L.isWater(x, y); let lv = L.waterLevel(x, y), mn = 1e9, dip = wet;
+          for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { const s = -L.sd[((y + MG) * S + j) * L.nx + (x + MG) * S + i]; if (s < mn) mn = s; if (!wet && s > -.12) dip = true; }
+          if (!dip) { flush(x); continue; }
+          if (!wet) { let low = 1e9; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (tIn(x + dx, y + dy) !== 'w' && L.isWater(x + dx, y + dy)) low = Math.min(low, L.waterLevel(x + dx, y + dy)); if (low > 1e8) { flush(x); continue; } lv = low; }
+          if (mn > 2.6 && m.seaAt(x, y) && !isD(x, y)) {
+            if (Math.min(m.shoreAt(x, y), m.shoreAt(x + 1, y), m.shoreAt(x, y + 1), m.shoreAt(x + 1, y + 1)) > 5) { if (run < 0) run = x; continue; }
+            flush(x); quadW(x, y, x + 1, y + 1, lv); coarse++; continue;
+          }
+          flush(x); fine++;
+          const b = pos.length / 3, st = mn < .45 || S % 2 ? 1 : 2, Sq = S / st;   // 贴着岸的一格切细，离岸半格以外切粗一倍（水面是平的，不会裂）
+          for (let j = 0; j <= S; j += st) for (let i = 0; i <= S; i += st) { const px = x + i / S, pz = y + j / S, s = Math.max(0, -L.sd[((y + MG) * S + j) * L.nx + (x + MG) * S + i]); pos.push(px, lv, pz); sh.push(m.seaAt(x, y) ? lerp(s, Math.max(1.6, m.shoreAt(px, pz)), sstep(1.4, 2.6, s)) : s); dp.push(deepAt(px, pz)); }
+          for (let j = 0; j < Sq; j++) for (let i = 0; i < Sq; i++) { const a = b + j * (Sq + 1) + i, c = a + Sq + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
+        }
+        flush(m.W);
+      }
+      const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('aShore', new T3.Float32BufferAttribute(sh, 1)); g.setAttribute('aDeep', new T3.Float32BufferAttribute(dp, 1)); g.setIndex(idx); own.push(g);
+      waterMat.uniforms.uHot.value = 0;
+      const ms = new T3.Mesh(g, waterMat); ms.renderOrder = 2; still(add(ms, false, false)); CK.water = { fine, coarse, tris: idx.length / 3 };
+    }
+    // 大地图剩下的海：一批大方块（quads：[[x0, z0, x1, z1]…]），再加一块深色的海底（水是半透明的，底下得有东西）
+    function owSea(quads) {
+      const pos = [], idx = [], n = () => pos.length / 3;
+      quads.forEach(([x0, z0, x1, z1]) => { const b = n(); pos.push(x0, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); });
+      const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('aShore', new T3.Float32BufferAttribute(new Float32Array(n()).fill(7), 1)); g.setAttribute('aDeep', new T3.Float32BufferAttribute(new Float32Array(n()), 1)); g.setIndex(idx);
+      const s = new T3.Mesh(g, waterMat); s.frustumCulled = false; s.renderOrder = 2; owRoot.add(s);
+      owBed();
+      return quads.length;
+    }
+    function owBed() {
+      const bed = new T3.Mesh(new T3.PlaneGeometry(21000, 21000).rotateX(-Math.PI / 2).translate(0, -2.2, 0), new T3.MeshBasicMaterial({ color: '#3b7d96', transparent: true, blending: 0, opacity: Q.post ? 0 : 1 })); bed.frustumCulled = false; owRoot.add(bed);
+    }
+    // ---- 树：先记下来（每棵：三档零件各叫什么、矩阵、颜色），画的时候按离镜头多远装进「一种零件一个网格」里 ----
+    const OWLV = { main0: ['main0', 'main1', 'main2'], main0a: ['main0a', 'main1', 'main2'], main0b: ['main0b', 'main1b', 'main2'], side0a: ['side0a', 'side1', 'side2'], side0b: ['side0b', 'side1', 'side2'], main1: ['main1', 'main1', 'main2'], side1: ['side1', 'side1', 'side2'], main2: ['main2', 'main2', 'main2'], moundn: ['moundn', 'mound', 'mound'], mound: ['mound', 'mound', 'mound'], busha: OWL ? ['busha', 'bush1', 'bush2'] : ['busha', 'busha', ''], bushb: OWL ? ['bushb', 'bush1', 'bush2'] : ['bushb', 'bushb', ''] };   // 大地图：矮灌木也分三档（彩色文具岛一丛 1100 个三角形，一眼能看见两百丛）
+    function* owTreeKindsG(lists, kitOf, style, lolli) {
+      const kits = {}, kit = k => kits[k] || (kits[k] = kitOf(k)), cap = {}, o3 = new T3.Object3D(), far = CK.far, big = new Map();
+      INFO.tree = style;
+      Object.keys(lists).forEach(key0 => {
+        const key = key0[0] === '_' ? key0.slice(1) : key0; let lv = OWLV[key] || [key, key, key];
+        if (far) { if (key.startsWith('bush')) return; const l2 = lv[2]; lv = [l2, l2, l2]; }
+        const cols = !far && kit(lv[0]).tint;
+        lists[key0].forEach(p => {
+          if (far) { const bk = Math.floor(p.x / 2) + ',' + Math.floor(p.z / 2) + (key.startsWith('mound') ? 'm' : ''); if (big.has(bk)) return; big.set(bk, 1); }   // 远处：2×2 格里只留一棵，长大一点
+          const k = .88 + p.r * .24, c = cols ? C(cols[Math.floor(p.r * cols.length) % cols.length]) : new T3.Color(k, k * (.97 + rnd(p.x | 0, p.z | 0, 4) * .06), k * .96);
+          if (!cols && (style === 'autumn' || lolli && (key.startsWith('side') || key.startsWith('mound') || far))) { const tb = lolli ? PASTEL : AUTUMN, a = tb[Math.floor(rnd(p.x | 0, p.z | 0, 8) * tb.length)]; c.r *= a[0]; c.g *= a[1]; c.b *= a[2]; }
+          const s = far ? p.s * (key.startsWith('mound') ? 1.1 : 1.5) : p.s;
+          o3.position.set(p.x, p.y, p.z); o3.rotation.set(0, p.ry || 0, 0); o3.scale.set(s, s, s); o3.updateMatrix();
+          CK.trees.push({ x: p.x + CK.x, y: p.y, z: p.z + CK.z, lv, e: Float32Array.from(o3.matrix.elements), c: [c.r, c.g, c.b] });
+          new Set(lv).forEach(q => { if (q) cap[q] = (cap[q] || 0) + 1; });
+        });
+      });
+      for (const k of Object.keys(cap)) {
+        yield; const kt = kit(k), n = cap[k], sh = !/^mound$|2$/.test(k), im = new T3.InstancedMesh(kt.geo, kt.tint ? tintTreeMat : treeMat, n);
+        im.setColorAt(0, new T3.Color(1, 1, 1)); im.frustumCulled = false; im.count = 0; own.push(kt.geo, im); still(add(im, sh && !far));
+        let cd = null; if (kt.cards) { cd = new T3.InstancedMesh(kt.cards, leafMat, n); cd.instanceMatrix = im.instanceMatrix; if (!kt.tint) cd.instanceColor = im.instanceColor; cd.frustumCulled = false; cd.count = 0; own.push(kt.cards); still(add(cd, sh && !far && tier === 'high')); }
+        CK.pools[k] = { im, cd, n: 0, cap: n, tris: triCount(kt.geo) + triCount(kt.cards) };
+      }
+    }
+    // V：{ x, y, z 镜头, cx, cz 画面中心那一点, fx, fz 看过去的方向, tan 半个画面有多宽, r0, r1 细 / 省的到多远, keep 这么近的不管朝哪边都留着（影子） }
+    function owTreeFill(ck, V) {
+      const P = ck.pools; for (const k in P) P[k].n = 0;
+      const T = ck.trees;
+      for (let i = 0; i < T.length; i++) {
+        const t = T[i], ax = t.x - V.cx, az = t.z - V.cz, d = Math.hypot(ax, az), bx = t.x - V.x, bz = t.z - V.z, al = bx * V.fx + bz * V.fz;
+        if (d > V.keep && (al < -3 || Math.abs(bx * V.fz - bz * V.fx) > al * V.tan + 5)) continue;
+        const d3 = Math.hypot(d, V.y * .8), nm = t.lv[d3 < V.r0 ? 0 : d3 < V.r1 ? 1 : 2]; if (!nm) continue;
+        const p = P[nm], n = p.n++; p.im.instanceMatrix.array.set(t.e, n * 16); p.im.instanceColor.array.set(t.c, n * 3);
+      }
+      for (const k in P) { const p = P[k]; p.im.count = p.n; p.im.visible = p.n > 0; p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; if (p.cd) { p.cd.count = p.n; p.cd.visible = p.n > 0; } }
+    }
+    // ---- 远处的房子：一个盒子加一个人字屋顶，整座岛拼成一个网格 ----
+    function owFarHouses() {
+      const bag = Bag(), P = PAL, list = Object.values(m.buildings || {}); if (!list.length) return;
+      list.forEach(b => {
+        const L = b.L, std = L === 'C' || L === 'M' || L === 'G', x0 = b.x0 + .1, x1 = b.x1 + .9, z0 = b.y0 + .28, z1 = b.y1 + .78, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, y = LAND.ground(cx, cz) - .1, h = (L === 'G' ? 1.95 : 1.55) * HK, r = Math.min(2.2, (z1 - z0) * .42) * HK * .8;
+        const rc = std ? A.buildColor(L, m) : (P.roof || A.buildColor(L, m)), wc = P.wall || '#fff8ec', city = m.theme === 'city';
+        box(bag, x1 - x0, city ? h * 1.9 : h, z1 - z0, byY(A.shade(wc, .86), wc, 0, h), cx, y, cz);
+        if (city) { box(bag, x1 - x0 + .1, .2, z1 - z0 + .1, rc, cx, y + h * 1.9, cz); return; }
+        const e = .25, a = [x0 - e, y + h - .1, z0 - e], b2 = [x1 + e, y + h - .1, z0 - e], c = [x1 + e, y + h - .1, z1 + e], d = [x0 - e, y + h - .1, z1 + e], t0 = [x0 - e * .4, y + h + r, cz], t1 = [x1 + e * .4, y + h + r, cz], R1 = C(rc), R2 = C(A.shade(rc, .84)), W1 = C(A.shade(wc, .92));
+        quad(bag, d, c, t1, t0, R1); quad(bag, b2, a, t0, t1, R2); tri(bag, a, d, t0, W1); tri(bag, c, b2, t1, W1);
+      });
+      const g = bake(bag); own.push(g); still(add(new T3.Mesh(g, solidMat), false));
+    }
+    // ---- 草、花、小石子：16×16 格一小块，走近了才种，走远了拔掉 ----
+    const owBlades = {}, owKeepGeo = new Set();
+    function owBlade(kind, coarse) { const k = kind + (coarse === 'm' ? 'm' : coarse ? 'c' : ''); if (!owBlades[k]) { owBlades[k] = bladeKit(kind, coarse); owKeepGeo.add(owBlades[k]); } return owBlades[k]; }
+    let owFlower = null, owFlowerMat = null;
+    function owFlowerGeo() {   // 花瓣的顶点颜色 r = 1 + 深浅（着色器里换成这一朵的颜色），花心、茎照旧
+      const bag = Bag(), W1 = new T3.Color(2, 0, 0), W2 = new T3.Color(1.72, 0, 0), ce = C('#ffc93d'), cs = C('#4c9a3f'), R = .1, hy = .36, tl = .72, np = tier === 'low' ? 5 : 10; tri(bag, [-.012, 0, 0], [.012, 0, 0], [0, hy, 0], cs);
+      for (let k = 0; k < np; k++) { const st = 6.2832 / np, a0 = k * st, a1 = (k + .5) * st, a2 = (k + 1) * st, big = np === 5 || k % 2 === 0, pt = (a, r) => [Math.cos(a) * r, hy + Math.sin(a) * r * tl, Math.sin(a) * r * (1 - tl) + .01];
+        if (np === 5) { tri(bag, [0, hy, .01], pt(a0, R * .55), pt(a1, R), W2, W2, W1); tri(bag, [0, hy, .01], pt(a1, R), pt(a2, R * .55), W2, W1, W2); } else { tri(bag, [0, hy, .01], pt(a0, big ? R * .52 : R * .97), pt(a1, R * .93), W2, big ? W2 : W1, W1); tri(bag, [0, hy, .01], pt(a1, R * .93), pt(a2, big ? R * .97 : R * .52), W2, W1, big ? W1 : W2); } }
+      for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832, b = (k + 1) / 5 * 6.2832, q = t => [Math.cos(t) * R * .3, hy + Math.sin(t) * R * .3 * tl + .002, Math.sin(t) * R * .3 * (1 - tl) + .02]; tri(bag, [0, hy + .002, .024], q(a), q(b), ce); }
+      const g = bake(bag), nr = g.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); return g;
+    }
+    // 种一小块（16×16 格）草，分好多步：每一步 next() 只做一点点，走近之前就开始种
+    function* owPlantG(ck, tx, tz) {
+      const g = new T3.Group(); g.matrixAutoUpdate = false; g.visible = false; const tile = { g, own: [], ch: [], fl: null, pb: null, x0: ck.x + tx * 16, z0: ck.z + tz * 16 }, rect = [Math.max(0, tx * 16), Math.max(0, tz * 16), Math.min(ck.map.W, tx * 16 + 16), Math.min(ck.map.H, tz * 16 + 16)];
+      const go = f => { let r; owIn(ck, () => { const w0 = world, o0 = own; world = g; own = tile.own; ck.rect = rect; ck.flower = ck.pebble = null; r = f(); tile.ch.push(...grassChunks); if (ck.flower) tile.fl = ck.flower; if (ck.pebble) tile.pb = ck.pebble; world = w0; own = o0; ck.rect = null; }); return r; }, it = buildGrassG();
+      while (!go(() => it.next()).done) yield; go(() => buildPebbles()); yield;
+      tile.ch.forEach(c => { c.x0 += ck.x; c.x1 += ck.x; c.z0 += ck.z; c.z1 += ck.z; }); ck.g.add(g); g.updateMatrixWorld(true); return tile;
+    }
+    const owDrop = (ck, t) => { ck.g.remove(t.g); t.own.forEach(o => { if (!owKeepGeo.has(o) && o.dispose) o.dispose(); }); };
+    function owGrass(ck, tx, tz) {
+      const g = new T3.Group(); g.matrixAutoUpdate = false; let tile = null;
+      owIn(ck, () => {
+        const w0 = world, o0 = own; world = g; own = [];
+        ck.rect = [Math.max(0, tx * 16), Math.max(0, tz * 16), Math.min(m.W, tx * 16 + 16), Math.min(m.H, tz * 16 + 16)];
+        const a = performance.now(); buildGrass(); buildPebbles();
+        tile = { g, own, ms: performance.now() - a, ch: grassChunks.slice(), x0: ck.x + tx * 16, z0: ck.z + tz * 16 };
+        tile.ch.forEach(c => { c.x0 += ck.x; c.x1 += ck.x; c.z0 += ck.z; c.z1 += ck.z; });
+        world = w0; own = o0; ck.rect = null;
+      });
+      ck.g.add(g); g.updateMatrixWorld(true); ck.grass.set(tx + ',' + tz, tile);
+      return tile;
+    }
+    function owUngrass(ck, key) { const t = ck.grass.get(key); ck.g.remove(t.g); t.own.forEach(o => { if (!owKeepGeo.has(o) && o.dispose) o.dispose(); }); ck.grass.delete(key); }
+    // ---- 人：近的才有 3D 小人 ----
+    function owPerson(ck, s, dt, on, d) {
+      s.root.visible = on; if (!on) { if (d > 90 && s.inst) { dropMesh(s); s.key = ''; } return; }
+      setLook(s, s.n.look);
+      const lx = s.wx - ck.x, lz = s.wz - ck.z; const wx = Math.floor(lx), wz = Math.floor(lz), wet = ck.land.isWater(wx, wz) && !ck.land.isPier(wx, wz); s.root.position.set(lx, wet ? ck.land.waterLevel(wx, wz) - .62 : ck.land.at(lx, lz), lz);   // 泳者：半截在水里
+      if (s.inst) { animate3(s, dt, lx, lz, s.n.face || 'down', false, '', null, s.n.yaw != null ? s.n.yaw : null); if (s.inst.line) s.inst.line.visible = d < 22; }
+      if (!wet) blobAt(s.wx, s.root.position.y + ck.y, s.wz, .76, .44);
+    }
+    // ---- 一帧的最后：画场景、光晕、描边和调色（照 drawFrame 的结尾抄的） ----
+    function owRender() {
+      blobs.count = nBlob; blobs.instanceMatrix.needsUpdate = true;
+      if (!post) { renderer.render(scene, camera); return; }
+      const g = post.comp.uniforms.uGlow.value, tH = Math.tan(camera.fov * Math.PI / 360), q = post.quad;
+      _v.copy(skyMat.uniforms.uSunD.value).transformDirection(camera.matrixWorldInverse);
+      const zf = Math.max(.05, -_v.z); g.set(clamp(.5 + _v.x / zf / (tH * camera.aspect) * .5, .08, .92), Math.min(1.06, .5 + _v.y / zf / tH * .5), sstep(-.05, .25, -_v.z));
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      if (post.a) {
+        q.material = post.bright; renderer.setRenderTarget(post.a); renderer.render(post.scene, post.cam);
+        q.material = post.blur; post.blur.uniforms.tDiffuse.value = post.a.texture; post.blur.uniforms.uDir.value.set(bloomPx[0], 0); renderer.setRenderTarget(post.b); renderer.render(post.scene, post.cam);
+        post.blur.uniforms.tDiffuse.value = post.b.texture; post.blur.uniforms.uDir.value.set(0, bloomPx[1]); renderer.setRenderTarget(post.a); renderer.render(post.scene, post.cam);
+        post.comp.uniforms.tBloom.value = post.a.texture;
+      }
+      q.material = post.comp; renderer.setRenderTarget(null); renderer.render(post.scene, post.cam);
+    }
+    const owRoot = new T3.Group();
+    if (OW) {
+      scene.add(owRoot); owRoot.add(sky, clouds, blobs); if (life) owRoot.add(life);
+      OW.kit = { T3, renderer, scene, camera, U, sun, hemi, SUN_DIR, MOODS, skyMat, waterMat, cloudMat, lifeMat, lifeSet, clouds, blobs, blobAt, blobMat, noiseTex, CAM, BLD, root: owRoot, post, personMat, toon, C, texMB,
+        build: owBuild, sea: owSea, treeFill: owTreeFill, grass: owGrass, ungrass: owUngrass, person: owPerson, sphere: owSphere, render: owRender, resize, fade: (dt, x, y, z) => fadeBuildings(dt, x, y, z),
+        begin: () => { nBlob = 0; renderer.info.reset(); }, size: () => ({ w: VW, h: VH, bw: bufW, bh: bufH }), GRASS_NEAR, bloom: () => bloomPx };
+      // 有烘焙好的远景：建岛、海、树、草、人都换成省的那套（openworld-far.js）。openworld.js 用法不变
+      const K = OW.kit; K.buildG = owBuildG;
+      if (OWL) {
+        const F = K.far = window.OWFar.install(K, { tier, toon, paint, softTex, rampTex, white: owWhite, mkTerrainMat, buildFull: owBuildG, root: owRoot, shadow: !!Q.shadow, shB: owShB.value, bed: owBed, plant: owPlantG, drop: owDrop }); let lastT = 0;
+        K.buildG = F.buildG; K.build = (map, o) => owRun(F.buildG(map, o)); K.sea = F.sea; K.treeFill = () => {}; K.person = (ck, s, dt, on, d) => owPerson(ck, s, dt, on && F.byId[ck.id].lod < 0 && d < F.man(), d < F.line() ? d : Math.max(d, 22.1));
+        K.render = () => { const t = U.uTime.value; F.step(clamp(t - lastT, .001, .1)); lastT = t; const sh = renderer.shadowMap.needsUpdate; owRender(); F.after(renderer.info.render, sh); };
+        K.ready = async () => { await F.ready(); await F.warm(owRender); };
+      }
+      // 一点一点地建：每次最多做 ms 毫秒就让画面走一帧。step(干了多少步) 用来推进度条
+      K.buildAsync = async (map, o, ms, step) => { const it = K.buildG(map, o), rec = { id: map.id, n: 0, max: 0, over: 0, at: '' }; (K.buildLog || (K.buildLog = [])).push(rec); let n = 0; for (;;) { const t = performance.now(); for (;;) { const q0 = performance.now(), r = it.next(), q = performance.now() - q0; n++; rec.n = n; if (q > rec.max) { rec.max = q; rec.at = n; } if (q > 8) rec.over++; if (q > 6) (rec.slow || (rec.slow = [])).push(owPhase + ' ' + q.toFixed(0)); owPhase = 'far' + n; if (r.done) { if (step) step(n, true); return r.value; } if (performance.now() - t > (ms || 6)) break; } if (step) step(n, false); await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } };
+    }
+    //@@OW-END@@
     return {
       kind: '3d', canvas, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, screenAt,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null

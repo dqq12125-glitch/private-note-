@@ -147,5 +147,7 @@ try { (function () {
 <script src="lessons-en.js"></script>
 <script src="teach/app.js"></script>
 <script src="game.js"></script>
+<script>/* @大地图试跑：只有测试版（启动对象里有 beta）或者网址带 ?trial=1 才来要 trial-flag.js；包里没有这个文件就什么都不多（见那个文件开头） */
+if ((window.__ECHO_BOOT || {}).beta || /[?&]trial=1\b/.test(location.search)) document.body.appendChild(Object.assign(document.createElement('script'), { src: 'trial-flag.js' }));</script>
 </body>
 </html>

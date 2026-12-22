@@ -24,6 +24,7 @@ const SKIP_FILE = [
   'tools/banned-terms.txt', 'tools/check-banned.js',
   'tools/voice/lines.json', 'tools/voice/misses.jsonl',   // 生成的配音清单，改了源码重新跑 collect.js
   'package-lock.json', 'server/package-lock.json',
+  'openworld-far-data.js',   // 大地图试跑：烘焙出来的远岛（一大串编码，随机字母会撞上短词）；重新生成见 tools/openworld/bake-far.mjs
 ];
 // iPhone 版和云上的文件也查（swift、工作流 yml、plist、StoreKit 配置……）
 const EXT = /\.(js|mjs|cjs|html|css|md|json|txt|java|xml|gradle|py|properties\.example|swift|ya?ml|plist|storekit|entitlements|xcconfig|xcprivacy|ps1|toml|sql)$/i;

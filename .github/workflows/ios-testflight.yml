@@ -93,6 +93,8 @@ jobs:
       ECHO_PACKS_URL: ${{ (inputs.edition || 'sales') == 'sales' && vars.ECHO_PACKS_URL || '' }}
       # 测试版角标：屏幕最下面一行很小的版本号（截图上看得出是哪一版）。推标签的一律带；手动点的可以去掉勾——提交审核的那一版不带
       ECHO_BETA: ${{ (github.event_name == 'push' || inputs.build_label) && '1' || '' }}
+      # 大地图试验包（openworld-trial.js）：只有推名字里带 -openworld 的标签才是（testflight-20261223-1-openworld）。手动点的一律不是，提交审核的那一版带不进去
+      ECHO_TRIAL: ${{ github.event_name == 'push' && contains(github.ref_name, '-openworld') && '1' || '' }}
       OUT: ${{ github.workspace }}/ios-ci
     steps:
       - name: Check out (shallow)
