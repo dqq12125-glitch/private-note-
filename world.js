@@ -1872,12 +1872,13 @@
       // 新教学：两句都是教过的（asks），没教过的只拿来凑错的选项，不拿来说
       const sr = E.src ? E.src(z) : { w: z, d: w }, L = sr.d.sents, ak = E.teach ? E.teach.asks(L) : null, at = i => (ak ? L[ak[i % ak.length]] : L[i % L.length]), s1 = at(n.seed + z), s2 = at(n.seed + z + 3);
       if (!s2) { talk([P('Hi there!', '你好呀！')]); return; }
+      const gl = s => (E.teach ? { gl: E.meanOf(s) } : null);   // 新教学：意思在第 4 格里（第 2 格是空的），英语课也要亮出来
       talk([
         P('Hi there!', '你好呀！'),
-        P(s1[0], s1[1]),
-        P(s2[0], s2[1]),
+        P(s1[0], s1[1], gl(s1)),
+        P(s2[0], s2[1], gl(s2)),
         P('Can you say it?', '你能跟我说一遍吗？', {
-          kind: 'speak', target: s2[0], tzh: s2[1], q: { kind: 'sent', w: sr.w, i: L.indexOf(s2) },
+          kind: 'speak', target: s2[0], tzh: s2[1], mean: E.teach ? E.meanOf(s2) : undefined, q: { kind: 'sent', w: sr.w, i: L.indexOf(s2) },
           pass: () => coins(dk, 'Good job! Here are 10 coins.', '说得真好！送你 10 个金币。'),
         }),
       ]);

@@ -9,7 +9,7 @@
 // 招式的力量跟着提示走：整句亮着 ×1、首字母 ×1.25、凭记忆 ×1.5（power）。
 //
 // 题目的样子（和老的 revPick 一样，monsters.js、world.js 不用改）：
-//   词、句 it = [原文, '', 图或 '', { te, uses, m 意思, pic 图够直接 }]；问答 it = [问, 答, [错, 错], { te, m 问句的意思, am 答句的意思 }]
+//   词、句 it = [原文, '', 图或 '', { te, uses, m 意思, pic 图够直接 }]；问答 it = [问, 答, [错, 错], { te, uses, m 问句的意思, am 答句的意思 }]
 //   q = { te: [编号], kind, skill: 'say'|'hear', help: 0|1|2 }；村民从 src(z) 自己拼的 { kind, w: 'te:17', i } 也认（记最近 20 份）
 //
 // Node 里：TeachBridge.create({ E, course, know, mean, own, rng, … }) 直接拿到 { fns, api }，测试不用浏览器。
@@ -37,6 +37,14 @@
   const norm = s => String(s || '').toLowerCase().normalize('NFKC').replace(/[’‘`]/g, "'");
   const letters = s => norm(s).replace(/[^\p{L}\p{N}']/gu, '');
   const cjk = s => /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(s);
+
+  // 意思的那几个小工具（网页里先装 mean.js；Node 里自己拿）
+  const MN = () => root.TeachMean || (typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./mean.js') : null);
+  // 两个意思算不算一样：去掉括号里的、标点、大小写再比（全在括号里的照原样比）
+  const mkey = s => { const M = MN(), k = M ? memo(M.key, s) : ''; return k || String(s || ''); };
+  // 一包题要比几百次，同一句只算一次（换存档、换语言也不会错：只看字）
+  const MEMO = new Map();
+  function memo(f, s) { let m = MEMO.get(f); if (!m || m.size > 4000) MEMO.set(f, m = new Map()); s = String(s || ''); let k = m.get(s); if (k === undefined) m.set(s, k = f(s)); return k; }
 
   // o = { E, course(), know(), mean(), own(), teach() 存档里的 S.teach, rng, open(job 或编号), say(编号或 {t,v}, { rate, g }) 新配音,
   //       t(键, 值) 字, contentAdd([编号]), today() 今天的大按钮, old: { 名字: 原来的函数 } }
@@ -79,6 +87,14 @@
       const k = all[Math.floor(rng() * all.length)];
       return Object.assign({ id: k }, c.word(k));
     }
+    // 写出来一个样的两个词（西语的 hijo：孩子 / 儿子）：意思一律按课里先写的、更宽的那一个，不然同一句话一会儿是「孩子」一会儿是「儿子」
+    let twinC = null, twinT = null;
+    function twin(cls, id) {
+      const c = C(), sig = w => JSON.stringify([w.t, w.f || {}]);
+      if (twinC !== c) { twinC = c; twinT = {}; }
+      if (!twinT[cls]) { const by = {}, m = twinT[cls] = {}, all = c.own(cls); Object.keys(all).forEach(k => { const s = sig(all[k]); if (by[s] === undefined) by[s] = k; m[k] = by[s]; }); }
+      return twinT[cls][id] || id;
+    }
     const names = () => { const c = C(); return Object.keys((c && c.own('name')) || {}); };
     // 一条（回声或者句子）填好空格：{ t, seg, r, m 意思 }。没空格的原样
     function fill(id) {
@@ -90,23 +106,34 @@
         const k = cls + (n || '');
         if (got[k]) return got[k];
         let x = wordFor(cls, n);
-        if (!x && cls === 'NAME') { const ns = names(); const nid = ns.length ? ns[Math.floor(rng() * ns.length)] : ''; x = nid ? Object.assign({ id: nid }, c.word(nid)) : { t: 'Leo', id: '' }; }
+        if (!x && cls === 'NAME') { const ns = c.type(id) === 'say' ? [] : names(); const nid = ns.length ? ns[Math.floor(rng() * ns.length)] : ''; x = nid ? Object.assign({ id: nid }, c.word(nid)) : { t: 'Leo', id: '' }; }
         return (got[k] = x || { t: '___', id: '' });
       };
       const sub = s => String(s).replace(SLOT, (_, cls, n, f) => formOf(val(cls, n), f));
       const t = sub(e.t), seg = (e.seg || []).map(sub), r = (e.r || e.seg || []).map((x, i) => (/\{/.test(x) ? (/:/.test(x) ? seg[i] : val(...(/\{([A-Z]+)(\d?)/.exec(x) || []).slice(1)).r || seg[i]) : x));
-      const mOf = x => (x.id && w && w.show(x.id)) || x.t;
-      let m = mean0 == null ? null : String(mean0).replace(SLOT, (_, cls, n) => mOf(val(cls, n)));
+      const mOf = (x, cls) => (x.id && w && w.show(cls === 'NAME' ? x.id : twin(cls, x.id))) || x.t;
+      let m = mean0 == null ? null : String(mean0).replace(SLOT, (_, cls, n) => mOf(val(cls, n), cls));
       // 意思里空格写成「___」的（给上课看的）：按原文里空格的先后，换成填进去的那个词的意思
-      if (m && m.indexOf('___') >= 0) { const xs = []; String(e.t).replace(SLOT, (_, cls, n) => { xs.push(val(cls, n)); return ''; }); let i = 0; m = m.replace(/___/g, () => (i < xs.length ? mOf(xs[i++]) : '___')); }
-      if (m && m !== mean0 && w && /^zh/.test(w.lang) && root.TeachMean) m = root.TeachMean.gap(m);
-      return { t, seg, r, m };
+      if (m && m.indexOf('___') >= 0) { const xs = []; String(e.t).replace(SLOT, (_, cls, n) => { xs.push([val(cls, n), cls]); return ''; }); let i = 0; m = m.replace(/___/g, () => (i < xs.length ? mOf(...xs[i++]) : '___')); }
+      if (m && m !== mean0 && w && /^zh/.test(w.lang) && MN()) m = MN().gap(m);
+      return { t, seg, r, m, got };
     }
 
     /* ---------- 记下发出去的题（念、打分、找编号都靠它） ---------- */
-    const byText = new Map();               // 原文 → { id, uses, say }
-    const keep = (t, id, uses, f) => { if (!t) return; byText.set(t, { id, uses: uses || [id], say: f && f.t !== (C().get(id) || {}).t ? { t: f.t, v: f.t } : id }); };
-    const known = t => byText.get(String(t || '')) || null;
+    // 一样的字可以有几条（问句本身是回声、句子和回声撞上），各记各的，谁也不盖掉谁：原文 → [{ id, uses, say, m 意思, w 那时的意思表 }]
+    const byText = new Map();
+    // id：这几个字自己的编号（问句给问句的，不给拿来答的那个回声的）；uses：记到哪几个回声上；f：填好空格的 { t, m }
+    function keep(t, id, uses, f) {
+      if (!t) return;
+      const e = C().get(id) || {}, L = byText.get(t) || [], k = L.findIndex(x => x.id === id);
+      const say = e.t === f.t || (e.v && !/\{/.test(e.v) && C().type(id) === 'say') ? id : { t: f.t, v: f.t };   // 岛民叫名字的那句，录音里没有名字（v）：念那一份
+      const x = { id, uses: uses || [id], say, m: f.m || null, w: W(), got: f.got || null };   // got：空格里填的是谁（打分的别的说法用同一个人、同一个国家）
+      if (k >= 0) L[k] = x; else L.push(x);
+      byText.set(t, L);
+    }
+    // 先认教过的回声，再认句子、没教过的回声，最后才是岛民的话；同一级按课里的先后。和登记的先后没关系
+    const rankOf = x => { const c = C(), y = c.type(x.id); return y === 'item' ? (K().rec(x.id) ? 0 : 2) : y === 'say' ? 3 : 1; };
+    const known = t => { const L = byText.get(String(t || '')); return !L ? null : L.length === 1 ? L[0] : L.slice().sort((a, b) => rankOf(a) - rankOf(b) || C().at(a.id) - C().at(b.id))[0]; };
     // 登记进老的读音表、打分用的表（别的课才要）：填好的那句也登记
     function register(ids, filled) {
       if (o.contentAdd) try { o.contentAdd(ids); } catch (e) { /* 登记不上也能出题 */ }
@@ -143,42 +170,138 @@
     // 大招：岛民问、你答（课里那几段对话里，问的是哪句、拿哪个回声答）
     function askFor(id, h) {
       const c = C(), ok = new Set(taught()), rs = c.replies(id);
-      const good = rs.filter(([tid, k]) => {
+      const good = rs.map(([tid, k]) => {
         const n = (c.data.talks[tid] || {}).nodes[k];
-        return n && (n.say || []).length && (n.say || []).every(s => (s.p || []).every(p => c.type(p[1]) !== 'item' || ok.has(p[1])));
+        if (!n || !(n.say || []).length || !n.say.every(s => (s.p || []).every(p => c.type(p[1]) !== 'item' || ok.has(p[1])))) return null;
+        const say = saysOf(n).filter(s => alone(n, s.t)); return say.length ? { tid, k, say, you: n.you, want: [].concat(n.want || []) } : null;
+      }).filter(Boolean);
+      return good.length ? (h != null ? good[h % good.length] : pick(good)) : null;
+    }
+    // 几种说法里现在说得通的：看学的人自己是哪国人、会什么话（巴西人不问「是巴西人吗」、答「不是」）；别的条件（刚才要了几个、什么颜色）
+    // 单独问的时候没有前情：先用不带条件的；都带条件的，挑条件里就一个值的（「两个？」），不要「几个？」答「对」那种
+    function saysOf(n) {
+      const me = own(), mine = o => Object.keys(o || {}).every(k => /^(COUNTRY|LANG)$/.test(k) && me[k]), is = (o, k) => [].concat(o[k]).some(v => [].concat(me[k]).includes(v));
+      const fit = n.say.find(s => (s.if || s.ifnot) && mine(s.if) && mine(s.ifnot) && Object.keys(s.if || {}).every(k => is(s.if, k)) && !Object.keys(s.ifnot || {}).some(k => is(s.ifnot, k)));
+      if (fit) return [fit];
+      const plain = n.say.filter(s => !s.if && !s.ifnot); if (plain.length) return plain.slice(0, 1);
+      const one = n.say.filter(s => Object.keys(s.if || {}).every(k => [].concat(s.if[k]).length === 1)); return one.length ? one : n.say;
+    }
+    // 单独拿出来问、没有前情，答得只有一个意思吗：
+    //   没听清、听不懂、不知道当答案的不要（「你叫……」答「再说一遍」：答名字也对）；
+    //   答「对」「不对」的，问的得是一句问话；
+    //   一样的问话别处要的是另一个答法的（「どこから来ましたか？」问的是朋友），只留大家都收的那一种，一样多就留先教的
+    let aloneC = null, aloneT = null;
+    const takesOf = n => new Set([].concat(n.want || [], n.take || [], n.you ? C().uses(n.you).map(u => C().get(u).c) : []).map(C().same));
+    const lost = n => [].concat(n.want || [], n.you ? C().uses(n.you).map(u => C().get(u).c) : []).some(x => ANY.test(x));
+    function alone(n, t) {
+      const c = C(); if (lost(n)) return false;
+      if (/^say\.(yes|no)$/.test([].concat(n.want || [])[0] || '') && !/[?？]/.test(t)) return false;   // 「好的，青的！给你！」答「不是」：要知道刚才要的是红的
+      if (aloneC !== c) {
+        aloneC = c; aloneT = new Map(); const T = c.data.talks || {};
+        Object.keys(T).filter(x => T[x].kind === 'lesson' || T[x].kind === 'island').forEach(x => Object.keys(T[x].nodes).forEach(k => { const m = T[x].nodes[k]; if (m.you && !lost(m)) (m.say || []).forEach(s => { const L = aloneT.get(s.t) || []; L.push(m); aloneT.set(s.t, L); }); }));
+      }
+      const L = aloneT.get(t) || []; if (L.length < 2) return true;
+      const ans = m => c.same([].concat(m.want || [])[0] || ''), votes = m => L.filter(y => takesOf(y).has(ans(m))).length;
+      const top = L.slice().sort((a, b) => votes(b) - votes(a))[0];
+      return n === top || takesOf(top).has(ans(n));
+    }
+    // 这几个字本身是哪个回声（没有空格的，男女两种写法都认）；不是就 null
+    let echoC = null, echoT = null;
+    function echoOf(t) {
+      const c = C();
+      if (echoC !== c) { echoC = c; echoT = new Map(); c.order.forEach(id => { const e = c.get(id); [e].concat(Object.keys(e.alt || {}).map(k => e.alt[k])).forEach(x => { if (x.t && !/\{/.test(x.t) && !echoT.has(x.t)) echoT.set(x.t, id); }); }); }
+      return echoT.get(t) || null;
+    }
+    // 岛民问的那一句：full 是全名（'en.0.1.talk.a1'）。本身就是一个回声 → 算那个回声；不是 → 意思、声音是对话里那一句的
+    function askIt(full) {
+      const c = C(), f = fill(full); if (!f) return null;
+      const id = echoOf(f.t), e = id && fill(id), p = c.get(full).p || [];
+      if (e) return { id, uses: [id], f: { t: f.t, seg: f.seg, r: f.r, m: e.m, got: f.got } };
+      return { id: full, uses: p.length === 1 && c.type(p[0][1]) === 'item' ? [p[0][1]] : [], f };   // 整句就是一个回声、只是标点不一样的，也记到它上面
+    }
+    // 问的是这几个字，回什么算对（课里每一处这样问的：想听的、也收的、别的说法、拿来答的）→ { cs: 概念, ts: 字 }
+    let rightC = null, rightT = null;
+    function rightTo(t) {
+      const c = C();
+      if (rightC !== c) { rightC = c; rightT = new Map(); Object.keys(c.data.talks || {}).forEach(tid => { const N = c.data.talks[tid].nodes || {}; Object.keys(N).forEach(k => (N[k].say || []).forEach(s => { const L = rightT.get(s.t) || []; L.push(N[k]); rightT.set(s.t, L); })); }); }
+      const L = rightT.get(t); if (!L) return { cs: new Set(), ts: new Set() };
+      if (L.cs) return L;
+      L.cs = new Set(); L.ts = new Set();
+      const add = s => {   // 有一个空格的（「{N}?」）：那一类的词都填一遍
+        const m = [...String(s).matchAll(SLOT)]; if (m.length > 1) return;
+        if (!m.length) { L.ts.add(letters(s)); return; }
+        const all = c.own(m[0][1]); Object.keys(all).forEach(w => L.ts.add(letters(String(s).replace(m[0][0], formOf(all[w], m[0][3])))));
+      };
+      L.forEach(n => {
+        [].concat(n.want || [], n.take || [], n.you ? c.uses(n.you).map(u => c.get(u).c) : []).forEach(x => L.cs.add(c.same(x)));
+        [].concat(n.plus || [], n.you ? c.get(n.you).t : []).forEach(add);
       });
-      if (!good.length) return null;
-      const [tid, k] = h != null ? good[h % good.length] : pick(good), n = c.data.talks[tid].nodes[k];
-      return { tid, k, say: n.say, you: n.you };
+      return L;
     }
-    function sayText(s) {
-      const c = C(), w = W();
-      const t = String(s.t).replace(SLOT, (_, cls, n, f) => formOf(wordFor(cls, n) || { t: cls === 'NAME' ? 'Leo' : '___' }, f));
-      return { t, m: w ? w.of(s.full) : null };
-    }
+    // 单独拿出来问，分不出对错的不放在一起：同一类的（笔和包、红和蓝、挺好和累了、对和不对）；「再说一遍」「我不知道」回什么都行，不当错的
+    const ANY = /^(fix\.|say\.dontknow)/, KIN = [/^(say\.(yes|no|little)|sure\.)/, /^greet\.(?!bye)/, /^(thing|drink)\./, /^(colour|want\.colour)/, /^(kin|who)\./, /^(trait|look|be\.adj|very)/, /^(job|be\.job|state)\b/, /^place\./, /^(loc|turn|go)\./, /^num\./, /^feel\./];
+    const akin = (a, b) => KIN.some(k => k.test(a) && k.test(b));
+    // 课里只写想听哪一种，别的回法平常说话也通（「Hi!」回「How are you?」，「二十块！」回「可以扫码吗？」）：答的是左边这种，右边这些不当错的
+    const ALSO = [
+      [/^greet\.(?!bye)/, /^(ask\.(how|name|back|from)|tell\.name|meet\.nice|feel\.|me\.too)/],
+      [/^greet\.bye/, /^(greet|leave|say|thanks)\./],
+      [/^meet\./, /^(tell\.name|say\.thanks|thanks\.|me\.too|ask\.|greet\.)/],
+      [/^feel\./, /^(tell|ask|have|state|greet)\.|^(me\.too|say\.thanks)/],
+      [/^say\.yes/, /^(want|say|thanks|sure|num|tell|here|that)\./],
+      [/^(say\.no|there\.isnt)/, /^(tell|he|want|say|thanks|there|loc|thing|drink|colour)\./],
+      [/^(say\.thanks|thanks\.)/, /^(say|thanks|here|price|pay|num|that|leave|ask|sure|come|want)\.|^(tell\.price|greet\.bye)/],
+      [/^(say\.little|tell\.speak)/, /^(say|thanks|sure)\.|^(tell\.speak|me\.too)/],
+      [/^me\.too/, /^(feel|greet|meet|tell|say|ask)\./],
+      [/^(ask\.|that\.is)/, /^(ask|that|this|tell|he|greet|meet|say|kin|who|my|loc|have|be|at|there|come|thanks|show|thing|drink|colour)\./],
+      [/^(tell\.price|price\.|here\.|that\.all)/, /^(say|thanks|here|price|pay|ask|num|want|that|there|thing|drink|colour)\.|^tell\.price/],
+      [/^want\.n/, /^(num|want|that|family|thing|drink)\./],
+      [/^(family|have|kin)\./, /^(num|kin|have|family|ask|say|that|this|meet|greet|my|local)\.|^(me\.too|tell\.name)/],
+      [/^(tell\.(name|hisname)|my\.friend|this\.is)/, /^(who|kin|that|this|tell|be|job|trait|very|look|my|he|local|state|at)\./],
+      [/^(be|trait|look|job)\./, /^(be|trait|very|look|job|state|at|feel|colour|tell)\./],
+      [/^loc\./, /^(loc|turn|go|place|come|there|show|ask)\./],
+      [/^sure\./, /^(say|sure|come|ask|thanks|greet|meet|go|turn|loc)\.|^tell\.name/],
+    ];
+    const alsoFits = (a, b) => ALSO.some(([k, v]) => k.test(a) && v.test(b));
     function dlgIt(id, pool, h) {
-      const c = C(), w = W(), a = askFor(id, h); if (!a) return null;
-      // say 是几种说法（课里按上下文挑第一个用得上的）：挑一句没有条件的，都有条件就挑一句
-      const plain = a.say.filter(s => !s.if && !s.ifnot), s1 = plain.length ? plain[0] : h != null ? a.say[h % a.say.length] : pick(a.say);
-      const qs = [sayText(Object.assign({ full: a.tid + '.' + s1.id }, s1))];
-      const q = qs.map(x => x.t).join(' '), qm = qs.map(x => x.m).filter(Boolean).join(' ') || null;
-      const af = fill(a.you); if (!af) return null;
-      // 错的两个：别的教过的回答（意思不一样、字不一样）
-      const others = shuffle(pool.filter(x => x !== id && !c.tiny(x))).map(x => fill(x)).filter(f => f && f.t !== af.t && (!f.m || f.m !== af.m) && q.indexOf(f.t) < 0);   // 问的那句里本来就有的不当错的
-      const wrong = uniq(others.map(f => f.t)).slice(0, 2);
-      if (wrong.length < 2) return null;
-      keep(q, a.you, [a.you], null); keep(af.t, a.you, [a.you], af);
-      register([a.you], [af]);
-      return [q, af.t, wrong, { te: a.you, uses: [a.you], m: qm, am: af.m }];
+      const c = C(), a = askFor(id, h); if (!a) return null;
+      const s1 = h != null ? a.say[h % a.say.length] : pick(a.say);
+      const Q = askIt(a.tid + '.' + s1.id), af = fill(a.you); if (!Q || !af) return null;
+      const q = Q.f.t, am = mkey(af.m), uses = c.uses(a.you), ql = letters(q), R = rightTo(s1.t), mine = uses.map(u => c.get(u).c), hopes = uniq(mine.concat(a.want));   // you 可以是一句话：记到它用的那个回声上
+      // 错的两个：别的教过的回答（意思不一样、字不一样、拿来答这句也不对）；教过的里挑不够，拿最近的没教过的凑（只当错的选项）
+      const others = [], seen = new Set([letters(af.t)]), ms = new Set([am]);
+      const more = L => { for (const x of shuffle(L)) {
+        if (others.length >= 2) return; const e = c.get(x);
+        if (x === id || c.tiny(x) || ANY.test(e.c) || R.cs.has(c.same(e.c)) || mine.some(y => akin(y, e.c)) || hopes.some(y => alsoFits(y, e.c))) continue;
+        const f = fill(x), l = f && letters(f.t); if (!f || seen.has(l) || R.ts.has(l) || ql.indexOf(l) >= 0 || (f.m && ms.has(mkey(f.m)))) continue;   // 问的那句里本来就有的不当错的
+        seen.add(l); if (f.m) ms.add(mkey(f.m)); others.push({ id: x, f });
+      } };
+      more(pool); if (others.length < 2) { const has = new Set(pool); more(c.order.filter(x => !has.has(x)).slice(0, 18)); }
+      if (others.length < 2) return null;
+      const wrong = others.map(x => x.f.t);
+      keep(q, Q.id, Q.uses, Q.f); keep(af.t, a.you, uses, af);
+      register([a.you, Q.id].concat(others.map(x => x.id)), [af, Q.f].concat(others.map(x => x.f)));   // 错的也登记：别的课靠它标读音、认得出是课里的句子
+      return [q, af.t, wrong, { te: a.you, uses: uses.slice(), m: Q.f.m, am: af.m }];
     }
+
+    // 课里标了容易混的一对
+    const clash = (a, b) => { const x = C().get(a) || {}, y = C().get(b) || {}; return (x.clash || []).includes(b) || (y.clash || []).includes(a); };
 
     /* ---------- 挑干扰项的那一包：words ≥ 3、sents ≥ 4、dlgs ≥ 1，意思都不一样 ---------- */
     // 教过的排在前面；教过的不够数时拿最近的没教过的凑（只给当错的选项用），这些在 it[3] 上标 pad：
     // 不许拿来问、不许拿来说（asks 只给教过的那几个下标），答对了也不记进记忆（idsOf 给空）
     function pack(first) {
-      const c = C(), t = taught(), tset = new Set(t), byM = new Set(), d = { words: [], sents: [], dlgs: [] };
-      const mOf = it => String((it[3] && it[3].m) || it[0]);
-      const put = (L, it) => { if (!it) return false; const m = mOf(it); if (byM.has(m) || L.some(x => x[0] === it[0])) return false; byM.add(m); L.push(it); return true; };
+      const c = C(), t = taught(), tset = new Set(t), byM = new Set(), byQ = new Set(), d = { words: [], sents: [], dlgs: [] };
+      const mOf = it => mkey((it[3] && it[3].m) || it[0]), tkey = x => memo(letters, x[0]) || x[0], same = (a, b) => tkey(a) === tkey(b);
+      // 课里标了容易混的一对（「谢谢」和「太谢谢你了」）不放进同一包：当错的选项说不清
+      const mixed = (a, b) => clash(a[3].te, b[3].te);
+      // 正在问「你好！我叫 Ana。」，错的选项里不放「你好！」「我叫 Omar。」（反过来也一样）：听见的那句里真的有它
+      const Q = first && first.kind !== 'dlg' ? first.it : null, part = it => { if (!Q || it === Q) return false; const a = Q[3].uses, b = it[3].uses; return a.every(u => b.includes(u)) || b.every(u => a.includes(u)); };
+      const put = (L, it) => {
+        if (!it) return false;
+        const m = mOf(it), near = L === d.dlgs ? L : d.words.concat(d.sents), ms = L === d.dlgs ? byQ : byM;   // 听的题从词和句子里一起挑，两边都不能重；问答另外算（词里已经有「你好」，不挡着问「你好！」）
+        if (ms.has(m) || (L !== d.dlgs && part(it)) || near.some(x => same(x, it) || (L !== d.dlgs && mixed(x, it)))) return false;
+        ms.add(m); L.push(it); return true;
+      };
       const pad = (id, it) => (it && !tset.has(id) ? it.slice(0, 3).concat([Object.assign({}, it[3], { pad: 1 })]) : it);
       if (first) put(first.kind === 'dlg' ? d.dlgs : first.kind === 'word' ? d.words : d.sents, first.it);
       const near = c.order.slice().sort((a, b) => (tset.has(b) - tset.has(a)) || (c.at(a) - c.at(b)));
@@ -213,7 +336,7 @@
       for (const x of order) { it = make(x); if (it) { id = x; break; } }
       if (!it) {   // 大招凑不出两个错的、句子没有：换个说法也要给（不出 null）
         for (const x of order.concat(help0())) { it = kind === 'dlg' ? null : wordIt(x) || sentIt(x); if (it) { id = x; break; } }
-        if (!it && kind === 'dlg') { const f = order.concat(help0()).map(x => fill(x)).filter(Boolean); if (f.length) { id = order[0] || help0()[0]; const w = (f.slice(1).map(x => x.t).concat(['…', '…'])).slice(0, 2); it = [f[0].t, f[0].t, w, { te: id, uses: [id], m: f[0].m, am: f[0].m }]; keep(f[0].t, id, [id], f[0]); } }
+        if (!it && kind === 'dlg') { const f = uniq(order.concat(help0())).map(x => [x, fill(x)]).filter(x => x[1]); if (f.length) { const f0 = f[0][1]; id = f[0][0]; const w = (f.slice(1).filter(x => mkey(x[1].m) !== mkey(f0.m)).map(x => x[1].t).concat(['…', '…'])).slice(0, 2); it = [f0.t, f0.t, w, { te: id, uses: [id], m: f0.m, am: f0.m }]; keep(f0.t, id, [id], f0); } }
         if (!it && opt.def) return null;
         if (!it) return old.revPick ? old.revPick(kind, z, used, opt) : null;
       }
@@ -234,7 +357,7 @@
       if (Array.isArray(q.te)) return q.te.slice();
       const m = /^te:(\d+)$/.exec(String(q.w || ''));
       if (m) { const s = srcs.find(x => x.n === +m[1]); const it = s && listOf(s.d, q.kind || 'sent')[q.i]; return it && it[3] && !it[3].pad ? (it[3].uses || [it[3].te]).slice() : []; }   // 凑数的（没教过）不记
-      if (q.en || q.t) { const k = known(q.en || q.t); return k ? k.uses.slice() : []; }
+      if (q.en || q.t) { const k = known(q.en || q.t); return k ? k.uses.filter(id => K().rec(id)) : []; }   // 没教过的不记
       return [];
     }
     const skillOf = q => (q && q.skill) || 'say';
@@ -264,7 +387,7 @@
       return undefined;
     }
     const save = () => { try { if (E && E.save) E.save(); } catch (e) { /* 存不了算了 */ } };
-    const mainOf = q => { const ids = idsOf(q); if (!ids.length) return null; const it = known(q && (q.en || q.t)); return (it && it.id) || ids[0]; };
+    const mainOf = q => { const ids = idsOf(q); if (!ids.length) return null; const it = known(q && (q.en || q.t)); return it && ids.includes(it.id) ? it.id : ids[0]; };
     function metN(q) {
       const k = K(), id = mainOf(q); if (!k || !id) return 0;
       const r = k.rec(id); if (!r) return 0;
@@ -291,7 +414,8 @@
     function meanText(t) {
       if (!ready()) return old.meanText ? old.meanText(t) : null;
       const k = known(t); if (!k) return null;
-      const f = fill(k.id); return f && f.t === t ? f.m || null : (W() ? W().show(k.id, own()) : null);
+      if (k.w === W()) return k.m;   // 登记的时候就填好了
+      const f = fill(k.id); return f && f.t === t ? f.m || null : (W() ? W().show(k.id, own()) : null);   // 换了界面语言：重新找
     }
     // learnLine(英语原文, 第几岛, 'sent'|'dlg', key)：一样的样子，只从教过的里挑（按 key 的哈希固定挑）
     function learnLine(en, z, kind, key) {
@@ -352,8 +476,10 @@
       const f = old.bestScore; if (!f) return { score: 0, heard: '', marks: [] };
       const r0 = f(target, alts), k = ready() && known(target);
       if (!k) return r0;
-      const c = C(), e = c.get(k.id) || {}, sub = s => String(s).replace(SLOT, (_, cls, n, f) => formOf(wordFor(cls, n) || { t: '' }, f));
-      const more = uniq([].concat(e.ok || []).map(sub).filter(x => x && x !== target && !/\{|___/.test(x)));
+      // 「我叫 Emma。」别的说法里也得是 Emma，不能是空的、也不能另外抽一个国家、第二个空格也不拿第一个的来凑（「表姐和表姐」）；填不上的那种说法就不用
+      const c = C(), e = c.get(k.id) || {}, v = c.view(k.id, own().form) || e, got = k.got || {};
+      const sub = s => { let miss = false; const t = String(s).replace(SLOT, (_, cls, n, f) => { const x = got[cls + n] || (!n && (cls === 'NAME' || own()[cls]) ? wordFor(cls, n) : null); if (!x) miss = true; return formOf(x, f); }); return miss ? '' : t; };
+      const more = uniq([].concat(e.ok || [], v.ok || []).map(sub).filter(x => x && x !== target && !/\{|___/.test(x)));
       let best = r0;
       more.forEach(x => { const r = f(x, alts); if (r && r.score > best.score) best = r; });
       return best === r0 ? r0 : Object.assign({}, r0, { score: best.score, heard: best.heard, marks: (r0.marks || []).map(() => best.score >= 55) });
@@ -424,7 +550,7 @@
         keep(f.t, id, [id], f); register([id], [f]);
         const tap = (o2 && o2.tap) || i % 2 === 1;
         if (!tap) return { id, kind: 'speak', target: f.t, mean: f.m, q: { te: [id], kind: 'sent', skill: 'say', help: 0 } };   // 整句亮着念：按看着念记
-        const wrong = shuffle(t.filter(x => x !== id)).map(x => fill(x)).filter(x => x && x.m && x.m !== f.m).slice(0, 2);
+        const wrong = shuffle(t.filter(x => x !== id && !clash(x, id))).map(x => fill(x)).filter(x => x && x.m && mkey(x.m) !== mkey(f.m)).filter((x, j, L) => L.findIndex(y => mkey(y.m) === mkey(x.m)) === j).slice(0, 2);
         return { id, kind: 'answer', target: f.t, mean: f.m, opts: shuffle([{ c: true, t: f.m || f.t }].concat(wrong.map(x => ({ t: x.m })))), q: { te: [id], kind: 'sent', skill: 'hear', help: K().help(id) } };
       }).filter(Boolean);
     }
@@ -456,7 +582,7 @@
       legendTask: id => tr('br.lg.' + id, { n: LEGEND[id] }),
       t: tr,
     };
-    return { fns, api, T: { taught, recentIds, idsOf, fill, pack, known, srcs, NAMES, POWER, MIX } };
+    return { fns, api, T: { taught, recentIds, idsOf, fill, pack, known, dlgIt, srcs, NAMES, POWER, MIX } };
   }
 
   // 网页里：换掉 E 上的函数，返回 E.teach（app.js 的 init 叫）

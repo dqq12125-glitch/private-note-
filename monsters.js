@@ -1489,11 +1489,11 @@
     sfxCue('select');
     if (B.turns) { B.moves++; B.lastMv = i; B.pickMv = false; }
     B.mv = mv; B.move = mv.tier; B.tries = 0; B.hinted = false; B.blind = false; B.turn = 'task';
-    if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
-    else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, target: it[0], zh: it[1], nw: !!p.fresh }; }
+    if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, it, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
+    else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, it, target: it[0], zh: it[1], nw: !!p.fresh }; }
     else { const p = pickQ('dlg'), it = p.it; B.task = { kind: 'ult', q: p.q, prompt: it[0], target: it[1], opts: shuffle([{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]) }; }
     const t = B.task;
-    if ((E.lang || E.teach) && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.meanText(t.target);   // 别的课、新教学（E.teach）：咒语下面的意思（英语界面给英文意思）
+    if ((E.lang || E.teach) && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.teach && t.it ? E.meanOf(t.it) : E.meanText(t.target);   // 别的课、新教学（E.teach）：咒语下面的意思（英语界面给英文意思）；新教学跟着这一题自己带的意思走
     // 新手照顾（t.g）：单词小招也按学过几次撤提示——没学过 / 刚学的整个词亮着跟着念（0）、只给首字母（1）、看图凭记忆说（2）；不开的一律是 2
     // 先教再考（t.mt，不开新手照顾的人）：没学过的词第一次出来也是亮着跟着念（0），学过了就是 2
     t.g = gentle(); t.mt = t.g || meet();

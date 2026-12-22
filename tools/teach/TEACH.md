@@ -294,6 +294,7 @@ tools/teach/lang/<en|es|ja|zh>/        u00.json … u12.json、uNN.test.json、o
 tools/teach/mean/<意思语言>/spine.json、own.json   共用的意思，一门意思语言只写一次：spine.json 的编号是 want.<概念>、title.<节或岛>、can.<节或岛>；own.json 是国家、人名、东西（中英西日直接用 lang/<语言>/own.json 的写法，不用再写）
 tools/teach/mean/<意思语言>/<目标语言>/   u00.json …、glue.json：{ 编号: 意思 }
 tools/teach/check.js  build.js  lib/   查、打包；AUTHORS.md 是给作者的一页（写哪些文件、怎么查）。check.js <语言> 0 --plan 印出这座岛要写什么，--mean pt --todo 印出还缺的意思
+tools/teach/mean-check.js              对战和大世界亮出来的每一题，字和意思对不对得上（走真的出题代码，对着课里写的看）：mean-check.js <语言> [界面语言]，约一分钟；快查在 tests/teach-mean.test.js
 teach/data/<语言>.js                    window.TEACH_DATA['en'] = {…}（按需插 <script>，file:// 也能用）
 teach/data/mean-<语言>-<意思语言>.js      window.TEACH_MEAN['en']['pt'] = { 编号: 意思 }
 ```

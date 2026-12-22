@@ -484,5 +484,6 @@
 "place.school": "school",
 "place.cafe": "cafe",
 "place.hotel": "hotel",
-"place.park": "park"
+"place.park": "park",
+"place.local": "convenience store"
 }; })(typeof window !== 'undefined' ? window : globalThis);

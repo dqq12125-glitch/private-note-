@@ -739,7 +739,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .t-word .say-emoji { grid-row: 1 / span 2; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 26px; background: radial-gradient(circle at 40% 24%, #fff, color-mix(in srgb, var(--t2) 26%, #fff) 60%, color-mix(in srgb, var(--t2) 60%, #fff)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 6px 18px rgba(var(--nv), .4); }
 #battle .t-word .say-emoji img, #battle .t-word .say-emoji svg { max-width: 82px; max-height: 82px; }
 #battle .t-word .say-zh { font-size: 18px; }
-#battle .t-word .t-main:has(.say-emoji) > :nth-child(2) { align-self: end; } #battle .t-word .say-emoji + :last-child { grid-row: 1 / span 2; align-self: center; } #battle .t-word .t-main:has(.say-emoji) > :nth-child(3) { align-self: start; }
+#battle .t-word .t-main:where(:has(.say-emoji)) > :nth-child(2) { align-self: end; } #battle .t-word .say-emoji + :last-child { grid-row: 1 / span 2; align-self: center; } #battle .t-word .t-main:where(:has(.say-emoji)) > :nth-child(3) { align-self: start; }
 .t-chip { min-height: 40px; margin-top: 2px; padding: 4px 16px; border: 0; border-radius: 99px; color: #fff; font: 800 14px/1.2 var(--f-body); background: linear-gradient(95deg, #ff7a2f, #e8345c); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 4px 12px rgba(230, 60, 60, .4); }
 .t-chip:active { transform: scale(.96); }
 /* 一排三个：换个技能 | 话筒 | 听示范 / 提示 */
