@@ -764,6 +764,20 @@ function check(ok, msg, detail) {
       return out;
     });
     check(blind.length >= 4 && blind.every(b => b.gp > 0 && b.lit === 0), '拼完以后「不看字说一遍」：开口时风筝上的字都藏着（' + blind.length + ' 次）', JSON.stringify(blind.filter(b => !(b.gp > 0 && b.lit === 0)).slice(0, 4).concat(blind.length < 4 ? [{ n: blind.length }] : [])));
+    // 每个岛民台上都有图，而且是他自己的长相：编号不是长相（kid = 小露西，长相 kidF；lily 的长相是 studentF），也没有找不到的图
+    const faces = await page.evaluate(async () => {
+      const C = await TeachCourse.load('en'), bad = []; let n = 0;
+      for (const u of C.units) for (const [who, c] of Object.entries(u.cast)) {
+        const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0'; document.body.append(box);
+        const st = TeachStage.create(box, { look: w => (w === who ? c.look : '') }); st.person(who, 'idle', { side: 'front' }); n++;
+        let img = null; for (let i = 0; i < 100 && !(img && img.naturalWidth); i++) { await new Promise(r => setTimeout(r, 50)); img = box.querySelector('.ts-pimg'); }
+        const src = (img && img.getAttribute('src')) || '', m = /assets\/teach\/people\/([a-z]+)-/.exec(src), art = m ? (Object.values(C.units).map(x => x.cast[m[1]]).find(Boolean) || {}).look : (/people2d\/(\w+)\.webp/.exec(src) || [])[1];
+        if (!(img && img.naturalWidth) || art !== c.look || !st.mouthPoint(who)) bad.push(who + '（' + c.look + '）：' + src);
+        st.destroy(); box.remove();
+      }
+      return { n, bad };
+    });
+    check(faces.n > 20 && !faces.bad.length, '台上每个岛民都有图，是他自己的长相（' + faces.n + ' 个人）', faces.bad.join('; '));
     check(pageErrs.length === 0, '全程零浏览器报错', pageErrs.join('; '));
 
     console.log('\n汇总：通过 ' + passed + ' 项，失败 ' + fails + ' 项');

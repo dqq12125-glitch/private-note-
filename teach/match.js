@@ -171,7 +171,7 @@
   const add = (T, s, o, k, rd, kata) => { T.n++; T.s.push(s); T.o.push(o); T.k.push(k); T.pm.push(T.pm[T.pm.length - 1] + k.length); T.brk.push(false); T.kata.push(!!kata); T.rd.push(rd); };
   const toHira = c => (/[ァ-ヶ]/.test(c) ? (c === 'ヵ' || c === 'ヶ' ? 'か' : String.fromCharCode(c.charCodeAt(0) - 0x60)) : c);
   const ISPUN = /[\s\u200b-\u200d\ufe0f　、。，．,.!！?？「」『』（）()［］[\]【】〈〉《》<>{}|\\^`・·•‧∙⋅…‥〜～~:：;；"'“”‘’\-—―_／/｢｣･]|\p{Extended_Pictographic}/u;
-  const STOPS = /[、。，．,.!！?？…;；]/, ISNUM = /[\d一二三四五六七八九十]/, HAN = /\p{Script=Han}/u;
+  const STOPS = /[、。，．,.!！?？…;；]/, ISNUM = /[\d一二三四五六七八九十]/, NUMC = /[\d〇一二三四五六七八九十百千万何]/, HAN = /\p{Script=Han}/u;
   // 标点去掉、记住停顿；hs 打分用的写法，og 原来的字，一一对应
   function strip(E, h) {
     let x = String(h).normalize('NFKC'); if (E.l === 'zh') x = x.replace(/([你您])[呐讷]$/, '$1呢');
@@ -190,7 +190,7 @@
     const T = blank(h), { hs, og, br, ct } = strip(E, h), s = hs.join(''), at = new Set([0, hs.length, ...ct]);
     // 日本人 → 日本 | 人；一个汉字的（緑、本）两边都不是汉字才切，数和后面的片假名也切开（3コイン）
     const on = new Set(), each = (v, f) => { let k = s.indexOf(v); while (k >= 0) { f(k); k = s.indexOf(v, k + 1); } };
-    (cut || []).forEach(v => { if (v.length > 1) each(v, k => { at.add(k); at.add(k + v.length); for (let q = 0; q < v.length; q++) on.add(k + q); }); });
+    (cut || []).forEach(v => { if (v.length > 1) each(v, k => { if ((NUMC.test(v[0]) && NUMC.test(hs[k - 1] || '')) || (NUMC.test(v[v.length - 1]) && NUMC.test(hs[k + v.length] || ''))) return; at.add(k); at.add(k + v.length); for (let q = 0; q < v.length; q++) on.add(k + q); }); });
     (cut || []).forEach(v => { if (v.length === 1) each(v, k => { if (!on.has(k) && !HAN.test(hs[k - 1] || '') && !/\d/.test(hs[k - 1] || '') && !HAN.test(hs[k + 1] || '')) { at.add(k); at.add(k + 1); } }); });
     for (let k = 1; k < hs.length; k++) if (ISNUM.test(hs[k - 1]) && /[ァ-ヶ]/.test(og[k])) at.add(k);
     const cs = [...at].sort((a, b) => a - b), J = E.mod._;
@@ -216,7 +216,7 @@
     const num = n => { const D = '零一二三四五六七八九'; return n < 10 ? D[n] : n < 20 ? '十' + (n % 10 ? D[n % 10] : '') : n < 100 ? D[Math.floor(n / 10)] + '十' + (n % 10 ? D[n % 10] : '') : n % 100 ? '' : n < 1000 ? D[n / 100] + '百' : ''; };
     for (let i = 0; i < hs.length;) {
       let j = i + 1; if (/[\d.]/.test(hs[i])) while (j < hs.length && /[\d:]/.test(hs[j]) && !ct.has(j)) j++; else if (/[a-z]/.test(hs[i])) while (j < hs.length && /[a-z]/.test(hs[j])) j++;
-      const w0 = hs.slice(i, j).join(''), w = (/^\d{1,3}$/.test(w0) && num(+w0)) || w0, soft = w === '儿' && T.n && !/[女男婴幼孤托健]/.test(hs[i - 1]);
+      const w0 = hs.slice(i, j).join(''), w = (/^\d{1,3}$/.test(w0) && num(+w0)) || w0, soft = w === '儿' && T.n && !/[女男婴幼孤托健]/.test(hs[i - 1]) && !/[子童孙媳歌科]/.test(hs[j] || '');
       const k = soft ? [] : zhKey(E, w);
       if (k.length || soft || /[\p{L}\p{N}]/u.test(w)) add(T, w, og.slice(i, j).join(''), k, w);   // 没有读音的记号（·、表情）当没有
       if (br.has(j) && T.n) T.brk[T.n - 1] = true;

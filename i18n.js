@@ -153,14 +153,15 @@
     const l = (o && o.ui) || lang();
     if (!extra(l) || en == null || en === '') return null;
     en = String(en);
-    let v = one(en, l);
+    const c = o && o.lang;
+    // 讲英语词形的几句（“Ate” is the past of “eat”）：学英语时引号里留英文原词；学别的语言时用「原句|c」那份
+    let v = c && c !== 'en' && own(SL[l], en + '|c') ? SL[l][en + '|c'] : one(en, l);
     // 几句拼成的（今日目击的线索：在哪里藏着 + 什么特点）：一句一句都有才拼起来
     if (v == null) {
       const a = en.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [];
       if (a.length > 1 && a.join('') === en) { const b = a.map(x => one(x.trim(), l)); if (b.every(x => x != null)) v = b.join(/^(ja|zh)/.test(l) ? '' : ' '); }
     }
     if (v == null) return null;
-    const c = o && o.lang;
     if (c && c !== 'en' && /English/.test(en)) { const a = text('pk.name.en', null, l, false), b = text('pk.name.' + c, null, l, false); if (a && b && a !== 'pk.name.en') v = v.split(a).join(b); }
     return v;
   }
@@ -229,8 +230,12 @@
         const keys = [];
         // 模板：{空} 的地方什么都行（主角的名字、怪兽名）。只有一个空、别的什么都没有的不收——什么都对得上
         const re = en.split(/(\{\w+\})/).map(x => { const m = /^\{(\w+)\}$/.exec(x); if (m) { keys.push(m[1]); return '(.{1,60}?)'; } return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('');
-        if (en.replace(/\{\w+\}/g, '').trim().length > 3) P.push({ re: new RegExp('^' + re + '$'), keys, v: d.s[en] });
+        const n = en.replace(/\{\w+\}/g, '').trim().length;
+        // 译文里留着「{…}」的（繁体有几句：中文原文那个空填不出来）不能拿去显示；繁体会改从中文那句转
+        if (n > 3 && !/\{…\}/.test(d.s[en])) P.push({ re: new RegExp('^' + re + '$'), keys, v: d.s[en], n });
       }
+      // 写死的字多的排前面：「Good job, Junior Officer! {x} more to go.」要先于只写死几个字的「Oops! {x}」这类，不然会对到别的句子上
+      P.sort((a, b) => b.n - a.n);
     }
     if (d.conv) {
       const c = {}, w = d.conv.w || {}, a = Array.from(d.conv.c || ''), ks = Object.keys(w).sort((x, y) => y.length - x.length), ww = {}, back = {};

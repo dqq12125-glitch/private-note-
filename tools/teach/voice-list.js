@@ -42,9 +42,14 @@ function list(lang) {
   const clips = new Map(), clash = [], unread = [];
   const flat = r => (r || []).map(x => x[1]).join('').replace(/\s+/g, '');
   let cur = 0;                                                                                  // 现在这一条是哪座岛的
-  const zOf = e => Math.max(0, parseInt(e && e.lesson, 10) || 0), ownZ = {};
+  const zOf = e => Math.max(0, parseInt(e && e.lesson, 10) || 0), ownZ = {}, tz = (tid, T) => (T.lesson ? zOf(T) : parseInt(tid.split('.')[1], 10) || 0);
   for (let z = 0; z < 13; z++) { let N; try { N = Z.needOwn(z); } catch (e) { break; } Object.values(N).forEach(ids => ids.forEach(id => { if (!(id in ownZ)) ownZ[id] = z; })); }
-  const wz = id => ownZ[id] || 0, last = Math.max(0, ...D.units.map(u => u.z));
+  // needOwn 不列的（性格、状态、每门语言自己挑的地方：高、忙、コンビニ）：照计划里它是哪座岛的概念，不能当成第 0 座岛的（安装包里没有那段录音）
+  const PC = Z.plan().C, wz = id => (id in ownZ ? ownZ[id] : PC[id] ? PC[id].z : 0), last = Math.max(0, ...D.units.map(u => u.z));
+  // 词的另一种形式（3歳、3人）：第一次有句子用到 {N:sai} 的那座岛才要，不跟着「3」走
+  const formZ = {}; { const see = (t, z) => String(t || '').replace(/\{([A-Z]+)\d?:([a-z]+)\}/g, (m, c, f) => (Z.UNION[c] || [c.toLowerCase()]).forEach(x => { const q = x + ':' + f; formZ[q] = Math.min(q in formZ ? formZ[q] : 99, z); }));
+    [D.items, D.lines, D.hear || {}].forEach(T => Object.values(T).forEach(e => [e].concat(Object.values(e.alt || {})).forEach(x => see(x.t, zOf(e)))));
+    Object.entries(D.talks).forEach(([tid, T]) => Object.values(T.nodes).forEach(n => [].concat(n.say || [], n.react || [], n.openq || []).forEach(s => { see(s.t, tz(tid, T)); see(s.v, tz(tid, T)); }))); }
   function add(v, t, r, kind) {
     t = norm(t); if (!t || /[{}]/.test(t) || !bare(t)) return;
     const k = key(t), id = v + '/' + k, old = clips.get(id);
@@ -64,10 +69,10 @@ function list(lang) {
   Object.values(D.items).forEach(e => entry(e, 'item'));
   Object.values(D.lines).forEach(e => entry(e, 'line'));
   Object.values(D.hear || {}).forEach(e => entry(e, 'hear'));
-  Object.values(D.own).forEach(c => Object.keys(c).forEach(id => {
-    const w = c[id]; cur = Math.min(last, wz(id));
+  Object.entries(D.own).forEach(([cls, c]) => Object.keys(c).forEach(id => {
+    const w = c[id], z0 = Math.min(last, wz(id)); cur = z0;
     both(w.t, [[bare(w.t), w.r || '']], 'own');
-    Object.values(w.f || {}).forEach(f => { const t = Array.isArray(f) ? f[0] : f, r = Array.isArray(f) ? f[1] : ''; both(t, [[bare(t), r]], 'own'); });
+    Object.entries(w.f || {}).forEach(([k, f]) => { cur = Math.min(last, Math.max(z0, formZ[cls + ':' + k] || 0)); const t = Array.isArray(f) ? f[0] : f, r = Array.isArray(f) ? f[1] : ''; both(t, [[bare(t), r]], 'own'); });
   }));
   cur = 0; (D.letters || []).forEach(x => both(x.t, [[x.t, x.r]], 'letter'));
 
@@ -82,7 +87,6 @@ function list(lang) {
     ALL[s[0]].forEach(v => { cur = Math.min(last, Math.max(zOf(e), wz(v))); const x = fill(e.t, e.p, { [s[0]]: v }); if (x) both(x.t, pr(x.p), 'fill'); });
   });
   const owns = [{}, { COUNTRY: 'country.brazil', LANG: 'lang.portuguese' }];
-  const tz = (tid, T) => (T.lesson ? zOf(T) : parseInt(tid.split('.')[1], 10) || 0);
   let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   Object.keys(D.talks).forEach(tid => {
     const T = D.talks[tid]; cur = tz(tid, T);
@@ -92,6 +96,23 @@ function list(lang) {
       for (let n = 0; n < 4; n++) { d = mk(); arr(d.cards()).forEach(c => both(c.t, pr(c.p), 'show')); }
     }));
   });
+
+  // 念的和写的不是同一句时（带名字的那句另写的 v）：这一句没有自己的小块，读音到别处找——别处一字不差的那一小句，
+  // 再没有就一个词一个词找；一个词有两种读音的不猜，留着空让名单报出来
+  const HOW = new Map(), WORDS = new Map(), more = (M, k, r) => { if (k && r) { const m = M.get(k) || M.set(k, new Map()).get(k), q = r.replace(/\s+/g, ''); if (!m.has(q)) m.set(q, r); } };
+  const parts = t => String(t).match(/[^。！？!?…]+[。！？!?…]*/g) || [], learn = p => {
+    let t = '', r = []; arr(p).forEach(q => { const b = bare(q[0]); if (/\{/.test(q[0]) || !b) { t = null; return; } more(WORDS, b, q[2]); if (t != null) { t += b; r.push([b, q[2] || '']); if (/[。！？!?…]$/.test(q[0])) { if (r.every(x => x[1])) HOW.set(t, HOW.get(t) || r); t = ''; r = []; } } else if (/[。！？!?…]$/.test(q[0])) { t = ''; r = []; } }); };
+  if (cj) {
+    [D.items, D.lines, D.hear || {}].forEach(T => Object.values(T).forEach(e => learn(e.p)));
+    Object.values(D.talks).forEach(T => Object.values(T.nodes).forEach(n => [].concat(n.say || [], n.react || [], n.openq || []).forEach(s => learn(s.p))));
+  }
+  const look = (t, p) => {                                                                       // 一句话的读音；p 对得上就用 p 的
+    const own1 = readBy(t, p); if (!cj || own1.every(x => x[1])) return own1;
+    return [].concat(...parts(t).map(s => {
+      const b = bare(s), a = readBy(s, p); if (!b) return []; if (a.every(x => x[1])) return a; if (HOW.has(b)) return HOW.get(b);
+      const out = []; let i = 0; while (i < b.length) { let n = b.length - i; while (n && !WORDS.has(b.slice(i, i + n))) n--; if (!n) return a; const w = b.slice(i, i + n), m = WORDS.get(w); if (m.size > 1) return a; out.push([w, [...m.values()][0]]); i += n; } return out;
+    }));
+  };
 
   /* ---------- 说话的人 ---------- */
   Object.keys(D.talks).forEach(tid => {
@@ -107,7 +128,7 @@ function list(lang) {
           const d = Dialog.create({ id: tid, who: T.who, start: 'a', nodes: { a: { say: [one] } } }, { course: C, own }), x = d.turn().say; if (!x || !x.voice.length) return;
           if (x.who !== (s.who || T.who)) throw new Error('说话的人不对：' + tid + '.' + s.id);
           const p = arr(x.p).length ? x.p : arr(s.p);
-          x.voice.forEach(q => { const w = C.word(q.id); if (w && cls) { const r = cj ? [[bare(q.t), [w].concat(Object.values(w.f || {}).map(f => ({ t: f[0], r: f[1] }))).find(y => y.t === q.t).r]] : null; add(vo(x.who), q.t, r, 'word'); } else add(vo(x.who), q.t, readBy(q.t, p), 'say'); });
+          x.voice.forEach(q => { const w = C.word(q.id); if (w && cls) { const r = cj ? [[bare(q.t), [w].concat(Object.values(w.f || {}).map(f => ({ t: f[0], r: f[1] }))).find(y => y.t === q.t).r]] : null; add(vo(x.who), q.t, r, 'word'); } else add(vo(x.who), q.t, look(q.t, p), 'say'); });
         });
       });
     });

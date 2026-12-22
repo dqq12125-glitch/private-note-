@@ -5,6 +5,7 @@
 //   const st = TeachStage.create(el, { place, light, reduced, dune, sand, flip })
 //        在 el 最底下放一层 .ts（绝对定位铺满 el，z-index 0，不接点按，读屏看不见）。el 自己要有大小，position 不是 static。
 //        place：下面那些地方的名字，或者一个人的名字（= 他站的地方）；light：'day'（平常）| 'eve'（傍晚：首页「今天够了」）；
+//        look：who => 他的长相（units[].cast 里的 look，assets/people2d 的文件名）。没拍过的人照它找图：长相拍过的用那一套，没拍过的用立绘；
 //        reduced：减少动态效果（不给就看系统设置）；dune：沙丘多高；sand：false = 沙和草不要我画（只用高度来摆人）；flip：true = 人站左边、怪兽站右边
 //   st.place(名字, { light, cut })           换地方（淡过去；cut 直接换）→ Promise，图好了才回来。没有这张图就退到那座岛的海滩
 //   st.person(who, state, { side, size })    让一个人出现 / 换样子。side：'front' 站正对面、大、看着你（说下来、去用一下、大聊天）| 'right' | 'left' 站旁边、侧一点（见、听懂、拼）；
@@ -277,6 +278,12 @@
     const reduced = opts.reduced != null ? !!opts.reduced : !!sysReduced;
     const drawSand = opts.sand !== false;
     const flipDefault = !!opts.flip;
+    // 这个人用谁的图。编号（may、kid、lily…）不是长相：先看他自己拍过没有，再看课程里写的长相（kid = 小露西，长相是 kidF，不是那个男孩）
+    const artOf = who => {
+      const raw = String(who || '').trim(); if (!raw || PEOPLE.includes(raw)) return raw;
+      let lk = ''; try { lk = typeof opts.look === 'function' ? opts.look(raw) : ''; } catch (e) { /* 查不到就照编号 */ }
+      return normWho(lk || raw);
+    };
 
     const stage = mk('div', 'ts' + (reduced ? ' ts-calm' : ''));
     stage.setAttribute('aria-hidden', 'true');
@@ -738,7 +745,7 @@
 
     function person(who, state, o) {
       if (!who) return;
-      const w = normWho(who);
+      const w = artOf(who);
       if (state === null) {
         const old = people.get(w);
         if (!old) return;
@@ -904,7 +911,7 @@
     // ---------- 5. 说话口型与手势 ----------
     const TALK_SEQ = ['talk1', 'talk2', 'talk1', 'idle', 'talk2', 'talk1'];
     function talk(on, level, who) {
-      const target = who ? people.get(normWho(who)) : (lastWho ? people.get(lastWho) : [...people.values()].pop());
+      const target = who ? people.get(artOf(who)) : (lastWho ? people.get(lastWho) : [...people.values()].pop());
       if (!target) return;
       if (!on) {
         stopPersonTalk(target);
@@ -943,7 +950,7 @@
     function resolveActor(who) {
       if (who === 'player') return playerObj ? { kind: 'player', o: playerObj } : null;
       if (who === 'monster') return monsterObj ? { kind: 'monster', o: monsterObj } : null;
-      const w = who ? normWho(who) : lastWho;
+      const w = who ? artOf(who) : lastWho;
       const p = (w && people.get(w)) || [...people.values()].pop();
       return p ? { kind: 'person', o: p } : null;
     }
@@ -1179,7 +1186,7 @@
         if (!item) return;
         const s = String(item);
         if (s.startsWith('p:')) {
-          const w = normWho(s.slice(2));
+          const w = artOf(s.slice(2));
           if (PEOPLE.includes(w)) {
             ['idle', 'talk1', 'talk2', 'listen', 'hold', 'wave', 'happy'].forEach(pn => {
               urls.push(personUrl(w, 'f', pn), personUrl(w, 'q', pn));

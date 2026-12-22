@@ -454,7 +454,8 @@
     if (window.TeachStage && typeof TeachStage.create === 'function') {
       try {
         const dune = K && K.view ? K.view().dune.h : 0;
-        st = TeachStage.create(el, Object.assign({ sand: false, dune }, opts));
+        const look = who => { const u = C && C.units.find(x => x.cast && x.cast[who]); return u ? u.cast[who].look : ''; };
+        st = TeachStage.create(el, Object.assign({ sand: false, dune, look }, opts));
       } catch (e) { st = null; }
     }
     // 舞台自己有天空底色；只有舞台没起来时才垫一张渐变（两张一起放，这张会把舞台盖住）

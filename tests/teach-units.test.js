@@ -44,6 +44,7 @@ const srv = http.createServer((q, r) => {
       await p.goto(base + '/?teach=1&packs=/packs'); await p.waitForFunction(() => window.TeachUnits && window.EchoTeach && EchoTeach.E && EchoTeach.ready, null, { timeout: 12000 });
       await p.evaluate(async ([top, dl]) => {
         await EchoTeach.ready(); const T = EchoTeach.S.teach; T.step = 'done'; T.who = 'adult'; EchoTeach.S.settings.learner = 'open'; if (dl !== undefined) T.dl = dl; if (window.TeachStart) TeachStart.close();
+        const U = EchoTeach.course.units; for (let i = U.length - 1; i >= 0; i--) if (U[i].z > top) U.splice(i, 1);   // 课程只到第 top 座岛（现在的课已经有第 2、3 座了，多的拿掉）
         for (let z = 2; z <= top; z++) if (!EchoTeach.course.units.some(u => u.z === z)) EchoTeach.course.units.push({ z, lessons: [], cast: {} });
         window.__open = []; TeachLesson.open = j => { __open.push([j.unit, Math.round(performance.now() - window.__t0), TeachUnits.have('en', j.unit)]); return {}; };
         window.__go = z => { window.__t0 = performance.now(); return EchoTeach.open({ kind: 'lesson', lesson: '0.2', unit: z, part: 'all', also: [] }); };

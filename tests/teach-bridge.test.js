@@ -426,10 +426,11 @@ if (process.argv.includes('--node')) { console.log(fails ? '\n✗ ' + fails + ' 
       for (const [pass, view] of [[false, 'port'], [true, 'port']]) {
         // 家族树迷宫的开场和三扇门这里不走（第 2 岛自己的测试管）：开场看过、门开了
         const t = await open(view, { lessons: 3, badges: { 0: 1, 1: 1 }, flags: { 's:g2hi': true, 'gate:i2G:0': true, 'gate:i2G:1': true, 'gate:i2G:2': true } });
+        await t.E(() => { const c = EchoTeach.course, u = c.unit; c.unit = z => (z === 2 ? null : u(z)); });   // 第 2 岛现在有课了：当它还没有，测的是「没有内容的岛」那条路（后面的岛还在走）
         await t.enter(); await t.go('i2G');
         ok(await toLeader(t), (pass ? '对得够' : '对得不够') + '：找到第 2 岛的岛主');
         const g = await t.E(() => EchoTeach.E.teach.gymNeed(2));
-        ok(g.probe && !g.ok, '第 2 岛还没有内容：probe', g);
+        ok(g.probe && !g.ok, '（当作）第 2 岛还没有内容：probe', g);
         const hi = await t.E(() => EchoTeach.t('br.probe.hi', { n: 10, k: 7 }));
         let txt = '', shot = false;
         for (let i = 0; i < 6 && !(txt = await t.dlgText()).includes(hi.slice(0, 6)); i++) { await t.A(); await t.W(600); }

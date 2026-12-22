@@ -116,8 +116,10 @@
     const opts = () => cur.opts || (cur.opts = M.options(course, { upTo, unit, who, me: { name: own.name || '' }, accepts: acc() }));
 
     /* ---------- 教过的说法写成一句能念的 ---------- */
-    // {NAME} 只有「我叫…」才填他自己的名字；「这是…」拿样子那一句（别人的名字）
-    const open = e => NM.test(e.t) && e.c !== SELF.NAME;
+    // {NAME} 只有「我叫…」才填他自己的名字；「这是…」拿样子那一句（别人的名字）。
+    // 日语说自己、说别人是同一句（エマです）：这一步要的是别人的名字，就照别人的算
+    const hers = () => { const A = cur ? arr(need(cur.n).take) : []; return !A.includes(SELF.NAME) && takes(A).has(SELF.NAME); };
+    const open = e => NM.test(e.t) && (e.c !== SELF.NAME || hers());
     function card(i, scene) {
       const it = byId.get(i), ln = it ? null : lineOf(i), e0 = it || ln; if (!e0) return null;
       const e = own.form && e0.self && e0.self !== own.form && e0.alt && e0.alt[own.form] ? Object.assign({}, e0, e0.alt[own.form]) : e0;
@@ -135,7 +137,7 @@
     // 这个场面里有什么：先看这一步写好的那句（you），没有的再看岛民刚说的
     function scene() { const ln = arr(cur.n.you).map(i => (byId.has(i) ? byId.get(i) : lineOf(i))).filter(Boolean)[0], a = holds(ln && ln.p, {}), b = holds(cur.say && cur.say.p, {}); Object.keys(b).forEach(k => { if (!a[k]) a[k] = b[k]; }); return a; }
     // 写好的那句说的是别人的国家（I'm from Japan.）：他自己的知道就说他自己的；不知道才拿它当样子（ex：点了不当成他的）
-    const theirs = ln => { const h = holds(ln.p, {}); if (!arr(ln.p).length) ['country', 'lang'].forEach(c => Object.keys((D.own || {})[c] || {}).forEach(v => { if (String(ln.t).includes(txt(D.own[c][v]))) h[KIND[c]] = [v]; })); return arr(ln.uses).find(u => { const c = byId.has(u) && Object.keys(SELF).find(q => SELF[q] === byId.get(u).c); return c && h[c]; }); };
+    const theirs = ln => { const h = holds(ln.p, {}); if (!arr(ln.p).length) ['country', 'lang'].forEach(c => Object.keys((D.own || {})[c] || {}).forEach(v => { if (String(ln.t).includes(txt(D.own[c][v]))) h[KIND[c]] = [v]; })); return arr(ln.uses).find(u => { const c = byId.has(u) && Object.keys(SELF).find(q => SELF[q] === byId.get(u).c); return c && h[c] && !(c === 'NAME' && hers()); }); };
     const fits = c => !!c && /^(clear|near)$/.test(M.judge([c.t], acc(), opts()).band);
     // 这一步该说的那句：写好的那句里只有教过的回声，就排第一；再补上 show 里合这场面的别的说法（最多 3 句）
     function model() {

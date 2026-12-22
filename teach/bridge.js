@@ -141,11 +141,14 @@
       return [f.t, '', '', { te: src, uses, m: f.m, main: id }];
     }
     // 大招：岛民问、你答（课里那几段对话里，问的是哪句、拿哪个回声答）
+    // 只用上到了的课里的对话：同一个回声后面的课还会拿来答别的问题（この人はだれですか？→ エマです），那句问话还没教。
+    // 凑数用的没教过的回声，用到它自己那一课为止
     function askFor(id, h) {
-      const c = C(), ok = new Set(taught()), rs = c.replies(id);
+      const c = C(), ok = new Set(taught()), rs = c.replies(id), at = l => { const x = l && c.lesson(l); return x ? x.i : -1; };
+      const far = Math.max(at(c.lessonOf(id)), ...c.lessons.filter(l => began(l.id)).map(l => l.i));
       const good = rs.filter(([tid, k]) => {
-        const n = (c.data.talks[tid] || {}).nodes[k];
-        return n && (n.say || []).length && (n.say || []).every(s => (s.p || []).every(p => c.type(p[1]) !== 'item' || ok.has(p[1])));
+        const T1 = c.data.talks[tid] || {}, n = (T1.nodes || {})[k];
+        return n && at(T1.lesson) <= far && (n.say || []).length && (n.say || []).every(s => (s.p || []).every(p => c.type(p[1]) !== 'item' || ok.has(p[1])));
       });
       if (!good.length) return null;
       const [tid, k] = h != null ? good[h % good.length] : pick(good), n = c.data.talks[tid].nodes[k];

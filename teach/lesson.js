@@ -139,12 +139,13 @@
 
   /* ==================== 舞台安全包装（TeachStage 还没做好时优雅兜底） ==================== */
   // own：别人给的舞台（「去用一下」在大地图上演时，人和东西都在 3D 里，teach/errand.js 给一个同样接口的）
-  function createStage(el, K, own) {
+  // look：who => 他的长相（没单独拍过的人照它找图）
+  function createStage(el, K, own, look) {
     let real = own || null;
     const vw = K ? K.view() : { w: 402, h: 874, dune: { h: 260 } };
     if (!real && root.TeachStage && typeof root.TeachStage.create === 'function') {
       try {
-        real = root.TeachStage.create(el, { sand: false, dune: vw.dune.h, reduced: K ? K.reduced : false });
+        real = root.TeachStage.create(el, { sand: false, dune: vw.dune.h, reduced: K ? K.reduced : false, look });
       } catch (e) {
         real = null;
       }
@@ -339,7 +340,7 @@
     const reduced = !!(E && E.reduced);
     const zoom = (E && E.S && E.S.settings && E.S.settings.zoom) || 1;
     const K = root.TeachKite.mount(el, { lang: C.lang, mean: mean.lang, reduced, zoom });
-    const st = createStage(el, K, o.stage);
+    const st = createStage(el, K, o.stage, who => { const c = castInfo(who); return c && c.look; });
     // 在大地图上演（teach/errand.js）：上面是透明的，看得见 3D 里的人
     if (o.world) el.classList.add('te-world');
 

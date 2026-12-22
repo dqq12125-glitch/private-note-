@@ -13,6 +13,8 @@ const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).sp
 const LANGS = ['en', 'es', 'ja', 'zh'].filter(l => !only.length || only.includes(l));
 let fails = 0, total = 0;
 const check = (ok, what, extra) => { total++; console.log((ok ? '✓ ' : '✗ ') + what + (!ok && extra !== undefined ? '\n    ' + (typeof extra === 'string' ? extra : JSON.stringify(extra)).slice(0, 1600) : '')); if (!ok) fails++; };
+// 快不快只提醒，不算没过：机器忙的时候时间不准，也不能让它盖住真的判错
+const SLOW = []; const speed = (avg, what) => { if (avg >= 15) SLOW.push(what); console.log((avg < 15 ? '· ' : '⚠ 慢了（只提醒）：') + what); };
 const load = n => JSON.parse(fs.readFileSync(path.join(FX, n + '.json'), 'utf8'));
 const CASES = load('cases'), HELD = load('held'), BOX = {};
 const box = l => BOX[l] || (BOX[l] = (() => {
@@ -117,8 +119,16 @@ LANGS.forEach(l => {
   const { c, who, acc, D } = box(l), K = CASES[l], H = [].concat(...K.yes.map(x => x[1]), ...K.two.map(x => [x[1]]), ...K.long.map(x => [x[1]]), ...Object.values(K.no).map(L => [].concat(...L.map(x => x[1])))), T = [];
   Object.keys(D.items).filter((x, i) => i % 5 === 0).forEach(id => { const a = acc(id), o = M.options(c, { who, accepts: a }); H.forEach(h => { const s = h + ' '.repeat(1 + T.length % 3), t = process.hrtime.bigint(); M.judge([s], a, o); T.push(Number(process.hrtime.bigint() - t) / 1e6); }); });
   T.sort((x, y) => x - y); const avg = T.reduce((s, x) => s + x, 0) / T.length, p95 = T[Math.floor(T.length * .95)];
-  check(avg < 15, l + '：' + M.options(c, {}).rivals.length + ' 个对手，' + T.length + ' 次，平均 ' + avg.toFixed(2) + ' 毫秒、95% 在 ' + p95.toFixed(1) + ' 以内、最慢 ' + T[T.length - 1].toFixed(1), avg);
+  speed(avg, l + '：' + M.options(c, {}).rivals.length + ' 个对手，' + T.length + ' 次，平均 ' + avg.toFixed(2) + ' 毫秒、95% 在 ' + p95.toFixed(1) + ' 以内、最慢 ' + T[T.length - 1].toFixed(1));
 });
+
+/* ==================== 9.5 数和儿化 ==================== */
+// 99歳 里的「9歳」不许切出来（以前 21 岁以上、个位在单子里的都只算差一点）；儿子的「儿」不是儿化音（以前「那是我儿子。」不算）
+{
+  const { setup } = require('../tools/teach/lib/judge.js'), bad = [], S = {};
+  [['ja', 'ja.x_sai', '子どもは99歳です。', 'N', 'n.99'], ['ja', 'ja.x_sai', '母は25歳です。', 'N', 'n.25'], ['ja', 'ja.x_sai', '子どもは8歳です。', 'N', 'n.8'], ['zh', 'zh.na_shi_wo_x', '那是我儿子。', 'KIN', 'kin.son'], ['zh', 'zh.wo_meiyou_x', '我没有儿子。', 'KIN', 'kin.son'], ['zh', 'zh.wo_x_hen_trait', '我儿子很忙。', 'KIN', 'kin.son'], ['zh', 'zh.na_shi_wo_x', '那是我女儿。', 'KIN', 'kin.daughter']].filter(x => LANGS.includes(x[0])).forEach(([l, id, h, cls, v]) => { const s = S[l] || (S[l] = setup(l, {})), x = s.X.items[id], r = s.ask(h, s.ways(x), x.z, ''); if (r.band !== 'clear' || r.slots[cls] !== v) bad.push([id, h, r.band, r.score, r.slots]); });
+  check(!bad.length, '岁数是几十几的、带「儿子」的：听清了，空格里是对的那个', bad);
+}
 
 /* ==================== 10 加载 ==================== */
 {
@@ -176,7 +186,7 @@ LANGS.forEach(l => {
 }
 
 /* ==================== 12 一整句 ==================== */
-// 每一句：里面的回声换成它自己的别的写法（一次换一个），该算对；换了名字 / 数 / 最后一小句没说，不该「听清了」
+// 每一句：里面的回声换成它自己的别的写法（一次换一个），该算对；换了名字 / 数 / 只说了最后一小句，不该「听清了」（那一小句本来就写在这句的 ok 里的不算错）
 LANGS.forEach(l => {
   const { D, c } = real(l), T = [], miss = [], got = []; let y = 0, w = 0; const own = Object.assign({}, D.own.name, D.own.who), names = Object.values(own).map(v => v.t);
   const bare = t => !/\{/.test(t), clean = t => t.replace(/[.!?。！？]+$/, '');
@@ -184,12 +194,14 @@ LANGS.forEach(l => {
     const L = D.lines[id], a = M.accepts({ id }, { course: c }), o = M.options(c, { accepts: a }), J = h => { const t = process.hrtime.bigint(), r = M.judge([h], a, o); T.push(Number(process.hrtime.bigint() - t) / 1e6); return r; };
     L.uses.forEach(u => { const it = D.items[u]; if (!it || !bare(it.t) || it.set || !L.t.includes(clean(it.t)) || clean(it.t).length < 2) return; it.ok.filter(bare).filter(k => l !== 'ja' || !/です/.test(k)).slice(0, 3).forEach(k => { const h = L.t.replace(clean(it.t), clean(k)); if (h === L.t) return; y++; const r = J(h); if (!PASS(r)) miss.push(L.t + ' ← ' + h + ' ' + r.band + r.score); }); });
     const nm = names.find(x => L.t.includes(x)), other = nm && names.find((x, i) => x !== nm && !L.t.includes(x) && i > n % 5); if (nm && !L.uses.some(u => [D.items[u].t].concat(D.items[u].ok).some(x => /\{NAME\}/.test(x)))) { w++; const r = J(L.t.replace(nm, other)); if (r.band === 'clear') got.push(L.t + ' ← ' + other); }
-    const parts = L.t.split(/(?<=[.!?。！？])\s*/).filter(Boolean); if (parts.length > 1 && L.uses.length > 1) { w++; const last = parts[parts.length - 1], r = J(last); if (r.band === 'clear') got.push(L.t + ' ← 只说了 ' + last); }
+    const parts = L.t.split(/(?<=[.!?。！？])\s*/).filter(Boolean); if (parts.length > 1 && L.uses.length > 1) { const last = parts[parts.length - 1]; if ((L.ok || []).map(clean).includes(clean(last))) return; w++; const r = J(last); if (r.band === 'clear') got.push(L.t + ' ← 只说了 ' + last); }
   });
   T.sort((p, q) => p - q); const avg = T.reduce((p, q) => p + q, 0) / T.length;
-  check(miss.length <= y * .03 && !got.length && avg < 15, l + '：一整句换个说法 ' + y + ' 句，没过 ' + miss.length + '（不许超过 3%）；少了一截、换了名字的 ' + w + ' 句，没有一句算「听清了」；平均 ' + avg.toFixed(1) + ' 毫秒', { miss: miss.slice(0, 12), got: got.slice(0, 12) });
+  check(miss.length <= y * .03 && !got.length, l + '：一整句换个说法 ' + y + ' 句，没过 ' + miss.length + '（不许超过 3%）；少了一截、换了名字的 ' + w + ' 句，没有一句算「听清了」', { miss: miss.slice(0, 12), got: got.slice(0, 12) });
+  speed(avg, l + '：一整句 ' + T.length + ' 次，平均 ' + avg.toFixed(1) + ' 毫秒');
 });
 
 console.log('\n对的一共 ' + sum.right + ' 句，没过 ' + sum.failed + '，差一点（也过）' + sum.near + '；错的一共 ' + sum.wrong + ' 句，过了 ' + sum.passed);
+if (SLOW.length) console.log('⚠ 慢了 ' + SLOW.length + ' 处（只提醒，机器忙的时候正常；闲的时候还这样就要看一看）');
 console.log((fails ? 'FAIL ' + fails : 'PASS') + '（' + total + ' 项）');
 if (fails) process.exitCode = 1;
