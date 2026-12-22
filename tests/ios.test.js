@@ -348,7 +348,15 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   // 家庭版不进包的新教学素材（FAMILY_EXCLUDE）：两边名单一字不差，只在家庭版用
   const gFam = quoted((gradle.match(/def FAMILY_EXCLUDE = \[([^\]\n]+)\]/) || [])[1] || '');
   check(same(gFam, CW.FAMILY_EXCLUDE) && /if \(!SALES\) exclude FAMILY_EXCLUDE/.test(copyWeb), 'build.gradle 的 FAMILY_EXCLUDE 和 copy-web.mjs 的一字不差，只在家庭版用', { gradle: gFam, ios: CW.FAMILY_EXCLUDE });
-  const gradleFiles = sales => all.filter(r => !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) && !(!sales && gFam.some(p => ant(p).test(r))) &&
+  // 大地图试跑的文件：平常的包里一个都没有；只有 ECHO_TRIAL=1 才带
+  const gTrial = quoted((gradle.match(/def TRIAL_ONLY = \[([^\]\n]+)\]/) || [])[1] || '');
+  check(gTrial.length > 0 && same(gTrial, CW.TRIAL_ONLY) && /\n\s*exclude TRIAL_ONLY\n/.test(copyWeb.replace(/\r/g, '')), 'build.gradle 的 TRIAL_ONLY 和 copy-web.mjs 的一字不差，安卓一直不带', { gradle: gTrial, ios: CW.TRIAL_ONLY });
+  for (const ed of ['family', 'sales']) for (const packs of [false, true]) {
+    const o = { salesDir: path.join(IOS, '.sales-web'), packs }, off = CW.webFiles(ed, o).map(f => f.rel), on = CW.webFiles(ed, { ...o, trial: true }).map(f => f.rel);
+    check(!off.some(r => /^(trial-flag|openworld)/.test(r)) && JSON.stringify(on.filter(r => !off.includes(r))) === JSON.stringify(all.filter(r => ['trial-flag.js', 'openworld.html'].includes(r) || /^openworld[^/]*\.js$/.test(r)).sort()) && off.every(r => on.includes(r)),
+      ed + (packs ? '（课程包模式）' : '') + '：平常的包里没有大地图试跑的文件，试验包只多带它们', { off: off.filter(r => /^(trial|openworld)/.test(r)), more: on.filter(r => !off.includes(r)) });
+  }
+  const gradleFiles = sales => all.filter(r => !gTrial.some(p => ant(p).test(r)) && !antDefault(r) && gInc.some(p => ant(p).test(r)) && !gExc.some(p => ant(p).test(r)) && !(!sales && gFam.some(p => ant(p).test(r))) &&
     !(sales && (gSwap.includes(r) || ids.some(id => ['assets/mon3d/' + id + '.glb', 'assets/mon2d/' + id + '.webp', 'assets/mon3d/' + id + '_*', 'assets/mon2d/' + id + '_*'].some(p => ant(p).test(r)))))).sort();
   for (const ed of ['family', 'sales']) {
     const mine = CW.webFiles(ed, { salesDir: path.join(IOS, '.sales-web') }).filter(f => !(ed === 'sales' && CW.SALES_SWAP.includes(f.rel) && f.src.includes('.sales-web'))).map(f => f.rel).sort();

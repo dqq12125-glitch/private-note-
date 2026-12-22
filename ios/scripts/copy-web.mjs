@@ -34,12 +34,18 @@ export const packsExcluded = rel => PACKS_EXCLUDE.some(p => matches(rel, p));
 export const FAMILY_EXCLUDE = ['assets/teach/**', 'assets/course/**'];
 export const familyExcluded = rel => FAMILY_EXCLUDE.some(p => matches(rel, p));
 
+// 大地图试跑（openworld-trial.js 开头）：只有 TestFlight 试验包（环境变量 ECHO_TRIAL=1）才带，并且只有这时才多带 openworld.html。
+// 平常的包、上架的包、家庭版一个都不带。安卓没有试验包，build.gradle 的 TRIAL_ONLY 一直排掉，名单要一字不差（tests/ios.test.js 核对）
+export const TRIAL_ONLY = ['trial-flag.js', 'openworld.html', 'openworld*.js'];
+export const trialOnly = rel => TRIAL_ONLY.some(p => matches(rel, p));
+
 // Gradle 复制时默认不拿的（Ant 的默认排除里和这里有关的几样）
 const skipName = n => n === '.DS_Store' || n === '.gitignore' || n === '.gitattributes' || n.startsWith('._') || n.endsWith('~');
 
 export function matches(rel, pattern) {
   if (pattern.endsWith('/**')) return rel.startsWith(pattern.slice(0, -2));
   if (pattern.startsWith('*.')) return !rel.includes('/') && rel.endsWith(pattern.slice(1));
+  if (pattern.includes('*')) { const [a, b] = pattern.split('*'); return !rel.includes('/') && rel.length >= a.length + b.length && rel.startsWith(a) && rel.endsWith(b); }
   return rel === pattern;
 }
 
@@ -78,13 +84,13 @@ function walk(dir, rel, out) {
   }
 }
 
-// 要打包的文件：[{ rel 包里的相对路径, src 从哪复制 }]，按路径排好。o.packs：课程包模式（配音不进包）
+// 要打包的文件：[{ rel 包里的相对路径, src 从哪复制 }]，按路径排好。o.packs：课程包模式（配音不进包）；o.trial：大地图试验包（多带 TRIAL_ONLY）
 export function webFiles(edition, o = {}) {
   const root = o.root || ROOT, sales = edition === 'sales';
   const rels = [];
   for (const e of fs.readdirSync(root, { withFileTypes: true })) {
     if (skipName(e.name)) continue;
-    if (e.isFile()) { if (INCLUDE.some(p => matches(e.name, p))) rels.push(e.name); }
+    if (e.isFile()) { if (trialOnly(e.name) ? o.trial : INCLUDE.some(p => matches(e.name, p))) rels.push(e.name); }
     else if (e.isDirectory() && INCLUDE.includes(e.name + '/**')) walk(path.join(root, e.name), e.name, rels);
   }
   const ids = sales ? reservedIds(root) : [];
@@ -139,20 +145,23 @@ function main(argv) {
   if (edition !== 'sales' && edition !== 'family') throw new Error('ECHO_EDITION must be family or sales (got: ' + edition + ')');
   const out = path.resolve(arg('out') || path.join(IOS, 'www'));
   const packs = !!String(arg('packs') || process.env.ECHO_PACKS_URL || '').trim();
+  const trial = String(process.env.ECHO_TRIAL || '').trim() === '1';
+  if (trial && String(process.env.ECHO_BETA || '').trim() !== '1') throw new Error('大地图试验包只能是带测试版角标的 TestFlight 包（ECHO_BETA=1），提交审核的包不能带，停下');
   const salesDir = path.join(IOS, '.sales-web');
   if (edition === 'sales') buildSalesWeb(salesDir);
-  const files = webFiles(edition, { salesDir, packs });
+  const files = webFiles(edition, { salesDir, packs, trial });
   if (argv.includes('--list')) { for (const f of files) console.log(f.rel); return; }
   for (const need of requiredFiles(packs)) {
     if (!files.some(f => f.rel === need)) throw new Error('要打包的文件里没有 ' + need + '，停下');
   }
+  if (trial) for (const need of ['trial-flag.js', 'openworld.html', 'openworld-trial.js', ...[...fs.readFileSync(path.join(ROOT, 'openworld.html'), 'utf8').matchAll(/<script src="([^"]+)"/g)].map(m => m[1])]) if (!files.some(f => f.rel === need)) throw new Error('试验包里没有 ' + need + '，停下');   // openworld.html 里要的脚本一个都不能少
   if (packs && files.some(f => packsExcluded(f.rel))) throw new Error('课程包模式下包里还有配音，停下');
   const r = sync(files, out);
   fs.mkdirSync(path.join(IOS, 'Generated'), { recursive: true });
   fs.writeFileSync(path.join(IOS, 'Generated', 'web-manifest.json'), JSON.stringify({ edition, packs, count: r.count, bytes: r.bytes }) + '\n');
   console.log('copy-web: ' + edition + ' → ' + path.relative(ROOT, out).replace(/\\/g, '/') + '：' + r.count + ' 个文件，' +
     (r.bytes / 1048576).toFixed(1) + ' MB（这次复制 ' + r.copied + ' 个，删掉 ' + r.removed + ' 个）' +
-    (edition === 'sales' ? '；没带 ' + reservedIds().length + ' 只保留怪兽' : '') + (packs ? '；课程包模式：配音不进包' : ''));
+    (edition === 'sales' ? '；没带 ' + reservedIds().length + ' 只保留怪兽' : '') + (packs ? '；课程包模式：配音不进包' : '') + (trial ? '；大地图试验包，不能提交审核' : ''));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

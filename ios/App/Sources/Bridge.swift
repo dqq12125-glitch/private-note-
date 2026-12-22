@@ -309,7 +309,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
 
     // 安卓的 diag() 有 sdk / android / webview；这里换成 platform / ios / model（setup.js 的设备检查认 platform = ios）
     private func diagJson() -> String {
-        let o: [String: Any] = [
+        var o: [String: Any] = [
             "renderGone": defaults.integer(forKey: "goneCount"),
             "lastGone": Int64(defaults.double(forKey: "goneLast")),
             "lastCrash": false,                          // iPhone 上分不出「崩了」还是「被系统收回内存」
@@ -327,6 +327,13 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             "thermal": Bridge.thermalState(),
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
         ]
+        // 电量（0…1，看不到是 -1）和是不是插着电：只有测试版才问。大地图试跑（openworld-trial.js）拿它比「玩 20 分钟用了多少电」
+        if BuildConfig.beta {
+            let d = UIDevice.current
+            d.isBatteryMonitoringEnabled = true
+            o["battery"] = Double(d.batteryLevel)
+            o["charging"] = d.batteryState == .charging || d.batteryState == .full
+        }
         return Bridge.json(o)
     }
 
