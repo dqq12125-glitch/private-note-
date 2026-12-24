@@ -19,7 +19,7 @@ if (process.env.CHROMIUM_PATH) opts.executablePath = process.env.CHROMIUM_PATH;
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails++; return ok; };
 const TRIS_MAX = 9000, TRIS_HD = 30000, TRIS_LO = 9000;
-const HERO = ['boy', 'girl', 'leo', 'mia', 'prof', 'whisper', 'rumble', 'mute', 'champion'];   // 和 people.js 里的 HERO 一样：别人不许长成他们
+const HERO = ['boy', 'girl', 'leo', 'mia', 'prof', 'whisper', 'rumble', 'mute', 'champion', 'polly'];   // 和 people.js 里的 HERO 一样：别人不许长成他们
 const BONES15 = ['hips', 'chest', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR'];
 // 空白页：只加载 three、people.js、people3d.js（ECHO_BASE 写在 people3d.js 之前，它一加载就去读索引）
 const BLANK = '<!doctype html><meta charset="utf-8"><title>blank</title><canvas id="gl" width="128" height="128"></canvas><script src="/vendor/three.min.js"></script><script src="/people.js"></script><script>window.ECHO_BASE = "/";</script><script src="/people3d.js"></script>';
@@ -229,14 +229,14 @@ const blank = async (ctx, base, errs, tag) => {
 
   // ---------- 6. 材质工厂 ----------
   const mf = await E(async ({ id }) => {
-    const { T, scene, lookOf, P3, run } = TT; let called = null, n = 0;
-    const inst = P3.create(lookOf(id), { mat: (kind, q) => { n++; called = { kind, map: !!(q && q.map) }; return new T.MeshBasicMaterial({ map: q.map }); } }); await inst.ready;
+    const { T, scene, lookOf, P3, run } = TT; let called = null, n = 0, line = 0;   // 新模型还会再要一次描边的材质（kind = line；给 null = 用自带的），老模型没有
+    const inst = P3.create(lookOf(id), { mat: (kind, q) => { n++; if (kind === 'line') { line++; return null; } called = { kind, map: !!(q && q.map) }; return new T.MeshBasicMaterial({ map: q.map }); } }); await inst.ready;
     const ok = inst.model && inst.body.material.type === 'MeshBasicMaterial';
     scene.add(inst.root); inst.set({ moving: true, speed: 2 }); run(inst, .3); inst.dispose();
     const i3 = P3.create(lookOf(id)); await i3.ready; const def = i3.body.material.type; i3.dispose();
-    return { ok, called, n, def };
+    return { ok, called, n, line, def };
   }, { id: modelIds[0] });
-  check(mf.ok && mf.called && mf.called.kind === 'model' && mf.called.map && mf.def === 'MeshToonMaterial', '给了材质工厂：模型用的是它给的材质（kind = model，带着贴图）；不给：自带的卡通材质');
+  check(mf.ok && mf.called && mf.called.kind === 'model' && mf.called.map && mf.n === 1 + mf.line && mf.line === (NEW.includes(modelIds[0]) ? 1 : 0) && mf.def === 'MeshToonMaterial', '给了材质工厂：模型用的是它给的材质（kind = model，带着贴图）；不给：自带的卡通材质');
 
   // ---------- 7. 模型读不到 / 文件是坏的：退回代码搭的小人 ----------
   const errs2 = [], bad404 = modelIds.includes('boy') ? 'boy' : modelIds[0], badGarbage = modelIds.find(id => id !== bad404), okId = modelIds.find(id => id !== bad404 && id !== badGarbage);

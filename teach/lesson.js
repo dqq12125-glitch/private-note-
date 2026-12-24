@@ -487,6 +487,7 @@
     const meanOf = id => {
       const e = entry(id) || {}, w = /\{[A-Z]+/.test(fillText(e.t || '')) ? exampleWord(id) : null;
       if (w && (C.get(e.ex) || {}).t === textOf(id)) return mean.show(e.ex, own()) || '';             // 例句就是这一句：用例句的意思
+      const m = w && mean.fill && mean.fill(id, textOf(id), [{ cls: w.cls, id: w.id, t: w.t }], own()); if (m) return m;   // 葡语、西语：冠词、介词、动词跟着变（mean.js）
       const s = w && w.cls === 'LANG' && mean.of(id), g = s && mean.of(w.id);                           // 例句前面还有别的话：语言的名字直接放得进去（别的词各门语言的冠词、量词不一样，留 ___）
       return s && g ? s.replace(/\{LANG\d?\}/, g) : mean.show(id, own()) || '';
     };
@@ -699,9 +700,9 @@
 
     /* ---------- 听学的人说话（测试队列 / 只量音量 / 自听录音 / 真正识别） ---------- */
     let activeStopMic = null;
-    const stopListen = () => {
-      if (activeStopMic) { try { activeStopMic(); } catch (e) { /* 忽略 */ } }
-      if (E && typeof E.stopListening === 'function') { try { E.stopListening(); } catch (e) { /* 忽略 */ } }
+    const stopListen = (reason) => {
+      if (activeStopMic) { try { activeStopMic(reason); } catch (e) { /* 忽略 */ } }
+      if (E && typeof E.stopListening === 'function') { try { E.stopListening(reason); } catch (e) { /* 忽略 */ } }
     };
 
     const micOff = () => { const A = root.EchoTalk; if (A && typeof A.micOff === 'function') { try { A.micOff(); } catch (e) { /* 忽略 */ } } };
@@ -918,7 +919,7 @@
       };
       if (!reduced && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
 
-      activeStopMic = () => { stoppedByUser = true; if (E.stopListening) E.stopListening(); };
+      activeStopMic = () => { stoppedByUser = true; };
       const t0 = Date.now();
       let rec;
       try {
@@ -959,7 +960,7 @@
       const wait = Math.max(0, (Date.now() - t0) / 1000);
       return {
         alts: (rec && rec.alts) || [],
-        loud: !!(rec && rec.alts && rec.alts.length),
+        loud: !!(rec && ((rec.alts && rec.alts.length) || rec.loud)),
         fail: (rec && rec.fail) || '',
         why: (rec && rec.why) || '',
         stopped: stoppedByUser || (rec && rec.fail === 'stop'),
@@ -1012,12 +1013,12 @@
     const onVis = () => {
       if (sess.dead) return;
       if (document.hidden) {
-        stopListen();
+        stopListen('cancel');
         hush();
         save();
       }
     };
-    const onHide = () => { if (!sess.dead) { stopListen(); hush(); save(); } };
+    const onHide = () => { if (!sess.dead) { stopListen('cancel'); hush(); save(); } };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
     if (typeof window !== 'undefined') window.addEventListener('pagehide', onHide);
 
@@ -1101,7 +1102,7 @@
       if (sess.dead) return;
       sess.dead = true;
       if (sess.waitCancel) sess.waitCancel();
-      stopListen();
+      stopListen('cancel');
       micOff();
       hush();
       if (sess.sheet) { try { sess.sheet.close(); } catch (e) { /* 忽略 */ } sess.sheet = null; }
@@ -1141,7 +1142,7 @@
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
       canFillOwn, fillText, textOf, segOf, meanOf, exampleWord, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
       guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen, micOff,
-      wait: waitMs, fx: runFx, beat, quiet: openQuiet, save, ears: readEars, onMicRefused,
+      wait: waitMs, fx: runFx, beat, quiet: openQuiet, save, ears: readEars, engDown: () => !!(E && E.engDown && E.engDown()), onMicRefused,
       upTo: () => curJob.lesson ? (curJob.part === 'a' ? curJob.lesson + 'a' : curJob.lesson) : null,
       needFirstVoice: () => !sess.firstDone,
       doneFirstVoice: () => { sess.firstDone = true; if (ET) ET.firstVoice = false; },
@@ -1179,7 +1180,7 @@
         const stepCtx = Object.create(ctxBase, {
           dead: { get: () => sess.dead || stepDead },
         });
-        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen(); hush(); r('__RESTART__'); }; });
+        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen('cancel'); hush(); r('__RESTART__'); }; });
 
         // 收尾前检查是否要展示「听听第一天的你？」（第 3 天 / 第 5 节 / 大聊天以后，§3.1）
         if (step.kind === 'end') {

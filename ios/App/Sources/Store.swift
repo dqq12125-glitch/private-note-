@@ -12,8 +12,18 @@ import StoreKit
 //   iapPending   还没 finish 的交易（App 被杀、网页还没来得及交给服务器的，下次打开从这里补）
 //   iapFinish    网页说「服务器已经存好了这笔」以后才调 finish()
 //   iapManage    系统的「管理订阅」面板（取消、换档）
+//   storefront     App Store 的国家（{code:"USA"}）
+//   appTransaction 苹果签名的「这个 Apple 账户装了这个 App」（{jws}）
 // 另外一开 App 就听 Transaction.updates（续费、退款、家长批准了「请求购买」、别的设备上买的），
 // 来一笔就发事件 echo-iap 给网页（detail 和 iapPending 里的每一项一样）。
+// 退款不能只靠它（2026-12-23，iOS 27.0 模拟器 + 本地 App Store 量的，不是真机）：会员刚 finish 就退常常不送（17 次里 11 次），隔 3 秒再退 6 次都送了；
+// 加时包 16 次一次都没送。这些在 Transaction.all 里都已经是撤销的；App 关着时退的也有人报告收不到。
+// 所以另外自己查（sweep）：网页打开、登录以后（它问 iapPending 的时候）查一遍；真的进过后台再回来，马上查；App 一直在前台，每 10 分钟查一次（appActive）。
+// 没登录、正在付款时不查（付完补上）。
+// 有撤销了、还没交给网页的，发一模一样的 echo-iap。网页交给服务器、回来调 iapFinish 才算交过（记在手机里，见 told）；没网、服务器忙的下次再发。
+// 加时包（消耗型）：finish 过又退了款的，苹果说 Transaction.all 会列，iOS 27.0 的模拟器上其实不列（2026-12-22 在 Mac 上量的）。
+// 所以 Info.plist 写了 SKIncludeConsumableInAppPurchaseHistory = YES：买过的每一包都会列出来，补查只挑撤销了的（missed），
+// 没退款的不会再交；就算交了，服务器按交易编号只加一次（cloud/src/bank.js 的 packCredit）。
 // **finish() 只在 iapFinish 里调**：网页把签名的交易（jws）交给服务器、服务器回了 200 才调。没 finish 的交易苹果下次打开 App 会再给一次。
 // 交易的签名（jws）由服务器核对（cloud/API.md §7 POST /v1/iap/apple），这里的 verified 只是手机这一侧看的。
 // 全部在主线程上（@MainActor），和 Bridge 一样。
@@ -30,6 +40,15 @@ struct StoreReply {
     var json: String { return Bridge.json(body) }
 }
 
+// 一笔交易里补查退款要看的几样（Transaction 没有公开的构造方法，单元测试从这里喂）
+struct PastPurchase {
+    let id: UInt64
+    let originalId: UInt64
+    let purchased: Date
+    let revoked: Date?
+    var verified = true        // 手机这一侧核对过签名；没过的只用来看哪一期最新，自己不发
+}
+
 @MainActor
 final class Store {
     // App 里只有一个（AppDelegate 一开 App 就 start()，Bridge 设 onEvent）
@@ -44,12 +63,26 @@ final class Store {
     // 听 Transaction.updates 的那个任务已经跑起来了（马上就在等下一笔）。测试等它再买，和 App 里一样（一打开就听，买的时候早就在听了）
     private(set) var listening = false
     private var waiting: [UInt64: Transaction] = [:]      // 还没 finish 的（等网页说服务器存好了）
-    private var buying = false
+    private(set) var buying = false
+    // 补查退款
+    var sweepEvery: TimeInterval = 600                    // 在前台多久查一次（秒）；测试里改小
+    var signedIn: (@MainActor () async -> Bool)?          // 问网页现在登没登录（Bridge 接上）；没接的不问
+    private let memory: UserDefaults                      // told 记在哪（测试用自己的一份）
+    private var pageReady = false                         // 网页问过 iapPending 了：打开了、登录了，事件有人接
+    private var swept: Date?
+    private var sweeping = false
+    private var again = false
+    private var asked = false                             // 网页刚来问过 iapPending（一定登录了），还没查
+    private var owed = false                              // 该查的时候正在付款：付完补上
+    private var clock: Task<Void, Never>?                 // 前台的计时器，离开前台就停
+    private(set) var clocks = 0                           // 现在有几个计时器在走、一共查过几遍（测试看）
+    private(set) var looks = 0
 
-    init(monthly: String, yearly: String, packs: [String] = []) {
+    init(monthly: String, yearly: String, packs: [String] = [], memory: UserDefaults = .standard) {
         self.monthly = monthly
         self.yearly = yearly
         self.packs = packs
+        self.memory = memory
     }
 
     // ---------- 小工具（纯逻辑，测试直接调） ----------
@@ -97,6 +130,12 @@ final class Store {
         return "store"
     }
 
+    // 商店国家：正好三个字母（ISO 3166-1 alpha-3）才认，别的一律当不知道
+    nonisolated static func countryCode(_ s: String?) -> String {
+        let c = (s ?? "").uppercased()
+        return c.count == 3 && c.unicodeScalars.allSatisfy { $0.value >= 65 && $0.value <= 90 } ? c : ""
+    }
+
     // 周期：{"unit":"month","value":1}
     nonisolated static func period(_ p: Product.SubscriptionPeriod) -> [String: Any] {
         let unit: String
@@ -137,6 +176,29 @@ final class Store {
         if let e = expires, e < now { return "expired" }
         if upgraded { return "upgraded" }
         return id == originalId ? "purchase" : "renewal"
+    }
+
+    // 这一次退款的记号：交易编号 + 退款时间（撤销了退款、以后又退一次的算新的一次）
+    nonisolated static func toldKey(_ id: UInt64, _ revoked: Date) -> String { return String(id) + ":" + String(ms(revoked)) }
+
+    // 这一笔的这一次退款交过没有。没退款的、换了退款时间的（撤销以后又退一次）都不算交过
+    nonisolated static func handedOver(_ id: UInt64, revoked: Date?, told: [String]) -> Bool {
+        guard let at = revoked else { return false }
+        return told.contains(toldKey(id, at))
+    }
+
+    // 从所有交易里挑出要补发的退款（新退的在前，一次最多 20 笔）：撤销了的、还没交过的。
+    // 订阅只看每个订阅最新的那一期：老早退掉的一期后面又续费、又订了的不发，和现在的会员没关系（服务器也会挡，cloud/src/iap.js 的 store）
+    nonisolated static func missed(_ list: [PastPurchase], told: [String]) -> [UInt64] {
+        var newest: [UInt64: Date] = [:]
+        for p in list { newest[p.originalId] = max(newest[p.originalId] ?? p.purchased, p.purchased) }
+        let done = Set(told)
+        var due: [(id: UInt64, at: Date)] = []
+        for p in list {
+            guard p.verified, let at = p.revoked, p.purchased >= (newest[p.originalId] ?? p.purchased) else { continue }
+            if !done.contains(toldKey(p.id, at)) { due.append((id: p.id, at: at)) }
+        }
+        return due.sorted { $0.at > $1.at }.prefix(20).map { $0.id }
     }
 
     // 一笔交易给网页的样子。jws = 苹果签名的整笔交易，原样交给服务器（POST /v1/iap/apple 的 signedTransaction）。
@@ -222,6 +284,7 @@ final class Store {
         listener?.cancel()
         listener = nil
         listening = false
+        appInactive()
     }
 
     private func mark(_ on: Bool) {
@@ -230,8 +293,110 @@ final class Store {
 
     private func received(_ r: VerificationResult<Transaction>) {
         let t = Store.payload(r)
+        // 这一次退款补查时已经交过了、通知才来：不再发一遍（网页会再提示一次），只把苹果那边的收掉（服务器早就存好了）
+        if Store.handedOver(t.id, revoked: t.revocationDate, told: told) {
+            waiting[t.id] = t
+            Task { _ = await self.finish(String(t.id)) }
+            return
+        }
+        hand(r)
+    }
+
+    // 交给网页：记着等它回 iapFinish，发事件 echo-iap
+    private func hand(_ r: VerificationResult<Transaction>) {
+        let t = Store.payload(r)
         waiting[t.id] = t
         onEvent?(Store.eventBody(r))
+    }
+
+    // ---------- 补查退款：Transaction.updates 没响的 ----------
+
+    // 网页已经交给服务器的退款（toldKey）。只留最近 200 次；丢了也只是再交一遍，服务器重复收没关系
+    private var told: [String] { return memory.stringArray(forKey: Store.toldName) ?? [] }
+    nonisolated static let toldName = "iapRefundsTold"
+
+    private func tell(_ key: String) {
+        var a = told
+        if a.contains(key) { return }
+        a.append(key)
+        memory.set(Array(a.suffix(200)), forKey: Store.toldName)
+    }
+
+    // App 到了前台（SceneDelegate 叫）：打开、从后台回来，控制中心 / 来电 / 弹窗 / 付款框关掉也算。
+    // back：真的进过后台（去苹果的网页申请退款一定要离开 App）→ 马上查，不看隔了多久。别的只让计时器接着走，离上次查满了才查
+    func appActive(back: Bool) {
+        clock?.cancel()                                      // 只留一个计时器
+        clock = Task { [weak self] in await self?.tick(back) }
+    }
+
+    // 离开前台：计时器停
+    func appInactive() {
+        clock?.cancel()
+        clock = nil
+    }
+
+    private func tick(_ back: Bool) async {
+        clocks += 1
+        defer { clocks -= 1 }
+        if back && !Task.isCancelled { await look(force: true) }
+        var tried: Date?                                     // 到点了没查成的（没登录、正在付款）也算一次，等下一个 10 分钟
+        while !Task.isCancelled {
+            let every = max(sweepEvery, 1)
+            if let last = [swept, tried].compactMap({ $0 }).max() {
+                let gap = Date().timeIntervalSince(last)
+                if gap >= 0 && gap < every {
+                    try? await Task.sleep(nanoseconds: UInt64((every - gap) * 1_000_000_000))
+                    continue
+                }
+            }
+            tried = Date()
+            await look(force: false)
+        }
+    }
+
+    // 另起一个任务去查：计时器半路被叫停时，翻到一半的交易记录不跟着断（断了会漏，还算查过了）
+    private func look(force: Bool) async {
+        await Task { await self.sweep(force: force) }.value
+    }
+
+    // force：不管隔了多久都查（网页刚问了 iapPending、真的从后台回来了）。
+    // 网页还没问过之前不查：事件没人接，没登录的人也用不着去翻 App Store 的记录。后来退出登录了也不查（signedIn）
+    func sweep(force: Bool = false) async {
+        guard pageReady else { return }
+        if buying { owed = true; return }                    // 正在付款：不插进去
+        let now = Date()
+        if !force, let last = swept {
+            let gap = now.timeIntervalSince(last)
+            if gap >= 0 && gap < sweepEvery { return }        // 负的 = 手机的钟往回调过：照查
+        }
+        if sweeping { again = again || force; return }
+        sweeping = true
+        defer { sweeping = false; again = false }
+        if !asked, let ask = signedIn, !(await ask()), !asked { return }      // 没登录：不查，也不算查过（问的这一会儿网页自己来了，就照查）
+        swept = Date()
+        repeat {
+            again = false
+            asked = false
+            looks += 1
+            let found = await refunds()
+            if buying { owed = true; break }                 // 查着查着开始付款了：先不发，付完重查
+            for r in found { hand(r) }
+        } while again
+    }
+
+    // 撤销了、还没交过的那几笔。手机这一侧核对没过的不发（服务器也不会收，留着只会一直再发），但算不算最新一期要看它
+    private func refunds() async -> [VerificationResult<Transaction>] {
+        var all: [UInt64: VerificationResult<Transaction>] = [:]
+        var list: [PastPurchase] = []
+        for await r in Transaction.all {
+            let t = Store.payload(r)
+            if all[t.id] != nil { continue }
+            var good = false
+            if case .verified = r { good = true }
+            all[t.id] = r
+            list.append(PastPurchase(id: t.id, originalId: t.originalID, purchased: t.purchaseDate, revoked: t.revocationDate, verified: good))
+        }
+        return Store.missed(list, told: told).compactMap { all[$0] }
     }
 
     // ---------- 给网页的方法 ----------
@@ -293,7 +458,10 @@ final class Store {
         guard !buying else { return .fail("busy", "another purchase is still open") }
         guard AppStore.canMakePayments else { return .fail("payments-disabled", "this device does not allow purchases (Screen Time)") }
         buying = true
-        defer { buying = false }
+        defer {
+            buying = false
+            if owed { owed = false; Task { await self.sweep(force: true) } }      // 付款时欠着的那一遍
+        }
         do {
             guard let p = try await Product.products(for: [id]).first else { return .fail("not-found", "no such product in the App Store: " + id) }
             let opts: Set<Product.PurchaseOption> = [.appAccountToken(uuid)]
@@ -338,7 +506,7 @@ final class Store {
         return .ok(o)
     }
 
-    // 还没 finish 的交易（网页打开时问一次：上次被杀、没交给服务器的都在这里）
+    // 还没 finish 的交易（网页打开时问一次：上次被杀、没交给服务器的都在这里）。回完话顺手补查一遍退款
     func pending() async -> StoreReply {
         var seen = Set<UInt64>()
         var out: [[String: Any]] = []
@@ -347,6 +515,9 @@ final class Store {
             waiting[t.id] = t
             if seen.insert(t.id).inserted { out.append(Store.eventBody(r)) }
         }
+        pageReady = true
+        asked = true
+        Task { await self.sweep(force: true) }
         return .ok(["transactions": out])
     }
 
@@ -363,6 +534,7 @@ final class Store {
         guard let tx = t else { return .ok(["finished": false, "transactionId": transactionId, "reason": "not-unfinished"]) }
         await tx.finish()
         waiting[id] = nil
+        if let at = tx.revocationDate { tell(Store.toldKey(id, at)) }      // 退款交到服务器了：以后补查不再发
         return .ok(["finished": true, "transactionId": transactionId])
     }
 
@@ -372,6 +544,25 @@ final class Store {
         do {
             try await AppStore.showManageSubscriptions(in: s)
             return .ok(["shown": true])
+        } catch {
+            return .fail(Store.code(error), Store.text(error))
+        }
+    }
+
+    // App Store 的国家。没登录 App Store、问不出来：code 是空的，不算出错。现问现回，手机上不存（苹果：不要和客人的资料存在一起）
+    func storefront() async -> StoreReply {
+        let s = await Storefront.current
+        return .ok(["code": Store.countryCode(s?.countryCode)])
+    }
+
+    // 苹果签名的 App 交易：里面的 appTransactionId 每个 Apple 账户、每个 App 一个。登录时交给服务器，
+    // 家长以后在苹果那边撤回同意，苹果发给服务器的 RESCIND_CONSENT 里带着同一个编号，服务器才认得出是谁。
+    // 手机这一侧核对没过的也照样回（服务器自己核对签名）。没登录 App Store、没网：fail，网页不带它照样登录，下次再补。
+    // 不调会弹登录框的那个刷新方法：苹果说只能在人自己点了什么以后用
+    func appTransaction() async -> StoreReply {
+        do {
+            let r = try await AppTransaction.shared
+            return .ok(["jws": r.jwsRepresentation])
         } catch {
             return .fail(Store.code(error), Store.text(error))
         }

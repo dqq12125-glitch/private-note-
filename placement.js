@@ -659,7 +659,7 @@
     if (!alts.length) {
       const f = res.fail || (res.err === 'not-allowed' || res.err === 'audio-capture' ? 'mic' : '');
       if (f === 'mic') { speakOff('mic'); return; }
-      if (f === 'net' || f === 'key' || f === 'nokey' || f === 'mute') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : f === 'mute' ? 'mic' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
+      if (f === 'net' || f === 'key' || f === 'nokey' || f === 'mute' || f === 'engine') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : f === 'mute' ? 'mic' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
       if (f === 'stop') { if (hint) hint.textContent = t('place.s.mic'); return; }
       U.unheard++;
       if (U.unheard >= 2) { mark(0, { unheard: 1 }); return; }

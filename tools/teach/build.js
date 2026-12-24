@@ -35,7 +35,7 @@ async function build(lang, opt) {
   const { X, left } = trim(Z.source(lang, { src: opt.src }), ready(Z.source(lang, { src: opt.src })));
   if (left.length) note.push(`not finished, left out: ${left.join(' ')}`); if (bad.errors.length) note.push(`${bad.errors.length} errors that do not stop the build: node tools/teach/check.js ${lang}`);
   if (!X.zs.length) return { lang, out, note, stop };
-  const clash = X.zs.length > 1 ? await require('./lib/judge.js').clash(lang, { src: opt.src, upTo: ready(Z.source(lang, { src: opt.src })), threads: opt.threads }) : {};
+  const clash = !opt.onlyMean && X.zs.length > 1 ? await require('./lib/judge.js').clash(lang, { src: opt.src, upTo: ready(Z.source(lang, { src: opt.src })), threads: opt.threads }) : {};
   if (!opt.onlyMean) out.push([`${lang}.js`, dataText(pack(X, { clash }))]);
   Z.pairs(lang).forEach(m => { const M = Z.mean(m, lang, { src: opt.src }); M.errs.forEach(e => note.push(e.msg)); const R = packMean(X, M); if (R.miss.length) note.push(`${m}: ${R.miss.length} meanings missing, English is shown instead`); out.push([`mean-${lang}-${m}.js`, meanTextOf(lang, m, R.map)]); });
   return { lang, out, note, stop };

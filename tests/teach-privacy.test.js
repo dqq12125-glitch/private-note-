@@ -14,6 +14,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const FN = require('./fake-native');
 const ROOT = path.join(__dirname, '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
@@ -258,7 +259,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const before = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent0 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
-      await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family || (s.settings.family = { who: 'open', step: '', done: '' }); f.consent = { at: Date.now(), v: EchoSetup.docV() }; });
+      await WHO.agree(p);
       const after = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent1 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
@@ -279,14 +280,14 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.goto(base + '/index.html' + q);
       await p.waitForFunction(() => window.EchoTeach && EchoTeach.S && EchoTeach.E && !EchoTeach.E.RT.preStart);
       await p.waitForTimeout(1200);
-      const st = await p.evaluate(ok => {
-        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.who = 'adult'; s.teach.know = 'none';
-        s.settings.family = { who: 'open', step: '', done: '' };
-        if (ok) s.settings.family.consent = { at: Date.now(), v: EchoSetup.docV() };
+      await WHO.set(p, 'adult'); if (agreed) await WHO.agree(p);
+      const st = await p.evaluate(() => {
+        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.know = 'none';
+        if (!s.settings.family) s.settings.family = { who: 'open', step: '', done: '' };
         EchoTeach.save();
         localStorage.setItem('echo-cloud-token', 'tok-back');
         return { lang: EchoTeach.lang, held: EchoTeach.held() };
-      }, agreed);
+      });
       check(st.lang === 'es' && st.held === !agreed, name + '：先写好存档（西语课、' + (agreed ? '同意过' : '没同意过') + '、登录过）', st);
       slowCourse = 600; got.length = 0;
       await p.reload();

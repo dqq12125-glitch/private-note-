@@ -110,8 +110,19 @@
   // game.js 在学别的语言时 variant('.c', () => ({ lang })) 打开：键有 .c 版本就用它。英语课不打开，一切照旧
   let VAR = '', VARP = null;
   function variant(sfx, params) { VAR = sfx || ''; VARP = params || null; return api; }
+  // 第二层：13 岁以上的另一种说法，写成「键@adult」（18+）、「键@teen」（13–17）、「键@open」（两种都用），在 who-texts.js 里。
+  // who.js 知道是谁以后叫 audience('adult' / 'teen' / '')；孩子（和家庭版）是 ''：不找第二层，拿到的字和以前一样
+  let AUD = null;
+  function audience(a) { AUD = a === 'adult' ? ['@adult', '@open'] : a === 'teen' ? ['@teen', '@open'] : null; return api; }
+  // 给他看的是哪个键：键.c@adult → 键.c@open → 键@adult → 键@open；都没有返回 ''（照旧找 键.c、键）
+  function forWho(key, l, vr) {
+    for (const v of vr ? [vr, ''] : ['']) for (const a of AUD) if (find(key + v + a, l)) return key + v + a;
+    return '';
+  }
   function text(key, p, l, safe) {
-    if (VAR && find(key + VAR, known(l) ? l : lang())) { key = key + VAR; p = Object.assign({}, typeof VARP === 'function' ? VARP() : VARP, p); }
+    const k1 = AUD ? forWho(key, known(l) ? l : lang(), VAR) : '';
+    if (k1) { if (VAR && k1.startsWith(key + VAR + '@')) p = Object.assign({}, typeof VARP === 'function' ? VARP() : VARP, p); key = k1; }
+    else if (VAR && find(key + VAR, known(l) ? l : lang())) { key = key + VAR; p = Object.assign({}, typeof VARP === 'function' ? VARP() : VARP, p); }
     const f = find(key, known(l) ? l : lang());
     if (!f) return key;
     let v = f.v;
@@ -124,7 +135,7 @@
   }
   const t = (key, p, l) => text(key, p, l, false);
   const h = (key, p, l) => text(key, p, l, true);
-  function raw(key, l) { const f = find(key, known(l) ? l : lang()); return f ? f.v : undefined; }
+  function raw(key, l) { const l1 = known(l) ? l : lang(), f = find((AUD && forWho(key, l1, '')) || key, l1); return f ? f.v : undefined; }
   // 数据里只有 zh / en 的东西，在另外五种语言里的写法：名字表、台词表里按英文找；繁体从简体转。没有给 null
   const extra = l => l !== 'zh' && l !== 'en';
   function other(o, l, course) {
@@ -318,7 +329,7 @@
     return out;
   }
   const api = {
-    BASE, LANGS, add, t, h, raw, pick, gloss, label, lang, set, use, missing, esc, variant,
+    BASE, LANGS, add, t, h, raw, pick, gloss, label, lang, set, use, missing, esc, variant, audience,
     // 有没有这个键：看这门语言自己和它会退到的那几种（别的语言界面里还没翻、但有英文的也算有）
     has: (key, l) => !!find(key, l || lang()),
     keys: l => Object.keys(T[l || BASE] || {}),

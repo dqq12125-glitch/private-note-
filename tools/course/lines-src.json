@@ -1,7 +1,7 @@
 {
  "fmt": 1,
  "note": "游戏里写死的英语台词（课程内容以外）。node tools/course/lines.js 生成，不要手改。翻译写在 tools/course/<语言>/lines.json，格式见 tools/course/SPEC.md §8",
- "stats": {"lines":2498,"templates":93,"terms":{"monster":386,"move":63,"item":33,"place":83,"skill":8,"crystal":12,"type":4,"person":297,"sign":42,"ui":15},"bySrc":{"dex.js":386,"game.js":2,"isles/a-hello-crayon.js":191,"isles/b-farm-school-lab.js":481,"isles/c-circus-clock-party.js":421,"isles/d-jungle-city-sports.js":396,"isles/e-snow-ruins-league.js":373,"monsters.js":5,"setup.js":17,"story.js":148,"world.js":78},"byKind":{"ask":35,"opt":152,"say":1624,"sign":163,"speak":137,"ui":387},"templatesBySrc":{"isles/a-hello-crayon.js":4,"isles/b-farm-school-lab.js":4,"isles/c-circus-clock-party.js":5,"isles/d-jungle-city-sports.js":7,"isles/e-snow-ruins-league.js":5,"monsters.js":27,"setup.js":1,"story.js":16,"world.js":24},"templatesByKind":{"opt":2,"say":62,"sign":3,"speak":26},"freeTemplates":26,"withVars":89,"words":21273},
+ "stats": {"lines":2498,"templates":93,"terms":{"monster":386,"move":63,"item":33,"place":84,"skill":8,"crystal":12,"type":4,"person":297,"sign":42,"ui":15},"bySrc":{"dex.js":386,"game.js":2,"isles/a-hello-crayon.js":191,"isles/b-farm-school-lab.js":481,"isles/c-circus-clock-party.js":421,"isles/d-jungle-city-sports.js":396,"isles/e-snow-ruins-league.js":373,"monsters.js":5,"setup.js":17,"story.js":148,"world.js":78},"byKind":{"ask":35,"opt":152,"say":1624,"sign":163,"speak":137,"ui":387},"templatesBySrc":{"isles/a-hello-crayon.js":4,"isles/b-farm-school-lab.js":4,"isles/c-circus-clock-party.js":5,"isles/d-jungle-city-sports.js":7,"isles/e-snow-ruins-league.js":5,"monsters.js":27,"setup.js":1,"story.js":16,"world.js":24},"templatesByKind":{"opt":2,"say":62,"sign":3,"speak":26},"freeTemplates":26,"withVars":89,"words":21273},
  "lines": [
    {"id":"l4nttaw","en":"I never asked about you. Let me ask now.","zh":"我之前忘了问你的情况，现在补上吧。","src":"story.js","kind":"say","who":"Professor Echo","g":["f","m"]},
    {"id":"lwi02y8","en":"Oh! Hello again!","zh":"哎呀，你好！","src":"story.js","kind":"say","who":"Professor Echo","g":["f","m"]},
@@ -2421,7 +2421,7 @@
    {"id":"lybkm30","en":"Cactuskid lives in the hot desert. It drinks water once a month.","zh":"仙人掌仔住在炎热的沙漠里。它一个月只喝一次水。","src":"dex.js","kind":"ui","who":"Cactuskid","g":["f"]},
    {"id":"lkdakof","en":"Cactusking stands tall in the sun. Travelers rest in its shade.","zh":"仙人掌王在阳光下站得高高的。旅行者在它的影子里休息。","src":"dex.js","kind":"ui","who":"Cactusking","g":["f"]},
    {"id":"l6hop66","en":"Junglefrog has bright colors on its skin. The colors say: do not touch!","zh":"丛林蛙的皮肤颜色很鲜艳。这些颜色在说：别碰我！","src":"dex.js","kind":"ui","who":"Junglefrog","g":["f"]},
-   {"id":"lvwpebc","en":"Kelpdrifter goes on long trips with the waves. It visits islands all over the world.","zh":"海藻漂客跟着海浪去远方旅行，它拜访过世界各地的小岛。","src":"dex.js","kind":"ui","who":"Kelpdrifter","g":["f"]},
+   {"id":"lvwpebc","en":"Kelpdrifter goes on long trips with the waves. It visits islands all over the world.","zh":"海藻漂流客跟着海浪去远方旅行，它拜访过世界各地的小岛。","src":"dex.js","kind":"ui","who":"Kelpdrifter","g":["f"]},
    {"id":"l1n38wun","en":"Leafgecko climbs trees with its sticky feet. It loves the rain.","zh":"叶壁虎用黏黏的脚爬树。它最喜欢下雨天。","src":"dex.js","kind":"ui","who":"Leafgecko","g":["f"]},
    {"id":"l1sluzwb","en":"Vinelizard swings from vine to vine. It is very fast in the jungle.","zh":"藤蜥蜴在藤蔓之间荡来荡去。它在丛林里跑得非常快。","src":"dex.js","kind":"ui","who":"Vinelizard","g":["f"]},
    {"id":"lidr6tk","en":"Jungleking guards the old jungle. Trees grow where it walks.","zh":"丛林王守护着古老的丛林。它走过的地方会长出大树。","src":"dex.js","kind":"ui","who":"Jungleking","g":["f"]},
@@ -2509,7 +2509,7 @@
    {"id":"ttodv0y","en":"{mon} is your partner now. Take good care of it!","zh":"{mon} 现在是你的伙伴了，要好好照顾它哦！","slots":{"mon":"monster"},"src":"story.js","kind":"say","who":"Professor Echo","g":["f","m"],"dom":"starter"},
    {"id":"t10vuqgh","en":"Monsters here listen to English. Speak clearly, and {mon} will be strong.","zh":"这里的怪兽听英语。你说得越清楚，{mon} 就越强。","slots":{"mon":"monster"},"src":"story.js","kind":"say","who":"Professor Echo","g":["f","m"],"dom":"starter"},
    {"id":"tvc45s7","en":"The legendary {mon} is looking at you!","zh":"传说中的{mon}正盯着你！","slots":{"mon":"monster"},"src":"story.js","kind":"say","who":"Narrator","g":["f","m"]},
-   {"id":"t1l82rvb","en":"{mon} went back to sleep deep in the cave.","zh":"{mon}回到洞穴深处睡着了。再也见不到它了。","slots":{"mon":"monster"},"src":"story.js","kind":"say","who":"Narrator","g":["f","m"]},
+   {"id":"t1l82rvb","en":"{mon} went back to sleep deep in the cave.","zh":"{mon}回去睡着了。下次来，它还在这里。","slots":{"mon":"monster"},"src":"story.js","kind":"say","who":"Narrator","g":["f","m"]},
    {"id":"t15pd80w","en":"Team Hush took our {crystal}!","zh":"嘘声团把我们的{crystal}偷走了！","slots":{"crystal":"crystal"},"src":"story.js","kind":"say","g":["f","m"]},
    {"id":"tduz7j0","en":"Without the crystal, people forget the words of {text}.","zh":"没有水晶，大家会慢慢忘掉这座岛的英语。","slots":{"text":"content"},"src":"story.js","kind":"say","g":["f","m"]},
    {"id":"tvewoi7","en":"You got the {crystal} back!","zh":"你夺回了{crystal}！","slots":{"crystal":"crystal"},"src":"story.js","kind":"say","who":"Narrator","g":["f","m"]},
@@ -2896,7 +2896,7 @@
     {"id":"cactusking","en":"Cactusking","zh":"仙人掌王"},
     {"id":"junglefrog","en":"Junglefrog","zh":"丛林蛙"},
     {"id":"kelplet","en":"Kelplet","zh":"海藻宝"},
-    {"id":"kelpdrifter","en":"Kelpdrifter","zh":"海藻漂客"},
+    {"id":"kelpdrifter","en":"Kelpdrifter","zh":"海藻漂流客"},
     {"id":"leafgecko","en":"Leafgecko","zh":"叶壁虎"},
     {"id":"vinelizard","en":"Vinelizard","zh":"藤蜥蜴"},
     {"id":"jungleking","en":"Jungleking","zh":"丛林王"},
@@ -3169,7 +3169,8 @@
     {"id":"route5","en":"Route 6","zh":"6 号路"},
     {"id":"route7","en":"Route 8","zh":"8 号路"},
     {"id":"route11","en":"Route 12","zh":"12 号路"},
-    {"id":"route12","en":"Route 13","zh":"13 号路"}
+    {"id":"route12","en":"Route 13","zh":"13 号路"},
+    {"id":"warmspring","en":"Warm Spring Isle","zh":"暖泉岛"}
   ],
   "skill": [
     {"id":"cut","en":"Clear Way","zh":"开路"},

@@ -1,5 +1,6 @@
 // 测试的小工具：打勾（✓ / ✗ 一行一个，tools/test-all.js 按这个数）、起一个本机的 Worker（Miniflare = 和线上一样的 workerd）、
 // 调接口、开 WebSocket、直接读写 D1
+import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -21,7 +22,7 @@ export async function until(fn, ms, step) {
 }
 export function section(s) { console.log('\n— ' + s); }
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CLOUD = ROOT;
 
 // D1 的表：照 migrations/*.sql 建（去掉注释，按「;」分开）

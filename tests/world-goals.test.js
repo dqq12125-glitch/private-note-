@@ -74,13 +74,13 @@ const H = require('./helpers');
   // 第 6 岛（自动）：人说的话先只给英文，点「译」才显示，并记进当天的学习记录
   await t.save({ map: 't5', x: -1, y: -1, arrive: 'door:C', badges: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }, visited: { 0: 1, 5: 1 }, flags: { ch5: 1, c5intro: 1 } });
   await t.idle();
-  await t.talkTo(n => n.name === 'Juggler Pip');
+  await t.talkTo(n => n.name === 'Swim Club Coach');   // 杂耍人、棋社的都有委托了，先说委托的话
   await t.typed();
   check(await p.evaluate(() => { const z = document.getElementById('d-zh'); return !!z && z.tagName === 'BUTTON' && z.textContent === '译'; }), '社团岛（自动）：中文收成「译」按钮');
   await t.shot('wg-zh-fold');
   const taps0 = await S(() => EchoGame.dayLog().zhTaps || 0);
   await p.click('#d-zh'); await W(200);
-  check(await p.evaluate(() => { const z = document.getElementById('d-zh'); return !!z && z.tagName === 'DIV' && /抛五个球/.test(z.textContent); }), '点「译」显示中文');
+  check(await p.evaluate(() => { const z = document.getElementById('d-zh'); return !!z && z.tagName === 'DIV' && /游泳社的教练/.test(z.textContent); }), '点「译」显示中文');
   check((await S(() => EchoGame.dayLog().zhTaps)) === taps0 + 1, '点「译」记进当天的学习记录（zhTaps）');
   check((await t.dbg()).dlg, '点「译」不会翻到下一页');
   await t.closeDlg();

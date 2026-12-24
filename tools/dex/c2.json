@@ -1140,7 +1140,7 @@
   "no": 344,
   "id": "kelpdrifter",
   "en": "Kelpdrifter",
-  "zh": "海藻漂客",
+  "zh": "海藻漂流客",
   "types": [
    "grass",
    "water"
@@ -1171,7 +1171,7 @@
    "drifter"
   ],
   "dexEn": "Kelpdrifter goes on long trips with the waves. It visits islands all over the world.",
-  "dexZh": "海藻漂客跟着海浪去远方旅行，它拜访过世界各地的小岛。"
+  "dexZh": "海藻漂流客跟着海浪去远方旅行，它拜访过世界各地的小岛。"
  },
  {
   "no": 345,

@@ -311,7 +311,9 @@
     city: { wall: 'bin postbox hydrant news planter bike bench', edge: 'cone barrier bench news hydrant bin', wide: 'busstop stall picnic', small: 'cone flowerpot', lamp: 'lamp' },
     sports: { wall: 'ballcart bench hurdle bike trophy', edge: 'hurdle ballcart trophy ball sail bench', wide: 'goal podium scoreb stall', small: 'cone rocks', lamp: 'lamp', flag: 2 },
     snow: { wall: 'woodpile sled skis barrel snowpile lantern', edge: 'snowman sled skis icicles campfire stump woodpile', wide: 'tent picnic cart', small: 'snowpile rocks', lamp: 'lantern' },
-    ruins: { wall: 'urn pot crate torch urn', edge: 'column urn tablet brazier ruinwall column', wide: 'fallen tent ruinwall', small: 'rocks urn shrooms', lamp: 'brazier' }
+    ruins: { wall: 'urn pot crate torch urn', edge: 'column urn tablet brazier ruinwall column', wide: 'fallen tent ruinwall', small: 'rocks urn shrooms', lamp: 'brazier' },
+    // 神兽岛（isles/l-legends.js 的 def.props）：没人住的热泉岛，只放泡温泉用得着的；own = 不掺野外的那几样，beach = 沙地边上只放这些
+    spring: { wall: 'bucket basket', edge: 'bucket log lantern bench jar basket stump lantern', wide: 'hammock', small: 'rocks shells rocks shrooms', lamp: 'lantern', beach: ['parasol', 'castle', 'bench'], own: true }
   };
   Object.values(SETS).forEach(s => ['wall', 'edge', 'wide', 'small'].forEach(k => { s[k] = s[k].split(' '); }));
   // 路上（不是小镇）林子边多放野外的东西
@@ -328,7 +330,7 @@
 
   function plan(m) {
     if (!m || (m.kind !== 'town' && m.kind !== 'route') || !m.grid) return [];
-    const W = m.W, H = m.H, town = m.kind === 'town', S = SETS[m.theme] || SETS.hello, R = rng(seedOf('props:' + m.id)), out = [];
+    const W = m.W, H = m.H, town = m.kind === 'town', S = SETS[(m.def && m.def.props) || m.theme] || SETS.hello, R = rng(seedOf('props:' + m.id)), out = [];
     const WALK = (root.EchoMaps && root.EchoMaps.WALK) || '.,=F^v<>o@S:_ueI%U', ch = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? '' : m.grid[y][x]);
     const open = (x, y) => { const c = ch(x, y); return !!c && (WALK.includes(c) || (c >= '1' && c <= '9') || c === '*'); }, tree = (x, y) => { const c = ch(x, y); return !!c && TREE.includes(c); };
     // 不许碰的格子：人、门口、告示牌、出口、故事里的标记、道具、机关、障碍、坎、瀑布……
@@ -368,7 +370,7 @@
       }
       return null;
     };
-    const A = W * H, cut = (v, a, b) => Math.max(a, Math.min(b, Math.round(v))), nWide = cut(A / 330, 2, 5), nEdge = cut(A / (town ? 100 : 110), 8, 13), wide = bag(town ? S.wide : S.wide.concat(WILD.wide)), edge = bag(town ? S.edge : S.edge.concat(WILD.edge)), beach = bag(BEACH);
+    const A = W * H, cut = (v, a, b) => Math.max(a, Math.min(b, Math.round(v))), nWide = cut(A / 330, 2, 5), nEdge = cut(A / (town ? 100 : 110), 8, 13), wide = bag(town || S.own ? S.wide : S.wide.concat(WILD.wide)), edge = bag(town || S.own ? S.edge : S.edge.concat(WILD.edge)), beach = bag(S.beach || BEACH);
     for (let i = 0; i < 5; i++) stand(beach(), 2.2, 'sand');
     for (let i = 0; i < (town ? 4 : 3); i++) stand(S.lamp, 4.2);
     for (let i = 0; i < nWide; i++) stand(wide(), 3);
@@ -396,7 +398,7 @@
     });
 
     // ---- 路边的小东西：贴着走不进去的格子（林子、石头、水、篱笆），或者四格的角上 ----
-    const small = bag(town ? S.small : S.small.concat(WILD.small)), sand = bag(SAND), flats = [];
+    const small = bag(town || S.own ? S.small : S.small.concat(WILD.small)), sand = bag(SAND), flats = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       if (!open(x, y) || no.has(K(x, y))) continue; const c = ch(x, y);
       DIRS.forEach(d => { const q = ch(x + d[0], y + d[1]); if (q && !open(x + d[0], y + d[1]) && !/[A-Z]/.test(q.replace(/[TRDS]/, '')) && !DOORS.includes(q)) flats.push({ x: x + .5 + d[0] * .5, z: y + .5 + d[1] * .5, d, c, s: R() - (c === '=' ? .3 : 0) }); });

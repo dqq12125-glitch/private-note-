@@ -309,7 +309,7 @@
 "Our Color Crystal is gone! Everything is grey. I cannot battle now.": {"zh":"我们的颜色水晶不见了！到处都是灰色的，我现在没心思对战。","file":"isles/a-hello-crayon.js","h":"132qj5n"},
 "Listen to the speaker. Walk only on that colour!": {"zh":"听广播：只能踩广播说的那种颜色！","file":"isles/a-hello-crayon.js","who":"Rainbow Crab","h":"gb7kc"},
 "The legendary {mon} is looking at you!": {"zh":"传说中的{mon}正盯着你！","file":"story.js","who":"Narrator","note":"{…} 照样留着","h":"10wazhv"},
-"{mon} went back to sleep deep in the cave.": {"zh":"{mon}回到洞穴深处睡着了。再也见不到它了。","file":"story.js","who":"Narrator","note":"{…} 照样留着","h":"1h2bbl2"},
+"{mon} went back to sleep deep in the cave.": {"zh":"{mon}回去睡着了。下次来，它还在这里。","file":"story.js","who":"Narrator","note":"{…} 照样留着","h":"t0h2os"},
 "Team Hush took our {crystal}!": {"zh":"嘘声团把我们的{crystal}偷走了！","file":"story.js","note":"{…} 照样留着","h":"1phsfrl"},
 "Without the crystal, people forget the words of {text}.": {"zh":"没有水晶，大家会慢慢忘掉这座岛的英语。","file":"story.js","note":"{…} 照样留着","h":"1i3lv4t"},
 "You got the {crystal} back!": {"zh":"你夺回了{crystal}！","file":"story.js","who":"Narrator","note":"{…} 照样留着","h":"1thj2ok"},

@@ -103,6 +103,11 @@
 .te:not(.te-w) .te-in.fit2 { padding-top: 14px; gap: 7px; }
 .te:not(.te-w) .te-in.fit3 { padding-top: 12px; gap: 6px; }
 .te.te-w.te-s .te-in.fit2, .te.te-w.te-s .te-in.fit3 { padding-top: 6px; }
+/* 首页：小屏竖着拿、收到最后一级，行距再小一点；放不下能滚的时候，最下面那排（去冒险、再聊一次）钉在底部，上沿渐隐，看得出上面还有 */
+.te.te-s:not(.te-w) .te-sh-home .te-in.fit3 { padding-top: 10px; gap: 3px; }
+.te .te-sh-home .te-in.more { overflow: hidden auto; padding-bottom: 0; }
+.te .te-sh-home .te-in.more > .te-row.even:last-child { position: sticky; bottom: 0; z-index: 2; margin-top: 18px; padding-bottom: calc(var(--sb) + 4px); background: var(--sand); }
+.te .te-sh-home .te-in.more > .te-row.even:last-child::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(rgba(250, 236, 205, 0), var(--sand)); pointer-events: none; }
 .te .te-in:is(.fit1, .fit2, .fit3) .te-tag { min-height: 44px; padding: 13px 18px 7px; }
 .te .te-in:is(.fit1, .fit2, .fit3) .te-tag.l { padding-top: 8px; }
 .te.te-s .te-in.fit1 > .te-strip.wide, .te .te-in.fit1 .te-strip.wide { font-size: calc(18px * var(--z)); min-height: 46px; padding-top: 4px; padding-bottom: 4px; line-height: 1.2; }

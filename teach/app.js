@@ -14,7 +14,8 @@
 // EchoTeach.esc(字)        转义
 // EchoTeach.name(who)     岛民的名字（'hugo' → 意思语言里的写法；没有就用目标语言的）
 //
-// EchoTeach.say(id 或 { t, g, v, id, voice }, { rate, voice, who, slow, tile }) → Promise<念完了没有>   hush() 停
+// EchoTeach.say(id 或 { t, g, v, id, voice }, { rate, voice, who, slow, tile }) → Promise<念完了没有（一点声音都没有也是 false）>   hush() 停
+//                         { raw: true }（对战、岛民用，bridge.js）：照 game.js 的 say 给——false 没声音、'cut' 还没响就被换掉、别的不给
 //                         先放 assets/teach/voice/<语言>/<声音>/<键>.ogg，没有就 E.say。who = 说话的人（一个人一个声音）
 //                         id 是回声、句子、自己的词、岛民的话全名都行；{NAME} 这种空格：填好的字放 t，真正念的放 v
 //                         传数组或 { voice: [...] } 时按顺序一段一段放（带 {COUNTRY} 的岛民两段话）
@@ -115,7 +116,9 @@
 
   // ---------- 把别的文件插进来（排在这个文件后面、game.js 前面）----------
   // 加了文件写在这里（排在 home 前面）；公开版的开场（§2.1）也在 errand.js 里：第 1 节的「去用一下」就是开场
-  const FILES = ['units', 'know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'errand', 'home'];
+  // 试炼的题库一门课一份，只插正在学的那一门（没有核对过的那一份，EchoLegend 不会开岛）
+  const BANK = (() => { try { const P = window.EchoPacks, l = (P && P.on && P.course ? P.course() : localStorage.getItem('echo-course')) || 'en'; return ['es', 'ja', 'zh'].includes(l) ? l : 'en'; } catch (e) { return 'en'; } })();
+  const FILES = ['units', 'know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'trial', 'trial/mean', 'trial/' + BANK, 'trial-ui', 'bridge', 'errand', 'home'];
   if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="teach/teach.css">' + FILES.map(f => '<script src="teach/' + f + '.js"></' + 'script>').join(''));
 
   const DAY = 86400000, BUNDLED = ['es', 'ja', 'zh'];
@@ -334,13 +337,13 @@
     const q = { voice: o.voice, who: o.who || L.who, g: o.g || (/^[fm]$/.test(L.g || '') ? L.g : '') };
     const rate = o.rate || (o.slow ? .62 : 0);
     return voIndex().then(() => clipOf(L, q, !!o.tile)).then(hit => {
-      if (n !== sayN) return false;
+      if (n !== sayN) return o.raw ? 'cut' : false;
       const g = q.g || (q.who ? sexOf(q.who) : '') || undefined;
       const old = () => E.say(L.v || L.t, rate || undefined, g, true);
       const z = hit.v && VO.far && VO.far[hit.v + '/' + hit.k];
-      const p = z ? TeachUnits.url(M.lang, z, hit.v, hit.k).then(u => (n !== sayN ? null : u ? E.sayFile(u, L.v || L.t, rate, old) : old()))
+      const p = z ? TeachUnits.url(M.lang, z, hit.v, hit.k).then(u => (n !== sayN ? 'cut' : u ? E.sayFile(u, L.v || L.t, rate, old) : old()))
         : hit.v ? E.sayFile('assets/teach/voice/' + M.lang + '/' + hit.v + '/' + hit.k + '.' + VO.ext, L.v || L.t, rate, old) : old();
-      return Promise.resolve(p).then(() => n === sayN);
+      return Promise.resolve(p).then(r => (o.raw ? r : n === sayN && r !== false));   // false：一点声音都没放出来（game.js 的 silent）——上课的那几步靠它把字亮出来
     });
   }
   function say(x, o) {
@@ -353,9 +356,9 @@
       let chain = Promise.resolve(true);
       segs.forEach(seg => {
         chain = chain.then(ok => {
-          if (!ok || n !== sayN) return false;
+          if (n !== sayN) return false;
           const item = typeof seg === 'string' ? { t: seg, who: baseWho } : Object.assign({ who: baseWho }, seg);
-          return sayOne(item, o, n);
+          return sayOne(item, o, n).then(r => ok && r);   // 前一段没放出声音，后一段照样念
         });
       });
       return chain;

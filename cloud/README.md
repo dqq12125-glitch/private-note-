@@ -19,6 +19,7 @@
 | `wrangler.toml` | Worker 的配置：D1 绑定、每天的定时任务、每分钟限流绑定、不保密的配置（`[vars]`） |
 | `migrations/0001_init.sql` | D1 表结构（每张表在文件里有说明） |
 | `migrations/0002_talk_bank.sql` | AI 加时包：余额 `talk_bank`、买过的每一笔 `bank_tx`、正在聊的记下当天额度 |
+| `migrations/0003_refund_order.sql` | 退款分得清先后：订阅记下是哪一期（`bought_at`）、撤销退款的时间（`reversed_at`）。**先跑它再部署**，不然买东西会报错 |
 | `src/index.js` | 入口和路由、CORS、定时任务 |
 | `src/config.js` | 读配置（全部的默认值都在这里），正式环境的主机白名单 |
 | `src/auth.js` | 邮箱验证码、Sign in with Apple、会话、退出、撤销 Apple 授权 |

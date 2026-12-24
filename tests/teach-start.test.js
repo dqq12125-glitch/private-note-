@@ -10,6 +10,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
 const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
@@ -178,7 +179,8 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
       await p.evaluate(() => { EchoGame.closeModal(); EchoGame.T.settings(); });
       const st = await p.evaluate(() => ({ txt: document.querySelector('#sheet').textContent, want: ['set.kid.d', 'set.gate.d', 'set.lim.d'].map(k => EchoI18n.t('te.' + k)) }));
       check(st.want.every(x => st.txt.includes(x)) && !/Daily review|6 sentences|Weekly report/.test(st.txt), '家长设置的说明：一节课开锁，冒险时间照样算，没有以前的规矩', st);
-      await p.evaluate(() => { const s = EchoGame.S.settings; s.learner = 'open'; s.pin = ''; EchoGame.pinInviteT(); EchoGame.T.settings(); });
+      await WHO.set(p, 'adult');
+      await p.evaluate(() => { EchoGame.S.settings.pin = ''; EchoGame.pinInviteT(); EchoGame.T.settings(); });
       check(!await p.locator('#pin-pad').count(), '大人：不问');
       await p.locator('#set-learner [data-m=kid]').click(); await p.waitForSelector('#pin-pad');
       await p.locator('#modal [data-act=close]').click(); await p.waitForSelector('#set-learner');

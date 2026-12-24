@@ -1,0 +1,20 @@
+{
+  "_": "13 岁以上现在看得到、还写着家人或者课本的字，等哪个包写 @ 版或者收起来（tools/who/check.js 第 1 项）。弄好一条删一条；名单以外多出来的算没过。",
+  "list": [
+    { "pkg": "A", "why": "设置最下面「监护人同意书」：大家都改成「使用条款」，点开的也换", "keys": ["g.set.priv.consent", "su.doc.consent"] },
+    { "pkg": "B", "why": "设置里还有「能力检测」那一行，写着课程单元、按课本：写 @open 版，或者对 13 岁以上收起来（方案第 5.1 节没列到）", "keys": ["place.plan.*", "place.set.note", "place.sheet.none", "place.track.book"] },
+    { "pkg": "C1", "why": "聊天名单里「课本话题」那一组：13 岁以上不混课本里的人", "keys": ["tk.h.book*"] },
+    { "pkg": "E", "why": "传说的线索里两个任务写着「七上 8 个单元」「连续打卡 30 天」：公开版走不到这两样，要换说法或者换任务（方案没列到）", "keys": ["st.mile.book", "st.mile.streak"] }
+  ],
+  "flags_": "还直接读四个旧记号的文件（第 2 项）：n 是现在有几行。只许变少；改完的文件整条删掉。",
+  "flags": [
+    { "file": "game.js", "n": 7, "pkg": "A" },
+    { "file": "placement.js", "n": 3, "pkg": "B" },
+    { "file": "teach/app.js", "n": 10, "pkg": "B" },
+    { "file": "teach/start.js", "n": 1, "pkg": "B" },
+    { "file": "teach/plan.js", "n": 1, "pkg": "D" },
+    { "file": "setup.js", "n": 3, "pkg": "F" }
+  ],
+  "promptOk_": "13 岁以上能聊的岛民里，人设说到别人（孩子、学生）没关系的（第 4 项）：id（末尾 * 可以）和原因。C1 包写新的提示词时填。",
+  "promptOk": []
+}

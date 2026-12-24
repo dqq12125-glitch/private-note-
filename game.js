@@ -125,6 +125,7 @@
       'g.fail.net': '📶 没网，没法打分：连上网再说一次', 'g.fail.busy': '⏳ AI 有点忙，过一会儿再说一次',
       'g.fail.prep': '⏳ 手机正在准备这门语言的识别（第一次用要等一会儿）：先做下一题，过一两分钟再说',
       'g.fail.mute': '🎤 麦克风没有声音：关掉正在用麦克风的 App 或通话，再点一次话筒（不算错）', 'g.fail.micbusy': '🎤 麦克风打不开：可能正被通话或别的 App 用着，过一会儿再点一次（不算错）',
+      'g.fail.engine': '📱 手机的语音识别出了点问题，不是你说得不好（不算错）',
       'g.fail.unheard': '没听清，靠近一点、大声一点再试一次', 'g.fail.stop': '⏹ 停了。准备好了再点话筒说',
       'g.bar.nokey': '🔑 还没有 AI 密钥：口语没法自动打分，请家长在设置里粘贴', 'g.bar.net': '📶 连不上网：口语打分和聊天要联网',
       'g.bar.quota': '💳 AI 额度用完了，请告诉家长', 'g.bar.busy': '⏳ AI 太忙了，过一会儿再试', 'g.bar.code': '🔑 家庭口令不对，请告诉家长',
@@ -626,7 +627,7 @@
       'g.rp.hb.zh': ' · 说中文 {n} 句',
       'g.rp.hb.look': ' · 看中文 {a} 次 · 帮帮我 {b} 次',
       'g.rp.hist': '<h3>最近几周</h3><p class="rp-line">📈 学习日 {a}　🔥 不看字说对 {b}</p>',
-      'g.rp.cost.lt': '不到 0.01',
+      'g.rp.cost.lt': '💰 本周 AI 花费不到 ¥0.01',
       'g.rp.title.n': '{name} 的学习周报',
       'g.rp.title.me': '我的学习周报',
       'g.rp.sub': '{a} – {b} · 学习日 <b>{n}/7</b>',
@@ -838,6 +839,7 @@
       'g.fail.net': '📶 No internet, so I cannot score you. Connect and say it again', 'g.fail.busy': '⏳ The AI is a bit busy. Say it again in a moment',
       'g.fail.prep': '⏳ The phone is getting speech recognition ready for this language (only the first time). Go on with the next question and try speaking again in a minute or two',
       'g.fail.mute': '🎤 The microphone gave no sound. Close any call or app that is using it and tap the mic again (this does not count)', 'g.fail.micbusy': '🎤 The microphone would not open. A call or another app may be using it. Tap the mic again in a moment (this does not count)',
+      'g.fail.engine': '📱 The phone\'s speech recognition had a problem. It was not you, and it does not count',
       'g.fail.unheard': 'I didn\'t catch that. Move closer, speak louder and try again', 'g.fail.stop': '⏹ Stopped. Tap the mic when you are ready',
       'g.bar.nokey': '🔑 No AI key yet: speaking cannot be scored automatically. A parent can paste one in Settings', 'g.bar.net': '📶 No connection: scoring and Chat need the internet',
       'g.bar.quota': '💳 The AI credit has run out. Please tell a parent', 'g.bar.busy': '⏳ The AI is too busy. Try again in a moment', 'g.bar.code': '🔑 The family code is wrong. Please tell a parent',
@@ -1339,7 +1341,7 @@
       'g.rp.hb.zh': ' · Said in Chinese: {n}',
       'g.rp.hb.look': ' · Meanings looked up: {a} · "Help me" used: {b}',
       'g.rp.hist': '<h3>Recent weeks</h3><p class="rp-line">📈 Study days {a} &nbsp; 🔥 Said from memory {b}</p>',
-      'g.rp.cost.lt': 'under 0.01',
+      'g.rp.cost.lt': '💰 AI cost this week: under ¥0.01',
       'g.rp.title.n': '{name}\'s weekly report',
       'g.rp.title.me': 'My weekly report',
       'g.rp.sub': '{a} – {b} · Study days <b>{n}/7</b>',
@@ -2250,7 +2252,8 @@
 
   // ---------- 朗读：提前合成的自然配音（打包在 assets/voice）→ 阿里云现场合成（qwen3-tts-flash）→ 浏览器自带的英语声音 ----------
   // 不再用有道的在线发音接口（评估「必须改」第 7 条：非公开接口，没有商用授权）。APK 的 WebView 没有本机声音：配音和阿里云都不行时就不出声
-  const TTS = { voices: [], v: null, ok: 'speechSynthesis' in window, loaded: false };
+  // loaded：查过了（知道有没有）；all：上一次问到几个（不分语言）；none：上一次等够了还是一个都没有的时刻；slow：那时候问一次就要卡很久（voicesNow）
+  const TTS = { voices: [], v: null, ok: 'speechSynthesis' in window, loaded: false, all: 0, none: 0, slow: false };
   const PREF = [/(Aria|Jenny|Ava|Emma|Guy).*(Online|Natural)/i, /Google US English/i, /Samantha/i, /Microsoft (Aria|Jenny|Zira|David)/i, /Google UK English Female/i, /Karen|Daniel|Moira|Tessa/i];
   // ---------- 自然配音：tools/voice/gen.py 用本机开源模型 Kokoro（Apache-2.0）提前合成的固定句子（assets/voice/{f,m}/<key>.ogg，Opus） ----------
   // 文件名是规范化文本的 FNV-1a 哈希，和 tools/voice/key.js 一样；没合成的句子（拼了名字的）联网时用阿里云现场合成，再不行用本机声音
@@ -2287,6 +2290,7 @@
   function loadVoices() {
     if (!TTS.ok) return;
     const all = speechSynthesis.getVoices();
+    TTS.all = all.length;
     if (all.length) TTS.loaded = true;
     TTS.voices = LANG ? all.filter(v => LANG.tts.web.test(v.lang)) : all.filter(v => /^en([-_]|$)/i.test(v.lang));   // 别的课：挑那门语言的本机声音
     pickVoice();
@@ -2305,20 +2309,29 @@
   function endPlaying() { $$('.spk.playing').forEach(b => b.classList.remove('playing')); }
   function startPlaying() { const main = $('#p-body .spk:not(.mini)'); if (main) main.classList.add('playing'); }
   // 没有能用的声音（没有配音、连不上阿里云、也没有本机声音）：不出声，APK 里第一次提醒一下。
-  // 按句子长短停一小会儿再算「读完」（背景音乐照样压低这一会儿），对话、剧场的节奏和有声音时差不多
+  // 按句子长短停一小会儿再算「读完」（背景音乐照样压低这一会儿），对话、剧场的节奏和有声音时差不多。
+  // 「读完」的时候给 false = 这一句一点声音都没有；给 'cut' = 还没响就被换掉了（nextSay）；别的时候什么都不给。要听的字藏着的地方靠它把字亮出来（orShow、上课的 steps.js）
   function silent(res, text) {
     endPlaying();
     if (!RT.ttsWarned && window.ECHO_APP) { RT.ttsWarned = true; toast(tr('g.tts.silent')); }
-    setTimeout(res, Math.min(1500, 200 + String(text || '').length * 20));
+    setTimeout(() => res(false), Math.min(1500, 200 + String(text || '').length * 20));
   }
+  // 换下一句（点了停、开了话筒也算）：编号加一，前面那句作废。前面那句要是一声都还没响（在等名单、在合成、在从数据库里读），马上算完，给 'cut'——
+  // 不等它自己发现（云端合成最多等 6 秒）：大招的问题还没出声就点了话筒，要赶紧把字亮出来，不然听也没听到、看也看不见（2026-12-23）
+  function nextSay(res) { const f = RT.sayCut; RT.sayCut = res || null; RT.sayId = (RT.sayId || 0) + 1; if (f) f('cut'); return RT.sayId; }
+  // 第 id 句响起来了：再被打断也算听到过
+  function heardSay(id) { if (RT.sayId === id) RT.sayCut = null; }
+  // 这一句没响起来就完了：时间到了的算没声音（false），被换掉的是 'cut'
+  const unheard = id => (RT.sayId !== id ? 'cut' : false);
   // 放一段音频（配音文件或阿里云合成的地址）；放不出来就 onFail()（没给就不出声）
   function playUrl(text, rate, res, g, url, onFail) {
-    const a = RT.audio || (RT.audio = new Audio());
-    let done = false;
-    const fin = () => { if (done) return; done = true; endPlaying(); res(); };
-    const t = setTimeout(fin, 4000 + text.length * 200);
-    a.onended = fin;
-    a.onerror = () => {
+    const a = RT.audio || (RT.audio = new Audio()), id = RT.sayId;
+    let done = false, on = false;   // on：真的响起来过
+    const fin = r => { if (done) return; done = true; endPlaying(); res(r); };
+    // 时间到了一声都没响过（卡在加载上），也不是被别的句子换掉的：算没有声音
+    const t = setTimeout(() => { if (!done) fin(on ? undefined : unheard(id)); }, 4000 + text.length * 200);
+    a.onended = () => fin();
+    const bad = a.onerror = () => {
       if (done) return;
       done = true; clearTimeout(t);
       if (onFail) onFail(); else silent(res, text);
@@ -2333,16 +2346,23 @@
     // iPhone：换 src 以后加载时会把 playbackRate 换回 defaultPlaybackRate，两个都设，开始放的时候再对一次
     try { a.defaultPlaybackRate = r; } catch (e) { /* 老浏览器没有 */ }
     a.playbackRate = r;
-    a.onplaying = () => { if (Math.abs(a.playbackRate - r) > 0.01) a.playbackRate = r; };
+    a.onplaying = () => { on = true; heardSay(id); if (Math.abs(a.playbackRate - r) > 0.01) a.playbackRate = r; };
     try { a.preservesPitch = true; a.webkitPreservesPitch = true; } catch (e) { /* 老浏览器没有 */ }
     startPlaying();
     const pr = a.play();
     // 被下一句打断（AbortError：翻单词卡、连着点 🔊 时上一句还没放完）不是「要点一下才能出声」，不提示
-    if (pr && pr.catch) pr.catch(e => { if (!done && !(e && e.name === 'AbortError')) toast(tr('g.tts.tap')); fin(); });
+    // 文件放不了（NotSupportedError）也不是：和 onerror 一样往后备走。2026-12-22 在电脑上量的：Chrome 先发 error 再到这儿（这一行碰不到），
+    // WebKit 反过来、先到这儿——以前就算「念完了」，后面的云端、本机声音一个都没试
+    if (pr && pr.catch) pr.catch(e => { if (e && e.name === 'NotSupportedError') { bad(); return; } if (!done && !(e && e.name === 'AbortError')) toast(tr('g.tts.tap')); fin(!on && RT.sayId !== id ? 'cut' : undefined); });
   }
   // g：对话角色的声音 'f' / 'm'；不传就用默认声音。朗读的时候把背景音乐压低，读完恢复
   // 只认最新的一句：新的一句打断旧的时，旧的那句晚一点才结束也不会提前把音乐放回来
   let duckTok = null;
+  function ducked(run) {
+    const m = MUS(), tok = {};
+    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
+    return run().then(r => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } return r; });
+  }
   // own（别的课才看）：这句本来就是这门语言的话（聊天里的示范句、词卡，talk.js 给），不在条目表里也照这门语言念
   function say(text, rate, g, own) {
     if (!text) return Promise.resolve();
@@ -2351,28 +2371,32 @@
     // 有台词翻译表（SPEC §8）的：念翻好的那句（课程包里有配音就放配音，没有用本机声音）
     if (LANG && !own && !entryOf(text) && !(PK() && packClip(text, g))) {
       const ln = lineOf(text);
-      if (!ln) return new Promise(res => setTimeout(res, Math.min(1500, 200 + String(text).length * 20)));
+      if (!ln) return new Promise(res => setTimeout(() => res(false), Math.min(1500, 200 + String(text).length * 20)));
       text = ln.t;
     }
-    const m = MUS(), tok = {};
-    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
-    return sayRaw(text, rate, g).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
+    return ducked(() => sayRaw(text, rate, g));
+  }
+  // 最后一道保险：要听的那句字是藏着的（对战大招的问题、听力题、「仔细听」的广播），run() 去念它；
+  // 一点声音都放不出来（没有录音、云端用不了、这台设备也没有声音），或者还没响就被话筒、别的句子换掉了（'cut'），就叫 show() 把字亮出来——
+  // 不然看不见也听不见，人就卡在那儿。换掉它的也是一句要听的（多半是又点了一下喇叭，重念这一句）：听后面那句的，这里不亮
+  let earN = 0;
+  function orShow(run, show) {
+    const me = ++earN;
+    return Promise.resolve(run()).then(r => { if (r === false || (r === 'cut' && me === earN)) show(); return r; });
   }
   // 跟着安装包走的一小段配音（路上捡到的东西，finds.js：assets/finds/…）：和 say 走同一条路——打断上一句、音乐压低；
   // 话筒正在听的时候不放（别让识别听到）；放不出来、设置「本机声音」：用手机自带的声音念 text
   // rate、orElse：只有上课用（teach/app.js）——语速、放不出来时改念什么
   function sayFile(url, text, rate, orElse) {
-    if (!text || RT.listening || RT.recording || RT.chkBusy) return Promise.resolve();
+    if (!text || RT.listening || RT.recording || RT.chkBusy) return Promise.resolve(text ? 'cut' : undefined);
     const other = orElse || (() => sayUnit(text));
     if (!OGG_OK || S.settings.tts === 'device') return other();
-    const m = MUS(), tok = {};
-    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
-    return new Promise(res => {
+    return ducked(() => new Promise(res => {
       if (TTS.ok) speechSynthesis.cancel();
       if (RT.audio) RT.audio.pause();
-      const id = RT.sayId = (RT.sayId || 0) + 1;
-      playUrl(text, rate || 0, res, 'f', url, () => { if (RT.sayId !== id) res(); else other().then(res); });
-    }).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
+      const id = nextSay(res);
+      playUrl(text, rate || 0, res, 'f', url, () => { if (RT.sayId !== id) res('cut'); else { RT.sayCut = null; other().then(res); } });   // 换个办法念同一句：不算被换掉
+    }));
   }
   function sayRaw(text, rate, g) {
     return new Promise(res => {
@@ -2380,7 +2404,7 @@
       stopListening();
       if (TTS.ok) speechSynthesis.cancel();
       if (RT.audio) RT.audio.pause();
-      const id = RT.sayId = (RT.sayId || 0) + 1;
+      const id = nextSay(res);
       // 课程包模式：装好了的那段从数据库读出来（blob: 地址）再放；没装好 / 读不出来照旧往下走（阿里云 → 本机声音）
       if (PK()) {
         // 没有配音：现场合成（别的课只在服务器认这门语言时，见 sayCloud），不行再用本机声音
@@ -2388,7 +2412,7 @@
         const pc = S.settings.tts === 'device' ? null : packClip(text, g);
         if (!pc) { next(); return; }
         EchoPacks.clip(pc[0], pc[1]).then(url => {
-          if (RT.sayId !== id) return res();   // 读的时候已经换了别的句子
+          if (RT.sayId !== id) return res('cut');   // 读的时候已经换了别的句子
           if (url) playUrl(text, rate, res, g, url, next);
           else next();
         });
@@ -2403,25 +2427,60 @@
   // 没有提前配音的句子（带名字的台词等）：能连阿里云就现场合成（约 1–2 秒，同一句只合成一次），不行再用本机声音
   // 别的课：合成带上这门语言（LANG.tts.cloud）；服务器不认这门语言（云端模式看 GET /v1/me 的 speechLangs、网页版的中转服务一律不走）就直接用本机声音
   function sayCloud(text, rate, res, g, id) {
-    if (LANG && cloudOk() && !(EchoTalk.speechLang && EchoTalk.speechLang(LANG.tts.cloud, 'tts'))) { sayDevice(text, rate, res, g); return; }
+    if (LANG && cloudOk() && !(EchoTalk.speechLang && EchoTalk.speechLang(LANG.tts.cloud, 'tts'))) { sayDevice(text, rate, res, g, id); return; }
     if (!cloudOk()) {
       // 自动化测试时记下没有配音的句子（tools/voice/misshook.js 收集，再补合成）
       if (navigator.webdriver && S.settings.tts !== 'device') { try { console.log('[voice-miss]' + JSON.stringify([text, g || ''])); } catch (e) {} }
-      sayDevice(text, rate, res, g);
+      sayDevice(text, rate, res, g, id);
       return;
     }
     EchoTalk.cloudTTS(text, g, LANG ? LANG.tts.cloud : undefined).then(url => {
-      if (RT.sayId !== id) return res();   // 等合成的时候已经换了别的句子
-      if (url) { RT.cloudTTSFails = 0; playUrl(text, rate, res, g, url, () => sayDevice(text, rate, res, g)); return; }
+      if (RT.sayId !== id) return res('cut');   // 等合成的时候已经换了别的句子
+      if (url) { RT.cloudTTSFails = 0; playUrl(text, rate, res, g, url, () => sayDevice(text, rate, res, g, id)); return; }
       RT.cloudTTSFails = (RT.cloudTTSFails || 0) + 1; if (RT.cloudTTSFails >= 3) RT.cloudTTSBroken = true;
-      sayDevice(text, rate, res, g);
+      sayDevice(text, rate, res, g, id);
     });
   }
+  // iPhone 版启动时没查本机声音（见 start()）：第一次真要用时再查。
+  // iOS 第一次给的名单是空的（2026-12-22 iPhone 17 模拟器、iOS 27 上量的：50 毫秒还是空的，约 350 毫秒才有 68 个）。
+  // 以前问了一次就当查过了，没有录音的句子要到重开 App 才有声音。现在空的不算数：等 voiceschanged，自己也隔一会儿再问（那个事件不一定来），平常最多等 1.2 秒。
+  // 1.2 秒是一次一次问着数的，不看钟：页面卡住的时候（对战的画面正在搭、App 切到后台）钟照样走，人回来一看「时间到了」就不问了，
+  // 名单明明早就有了（2026-12-23 复查量到的）。所以两次之间隔得再久也只算一小段，而且每次都先问、再看等够了没有。
+  // 等够了还是空的：当成没有（照旧不出声）。后面 30 秒里要用时只顺手问一下、不等（上一次问就卡了很久的不问）；过了 30 秒重新等一遍。
+  // 返回 null = 现在就知道了，接着往下走（安卓、网页版永远是这样）；返回 Promise = 在等：等到了、等够了、或者 id 已经不是最新的一句了就完
+  const VOICE_WAIT = 1200, VOICE_STEP = 80, VOICE_GAP = VOICE_STEP * 3, VOICE_AGAIN = 30e3, VOICE_SLOW = 200;
+  function voicesNow(id) {
+    if (!window.ECHO_IOS || !TTS.ok || (TTS.loaded && TTS.all)) return null;
+    let at = 0, cost = 0, waited = 0;
+    const ask = () => { const t = Date.now(); loadVoices(); at = Date.now(); cost = Math.max(0, at - t); return TTS.all; };
+    if (TTS.loaded && Date.now() - TTS.none < VOICE_AGAIN) { if (!TTS.slow) { ask(); TTS.slow = cost >= VOICE_SLOW; } return null; }
+    if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;   // 等够了以后才到的名单也收得到
+    if (ask()) return null;   // 头一次问花的时间不算在等里（它自己就可能卡一秒多）
+    return new Promise(ok => {
+      const look = () => {
+        if (TTS.all || RT.sayId !== id) return ok();
+        waited += Math.min(VOICE_GAP, Math.max(0, Date.now() - at));
+        if (ask()) return ok();
+        waited += cost;
+        if (waited >= VOICE_WAIT) { TTS.loaded = true; TTS.none = Date.now(); TTS.slow = cost >= VOICE_SLOW; ok(); } else setTimeout(look, VOICE_STEP);
+      };
+      setTimeout(look, VOICE_STEP);
+    });
+  }
+  // 话筒这会儿开着吗：做题和对战、录音自评、话筒小检查，还有聊天里按住说话的那个（talk.js，不经过 recognize）
+  const micOpen = () => !!(RT.listening || RT.recording || RT.recWait || RT.chkBusy || $('.tk-mic.on'));
   // 本机（浏览器自带）的英语声音；用不了就不出声
-  // iPhone 版启动时没查本机声音（见 start()）：第一次真要用时再查
-  function voicesNow() { if (window.ECHO_IOS && !TTS.loaded) { loadVoices(); TTS.loaded = true; } }
-  function sayDevice(text, rate, res, g) {
-    voicesNow();
+  function sayDevice(text, rate, res, g, id) {
+    const w = S.settings.tts === 'online' || RT.ttsBroken ? null : voicesNow(id);
+    if (!w) { speakDevice(text, rate, res, g, id); return; }
+    // 等名单的时候换了别的句子、开了话筒：这一句不念了（话筒开着什么都不许响），马上算完（'cut'：没听到过），音乐跟着放回来
+    w.then(() => {
+      if (RT.sayId === id && !micOpen()) { speakDevice(text, rate, res, g, id); return; }
+      if (RT.sayId === id) endPlaying();
+      res('cut');
+    });
+  }
+  function speakDevice(text, rate, res, g, id) {
     if (!deviceOk()) { silent(res, text); return; }
     const u = new SpeechSynthesisUtterance(text);
     let v = g === 'f' ? (TTS.vf || TTS.v) : g === 'm' ? (TTS.vm || TTS.v) : TTS.v;
@@ -2436,15 +2495,16 @@
     // 找不到对应性别的声音时，用音调区分两个角色
     if (g && genderOf(v) !== g) u.pitch = g === 'm' ? 0.75 : 1.3;
     u.rate = slowOn() ? Math.min(rate || S.settings.rate, 0.8) : rate || S.settings.rate;   // 「朗读速度：慢」：本机声音最快 0.8（特意给了语速的也一样）
-    let done = false;
-    const fin = () => { if (done) return; done = true; endPlaying(); res(); };
-    u.onend = fin;
+    let done = false, on = false;   // on：真的开始念了
+    const fin = r => { if (done) return; done = true; endPlaying(); res(r); };
+    u.onstart = () => { on = true; heardSay(id); };
+    u.onend = () => { heardSay(id); fin(); };   // 有的手机不发 start：念完了也算听到了
     u.onerror = e => {
       // 被新的朗读打断不算失败；真失败了：这次起不用本机声音
       if (!done && e && e.error && !/interrupted|canceled/.test(e.error)) { RT.ttsBroken = true; done = true; silent(res, text); return; }
-      fin();
+      fin(!on && RT.sayId !== id ? 'cut' : undefined);
     };
-    setTimeout(fin, 1800 + text.length * 150 / u.rate);
+    setTimeout(() => { if (!done) fin(on ? undefined : unheard(id)); }, 1800 + text.length * 150 / u.rate);
     startPlaying();
     speechSynthesis.speak(u);
   }
@@ -2471,7 +2531,7 @@
   // 安卓 APK：WebView 里没有能用的浏览器语音识别 → 有阿里云密钥就录一句交给阿里云识别（talk.js listenOnce），连不上两次就改回录音自评
   const cloudSR = () => !!(window.EchoTalk && EchoTalk.cloudSR && EchoTalk.cloudSR()) && !RT.cloudBroken;
   // iPhone：口语题先用手机自带的本机识别（talk.js localSR，2026-11-20）——不联网、不用登录、不算 AI 额度；开不起来同一次里改走云端
-  const localSR = () => !!(window.EchoTalk && EchoTalk.localSR && EchoTalk.localSR());
+  const localSR = () => !!(window.EchoTalk && EchoTalk.localSR && EchoTalk.localSR(LANG && LANG.asr));
   // 口语默认「开口 + AI 打分」：APK 一律开口（没网就提示联网后再说，不会改成自评）；
   // 网页版连得上中转服务就用阿里云识别，否则用浏览器自带的识别，都没有才退回录音自评。「录音自评」只留给 ?quiet 测试链接
   function speakMode() {
@@ -2500,7 +2560,7 @@
     if (TTS.ok) speechSynthesis.cancel();
     if (RT.audio) RT.audio.pause();
     // 还没放出来的那一句（配音正在从数据库读、正在合成）也作废：以前它会在听的时候突然念出来——录进去的是示范读音，还顺手把这次识别停了
-    RT.sayId = (RT.sayId || 0) + 1; endPlaying();
+    nextSay(); endPlaying();
     const t0 = Date.now(), cloud = cloudSR();
     // 出了想不到的错也要把「正在听」放下来（不然话筒一直亮着、背景音乐再也不响）
     return recognizeRaw(onInterim, targets, opts).catch(e => {
@@ -2536,6 +2596,7 @@
     if (r.err === 'not-allowed' || r.err === 'audio-capture') return 'mic';
     if (r.err === 'network') return r.why === 'offline' || r.why === 'network' || !r.why ? 'net' : 'key';
     if (r.err === 'aborted') return 'stop';
+    if (r.err === 'engine') return 'engine';   // 手机的识别引擎自己出错（talk.js 已经自动再试过一次）：不是他没说好，不算一次尝试
     if (r.how === 'nodata') return 'mute';   // 麦克风开着、一点声音都不送（重开过一次也不行）：不是人没说，不算一次尝试
     return 'unheard';
   }
@@ -2607,15 +2668,19 @@
     ALTCAP = new Map();
     if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
     // 新教学里还没同意（EchoTeach.held）：只许手机自己的识别。浏览器自带的识别会把声音交给它自己的服务器（谷歌、微软），云端也不碰
-    if (TE && EchoTeach.held() && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'held' });
+    const held = TE && EchoTeach.held();
+    if (held && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'held' });
     if (langNoCloud() && S.settings.mode !== 'self') { aiNote('nokey'); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'lang' }); }
     // 云端模式还没登录：不开麦克风，走「AI 用不了」那条路；第一次碰到时弹一次「登录，每天免费用 AI」（不是报错）
     // iPhone 的本机识别能用（localSR）：不登录、没网也能打分，不走这条
     if (cloudOn() && S.settings.mode !== 'self' && aiNoKey() && !localSR()) { RT.cloudAsked = true; aiNote('nokey'); if (ACC()) ACC().nudge(); return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'signin' }); }
+    const tg = (targets || []).filter(Boolean);
+    // 英语课听写里夹了汉字、假名：只有固定答案、答案里又没有这种字，才当没听清。
+    // 没有固定答案的（新教学、开放题），名字和地名常写成汉字，原样交给它们自己的判定。
+    const unexpected = text => !LANG && tg.length > 0 && !tg.some(t => eastAsian(t)) && !!eastAsian(text);
     if (cloudSR() || localSR()) {
       RT.listening = true;
       micMeter();
-      const tg = (targets || []).filter(Boolean);
       // 别的课：识别的语言（本机 / 云端）、「短的」怎么算、聊天里数词的办法都交给 LANG；云端模式里服务器不认这门语言就不许改走云端识别（noCloud）
       const lo = LANG ? { lang: LANG.asr, head: LANG.head, count: LANG.countUnits, noCloud: cloudOn() && !langSrv() } : null;
       // units：这句话大约有几个词（几个答案里最短的那个）。只给 talk.js 定「等多久算说完」用（听到的比它少就多等一会儿，别把说到一半想词的人掐断），不交给识别。
@@ -2631,17 +2696,20 @@
       // patient：零基础（朗读默认放慢的人）、按能力走的入门和初级两档——中间想词的时间更长，talk.js 再多等一半
       const patient = !!(opts && opts.patient) || slowOn() || (!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1);
       // 第二个参数是识别自己给的几种听法（talk.js 的 alts）：和第一种一样有把握的也算「说对了」，当场结束
-      const hit = (t, cs) => tg.some(x => earlyMatch(x, t)) || (cs && cs.length > 1 && (r => r.list.some(a => r.cap.get(a) === 100 && tg.some(x => earlyMatch(x, a))))(altList(t, cs)));
+      const hit = (t, cs) => !unexpected(t) && (tg.some(x => earlyMatch(x, t)) || (cs && cs.length > 1 && (r => r.list.some(a => r.cap.get(a) === 100 && tg.some(x => earlyMatch(x, a))))(altList(t, cs))));
       return EchoTalk.listenOnce(Object.assign({ onState: onInterim, units, unitsMax, lack, patient, match: tg.length ? hit : null, short: tg.length > 0 && tg.every(x => (LANG ? LANG.short(x, entryOf(x)) : x.trim().split(/\s+/).length <= 2)) },
-        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, opts && opts.keep ? { keep: true } : null, lo, opts && opts.noCloud ? { noCloud: true } : null)).then(r => {
+        opts && opts.maxMs ? { maxMs: opts.maxMs } : null, opts && opts.long ? { long: true } : null, opts && opts.keep ? { keep: true } : null, lo, held || (opts && opts.noCloud) ? { noCloud: true } : null)).then(r => {
         RT.listening = false;
         r = r || {};
+        if (!(opts && opts.keep) && unexpected(r.text)) r = { text: '', err: 'no-speech', wav: r.wav, eng: r.eng };
         const fail = failOf(r);
         if (opts && opts.keep && r.wav) RT.mtWav = r.wav;   // 设置里的「话筒测试」：录到的声音给它放一遍
         // 麦克风连着两次开不起来 / 不出声、这门语言的模型还在下：3 分钟（1 分钟）里说话的地方都给「先跳过」（aiDown），别把人卡住
         if (fail === 'mic' || fail === 'mute') { if ((RT.micFails = (RT.micFails || 0) + 1) >= 2) RT.skipTill = Date.now() + AI_DOWN_MS; }
         else if (r.why === 'preparing') RT.skipTill = Date.now() + 60e3;
-        else if (r.text || fail === 'unheard') RT.micFails = RT.skipTill = 0;
+        else if (fail === 'engine') RT.skipTill = RT.engTill = Date.now() + ENG_DOWN_MS;   // 接下来 2 分钟说话的地方都换成听的（engDown）
+        else if (r.text || fail === 'unheard') RT.micFails = RT.skipTill = RT.engTill = 0;
+        if (fail === 'engine') return { alts: [], err: 'no-speech', fail, why: r.why || '', loud: !!r.loud };   // loud：他确实出了声（上课跟读那一步只看这个）
         // 本机识别开不起来、云端又用不了（没有密钥 / 没登录）：和上面没有 AI 时一样（先跳过；云端模式请他登录一次）
         if (fail === 'nokey' && opts && opts.noCloud) return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' };   // 上课：它自己换成点的，不弹登录、不记「AI 用不了」
         if (fail === 'nokey') { if (cloudOn() && r.why !== 'lang' && r.why !== 'preparing') { RT.cloudAsked = true; if (ACC()) ACC().nudge(); } if (r.why !== 'preparing') aiNote('nokey'); return { alts: [], err: 'nokey', fail, why: r.why || 'nokey' }; }
@@ -2669,6 +2737,7 @@
       const end = () => {
         if (finished) return;
         finished = true; clearTimeout(t1); clearTimeout(t2); RT.rec = null; RT.listening = false;
+        if (!(opts && opts.keep) && unexpected(alts[0])) return resolve({ alts: [], err: 'no-speech', fail: 'unheard' });
         resolve({ alts, err });
       };
       r.onresult = e => {
@@ -2688,9 +2757,9 @@
   }
   // 学的人自己点话筒停：手机可能还压着最后一个词，等它认完再打分（不到 1 秒）。别的都是程序叫停的（换题、关对话框、回首页、要念句子了）：
   // 当场结束——还挂在那儿的话，下一页点话筒会被当成「停」，音乐也迟迟不回来
-  function stopListening() {
+  function stopListening(reason) {
     const ev = window.event, tap = !!(ev && ev.type === 'click' && ev.target && ev.target.closest && ev.target.closest('.mic'));
-    if (window.EchoTalk && EchoTalk.stopListen) EchoTalk.stopListen(!tap);
+    if (window.EchoTalk && EchoTalk.stopListen) EchoTalk.stopListen(!tap, reason === 'cancel');
     if (RT.rec) { try { RT.rec.stop(); } catch (e) { /* 忽略 */ } }
     if (RT.mr && RT.recording) { try { RT.mr.stop(); } catch (e) { /* 忽略 */ } }
   }
@@ -2702,6 +2771,8 @@
   // 麦克风被拒：弹窗说明为什么要用麦克风 +「去打开」（EchoNative.micPermission 分清这次拒绝 / 永久拒绝，openAppSettings 跳到系统设置）。
   // 「没听清」算一次尝试（练习 / 剧情 / 战斗各自数）。
   const AI_DOWN_MS = 3 * 60e3;
+  const ENG_DOWN_MS = 2 * 60e3;   // 手机的识别引擎出错以后歇多久（和 talk.js 的 NSP.off = 'fails' 一样长）
+  const engDown = () => speakMode() === 'sr' && RT.engTill > Date.now();
   // 云端模式（公开版，account.js）：没有密钥这回事；「还没登录」就当成没有 AI（先跳过、放进复习），提示的话换成「登录以后……」
   const cloudOn = () => !!(window.EchoCloud && EchoCloud.on);
   const ACC = () => window.EchoAccount || null;
@@ -2740,6 +2811,7 @@
     if (f === 'nokey' && w === 'lang') return tr('g.fail.lang');   // 别的课：这门语言要用手机自带的识别（ENGINE.md §6）
     if (f === 'nokey' && w === 'preparing') return tr('g.fail.prep');
     if (f === 'mute') return tr('g.fail.mute');
+    if (f === 'engine') return tr('g.fail.engine');
     if (f === 'mic' && w && !/NotAllowed|Security|Permission/.test(w)) return tr('g.fail.micbusy');   // 权限给了，可是开不起来
     if (f !== 'mic' && cloudOn() && ACC()) { const c = ACC().failText(f, w); if (c) return c; }   // 云端模式：没登录 / 今天的免费 AI 用完了
     if (f === 'mic') return tr('g.fail.mic');
@@ -2750,7 +2822,7 @@
     return tr('g.fail.unheard');
   }
   // 「先跳过」按钮上的字：和大地图（world.js）的 w.aiskip 是同一句，字表里只有一份
-  const skipTxt = () => tr('w.aiskip');
+  const skipTxt = () => tr(engDown() ? 'w.skip' : 'w.aiskip');   // 识别引擎自己出错不是没网：不说「联网后」
   // 首页红条：现在 AI 用不了的原因（没有就返回 null）。口语打分的失败（aiNote）和聊天 / 朗读连不上（EchoTalk.lastErr）都算
   function aiBarState() {
     if (S.settings.mode === 'self' && !window.ECHO_APP) return null;   // 网页版的录音自评（测试也是）不用 AI
@@ -2934,7 +3006,7 @@
     const m = RT.mt; RT.mt = null;
     if (m && m.a) { try { m.a.pause(); } catch (e) { /* 忽略 */ } }
     if (m && m.url) URL.revokeObjectURL(m.url);
-    if (RT.listening) stopListening();
+    if (RT.listening) stopListening('cancel');
   }
   // 录到的声音有多响：每 0.05 秒量一次，取第 9 成的那个（说话的那一段，不看停顿和偶尔碰一下）
   function wavLevel(u8) {
@@ -2994,6 +3066,7 @@
 
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const CARDINAL = new Set([...ONES, ...TENS, 'hundred', 'thousand', 'million', 'billion']);
   function n2w(n) {
     if (n < 20) return ONES[n];
     if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : '');
@@ -3013,6 +3086,8 @@
   }
   const SPELL = { colour: 'color', favourite: 'favorite', maths: 'math', grey: 'gray', centre: 'center', okay: 'ok', mum: 'mom', mr: 'mister', ms: 'miss', mrs: 'missus', dr: 'doctor', pingpong: 'ping pong', cannot: 'can not',
     // 英式拼写 → 美式识别结果（差两个字母，tokEq 认不出来）
+    judgement: 'judgment', acknowledgement: 'acknowledgment', aluminium: 'aluminum', mould: 'mold', moulds: 'molds', mouldy: 'moldy', moustache: 'mustache', moustaches: 'mustaches',
+    storey: 'story', storeys: 'stories', ageing: 'aging', sceptical: 'skeptical', whisky: 'whiskey', pyjamas: 'pajamas', jewellery: 'jewelry', centres: 'centers',
     kilometre: 'kilometer', kilometres: 'kilometers', metre: 'meter', metres: 'meters', programme: 'program', programmes: 'programs',
     litre: 'liter', litres: 'liters', theatre: 'theater', theatres: 'theaters', tyre: 'tire', tyres: 'tires',
     // 课本用英式的过去式（learnt），识别服务写成 learned
@@ -3042,10 +3117,13 @@
     if (!/\d/.test(s)) return [s];
     const out = [s], add = f => out.slice().forEach(x => { const y = f(x); if (y !== x && !out.includes(y) && out.length < 12) out.push(y); });
     const pair = n => (n < 10 ? 'oh ' + n2w(n) : n2w(n));
+    // 7:30 / 7:15 / 6:45 也可能念的是 half past seven / a quarter past seven / a quarter to seven
+    add(x => x.replace(/\b(\d{1,2}):(15|30|45)\b/g, (m, a, b) => (b === '30' ? 'half past ' + n2w(+a) : b === '15' ? 'a quarter past ' + n2w(+a) : 'a quarter to ' + n2w(+a === 12 ? 1 : +a + 1))));
     add(x => x.replace(new RegExp('\\b(' + MONTH + ') (\\d{1,2})\\b(?![:.,]?\\d)', 'gi'), (m, a, d) => a + ' ' + ord(+d)));
     add(x => x.replace(/\b(1[1-9]|20)(\d\d)\b(?![:.,]\d)/g, (m, a, b) => n2w(+a) + ' ' + (+b ? pair(+b) : 'hundred')));
     add(x => x.replace(/\b(\d{3,4})\b(?![:.,]\d)/g, (m, d) => (+d % 100 ? n2w(+d - +d % 100) + ' and ' + n2w(+d % 100) : m)));
     add(x => x.replace(/\b\d{3,}\b/g, m => Array.from(m).map(c => ONES[+c]).join(' ')));
+    add(x => x.replace(/\b\d{3,}\b/g, m => Array.from(m).map(c => (c === '0' ? 'oh' : ONES[+c])).join(' ')));   // room 305：three oh five
     return out;
   }
   function norm(s) {
@@ -3091,6 +3169,7 @@
     ['rose', 'rows'], ['scene', 'seen'], ['seem', 'seam'], ['sew', 'so', 'sow'], ['sight', 'site', 'cite'], ['some', 'sum'], ['stairs', 'stares'], ['stair', 'stare'],
     ['steak', 'stake'], ['sweet', 'suite'], ['tea', 'tee'], ['team', 'teem'], ['tied', 'tide'], ['time', 'thyme'], ['toe', 'tow'], ['waist', 'waste'], ['warn', 'worn'],
     ['way', 'weigh'], ['ways', 'weighs'], ['we', 'wee'], ['wear', 'where', 'ware'], ['whale', 'wail'], ['wine', 'whine'], ['wrap', 'rap'],
+    ['heard', 'herd'], ['find', 'fined'], ['mind', 'mined'], ['ball', 'bawl'],
     ['ann', 'anne'], ['sara', 'sarah'], ['eric', 'erik'], ['john', 'jon'], ['mary', 'merry', 'marry']].forEach(g => g.forEach(w => { HOMO[w] = g[0]; }));
   const canon = w => HOMO[w] || w;
   const pairSet = s => new Set(s.split(' ').flatMap(p => { const [a, b] = p.split('|'); return [a + '|' + b, b + '|' + a]; }));
@@ -3111,7 +3190,9 @@
       if (i === 0 || i === a.length - 1) return false;   // light/right、thing/think
       if (VOW.test(x) && VOW.test(y)) return false;      // went/want、these/those
       if ('lr'.includes(x) && 'lr'.includes(y)) return false;   // glass/grass
-      return true;   // realise/realize、practise/practice
+      // 不能把任意内部辅音都当成拼写差异（sleep / sweep）。
+      return /^(?:sz|zs)$/.test(x + y) && (/^[iy][sz](?:e|es|ed|ing|er|ers|ation|ations)$/.test(a.slice(i - 1)) || /^co[sz](?:y|ily|ier|iest|iness)$/.test(a)) ||
+        /^(?:cs|sc)$/.test(x + y) && /^(?:practi[cs]|licen[cs]|defen[cs]|offen[cs]|preten[cs])(?:e|es|ed|ing)$/.test(a);
     }
     const [L, s] = a.length > b.length ? [a, b] : [b, a];
     if (L.length !== s.length + 1) return false;
@@ -3121,7 +3202,8 @@
     if (L[i - 1] === c || L[i + 1] === c) return true;   // 双写字母：travelled/traveled
     if (i === 0 || i === L.length - 1) return false;     // 词头、词尾多一个字母（词尾变化交给 inflect）
     if ('hrl'.includes(c)) return false;                 // three/tree、were/where、bread/bead
-    return true;   // honour/honor
+    // honour/honor、encyclopaedia/encyclopedia。mould 这种写在 SPELL 里：这里放开 ould，could 就等于 cold 了
+    return c === 'u' && /our/.test(L.slice(i - 1, i + 2)) || c === 'a' && L[i + 1] === 'e';
   }
   // 只错了词尾：like/likes、play/played/playing、make/making、study/studies、stop/stopped、go/went……
   function inflect(a, b) {
@@ -3153,7 +3235,7 @@
   // 大写但不是人名的常用词：照普通词打分（说成别的就是错，Monday ≠ Sunday、China ≠ Chinese）
   const NOT_NAME = new Set(('monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october ' +
     'november december china chinese english america american canada canadian britain british france french japan japanese australia australian ' +
-    'germany german italy italian russia russian india indian korea korean christmas easter earth moon sun mars internet tv').split(' '));
+    'germany german italy italian russia russian india indian korea korean christmas easter earth moon sun mars internet tv no').split(' '));
   const nameTol = t => (isPinyin(t) ? Math.max(2, Math.floor(t.length / 4)) : Math.max(1, Math.floor(t.length / 4)));
   function nameIdx(words) {
     const out = new Set();
@@ -3163,8 +3245,8 @@
     });
     return out;
   }
-  // 加权的最长公共子序列：每个目标词按顺序找听到的词，返回每个目标词对上多少（0 / 3 / 4）
-  function align(t, h, wt, isName) {
+  // 加权的最长公共子序列：每个目标词按顺序找听到的词，返回每个目标词对上多少（0 / 3 / 4）；used：听到的第几个词被对上了
+  function align(t, h, wt, isName, used) {
     const m = t.length, n = h.length;
     const M = t.map((x, i) => h.map(y => { const v = tokM(x, y); return v || !isName[i] ? v : (lev(x, y) <= nameTol(x) ? 4 : 0); }));
     const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
@@ -3176,18 +3258,78 @@
     let i = m, j = n;
     while (i > 0 && j > 0) {
       const v = M[i - 1][j - 1];
-      if (v && dp[i][j] === dp[i - 1][j - 1] + wt[i - 1] * v) { got[i - 1] = v; i--; j--; }
+      if (v && dp[i][j] === dp[i - 1][j - 1] + wt[i - 1] * v) { got[i - 1] = v; used[j - 1] = true; i--; j--; }
       else if (dp[i - 1][j] >= dp[i][j - 1]) i--; else j--;
     }
     return got;
   }
+  // 说到一半从头再来、或者说了两遍（I have, I have two cats / four, four）：紧挨着重复的那一截只留一份。
+  // 目标自己就有的重复（No, no!）不动。重复的是一串数里的一个（five five one、twenty two two）也不动：少一个就是另一个数；
+  // 目标里数和数之间有标点的是在数数（One, two, three.），那种可以。识别写成 222 的是一个词，不动。
+  function once(text, target) {
+    const cut = s => String(s).split(/\s+/).filter(Boolean), key = w => w.toLowerCase().replace(/[^a-z0-9$£€%']/g, '');
+    const a = cut(text), k = a.map(key), T = cut(target), has = ' ' + T.map(key).join(' ') + ' ';
+    const isNum = w => /^[$£€]?\d/.test(w) || CARDINAL.has(w), list = T.some((w, i) => i + 1 < T.length && /[^\w]$/.test(w) && isNum(key(w)) && isNum(key(T[i + 1])));
+    const num = i => !list && i >= 0 && i < k.length && isNum(k[i]);
+    for (let i = 0; i < a.length; i++) for (let n = Math.floor((a.length - i) / 2); n >= 1; n--) {
+      let e = i + n;
+      while (e + n <= k.length && k.slice(i, i + n).every((w, q) => w === k[e + q])) e += n;   // e：重复到哪儿为止
+      if (e === i + n || has.includes(' ' + k.slice(i, i + 2 * n).join(' ') + ' ') || (k.slice(i, i + n).every((w, q) => num(i + q)) && (num(i - 1) || num(e)))) continue;
+      a.splice(i + n, e - i - n); k.splice(i + n, e - i - n); i = -1; break;
+    }
+    return a.join(' ');
+  }
+  // 重来一遍、中间夹着嗯啊的（at six, um, at six o'clock）：先去掉嗯啊，once 才看得出是重复。目标里自己有的词不去。
+  // three, three hundred / 3 $300：大数说到一半重来，前面那个 3 也去掉（33 $300、3 $400 不是）
+  function unhum(text, target) {
+    const T = new Set(norm(target)), key = w => w.toLowerCase().replace(/[^a-z0-9]/g, ''), a = String(text).split(/\s+/).filter(w => w && (T.has(key(w)) || !HUM.test(key(w))));
+    const num = w => /^\d+$/.test(w) || CARDINAL.has(w), dig = w => (/^\d{1,3}$/.test(w) ? w : ONES.includes(w) ? String(ONES.indexOf(w)) : '');
+    return a.filter((w, i) => {
+      const k = key(w), n = key(a[i + 1] || ''), d = dig(k);
+      return !(num(k) && !num(key(a[i - 1] || '')) && ((k === n && /^(hundred|thousand|million)$/.test(key(a[i + 2] || ''))) || (d && +d && (n === d + '00' || n === d + '000'))));
+    }).join(' ');
+  }
+  // 目标在数数（Six, seven, eight.）：识别会连着写成 678 / 1112131415。正好是目标里挨着的几个数连起来，才拆开
+  function countRun(target, said) {
+    const words = String(target).split(/\s+/).filter(Boolean), out = [];
+    const val = words.map(w => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ''); return ONES.includes(k) ? ONES.indexOf(k) : -1; });
+    said.replace(/\d[\d,]*\d/g, (m, at) => {
+      const d = m.replace(/,/g, '');
+      if (d.length < 3) return m;
+      for (let i = 0; i < val.length; i++) for (let k = i, s = ''; k < val.length && val[k] >= 0 && s.length < d.length; k++) {
+        s += val[k];
+        if (s === d && k > i) { out.push(said.slice(0, at) + ' ' + val.slice(i, k + 1).join(' ') + ' ' + said.slice(at + m.length)); return m; }
+        if (!/[^\w]$/.test(words[k])) break;
+      }
+      return m;
+    });
+    return out;
+  }
   // 返回 0–100 分；marks：每个原始单词是否说对；last：最后一个词有没有按顺序对上（秒出分要用）；full：每个词都说对了
+  const eastAsian = text => (String(text || '').match(/[\u3040-\u30ff\u3400-\u9fff]+/g) || []).join(' ');
   function scoreSpeech(target, heard) {
-    if (LANG) return LANG.score(target, heard, lctx(target));   // 别的课：lang-*.js 打分（同一套分数线，规矩见 lang.js 开头）
+    if (LANG) return LANG.score(target, heard, lctx(target));
+    // 英语清洗会删掉整段汉字，不能让中间漏出的否定词消失后反而满分。
+    // 目标自己带中文名字的（聊天里存下来的句子）：识别写成拼音、同音的别的字都行，但名字那儿要说了东西。
+    const ta = eastAsian(target), ha = eastAsian(heard), len = s => norm(s || '').filter(w => !/^(um|uh|er|erm|hmm|mm|ah)$/.test(w)).length;
+    if (ha ? !ta || !sameName(ta, ha) : ta && len(heard) <= len(target)) return scoreOne(target, '');
+    const said = String(heard || ''), tries = [said], add = x => { if (!tries.some(y => y.trim().replace(/\s+/g, ' ') === x)) tries.push(x); };
+    add(once(said, target)); add(once(unhum(said, target), target));
+    countRun(target, said).forEach(x => add(x));
     let best = null;
-    sayings(String(heard || '')).forEach(h => { const r = scoreOne(target, h); if (!best || r.score > best.score) best = r; });
+    tries.forEach(x => sayings(x).forEach(h => { const r = scoreOne(target, h); if (!best || r.score > best.score) best = r; }));
     return best;
   }
+  // 两边都写了汉字：按中文的规矩比（同音就行，小明 / 晓明）。有假名的、中文模块不在场的，和以前一样不管
+  function sameName(a, b) {
+    const Z = typeof window !== 'undefined' && window.EchoLang && window.EchoLang.get && window.EchoLang.get('zh');
+    return !Z || /[\u3040-\u30ff]/.test(a + b) || Z.score(a, b).score >= 60;
+  }
+  const HUM = /^(um+|uh+m?|er|erm|hm+|mm+|ah)$/;   // 嗯啊
+  const UM = /^(um+|uh+m?|er|erm|hm+|mm+|hey|hi|and|but|ah|oh|well|so|ok|okay|sorry|actually)$/;   // 开口前的小词
+  const YES = /^(yes|yeah|yep|yup|yea|ya|yah|sure|right|huh|of|definitely|certainly|absolutely|exactly)$/;   // of：of course；huh：uh huh
+  // half past / a quarter to……：说的是几点的哪一头
+  const clocks = a => a.flatMap((w, i) => (/^(half|quarter)$/.test(w) && /^(past|passed|after|to|too|two)$/.test(a[i + 1] || '') ? [w + (/^[pa]/.test(a[i + 1]) ? '+' : '-')] : []));
   function scoreOne(target, heard) {
     const words = String(target || '').split(/\s+/).filter(Boolean), names = nameIdx(words);
     const flat = [], owner = [];
@@ -3209,14 +3351,28 @@
       const two = i + 1 < flat.length ? t + flat[i + 1] : '';
       if (two.length > 4 && h.includes(two) && !flat.includes(two)) h = h.flatMap(x => (x === two ? [t, flat[i + 1]] : [x]));
     });
-    const isName = flat.map((t, i) => names.has(owner[i]) && !FUNC.has(t) && !NOT_NAME.has(t) && (t.length >= 5 || isPinyin(t)));
+    // 整句里 no / know 听起来一样，识别挑错了写法：也按目标句的来（下面要数否定词）
+    [['no', 'know'], ['know', 'no']].forEach(([a, b]) => { if (flat.includes(a) && !flat.includes(b) && !h.includes(a)) h = h.map(t => (t === b ? a : t)); });
+    // a hundred / one hundred：手机都写 100，按目标句的说法来
+    for (const u of ['hundred', 'thousand', 'million', 'billion']) {
+      if (pairAt(flat, 'a', u) && !pairAt(flat, 'one', u)) h = h.map((t, i) => (t === 'one' && h[i + 1] === u && !CARDINAL.has(h[i - 1]) ? 'a' : t));
+      else if (pairAt(flat, 'one', u)) h = h.map((t, i) => (t === 'a' && h[i + 1] === u ? 'one' : t));
+    }
+    const isName = flat.map((t, i) => names.has(owner[i]) && !FUNC.has(t) && !NOT_NAME.has(t) && !CARDINAL.has(t) && (t.length >= 5 || isPinyin(t)));
     // 名字被拆成两个词（Ember pup → emberpup）：拼回去
     isName.forEach((nm, i) => {
       if (!nm || h.includes(flat[i])) return;
       for (let j = 0; j + 1 < h.length; j++) { const jn = h[j] + h[j + 1]; if (lev(jn, flat[i]) <= nameTol(flat[i])) { h = h.slice(0, j).concat([jn], h.slice(j + 2)); break; } }
     });
     const wt = flat.map(t => FUNC.has(t) ? 1 : 2);
-    const got = align(flat, h, wt, isName);
+    // 「No, he isn't.」后面自己还有否定，开头的 No 说不说意思一样：不算关键的词（没说照样不给 Perfect）。「No, thank you.」不行。
+    // 「No rules, no order.」的 No 不是这种：后面要有标点
+    const neg = a => a.filter(w => /^(not|never|no|nope|nah|nobody|nothing|none|nowhere)$/.test(w)).length, isNo = w => w === 'no' || w === 'nope' || w === 'nah';
+    // 开头说成 Yes 的（yes / yup / sure / of course I don't）不是少说了 No，是说错了：No 照旧要算。目标后面自己就有这个词的（No, of course not.）不管。
+    const first = h.find(w => !UM.test(w)), opening = flat[0] === 'no' && /^\W*no\s*[,.!;:–—]/i.test(target);
+    const lead = opening && !(YES.test(first) && first !== flat.slice(1).find(w => !UM.test(w))) && neg(flat.slice(1)) > 0;
+    if (lead) wt[0] = 1;
+    const used = [], got = align(flat, h, wt, isName, used);
     const W = wt.reduce((a, x) => a + x, 0) * 4, G = got.reduce((a, g, i) => a + g * wt[i], 0);
     const hit = got.reduce((a, g) => a + g / 4, 0);
     const recall = G / W, f1 = 2 * hit / (flat.length + h.length);
@@ -3234,11 +3390,26 @@
     if (same || (words.length === 1 && s >= 0.9)) marks.fill(true);
     if (flat.length >= 3 && !same) {
       // 名字不算进「关键实词」：识别服务写不对名字很常见（照样扣分、不给 Perfect，但不会因此不过关）
-      const content = flat.map((t, i) => i).filter(i => wt[i] === 2 && !isName[i]), miss = content.filter(i => !got[i]).length;
+      // 开头的 No 说对了也不算进来：不能拿它去凑数，让后面错一个实词的混过去（漏了照旧算）
+      const content = flat.map((t, i) => i).filter(i => wt[i] === 2 && !isName[i] && !(i === 0 && opening && got[0])), miss = content.filter(i => !got[i]).length;
       if (content.length && miss / content.length >= .25) s = Math.min(s, .5);   // 关键的实词没说出来：不过关
       else if (miss) s = Math.min(s, .84);
     }
-    const full = marks.every(Boolean);
+    // 多说或漏说否定都不能靠别的词补回来。同音的 no / know 保留原规矩。
+    // 连着说几个 no 算一个；lead 的那个 No 不算。
+    // 目标里没有否定的：开口那句 no problem / no worries（You're welcome. 前面）、oh no（I'm sorry. 前面）是客气话，不算说反了。
+    const polite = !neg(flat) && !YES.test(flat[0]) && !flat.some(w => /^(problem|problems|worry|worries)$/.test(w));
+    const soft = (a, i) => polite && a[i] === 'no' && a.slice(0, i).every(w => UM.test(w)) && (/^(problem|problems|worry|worries)$/.test(a[i + 1] || '') || (a[i - 1] === 'oh' && a.slice(i + 1).includes('sorry')));
+    const negs = a => { const b = a.filter((w, i) => !UM.test(w) && !soft(a, i)).map(w => (isNo(w) ? 'no' : w)), c = b.filter((w, i) => w !== 'no' || b[i - 1] !== 'no'); return neg(lead && c[0] === 'no' ? c.slice(1) : c); };
+    // 数：目标里的每个数都要对上，听到的也不能多出一个。按对没对上看，不按写法看——同音的 two / too、four / for 照旧算对。
+    // a / an 说成 one（a sister / one sister、in an hour / in 1 hour）不是多了一个数；one hundred ten 那样连着别的数的还是。
+    // this one / that one / which one 也不是数。
+    const oneForA = (t, j) => t === 'one' && !CARDINAL.has(h[j - 1]) && ((/^(this|that|which)$/.test(h[j - 1] || '') && used[j - 1] && !CARDINAL.has(h[j + 1])) || flat.some((x, i) => (x === 'a' || x === 'an') && !got[i] && flat[i + 1] === h[j + 1]));
+    const wrongNumber = flat.some((t, i) => CARDINAL.has(t) && !got[i]) || h.some((t, j) => CARDINAL.has(t) && !used[j] && !oneForA(t, j));
+    const wrongClock = clocks(h).some(x => !clocks(flat).includes(x));   // half past 说成 a quarter past、past 说成 to
+    const reversed = (negs(flat) !== negs(h) || wrongNumber || wrongClock) && ca.join(' ') !== cb.join(' ');
+    const full = !reversed && marks.every(Boolean);
+    if (reversed) s = Math.min(s, .5);
     if (!full) s = Math.min(s, .84);   // Perfect / 暴击要每个词都说对
     return { score: Math.round(Math.max(0, Math.min(1, s)) * 100), marks, last: same || got[flat.length - 1] === 4, full };
   }
@@ -4027,7 +4198,7 @@
     if (window.MonsterGame) MonsterGame.stop();
     if (window.EchoWorld) EchoWorld.stop();
     if (T) { stopScene(); T = null; }
-    stopListening();
+    stopListening('cancel');
     if (TTS.ok) speechSynthesis.cancel();
     if (RT.audio) RT.audio.pause();
     P = null;
@@ -4327,7 +4498,6 @@
   const PR_LOC = { ja: ['ja-JP'], zh: ['zh-CN'], es: ['es-MX', 'es-US', 'es-ES'], en: ['en-US', 'en-GB', 'en-AU'] };   // en：字母小课念字母的名字（2026-12-07）
   function unitVoice() {
     if (!TTS.ok || S.settings.tts === 'online' || RT.ttsBroken) return null;
-    voicesNow();
     let all = [];
     try { all = speechSynthesis.getVoices() || []; } catch (e) { all = []; }
     const lc = s => String(s || '').replace('_', '-').toLowerCase();
@@ -4337,26 +4507,32 @@
   // rate：🐢 这一次放慢时给；不给 = 0.8（设置「朗读速度：慢」时 0.7）
   function sayUnit(text, rate) {
     if (!text) return Promise.resolve();
+    return ducked(() => new Promise(res => {
+      stopListening();
+      if (TTS.ok) { try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+      if (RT.audio) RT.audio.pause();
+      const id = nextSay(res);
+      // iPhone 第一次用本机声音：等名单到了再挑（voicesNow）；等的时候换了别的句子、开了话筒就不念了
+      const w = S.settings.tts === 'online' || RT.ttsBroken ? null : voicesNow(id), go = () => unitSpeak(text, rate, id).then(res);
+      if (w) w.then(() => { if (RT.sayId === id && !micOpen()) go(); else res('cut'); }); else go();
+    }));
+  }
+  function unitSpeak(text, rate, id) {
     const v = unitVoice();
     // 新教学里还没同意：联网的声音（localService 是 false 的那种）会把这句话交出去——交给 say()，它换成手机里的声音，没有就不出声
-    if (!v || (v.localService === false && TE && EchoTeach.held())) return say(text, rate, 'f', true);
-    const m = MUS(), tok = {};
-    if (m) { if (!duckTok) m.duck(true); duckTok = tok; }
+    if (!v || (v.localService === false && TE && EchoTeach.held())) { RT.sayCut = null; return say(text, rate, 'f', true); }   // 换 say 念同一句：不算被换掉（nextSay）
     return new Promise(res => {
-      stopListening();
-      try { speechSynthesis.cancel(); } catch (e) { /* 忽略 */ }
-      if (RT.audio) RT.audio.pause();
-      RT.sayId = (RT.sayId || 0) + 1;
       const u = new SpeechSynthesisUtterance(text);
       u.voice = v; u.lang = v.lang; u.rate = rate || (slowOn() ? 0.7 : 0.8);
-      let done = false;
-      const fin = () => { if (done) return; done = true; res(); };
-      u.onend = fin;
+      let done = false, on = false;
+      const fin = r => { if (done) return; done = true; res(r); };
+      u.onstart = () => { on = true; heardSay(id); };
+      u.onend = () => { heardSay(id); fin(); };
       // 真失败了（不是被下一句打断）：这次起不用本机声音，这一句改走 say()
-      u.onerror = e => { if (!done && e && e.error && !/interrupted|canceled/.test(e.error)) { done = true; RT.ttsBroken = true; say(text, undefined, 'f', true).then(res); return; } fin(); };
-      setTimeout(fin, 1800 + String(text).length * 250);
+      u.onerror = e => { if (!done && e && e.error && !/interrupted|canceled/.test(e.error)) { done = true; RT.ttsBroken = true; if (RT.sayId !== id) { res('cut'); return; } RT.sayCut = null; say(text, undefined, 'f', true).then(res); return; } fin(!on && RT.sayId !== id ? 'cut' : undefined); };
+      setTimeout(() => { if (!done) fin(on ? undefined : unheard(id)); }, 1800 + String(text).length * 250);
       speechSynthesis.speak(u);
-    }).then(() => { if (m && duckTok === tok) { duckTok = null; m.duck(false); } });
+    });
   }
   // 例词带读音：日语有汉字的整词标一个 <ruby>；中文拼音的音节数和汉字数一样就一个字一个字标；「读音」设置关了不标
   function prRuby(x) {
@@ -5191,7 +5367,16 @@
   }
   // 这一步念什么：例词里找它 → 念这个词；别的 → 念这个字母 / 假名 / 音（手机自带的声音，sayUnit；没有就退回 say）
   const abSay = (q, rate) => (q.type === 'aw' ? say(q.x.t, rate, LANG ? 'f' : undefined, true) : sayUnit(q.u.say, rate));
-  const sayQ = (q, rate) => (q.abc && q.u ? abSay(q, rate) : say(q.audio, rate));
+  const sayQ = (q, rate) => orShow(() => (q.abc && q.u ? abSay(q, rate) : say(q.audio, rate)), () => showHeard(q));
+  // 这一题要听的那句一点声音都放不出来（orShow）：把它写出来，变成读的题。不是他自己点的「看原文」，不算带提示
+  function showHeard(q) {
+    if (!P || P.q !== q || P.answered) return;
+    const hl = $('#hl');
+    if (hl) { hl.classList.remove('blur'); const b = $('#p-body [data-act=reveal]'); if (b) b.remove(); return; }   // 听问选答、Boss：糊着的那句
+    if (/^sr_[ws]$/.test(q.type)) { if (P.cue === 'hear' && P.fade === 1) showAnswer(); return; }   // 「先听一遍，再看首字母说」：没听到，就看着字说
+    const au = /^(lw|ls|lm|lo|al)$/.test(q.type) && $('#p-body .q-audio');   // 只有喇叭的听力题：写在喇叭下面
+    if (au) au.insertAdjacentHTML('afterend', '<div class="hidden-line" id="hl">' + (q.type === 'al' ? esc(abLabel(q.u)) : rb(q.audio)) + '</div>');
+  }
   const abOpts = q => '<div class="opts ab-opts">' + q.opts.map((o, i) => '<button class="opt abo' + (o.sm ? ' sm' : '') + '" data-act="pick" data-i="' + i + '"><span class="k">' + (i + 1) + '</span>' + (o.pic ? '<span class="o-p" aria-hidden="true">' + esc(o.pic) + '</span>' : '') + '<span class="o-t">' + esc(o.t) + '</span></button>').join('') + '</div>';
   // 一个例词：图、词（带读音）、意思
   const abWordHTML = x => { const m = abMean(x); return (x.pic ? '<span class="ab-pic" aria-hidden="true">' + esc(x.pic) + '</span>' : '') + '<span class="ab-wt"><b>' + abWord(x) + '</b>' + (m ? '<small>' + esc(m) + '</small>' : '') + '</span>'; };
@@ -5926,8 +6111,9 @@
       hint.textContent = failHint(res) + tr('g.fb.try', { n: P.tries + P.miss + 1 });
       return;
     }
+    if (res.fail === 'engine' && P.q.type === 'bt') { P.btChoose = true; btReveal(true); hint.textContent = failHint(res); return; }   // 识别引擎出错：直接点出正确的回答，不算一次尝试
     hint.textContent = failHint(res);
-    if (aiDown()) { const sk = $('#p-skip'); if (sk) sk.hidden = false; }
+    if (aiDown()) { const sk = $('#p-skip'); if (sk) { sk.textContent = skipTxt(); sk.hidden = false; } }
   }
   // 口语题最多说几次：闯关 3 次；小课的跟读 2 次（没读准就先往下走，见 failSpeak）
   const sayMax = () => (P && (P.mini || (P.adapt && P.adapt.band <= 1)) ? 2 : 3);   // 为你出的题：入门、初级两档也是 2 次
@@ -5969,7 +6155,7 @@
   // 跳过：自评模式「现在不方便开口」；开口模式只有 AI 用不了时才有——这题放进复习（今天到期、不算答错），联网以后复习里要补说
   function onSkip() {
     if (!P || P.answered) return;
-    stopListening();
+    stopListening('cancel');
     P.answered = true;
     P.combo = 0; showCombo();
     const q = P.q, ai = speakMode() === 'sr' && !P.mini && !q.gen;   // 小课里跳过跟读：不欠着、不进复习
@@ -5994,7 +6180,7 @@
     if (RT.recWait) return;   // 正在等麦克风：连着点两下别开两个
     const q = P && P.q;
     let stream;
-    RT.recWait = true; RT.sayId = (RT.sayId || 0) + 1;
+    RT.recWait = true; nextSay();
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (e) { RT.noRec = true; const w = $('.mic-wrap'); if (w) w.remove(); if (P && P.q === q) showSelf(false); return; }
     finally { RT.recWait = false; }
@@ -6114,7 +6300,7 @@
 
   function onNext() {
     if (!P || !P.answered) return;
-    stopListening();
+    stopListening('cancel');
     if (P.hearts <= 0) { failModal(); return; }
     P.idx++;
     if (P.idx >= P.total) finish(); else renderQ();
@@ -6255,7 +6441,7 @@
     T.run++;
     T.playing = false;
     if (T.turn) { const r = T.turn; T.turn = null; r(false); }
-    stopListening();
+    stopListening('cancel');
     if (TTS.ok) speechSynthesis.cancel();
     if (RT.audio) RT.audio.pause();
   }
@@ -6366,7 +6552,7 @@
   function endTurn(ok) {
     const r = T && T.turn; if (!r) return;
     T.turn = null;
-    stopListening();
+    stopListening('cancel');
     $('#th-turn').innerHTML = '';
     if (ok) { T.spoke++; S.stats.spoken++; qProg('spoken', 1); }
     r(ok);
@@ -6544,7 +6730,7 @@
       '<div class="set"><label>' + tr('g.set.ctl') + '</label><div class="seg">' +
         ['joy', 'pad'].map(m => '<button class="' + ((st.ctl || 'joy') === m ? 'on' : '') + '" data-act="setCtl" data-m="' + m + '">' + tr('g.set.ctl.' + m) + '</button>').join('') +
         '</div><small>' + tr(st.ctl === 'pad' ? 'g.set.ctl.pad.d' : 'g.set.ctl.joy.d') + '</small></div>' +
-      (window.EchoWorld && EchoWorld.freeHTML ? EchoWorld.freeHTML() : '') + (window.EchoWorld && EchoWorld.guideHTML ? EchoWorld.guideHTML() : '') +   // 移动方式：自由跑 / 一格一格走
+      (window.EchoWorld && EchoWorld.freeHTML ? EchoWorld.freeHTML() : '') + (window.EchoRideLearn ? EchoRideLearn.setHTML() : '') + (window.EchoWorld && EchoWorld.guideHTML ? EchoWorld.guideHTML() : '') +   // 移动方式：自由跑 / 一格一格走
       (window.EchoNative && EchoNative.setOrientation ? '<div class="set"><label>' + tr('g.set.or') + '</label><div class="seg">' +
         ['portrait', 'landscape', 'auto'].map(m => '<button class="' + ((st.orient || 'portrait') === m ? 'on' : '') + '" data-act="setOrient" data-m="' + m + '">' + tr('g.set.or.' + m) + '</button>').join('') +
         '</div><small>' + tr('g.set.or.d') + '</small></div>' : '') +
@@ -6600,7 +6786,7 @@
     const st = S.settings, c = limitCfg(), ps = pinState(), nc = window.EchoTalk && EchoTalk.concerns ? EchoTalk.concerns() : 0;
     const cloud = !!(window.EchoTalk && EchoTalk.cloudSR && EchoTalk.cloudSR()), pk = pushKind(st.push);
     const b = [], kid = kidMode();
-    if (window.EchoTalk) b.push(weekHTML());   // 这一周（最上面）   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
+    if (window.EchoTalk) b.push(weekHTML()); if (window.EchoLegend && EchoLegend.parentHTML) b.push(EchoLegend.parentHTML());   // 这一周（最上面）、和神兽说话的那几次（没说过就没有）   // 「自己学」（青少年 / 成人）：没有学习锁和冒险限时这两行，这一块也不叫「家长设置」、不要密码
     if (kid) b.push('<div class="set"><label>' + tr('g.set.gate') + '</label><div class="seg">' +
       [[true, tr('g.set.gate.on')], [false, tr('g.set.off')]].map(([m, n]) => '<button class="' + ((TE ? st.teachGate === true : st.gate !== false) === m ? 'on' : '') + '" data-act="setGate" data-m="' + (m ? 1 : 0) + '">' + n + '</button>').join('') +
       '</div><small>' + tr(TE ? 'te.set.gate.d' : 'g.set.gate.d') + '</small></div>');   // 公开版的规矩不一样（上完一节课就开，冒险时间照样算）
@@ -7413,16 +7599,16 @@
       // lvListen() 这一回合换不换成听音选（monsters.js）、chatLevel() 岛民按第几级说话（没做检测 / 按课本走 = null）、uiLang() 界面语言（talk.js）、
       // kidMode() 是不是「孩子」（false = 青少年 / 成人自己学）、stopSay() 停掉正在放的朗读、recognize 的第三个参数见上面
       unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => (I18N ? I18N.server() : S.settings.ui || 'zh'),   // 发给服务器的：还只有 zh / en
-      stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); RT.sayId = (RT.sayId || 0) + 1; },   // 正在读 / 正在合成的那一句也别再放出来
+      stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); nextSay(); },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
-      save, say, sayFile, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
+      save, say, sayFile, orShow, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
       qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, parentOk, pinInvite, music, jingle, sceneMusic,
       reduced, dayStr,
       // AI 打分用不了时（评估第 3 条）：aiDown() 现在该不该给「先跳过 / 听音选」；failHint(res) 没听到时的一行提示；
       // revLater(q 或 {en, zh}) 先跳过的题放进复习、联网后要补说；SKIP_TXT 跳过按钮上的字（按界面语言，和 world.js 的 w.aiskip 一样）
-      aiDown, failHint, revLater, get SKIP_TXT() { return skipTxt(); },
+      aiDown, engDown, failHint, revLater, get SKIP_TXT() { return skipTxt(); },
       // 界面语言（i18n.js）：gloss(内容) 内容在界面语言里的意思（英语界面给 null）、label(数据) { zh, en } 名字按界面语言、meanOf(单词 / 句子条目)
       gloss, label: lbl, meanOf,
       // 大地图上的支线委托（world.js）：chatKeyBad() 聊天是不是因为密钥 / 额度聊不了（'auth' / 'quota' / ''）；
@@ -8033,7 +8219,7 @@
       (sum('chatSaidZh') ? trh('g.rp.hb.zh', { n: sum('chatSaidZh') }) : '') + trh('g.rp.hb.look', { a: sum('chatZh') + sum('zhTaps'), b: sum('chatHelp') }) + '</p>';
     const hist = (S.weekly || []).slice(-6);
     const histLine = hist.length >= 2 ? trh('g.rp.hist', { a: hist.map(r => r.d).join(' · '), b: hist.map(r => r.rc || 0).join(' · ') }) : '';
-    const cost = W0.cost, costTxt = cost <= 0 ? '0' : cost < 0.01 ? tr('g.rp.cost.lt') : cost.toFixed(2);
+    const cost = W0.cost, costTxt = cost > 0 && cost < 0.01 ? trh('g.rp.cost.lt') : trh('g.rp.cost', { c: cost <= 0 ? '0' : cost.toFixed(2) });
     const tile = (n, t) => '<div class="rp-tile"><b>' + n + '</b><small>' + t + '</small></div>';
     openModal('<div class="report"><h2>📊 ' + (name ? trh('g.rp.title.n', { name }) : trh('g.rp.title.me')) + '</h2>' +
       '<p class="rp-sub">' + trh('g.rp.sub', { a: mdTxt(days[0]), b: mdTxt(days[6]), n: W0.study }) + (first > days[0] ? trh('g.rp.since', { d: mdTxt(first) }) : '') + '</p>' +
@@ -8049,7 +8235,7 @@
       (top ? '<h3>' + trh('g.rp.top') + '</h3><ul class="rp-list">' + top + '</ul>' : '') +
       (tips.length ? '<h3>' + trh('g.rp.tips') + '</h3><ul class="rp-list">' + tips.map(t => '<li><s>' + esc(t.said) + '</s> → <b>' + esc(t.better) + '</b></li>').join('') + '</ul>' : '') +
       histLine +
-      '</div><p class="rp-diag">' + (cloudOn() ? '' : trh('g.rp.cost', { c: costTxt }) + (window.ECHO_APP ? '' : trh('g.rp.cost.web')) + ' · ') + '🔧 ' + esc(diagLine(W0)) + '</p>' +
+      '</div><p class="rp-diag">' + (cloudOn() ? '' : costTxt + (window.ECHO_APP ? '' : trh('g.rp.cost.web')) + ' · ') + '🔧 ' + esc(diagLine(W0)) + '</p>' +
       '<div class="rp-end"><span>' + trh('g.rp.end') + '</span><button class="btn small ghost" data-act="close">' + trh('g.close') + '</button></div></div>');
   }
 
@@ -8176,7 +8362,7 @@
     sfxContext: ac };
   // 测试用：打分（tests/review.test.js）、复习排期引擎、直接出指定的题（[题型, 编号, 第几条] 的列表）
   Object.assign(window.EchoGame, {
-    speech: { scoreSpeech, bestScore, earlyMatch, recognize: (on, tg) => recognize(on, tg) },
+    speech: { scoreSpeech, bestScore, earlyMatch, recognize, stopListening },
     rev: { pick: revPick, right: revRight, wrong: revWrong, miss: revMiss, build: () => buildReview(), due: () => dueList(), day: () => revDay(), fade: fadeOf, cue: cueText, addFree: revAddFree, trim: revTrim, key: revKey,
       K: { GAP, REV_N, REV_MAX, REV_NEW, REV_BACKLOG, REV_FIELD } },
     playQs: (list, review) => startLevel(NB, 0, !!review, list.map(([t, w, i]) => makeQ(t, w, i))),

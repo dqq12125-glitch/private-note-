@@ -7,6 +7,7 @@
 //    家长那一页的「这一周」：分钟、句数、新用上的词、上课次数、最近几次的成绩单；还没同意时点「今天的话题」先弹同意，什么都不连
 'use strict';
 const fs = require('fs'), path = require('path');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const arg = n => (process.argv.find(a => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const ONLY = arg('only').split(',').filter(Boolean), want = k => !ONLY.length || ONLY.includes(k);
@@ -98,11 +99,11 @@ async function uiRun(br, base, ui) {
   };
   // 存档：大人、自己学；第一节今天上完了、也去用过了（首页是「今天够了」）；篮子里有两个贝壳；伙伴是火苗狗
   const sv = L.SAVE('2d', {});
-  sv.settings.learner = 'open'; sv.settings.ui = ui; sv.settings.family = { who: 'open', step: '', done: '' };
-  sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+  sv.settings.ui = ui; sv.settings.family = { step: '', done: '' };
+  sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'adult');
   sv.world.finds = { has: { shell: 2 } };
   await p.goto(base + '/tools/perf/blank.html');
-  await E(x => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.removeItem('echo-course'); }, sv);
+  await E(([x, w]) => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.setItem('echo-who', w); localStorage.removeItem('echo-course'); }, [sv, WHO.box('adult')]);
   await p.goto(base + '/index.html?teach=1');
   await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && window.EchoTalk && window.EchoGame, null, { timeout: 90000 });
   // 第一节今天上完了、去用过了；同意过了（文书是现在的版本）
@@ -274,11 +275,11 @@ async function langRun(br, base, ui) {
   p.on('pageerror', e => errs.push(e.message));
   const W = ms => p.waitForTimeout(ms), E = (f, a) => p.evaluate(f, a);
   const sv = L.SAVE('2d', {});
-  sv.settings.learner = 'open'; sv.settings.ui = ui; sv.settings.family = { who: 'open', step: '', done: '' };
-  sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+  sv.settings.ui = ui; sv.settings.family = { step: '', done: '' };
+  sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'adult');
   sv.world.finds = { has: { shell: 2 } };
   await p.goto(base + '/tools/perf/blank.html');
-  await E(x => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.removeItem('echo-course'); }, sv);
+  await E(([x, w]) => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.setItem('echo-who', w); localStorage.removeItem('echo-course'); }, [sv, WHO.box('adult')]);
   await p.goto(base + '/index.html?teach=1');
   await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && window.EchoTalk && window.EchoGame, null, { timeout: 90000 });
   await E(() => {

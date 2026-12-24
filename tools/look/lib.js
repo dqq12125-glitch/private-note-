@@ -24,10 +24,12 @@ function serve() {
 const launch = (o) => chromium.launch({ args: (o && o.gpu === false ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] : ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu']).concat(['--autoplay-policy=no-user-gesture-required', '--force-color-profile=srgb']) });
 
 // 存档：刚拿到第一只怪兽（火苗狗跟在后面）、开场剧情和各岛的主线都过了（进地图不会演剧情、不会被对手拦住）、学习锁关着、没有声音
+// ride：骑着跑开着、已经学会了、今天那句说过了；再加 fresh: true：贝壳还没拿到、什么都没学；'old'：有这回事以前的老存档（tests/ride-learn.test.js）
+const dayStr = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
 const SAVE = (gfx, o) => Object.assign({
-  seenIntro: true, coins: 500, micCheck: 1, settings: { tts: 'online', mode: 'self', gfx: gfx || 'high', sfx: false, gate: false, music: 'off', ...(o && o.run ? { run: true, finds: true } : {}) }, player: { gender: (o && o.gender) || 'boy', name: 'Leo' },
-  mon: { v: 2, box: [{ uid: 'm1', sp: (o && o.lead) || 'emberpup', lv: 12, xp: 0, shiny: !!(o && o.shiny) }], team: ['m1'], dex: { emberpup: 'caught' }, balls: 10, potions: 10, bag: {}, badges: (o && o.badges) || {} },
-  world: { v: 3, started: true, map: 't0', x: 14, y: 9, dir: 'up', visited: { 0: 1 }, flags: Object.assign({ 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1, qtip: 1 }, Object.fromEntries([...Array(13).keys()].map(i => ['s:ch' + i, 1]).concat(['rival2', 'rival3', 'rival4', 'rival5', 'kai_final', 'w11in', 'z1intro', 'z1kai', 'f3in', 'f4in', 'c5intro', 'c7intro', 'a9in', 'f2call', 'c6call'].map(k => ['s:' + k, 1])))), daily: {}, repel: 99999 },
+  seenIntro: true, coins: 500, micCheck: 1, settings: { tts: 'online', mode: 'self', gfx: gfx || 'high', sfx: false, gate: false, music: 'off', ...(o && o.run ? { run: true, finds: true } : {}), ...(o && o.ride ? { ride: true } : {}) }, player: { gender: (o && o.gender) || 'boy', name: 'Leo' },
+  mon: { v: 2, box: [{ uid: 'm1', sp: (o && o.lead) || 'emberpup', lv: 12, xp: 0, shiny: !!(o && o.shiny), ...(o && o.ride && !o.fresh ? { ride: { run: { d: 0 } } } : {}) }], team: ['m1'], dex: { emberpup: 'caught' }, balls: 10, potions: 10, bag: o && o.ride && !o.fresh && Object.keys(o.badges || {}).length ? { ride_run: 1 } : {}, badges: (o && o.badges) || {} },
+  world: { v: 3, started: true, map: 't0', x: 14, y: 9, dir: 'up', visited: { 0: 1 }, flags: Object.assign({ 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1, qtip: 1 }, Object.fromEntries([...Array(13).keys()].map(i => ['s:ch' + i, 1]).concat(['rival2', 'rival3', 'rival4', 'rival5', 'kai_final', 'w11in', 'z1intro', 'z1kai', 'f3in', 'f4in', 'c5intro', 'c7intro', 'a9in', 'f2call', 'c6call'].map(k => ['s:' + k, 1])))), daily: {}, repel: 99999, ...(o && o.ride && o.fresh !== 'old' ? { ride: o.fresh ? {} : { again: 1, said: { run: dayStr() } } } : {}) },
 });
 
 // 开一个页面进大地图。o：{ look: 'new' | '', gfx, vp: {width, height}, dsf, video: {dir, size}, save: {...} }
@@ -36,15 +38,20 @@ async function open(browser, base, o) {
   const ctxOpt = { viewport: o.vp || { width: 420, height: 920 }, deviceScaleFactor: o.dsf || 2 };
   if (o.video) ctxOpt.recordVideo = o.video;
   const ctx = await browser.newContext(ctxOpt), p = await ctx.newPage(), errs = [];
+  if (o.clock) await p.addInitScript(require(path.join(ROOT, 'tests', 'clock.js')));   // 假时钟（测试用）：__vt.start() 以后才算
+  p.setDefaultTimeout(300000); p.setDefaultNavigationTimeout(300000);   // 机器忙的时候光打开页面就要半分钟以上
   p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message.slice(0, 300)); });
   let nCon = 0;
   p.on('console', mm => { if ((mm.type() === 'error' || /WebGL|GL_|shader/i.test(mm.text())) && !/useProgram/.test(mm.text()) && nCon++ < 12) console.log('  [console]', mm.text().slice(0, 1200)); });
   await p.goto(base + '/tools/perf/blank.html');
-  await p.evaluate(sv => localStorage.setItem('echo-island-v1', JSON.stringify(sv)), SAVE(o.gfx, o.save));
-  await p.goto(base + '/index.html' + (o.look ? '?look=' + o.look : ''));
-  await p.waitForSelector('[data-act=wEnter]', { timeout: 60000 });
-  await p.click('[data-act=wEnter]');
-  await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && (d.R.kind === '2d' || d.R.info && d.R.info().render.frame > 2); } catch (e) { return false; } }, null, { timeout: 60000 });
+  const sv = SAVE(o.gfx, o.save); if (o.edit) o.edit(sv);   // course：学哪种语言；edit：存档写进去之前再改一改；query：网址后面再带几样（&teach=1）
+  await p.evaluate(([sv, c]) => { localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(sv)); if (c !== 'en') localStorage.setItem('echo-course', c); }, [sv, o.course || 'en']);
+  await p.goto(base + '/index.html' + (o.look ? '?look=' + o.look : '') + (o.query || ''));
+  if (/teach=1/.test(o.query || '')) {   // 新教学的主页上没有「进大地图」的按钮：点一个临时的
+    await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.E && EchoTeach.E.teach, null, { timeout: 240000 });
+    await p.evaluate(() => { window.__echoLive = true; const e = document.createElement('i'); e.dataset.act = 'wEnter'; document.body.appendChild(e); e.click(); e.remove(); });
+  } else { await p.waitForSelector('[data-act=wEnter]', { timeout: 240000 }); await p.click('[data-act=wEnter]'); }
+  await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && (d.R.kind === '2d' || d.R.info && d.R.info().render.frame > 2); } catch (e) { return false; } }, null, { timeout: 240000 });
   const W = ms => p.waitForTimeout(ms);
   const t = {
     ctx, p, W, errs,
