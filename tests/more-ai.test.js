@@ -7,6 +7,7 @@
 //    家长那一页的「这一周」：分钟、句数、新用上的词、上课次数、最近几次的成绩单；还没同意时点「今天的话题」先弹同意，什么都不连
 'use strict';
 const fs = require('fs'), path = require('path');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const arg = n => (process.argv.find(a => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const ONLY = arg('only').split(',').filter(Boolean), want = k => !ONLY.length || ONLY.includes(k);
@@ -96,13 +97,13 @@ async function uiRun(br, base, ui) {
     await p.screenshot({ path: path.join(OUT, f) });
     if (SHOTS) fs.copyFileSync(path.join(OUT, f), path.join(SHOTS, 'more-ai-' + f));
   };
-  // 存档：大人、自己学；第一节今天上完了、也去用过了（首页是「今天够了」）；篮子里有两个贝壳；伙伴是火苗狗
+  // 存档：9–12 岁；第一节今天上完了、也去用过了（首页是「今天够了」）；篮子里有两个贝壳；伙伴是火苗狗
   const sv = L.SAVE('2d', {});
-  sv.settings.learner = 'open'; sv.settings.ui = ui; sv.settings.family = { who: 'open', step: '', done: '' };
-  sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+  sv.settings.ui = ui; sv.settings.family = { step: '', done: '' };
+  sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'kid');
   sv.world.finds = { has: { shell: 2 } };
   await p.goto(base + '/tools/perf/blank.html');
-  await E(x => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.removeItem('echo-course'); }, sv);
+  await E(([x, w]) => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.setItem('echo-who', w); localStorage.removeItem('echo-course'); }, [sv, WHO.box('kid')]);
   await p.goto(base + '/index.html?teach=1');
   await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && window.EchoTalk && window.EchoGame, null, { timeout: 90000 });
   // 第一节今天上完了、去用过了；同意过了（文书是现在的版本）
@@ -110,7 +111,7 @@ async function uiRun(br, base, ui) {
     const Cc = EchoTeach.course, K = EchoTeach.know, S = EchoGame.S, d = K.day(), l = Cc.lessons[0];
     S.teach.done[l.id] = { a: d, b: d, u: d }; S.teach.did = d;
     l.items.forEach(id => K.mark(id, { skill: 'say', rung: 3, ok: true, help: 1, where: 'lesson' }));
-    S.settings.family.consent = { v: EchoSetup.docV(), at: Date.now() };
+    EchoWho.agree(EchoSetup.docV());
     const L0 = EchoGame.dayLog(); L0.les = (L0.les || 0) + 1; L0.pract = (L0.pract || 0) + 1;
     EchoTalk.cfg.evalWait = 3000; EchoTalk.cfg.httpWait = 3000;
     EchoTeach.save(); EchoTeach.home(true);
@@ -219,31 +220,31 @@ async function uiRun(br, base, ui) {
   const paidHome = await E(() => (document.querySelector('#teach-home') || {}).textContent || '');
   check(ui === 'zh' ? /今天的话题奖励领过了/.test(paidHome) : /Today's topic reward is collected/.test(paidHome), '首页：今天的话题奖励领过了');
 
-  // ---------- 家长那一页：这一周 ----------
+  // ---------- 「我的进度」（成年人；孩子的在家长设置里）：这一周 ----------
   const wk = await E(() => {
     const days = []; for (let k = 6; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); days.push(__ds(d)); }
     let sec = 0, lines = 0, les = 0; days.forEach(d => { const L = (EchoGame.S.log || {})[d] || {}; sec += L.chatSec | 0; lines += L.voiceLines | 0; les += L.les | 0; });
     return { sec, min: Math.round(sec / 60), lines, les, words: Object.keys(EchoGame.S.talk.used || {}).length };
   });
-  await E(() => { EchoTeach.E.parentSet ? EchoTeach.E.parentSet() : EchoGame.settingsSheet(); });
-  await p.waitForSelector('#set-week', { timeout: 10000 }).catch(() => {});
-  await E(() => { const e = document.querySelector('#set-week'); if (e) e.scrollIntoView({ block: 'start' }); });
+  await E(() => EchoTeach.E.report());
+  await p.waitForSelector('#my-progress [data-pg=week]', { timeout: 10000 }).catch(() => {});
+  await E(() => { const e = document.querySelector('#my-progress [data-pg=all-chats]'); if (e) e.click(); });
   await W(400);
-  const wkT = await E(() => (document.querySelector('#set-week') || {}).textContent || '');
+  const wkT = await E(() => (document.querySelector('#my-progress [data-pg=week]') || {}).textContent || '');
   // 几段聊天加起来不到半分钟：写「不到 1 分钟」，不写 0
   const mins = wk.min ? (ui === 'zh' ? '和岛民聊了 ' + wk.min + ' 分钟' : ' for ' + wk.min + ' minute') : wk.sec > 0 ? (ui === 'zh' ? '和岛民聊了不到 1 分钟' : 'for less than a minute') : 'x';
   const want = ui === 'zh'
     ? [mins, '用语音说了 ' + wk.lines + ' 句', '新用上的词 ' + wk.words + ' 个', '上了 ' + wk.les + ' 次课', '最近几次聊天']
     : [mins, 'Said ' + wk.lines + ' sentence', wk.words + ' new word', wk.les + ' lesson', 'Recent chats'];
-  check(want.every(s => wkT.includes(s)) && wk.lines === 8 && wk.words === 6, '家长页「这一周」：分钟、句数、新用上的词、上课次数和这台手机上记的一样', { wk, wkT: wkT.slice(0, 400) });
+  check(want.every(s => wkT.includes(s)) && wk.lines === 8 && wk.words === 6, '「我的进度」这一周：分钟、句数、新用上的词、上课次数和这台手机上记的一样', { wk, wkT: wkT.slice(0, 400) });
   check((wkT.match(ui === 'zh' ? /说了 \d+ 句/g : /· \d+ sentence/g) || []).length >= 4 && wkT.includes(ui === 'zh' ? 'Rosa 奶奶 · 说了 2 句' : 'Ms Rosa · 2 sentences'), '最近几次聊天的成绩单（和谁、说了几句、用上了什么）', wkT.slice(0, 600));
   await shot('week');
-  await E(() => { if (window.EchoGame && EchoGame.closeModal) EchoGame.closeModal(); const m = document.querySelector('#modal [data-act=close]'); if (m) m.click(); });
+  await E(() => EchoProgress.close());
   await W(300);
 
   // ---------- 还没同意：点今天的话题先弹同意那一页，什么都不连 ----------
   if (ui === 'zh') {
-    await E(() => { delete EchoGame.S.settings.family.consent; EchoTeach.save(); EchoTeach.home(true); });
+    await E(w => { localStorage.setItem('echo-who', w); EchoWho.reload(); EchoTeach.save(); EchoTeach.home(true); }, WHO.box('adult'));
     await W(700);
     const o0 = await E(() => window.__fk.opens);
     const can = await E(() => EchoTalk.canTry() && !!document.querySelector('#teach-home [data-home=topic]'));
@@ -274,17 +275,17 @@ async function langRun(br, base, ui) {
   p.on('pageerror', e => errs.push(e.message));
   const W = ms => p.waitForTimeout(ms), E = (f, a) => p.evaluate(f, a);
   const sv = L.SAVE('2d', {});
-  sv.settings.learner = 'open'; sv.settings.ui = ui; sv.settings.family = { who: 'open', step: '', done: '' };
-  sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+  sv.settings.ui = ui; sv.settings.family = { step: '', done: '' };
+  sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'kid');
   sv.world.finds = { has: { shell: 2 } };
   await p.goto(base + '/tools/perf/blank.html');
-  await E(x => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.removeItem('echo-course'); }, sv);
+  await E(([x, w]) => { localStorage.setItem('echo-island-v1', JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); localStorage.setItem('echo-who', w); localStorage.removeItem('echo-course'); }, [sv, WHO.box('kid')]);
   await p.goto(base + '/index.html?teach=1');
   await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && window.EchoTalk && window.EchoGame, null, { timeout: 90000 });
   await E(() => {
     const Cc = EchoTeach.course, K = EchoTeach.know, S = EchoGame.S, d = K.day(), l = Cc.lessons[0];
     S.teach.done[l.id] = { a: d, b: d, u: d }; S.teach.did = d;
-    S.settings.family.consent = { v: EchoSetup.docV(), at: Date.now() };
+    EchoWho.agree(EchoSetup.docV());
     S.talk = S.talk || {}; S.talk.topic = { d: __ds(), k: 'bag', id: 'shell', who: 'rosa' };
     EchoTalk.cfg.evalWait = 3000; EchoTeach.save(); EchoTeach.home(true);
   });
@@ -306,11 +307,10 @@ async function langRun(br, base, ui) {
   check(!!ev && /🪙|💬/.test(ev) && (await E(() => !!document.querySelector('#tk-rc'))), ui + '：聊完有成绩单', { ev: ev.slice(0, 200), head, ov: await E(() => (document.querySelector('#tk-ov') || {}).innerText || 'no-ov') });
   await p.click('#tk-ov [data-act=talk_close]').catch(() => {});
   await W(400);
-  await E(() => { EchoTeach.E.parentSet ? EchoTeach.E.parentSet() : EchoGame.settingsSheet(); });
-  await p.waitForSelector('#set-week', { timeout: 10000 }).catch(() => {});
-  await E(() => { const e = document.querySelector('#set-week'); if (e) e.scrollIntoView({ block: 'start' }); });
+  await E(() => EchoTeach.E.report());   // 成年人：「这一周」在「我的进度」里
+  await p.waitForSelector('#my-progress [data-pg=week]', { timeout: 10000 }).catch(() => {});
   await W(300);
-  const wk = await E(() => (document.querySelector('#set-week') || {}).innerText || '');
+  const wk = await E(() => (document.querySelector('#my-progress [data-pg=week]') || {}).innerText || '');
   await p.screenshot({ path: path.join(OUT, 'week-' + ui + '.png') });
   const raw = /\b(tk|te|g\.wk|tc)\.[a-z]+\.[a-z.]+/;
   const all = [home, head, ev, wk].join('\n');

@@ -14,6 +14,10 @@
 //    finish 只在网页确认以后、没带权限的包当场回 unavailable、本地 App Store（Store.storekit）的商品和打包设置一样；
 //    口语题的本机识别（LocalSpeech.swift，也在 IOS_ONLY 里）：只在手机上识别、答案不交给识别、声音由网页送来（speechFeed，原生不碰声音会话、不录音）、
 //    后台当场停、Info.plist 有语音识别的说明、临时版写的 echo-sr = 'cloud' 只清一次
+//    苹果的年龄范围（AgeRange.swift）、手机主人（Owner.swift）、商店国家和 App 交易：只回结果、不存不打印、权限默认不带、
+//    老系统照常打开（弱链接 + #available 分档）；上下限 → 哪一档的那个函数从 Swift 里抠出来照着跑一遍
+// 10. 补查退款（2026-12-22）：原生（Store.sweep）的写法；网页收到退款（account.js 的 refunded）在 vm 里真跑：两条路只交一遍、
+//    没网下次再交、孩子模式 / 别的账号 / 很久以前的不提示
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -32,6 +36,74 @@ const sha = s => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRight: [...b].filter(x => !a.includes(x)) });
 
+// account.js 的退款那一段在 vm 里真跑一遍：假的原生（iapPending / iapFinish）、假的服务器（POST /v1/iap/apple、GET /v1/me），记下交了几次、finish 了什么、提示了什么
+async function refundInPage() {
+  const TOK = '11111111-0000-4000-8000-000000000000', OTHER = '22222222-0000-4000-8000-000000000000', DAY = 864e5, M = 'com.echoisland.app.premium.monthly', PK = 'com.echoisland.app.time60';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  function page(o) {
+    const L = { posts: [], fin: [], toasts: [], net: o.net !== false, plan: o.plan || 'monthly', pend: o.pend || [], slow: 0, kid: !!o.kid };
+    const ls = { 'echo-cloud-token': 'tk' }, on = {};
+    const me = () => ({ id: 'u1', iapToken: TOK, ageGroup: 'adult', plan: L.plan, subscription: { state: L.plan === 'free' ? 'revoked' : 'active', productId: o.sub || M }, packs: [{ productId: PK, min: 60 }], quota: { bank: { leftSec: 0 } } });
+    if (o.cached !== false) ls['echo-cloud-me'] = JSON.stringify(me());
+    const node = { hidden: true };
+    const w = {
+      __ECHO_BOOT: { cloudUrl: 'https://cloud.example.test' }, addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); }, dispatchEvent: () => {},
+      EchoNative: { iapProducts() {}, iapBuy() {}, diag: () => '{}' },
+      EchoTalk: { nativeCall: async (m, a) => { if (m === 'iapFinish') L.fin.push(a[0]); return { type: 'ok', data: JSON.stringify(m === 'iapPending' ? { transactions: L.pend } : m === 'iapCurrent' ? { entitlements: [] } : {}) }; } },
+    };
+    const g = {
+      window: w, location: { search: '' }, navigator: { onLine: true }, console, setTimeout, clearTimeout, setInterval, clearInterval, URLSearchParams, AbortController, CustomEvent: class { constructor(t, i) { this.type = t; this.detail = i && i.detail; } },
+      localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
+      document: { querySelector: s => (s === '#home' || s === '#modal' ? node : null), addEventListener() {} },
+      fetch: async (u, q) => {
+        if (L.slow) await wait(L.slow);
+        if (!L.net) throw new Error('offline');
+        const back = (status, j) => ({ ok: status === 200, status, text: async () => JSON.stringify(j) });
+        if (!/\/iap\/apple$/.test(u)) return back(200, me());
+        const tx = JSON.parse(JSON.parse(q.body).signedTransaction); L.posts.push(tx.transactionId);
+        if (o.refuse) return back(409, { error: 'conflict', reason: 'iap_owned' });
+        if (tx.type !== 'Consumable' && !o.keeps) L.plan = 'free';
+        return back(200, tx.type === 'Consumable' ? { pack: { state: o.packState || 'revoked' }, me: me() } : { me: me() });
+      },
+    };
+    w.EchoNative.iapFinish = () => {}; g.EchoNative = w.EchoNative; g.EchoTalk = w.EchoTalk;
+    vm.runInNewContext(read('account.js'), g);
+    w.EchoAccount.init({ toast: m => L.toasts.push(m), kidMode: () => L.kid, S: { settings: {} } });
+    L.fire = tx => (on['echo-iap'] || []).forEach(f => f({ detail: tx }));
+    L.A = w.EchoAccount; L.ls = ls;
+    return L;
+  }
+  const tx = o => { const t = Object.assign({ transactionId: '7', originalId: '7', productId: M, type: 'Auto-Renewable Subscription', kind: 'revoked', revoked: Date.now() - 60000, appAccountToken: TOK }, o); t.jws = JSON.stringify(t); return t; };
+  let P = page({}); const a = tx({});
+  P.slow = 30; P.fire(a); P.fire(a); await wait(150);
+  check(P.posts.length === 1 && P.fin.join() === '7' && P.toasts.join() === 'ac.iap.revoked', '退款：通知和补查同时来，只交一遍、finish 一次、提示一次', P);
+  P.fire(a); await wait(80);
+  check(P.posts.length === 1 && P.fin.join() === '7,7' && P.toasts.length === 1, '交好以后又来（原生没记上）：只再告诉原生一次，不再交、不再提示', P);
+  P = page({ net: false }); P.fire(a); await wait(40);
+  const off = P.posts.length + P.fin.length + P.toasts.length; P.net = true; P.fire(a); await wait(40);
+  check(off === 0 && P.posts.length === 1 && P.fin.length === 1 && P.toasts.length === 1, '没网：不 finish、不提示；有网了再来就交上', P);
+  P = page({ plan: 'free' }); P.fire(tx({ revoked: Date.now() - 90 * DAY })); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1 && !P.toasts.length, '换新手机查到三个月前的退款：交给服务器，不提示', P);
+  P = page({}); P.fire(tx({ revoked: Date.now() - 90 * DAY })); await wait(40);
+  check(P.posts.length === 1 && P.toasts.join() === 'ac.iap.revoked', '很久以前退的、服务器到现在才知道（会员这一下没了）：说一声', P);
+  P = page({ kid: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1 && !P.toasts.length, '孩子模式：交给服务器，不对孩子提示', P);
+  P = page({ keeps: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && !P.toasts.length, '还有别的会员在用：不说「现在是免费版」', P);
+  P = page({ plan: 'free', sub: 'none' }); P.fire(tx({ appAccountToken: OTHER })); await wait(40);
+  check(!P.posts.length && !P.fin.length && !P.toasts.length, '另一个游戏账号买的订阅：这个账号不交、不 finish（那个账号登录以后再来）', P);
+  P = page({}); P.fire(tx({ transactionId: '9', productId: PK, type: 'Consumable' })); P.fire(tx({ transactionId: '10', productId: PK, type: 'Consumable', appAccountToken: OTHER })); await wait(60);
+  check(P.posts.join() === '9,10' && P.fin.length === 2 && P.toasts.join() === 'ac.pk.refund', '加时包退款：谁的都交（服务器扣当初加给的账号），只有自己的才提示', P);
+  P = page({ packState: 'credited' }); P.fire(tx({ transactionId: '9', productId: PK, type: 'Consumable' })); await wait(40);
+  check(P.posts.length === 1 && P.fin.join() === '9' && !P.toasts.length, '加时包的退款早就撤销了（服务器说分钟还在）：finish，不说退款了', P);
+  P = page({ refuse: true }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && !P.fin.length && !P.toasts.length, '服务器说不是这个账号的（409）：不 finish、不提示', P);
+  P = page({ pend: [a] }); P.slow = 20; P.A.reconcile(); P.fire(a); await wait(200);
+  check(P.posts.length === 1 && P.toasts.length === 1, 'iapPending 里也有这一笔：还是只交一遍、提示一次', P);
+  P = page({ cached: false }); P.fire(a); await wait(40);
+  check(P.posts.length === 1 && P.fin.length === 1, '手机里没有账号信息：先问一次服务器再交', P);
+}
+
 (async () => {
   // ---------- 1. 方法表：README ↔ 安卓 ↔ echo-native.js ↔ Bridge.swift ----------
   const readme = read('android/README.md');
@@ -42,7 +114,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     for (const m of line.split('|')[1].matchAll(/`(\w+)\(([^)`]*)\)/g)) docMethods[m[1]] = m[2].trim() ? m[2].split(',').length : 0;
   }
   const names = Object.keys(docMethods);
-  check(names.length === 26, 'android/README.md 的原生桥表有 26 个方法（' + names.length + '）', names);
+  check(names.length === 28, 'android/README.md 的原生桥表有 28 个方法（' + names.length + '）', names);
 
   const java = read('android/app/src/main/java/com/echoisland/app/MainActivity.java');
   const nat = java.slice(java.indexOf('private class Native'));
@@ -64,6 +136,8 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     iapFinish: ['async', 2], iapManage: ['async', 1], appleSignIn: ['async', 2], appleCredentialState: ['async', 2],
     // 口语题的本机识别（LocalSpeech.swift，2026-11-20；第二版声音由网页 speechFeed 送来）
     speechState: ['async', 1], speechStart: ['async', 2], speechFeed: ['async', 2], speechStop: ['async', 1],
+    // 年龄和地方（AgeRange.swift、Owner.swift、Store.swift，2026-12-25）
+    ageRange: ['async', 2], confirmOwner: ['async', 1], storefront: ['async', 1], appTransaction: ['async', 1],
   };
   const IOSN = Object.keys(IOS_ONLY);
   const ALL = names.concat(IOSN);
@@ -90,7 +164,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(!!N && !!SPEC, 'echo-native.js 装好了 window.EchoNative 和 __echoIOS.spec');
   check(ctx.ECHO_APP === 1 && ctx.ECHO_IOS === 1 && ctx.ECHO_TALK_URL === '', 'echo-native.js 设了 ECHO_APP、ECHO_IOS、ECHO_TALK_URL（和安卓一样一开始就有）');
   check(ctx.document.documentElement.classList.list.includes('echo-ios'), '<html> 上加了 echo-ios（style.css 末尾的 iPhone 专用几条认它）');
-  check(same(Object.keys(N), ALL) && same(Object.keys(SPEC), ALL), 'echo-native.js 的方法 = README 的 26 个 + iPhone 才有的 ' + IOSN.length + ' 个', diff(Object.keys(N), ALL));
+  check(same(Object.keys(N), ALL) && same(Object.keys(SPEC), ALL), 'echo-native.js 的方法 = README 的 28 个 + iPhone 才有的 ' + IOSN.length + ' 个', diff(Object.keys(N), ALL));
   check(names.every(n => typeof N[n] === 'function' && N[n].length === docMethods[n] && SPEC[n][1].length === docMethods[n]), '每个方法的参数个数（fn.length）和安卓一样',
     names.filter(n => !(N[n] && N[n].length === docMethods[n])));
   check(names.every(n => SPEC[n][0] === (ASYNC.includes(n) ? 'async' : 'sync')), 'echo-native.js 的同步 / 异步和安卓一样（异步 = 回调的四个）',
@@ -108,6 +182,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     check(IOSN.every(n => typeof fi[n] === 'function' && fi[n].length === IOS_ONLY[n][1]), 'tests/fake-native.js（platform ios）有 iPhone 才有的 ' + IOSN.length + ' 个方法，参数个数和 IOS_ONLY 一样', IOSN.filter(n => !(fi[n] && fi[n].length === IOS_ONLY[n][1])));
     check(!IOSN.some(n => n in fa), '安卓的假桥里没有 iPhone 才有的方法（网页按 typeof EchoNative.iapProducts 分安卓 / iPhone）');
     check(JSON.parse(fi.diag()).appleSignIn === true && Array.isArray(JSON.parse(fi.diag()).iapProducts), '假桥 iPhone 的 diag() 多两项：appleSignIn、iapProducts（和 Bridge.swift 一样）');
+    check(JSON.parse(fi.diag()).ageRange === true && !('ageRange' in JSON.parse(fa.diag())), '假桥 iPhone 的 diag() 有 ageRange（和 Bridge.swift 一样），安卓的没有');
     check(JSON.parse(fi.diag()).thermal === 'nominal' && JSON.parse(fi.diag()).lowPower === false && !('thermal' in JSON.parse(fa.diag())), '假桥 iPhone 的 diag() 有 thermal、lowPower（和 Bridge.swift 一样），安卓的没有');
   }
   // 真调一遍：同步的走 prompt('__echo_native__:{"m","a"}')，回的 JSON 原样交给网页；异步的走 postMessage、不碰 prompt
@@ -135,6 +210,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     posted[1].m === 'speechState' && posted[1].a[0] === 22 && posted[2].m === 'speechFeed' && posted[2].a[0] === 21 && posted[2].a[1] === 'AAD/fw==' &&
     posted[3].m === 'speechStop' && posted[3].a[0] === 23,
     '本机识别的四个也走 messageHandlers.echo：选项按 JSON 文字传，speechFeed 带 speechStart 的编号和 base64 的声音、没有返回值', posted);
+  posted.length = 0;
+  const r5 = N.ageRange('31'); N.ageRange(32, 'look'); N.confirmOwner(33.4); N.storefront(34); N.appTransaction(35);
+  check(!prompts.length && r5 === undefined && posted.map(x => x.m + ':' + JSON.stringify(x.a)).join(' ') === 'ageRange:[31,null] ageRange:[32,"look"] confirmOwner:[33] storefront:[34] appTransaction:[35]',
+    '年龄和地方的四个也走 messageHandlers.echo：ageRange 的第二个参数可以不写', posted);
   // 第二版：声音归网页（getUserMedia 那一套），echo-native.js 不再有「原生在录音」的声音类别开关
   check(!('speech' in ctx.__echoIOS) && !/speechOn/.test(shimSrc), 'echo-native.js 没有 __echoIOS.speech 了（本机识别也是网页开麦克风，和云端一样走 getUserMedia 的那一套）');
   // 临时版（只用云端）写的 localStorage['echo-sr'] = 'cloud'：只清一次（记号 echo-sr-v2），以后自己设的 'cloud' 照样管用
@@ -152,6 +231,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   answer = () => null;
   check(N.edition() === 'sales' && N.micPermission() === 'denied' && N.backupList() === '[]' && N.storage() === '{}',
     '原生没回音时的默认值（edition = sales，最保守）');
+  check(N.backupListAll() === '[]' && N.backupWriteFor('es', '{}') === false && /"m":"backupWriteFor","a":\["es","\{\}"\]/.test(prompts[prompts.length - 1]), '带语言的备份：没回音就当没写成；语言和存档都传过去了', prompts[prompts.length - 1]);
   ctx.prompt = () => '"evil"';
   answer = () => '"family"';
   check(N.edition() === 'family', '网页换掉 window.prompt 也不影响桥（先留了一份）');
@@ -162,12 +242,22 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const fnBody = name => { const i = bridge.indexOf('func ' + name + '('); const j = bridge.indexOf('\n    }\n', i); return bridge.slice(i, j); };
   const cases = body => [...body.matchAll(/case "(\w+)":/g)].map(m => m[1]);
   const swSync = arr('syncMethods'), swAsync = arr('asyncMethods'), swIos = arr('iosOnlyMethods');
-  check(same(swSync.concat(swAsync), ALL), 'Bridge.swift 的方法表 = README 的 26 个 + iPhone 才有的', diff(swSync.concat(swAsync), ALL));
+  check(same(swSync.concat(swAsync), ALL), 'Bridge.swift 的方法表 = README 的 28 个 + iPhone 才有的', diff(swSync.concat(swAsync), ALL));
   check(same(swAsync, ASYNC.concat(IOSN.filter(n => IOS_ONLY[n][0] === 'async'))) && same(swSync, names.filter(n => !ASYNC.includes(n)).concat(IOSN.filter(n => IOS_ONLY[n][0] === 'sync'))),
     'Bridge.swift 的异步表 = 安卓回调的四个 + iPhone 才有的异步的', swAsync);
   check(same(swIos, IOSN), 'Bridge.swift 的 iosOnlyMethods = IOS_ONLY 表', diff(swIos, IOSN));
   check(same(cases(fnBody('callSync')), swSync), 'Bridge.callSync 里每个同步方法都有 case', diff(cases(fnBody('callSync')), swSync));
   check(same(cases(fnBody('callAsync')), swAsync), 'Bridge.callAsync 里每个异步方法都有 case', diff(cases(fnBody('callAsync')), swAsync));
+  // 备份文件名：Swift 那份在这台电脑上编不了，这里核对它和 Java 那份的函数一样多、关键的几句都在（逻辑由 ios/Tests/LogicTests.swift 在云上的模拟器里跑）
+  {
+    const sw = fs.readFileSync(path.join(SRC, 'BackupNames.swift'), 'utf8'), jv = read('android/app/src/main/java/com/echoisland/app/BackupNames.java'), st = fs.readFileSync(path.join(SRC, 'Stores.swift'), 'utf8');
+    const swF = [...new Set([...sw.matchAll(/^ {4}static func (\w+)/gm)].map(m => m[1]))].sort(), jvF = [...new Set([...jv.matchAll(/^ {4}static (?!final)[\w<>.]+ (\w+)\(/gm)].map(m => m[1]))].sort();
+    check(same(swF, jvF) && swF.includes('lang') && swF.includes('only'), 'BackupNames.swift 和 BackupNames.java 的函数一样', { swF, jvF });
+    check(/"echo-save-" \+ \(lang == "en" \? "" : lang \+ "-"\) \+ yyyymmdd/.test(sw) && /"echo-save-" \+ \("en"\.equals\(lang\) \? "" : lang \+ "-"\) \+ yyyymmdd/.test(jv) && /static let KEEP = 7/.test(sw) && /int KEEP = 7/.test(jv), '两边起的文件名一样、都留 7 份');
+    check(/sorted\(only\(items, lang\(keepName\)\)\)/.test(sw) && /sorted\(only\(in, lang\(keepName\)\)\)/.test(jv), '两边都只删同一门语言的');
+    check(/BackupNames\.forDay\(lang, BackupStore\.today\(\)\)/.test(st) && /case "backupList":\n\s*return BackupNames\.listJson\(BackupNames\.only\(backups\.list\(\), "en"\)\)/.test(bridge) && /case "backupWrite":\n\s*return writeBackup\("en", /.test(bridge),
+      'iPhone：backupWrite / backupList 只管英语的，写的那份带语言');
+  }
   check(/static let tag = "__echo_native__:"/.test(bridge) && shimSrc.includes("TAG = '__echo_native__:'") && /static let handlerName = "echo"/.test(bridge) && shimSrc.includes('messageHandlers.echo'),
     '两条通道的名字两边一样（prompt 的前缀、messageHandlers.echo）');
   check(/case "setPin":[\s\S]{0,200}Bridge\.sales && pin\.set/.test(bridge) && /allowSet: Bridge\.sales/.test(bridge), '只有销售版能在手机上设家长密码（和安卓一样）');
@@ -222,6 +312,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     /case "appleSignIn":[\s\S]{0,200}apple\.signIn\(nonce: Bridge\.str\(a, 1\)\)/.test(bridge) && /case "appleCredentialState":[\s\S]{0,200}apple\.credentialState\(user: Bridge\.str\(a, 1\)\)/.test(bridge) &&
     /self\?\.callback\(gen, id, r\.ok \? "ok" : "fail", r\.json\)/.test(bridge),
     '订阅、登录的结果和 wsOpen / post 一样回 window.__echoNative(id, ok / fail, JSON)，网页重建过就不回（gen）');
+  check(['AgeCheck.shared.answer(in: h, look: look)', 'OwnerCheck.shared.confirm()', 'Store.shared.storefront()', 'Store.shared.appTransaction()'].every((x, i) =>
+    new RegExp('case "' + ['ageRange', 'confirmOwner', 'storefront', 'appTransaction'][i] + '":[\\s\\S]{0,120}storeCall\\(h\\.gen, Bridge\\.int\\(a, 0\\)\\) \\{[^\\n]*' + x.replace(/[.()]/g, '\\$&')).test(bridge)) &&
+    /let look = Bridge\.str\(a, 1\) == "look"/.test(bridge) && /"ageRange": AgeCheck\.available/.test(bridge),
+    '年龄和地方的四个：结果也这样回；diag() 说能不能用苹果确认年龄');
 
   // ---------- 2. Info.plist、隐私清单 ----------
   const plist = read('ios/App/Info.plist');
@@ -230,26 +324,34 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   // 以前只登记了中文一种：英语手机上图标名、权限弹窗全是中文，App Store 的「语言」一栏也只有简体中文
   const strs = f => { const o = {}; read(f).replace(/^"([A-Za-z]+)"\s*=\s*"((?:[^"\\]|\\.)*)";\s*$/gm, (m, k, v) => { o[k] = v; return m; }); return o; };
   const sEn = strs('ios/App/Resources/en.lproj/InfoPlist.strings'), sZh = strs('ios/App/Resources/zh-Hans.lproj/InfoPlist.strings');
-  const NEED = ['CFBundleDisplayName', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription'];
+  const NEED = ['CFBundleDisplayName', 'NSMicrophoneUsageDescription', 'NSSpeechRecognitionUsageDescription', 'NSFaceIDUsageDescription'];
   const locs = (plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/) || ['', ''])[1].match(/<string>[^<]+<\/string>/g) || [];
   check(pv('CFBundleDevelopmentRegion')[1] === 'en' && locs.join() === ['en', 'zh-Hans', 'es', 'pt', 'ja', 'zh-Hant', 'id'].map(l => '<string>' + l + '</string>').join() && /^\s*developmentLanguage: en\s*$/m.test(read('ios/project.yml')),
     '包的底是英文、登记了七种语言（Info.plist 和 project.yml 一致）', [pv('CFBundleDevelopmentRegion'), locs]);
-  check(NEED.every(k => sEn[k] && !/[一-鿿]/.test(sEn[k]) && sEn[k] === pv(k)[1]), 'en.lproj 的三句是英文，和 Info.plist 里的一字不差', NEED.map(k => [k, sEn[k] === pv(k)[1]]));
-  check(NEED.every(k => sZh[k] && /[一-鿿]/.test(sZh[k])) && Object.keys(sZh).sort().join() === NEED.slice().sort().join() && Object.keys(sEn).sort().join() === NEED.slice().sort().join(), 'zh-Hans.lproj 的三句是中文；两份都正好是这三个键', [Object.keys(sEn), Object.keys(sZh)]);
+  check(NEED.every(k => sEn[k] && !/[一-鿿]/.test(sEn[k]) && sEn[k] === pv(k)[1]), 'en.lproj 的四句是英文，和 Info.plist 里的一字不差', NEED.map(k => [k, sEn[k] === pv(k)[1]]));
+  check(NEED.every(k => sZh[k] && /[一-鿿]/.test(sZh[k])) && Object.keys(sZh).sort().join() === NEED.slice().sort().join() && Object.keys(sEn).sort().join() === NEED.slice().sort().join(), 'zh-Hans.lproj 的四句是中文；两份都正好是这四个键', [Object.keys(sEn), Object.keys(sZh)]);
   check(sZh.CFBundleDisplayName === '回声岛' && sEn.CFBundleDisplayName === 'Echo Island', '图标下面的名字：中文手机「回声岛」，别的 Echo Island');
   // 2026-12-17：界面语言变成七种，另外五种也各有一份。弹出来的框要一眼看完：15 个词以内（日文、繁体按字数）
-  const FIVE = { es: /micr|escucha|reconoce/i, pt: /ouve|reconhece/i, ja: /[ぁ-ヿ]/, 'zh-Hant': /聽|說/, id: /ucapan/i };
+  const FIVE = { es: /escucha[\s\S]*voz[\s\S]*dueño/i, pt: /ouve[\s\S]*voz[\s\S]*dono/i, ja: /声[\s\S]*文字[\s\S]*持ち主/, 'zh-Hant': /聽[\s\S]*文字[\s\S]*主人/, id: /mendengar[\s\S]*ucapan[\s\S]*pemilik/i };
   for (const l of Object.keys(FIVE)) {
-    const s = strs('ios/App/Resources/' + l + '.lproj/InfoPlist.strings'), two = [s.NSMicrophoneUsageDescription || '', s.NSSpeechRecognitionUsageDescription || ''];
+    const s = strs('ios/App/Resources/' + l + '.lproj/InfoPlist.strings'), two = NEED.slice(1).map(k => s[k] || '');
     const short = /^(ja|zh)/.test(l) ? two.every(x => x.length >= 15 && x.length <= 60) : two.every(x => x.split(/\s+/).length <= 15 && x.length >= 30);
     check(Object.keys(s).sort().join() === NEED.slice().sort().join() && short && FIVE[l].test(two.join()) && s.CFBundleDisplayName === (l === 'zh-Hant' ? '回聲島' : 'Echo Island') && !/inglés|inglês|英語|Inggris/.test(two.join()),
-      l + '.lproj：图标名、两句权限说明都有，够短，不写死「英语」', s);
+      l + '.lproj：图标名、三句权限说明都有，够短，不写死「英语」', s);
   }
   const mic = pv('NSMicrophoneUsageDescription');
   check(mic[0] === 'string' && mic[1].length >= 40 && sZh.NSMicrophoneUsageDescription.length >= 15 && !/英语/.test(sZh.NSMicrophoneUsageDescription) && !/English/.test(mic[1]), '麦克风说明中英文都有，不只说「英语」（有四门课）', [mic[1], sZh.NSMicrophoneUsageDescription]);
   // 本机识别第一次要弹「语音识别」的权限框：没有这条说明，requestAuthorization 会让 App 直接崩
   const spd = pv('NSSpeechRecognitionUsageDescription');
-  check(spd[0] === 'string' && /on this phone/.test(spd[1]) && /not uploaded/.test(spd[1]) && /手机上/.test(sZh.NSSpeechRecognitionUsageDescription) && /不会上传/.test(sZh.NSSpeechRecognitionUsageDescription), '语音识别说明中英文都有（在手机上识别、声音不上传）', [spd[1], sZh.NSSpeechRecognitionUsageDescription]);
+  // 2026-12-25 改：以前写「这段声音不会上传」，不是真话——手机没听清的，talk.js 会改走云端识别。现在七种语言都说清楚：手机上转成文字；要联网得先登录、同意
+  const sp7 = ['en', 'zh-Hans', 'es', 'pt', 'ja', 'zh-Hant', 'id'].map(l => strs('ios/App/Resources/' + l + '.lproj/InfoPlist.strings').NSSpeechRecognitionUsageDescription || '');
+  check(spd[0] === 'string' && /on this phone/.test(spd[1]) && /Online checks need sign-in and consent/.test(spd[1]) && /手机上/.test(sp7[1]) && /登录并同意后才联网/.test(sp7[1]) &&
+    [/online|consent/i, /同意/, /en línea[\s\S]*permiso/i, /on-line[\s\S]*permissão/i, /オンライン[\s\S]*同意/, /同意/, /online[\s\S]*setuju/i].every((re, i) => re.test(sp7[i])),
+    '语音识别说明七种语言都有：在手机上转成文字，要联网得先同意', sp7);
+  check(!sp7.concat(spd[1]).some(x => /not uploaded|不会上传|不會上傳|no se sube|não é enviado|送信されません|tidak diunggah/i.test(x)), '语音识别说明不再说「不会上传」（没听清时会联网识别）', sp7);
+  // 面容 / 开机密码：没有这条说明，第一次用面容 App 会直接崩
+  const fid = pv('NSFaceIDUsageDescription');
+  check(fid[0] === 'string' && /owner/.test(fid[1]) && /手机的主人/.test(sZh.NSFaceIDUsageDescription) && !/Echo Island|回声岛/.test(fid[1] + sZh.NSFaceIDUsageDescription), '面容说明中英文都有：为什么要验（苹果：不带 App 的名字）', [fid[1], sZh.NSFaceIDUsageDescription]);
   check(!/NSAppTransportSecurity|NSAllowsArbitraryLoads|NSExceptionDomains|NSAllowsLocalNetworking/.test(plist), 'Info.plist 没有放开 http 的例外（App Transport Security 照默认：只许 https）');
   check(pv('ITSAppUsesNonExemptEncryption')[0] === 'false', '出口合规：ITSAppUsesNonExemptEncryption = false（只用系统的 HTTPS 和 SHA-256）');
   check(pv('CFBundleDisplayName')[1] === 'Echo Island' && pv('UIStatusBarHidden')[0] === 'true' && pv('UIFileSharingEnabled')[0] === 'true', 'App 名字（底）Echo Island、不显示状态栏、备份在「文件」App 里看得到');
@@ -279,6 +381,10 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const ent = read('ios/App/EchoIsland.entitlements');
   check(/<key>com\.apple\.developer\.applesignin<\/key>\s*<array>\s*<string>Default<\/string>\s*<\/array>/.test(ent) && (ent.match(/<key>/g) || []).length === 1,
     '权限文件 App/EchoIsland.entitlements 只有「通过 Apple 登录」（Default）');
+  // 年龄范围的那一份 = 「通过 Apple 登录」的那一份 + declared-age-range，默认不用
+  const entAge = read('ios/App/EchoIslandAge.entitlements'), dict = s => s.slice(s.indexOf('<plist')).replace(/\s+/g, '');
+  check(dict(entAge) === dict(ent).replace('</dict>', '<key>com.apple.developer.declared-age-range</key><true/></dict>'),
+    '权限文件 App/EchoIslandAge.entitlements = 「通过 Apple 登录」+ 苹果的年龄范围，没有别的');
   check(!/CODE_SIGN_ENTITLEMENTS:/.test(read('ios/project.yml')), 'project.yml 里不写 CODE_SIGN_ENTITLEMENTS（写了会盖掉 make-config.mjs 给签名包的那一行，云上不签名的包也会带上它）');
 
   // ---------- 3. 只连得到阿里云 ----------
@@ -463,6 +569,17 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   const off = MC.compute({ edition: 'sales', env: { ECHO_TEAM_ID: 'ABCDE12345', ECHO_APPLE_SIGNIN: '0' } });
   check(off.cfg.appleSignIn === false && !/CODE_SIGN_ENTITLEMENTS/.test(off.xcconfig), 'ECHO_APPLE_SIGNIN=0：签名的包也不带（TestFlight 工作流里苹果不肯给权限时用）');
   check(fs.existsSync(path.join(IOS, 'App', 'EchoIsland.entitlements')), 'CODE_SIGN_ENTITLEMENTS 指的文件在（路径相对 ios/）');
+  // 苹果年龄范围的权限：默认不带（苹果后台没勾以前，平常的包照样签得过）；ECHO_AGE_RANGE=1 才换成另一份；退一步重签（ECHO_APPLE_SIGNIN=0）时跟着不带
+  const T = { ECHO_TEAM_ID: 'ABCDE12345' }, mk = env => MC.compute({ edition: 'sales', env }), entOf = r => (r.xcconfig.match(/^CODE_SIGN_ENTITLEMENTS = (.+)$/m) || [])[1] || '';
+  check(auto.cfg.ageRange === false && signed.cfg.ageRange === false && entOf(signed) === 'App/EchoIsland.entitlements' && /static let ageRange: Bool = false/.test(signed.swift) && mk({ ...T, ECHO_AGE_RANGE: '0' }).cfg.ageRange === false,
+    '苹果年龄范围的权限默认不带：平常要签名的包还是只有「通过 Apple 登录」');
+  const aged = mk({ ...T, ECHO_AGE_RANGE: '1' });
+  check(aged.cfg.ageRange === true && aged.cfg.appleSignIn === true && entOf(aged) === 'App/EchoIslandAge.entitlements' && /static let ageRange: Bool = true/.test(aged.swift) && (aged.xcconfig.match(/CODE_SIGN_ENTITLEMENTS/g) || []).length === 1,
+    'ECHO_AGE_RANGE=1：换成带年龄范围的那一份，BuildConfig.ageRange = true');
+  const back = mk({ ...T, ECHO_AGE_RANGE: '1', ECHO_APPLE_SIGNIN: '0' }), unsigned = mk({ ECHO_AGE_RANGE: '1' });
+  check([back, unsigned].every(r => r.cfg.ageRange === false && entOf(r) === '' && r.warn.some(x => /ECHO_AGE_RANGE/.test(x))), '不带登录权限的包（退一步重签、没签名的）：年龄范围也不带，说一声');
+  let ageBad = ''; try { mk({ ECHO_AGE_RANGE: 'maybe' }); } catch (e) { ageBad = e.message; }
+  check(/ECHO_AGE_RANGE/.test(ageBad), 'ECHO_AGE_RANGE 写错就停下', ageBad);
   // 云端模式（account.js）：ECHO_CLOUD_URL 不是秘密，销售版也能给；BuildConfig.cloudUrl → GameViewController 的启动对象 → window.__ECHO_BOOT.cloudUrl
   check(auto.cfg.cloudUrl === '' && /static let cloudUrl = ""/.test(auto.swift), '没给 ECHO_CLOUD_URL：cloudUrl 是空的（不是云端模式，和以前一样）');
   const cl = MC.compute({ edition: 'sales', env: { ECHO_CLOUD_URL: 'https://api.example.com/v1/' } });
@@ -576,7 +693,9 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     check(/-allowProvisioningUpdates -authenticationKeyPath "\$key" -authenticationKeyID "\$ASC_KEY_ID" -authenticationKeyIssuerID "\$ASC_ISSUER_ID"/.test(arch.run) &&
       /<key>method<\/key><string>app-store-connect<\/string>/.test(arch.run) && /CODE_SIGN_IDENTITY=- /.test(arch.run) && /AD_HOC_CODE_SIGNING_ALLOWED=YES/.test(arch.run) && /DEVELOPMENT_TEAM="\$APPLE_TEAM_ID"/.test(arch.run),
       'archive 临时签名、export 用 API 密钥让苹果云签名（method app-store-connect、自动签名）');
-    check(/archive 1 && export_to export/.test(arch.run) && /archive 0/.test(arch.run) && /Sign In with Apple/.test(arch.run), '苹果不肯给「通过 Apple 登录」就不带它再签一次，并说老板要去后台勾哪里');
+    const tries = ['archive 1 1 && export_to export', 'archive 1 0 && export_to export', 'archive 0 0'].map(x => arch.run.indexOf(x));
+    check(tries.every((v, i) => v > 0 && (!i || v > tries[i - 1])) && /tick Declared Age Range/.test(arch.run) && /Sign In with Apple/.test(arch.run), '苹果不肯给权限：先去掉年龄范围再签，还不行再去掉「通过 Apple 登录」，并说老板要去后台勾哪里', tries);
+    check(/ECHO_AGE_RANGE=\$2 node ios\/scripts\/make-config\.mjs/.test(arch.run) && /vars\.ECHO_AGE_RANGE == '1'/.test(tfText) && /declared-age-range/.test(tfText), '年龄范围：仓库变量开了才要；签好以后核对包里的权限和设置写的一样');
     const xcLines = tfText.split(/\r?\n/).filter(l => !/^\s*#/.test(l) && /\bxcodebuild (archive|-exportArchive)/.test(l));
     check(xcLines.length >= 3 && xcLines.every(l => /"\$\{clean\[@\]\}" xcodebuild/.test(l)) && /clean=\(env -u ASC_KEY_P8 -u ASC_KEY_ID -u ASC_ISSUER_ID/.test(tfText),
       '带着密钥的步骤里 xcodebuild 都先去掉密钥的环境变量再跑', xcLines);
@@ -613,8 +732,11 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/bounces = false/.test(gvc) && /allowsLinkPreview = false/.test(gvc) && /pinchGestureRecognizer\?\.isEnabled = false/.test(gvc) && /prefersStatusBarHidden: Bool \{ return true \}/.test(gvc),
     '不回弹、不出链接预览、不缩放、不显示状态栏');
   const wah = fs.readFileSync(path.join(SRC, 'WebAssetHandler.swift'), 'utf8');
-  check(/live\.insert\(key\)/.test(wah) && /self\.live\.remove\(key\) != nil else \{ return \}/.test(wah) && /func webView\(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask\) \{\s*live\.remove/.test(wah),
+  check(/live\[key\] = urlSchemeTask/.test(wah) && /guard let task = live\.removeValue\(forKey: key\) else \{ return \}/.test(wah) &&
+    /func webView\(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask\) \{\s*for \(key, task\) in live where task === urlSchemeTask \{ live\[key\] = nil \}/.test(wah),
     '请求被 WebKit 叫停以后不再回（不然 App 会崩）');
+  const bg = wah.slice(wah.indexOf('io.async {'), wah.indexOf('// WebKit 不要这个请求了'));
+  check(!/urlSchemeTask/.test(bg) && !/@preconcurrency import/.test(wah), '后台线程不碰 WebKit 的请求对象（不是 Sendable）：只带编号，回主线程再取');
   check(['"ogg": "audio/ogg"', '"glb": "model/gltf-binary"', '"webp": "image/webp"', '"json": "application/json; charset=utf-8"', '"woff2": "font/woff2"'].every(s => wah.includes(s)) && /206/.test(wah) && /Content-Range/.test(wah),
     '类型对（ogg / glb / webp / json / 字体），带 Range 的回 206');
   const audio = fs.readFileSync(path.join(SRC, 'AppAudio.swift'), 'utf8');
@@ -628,6 +750,7 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(IOSN.every(n => selftest.includes(n + ": ['" + IOS_ONLY[n][0] + "', " + IOS_ONLY[n][1] + ']') && selftest.includes('N.' + n + '(')) &&
     selftest.includes("var IOS_ONLY = ['" + IOSN.join("', '") + "']"),
     '自测页认得 iPhone 才有的每个方法（种类、参数个数和 IOS_ONLY 一样），都调得到（弹系统界面的几个在按钮里）', IOSN.filter(n => !selftest.includes('N.' + n + '(')));
+  check(/N\.ageRange\(id, 'look'\)/.test(selftest) && /await age\(\);/.test(selftest) && /'checked,cls,required'/.test(selftest) && !/run === 'all'[^\n]*confirmOwner/.test(selftest), '自测页：年龄范围自动只看不弹，正好三样；面容、App 交易按按钮');
   check(/failed\(r, 'bad-token'\)/.test(selftest) && /failed\(r, 'unavailable'\)/.test(selftest) && /run === 'store'/.test(selftest), '自测页：当场回的（不是 UUID、这个包没有登录权限）一定要对；run=store 问商品');
   const uiSrc = read('ios/UITests/SmokeUITests.swift');
   check(/test6StoreProductsAndBuySheet/.test(uiSrc) && /"-EchoSelfTest", "store"/.test(uiSrc), 'UI 测试：订阅的商品问得到（异步桥一路通）、有商品就看购买面板');
@@ -651,6 +774,23 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
   check(/if ids\.isEmpty \{ ids = \[monthly, yearly\] \+ packs \}/.test(store) && /"kind": Store\.kindOf\(id: p\.id, consumable: p\.type == \.consumable/.test(store) && /o\["type"\] = t\.productType\.rawValue/.test(store) &&
     /for await r in Transaction\.currentEntitlements where Store\.payload\(r\)\.productType != \.consumable/.test(store),
     'AI 加时包：iapProducts 默认也问加时包（kind pack）、交易写明 type（Consumable）、「现在有效的订阅」/ 恢复购买不带消耗型的');
+  // ---------- 10. 补查退款 ----------
+  const app = read('ios/App/Sources/AppDelegate.swift'), pendBody = store.slice(store.indexOf('func pending('), store.indexOf('func finish('));
+  const sweepBody = store.slice(store.indexOf('func sweep('), store.indexOf('// ---------- 给网页的方法'));
+  check(/pageReady = true[\s\S]*sweep\(force: true\)/.test(pendBody) && /guard pageReady else \{ return \}/.test(sweepBody) && /sweepEvery: TimeInterval = 600/.test(store) && /gap < sweepEvery/.test(sweepBody),
+    '补查退款：网页问 iapPending 时一次；平时 10 分钟最多一次；网页没来问过不查');
+  const fn = n => { const i = app.indexOf('func ' + n + '('); return i < 0 ? '' : app.slice(i, app.indexOf('\n    }', i)); };
+  check(/appActive\(back: away\)[\s\S]*away = false/.test(fn('sceneDidBecomeActive')) && /appInactive\(\)/.test(fn('sceneWillResignActive')) && !/away = true/.test(fn('sceneWillResignActive')) && /away = true/.test(fn('sceneDidEnterBackground')),
+    '补查退款：真的进过后台再回来马上查；控制中心、来电、弹窗、付款框不算；离开前台计时器停');
+  check(/if buying \{ owed = true; return \}/.test(sweepBody) && /if owed \{ owed = false; Task \{ await self\.sweep\(force: true\) \} \}/.test(store) && /let ask = signedIn, !\(await ask\(\)\)/.test(sweepBody) &&
+    /Store\.shared\.signedIn = /.test(read('ios/App/Sources/Bridge.swift')), '补查退款：正在付款不插进去、付完补上；没登录不查');
+  check(/for await r in Transaction\.all/.test(sweepBody) && /hand\(r\)/.test(sweepBody) && /private func hand\([\s\S]{0,160}onEvent\?\(Store\.eventBody\(r\)\)/.test(store) && (store.match(/onEvent\?\(/g) || []).length === 1,
+    '补查到的和 Transaction.updates 来的走同一个出口，事件一模一样');
+  check(/if let at = tx\.revocationDate \{ tell\(/.test(finishBody) && (store.match(/\btell\(/g) || []).length === 2 && /suffix\(200\)/.test(store),
+    '网页说服务器存好了（iapFinish）才记「交过了」，最多记 200 次');
+  check(/<key>SKIncludeConsumableInAppPurchaseHistory<\/key>\s*<true\/>/.test(read('ios/App/Info.plist')), 'Info.plist 打开了 SKIncludeConsumableInAppPurchaseHistory（不然退了款的加时包 Transaction.all 里没有，补查找不到）');
+  await refundInPage();
+
   const appleSig = [/nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization\)/,
     /nonisolated func authorizationController\(controller: ASAuthorizationController, didCompleteWithError error: Error\)/,
     /nonisolated func presentationAnchor\(for controller: ASAuthorizationController\) -> ASPresentationAnchor/];
@@ -662,6 +802,50 @@ const diff = (a, b) => ({ onlyLeft: [...a].filter(x => !b.includes(x)), onlyRigh
     /getCredentialState\(forUserID:/.test(apple) && /guard AppleSignIn\.available else/.test(apple.slice(apple.indexOf('func credentialState('))),
     '没带权限的包：两个方法都当场回 unavailable，不碰系统');
   check(/case \.revoked: return "revoked"/.test(apple) && /\{"cancelled":true\}/.test(apple), '取消回 {cancelled:true}；Apple ID 停用了回 revoked');
+
+  // ---------- 苹果的年龄范围、手机主人、商店国家、App 交易 ----------
+  {
+    const noCom = s => s.replace(/\r\n/g, '\n').split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
+    const age = noCom(read('ios/App/Sources/AgeRange.swift')), own = noCom(read('ios/App/Sources/Owner.swift')), st = noCom(store);
+    check(/requestAgeRange\(ageGates: gates\.0, gates\.1, in: vc\)/.test(age) && /static let gates = \(13, 18\)/.test(age) && /case \.sharing\(let range\):/.test(age) && /case \.declinedSharing:\s*\n\s*return AgeAnswer\(\)/.test(age),
+      'AgeRange.swift：按 13、18 两档问；不肯分享 = 没确认');
+    // 分档：每个接口都在自己的 #available 里（26.0 / 26.2 / 26.4 / 26.5）
+    const inTier = (v, what) => new RegExp('#available\\(iOS ' + v.replace('.', '\\.') + ', \\*\\)[^#]*' + what).test(age);
+    check(inTier('26.0', 'requestAgeRange\\(') && inTier('26.2', '\\.isEligibleForAgeFeatures') && inTier('26.4', '\\.requiredRegulatoryFeatures[^#]*\\.declaredAgeRangeRequired') && inTier('26.5', 'd == \\.confirmed') &&
+      ['requestAgeRange(', 'isEligibleForAgeFeatures', 'requiredRegulatoryFeatures', '.confirmed'].every(x => age.split(x).length === 2),
+      'AgeRange.swift：26.0 问年龄、26.2 / 26.4 要不要问、26.5 核对过没有，都在自己那一档的 #available 里');
+    check(!/paymentChecked|governmentIDChecked|heckedByOtherMethod|declinedOnboarding|invalidAccount/.test(age), 'AgeRange.swift：不用已经作废的几种核对方式，也不用 iOS 27 才有的错误名字（云上的 Xcode 26.6 编不过）');
+    check((age.match(/guard AgeCheck\.available else/g) || []).length === 1 && /guard BuildConfig\.ageRange else \{ return false \}/.test(age), '没带权限的包：当场回没确认，不碰系统');
+    // 只留结果：不存、不打印、不发通知；上下限只在 request() 里用一次，回给网页的正好三样
+    const leaky = /\b(print|debugPrint|dump|NSLog|os_log|Logger|UserDefaults|KeyStore|FileManager|write|Keychain|SecItem|NotificationCenter|UIPasteboard|activeParentalControls|String\(describing)\b/;
+    check(!leaky.test(age) && !leaky.test(own), 'AgeRange.swift、Owner.swift：不存、不打印、不写文件', [age.match(leaky), own.match(leaky)]);
+    check((age.match(/lowerBound|upperBound/g) || []).length === 2 && /classify\(lower: range\.lowerBound, upper: range\.upperBound\)/.test(age) && /return \["cls": cls\.rawValue, "checked": checked, "required": required\]/.test(age),
+      '苹果给的上下限只拿去算一次，回给网页的正好是 cls、checked、required');
+    const others2 = fs.readdirSync(SRC).filter(f => f.endsWith('.swift') && f !== 'AgeRange.swift' && /DeclaredAgeRange|AgeRangeService|requestAgeRange/.test(noCom(fs.readFileSync(path.join(SRC, f), 'utf8'))));
+    check(!others2.length, '碰苹果年龄范围的只有 AgeRange.swift', others2);
+    check(!/\.fail\(/.test(age) && !/\.fail\(/.test(own), '年龄范围、手机主人从不回 fail：拒绝、取消、老系统都是正常的结果');
+    // 上下限 → 哪一档：把 Swift 的那两个函数换成 JS 照着跑（这台电脑编不了 Swift；真的在 ios/Tests/AgeRangeTests.swift）
+    const body = n => { const i = age.indexOf('nonisolated static func ' + n + '('); return age.slice(age.indexOf('{', i) + 1, age.indexOf('\n    }\n', i)); };
+    const js = n => body(n).replace(/\blet /g, 'const ').replace(/\bnil\b/g, 'null').replace(/([(\s])\.(child|teen|adult|unsure)\b/g, '$1"$2"').replace(/\bif ([^{]+?) \{/g, 'if ($1) {');
+    let cl = null, err = '';
+    try { cl = vm.runInNewContext('(function () { function band(age) {' + js('band') + '} return function (lower, upper) {' + js('classify') + '}; })()'); } catch (e) { err = e.message; }
+    check(!!cl, 'AgeRange.swift 的 band / classify 抠得出来、跑得动', err);
+    const TAB = [[null, 12, 'child'], [null, 13, 'child'], [0, 12, 'child'], [13, 15, 'teen'], [13, 16, 'teen'], [16, 17, 'teen'], [16, 18, 'teen'], [13, 17, 'teen'], [13, 18, 'teen'], [18, null, 'adult'], [21, null, 'adult'],
+      [null, 17, 'child'], [null, 18, 'child'], [12, 15, 'child'], [16, 20, 'teen'], [13, null, 'teen'], [16, null, 'teen'], [12, null, 'child'], [null, null, 'unsure']];
+    const off2 = cl ? TAB.filter(([a, b, w]) => cl(a, b) !== w).map(([a, b, w]) => a + '–' + b + ' 该是 ' + w + '，算成 ' + cl(a, b)) : ['没跑'];
+    check(!off2.length, '上限不到 13 = 孩子，不到 18 = 青少年，下限 18 = 成年，跨两档算小的，都没有 = 没确认（' + TAB.length + ' 组；上限含不含那个岁数都对）', off2);
+    check(/case child, teen, adult/.test(age) && /case unsure = "none"/.test(age), 'cls 只有 child / teen / adult / none');
+    // 每一条 Swift 单元测试都在
+    const tst = read('ios/Tests/AgeRangeTests.swift');
+    check(['testUnder13IsChild', 'testUnder18IsTeen', 'testFrom18IsAdult', 'testARangeAcrossTwoBandsIsTheYounger', 'testBodyHasOnlyTheResult', 'testWithoutTheEntitlementItIsUnsureNotAnError'].every(x => tst.includes('func ' + x + '(')), 'AgeRangeTests.swift：各档、跨两档、只回三样、没带权限');
+    // 老系统：框架弱链接
+    check(/EchoIsland:\s*\n\s*type: application[\s\S]*?dependencies:\s*\n(\s*#[^\n]*\n)*\s*- sdk: DeclaredAgeRange\.framework\s*\n\s*weak: true\s*\n\s*settings:/.test(proj.replace(/\r\n/g, '\n')), 'project.yml：DeclaredAgeRange.framework 弱链接（iOS 18 上没有这个框架，照常打开）');
+    // 手机主人：面容不行就开机密码；每次新的 LAContext；没设密码、取消都是 false
+    check(/let c = LAContext\(\)/.test(own) && /canEvaluatePolicy\(\.deviceOwnerAuthentication, error: nil\) else \{ return false \}/.test(own) && /try await c\.evaluatePolicy\(\.deviceOwnerAuthentication, localizedReason: reason\)/.test(own) &&
+      !/WithBiometrics|touchIDAuthenticationAllowableReuseDuration/.test(own) && /object\(forInfoDictionaryKey: "NSFaceIDUsageDescription"\)/.test(own), 'Owner.swift：面容 / 指纹不行就开机密码，每次重新验，话用权限说明的那一句');
+    check(/let s = await Storefront\.current/.test(st) && /\["code": Store\.countryCode\(s\?\.countryCode\)\]/.test(st) && /try await AppTransaction\.shared/.test(st) && /\["jws": r\.jwsRepresentation\]/.test(st) && !/AppTransaction\.refresh/.test(st),
+      'Store.swift：商店国家只回三个字母；App 交易只回签名的那一串，不调会弹登录框的 refresh');
+  }
 
   // 本地 App Store（Store.storekit）：两个自动续期订阅在同一个组，商品编号 = 默认的那两个，价格 8.99 / 59.99，两个都是 7 天免费试用；
   // 两个消耗型的 AI 加时包 4.99 / 12.99

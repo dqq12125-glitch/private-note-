@@ -262,6 +262,8 @@
     let pool = fitPool(m);
     const rare = pool.filter(s => (s.rarity || 1) >= 2 && (!table[s.id] || s.rarity >= 3));
     if (rare.length) pool = rare;
+    const at = window.EchoHomes ? EchoHomes.stands(m.id).map(f => f.id) : [], other = pool.filter(s => !at.includes(s.id));   // 自己就站在这张图上的（homes.js）不当目击
+    if (at.length && other.length) pool = other;
     const dex = (S.mon || {}).dex || {}, neu = pool.filter(s => dex[s.id] !== 'caught');
     return (neu.length ? neu : pool).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   }

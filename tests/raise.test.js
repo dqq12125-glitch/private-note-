@@ -78,10 +78,12 @@ const H = require('./helpers');
   await p.evaluate(() => MonsterGame.pcSheet()); await W(200);
   check(await p.$$eval('#sheet .pc-tabs .btn', b => b.length) === 10, '电脑有 10 个箱子');
   const bench = (await st()).team.find(u => u !== baby.uid);
+  await p.click('#sheet .pc-i[data-u="' + bench + '"]'); await W(200);   // 点一下小图，下面才出来按钮
   await p.click('#sheet [data-act=mBench][data-u="' + bench + '"]'); await W(200);
   await p.click('#sheet [data-act=mMoveAsk][data-u="' + bench + '"]'); await W(200);
   await p.click('#sheet [data-act=mMoveTo][data-b="2"]'); await W(200);
   await p.click('#sheet [data-act=mBox][data-b="2"]'); await W(200);
+  await p.click('#sheet #pc-grid .pc-i[data-u="' + bench + '"]'); await W(200);
   check(await p.isVisible('#sheet [data-act=mJoin][data-u="' + bench + '"]'), '把一只怪兽搬到了箱子 3');
   await t.shot('r4-pc');
   await p.click('#sheet [data-act=close]');

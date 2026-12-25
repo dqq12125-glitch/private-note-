@@ -1,0 +1,92 @@
+{
+ "lang": "es",
+ "lines": [
+  {"id":"es.2.1.ad1","lesson":1,"role":"swap","t":"Tengo un hijo.","p":[["Tengo","es.g.tengo"],["un hijo.","kin.son"]],"uses":["es.tengo_x"],"g":"I have a son."},
+  {"id":"es.2.1.ad2","lesson":1,"role":"extra","t":"Tengo dos hijos y un perro.","p":[["Tengo","es.g.tengo"],["dos","n.2"],["hijos","kin.son"],["y","es.g.y"],["un perro.","kin.dog"]],"uses":["es.tengo_x"],"g":"I have two children and a dog."},
+  {"id":"es.2.1.ad3","lesson":1,"role":"talk","t":"Este es mi padre. Esta es mi hija.","p":[["Este","es.g.este"],["es","es.g.es"],["mi","es.g.mi"],["padre.","kin.father"],["Esta","es.g.este"],["es","es.g.es"],["mi","es.g.mi"],["hija.","kin.daughter"]],"ok":["Este es mi papá. Esta es mi hija.","Este es mi padre y esta es mi hija."],"uses":["es.mi_padre","es.este_es_x"],"g":"This is my father. This is my daughter."},
+  {"id":"es.2.5.ad1","lesson":5,"role":"talk","t":"Mi padre es conductor. Yo soy cocinero.","p":[["Mi","es.g.mi"],["padre","kin.father"],["es","es.g.es"],["conductor.","job.driver"],["Yo","es.g.yo"],["soy","es.g.soy"],["cocinero.","job.cook"]],"alt":{"f":{"t":"Mi padre es conductor. Yo soy cocinera.","p":[["Mi","es.g.mi"],["padre","kin.father"],["es","es.g.es"],["conductor.","job.driver"],["Yo","es.g.yo"],["soy","es.g.soy"],["cocinera.","job.cook"]],"ok":["Mi papá es conductor. Yo soy cocinera.","Mi padre es chofer. Yo soy cocinera."]}},"ok":["Mi papá es conductor. Yo soy cocinero.","Mi padre es chofer. Yo soy cocinero."],"uses":["es.mi_padre","es.es_job"],"g":"My father is a driver. I'm a cook."},
+  {"id":"es.4.1.ad1","lesson":1,"role":"swap","t":"Soy cocinero.","p":[["Soy","es.g.soy"],["cocinero.","job.cook"]],"alt":{"f":{"t":"Soy cocinera.","p":[["Soy","es.g.soy"],["cocinera.","job.cook"]],"ok":["Soy chef."]}},"ok":["Soy chef."],"uses":["es.es_job"],"g":"I'm a cook."},
+  {"id":"es.4.1.ad2","lesson":1,"role":"talk","t":"Trabajo. Soy cocinero.","p":[["Trabajo.","es.trabajo"],["Soy","es.g.soy"],["cocinero.","job.cook"]],"alt":{"f":{"t":"Trabajo. Soy cocinera.","p":[["Trabajo.","es.trabajo"],["Soy","es.g.soy"],["cocinera.","job.cook"]],"ok":[]}},"uses":["es.trabajo","es.es_job"],"g":"I work. I'm a cook."},
+  {"id":"es.5.2.ad1","lesson":2,"role":"extra","t":"Siempre trabajo en la oficina. En casa, descanso.","p":[["Siempre","es.g.siempre"],["trabajo","do.work"],["en","es.g.en"],["la oficina.","place.office"],["En","es.g.en"],["casa,","place.home"],["descanso.","do.rest"]],"uses":["es.trabajo","es.una_oficina","es.en_casa","es.descanso","es.siempre_x"],"g":"I always work at the office. At home, I rest."},
+  {"id":"es.5.5.ad1","lesson":5,"role":"extra","t":"Me gusta mi trabajo porque es divertido.","p":[["Me gusta","es.g.me_gusta"],["mi trabajo","reason.work"],["porque","es.g.porque"],["es","es.g.es"],["divertido.","adj.fun"]],"uses":["es.mi_trabajo","es.divertido","es.porque_es_x","es.me_gusta_x"],"g":"I like my job because it is fun."},
+  {"id":"es.6.2.ad1","lesson":2,"role":"talk","t":"Voy al trabajo a las ocho y media.","p":[["Voy","es.g.voy"],["al","es.g.a"],["trabajo","es.g.trabajo"],["a","es.g.a"],["las","es.g.el"],["ocho","n.8"],["y","es.g.y"],["media.","es.g.media"]],"uses":["es.a_las_x","es.voy_al_x"],"g":"I go to work at half past eight."},
+  {"id":"es.6.2.ad2","lesson":2,"role":"talk","t":"Voy al trabajo a las ocho.","p":[["Voy","es.g.voy"],["al","es.g.a"],["trabajo","es.g.trabajo"],["a","es.g.a"],["las","es.g.el"],["ocho.","n.8"]],"uses":["es.a_las_x","es.voy_al_x"],"g":"I go to work at eight."},
+  {"id":"es.6.2.ad3","lesson":2,"role":"new","t":"Voy al trabajo a las ocho. ¿Y tú?","p":[["Voy","es.g.voy"],["al","es.g.a"],["trabajo","es.g.trabajo"],["a","es.g.a"],["las","es.g.el"],["ocho.","n.8"],["¿Y","es.g.y"],["tú?","es.g.tu"]],"uses":["es.y_tu","es.a_las_x","es.voy_al_x"],"g":"I go to work at eight. And you?"},
+  {"id":"es.7.2.ad1","lesson":2,"role":"look","t":"La fiesta es en mi casa.","p":[["La","es.g.el"],["fiesta","es.g.fiesta"],["es","es.g.es"],["en","es.g.en"],["mi","es.g.mi"],["casa.","place.home"]],"uses":["es.la_fiesta_es_en_x","es.en_casa"],"g":"The party is at my place."},
+  {"id":"es.8.2.ad1","lesson":2,"role":"extra","t":"Lo dejé en la oficina.","p":[["Lo","es.g.lo"],["dejé","es.g.deje"],["en","es.g.en"],["la oficina.","place.office"]],"ok":["Se me quedó en la oficina."],"uses":["es.una_oficina","es.lo_deje_en_x"],"g":"I left it at the office."},
+  {"id":"es.8.5.ad1","lesson":5,"role":"swap","t":"¡Auxilio! ¡Llama a mi amigo!","p":[["¡Auxilio!","es.auxilio"],["¡Llama","es.g.llama"],["a","es.g.a"],["mi","es.g.mi"],["amigo!","es.g.amigo"]],"ok":["¡Ayuda! ¡Llama a mi amigo!"],"uses":["es.llama_a_x","es.auxilio"],"g":"Help! Call my friend!"},
+  {"id":"es.8.5.ad2","lesson":5,"role":"look","t":"¡Llama a mi hermana!","p":[["¡Llama","es.g.llama"],["a","es.g.a"],["mi","es.g.mi"],["hermana!","kin.younger-sister"]],"uses":["es.llama_a_x"],"g":"Call my sister!"},
+  {"id":"es.9.2.ad1","lesson":2,"role":"extra","t":"Voy al trabajo en autobús.","p":[["Voy","es.g.voy"],["al","es.g.a"],["trabajo","es.g.trabajo"],["en","es.g.en"],["autobús.","vehicle.bus"]],"uses":["es.en_x","es.voy_al_x"],"g":"I go to work by bus."},
+  {"id":"es.12.1.ad1","lesson":1,"role":"swap","t":"Ayer estuve en la oficina.","p":[["Ayer","time.yesterday"],["estuve","es.g.estuve"],["en","es.g.en"],["la oficina.","place.office"]],"ok":["Estuve en la oficina ayer."],"uses":["es.estuve_en_x","es.ayer","es.una_oficina"],"g":"I was at the office yesterday."}
+ ],
+ "swap": {
+  "es.2.1.s1": "es.2.1.ad1",
+  "es.2.1.x4": "es.2.1.ad2",
+  "es.2.1.t1": "es.2.1.ad3",
+  "es.2.5.t3": "es.2.5.ad1",
+  "es.4.1.s1": "es.4.1.ad1",
+  "es.4.1.t4": "es.4.1.ad2",
+  "es.4.1.t1": "es.4.1.t2",
+  "es.5.2.x3": "es.5.2.ad1",
+  "es.5.5.x3": "es.5.5.ad1",
+  "es.6.2.t2": "es.6.2.ad1",
+  "es.6.2.t5": "es.6.2.ad2",
+  "es.6.2.n3": "es.6.2.ad3",
+  "es.7.2.k": "es.7.2.ad1",
+  "es.8.2.x1": "es.8.2.ad1",
+  "es.8.5.s3": "es.8.5.ad1",
+  "es.8.5.k": "es.8.5.ad2",
+  "es.9.2.x2": "es.9.2.ad1",
+  "es.12.1.s2": "es.12.1.ad1"
+ },
+ "you": {
+  "es.2.1.talk/c": "es.2.1.s1",
+  "es.2.1.use/b": "es.2.1.s1",
+  "es.2.again/a": "es.2.1.s1",
+  "es.4.1.use/a": "es.4.1.ad1",
+  "es.4.again/a": "es.4.1.ad1"
+ },
+ "want": {
+  "es.4.1.talk/b": "do.work",
+  "es.4.1.talk/c": "state.busy"
+ },
+ "take": {},
+ "look": {
+  "es.7.2.look": {"wrong":["La fiesta está en mi casa.","La fiesta en mi casa."],"g":"A thing or a person está somewhere. A party es: es en mi casa, es el sábado, es a las cinco."},
+  "es.8.5.look": {"wrong":["¡Llamar a mi hermana!","¡Llama mi hermana!"],"g":"Telling a friend to do it now: llama. Then a, and who has to come: a mi amigo, a un médico, a una ambulancia."}
+ },
+ "hide": [
+  "es.2.5.n2",
+  "es.4.1.x3",
+  "es.4.2.x3",
+  "es.4.5.x6",
+  "es.6.1.x8",
+  "es.6.4.x7",
+  "es.6.5.n5",
+  "es.6.5.x2",
+  "es.8.3.n4",
+  "es.9.4.x6"
+ ],
+ "who": {
+  "es.0.1.talk": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"¡Hola, hola!","p":[["¡Hola,","es.hola"],["hola!","es.hola"]],"g":"Hello, hello! (a neighbour calls from the beach path)"},
+   "d9": {"id":"d9a","t":"Me llamo Rosa.","p":[["Me llamo","es.g.me_llamo"],["Rosa.","who.rosa"]],"g":"I'm Rosa."},
+   "e9": {"id":"e9a","t":"¡Costa! ¡Costa! ¡Mira!","p":[["¡Costa!","who.costa"],["¡Costa!","who.costa"],["¡Mira!","es.g.mira"]],"g":"Costa! Costa! Look! (she calls to a neighbour: somebody new has moved in)"}
+  }},
+  "es.0.3.use": {"say": {
+   "d8": {"id":"d8a","t":"¡{COUNTRY}! ¡Qué bien! ¡Mira!","p":[["¡{COUNTRY}!","{COUNTRY}"],["¡Qué bien!","es.g.que_bien"],["¡Mira!","es.g.mira"]],"g":"{COUNTRY}! How nice! Look! (she holds out a cup of mint tea for you)"},
+   "d9": {"id":"d9a","t":"¡Qué bien! ¡Mira!","p":[["¡Qué bien!","es.g.que_bien"],["¡Mira!","es.g.mira"]],"g":"How nice! Look! (she holds out a cup of mint tea for you)"}
+  }},
+  "es.0.4.use": {"say": {
+   "q": {"id":"qa","t":"¿Quién es?","p":[["¿Quién","new"],["es?","es.g.es"]],"g":"Who is that? (Rosa points at your monster)","who":"rosa"}
+  }},
+  "es.0.5.talk": {"say": {
+   "d1": {"id":"d1a","t":"¡Hola! Hablo español. ¿Y tú?","p":[["¡Hola!","es.hola"],["Hablo","es.g.hablo"],["español.","lang.spanish"],["¿Y","es.g.y"],["tú?","es.g.tu"]],"g":"Hello! I speak Spanish. And you? (Sam, a boy who lives near the beach, has come running, proud of himself)","who":"sam"}
+  }},
+  "es.0.5.use": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"¡Ay, ay! ¿Qué es?","p":[["¡Ay,","es.g.ay"],["ay!","es.g.ay"],["¿Qué","es.g.que"],["es?","es.g.es"]],"g":"Oh no, oh no! What is it? (she steps back from your monster)"},
+   "b1": {"id":"b1a","t":"¡Hola, amigo! Me llamo Rosa.","p":[["¡Hola,","es.hola"],["amigo!","es.g.amigo"],["Me llamo","es.g.me_llamo"],["Rosa.","who.rosa"]],"g":"Hello, friend! I'm Rosa. (she holds out one finger)"},
+   "c1": {"id":"c1a","t":"¡Mira! ¡Mira!","p":[["¡Mira!","es.g.mira"],["¡Mira!","es.g.mira"]],"g":"Look! Look! (she puts down a jar of honey for your monster)"}
+  }}
+ }
+}

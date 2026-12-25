@@ -52,6 +52,11 @@ targets:
       - path: www-test
         type: folder
         buildPhase: resources
+    dependencies:
+      # 苹果的年龄范围（AgeRange.swift）：这个框架 iOS 26 才有，我们从 18.4 起就能装。弱链接 = 老系统上没有它，App 照常打开
+      # （不弱链接的话，老系统一开就报 Library not loaded）。带不带权限是另一回事，见 make-config.mjs 的 ECHO_AGE_RANGE
+      - sdk: DeclaredAgeRange.framework
+        weak: true
     settings:
       base:
         INFOPLIST_FILE: App/Info.plist
@@ -65,7 +70,8 @@ targets:
         # 第一次传 TestFlight 就因为这个被退回（90474：支持 iPad 多任务要四个方向都支持）。iPad 版以后单独做（排版没在 iPad 上看过）
         TARGETED_DEVICE_FAMILY: "1"
         # CODE_SIGN_ENTITLEMENTS（「通过 Apple 登录」的权限 App/EchoIsland.entitlements）故意不写在这里：
-        # 只有签名的包才带，由 scripts/make-config.mjs 写进 Generated/Echo.xcconfig（ECHO_APPLE_SIGNIN）。这里写了会盖掉它
+        # 只有签名的包才带，由 scripts/make-config.mjs 写进 Generated/Echo.xcconfig（ECHO_APPLE_SIGNIN）。这里写了会盖掉它。
+        # 苹果年龄范围的权限也一样（App/EchoIslandAge.entitlements，默认不带，ECHO_AGE_RANGE=1 才换成那一份）
       configs:
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: www-test

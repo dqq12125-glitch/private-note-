@@ -33,7 +33,7 @@ function data() {
   ok(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').indexOf('props3d.js') < fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').indexOf('"finds.js"'), 'index.html 里有 finds.js，在 props3d.js 后面');
   // ---- 摆法 ----
   const src = fs.readFileSync(path.join(__dirname, 'maps.test.js'), 'utf8').replace(/\r/g, ''), body = src.slice(src.indexOf('function reach(m, from, S) {')), reach = new Function('MAPS', 'DIRS', body.slice(0, body.indexOf('\n}\n') + 2) + '\nreturn reach;')(EM, [[0, -1], [0, 1], [-1, 0], [1, 0]]);
-  const DAYS = [...Array(45)].map((_, i) => new Date(Date.UTC(2026, 11, 17 + i * 3)).toISOString().slice(0, 10)), FEW = { s8: 4, s9: 0, s10: 1 };   // 全是水的三条海路：沙地太少
+  const DAYS = [...Array(45)].map((_, i) => new Date(Date.UTC(2026, 11, 17 + i * 3)).toISOString().slice(0, 10)), FEW = { s8: 4, s9: 0, s10: 1, warmspring: 0 };   // 全是水的三条海路：沙地太少；神兽岛只有船能到、没有出入口（finds.js 从出入口往里找地方），这座岛不放
   const all = new Set(), rows = []; let maps = 0;
   EM.all().map(id => EM.get(id)).forEach(m => {
     if (m.kind !== 'town' && m.kind !== 'route') return ok(F.plan(m, DAYS[0], 1).length === 0, m.id + ' 不是户外，不放');
@@ -123,6 +123,8 @@ async function browser() {
     r = await t.E(() => { const q = EchoFinds._.state().cur.list[0]; q.name = 'egg'; EchoFinds._.take(q, performance.now()); return 1; }); await t.W(500); st = await t.st(); const W = F.word('egg', course);
     ok(st.card.replace(/ /g, '').includes(W.seg.map(s => s.join('')).join('').replace(/ /g, '')) && (ui === course || st.card.includes(F.meanOf('egg', course, ui))), tag + ' 卡片', st.card); if (course !== 'en' && ui === 'zh') ok(!/egg/i.test(st.card), tag + ' 卡片不夹英语', st.card); if (ui === 'en' && course !== 'zh') ok(!CJK.test(st.card), tag + ' 卡片没有中文', st.card);
     ok(st.said[0][0] === 'assets/finds/' + course + '/egg.ogg' && st.said[0][1] === W.say, tag + ' 念的是这门课的', st.said);
+    // 卡片从左边滑进来、2.2 秒后收走：机器忙的时候量到的是还没滑进来、或者已经收走的样子（左边 -12）。量之前把它定在亮着的位置
+    await t.E(() => { document.getElementById('w-find').style.cssText += ';transition:none;transform:none;opacity:1;visibility:visible'; });
     r = await t.E(() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, c = R(document.getElementById('w-find')), hit = []; document.querySelectorAll('#world button, #world .w-hud > *, #world .w-note, #world .w-compass, #world .dexchip').forEach(e => { if (!e.offsetWidth || getComputedStyle(e).visibility === 'hidden') return; const q = R(e); if (q[0] < c[2] - 1 && q[2] > c[0] + 1 && q[1] < c[3] - 1 && q[3] > c[1] + 1) hit.push(e.id || e.className); }); const g = document.getElementById('w-goal'); return { hit, c, w: innerWidth, h: innerHeight, goal: g && g.offsetHeight ? Math.round(g.getBoundingClientRect().bottom - 12) : 0 }; }); ok(!r.hit.length && r.c[0] >= 0 && r.c[2] <= r.w && r.c[1] >= r.goal, tag + ' 卡片没压住按钮、顶栏', r); await p.screenshot({ path: path.join(OUT, 'finds-card-' + tag + '.png') });
     await t.E(() => document.querySelector('[data-act=wMenu]').click()); await t.W(400); const land = vp[0] > vp[1];
     ok(await p.isVisible(land ? '.w-menu-grid .fd-go' : '.w-menu-words .fd-go'), tag + ' 冒险菜单里有入口'); r = await t.E(() => { const s = document.getElementById('sheet'); return { more: s.scrollHeight - s.clientHeight, hs: [...s.querySelectorAll('button')].filter(b => b.offsetWidth).map(b => Math.round(b.getBoundingClientRect().height)) }; }); ok(r.more <= 2 && Math.min(...r.hs) >= 40, tag + ' 菜单不用滚，按钮都不矮于 40', r); await p.screenshot({ path: path.join(OUT, 'finds-menu-' + tag + '.png') });

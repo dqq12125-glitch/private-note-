@@ -1,8 +1,9 @@
-// 孩子账号和家长同意（email plus）：没同意前语音 AI 不能用 → 家长邮件 → 网页（打开不算、按按钮才算）→ 确认信 → 能用 → 撤回 → 又不能用
+// 孩子账号和家长同意（email plus）。线上孩子那一栏关着（t-22），这里用打开的服务器（run.js 的 KID），留着以后用：
+// 没同意前语音 AI 不能用 → 家长邮件 → 网页（打开不算、按按钮才算）→ 确认信 → 能用 → 撤回 → 又不能用
 import { ok, eq } from './lib.js';
 
 export default async function (C) {
-  const { A, F } = C;
+  const { F } = C, A = C.KID;
   const kid = await C.signup(A, { age: 'child', ui: 'zh' });
   let me = (await A.api('GET', '/v1/me', { token: kid.token })).json;
   ok(me.consent.required && me.consent.state === 'none' && !me.features.talk && !me.features.place && !me.features.steps, '孩子账号：要家长同意，talk / place / steps 都关着', me.consent);
@@ -11,8 +12,16 @@ export default async function (C) {
   const st = await A.api('POST', '/v1/steps', { token: kid.token, body: { npc: 'dyn', nm: 'Mia', turns: [{ who: 'you', text: 'hello my friend' }] } });
   eq([st.status, st.json.feature], [403, 'steps'], '聊天打勾：403 consent');
   const asr = await A.api('POST', '/v1/asr', { token: kid.token, body: { audio: 'A'.repeat(1200) } });
-  eq(asr.status, 200, '读句子的识别（打分用）：不挡');
-  const none = await C.signup(A);
+  eq(asr.status, 200, '孩子那一栏打开的服务器：读句子的识别不等家长同意');
+  // 平常的服务器（线上就是这样）：孩子的账号什么都挡，读句子的识别也挡（2026-12-25 反过来了）
+  {
+    const k0 = await C.signup(C.A, { age: 'child' }), h0 = F.http.length, w0 = F.ws.length, m0 = F.mails.length, got = [];
+    for (const [p, b] of [['asr', { audio: 'A'.repeat(1200) }], ['tip', { target: 'I like apples', heard: 'I like' }], ['tts', { text: 'Hello' }], ['zh', { text: 'Hello' }], ['gen', { focus: ['apple'] }], ['steps', { npc: 'dyn', nm: 'Mia', turns: [{ who: 'you', text: 'hello my friend' }] }], ['place', { id: 'x', heard: 'hello there' }], ['consent/request', { parentEmail: 'p@example.test' }]])
+      for (const more of [{}, { who: 'adult' }]) { const r = await C.A.api('POST', '/v1/' + p, { token: k0.token, body: Object.assign({}, b, more) }); got.push([r.status, r.json.error, r.json.why, r.json.place].join()); }
+    const rt = await C.A.ws('/v1/asr-rt', { first: k0.token }), re = await rt.next(m => m.type === 'error' || m.type === 'session.updated'), rc = await rt.done;
+    eq([[...new Set(got)], re && re.code, rc.code, F.http.length - h0, F.ws.length - w0, F.mails.length - m0], [['403,closed,closed,age'], 'closed', 4403, 0, 0, 0], '平常的服务器：孩子的账号，识别、点评、合成、翻译、出题、打勾、检测、请家长同意、实时识别都是 403 closed / age，上游一次没连、信一封没发');
+  }
+  const none = await C.signup(A, { age: 'none' });
   const pn = await A.api('POST', '/v1/place', { token: none.token, body: { id: 'x', heard: 'hello there' } });
   eq([pn.status, pn.json.need], [403, 'age'], '没设年龄段：403 consent need=age');
 
@@ -47,8 +56,7 @@ export default async function (C) {
   c.send({ type: 'end' }); await c.done;
   eq((await A.api('POST', '/v1/consent/request', { token: kid.token, body: { parentEmail: parent } })).json.reason, 'granted', '已经同意过再发：409 granted');
   const raise = await A.api('PATCH', '/v1/me', { token: kid.token, body: { ageGroup: 'teen' } });
-  eq(raise.status, 200, '家长同意过的孩子可以改大年龄段');
-  await A.api('PATCH', '/v1/me', { token: kid.token, body: { ageGroup: 'child' } });
+  eq([raise.status, raise.json.reason], [409, 'age_locked'], '家长同意过的孩子也改不大（2026-12-25 起，t-20）');
   // 撤回
   const rpath = new URL(rlink).pathname;
   const rp = await A.api('GET', rpath);

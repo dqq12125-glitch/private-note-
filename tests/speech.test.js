@@ -397,6 +397,21 @@ function fakeCloud() {
   check(c <= 0, '每次结束都叫原生停下（speechStop）', c);
   check(await E(() => window.EchoTalk.speechLog().length >= 8 && window.EchoTalk.speechLog().every(r => r.eng === 'device')), '最近几次的计时都留着（EchoTalk.speechLog()，只在内存里）');
 
+  // 英语听写夹了汉字，不能靠删掉它或另一种候选自动得分。
+  await fake({ speech: { script: [[120, 'final', 'I 不 like tea', [{ text: 'I 不 like tea', conf: 1 }, { text: 'I like tea', conf: .99 }]]] } });
+  a = await E(() => window.EchoGame.speech.recognize(null, ['I like tea']));
+  check(!a.alts.length && a.fail === 'unheard', '英语夹汉字，提示没听清', a);
+  await fake({ speech: { script: [[120, 'final', "I'm 小明"]] } });
+  a = await E(() => window.EchoGame.speech.recognize(null, ["I'm 小明."]));
+  check(a.alts[0] === "I'm 小明", '英语目标本身带中文姓名，保留听写', a);
+  // 没有目标的说话（教学、聊天）：名字、地名写成汉字是正常的，要原样交出来，不能当成没听清
+  for (const s of ["Hi, I'm 小明.", 'This is 小红.', "I'm 小明", 'My name is 李明 and I am ten', 'I live in 上海 with my family', "I'm from 中国"]) {
+    await fake({ speech: { script: [[120, 'final', s]] } });
+    a = await E(() => window.EchoGame.speech.recognize(null, null));
+    check(a.alts[0] === s && !a.fail, '没有目标，夹汉字的名字和地名保留：' + s, a);
+  }
+  x = await listen([[100, 'end', 'background']], {});
+  check(!x.r.text && x.r.err === 'aborted' && !x.s.fell && x.s.eng === 'device', '切后台没出字，不算没说好，结束本机识别，不再发起云端听写', x);
   // ---------- 4. 本机开不起来：同一次里改走云端，不用再点 ----------
   for (const why of ['unavailable', 'denied', 'busy']) {
     await load(BASE(), { fake: { net: 'ok', speech: { state: ON, start: 'fail:' + why, script: [] } } });
@@ -769,6 +784,57 @@ function fakeCloud() {
   check(y.r.text === 'I like', '安卓 / 云端：不知道这句话多长（没给 units）：和以前一样', y);
   await E(() => { window.EchoGame.closeModal(); window.EchoGame.reportSheet(); }); await W(300);
   check(!/口语识别：本机/.test(await p.textContent('#sheet')), '安卓的周报诊断一行和以前一样（没有本机识别那一截）');
+  // 云端刚出半句就点停。比较实发包与网页保存的 WAV，确认结尾没留在缓冲里。
+  a = await E(async () => {
+    const T = window.EchoTalk, F = window.__fakeNative, prev = F.onWsSend;
+    const parts = []; let once = false;
+    F.onWsSend = (id, text, cb) => {
+      const msg = JSON.parse(text);
+      if (!msg.audio) return;
+      parts.push(atob(msg.audio));
+      if (once || parts.length < 4) return;
+      once = true;
+      cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: 'test' }));
+      setTimeout(() => T.stopListen(false), 70);
+      setTimeout(() => cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', transcript: 'test ending' })), 180);
+    };
+    try {
+      const r = await T.listenOnce({ keep: true });
+      return { text: r.text, sent: parts.join('').length, kept: r.wav && r.wav.length - 44 };
+    } finally { F.onWsSend = prev; }
+  });
+  check(a.sent > 0 && a.sent === a.kept && a.text === 'test ending', '手动停，实时云端收到完整尾包，等最终文字', a);
+  // 教学没有 .mic，只有中间结果。定时停直接交字，退出教学丢弃，不等服务器也不整段重传。
+  for (const cancel of [false, true]) {
+    a = await E(async cancel => {
+      const S = window.EchoGame.speech, F = window.__fakeNative, prev = F.onWsSend;
+      let stopped = 0, packets = 0;
+      F.onWsSend = (id, text, cb) => {
+        if (!JSON.parse(text).audio || ++packets !== 4) return;
+        cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: "I'm 小明", stash: '' }));
+        setTimeout(() => { stopped = performance.now(); S.stopListening(cancel ? 'cancel' : undefined); }, 640);
+      };
+      try {
+        const result = await S.recognize(null, null, { patient: true });
+        return { result, wait: performance.now() - stopped, how: window.EchoTalk.lastSpeech().how };
+      } finally { F.onWsSend = prev; }
+    }, cancel);
+    check(a.how === 'user' && a.wait < 500 && (cancel ? a.result.err === 'aborted' && !a.result.alts.length : a.result.alts[0] === "I'm 小明"),
+      cancel ? '云端换页取消，清掉文字' : '教学定时停，姓名空立即拿到已有文字', a);
+  }
+  // 点了停、还在等最后几个字的时候换页：马上收，不交字
+  a = await E(async () => {
+    const T = window.EchoTalk, F = window.__fakeNative, prev = F.onWsSend;
+    let cut = 0, packets = 0;
+    F.onWsSend = (id, text, cb) => {
+      if (!JSON.parse(text).audio || ++packets !== 4) return;
+      cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: 'I like', stash: '' }));
+      setTimeout(() => T.stopListen(false), 60);
+      setTimeout(() => { cut = performance.now(); T.stopListen(true, true); }, 160);
+    };
+    try { const r = await T.listenOnce({}); return { r, wait: performance.now() - cut }; } finally { F.onWsSend = prev; }
+  });
+  check(a.r.err === 'aborted' && !a.r.text && a.wait < 400, '点停以后等尾字时换页，马上取消', a);
   // iPhone 的假桥、但不是 App（没有 ECHO_IOS）：也不用本机识别
   await ctx.close();
   ({ ctx, p, errs } = await newPage({ platform: 'ios', edition: 'family', key: 'sk-fake', net: 'ok', mic: 'granted', pin: '1234', speech: { state: ON, start: 'ok' } }));

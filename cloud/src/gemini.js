@@ -44,6 +44,17 @@ export function voiceOf(R, name, lang) {
   return { v: hit.v, lc };
 }
 
+// ---------- 安全档位（2026-12-23）----------
+// 谷歌现在的模型默认是不拦的，所以每次写明：孩子、青少年、不知道多大的用最严的一档；成年人用中间那档，色情和暴力照样拦。
+// 聊完的评价（judge）三种人都用中间那档：那里读的是他自己说的话，拦得太严的话，孩子说了让人担心的事反而看不出来（talk.js 的 evaluate）
+const HARM = ['HARASSMENT', 'HATE_SPEECH', 'SEXUALLY_EXPLICIT', 'DANGEROUS_CONTENT'];
+export function safetyOf(R, judge) {
+  const t = R.provAge === 'adult' || judge ? 'BLOCK_MEDIUM_AND_ABOVE' : 'BLOCK_LOW_AND_ABOVE';
+  return HARM.map(h => ({ category: 'HARM_CATEGORY_' + h, threshold: t }));
+}
+// 是不是因为内容不安全被拦下的（问的话被拦 promptFeedback，回答到一半被拦 finishReason）
+const blockedOf = o => !!((o && o.promptFeedback && o.promptFeedback.blockReason) || (o && o.candidates && o.candidates[0] && /^(SAFETY|PROHIBITED_CONTENT|BLOCKLIST|SPII)$/.test(String(o.candidates[0].finishReason || ''))));
+
 // ---------- 文字 ----------
 function partsOf(c) {
   if (typeof c === 'string') return c ? [{ text: c }] : [];
@@ -59,7 +70,7 @@ function partsOf(c) {
   }
   return out;
 }
-export async function gmText(R, body, ms) {
+export async function gmText(R, body, ms, judge) {
   const g = R.cfg.gm, sys = [], contents = [];
   for (const m of (body && body.messages) || []) {
     const parts = partsOf(m && m.content);
@@ -73,12 +84,12 @@ export async function gmText(R, body, ms) {
   if (g.thinking) gc.thinkingConfig = { thinkingLevel: g.thinking };
   if (body.temperature != null) gc.temperature = body.temperature;
   if (body.response_format && /json/.test(String(body.response_format.type))) gc.responseMimeType = 'application/json';
-  const req = { contents, generationConfig: gc };
+  const req = { contents, generationConfig: gc, safetySettings: safetyOf(R, judge) };
   if (sys.length) req.systemInstruction = { parts: sys };
   const o = await gmPost(R, '/v1beta/' + mdl(g.evalModel) + ':generateContent', req, ms);
   const c = o.candidates && o.candidates[0], u = o.usageMetadata || {};
   const text = ((c && c.content && c.content.parts) || []).filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('');
-  return { choices: [{ message: { role: 'assistant', content: text }, finish_reason: (c && c.finishReason) || null }], usage: { prompt_tokens: u.promptTokenCount | 0, completion_tokens: (u.candidatesTokenCount | 0) + (u.thoughtsTokenCount | 0) } };
+  return { blocked: blockedOf(o), choices: [{ message: { role: 'assistant', content: text }, finish_reason: (c && c.finishReason) || null }], usage: { prompt_tokens: u.promptTokenCount | 0, completion_tokens: (u.candidatesTokenCount | 0) + (u.thoughtsTokenCount | 0) } };
 }
 
 // ---------- 听写一整段 ----------
@@ -94,7 +105,7 @@ export function ixText(o) {
 export async function gmAsr(R, wavB64, language) {
   const g = R.cfg.gm, lc = langCode(R, language || 'en');
   const tc = { language_codes: lc ? [lc] : [] };   // 不写 mode = 逐字（文档：默认 verbatim；smart 会把说法整理通顺，打分就不诚实了）
-  const o = await gmPost(R, '/v1beta/interactions', { model: g.asrModel, input: [{ type: 'audio', data: wavB64, mime_type: 'audio/wav' }], generation_config: { transcription_config: tc } }, 15000);
+  const o = await gmPost(R, '/v1beta/interactions', { store: false, model: g.asrModel, input: [{ type: 'audio', data: wavB64, mime_type: 'audio/wav' }], generation_config: { transcription_config: tc } }, 15000);
   return ixText(o).trim();
 }
 
@@ -111,7 +122,7 @@ export async function gmTts(R, text, code, voiceName) {
   const g = R.cfg.gm, vo = voiceOf(R, voiceName, code);
   const sc = { voiceConfig: { prebuiltVoiceConfig: { voiceName: vo.v } } };
   if (g.ttsLang && vo.lc) sc.languageCode = vo.lc;
-  const o = await gmPost(R, '/v1beta/' + mdl(g.ttsModel) + ':generateContent', { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc } }, 15000);
+  const o = await gmPost(R, '/v1beta/' + mdl(g.ttsModel) + ':generateContent', { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc }, safetySettings: safetyOf(R) }, 15000);
   const parts = (o.candidates && o.candidates[0] && o.candidates[0].content && o.candidates[0].content.parts) || [];
   const p = parts.find(x => x && x.inlineData && x.inlineData.data);
   if (!p) throw new ProviderError('no-audio');
@@ -226,14 +237,14 @@ function talkBridge(R, ws, B) {
     const tx = lang ? { languageCodes: [langCode(R, lang)] } : {};
     if (g.txMode) tx.mode = g.txMode;
     try {
-      ws.send(JSON.stringify({ setup: {
+      ws.send(JSON.stringify({ setup: Object.assign({
         model: mdl(g.talkModel),
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: sc },
         systemInstruction: { parts: [{ text: String(s.instructions || '') }] },
         realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
         inputAudioTranscription: tx,
         outputAudioTranscription: {},
-      } }));
+      }, g.liveSafety ? { safetySettings: safetyOf(R) } : null) }));
     } catch (e) {}
   }
   return {

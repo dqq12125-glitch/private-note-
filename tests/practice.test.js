@@ -14,6 +14,14 @@ const launch = () => chromium.launch(process.env.CHROMIUM_PATH ? { executablePat
   let last = '';
   p.on('pageerror', e => console.log('PAGEERR', e.message));
   p.on('request', r => { const m = /audio=([^&]+)/.exec(r.url()); if (m) last = decodeURIComponent(m[1]); });
+  // 假的本机声音：没有素材的机器上（录音放不出来）也算念了。一点声音都没有的话，听问选答糊着的那句会自己亮出来，「看原文」跟着收走（game.js 的 orShow）
+  await p.addInitScript(() => {
+    const V = [{ name: 'Fake English', lang: 'en-US', voiceURI: 'fake', localService: true, default: true }];
+    const fake = { getVoices: () => V, cancel() {}, pause() {}, resume() {}, speaking: false, pending: false, paused: false, onvoiceschanged: null, addEventListener() {}, removeEventListener() {},
+      speak(u) { setTimeout(() => { if (u.onstart) u.onstart(); setTimeout(() => { if (u.onend) u.onend(); }, 60); }, 0); } };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, get: () => fake });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  });
   await p.goto(PAGE);
   await p.evaluate(() => localStorage.setItem('echo-island-v1', JSON.stringify({ seenIntro: true, settings: { tts: 'online', mode: 'self' }, book: { view: 'isle' } })));
   await p.reload(); await p.waitForTimeout(400);
@@ -40,7 +48,7 @@ const launch = () => chromium.launch(process.env.CHROMIUM_PATH ? { executablePat
 
   // 带提示答对（听问选答点了「看原文」）：经验减半、不加连击，结算页写出来（评估第 8 条）
   await p.waitForTimeout(1800);   // 结算后会弹「升级啦」之类的弹窗，先关掉
-  await p.evaluate(() => { window.EchoGame.closeModal(); window.EchoGame.playQs([['lr', 0, 0], ['lr', 0, 1]]); });
+  await p.evaluate(() => { window.EchoGame.S.settings.tts = 'auto'; window.EchoGame.closeModal(); window.EchoGame.playQs([['lr', 0, 0], ['lr', 0, 1]]); });   // auto：没有录音就用上面那个假的声音
   await p.waitForTimeout(300);
   const pickRight = () => p.evaluate(() => { const P = window.EchoGame.P(), k = P.q.opts.findIndex(o => o.c); document.querySelectorAll('#p-body .opt')[k].click(); });
   await p.click('#p-body [data-act=reveal]');

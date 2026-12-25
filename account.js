@@ -13,7 +13,7 @@
 // - 年龄段没设：登录后先问（中性的三个按钮，不预选）；13 岁以下、家长还没同意：聊天前走「请家长同意」（家长邮箱 → 邮件 → 这里自动刷新）。
 // - 买会员（只有 iPhone：EchoNative.iapProducts 在）：服务器给的 iapToken → iapBuy → 交易的 JWS 交给 POST /v1/iap/apple →
 //   **服务器说存好了（200）才 iapFinish**；每次打开 App、每次登录先 iapPending（逐笔交服务器、存好再 finish）再 iapCurrent（交服务器核对）；
-//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
+//   echo-iap 事件（续费、退款、到期、换方案）同样交服务器、存好再 finish；退款原生还会自己补查（听漏了的），见 refunded。孩子模式下买东西要家长密码，会员页对家长说话。安卓还没有结算：只显示方案和额度、说「很快就能买」，没有买的按钮。
 // - AI 加时包（2026-12-21 老板定，消耗型内购，60 / 200 分钟，不过期）：会员页下面一块；当天的聊天时间用完了服务器接着从加时包扣（cloud/API.md §6），
 //   余额在 GET /v1/me 的 quota.bank。买的流程和会员一样（iapBuy → POST /v1/iap/apple → 200 或 409 iap_owned 才 iapFinish）。
 //   孩子不被推着买：时间用完了孩子只看到一句「今天的聊天时间用完了，明天再来吧」和一个小小的「🔒 家长」，家长输对密码才看到加时那一块；
@@ -260,7 +260,7 @@
   const FREE_MIN = 5;   // 只用在「登录送几分钟」的宣传句里（还没登录拿不到服务器的数）；登录以后一律显示 GET /v1/me 的数
   const MIN_START = 20; // 服务器 TALK_MIN_START_SEC 的默认值：今天剩的不到这么多秒，开聊会被 402 挡（API.md §8）
   const GATED = ['talk', 'place', 'steps'];
-  const K = { tok: 'echo-cloud-token', me: 'echo-cloud-me', apple: 'echo-cloud-apple', pub: 'echo-cloud-pub' };
+  const K = { tok: 'echo-cloud-token', me: 'echo-cloud-me', apple: 'echo-cloud-apple', pub: 'echo-cloud-pub', age: 'echo-cloud-age' };   // age：换了人、账号还没跟着改成的那一档（whoTurn）
   let G = null;
   // prods：两种会员（iapProducts 里 kind monthly / yearly）；packs：AI 加时包（kind pack）；mfocus：会员页打开时滚到哪一块（'packs' = 加时包）
   const A = { me: null, at: 0, pend: null, pendF: '', nudged: false, again: false, form: { step: 'email', email: '', msg: '', busy: false }, prods: null, packs: null, prodErr: '', canPay: true, buying: false, poll: 0, mfocus: '', mscroll: false };
@@ -275,7 +275,14 @@
   const ui = () => { try { return I18N ? I18N.server() : (G && G.S && G.S.settings.ui) || 'zh'; } catch (e) { return 'zh'; } };
   const loc = () => (I18N ? I18N.locale() : ui() === 'zh' ? 'zh-CN' : 'en-GB');
   const tz = () => -new Date().getTimezoneOffset();
-  const kid = () => { try { return !!(G && G.kidMode && G.kidMode()); } catch (e) { return false; } };
+  const kid = () => { try { return W.EchoWho ? W.EchoWho.child() : !!(G && G.kidMode && G.kidMode()); } catch (e) { return false; } };
+  // 公开版按人分（who.js）。mixed()：'who' 手机上还没答过是谁 / 'low' 账号更小 / 'kid' 手机是孩子、账号是 13 岁以上 / 'left' 登出了、上一个是孩子账号 / '' 对得上。
+  // 先看答没答过：没答过、账号又是 13 岁以上的，mix() 也说 kid
+  const pubWho = () => { try { return !!(W.EchoWho && W.EchoWhoUI && W.EchoWho.pub()); } catch (e) { return false; } };
+  const mixed = () => (!pubWho() ? '' : W.EchoWho.phone() === null ? 'who' : W.EchoWho.mix());
+  const young = b => b === 'kid' || b === 'small';
+  // 换账号的时候，登录那几个请求能不能发：手机上的人是 13 岁以上、他自己同意过，只是现在按孩子算（家长没同意过，held 是 true）。见 otherAccount
+  const authOk = () => !!A.auth && pubWho() && !!W.EchoWho.phone() && !young(W.EchoWho.phone());
   const toast = m => { try { if (G) G.toast(m); } catch (e) { /* 没启动 */ } };
   const parse = s => { try { return typeof s === 'string' ? JSON.parse(s) : s || {}; } catch (e) { return {}; } };
   const canIap = () => nat('iapProducts') && nat('iapBuy');
@@ -315,7 +322,8 @@
     return res;
   }
   // talk.js 的 relayPost 在云端模式下走这里（/asr、/tip、/tts、/zh、/steps、/place）：→ { ok, status, text, why }
-  async function post(path, body, ms) { const r = await call('POST', path, body, { ms }); return { ok: r.ok, status: r.status, text: r.text, why: r.why }; }
+  // 手机上是孩子、账号是 13 岁以上：试聊（/place）、步骤打勾（/steps）先停，不发出去（聊天在 need 那里停）
+  async function post(path, body, ms) { if (/^\/(steps|place)$/.test(path) && /^(who|kid)$/.test(mixed())) return { ok: false, status: 403, text: '{"error":"consent"}', why: 'consent' }; const r = await call('POST', path, body, { ms }); return { ok: r.ok, status: r.status, text: r.text, why: r.why }; }
 
   // ---------- 账号缓存 ----------
   function setMe(me) {
@@ -337,6 +345,17 @@
     refreshing = call('GET', '/me').then(r => { refreshing = null; if (r.ok && r.json) setMe(r.json); return r.ok ? A.me : null; }, () => { refreshing = null; return null; });
     return refreshing;
   }
+  // 会员到期那一刻过了、App 一直没关：续费的那声通知苹果有时候不送来（iOS 27 模拟器上 7 次漏 2 次），服务器那边也可能还没收到，
+  // 付了钱的人会看到「会员已经到期」。所以回到前台、或者刚从服务器拿到「到期了」的时候，自己向苹果核对一遍（10 分钟最多一次；退了款的不查）
+  let dueAt = 0;
+  function renewCheck() {
+    if (document.hidden || A.reconciling || !CLOUD.on || !A.booted || !signed() || !canIap() || held()) return;
+    const s = (A.me && A.me.subscription) || {}, end = Date.parse(s.expiresAt || ''), now = Date.now();
+    if (!/^(active|grace|expired)$/.test(s.state || '') || (s.state !== 'grace' && !(end <= now)) || Math.abs(now - dueAt) < 600000) return;
+    dueAt = now; reconcile();
+  }
+  document.addEventListener('visibilitychange', renewCheck);
+  W.addEventListener('echo-account', renewCheck);
   // 令牌没用了（401）：本机清掉，下次用 AI 时请他重新登录
   function lost() { clearLocal(); A.again = true; }
   function clearLocal() { LS(K.tok, null); LS(K.me, null); LS(K.apple, null); A.me = null; A.at = 0; A.prods = null; A.packs = null; changed(); }
@@ -396,12 +415,14 @@
   const freeMin = () => FREE_MIN;
   const planName = me => t('ac.plan.' + (me && /^(monthly|yearly)$/.test(me.plan) ? me.plan : 'free'));
 
-  // ---------- 用 AI 之前看一眼：'' 能用；signin 没登录 / age 年龄段没设 / parent 孩子没有家长同意 / quota 今天聊天的时间用完了 ----------
+  // ---------- 用 AI 之前看一眼：'' 能用；signin 没登录 / mix 手机和账号说的不是一个人 / age 年龄段没设 / parent 孩子没有家长同意 / quota 今天聊天的时间用完了 ----------
   function need(f) {
     if (!CLOUD.on) return '';
     if (!signed()) return 'signin';
     const me = A.me; if (!me) return '';   // 还没拿到账号信息：让服务器说
     if (GATED.includes(f)) {
+      // 手机上是孩子（或者还没答）、账号是 13 岁以上的：服务器会放行，所以在这里停下来（方案 §2.3）。账号是孩子的照常往下走：要家长同意
+      if (/^(who|kid)$/.test(mixed())) return 'mix';
       const off = me.features ? me.features[f] === false : (!me.ageGroup || (me.ageGroup === 'child' && !(me.consent && me.consent.state === 'granted')));
       if (off) return me.ageGroup ? 'parent' : 'age';
     }
@@ -418,8 +439,9 @@
   }
   function sheetFor(w) {
     if (w === 'signin') signInSheet();
+    else if (w === 'mix') { if (G) G.closeModal(); W.EchoWhoUI.mix(() => proceed(), () => { A.pend = null; A.pendF = ''; }); }
     else if (w === 'age') ageSheet();
-    else if (w === 'parent') consentSheet();
+    else if (w === 'parent') { A.first = 0; consentSheet(); }
     else if (w === 'quota') quotaSheet();
   }
   // 弄好了一步（登录 / 选了年龄段 / 家长同意了）：还差别的就接着弹，都好了就关掉、接着做原来要做的事
@@ -447,7 +469,7 @@
   function signInSheet() {
     // 新教学里还没同意（EchoTeach.held）：发邮箱给服务器、「通过 Apple 登录」把手机交给 Apple 都算出了这台手机——
     // 先走同意（孩子还要家长密码），同意以后 ensureAdult 自己再打开这一页
-    if (held() && W.EchoTeach && W.EchoTeach.ensureAdult) { W.EchoTeach.ensureAdult('cloud', () => {}); return; }
+    if (held() && !authOk() && W.EchoTeach && W.EchoTeach.ensureAdult) { W.EchoTeach.ensureAdult('cloud', () => {}); return; }
     const F = A.form, again = A.again;
     const apple = canApple();
     const form = F.step === 'code'
@@ -459,7 +481,7 @@
         '<button class="btn" data-act="ac_send"' + (F.busy ? ' disabled' : '') + '>' + h(F.busy ? 'ac.wait' : 'ac.in.send') + '</button>';
     G.openModal('<div class="ac" id="ac-signin"><div class="big">✨</div><h2>' + (again ? h('ac.in.h.again') : h('ac.in.h', { n: freeMin() })) + '</h2>' +
       '<p>' + (again ? h('ac.in.p.again') : h('ac.in.p', { n: freeMin() })) + '</p>' +
-      (kid() ? '<p class="tip">' + h('ac.in.kid') + '</p>' : '') +
+      (kid() && !authOk() ? '<p class="tip">' + h('ac.in.kid') + '</p>' : '') +
       (apple ? '<button class="btn ac-apple" data-act="ac_apple"' + (F.busy ? ' disabled' : '') + '><span aria-hidden="true"></span>' + h('ac.in.apple') + '</button><p class="ac-or">' + h('ac.in.or') + '</p>' : '') +
       '<div class="ac-form">' + form + '</div>' +
       '<p class="ac-msg" id="ac-msg">' + esc(F.msg) + '</p>' +
@@ -474,7 +496,7 @@
     F.email = email;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { formMsg(t('ac.in.bad.email')); return; }
     F.busy = true; F.msg = ''; signInSheet();
-    const r = await call('POST', '/auth/email/start', { email, ui: ui() }, { noAuth: true });
+    const r = await call('POST', '/auth/email/start', { email, ui: ui() }, { noAuth: true, pub: authOk() });
     F.busy = false;
     if (r.ok) { F.step = 'code'; F.msg = ''; }
     else F.msg = t(r.status === 400 ? 'ac.in.bad.email' : r.status === 429 ? 'ac.in.rate' : r.status === 503 ? 'ac.in.noemail' : 'ac.in.net');
@@ -484,7 +506,7 @@
     const F = A.form, inp = $('#ac-code'), code = String(inp ? inp.value : '').replace(/\D/g, '');
     if (code.length !== 6) { formMsg(t('ac.in.bad.code')); return; }
     F.busy = true; F.msg = ''; signInSheet();
-    const r = await call('POST', '/auth/email/verify', { email: F.email, code, tzOffsetMin: tz(), ui: ui() }, { noAuth: true });
+    const r = await call('POST', '/auth/email/verify', { email: F.email, code, tzOffsetMin: tz(), ui: ui() }, { noAuth: true, pub: authOk() });
     F.busy = false;
     if (r.ok && r.json && r.json.token) { await session(r.json); return; }
     F.msg = t(r.status === 401 ? (r.json && r.json.reason === 'expired' ? 'ac.in.expired' : 'ac.in.bad.code') : r.status === 429 ? 'ac.in.rate' : 'ac.in.net');
@@ -494,14 +516,14 @@
   // 通过 Apple 登录：网页生成随机的 nonce 原文，原生把它的 SHA-256 放进请求；原文和身份令牌一起交给服务器（API.md §3）
   async function appleIn() {
     const F = A.form; if (F.busy) return;
-    if (held()) { signInSheet(); return; }   // 还没同意：不叫原生的 Apple 登录
+    if (held() && !authOk()) { signInSheet(); return; }   // 还没同意：不叫原生的 Apple 登录
     const b = new Uint8Array(24); crypto.getRandomValues(b);
     const nonce = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
     F.busy = true; F.msg = ''; signInSheet();
     const r = await native('appleSignIn', [nonce], 0);
     const d = parse(r.data);
     if (r.type !== 'ok' || d.cancelled || !d.identityToken) { F.busy = false; F.msg = r.type === 'ok' ? '' : t('ac.in.apple.fail'); if ($('#ac-signin')) signInSheet(); return; }
-    const res = await call('POST', '/auth/apple', { identityToken: d.identityToken, nonce, authorizationCode: d.authorizationCode || undefined, tzOffsetMin: tz(), ui: ui() }, { noAuth: true });
+    const res = await call('POST', '/auth/apple', { identityToken: d.identityToken, nonce, authorizationCode: d.authorizationCode || undefined, tzOffsetMin: tz(), ui: ui() }, { noAuth: true, pub: authOk() });
     F.busy = false;
     if (res.ok && res.json && res.json.token) { if (d.user) LS(K.apple, String(d.user).slice(0, 200)); await session(res.json); return; }
     F.msg = t(res.status === 429 ? 'ac.in.rate' : res.status === 0 ? 'ac.in.net' : 'ac.in.apple.fail');
@@ -509,44 +531,100 @@
   }
   // 登录成功：存令牌和账号，先把没交给服务器的交易补上（iapPending），再接着做原来要做的事
   async function session(j) {
-    LS(K.tok, j.token); A.again = false;
+    if (signed()) call('POST', '/auth/signout', {}, { pub: true });   // 换账号：原来那个先退出（令牌这一刻就读走了，不用等）
+    LS(K.tok, j.token); A.again = false; A.auth = false;
     A.form = { step: 'email', email: '', msg: '', busy: false };
-    setMe(j.me);
+    setMe(j.me); selfKeep();
     toast(t(j.created ? 'ac.in.ok.new' : 'ac.in.ok'));
     reconcile();
+    // 刚登录：手机和账号对不上的，先出那一页说清楚；手机是 18 岁以上、账号写着 13–17 的，问一句要不要跟着改。都不缺就接着做原来的事
+    const m = mixed(), after = () => proceed(), drop = () => { A.pend = null; A.pendF = ''; };
+    if (A.me.ageGroup && m && m !== 'left') { if (G) G.closeModal(); W.EchoWhoUI.mix(after, drop); return; }
+    if (pubWho() && A.me.ageGroup === 'teen' && W.EchoWho.phone() === 'adult') { if (G) G.closeModal(); W.EchoWhoUI.account(after, after); return; }
     proceed();
   }
+  // 「换一个账号」（who-ui.js 那几页的大按钮）。原来的账号先留着，新的登录好了才换。then：弄好以后接着做的
+  // 手机上是孩子的：家长没同意过就先请家长看说明。手机上是 13 岁以上的（账号是孩子的、或者登出过孩子账号）：看他自己同意过没有，没有就先给他看一遍
+  async function otherAccount(then) {
+    A.pend = then || null; A.pendF = ''; A.auth = false;
+    if (held()) {
+      if (!pubWho() || young(W.EchoWho.phone())) { W.EchoTeach.ensureAdult('who', () => { A.pend = then || null; signInSheet(); }); return; }
+      if (!W.EchoWho.consent().self) { const v = await W.TeachStart.agreeSelf(); if (!v) return; A.selfV = v; }
+      A.auth = true;
+    }
+    A.again = false; A.form = { step: 'email', email: '', msg: '', busy: false };
+    signInSheet();
+  }
+  // 换账号以前他自己刚同意的那一份：换好了、不再按孩子算了才记得下来（who.js 的 agree 只认现在这个人的）
+  function selfKeep() {
+    if (!A.selfV || kid()) return;
+    const v = A.selfV; A.selfV = ''; if (W.EchoWho.agree(v, { of: 'self' })) wake();
+  }
   async function signOut() {
-    if (signed()) await call('POST', '/auth/signout', {});
+    if (signed()) await call('POST', '/auth/signout', {}, { pub: true });
     clearLocal(); A.again = false;
     toast(t('ac.out.ok'));
   }
 
   // ---------- 年龄段 ----------
+  // 公开版不再问第二次：把手机上答过的带过去，只问一句对不对（who-ui.js 的 account）。下面这三个按钮只有别的版本才有
   function ageSheet() {
+    if (pubWho()) { if (G) G.closeModal(); W.EchoWhoUI.account(() => proceed(), () => { A.pend = null; A.pendF = ''; }); return; }
     G.openModal('<div class="ac" id="ac-age"><div class="big">👤</div><h2>' + h('ac.age.h') + '</h2><p>' + h('ac.age.p') + '</p>' +
       '<div class="ac-ages">' + ['child', 'teen', 'adult'].map(a => '<button class="btn ghost" data-act="ac_age" data-v="' + a + '">' + h('ac.age.' + a) + '</button>').join('') + '</div>' +
       '<p class="ac-small">' + h('ac.age.note') + '</p><p class="ac-msg" id="ac-msg"></p>' +
       '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.in.later') + '</button></div></div>');
   }
+  // 把年龄段写进账号；写好了是 true。孩子还没有家长同意的，年龄段也不出这台手机：先请家长看说明
+  async function putAge(a) {
+    if (!/^(child|teen|adult)$/.test(a) || !signed()) return false;
+    selfKeep();
+    if (held() && !(await new Promise(ok => { W.EchoTeach.ensureAdult('who', () => ok(true)).then(x => ok(!!x)); }))) return false;
+    const r = await call('PATCH', '/me', { ageGroup: a });
+    if (r.ok && r.json) { LS(K.age, null); setMe(r.json); return true; }
+    return false;
+  }
   async function setAge(a) {
     if (!/^(child|teen|adult)$/.test(a)) return;
-    const r = await call('PATCH', '/me', { ageGroup: a });
-    if (r.ok && r.json) { setMe(r.json); proceed(); return; }
+    if (await putAge(a)) { proceed(); return; }
     const m = $('#ac-msg'); if (m) m.textContent = t('ac.in.net');
+  }
+  // 在这台手机上换了人（设置里「谁在学」、那几页）：账号跟不跟着改（方案 §2.2）
+  //   13–17 和 18 岁以上互相改：跟着改；没连上就记着，下次连上再改
+  //   孩子改成 13 岁以上：输了密码、而且办过家长同意的才跟着改（服务器再查一次，还会写信告诉家长）；用那道题改的只改手机。账号还是孩子的，出那一页说清楚
+  //   改成孩子：账号不动（一改就改不回来），等家长看完说明再出那一页（teach/start.js 的 adult）
+  let whoWas = null;
+  async function whoTurn() {
+    if (!pubWho()) return;
+    const p = W.EchoWho.phone(), was = whoWas; whoWas = p;
+    if (!p || p === was || !was || !signed() || !A.me || !A.me.ageGroup) return;
+    const acc = A.me.ageGroup, age = young(p) ? 'child' : p; if (acc === age || age === 'child') return;
+    if (acc !== 'child') { if (was === 'teen' || was === 'adult') { LS(K.age, age); follow(); } return; }
+    const how = (W.EchoWho.log().slice(-1)[0] || {}).how;
+    if (how === 'pin' && A.me.consent && A.me.consent.state === 'granted' && await putAge(age)) return;
+    if (mixed() === 'low' && !W.EchoWhoUI.isOpen()) W.EchoWhoUI.mix(() => {}, () => {});
+  }
+  // 上次没改成的（没网、那时候还没同意）：现在补上。手机后来又换了人就不改了
+  function follow() {
+    const a = LS(K.age); if (!a) return;
+    if (!pubWho() || a !== W.EchoWho.phone() || !A.me || A.me.ageGroup === a || A.me.ageGroup === 'child') { LS(K.age, null); return; }
+    if (signed() && !held()) putAge(a);
   }
 
   // ---------- 家长同意（13 岁以下）----------
   function consentSheet(note) {
     const c = (A.me && A.me.consent) || {}, pending = c.state === 'pending';
     G.openModal('<div class="ac" id="ac-consent"><div class="big">👪</div><h2>' + h('ac.c.h') + '</h2>' +
+      // 横着的小屏幕上这一页排成左右两栏，style.css 把每一段字都放进同一格，会叠在一起：几段字先包成一块，最下面那句自己占一行
+      '<div style="grid-column:1;grid-row:2/span 4;display:flex;flex-direction:column;gap:10px">' +
+      (A.first ? '<p class="tip" id="ac-first">' + h('au.buy.first') + '</p>' : '') +
       (c.state === 'revoked' ? '<p class="tip">' + h('ac.c.revoked') + '</p>' : '') +
       (pending && !A.consentRe
-        ? '<p><b>' + h('ac.c.sent', { email: c.parentEmail || '' }) + '</b></p><p>' + h('ac.c.wait') + '</p>' +
+        ? '<p><b>' + h('ac.c.sent', { email: c.parentEmail || '' }) + '</b></p><p>' + h('ac.c.wait') + '</p></div>' +
           '<div class="ac-form"><button class="btn" data-act="ac_consent_check">' + h('ac.c.check') + '</button><button class="link" data-act="ac_consent_again">' + h('ac.c.again') + '</button></div>'
-        : '<p>' + h('ac.c.p') + '</p><div class="ac-form"><input id="ac-parent" class="txt-in ac-in" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + h('ac.c.ph') + '">' +
+        : '<p>' + h('ac.c.p') + '</p></div><div class="ac-form"><input id="ac-parent" class="txt-in ac-in" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + h('ac.c.ph') + '">' +
           '<button class="btn" data-act="ac_consent_send">' + h('ac.c.send') + '</button></div>') +
-      '<p class="ac-msg" id="ac-msg">' + esc(note || '') + '</p><p class="ac-small">' + h('ac.c.other') + '</p>' +
+      '<p class="ac-msg" id="ac-msg">' + esc(note || '') + '</p><p class="ac-small" style="grid-row:6;align-self:center">' + h('ac.c.other') + '</p>' +
       '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.in.later') + '</button></div></div>');
     if (pending && !A.consentRe) pollConsent();
   }
@@ -706,21 +784,59 @@
     if (kept && tx.transactionId) await native('iapFinish', [String(tx.transactionId)], 20000);
     return s;
   }
-  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）
+  // 退款 / 撤销（kind = revoked）：交给服务器，存好了再 iapFinish——原生这时才记下「这次退款交过了」，没交成的（没网、服务器忙）下次回到前台再发来。
+  // 同一次退款会从几条路来（苹果当场通知、原生补查、iapPending）：正在交的、交过的不再交一遍，也不再提示一遍。
+  // 说不说一句（服务器都要知道，话不一定要说）：
+  //   孩子模式不说（钱的事不对孩子说，家长在会员页看得到）；不是这个账号买的不说；还有别的会员在用的不说（「现在是免费版」是错的）；
+  //   很久以前退的（换了新手机、重装以后又查到）不说，除非会员就是这一下没了的
+  const RF = {}, RF_NEW = 7 * 864e5;   // RF：'交易编号:退款时间' → 1 正在交 / 2 交过了
+  const paid = me => !!me && (me.plan === 'monthly' || me.plan === 'yearly');
+  async function refunded(tx) {
+    if (held()) return;   // 新教学里还没同意：先不交，同意以后 iapPending 会再叫原生查一遍
+    const key = tx.transactionId + ':' + tx.revoked;
+    if (RF[key] === 1) return;
+    if (RF[key] === 2) { await native('iapFinish', [String(tx.transactionId)], 20000); return; }   // 交过了、原生没记上：再告诉它一次
+    RF[key] = 1;
+    try {
+      const me = A.me || await refresh(); if (!me) return;
+      const pack = isPack(tx), mine = !tx.appAccountToken || String(tx.appAccountToken).toLowerCase() === String(me.iapToken || '').toLowerCase();
+      // 别的账号买的订阅（同一个 Apple 账户、两个游戏账号）：这个账号交上去服务器不收（409），先不交；那个账号登录以后会再来。
+      // 加时包谁交都行，服务器扣的是当初加给的那个账号
+      if (!mine && !pack && !(me.subscription && me.subscription.productId === tx.productId)) return;
+      const was = paid(me), s = await settle(tx);
+      if (!s.ok) return;
+      RF[key] = 2;
+      if (pack && s.pack && s.pack.state !== 'revoked') return;   // 这次退款早就撤销了，分钟还在：不说「退款了」
+      const fresh = Date.now() - (+tx.revoked || 0) < RF_NEW, now = paid(A.me);
+      if (!kid() && mine && (pack ? fresh : !now && (fresh || was))) toast(t(pack ? 'ac.pk.refund' : 'ac.iap.revoked'));
+      if ($('#ac-member')) memberSheet();
+    } finally { if (RF[key] === 1) delete RF[key]; }
+  }
+  // 打开 App / 登录以后：先补没 finish 的（iapPending），再把现在有效的交给服务器核对（iapCurrent）。
+  // iPhone 的原生收到 iapPending 还会顺手补查一遍退款（Store.swift 的 sweep），查到的从 echo-iap 事件来
   async function reconcile() {
     if (!signed() || !canIap() || A.reconciling) return;
     A.reconciling = true;
     try {
       const p = await native('iapPending', [], 20000);
-      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await settle(tx);
+      if (p.type === 'ok') for (const tx of parse(p.data).transactions || []) await (tx.kind === 'revoked' ? refunded(tx) : settle(tx));
       const c = await native('iapCurrent', [], 20000);
       if (c.type === 'ok') for (const tx of parse(c.data).entitlements || []) await submit(tx);
       await refresh();
     } finally { A.reconciling = false; }
   }
+  // 孩子的账号还没办家长同意：不能买会员和加时，先出同意那一页，同意了接着买（方案 §2.3）。以前只问家长密码
+  function buyFirst(then) {
+    const me = A.me; if (!kid() || !me) return false;
+    if (me.ageGroup && (me.ageGroup !== 'child' || (me.consent && me.consent.state === 'granted'))) return false;   // 手机上是孩子、账号是大人自己的：照旧输密码
+    A.pend = then; A.pendF = ''; A.first = 1; A.consentRe = false;
+    if (me.ageGroup) consentSheet(); else ageSheet();
+    return true;
+  }
   function buy(kind) {
     if (!signed()) { A.pend = () => memberSheet(); A.pendF = ''; signInSheet(); return; }
     const p = (A.prods || []).find(x => x.kind === kind); if (!p || A.buying) return;
+    if (buyFirst(() => { memberSheet(''); buy(kind); })) return;
     if (kid()) { G.parentOk(t('ac.buy.why'), () => doBuy(p)); return; }
     doBuy(p);
   }
@@ -728,6 +844,7 @@
   function buyPack(id) {
     if (!signed()) { A.pend = () => memberSheet('packs'); A.pendF = ''; signInSheet(); return; }
     const p = (A.packs || []).find(x => x.id === id); if (!p || !packMin(id) || A.buying) return;
+    if (buyFirst(() => { memberSheet('packs'); buyPack(id); })) return;
     if (kid()) { G.parentOk(t('ac.pk.why'), () => doBuy(p)); return; }
     doBuy(p);
   }
@@ -738,6 +855,7 @@
     try {
       const me = await refresh(), tok = me && me.iapToken;
       if (!tok) { toast(t('ac.in.net')); return; }
+      if (buyFirst(() => memberSheet(pack ? 'packs' : ''))) return;   // 再看一次服务器刚说的：手里那份可能是旧的（家长刚撤回），或者点的时候还没拿到
       const r = await native('iapBuy', [p.id, tok], 0);   // 苹果的确认框：不限时
       const d = parse(r.data);
       if (r.type !== 'ok') { toast(t(d.error === 'payments-disabled' ? 'ac.buy.e.disabled' : d.error === 'busy' ? 'ac.buy.e.busy' : d.error === 'network' ? 'ac.buy.e.network' : 'ac.buy.e.other')); return; }
@@ -771,15 +889,21 @@
   // 原生听到的交易（续费、退款 / 撤销、到期、换方案、「询问购买」批准了、别的设备上买的）：交给服务器，存好了再 finish
   W.addEventListener('echo-iap', async e => {
     const tx = e && e.detail; if (!tx || !CLOUD.on || !signed()) return;   // 没登录：下次登录时 iapPending 会再给
+    if (tx.kind === 'revoked') { await refunded(tx); return; }
     const s = await settle(tx);
     if (!s.ok) return;
-    if (isPack(tx)) { toast(t(tx.kind === 'revoked' ? 'ac.pk.refund' : 'ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了、退款
-    const k = /^(purchase|renewal|revoked|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
+    if (isPack(tx)) { toast(t('ac.pk.got')); if ($('#ac-member')) memberSheet(); return; }   // 加时包：「询问购买」批准了
+    const k = /^(purchase|renewal|expired|upgraded)$/.test(tx.kind) ? tx.kind : 'purchase';
     toast(t('ac.iap.' + k));
     if ($('#ac-member')) memberSheet();
   });
 
   // ---------- 账号页（设置里）、删号 ----------
+  // 手机和账号对不上：一句话，点开就是那一页
+  function mixLine() {
+    const k = { low: 'au.mix.low.h', kid: 'au.mix.kid.h', left: 'au.phone.low' }[mixed()];
+    return k ? '<button class="tip" id="ac-mix" data-act="ac_mix" style="background:none;border:0;font:inherit;text-align:center;text-decoration:underline;color:inherit">' + h(k) + ' ›</button>' : '';
+  }
   function accountSheet(noRefresh) {
     const me = A.me;
     let body;
@@ -793,7 +917,7 @@
         '<div class="ac-row"><button class="btn sun" data-act="ac_member">' + h('ac.btn.member') + '</button><button class="btn ghost" data-act="ac_signout">' + h('ac.a.signout') + '</button></div>' +
         '<button class="link ac-del" data-act="ac_delete">' + h('ac.a.delete') + '</button>';
     }
-    G.openModal('<div class="ac" id="ac-account"><h2>' + h('ac.a.h') + '</h2>' + body + legalLinks('') + '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.close') + '</button></div></div>');
+    G.openModal('<div class="ac" id="ac-account"><h2>' + h('ac.a.h') + '</h2>' + mixLine() + body + legalLinks('') + '<div class="row"><button class="btn ghost" data-act="close">' + h('ac.close') + '</button></div></div>');
     if (signed() && !noRefresh) { const before = JSON.stringify(A.me); refresh().then(() => { if ($('#ac-account') && A.me && JSON.stringify(A.me) !== before) accountSheet(true); }); }   // 账号信息变了才重画（不然按钮会在手指下面换掉）
   }
   function deleteSheet(step) {
@@ -802,13 +926,14 @@
         '<div class="row"><button class="btn ghost" data-act="close" data-focus>' + h('ac.cancel') + '</button><button class="btn coral" data-act="ac_delete_go">' + h('ac.d.final') + '</button></div></div>');
       return;
     }
-    G.openModal('<div class="ac" id="ac-delete"><div class="big">🗑️</div><h2>' + h('ac.d.h') + '</h2><ul class="ac-info">' + h('ac.d.p') + '</ul>' +
+    G.openModal('<div class="ac" id="ac-delete"><div class="big">🗑️</div><h2>' + h('ac.d.h') + '</h2><ul class="ac-info">' + h('ac.d.p') + (window.TeachMinute ? TeachMinute.accNote() : '') + '</ul>' +
       '<div class="row"><button class="btn ghost" data-act="close" data-focus>' + h('ac.cancel') + '</button><button class="btn" data-act="ac_delete_next">' + h('ac.d.go') + '</button></div></div>');
   }
   async function deleteGo() {
-    const r = await call('DELETE', '/me', {});
+    const r = await call('DELETE', '/me', {}, { pub: true });   // 账号写成 13 岁以下的大人要删掉重来：这时候按孩子算、家长没同意过，也要删得掉
     if (!r.ok && r.status !== 401) { toast(t('ac.d.fail')); return; }
     clearLocal(); A.again = false;
+    if (window.TeachMinute) TeachMinute.wipeAll().catch(() => {});   // 这台手机里存的录音（第一天那句、「一分钟说说你自己」）一起删
     G.openModal('<div class="ac" id="ac-deleted"><div class="big">✅</div><h2>' + h('ac.d.h') + '</h2><p>' + h('ac.d.done') + '</p><p class="tip">' + h('ac.d.sub') + '</p>' +
       '<div class="row"><button class="btn" data-act="close" data-focus>' + h('ac.ok') + '</button></div></div>');
   }
@@ -843,7 +968,8 @@
     if (!signed()) return '<div class="ac-strip"><span>' + h('ac.s.signin', { n: freeMin() }) + '</span><button class="btn small" data-act="ac_signin">' + h('ac.btn.signin') + '</button></div>';
     if (!A.me || Date.now() - A.at > 60000) refresh();
     const w = need('talk');
-    const line = w === 'age' ? '<span>' + h('ac.s.age') + '</span><button class="btn small" data-act="ac_agepick">' + h('ac.age.btn') + '</button>'
+    const line = w === 'mix' ? '<span>' + h(mixed() === 'who' ? 'te.who.q' : 'au.mix.kid.h') + '</span><button class="btn small" data-act="ac_mix">' + h('ac.age.btn') + '</button>'
+      : w === 'age' ? '<span>' + h('ac.s.age') + '</span><button class="btn small" data-act="ac_agepick">' + h('ac.age.btn') + '</button>'
       : w === 'parent' ? '<span>' + h('ac.s.parent') + '</span><button class="btn small" data-act="ac_consent">' + h('ac.btn.consent') + '</button>'
       : '<span>' + h('ac.s.left', { n: Math.floor((talkLeft() || 0) / 60) }) + (bankLeft() >= 60 ? ' · ' + h('ac.s.bank', { n: Math.floor(bankLeft() / 60) }) : '') + ' · <small>' + esc(planName(A.me)) + '</small></span><button class="btn small sun" data-act="ac_member">' + h('ac.btn.member') + '</button>';
     return '<div class="ac-strip">' + line + '<button class="btn small ghost" data-act="ac_account" aria-label="' + h('ac.s.account') + '">👤</button></div>';
@@ -859,7 +985,7 @@
     if (!CLOUD.on) return '';
     if (!signed()) return 'nosign';
     const w = need('talk');
-    return w === 'age' || w === 'parent' ? 'consent' : w === 'quota' ? 'quota' : '';
+    return w === 'age' || w === 'parent' || w === 'mix' ? 'consent' : w === 'quota' ? 'quota' : '';
   }
   // 口语题没听到时那一行、首页红条：云端模式自己的说法（没有就返回 ''，game.js 照原来的）
   function failText(f, why) {
@@ -873,6 +999,7 @@
     if (!CLOUD.on || !st) return '';
     if (st.cls === 'nokey' || st.why === 'signin') return t('ac.bar.signin');
     if (st.why === 'quota') return t('ac.bar.quota');
+    if (st.why === 'consent') return t(mixed() === 'kid' ? 'au.mix.kid.h' : 'au.bar.consent');   // 以前没有这一句，落到「AI 密钥不对」上去了
     return '';
   }
   // 点首页红条：云端模式下直接给能解决问题的那一页；返回 true = 处理了
@@ -880,7 +1007,7 @@
     if (!CLOUD.on || !st) return false;
     if (st.cls === 'nokey' || st.why === 'signin') { A.pend = null; A.pendF = ''; signInSheet(); return true; }
     if (st.why === 'quota') { refresh(); quotaSheet(); return true; }
-    if (st.why === 'consent') { consentSheet(); return true; }
+    if (st.why === 'consent') { A.pend = null; A.pendF = 'talk'; sheetFor(need('talk') === 'mix' ? 'mix' : 'parent'); return true; }
     return false;
   }
   // 聊天连不上时状态行下面那个按钮要做的事（talk.js 的 talk_fix）：code = signin / consent / quota
@@ -888,7 +1015,7 @@
     A.pend = then || null; A.pendF = 'talk';
     if (code === 'signin' || !signed()) { signInSheet(); return; }
     if (code === 'quota') { refresh(); quotaSheet(); return; }
-    refresh().then(() => { const w = need('talk'); if (w) sheetFor(w); else consentSheet(); });
+    refresh().then(() => { const w = need('talk'); A.first = 0; if (w) sheetFor(w); else consentSheet(); });
   }
   // 首次设置向导：云端模式代替「粘贴 AI 密钥」的那一页（setup.js）
   function setupPage(forKid) {
@@ -915,7 +1042,7 @@
   async function boot() {
     if (!CLOUD.on || !signed() || held() || A.booted) return;   // 还没同意：等同意以后 wake()；一次打开只做一次（加载时的定时器和 wake 谁先到算谁的）
     A.booted = true;
-    await refresh();
+    await refresh(); follow();
     const au = LS(K.apple);
     if (au && nat('appleCredentialState')) {
       const r = await native('appleCredentialState', [au], 10000);
@@ -923,12 +1050,14 @@
     }
     reconcile();
   }
-  W.addEventListener('online', () => { if (CLOUD.on && signed()) refresh(); });
+  W.addEventListener('online', () => { if (CLOUD.on && signed()) refresh().then(follow); });
   // 新教学里刚同意：把同意以前压着的补上（问服务器、账号信息、没做完的购买）
-  function wake() { if (!CLOUD.on || held()) return; if (!A.pubAsked) askPub(); boot(); }
+  function wake() { if (!CLOUD.on || held()) return; if (!A.pubAsked) askPub(); if (A.booted) follow(); else boot(); }
 
   function init(api) {
     G = api;
+    if (W.EchoWhoUI) W.EchoWhoUI.init(api);
+    if (CLOUD.on && W.EchoWho) { whoWas = pubWho() ? W.EchoWho.phone() : null; const f = W.EchoWho.set, turn = () => setTimeout(whoTurn, 0); W.EchoWho.on('change', turn); W.EchoWho.set = (to, o) => { const ok = f(to, o); if (ok) turn(); return ok; }; }   // 账号写着 13–17、手机从 13–17 改成 18 岁以上：按谁算没变，who.js 不发 change，所以改人的那一下也看
     if (CLOUD.on) { setTimeout(boot, 300); setTimeout(askPub, 60); W.addEventListener('online', () => { askPub(); }); }
     if (!CLOUD.on) return {};
     return {
@@ -939,7 +1068,8 @@
       ac_apple: () => appleIn(),
       ac_age: el => setAge(el.dataset.v),
       ac_agepick: () => ageSheet(),
-      ac_consent: () => { A.consentRe = false; refresh().then(() => consentSheet()); },
+      ac_mix: () => { A.pend = null; A.pendF = ''; const on = !!$('#ac-account'); W.EchoWhoUI.mix(() => { if (on && $('#ac-account')) accountSheet(); changed(); }, () => {}); },
+      ac_consent: () => { A.consentRe = false; A.first = 0; refresh().then(() => consentSheet()); },
       ac_consent_send: () => consentSend(),
       ac_consent_check: () => consentCheck(true),
       ac_consent_again: () => { A.consentRe = true; consentSheet(); },
@@ -963,6 +1093,8 @@
     init, cfg: CFG, token, signed, me: () => A.me, refresh, askPub, wake, talkLeft, speechLang, talkLang, questLang, tipLang, aiProv, aiK, need, ask, nudge, fix, post, noteQuota, lost,
     strip, settingsRow, gateWhy, failText, barText, barInfo, setupPage, setupSum, reportSheet, memberSheet: f => memberSheet(f || ''), signInSheet, accountSheet,
     reconcile, planName: () => planName(A.me), MIN_START, bankLeft, packSheet, outBlock, quotaFixLabel,
+    // who-ui.js 用：换一个账号、把年龄段写进账号（→ Promise<写好了没有>）、删除账号那一页、有没有会员或者没用完的加时
+    otherAccount, setAge: putAge, deleteSheet: () => deleteSheet(1), hasPaid: () => paid(A.me) || /^(active|grace)$/.test(((A.me && A.me.subscription) || {}).state || '') || bankLeft() > 0,
     talkUse, packsOn: () => packsOn(),   // 家长页「这一周」下面的「⏱️ 加时」看 packsOn（这台手机能买加时包）
   };
 })();

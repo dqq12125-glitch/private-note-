@@ -3,7 +3,7 @@
 // 所以 game.js / talk.js / setup.js 不用为 iPhone 改。安卓上这些方法是同步的，这里分两条路：
 //   同步（SYNC）：window.prompt('__echo_native__:' + JSON) → 原生在 prompt 回调里办完、把结果当 prompt 的返回值交回来；
 //   异步（ASYNC，连阿里云的四个，没有返回值）：webkit.messageHandlers.echo.postMessage(…)，结果由原生调 window.__echoNative(id, 类型, 数据)。
-// 另有 iPhone 才有的几个（IOS_ONLY：订阅、通过 Apple 登录、口语题的本机识别），走同一条异步的路；安卓的 EchoNative 里没有它们。
+// 另有 iPhone 才有的几个（IOS_ONLY：订阅、通过 Apple 登录、口语题的本机识别、年龄和地方），走同一条异步的路；安卓的 EchoNative 里没有它们。
 // 另外还管几件只有 iPhone 才要管的事（都在这个文件里，不动游戏的代码）：声音不被静音键关掉、开麦克风时切到「边录边放」、
 // 来电 / Siri 打断以后把声音接上、麦克风的 16kHz 声音通道在 iPhone 上会丢样本所以改用系统默认的（WebKit bug 251350）、不让长按选字 / 双指缩放、
 // <html> 上加 class="echo-ios"（style.css 末尾横屏让开灵动岛的几条认它）、请求持久存储。
@@ -59,6 +59,8 @@
     // 存档备份和导出
     backupWrite: ['sync', 's', false],
     backupList: ['sync', '', '[]'],
+    backupWriteFor: ['sync', 'ss', false],   // (语言, 存档)：别的语言的每天一份；上面两个只管英语的
+    backupListAll: ['sync', '', '[]'],
     backupRead: ['sync', 's', ''],
     backupPick: ['sync', '', false],
     shareText: ['sync', 'ss', false],
@@ -80,10 +82,15 @@
     speechState: ['async', 'i'],       // 能不能用（不弹框）
     speechStart: ['async', 'is'],      // (id, 选项 JSON 文字)：第一次弹「语音识别」的权限框；识别任务建好了就回 ok
     speechFeed: ['async', 'is'],       // (speechStart 的编号, base64 的 16 位 PCM)：网页录到的声音一段段送过去，不回话（麦克风归网页）
-    speechStop: ['async', 'i']
+    speechStop: ['async', 'i'],
+    // 年龄和地方（ios/README.md「苹果的年龄范围」）：只回结果，没有苹果给的岁数
+    ageRange: ['async', 'is'],         // (id, how)：how 不写 = 问（可能弹苹果的面板）；'look' = 只看 required，不弹
+    confirmOwner: ['async', 'i'],      // 面容 / 指纹，不行就开机密码 → {ok}
+    storefront: ['async', 'i'],        // App Store 的国家 → {code: 'USA'}
+    appTransaction: ['async', 'i']     // 登录时交给服务器 → {jws}
   };
   var IOS_ONLY = ['iapProducts', 'iapBuy', 'iapRestore', 'iapCurrent', 'iapPending', 'iapFinish', 'iapManage', 'appleSignIn', 'appleCredentialState',
-    'speechState', 'speechStart', 'speechFeed', 'speechStop'];
+    'speechState', 'speechStart', 'speechFeed', 'speechStop', 'ageRange', 'confirmOwner', 'storefront', 'appTransaction'];
 
   function make(name, spec) {
     var kind = spec[0], types = spec[1], hasRet = spec.length > 2, dflt = spec[2];

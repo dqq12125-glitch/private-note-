@@ -25,6 +25,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
     private var game: GameViewController?
+    private var away = false                                 // 真的进过后台（拉控制中心、来电、弹窗、付款框不算）
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let ws = scene as? UIWindowScene else { return }
@@ -41,15 +42,19 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         UIApplication.shared.isIdleTimerDisabled = true      // 玩的时候屏幕常亮
         game?.appBecameActive()
+        Store.shared.appActive(back: away)                   // 退款有时候系统不通知：从后台回来马上自己查，在前台每 10 分钟查一次
+        away = false
     }
 
     // 要离开前台（来电、下拉通知中心、切到别的 App）：先让网页把存档存好
     func sceneWillResignActive(_ scene: UIScene) {
         UIApplication.shared.isIdleTimerDisabled = false
+        Store.shared.appInactive()
         game?.appWillResign()
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {
+        away = true
         game?.appWentBackground()
     }
 }

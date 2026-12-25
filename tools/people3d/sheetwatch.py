@@ -1,7 +1,7 @@
 # 盯着下载文件夹：出图页面每下载一张设定图，就按 art/people/next.txt 第一行的名字转存成 art/people/sheets/<名字>.png
 import os, time, sys
 from PIL import Image
-DL = r'C:/Users/Frank/Downloads'; ROOT = 'C:/Claude/echo-island/art/people'; NEXT = ROOT + '/next.txt'
+DL = os.path.expanduser('~/Downloads'); ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'art', 'people')).replace('\\', '/'); NEXT = ROOT + '/next.txt'
 seen = set(os.listdir(DL)); end = time.time() + float(sys.argv[1]) * 60
 print('start', flush=True)
 while time.time() < end:

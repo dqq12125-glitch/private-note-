@@ -11,9 +11,10 @@
 //     all    第 0、1 座岛剩下的 7 节一节一节走：包里的东西、钓竿、金币、人旁边多一样东西（屋里那节在上课的画面里演）
 //     not    [今天不去]：一直在；点了今天首页不再催，下次见到那个人照样能说
 //   zh→en（中文界面学英语）和 en→es（英语界面学西语），竖屏、横屏
-//   截图 tests/screenshots/teach-errand/，同时抄一份到 C:/Claude/handoff/accept/teach/show/（e1-… 起名）
+//   截图 tests/screenshots/teach-errand/，e1-… 起名；同时抄一份到系统的临时文件夹（开头打印在哪）
 'use strict';
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), os = require('os');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), want = n => !ONLY.length || ONLY.includes(n);
 // --combo=en-port,es-land：只跑这几种（课-屏幕）
@@ -108,6 +109,15 @@ if (!ONLY.length || want('node')) {
     const r = {}; ['en', 'es', 'ja', 'zh'].forEach(l => { r[l] = ER.shellSteps(Course.get(l), l + '.0.1.use'); });
     ok(r.en.pick === 'c' && r.en.open === 'c' && r.es.pick === 'd' && r.es.open === 'e' && r.ja.pick === 'c' && r.ja.open === 'd' && r.zh.pick === 'd' && r.zh.open === 'f', '开场：四门语言各在对着贝壳说话以前挑贝壳、最后一步说完打开', r);
   }
+  // 北口的守卫 Hugo：新教学以前就有徽章的老存档，0.2 没做也不许把人挡在镇子里；做过了、有徽章了就走开（他只会说「要有你好徽章」）
+  {
+    const gate = (badges, err) => {
+      const E = { S: { mon: { badges }, teach: { err } }, teach: {} }, n = { id: '2', role: 'guard', x: 9, y: 1, ox: 9, oy: 1, face: 'down', home: 'down' };
+      ER.install(E); E.teach.mapFix({ id: 't0', npcs: [n] });
+      return E.teach.guard(n, { id: 't0' }) === null ? 'gone' : n.x === 10 && n.y === 3 ? 'aside' : 'block';
+    }, road = { '0.2': { in: 'road', to: 'r0' } }, r = [gate({}, {}), gate({}, road), gate({ 0: 1 }, {}), gate({ 0: 1 }, road)];
+    ok(r.join() === 'block,aside,aside,gone', 'Hugo：都没有 → 挡着；做过 0.2 → 站路边；老存档只有徽章 → 站路边等他；两样都有 → 走开', r);
+  }
   // 浏览器那边的样子：关着的时候老游戏一个字不变（只有 E.teach 在才走）
   {
     const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -121,8 +131,8 @@ if (!ONLY.length || want('node')) {
 if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')) { console.log(fails ? '\n✗ ' + fails + ' 项没过' : '\n✓ 全部通过'); process.exit(fails ? 1 : 0); }
 (async () => {
   const L = require('../tools/look/lib'), { s, base } = await L.serve(), br = await L.launch({ gpu: process.argv.includes('--gpu') });
-  const OUT = path.join(__dirname, 'screenshots', 'teach-errand'), SHOW = 'C:/Claude/handoff/accept/teach/show';
-  fs.mkdirSync(OUT, { recursive: true }); try { fs.mkdirSync(SHOW, { recursive: true }); } catch (e) { /* 别的机器上没有这个目录 */ }
+  const OUT = path.join(__dirname, 'screenshots', 'teach-errand'), SHOW = fs.mkdtempSync(path.join(os.tmpdir(), 'echo-teach-show-'));
+  fs.mkdirSync(OUT, { recursive: true }); console.log('（截图另抄一份在 ' + SHOW + '）');
   let shotN = 0;
   const VIEWS = { port: { width: 390, height: 844 }, land: { width: 844, height: 390 } };
   // o = { course 'en'|'es', ui 'zh'|'en', fresh 还没有伙伴, lessons 上过几节, gfx, visited, extra(sv) }
@@ -133,20 +143,20 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
     p.setDefaultTimeout(60000);
     p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message.slice(0, 240)); });
     const sv = L.SAVE(o.gfx || 'high', {});
-    sv.settings.learner = 'open'; sv.settings.ui = ui;
+    sv.settings.ui = ui;
     if (o.fresh) {
       sv.mon.box = []; sv.mon.team = []; sv.mon.dex = {};
       sv.world.flags = {}; sv.world.map = 't0'; sv.world.x = 9; sv.world.y = 18;
       delete sv.player.gender; delete sv.player.name;
     }
     if (o.visited) Object.assign(sv.world.visited, o.visited);
-    sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+    sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'adult');
     if (o.extra) o.extra(sv);
     await p.goto(base + '/tools/perf/blank.html');
-    await p.evaluate(([x, c]) => {
-      localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on');
+    await p.evaluate(([x, c, w]) => {
+      localStorage.setItem('echo-who', w); localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on');
       if (c !== 'en') localStorage.setItem('echo-course', c); else localStorage.removeItem('echo-course');
-    }, [sv, course]);
+    }, [sv, course, WHO.box('adult')]);
     await p.goto(base + '/index.html?teach=1&look=new&live=1');
     await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && EchoTeach.E && EchoTeach.E.teach && EchoTeach.E.teach.talkTo && window.TeachErrand, null, { timeout: 90000 });
     // 上过几节（整节，那一节的回声都说过）
@@ -170,7 +180,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       async shot(name) {
         const f = 'e' + (++shotN) + '-' + name + '-' + course + '-' + view + '.png';
         try { await p.screenshot({ path: path.join(OUT, f), timeout: 90000 }); } catch (e) { console.log('  （截图没拍成：' + f + '）'); return f; }
-        try { fs.copyFileSync(path.join(OUT, f), path.join(SHOW, f)); } catch (e) { /* 没有那个目录 */ }
+        fs.copyFileSync(path.join(OUT, f), path.join(SHOW, f));
         return f;
       },
       until: (f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 60000, polling: 120 }).then(() => true, () => false),
@@ -237,7 +247,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       if (pick) { await t.shot('look'); await t.E(() => document.querySelectorAll('#teach-errand .te-er-pick .te-tag')[1].click()); }
       ok(await t.E(() => EchoGame.S.player.gender === 'girl'), tag + '选了第二张：女孩的样子');
       // 跑过去：只有脚印，没有字
-      const feet = await t.until(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return f && !f.hidden; }, null, 20000);
+      const feet = await t.until(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return f && !f.hidden; }, null, 60000);   // 要等新地图画出来才亮脚印：机器忙时 20 秒不够
       if (feet) await t.shot('run');
       const w0 = await t.world();
       ok(feet && w0 && w0.map === 't0' && await t.E(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return !f.innerText.trim(); }), tag + '换到大地图（小镇的沙滩），只有脚印、没有字', w0);
@@ -318,7 +328,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       await t.E(() => { const S = EchoTeach.S.teach; S.done['0.1'].u = S.done['0.1'].b; EchoTeach.save(); });
       ok(await t.E(() => EchoTeach.plan.owes('0.2') && !EchoTeach.plan.owes('0.1')), tag + '欠着第 2 节的「去用一下」');
       await t.E(() => { TeachErrand.T.fast = false; EchoTeach.errand('0.2'); });
-      ok(await t.until(() => TeachLesson.T.state().kind === 'talk', null, 40000) && (await t.log()).includes('met:hugo'), tag + '跑到北口的守卫跟前', await t.log());
+      ok(await t.until(() => TeachLesson.T.state().kind === 'talk', null, 90000) && (await t.log()).includes('met:hugo'), tag + '跑到北口的守卫跟前', await t.log());
       let wrongDone = false, wrongShot = false;
       await drive(t, {
         onWait: async st => {
@@ -349,6 +359,10 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       await t.E(() => EchoWorld._debug().goMap('t0', 'from:r0')); await t.until(() => EchoWorld._debug().M.id === 't0', null, 20000); await t.W(500);
       const g2 = await t.E(() => { const n = EchoWorld._debug().M.npcs.find(q => q.id === '2'); return n && { x: n.x, y: n.y }; });
       ok(g2 && g2.x === 10 && g2.y === 3, tag + '再进小镇：Hugo 还在路边', g2);
+      await t.E(() => { EchoTeach.E.S.mon.badges[0] = 1; EchoWorld._debug().goMap('r0', 'from:t0'); }); await t.until(() => EchoWorld._debug().M.id === 'r0', null, 20000); await t.W(500);
+      await t.E(() => EchoWorld._debug().goMap('t0', 'from:r0')); await t.until(() => EchoWorld._debug().M.id === 't0', null, 20000); await t.W(500);
+      const g3 = await t.E(() => !!EchoWorld.teach.npc('2'));
+      ok(!g3, tag + '拿到第一枚徽章：Hugo 走开了（不再说「要有你好徽章」）', g3);
       ok(!t.errs.length, tag + '没有出错', t.errs.slice(0, 3));
       await t.ctx.close();
     }

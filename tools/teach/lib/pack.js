@@ -55,8 +55,9 @@ function packMean(X, M, opt) {
     Object.entries(u.cast).forEach(([k, c]) => put('who.' + k, (M.own || {})['who.' + k] || c.name));
   });
   // 小词、自己的词：这门课用到的。「编号@课」是只给这门课的意思（中文课的 kin.cousin 是表哥，只指年长的男的）
-  Object.entries(X.glue).forEach(([id, g]) => { const v = (M.glue || {})[id]; if (v) put(id, v); else if (M.m !== 'en') miss.push(id); });
-  Object.entries(X.own).forEach(([c, list]) => Object.keys(list).forEach(id => { if (c === 'who') return; const v = (M.own || {})[id + '@' + X.lang] || (M.own || {})[id]; if (v) put(id, v); else if (c !== 'n' && !(M.m === 'en' && c === 'name')) miss.push(id); else if (c === 'n') put(id, id.slice(2)); else put(id, list[id].t); }));
+  Object.entries(X.glue).forEach(([id, g]) => { const v = (M.glue || {})[id]; if (v) put(id, v); else if (M.m !== 'en' || M.glue) miss.push(id); });
+  Object.entries(X.own).forEach(([c, list]) => Object.keys(list).forEach(id => { if (c === 'who') return; const v = (M.own || {})[id + '@' + X.lang] || (M.own || {})[id]; if (v) put(id, v); else if (c !== 'n' && !(M.m === 'en' && c === 'name')) miss.push(id); else if (c === 'n') put(id, id.slice(2)); else put(id, list[id].t);
+    const f = (M.forms || {})[id + '@' + X.lang] || (M.forms || {})[id]; if (f) put(id + '#', f); }));   // 葡语、西语：这个词是哪一种（teach/mean.js 的 fillIn）
   return { map: out, miss };
 }
 

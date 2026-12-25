@@ -113,8 +113,10 @@
     return vs;
   }
   // 一段文字 → 字的记录 [{ c, x 另外也算的音节 }]：数字变汉字（2 → 二 / 两……），标点空格去掉，字母连着的算一个
+  const SIMPLE = { 裡: '里', 裏: '里', 謝: '谢', 學: '学', 習: '习', 愛: '爱', 認: '认', 識: '识', 隻: '只', 貓: '猫',
+    錢: '钱', 兩: '两', 說: '说', 這: '这', 個: '个', 們: '们', 嗎: '吗', 來: '来', 見: '见', 書: '书', 讀: '读', 寫: '写', 門: '门', 沒: '没', 別: '别', 歡: '欢', 聽: '听', 國: '国', 語: '语' };
   function recs(text) {
-    const s = String(text || '').normalize('NFKC').toLowerCase(), out = [];
+    const s = String(text || '').normalize('NFKC').toLowerCase().replace(/[\u3400-\u9fff]/g, c => SIMPLE[c] || c), out = [];
     let i = 0;
     const pushStr = (str, first2) => Array.from(str).forEach((c, k) => out.push({ c, x: k === 0 && first2 && c === '二' ? ['liang'] : null }));
     while (i < s.length) {
@@ -291,14 +293,42 @@
     const zero = { score: 0, marks: new Array(P).fill(false), last: false, full: false };
     if (!T.items.length || !String(heard || '').trim()) return zero;
     let best = null;
-    for (const hv of variants(heard)) {
+    const U = T.items.flatMap(x => x.u), str = U.map(u => u.c).join('');
+    // 目标在数数（一、二、三）：识别会连着写成 123，还要按一个一个的数念一遍。数和数之间有标点的，说到一半重来也认
+    const vs = variants(heard), digs = /[零一二三四五六七八九]{2}/.test(str) ? vs.filter(v => /\d{2,4}/.test(v)).map(v => v.replace(/\d{2,4}(?![\d年])/g, digitwise)) : [];
+    const list = /[零一二两三四五六七八九十\d][、，,。.！!？?]\s*[零一二两三四五六七八九十\d]/.test(String(target));
+    // 目标是一串数（六、七、八、九、十）：识别写成 678910 / 1112131415，正好是这一串才拆开
+    const listN = list ? String(target).split(/[、，,。.！!？?…\s]+/).filter(x => /^[零一二两三四五六七八九十]+$/.test(x)) : [];
+    if (listN.length > 1) {
+      const seq = listN.map(x => { const w = x.replace(/两/g, '二'), a = w.split('十'), d = c => '零一二三四五六七八九'.indexOf(c); return w.includes('十') ? (a[0] ? d(a[0]) : 1) * 10 + (a[1] ? d(a[1]) : 0) : d(w); }).join('');
+      const h2 = String(heard).normalize('NFKC').replace(/\d[\d,]*/g, m => (m.replace(/,/g, '') === seq ? listN.join('') : m));
+      if (h2 !== String(heard).normalize('NFKC')) digs.push(...variants(h2));
+    }
+    for (const hv of vs.concat(digs)) {
       const H = slots(recs(hv), T.look);
       if (!H.length) continue;
-      const r = one(T, H, P);
-      if (!best || r.score > best.score) best = r;
+      // 说到一半从头再来的（我有，我有三只猫）：重复的那一截只算一份，再打一次分
+      [H, L.once(H, { key: u => u.c, num: u => !list && NUMC.test(u.c), T: U })].forEach(h => {
+        const r = h && one(T, h, P);
+        // 「不是，不是丽丽的」去掉一份以后少了「是」：那不是说了两遍，是意思反了
+        if (r && h !== H && !r.full && h.filter(u => NEGC.has(u.c)).length < H.filter(u => NEGC.has(u.c)).length) L.negCap(r, true);
+        // 八点 / 八点半、一刻：半 和 刻 不在数字里，单独数。多了、少了都是另一个时间
+        if (r && halves(h) !== halves(U)) L.negCap(r, true);
+        if (r && (!best || r.score > best.score)) best = r;
+      });
+    }
+    // 数数的时候一个一个对：一、12、三 里的 12 不能只拿「二」去对。两边的数一样多才比（说了两遍、连着写成 123 的上面管）
+    if (best && list) {
+      const run = s => String(s).normalize('NFKC').split(/[、,。!?;…\s]+|\.(?!\d)/).map(recs).filter(us => us.length && us.every(u => NUMC.test(u.c))).map(us => nums(us).join(''));
+      const a = run(target), b = run(heard);
+      if (a.length === b.length && a.some((x, i) => x !== b[i])) best = L.negCap(best, true);
     }
     return best || zero;
   }
+  const halves = us => us.filter((u, i) => i && ((u.c === '半' && us[i - 1].c === '点') || (u.c === '刻' && /[一三]/.test(us[i - 1].c)))).length;
+  // 一串字里的数（两 = 二，一百二 = 一百二十）
+  const nums = us => (us.map(u => u.c).join('').replace(/两/g, '二').replace(/〇/g, '零').match(/[零一二三四五六七八九十百千万亿]+/g) || [])
+    .map(w => w.replace(/^(.*百)([一二三四五六七八九])$/, '$1$2十').replace(/^(.*千)([一二三四五六七八九])$/, '$1$2百').replace(/^(.*万)([一二三四五六七八九])$/, '$1$2千'));
   function one(T, H, P) {
     const its = T.items, n = its.length, memo = new Map();
     const val = (i, k, j) => {
@@ -326,7 +356,27 @@
     const { got, at } = L.alignSpans(n, H.length, its.map(x => x.wt), val, span, pref);
     // 多说了一个 不 / 没 / 别（目标里没有）：意思反了
     const cov = L.covered(at, got, H.length), negT = its.reduce((a, x) => a + x.u.filter(u => NEGC.has(u.c)).length, 0);
-    const extraNeg = H.filter(h => NEGC.has(h.c)).length > negT && H.some((h, k) => NEGC.has(h.c) && !cov[k]);
+    // 阿拉伯数字已经展开。短句对齐会跳过多说的「二」，数量还得按整串核对：目标里的数一个不能少，也不能多出一个。
+    // 按对没对上看，不按写法看（酒 / 九、是 / 十：识别挑了同音的另一个字，不是说错）；「一」常常可说可不说（喝杯茶 / 喝一杯茶、有点 / 有一点）。
+    const TU = its.flatMap(x => x.u), nT = nums(TU), nH = nums(H);
+    let wrongNumber = false;
+    if (nT.join('/') !== nH.join('/') && TU.map(prim).join(' ') !== H.map(prim).join(' ')) {
+      const isN = h => !!h && NUMC.test(h.c), end = cov.lastIndexOf(true);
+      // 「是五」听成「是十五」：对齐可能拿同音的「十」去对「是」，把真的「是」空出来。前一个字就是原字的，还给它，十 才看得出是多的
+      its.forEach((x, i) => {
+        const k = got[i] && at[i] ? at[i][0] : 0, c = x.u[0].c;
+        if (k && isN(H[k]) && !NUMC.test(c) && !cov[k - 1] && H[k - 1].c === c) { cov[k - 1] = true; cov[k] = false; }
+      });
+      // 少了一个数；多了一个数（在最后对上的那个字前面才算：后面接着说的「三块五毛」「三点十分」照旧）；
+      // 听到的一个数只对上了半截（五十 / 五十五、一个 / 十一个）
+      // 一点 说成 2点：少了「一」、又多出一个别的数，也是数不对
+      const more = H.some((h, k) => isN(h) && h.c !== '一' && !cov[k]);
+      wrongNumber = its.some((x, i) => !got[i] && x.u.some(u => (more || u.c !== '一') && NUMC.test(u.c))) ||
+        H.some((h, k) => isN(h) && !cov[k] && ((k < end && h.c !== '一') || (isN(H[k - 1]) && cov[k - 1]) || (isN(H[k + 1]) && cov[k + 1])));
+    }
+    const negH = H.filter(h => NEGC.has(h.c)).length;
+    // 少了否定：目标里那个 不 / 没 / 别 真的没对上才算（识别写成同音的 部 / 梅，是说对了）
+    const extraNeg = (negH < negT && its.some((x, i) => !got[i] && x.u.some(u => NEGC.has(u.c)))) || (negH > negT && H.some((h, k) => NEGC.has(h.c) && !cov[k]));
     let whole = null;
     if (n <= 2) {
       const a = its.map(x => x.u.map(prim).join('')).join(''), b = H.map(prim).join('');
@@ -334,9 +384,9 @@
     }
     const contig = n <= 3 && L.contig(n, H.length, val, span);
     const items = its.map(x => ({ wt: x.wt, n: x.m, piece: x.piece, name: x.name }));
-    return L.negCap(L.finish({ items, got, pieces: P, nH: H.length, whole, contig }), extraNeg);
+    return L.negCap(L.finish({ items, got, pieces: P, nH: H.length, whole, contig }), extraNeg || wrongNumber);
   }
-  const NEGC = new Set('不 没 别'.split(' '));
+  const NEGC = new Set('不 没 别'.split(' ')), NUMC = /[零〇一二两三四五六七八九十百千万亿]/;
 
   // ---------- 提示、排句子、聊天 ----------
   const trailP = s => { const a = Array.from(s); let t = ''; while (a.length && PUN.test(a[a.length - 1])) t = a.pop() + t; return t; };
