@@ -45,7 +45,7 @@ const okSteps = (id, s) => {
 };
 const npcs = books.flatMap(B => B.units.map(u => {
   const t = u.talk, id = B.id + '-u' + u.n, x = TG[id];
-  const o = { id, book: B.id, bookShort: B.short, unit: u.n, name: t.name, zh: t.zh, look: t.look, voice: t.voice, voiceZh: t.voiceZh, topic: t.topic, topicZh: t.topicZh, goal: t.goal, goalZh: t.goalZh, persona: t.persona, opener: t.opener, words: t.words };
+  const o = { id, for: 'young', book: B.id, bookShort: B.short, unit: u.n, name: t.name, zh: t.zh, look: t.look, voice: t.voice, voiceZh: t.voiceZh, topic: t.topic, topicZh: t.topicZh, goal: t.goal, goalZh: t.goalZh, persona: t.persona, opener: t.opener, words: t.words };
   if (x) {
     if (!Array.isArray(x.wordsZh) || x.wordsZh.length !== t.words.length) bad.push(id + ' 的 wordsZh 要和 words 一样多（' + t.words.length + ' 个）');
     okSteps(id, x.steps);

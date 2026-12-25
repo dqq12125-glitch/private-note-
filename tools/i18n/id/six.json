@@ -1,0 +1,8 @@
+{
+ "g.bak.sheet.o": "Cadangan dengan nama bahasa lain hanya kembali ke bahasa itu. Progres {lang} kamu tidak berubah.",
+ "g.bak.oth.p": "Ini data simpanan {lang} dan hanya kembali ke {lang}. Progres {cur} kamu tidak berubah.",
+ "g.bak.oth.was": "Progres {lang} yang lama ({sum}) akan diganti, tetapi disimpan dulu.",
+ "g.bak.oth.h": "Sudah dipulihkan",
+ "g.bak.oth.ok": "Progres {lang} sekarang memakai cadangan ini. Kamu masih belajar {cur}, dan di sana tidak ada yang berubah.",
+ "g.bak.oth.go": "Belajar {lang}"
+}

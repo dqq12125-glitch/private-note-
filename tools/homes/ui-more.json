@@ -1,0 +1,64 @@
+{
+ "b.pc.new": {
+  "zh-Hant": "新來的",
+  "es": "Nuevos",
+  "pt": "Novos",
+  "ja": "新しい順",
+  "id": "Terbaru"
+ },
+ "b.pc.find": {
+  "zh-Hant": "找一找",
+  "es": "Buscar",
+  "pt": "Procurar",
+  "ja": "さがす",
+  "id": "Cari"
+ },
+ "b.pc.back": {
+  "zh-Hant": "箱子",
+  "es": "Cajas",
+  "pt": "Caixas",
+  "ja": "ボックス",
+  "id": "Kotak"
+ },
+ "b.pc.swap": {
+  "zh-Hant": "和隊伍裡的誰換一換？",
+  "es": "¿Quién de tu equipo cambia de lugar?",
+  "pt": "Quem da sua equipe troca de lugar?",
+  "ja": "チームのだれといれかえる？",
+  "id": "Siapa di timmu yang bertukar tempat?"
+ },
+ "b.pc.keep": {
+  "zh-Hant": "不換了",
+  "es": "Ahora no",
+  "pt": "Agora não",
+  "ja": "やめておく",
+  "id": "Tidak jadi"
+ },
+ "w.mt.right": {
+  "zh": "说对了！",
+  "zh-Hant": "說對了！",
+  "en": "That's right!",
+  "es": "¡Así se dice!",
+  "pt": "Isso mesmo!",
+  "ja": "言えました！",
+  "id": "Benar!"
+ },
+ "w.mt.q.who": {
+  "zh": "叫的是谁？点一点它的样子。",
+  "zh-Hant": "叫的是誰？點一點牠的樣子。",
+  "en": "Who is it? Tap the picture.",
+  "es": "¿Quién es? Toca el dibujo.",
+  "pt": "Quem é? Toque no desenho.",
+  "ja": "だれのこと？ 絵をタップしてね。",
+  "id": "Siapa itu? Ketuk gambarnya."
+ },
+ "w.mt.city": {
+  "zh": "悉尼",
+  "zh-Hant": "雪梨",
+  "en": "Sydney",
+  "es": "Sídney",
+  "pt": "Sydney",
+  "ja": "シドニー",
+  "id": "Sydney"
+ }
+}

@@ -171,7 +171,11 @@ function isOggOpus(fn) {
   // ---------- 7. 记录文件有效 ----------
   const madeFn = path.join(ROOT, 'tools', 'teach', 'voice-made.json');
   const chkFn = path.join(ROOT, 'tools', 'teach', 'voice-check.json');
-  check(fs.existsSync(madeFn) && Object.keys(JSON.parse(fs.readFileSync(madeFn, 'utf8'))).length >= totalClips, 'tools/teach/voice-made.json 完整可读');
+  // 每段录音的指纹：谁把哪一段换了、没一起改账本，这里就红（12-25 换成新声音以后，怕旧脚本又把它们盖掉）
+  const made = fs.existsSync(madeFn) ? JSON.parse(fs.readFileSync(madeFn, 'utf8')) : {};
+  const sha = fn => require('crypto').createHash('sha256').update(fs.readFileSync(fn)).digest('hex').slice(0, 16);
+  const off = Object.keys(made).filter(id => { const fn = path.join(VOICE_DIR, id + '.ogg'); return !fs.existsSync(fn) || sha(fn) !== made[id]; });
+  check(Object.keys(made).length === totalClips && !off.length, `tools/teach/voice-made.json 和 ${totalClips} 段录音一一对得上`, [Object.keys(made).length, off.slice(0, 5)]);
   check(fs.existsSync(chkFn) && typeof JSON.parse(fs.readFileSync(chkFn, 'utf8')) === 'object', 'tools/teach/voice-check.json 合法可读');
 
   console.log(`\n总计：${totalClips} 段配音，${(totalBytes / 1048576).toFixed(2)} MiB；${fails ? '✗ ' + fails + ' 项失败' : '✓ 全部通过'}`);

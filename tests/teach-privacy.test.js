@@ -1,8 +1,8 @@
 // 同意以前什么都不离开这台手机（tools/teach/TEACH.md §2「先上课，后同意」）：node tests/teach-privacy.test.js  （--only=kid,adult,ios,old,back）
 // 公开版（销售版 + 云端 + 课程包）全新打开：选语言 → 谁来学 → 会多少 → 第一节从头到尾 → 收尾 → 去用一下 → 首页，
-// 一直没点过「同意」。这一路上记下页面发出的每一个请求（浏览器的网络记录、WebSocket、sendBeacon、原生桥的联网方法），
-// 云端和课程包的地址指向这里起的一个「记账」小服务器：它收到的每一个请求都算漏出去了。
-//   kid   9–12 岁，网页（安卓那种：没有本机识别，话筒录了只在本机比）
+// 一直没点过「同意」。打开 App 时问一次「这里开了什么」（GET /v1/health，不带参数、不带令牌，2026-12-25 起同意以前就问），别的什么都没有。这一路上记下页面发出的每一个请求（浏览器的网络记录、WebSocket、sendBeacon、原生桥的联网方法），
+// 云端和课程包的地址指向这里起的一个「记账」小服务器：除了那一次空的查询，它收到的每一个请求都算漏出去了。
+//   kid   9–12 岁，网页（安卓那种：没有本机识别，话筒录了只在本机比）。孩子没有「同意」、没有登录：到处点一点也还是只有那一次
 //   adult 大人，网页，学西语
 //   ios   大人，假的 iPhone 原生桥：口语走手机自己的识别（speechFeed 送的是声音，在手机里）
 //   old   以前登录过（手机里有令牌），还没同意新的条款：带名字的句子没有配音时也不能拿去云端合成
@@ -10,10 +10,11 @@
 // 它把声音交给自己的服务器）、发音入门那种单个的音（不许用联网的朗读声音）、登录（iPhone 上不许弹「通过 Apple 登录」）
 // 最后两个对照：页面自己 fetch 一下记账服务器，它记得到（证明记账是好的）；old 那一个点了同意以后，同一句话才走云端合成
 //   back  反过来：以前同意过、登录过的人重新打开（西语课，包里那份课程晚 600 毫秒才到）——同意以后的事要补上：
-//         账号信息（带令牌的 GET /v1/me）、问一次服务器、课程包目录，每样只一次；没同意过的同样打开，什么都不发
+//         账号信息（带令牌的 GET /v1/me）、问一次服务器、课程包目录，每样只一次；没同意过的同样打开，只有那一次空的查询
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const FN = require('./fake-native');
 const ROOT = path.join(__dirname, '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
@@ -62,7 +63,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end(); }
       const j = (st, o) => { r.writeHead(st, Object.assign({ 'Content-Type': 'application/json' }, cors)); r.end(JSON.stringify(o)); };
       const p = q.url.split('?')[0];
-      if (p === '/v1/health') return j(200, { ok: true, talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'] });
+      if (p === '/v1/health') return j(200, { ok: true, talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'], here: OPEN, us: OPEN });
       if (p === '/v1/me') return q.headers.authorization ? j(200, ME) : j(401, { error: 'auth' });
       if (p === '/v1/tts') return j(200, { url: base + '/assets/teach/none.ogg' });
       return j(404, { error: 'none' });
@@ -71,6 +72,8 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
   acct.on('upgrade', (q, sock) => { got.push({ m: 'WS', u: q.url }); sock.destroy(); });
   await new Promise(r => acct.listen(0, '127.0.0.1', r));
   const far = 'http://127.0.0.1:' + acct.address().port;
+  const OPEN = { shut: { child: ['*'], teen: [], adult: [] }, why: { teen: '', adult: '' }, adult: 'self', ask: false };   // 这里开了什么（国外：13 岁以上都开着）
+  const empty = g => g.m === 'GET' && g.u === '/v1/health' && !g.auth && !g.body;   // 打开时那一次：什么都不带
   const ME = { id: 'u1', email: 'old@example.com', ageGroup: 'adult', plan: 'free', talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'], quota: {} };
 
   const br = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-user-gesture-required', '--disable-audio-output', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
@@ -148,8 +151,8 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.waitForTimeout(1200);
       while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
       await p.waitForSelector('#teach-start [data-who=' + o.who + ']');
-      await tap('[data-who=' + o.who + ']');
-      if (/kid|small/.test(o.who)) await tap('#modal:has(#pin-pad) [data-act=close]');   // 请家长设密码：这里先不设
+      await tap('[data-who=' + o.who + ']'); await tap('#who-sure [data-w=yes]'); await WHO.look(p);   // 「你选的是……对吗？」；成年人紧接着选样子
+      if (/kid|small/.test(o.who)) await tap('#who-ui [data-w=off]');   // 请家长设密码（先出家长那道题，who-ui.js）：这里先不设
       await p.waitForSelector('[data-know=none]');
       await tap('[data-know=none]');
       // 不用 T.hear、不用 T.fast：话筒、声音、存档都照真的走；卡住的地方点「对的那个 / 主按钮 / 话筒」
@@ -179,13 +182,13 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const el = await p.evaluate(() => (window.TeachErrand ? TeachErrand.T.log.slice() : []));
       const where = el.includes('world:0.1') ? '大地图上' : el.includes('lesson:0.1') ? '上课的画面里' : '';
       check(el.includes('run:0.1') && where && el.includes('give:partner') && (!o.errand || where === '上课的画面里'), name + '：「去用一下」（开场：选样子、挑贝壳、有了伙伴' + (where === '大地图上' ? '、和博士练三下' : '') + '）在' + (where || '？') + '演完了，同意以前', { el, errDid: errDid.slice(0, 20) });
-      const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent), who: s.teach && s.teach.who, name: s.player && s.player.name }; });
+      const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent) || !!EchoWho.consent().self || !!EchoWho.consent().parent, who: s.teach && s.teach.who, name: s.player && s.player.name }; });
       check(!st.consent, name + '：一路上没有同意过（还在「同意以前」）', st);
     } catch (e) { check(false, name + '：走一遍出错', e.message.slice(0, 300)); await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-' + name + '.png') }).catch(() => {}); }
 
     // 同意以前再到处点一点：话筒测试、单个的音、登录 / 通过 Apple 登录（按钮按 data-act 点，和真的点一样走 ACT）
-    // 登录会先弹同意那一页：那一页只许有一个空的 GET /v1/health（不带令牌，看服务器在不在）
-    const g0 = got.length, r0 = reqs.length;
+    // 13 岁以上的，登录会先弹同意那一页；孩子点登录什么都没有。打开时问过了，这里一个请求都不该再有
+    const kid = /kid|small/.test(o.who), g0 = got.length;
     try {
       const act = (a, d) => p.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d || {}); b.style.cssText = 'position:fixed;left:0;top:0'; document.body.appendChild(b); b.click(); b.remove(); }, [a, d || {}]);
       const shut = () => p.evaluate(() => { document.querySelectorAll('.te-cover .dim').forEach(b => b.click()); try { EchoGame.closeModal(); } catch (e) { /* 没开着 */ } });
@@ -200,13 +203,16 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       // 公开版不链家庭版的隐私说明（那份写的是自己的阿里云密钥、没有中转服务器）
       const ag = await p.evaluate(() => {
         const t = k => EchoI18n.t('te.' + k), box = [...document.querySelectorAll('.te .te-in')].pop(), txt = box ? box.innerText : '';
-        const gm = EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini', E = EchoTeach.E, kid = !!(E && E.kidMode && E.kidMode());
         const has = s => txt.includes(s);
-        return { open: !!box, who: has(t(gm ? 'ad.note.gm' : 'ad.note')), keep: has(t('ad.keep')), age: kid ? has(t('ad.kid')) && !has(t('ad.age')) : has(t('ad.age')),
+        // 孩子：同意那一页（开头那句、「同意」的按钮）不出来，露着的教学首页上也没有和人聊的几样
+        const doors = [...document.querySelectorAll('.te [data-home]')].map(x => x.dataset.home).filter(x => ['use-ai', 'topic', 'scene', 'ai', 'shut'].includes(x));
+        return { open: !!box, agree: has(t('ad.agree')) || has(t('ad.keep')) || has(t('ad.note')), doors, chat: /聊两三分钟|今天的话题/.test(txt), form: !!document.querySelector('#ac-signin, #ac-email'), who: has(t('ad.note')) && /谷歌|Google/.test(txt) && !/阿里云|Alibaba/.test(txt), keep: has(t('ad.keep')), age: has(t('ad.age')),
           famDoc: txt.toLowerCase().includes(t('terms.b').toLowerCase()), terms: txt.toLowerCase().includes(t('terms.a').toLowerCase()), txt: txt.slice(0, 400) };
       });
       await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-agree-' + name + '.png') }).catch(() => {});
-      check(ag.open && ag.who && ag.keep && ag.age && ag.famDoc && ag.terms, name + '：同意那一页写着交给谁处理、服务器留什么、年龄；链着隐私政策和条款', ag);
+      if (kid) check(!ag.agree && !ag.form && !ag.who, name + '：孩子点登录：没有同意那一页，也没有登录那一页', ag);
+      if (kid) check(!ag.doors.length && !ag.chat, name + '：孩子的教学首页上没有和 AI 聊的几样（去和谁说说、今天的话题）', ag);
+      if (!kid) check(ag.open && !ag.form && ag.who && ag.keep && ag.age && ag.famDoc && ag.terms, name + '：同意那一页写着交给谁处理、服务器留什么、年龄；链着隐私政策和条款', ag);
       // 隐私政策打开的是公开版自己的那份（2026-12-21 起 pages/privacy-en.html / privacy-zh.html），不是家庭版的 pages/privacy.html
       const doc = await p.evaluate(() => { EchoSetup.openDoc('privacy'); const f = document.querySelector('#su-doc iframe'); const src = f ? f.getAttribute('src') : ''; EchoSetup.closeDoc && EchoSetup.closeDoc(); return src; });
       check(/^pages\/privacy-(en|zh)\.html$/.test(doc), name + '：隐私政策是公开版的那份', doc);
@@ -215,14 +221,15 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await act('ac_apple'); await p.waitForTimeout(900);
       const r = await p.evaluate(t0 => ({ held: EchoTeach.held(), sr: window.__srStarts, tts: window.__tts.slice(t0), all: window.__tts.filter(x => x.net) }), tts0);
       await shut(); await p.waitForTimeout(300);
-      // 同意以前在大地图上找岛民接委托（Lucy 的书包）：不能说「AI 聊天还没开通」（开通了，只是还没同意）——先弹同意那一页，聊天框不开
+      // 同意以前在大地图上找岛民接委托（这个人接得到的第一条；Lucy 的书包只给孩子和青少年）：不能说「AI 聊天还没开通」（开通了，只是还没同意）——先弹同意那一页，聊天框不开
       // 只看英语课（西语课同意以前问不到服务器会哪些语言，委托本来就先不开）
       if (o.course === 'en') {
-        const qb = await p.evaluate(() => { const b = EchoTalk.blocked(); EchoTalk.openQuest('q1-bag', null, () => {}); return b; });
+        const qb = await p.evaluate(() => { const b = EchoTalk.blocked(); EchoTalk.openQuest((QUESTS.list.find(q => EchoTalk.questFor(q)) || {}).id, null, () => {}); return b; });
         await p.waitForTimeout(3000);
-        const qa = await p.evaluate(() => { const box = [...document.querySelectorAll('.te .te-in')].pop(); return { agree: !!box && box.innerText.includes(EchoI18n.t('te.ad.keep')), talk: !!document.getElementById('tk-ov'), held: EchoTeach.held() }; });
+        const qa = await p.evaluate(() => { const box = [...document.querySelectorAll('.te .te-in')].pop(); return { agree: !!box && box.innerText.includes(EchoI18n.t('te.ad.keep')), shut: !!document.querySelector('#ac-shut'), form: !!document.querySelector('#ac-signin, #ac-email'), talk: !!document.getElementById('tk-ov'), held: EchoTeach.held() }; });
         await shut(); await p.waitForTimeout(300);
-        check(qb === '' && qa.agree && !qa.talk && qa.held, name + '：同意以前接委托：不说「AI 聊天还没开通」，先弹同意那一页（聊天框不开、还是没同意）', { qb, qa });
+        if (kid) check(!qa.agree && !qa.form && !qa.talk && qa.held, name + '：孩子接委托：没有同意、没有登录，聊天框不开', { qb, qa });
+        else check(qb === '' && qa.agree && !qa.talk && qa.held, name + '：同意以前接委托：不说「AI 聊天还没开通」，先弹同意那一页（聊天框不开、还是没同意）', { qb, qa });
       }
       check(mt && r.held, name + '：同意以前打开了设置里的话筒测试，点了话筒', { mt, held: r.held });
       check(!r.sr, name + '：同意以前浏览器自带的识别一次都没开', r.sr);
@@ -233,11 +240,12 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
     // 看漏了什么
     const net = await p.evaluate(() => window.__net || []);
     const nat = o.native ? await p.evaluate(() => (window.__fakeNative.calls || []).map(c => (typeof c === 'string' ? c : c.m || c[0]))) : [];
-    const health = (r, i) => i >= r0 && r.m === 'GET' && r.u === far + '/v1/health';
-    const off = reqs.filter((r, i) => !(r.m === 'GET' && r.u.startsWith(base + '/') && (!r.u.includes('?') || r.u.startsWith(base + '/index.html?'))) && !/^(data|blob):/.test(r.u) && !health(r, i));
-    check(!got.slice(0, g0).length, name + '：云端、课程包的服务器一个请求都没收到', got.slice(0, g0));
-    check(got.slice(g0).every(g => g.m === 'GET' && g.u === '/v1/health' && !g.auth && !g.body), name + '：同意以前点登录：只到同意那一页（一个空的 GET /v1/health，不带令牌）', got.slice(g0));
-    check(!off.length, name + '：页面只从自己这里读文件（GET、不带参数），没有别的请求（POST、别的地址、带参数的）', off.slice(0, 8));
+    const health = r => r.m === 'GET' && r.u === far + '/v1/health' && !r.body;
+    const off = reqs.filter((r, i) => !(r.m === 'GET' && r.u.startsWith(base + '/') && (!r.u.includes('?') || r.u.startsWith(base + '/index.html?'))) && !/^(data|blob):/.test(r.u) && !health(r));
+    const opens = reqs.filter(r => r.type === 'document' && r.u.startsWith(base + '/index.html')).length, ask = got.slice(0, g0).filter(g => g.m !== 'OPTIONS');   // 换课会重新打开一次
+    check(ask.length === opens && ask.every(empty), name + '：云端、课程包的服务器只收到打开时那一次空的 GET /v1/health（打开了 ' + opens + ' 次）', { opens, got: got.slice(0, g0) });
+    check(!got.slice(g0).length, name + '：同意以前到处点、点登录：一个新的请求都没有', got.slice(g0));
+    check(!off.length, name + '：页面只从自己这里读文件（GET、不带参数），除了那一次空的查询，没有别的请求（POST、别的地址、带参数的）', off.slice(0, 8));
     check(!socks.length && !net.filter(x => x.k !== 'xhr' || !String(x.u).startsWith(base)).length, name + '：没有 WebSocket、sendBeacon', { socks, net: net.slice(0, 8) });
     check(!nat.some(m => NET_NATIVE.includes(m)), name + '：原生桥的联网方法一个都没叫', [...new Set(nat)]);
     if (o.native && o.native.platform === 'ios') {
@@ -258,7 +266,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const before = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent0 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
-      await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family || (s.settings.family = { who: 'open', step: '', done: '' }); f.consent = { at: Date.now(), v: EchoSetup.docV() }; });
+      await WHO.agree(p);
       const after = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent1 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
@@ -279,14 +287,14 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.goto(base + '/index.html' + q);
       await p.waitForFunction(() => window.EchoTeach && EchoTeach.S && EchoTeach.E && !EchoTeach.E.RT.preStart);
       await p.waitForTimeout(1200);
-      const st = await p.evaluate(ok => {
-        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.who = 'adult'; s.teach.know = 'none';
-        s.settings.family = { who: 'open', step: '', done: '' };
-        if (ok) s.settings.family.consent = { at: Date.now(), v: EchoSetup.docV() };
+      await WHO.set(p, 'adult'); if (agreed) await WHO.agree(p);
+      const st = await p.evaluate(() => {
+        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.know = 'none';
+        if (!s.settings.family) s.settings.family = { who: 'open', step: '', done: '' };
         EchoTeach.save();
         localStorage.setItem('echo-cloud-token', 'tok-back');
         return { lang: EchoTeach.lang, held: EchoTeach.held() };
-      }, agreed);
+      });
       check(st.lang === 'es' && st.held === !agreed, name + '：先写好存档（西语课、' + (agreed ? '同意过' : '没同意过') + '、登录过）', st);
       slowCourse = 600; got.length = 0;
       await p.reload();
@@ -294,13 +302,13 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.waitForTimeout(4000);
       slowCourse = 0;
       const n = u => got.filter(g => g.m === 'GET' && g.u.split('?')[0] === u).length;   // 跨域的 OPTIONS 预检不算
-      const me = got.filter(g => g.m === 'GET' && g.u === '/v1/me');
+      const me = got.filter(g => g.m === 'GET' && g.u.split('?')[0] === '/v1/me');
       const after = await p.evaluate(() => ({ held: EchoTeach.held(), me: !!(window.EchoAccount && EchoAccount.me()) }));
       if (agreed) {
         check(!after.held && me.length === 1 && me[0].auth && after.me, name + '：重新打开以后拿了一次账号信息（带令牌的 GET /v1/me）', { after, got });
         check(n('/v1/health') === 1, name + '：问了一次服务器（/v1/health 正好一次）', got);
         check(n('/packs/catalog.json') === 1, name + '：取了一次课程包目录', got);
-      } else check(after.held && !got.length, name + '：没同意过：重新打开什么都不发', { after, got });
+      } else check(after.held && got.filter(g => g.m !== 'OPTIONS').length === 1 && got.every(empty), name + '：没同意过：重新打开只有那一次空的查询（登录过也不带令牌）', { after, got });
       check(!errs.length, name + '：没有出错', errs.slice(0, 5));
     } catch (e) { check(false, name + '：出错', e.message.slice(0, 300)); }
     slowCourse = 0;

@@ -117,7 +117,7 @@ const SAVE = learner => ({
   async function openPage(ctx, query, o) {
     o = o || {};
     const p = await ctx.newPage();
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(90000);
     p.logs = [];
     p.on('console', m => p.logs.push(m.text()));
     p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message); });

@@ -1,0 +1,8 @@
+{
+ "g.fail.engine": "📱 El reconocimiento de voz del teléfono falló. No fuiste tú, y esto no cuenta",
+ "b.l.eng": "📱 El reconocimiento de voz del teléfono falló, no fuiste tú: ",
+ "b.l.owe.eng": "Esta frase se guarda para el repaso: dila otra vez en un rato",
+ "w.ans.eng": "📱 El reconocimiento de voz del teléfono falló, no fuiste tú: <b>solo toca la respuesta correcta</b> (esta frase se guarda para el repaso: dila en un rato)",
+ "w.ear.tap": "📱 El reconocimiento de voz del teléfono falló, no fuiste tú: <b>escucha y toca la frase que oyes</b> (se guarda para el repaso: dila en un rato)",
+ "tk.you.lost": "🎤 (No se pudieron reconocer las palabras de esta frase. No fuiste tú: sigue hablando)"
+}

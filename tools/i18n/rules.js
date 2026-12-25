@@ -1,7 +1,7 @@
 // 哪些字进第一批（公开版的人头 8 天会看到的）、哪些留到以后，每一条写明为什么。extract.js 用
 'use strict';
 // 整个文件都进第一批的（对战、大地图、剧情、找东西、今日目击、指路、第 0 和 1 座岛）
-const ALL = ['monsters.js', 'world.js', 'story.js', 'finds.js', 'wardrobe.js', 'sighting.js', 'guide.js', 'guide-ui.js', 'isles/a-hello-crayon.js', 'account.js', 'setup.js', 'packs.js', 'talk.js', 'talk-core.js'];
+const ALL = ['monsters.js', 'world.js', 'story.js', 'finds.js', 'homes.js', 'ride.js', 'ride-learn.js', 'wardrobe.js', 'sighting.js', 'guide.js', 'guide-ui.js', 'isles/a-hello-crayon.js', 'account.js', 'setup.js', 'packs.js', 'talk.js', 'talk-core.js'];
 // 上面这些文件里不进第一批的：[键的开头, 为什么]
 const SKIP = [
   // 家庭版、上门安装的销售版才有（自己填阿里云密钥）

@@ -83,7 +83,8 @@ function source(lang, opt) {
     const u = readJSON(path.join(dir, `u${pad2(z)}.json`), errs); if (u) units[z] = u;
     const t = readJSON(path.join(dir, `u${pad2(z)}.test.json`), errs); if (t) tests[z] = t;
   }
-  return index({ lang, dir, glue, own, units, tests, letters, ears, errs });
+  const adult = readJSON(path.join(dir, 'adult.json'), errs);                     // 成年人那一份（样子见 tools/teach/adult-check.js 开头）
+  return index({ lang, dir, glue, own, units, tests, letters, ears, adult, errs });
 }
 
 function index(X) {
@@ -135,7 +136,7 @@ function fill(X, t, pick) {
     const id = pick[q.key] || pick[q.cls]; if (id == null) { bad = q; return; }
     let w; if (q.cls === 'NAME' || q.cls === 'WORD' || !X.ownId[id]) w = X.ownId[id] ? X.ownId[id].o.t : id;
     else {
-      const o = X.ownId[id].o; let f = q.form; if (f && /^[A-Z]+$/.test(f)) { const v = X.ownId[pick[f]]; f = v ? v.o.cnt : ''; }
+      const o = X.ownId[id].o; let f = q.form && q.form.replace(/^one(amt|f|m)$/, '$1'); if (f && /^[A-Z]+$/.test(f)) { const v = X.ownId[pick[f]]; f = v ? v.o.cnt : ''; }
       w = f ? txt((o.f || {})[f]) || (q.cls === 'N' && !/^[A-Z]+$/.test(q.form) ? o.t : null) : o.t; if (w == null) { bad = q; return; }
       if (!cjk(X.lang) && o.fuse) for (const [pre, v] of Object.entries(o.fuse)) { const a = pre + ' ' + q.all; if (s.includes(a)) { s = s.replace(a, txt(v)); w = null; break; } }
     }
@@ -200,12 +201,34 @@ function needMean(X, z) {
   U.talks.forEach(t => says(t).forEach(({ s }) => { out[t.id + '.' + s.id] = { t: s.t, g: s.g, like: byT[same(s.t)] }; }));
   return out;
 }
+// 西语：el、un 两种写法 → 冠词（un 那种不带冠词的后面加 -）；喜欢什么（leer、el cine）整个带上；动词的几个样子
+function formsOf(has) {
+  const out = {}, art = f => (/^(el|la|los|las) /.exec((f || {}).el || '') || [])[1];
+  Object.entries(has || {}).forEach(([c, list]) => Object.entries(list || {}).forEach(([id, o]) => {
+    const f = (o && o.f) || {}, a = art(f) || { un: 'el', una: 'la' }[(/^(una?) /.exec(f.un || '') || [])[1]];
+    if (c === 'hobby') out[id] = f.el + '|' + o.t; else if (c === 'act') out[id] = [f.inf || o.t, o.t, f.tu, f.past, f.neg, f.inftu || f.inf].join('|');
+    else if (a && !/^(subject|day)$/.test(c)) out[id] = a + (f.un && !/^(una?|unos|unas) /.test(f.un) ? '-' : '');
+  }));
+  return out;
+}
+// 英语：a / an 还是不说「一个」（tea、glasses）、好几个怎么写；接在 after、about 后面的样子；「___ 俱乐部」里的写法
+function formsOfEn(has) {
+  const out = {};
+  Object.values(has || {}).forEach(list => Object.entries(list || {}).forEach(([id, o]) => {
+    const f = (o && o.f) || {}, a = (/^(an?) /.exec(f.un || '') || [])[1];
+    if (f.un) out[id] = (a && f.un === a + ' ' + o.t ? a : '-') + '|' + (f.pl || ''); else if (f.n) out[id] = '+' + f.n; else if (f.club) out[id] = '=' + f.club; else if (f.th && /^n\.([12]?\d|3[01])$/.test(id)) out[id] = '@' + f.th;
+  }));
+  return out;
+}
 function mean(m, lang, opt) {
   const base = path.join((opt && opt.src) || HERE, 'mean', m), errs = [], out = { m, lang, errs, units: {}, spine: readJSON(path.join(base, 'spine.json'), errs), own: readJSON(path.join(base, 'own.json'), errs), glue: lang ? readJSON(path.join(base, lang, 'glue.json'), errs) : null };
   // 我们也教的那几门语言，国家、东西怎么写在 lang/<语言>/own.json 里已经有了，意思那边不用再写一遍
   const has = LANGS.includes(m) ? readJSON(path.join((opt && opt.src) || HERE, 'lang', m, 'own.json'), []) : null;
+  // 词是哪一种（冠词、动词的几个样子，teach/mean.js 的 fillIn 要用）：葡语整张手写；西语、英语的从自己那门课的 own.json 来，不一样的才写
+  out.forms = Object.assign(m === 'es' ? formsOf(has) : m === 'en' && lang !== 'en' ? formsOfEn(has) : {}, readJSON(path.join(base, 'forms.json'), errs));
   if (has) out.own = Object.assign(Object.fromEntries(Object.values(has).flatMap(c => Object.entries(c || {}).map(([id, o]) => [id, o && o.t]))), out.own || {});
   if (lang) for (let z = 0; z < 13; z++) { const u = readJSON(path.join(base, lang, `u${pad2(z)}.json`), errs); if (u) out.units[z] = u; }
+  if (lang) out.adult = readJSON(path.join(base, lang, 'adult.json'), errs);   // 成年人的新句子：一个文件管 13 座岛
   return out;
 }
 

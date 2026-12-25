@@ -103,10 +103,10 @@
    "lesson": 2,
    "n": 3,
    "kind": "frame",
-   "t": "Cuesta {N} monedas.",
-   "p": [["Cuesta", "es.g.cuesta"], ["{N}", "{N}"], ["monedas.", "es.g.monedas"]],
+   "t": "Cuesta {N:f} monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["{N:f}", "{N}"], ["monedas.", "es.g.monedas"]],
    "g": "It costs {N} coins.",
-   "ok": ["Cuesta {N}.", "{N} monedas.", "Son {N} monedas.", "Vale {N} monedas."],
+   "ok": ["Cuesta {N}.", "{N:f} monedas.", "Son {N:f} monedas.", "Vale {N:f} monedas."],
    "ex": "es.1.2.b"
   },
   {
@@ -342,7 +342,7 @@
    "t": "¿Cuánto es en total?",
    "p": [["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total?", "es.g.total"]],
    "g": "How much is it all together?",
-   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?"],
+   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?", "¿Cuánto es el total?"],
    "note": "the whole bill; ¿Cuánto cuesta? asks about one thing"
   },
   {

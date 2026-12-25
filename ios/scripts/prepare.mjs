@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 打 iPhone 包之前的准备，一条命令做完（Windows、Mac、云上的 Mac 都一样）：
 //   ① make-config.mjs  生成 ios/Generated/（版本、版本号；家庭版另有密钥和家长密码的哈希）
-//   ② copy-web.mjs     把游戏网页复制进 ios/www/（销售版换上没有保留怪兽的 dex.js）
+//   ② copy-web.mjs     把游戏网页复制进 ios/www/（销售版换上没有保留怪兽的 dex.js；填好隐私政策里的地址、电话）
 //   ③ make-icons.mjs   还没有图标时生成一次
 // 用法：node ios/scripts/prepare.mjs [--edition sales|family] [--props 文件] [--release]
 // 然后：cd ios && xcodegen generate && xcodebuild …（见 ios/README.md）
@@ -18,7 +18,7 @@ const run = (script, args) => execFileSync(process.execPath, [path.join(HERE, sc
 
 try {
   run('make-config.mjs', argv);
-  run('copy-web.mjs', ['--edition', edition]);
+  run('copy-web.mjs', ['--edition', edition, ...(argv.includes('--release') ? ['--release'] : [])]);
   const icon = path.join(HERE, '..', 'App', 'Resources', 'Assets.xcassets', 'AppIcon.appiconset', 'icon-1024.png');
   if (!fs.existsSync(icon)) run('make-icons.mjs', []);
   console.log('prepare: 好了（' + edition + '）。接着：cd ios && xcodegen generate');

@@ -1,0 +1,27 @@
+{
+  "_": "13 岁以上的人不该看到的词（tools/who/check.js 第 1 项）。family 家人和学校里的人；book 课本。写的是正则的一段；es、pt、id、en 前后不能紧挨着别的字母，中文、日文直接找。改词表以后跑 node tools/who/check.js",
+  "family": {
+    "zh": ["家长", "爸妈", "爸爸", "妈妈", "父母", "监护人", "孩子", "小朋友", "宝贝", "老师", "同学", "作业", "放学", "上学"],
+    "zh-Hant": ["家長", "爸媽", "爸爸", "媽媽", "父母", "監護人", "孩子", "小朋友", "寶貝", "老師", "同學", "作業", "放學", "上學"],
+    "en": ["parents?", "parental", "guardians?", "mums?", "moms?", "dads?", "mothers?", "fathers?", "kids?", "child", "children", "teachers?", "homework", "students?", "pupils?", "classmates?"],
+    "es": ["padres?", "madres?", "papás?", "mamás?", "tutor(?:es|a|as)?", "niñ[oa]s?", "hij[oa]s?", "maestr[oa]s?", "profesor(?:es|a|as)?", "profes?", "tareas? escolar(?:es)?", "alumn[oa]s?", "estudiantes?", "menor(?:es)? de edad"],
+    "pt": ["pais", "pai", "mãe", "responsáve(?:l|is)", "crianças?", "filh[oa]s?", "professor(?:a|es|as)?", "lição de casa", "dever de casa", "alun[oa]s?", "estudantes?"],
+    "ja": ["保護者", "おうちの(?:人|方)", "親御", "お?母さん", "お?父さん", "ママ", "パパ", "子ども", "子供", "お子(?:さま|様|さん)", "先生", "宿題", "生徒", "同級生"],
+    "id": ["orang ?tua(?:mu|nya)?", "wali", "ibu", "ayah", "anak(?:-anak)?(?:mu|nya)?", "guru(?:mu|nya)?", "PR", "siswa", "murid"]
+  },
+  "book": {
+    "zh": ["[一二三四五六七八九]年级", "年级", "沪教", "课本", "教材", "单元", "打卡", "宠物店", "初中(?!级)", "中考", "[七八九][上下]册"],
+    "zh-Hant": ["年級", "滬教", "課本", "教材", "單元", "打卡", "寵物店", "國中", "初中(?!級)"],
+    "en": ["textbooks?", "grades? ?\\d*", "units?", "pet shop", "semesters?", "middle school", "junior high"],
+    "es": ["libros? de texto", "grados?", "unidad(?:es)?", "tienda de mascotas", "secundaria"],
+    "pt": ["livros? didáticos?", "unidades?", "loja de (?:pets|animais)", "ensino fundamental", "[6-9]º ano"],
+    "ja": ["教科書", "学年", "[1-9１-９一二三]年生", "ユニット", "単元", "ペットショップ", "中学"],
+    "id": ["buku pelajaran", "buku teks", "kelas \\d+", "unit", "toko (?:hewan|peliharaan)", "SMP"]
+  },
+  "lesson": {
+    "en": ["\\bI go to school\\b", "\\bI walk to school\\b", "\\bmy (?:school|homework|classmates?|teacher)\\b", "\\bI(?:'m| am) (?:nine|ten|eleven|twelve|thirteen)\\b", "\\b(?:beer|wine)\\b"],
+    "es": ["\\bvoy (?:a la escuela|al colegio)\\b", "\\bmi (?:escuela|colegio|maestr[oa]|profesora?)\\b", "\\btengo (?:nueve|diez|once|doce|trece) años", "\\b(?:cerveza|vino)\\b"],
+    "ja": ["学校に(?:行|い)", "宿題", "(?:わたし|ぼく)の(?:学校|先生)", "(?:九|十|十一|十二|十三|9|10|11|12|13)[歳才]です", "ビール", "ワイン"],
+    "zh": ["我(?:去|走路去|坐车去)?上学", "我的(?:学校|老师|作业|同学)", "我(?:今年)?(?:九|十|十一|十二|十三)岁", "啤酒", "红酒", "葡萄酒"]
+  }
+}

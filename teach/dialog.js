@@ -68,12 +68,13 @@
       if (cls === 'NAME') return own.name ? { t: String(own.name), r: '', id: '' } : null;
       const vid = held(cls, k), w = vid && vid !== '?' ? word(cls, vid) : null; if (!w) return null;
       let f = form; if (f && /^[A-Z]+$/.test(f)) { const y = held(f, ''), x = y && word(f, y); if (!x) return null; f = x.cnt || ''; }
-      if (f && !(w.f && w.f[f])) return null; const v = f ? w.f[f] : w; return { t: txt(v), r: rdg(v), id: vid };
+      if (f && !(w.f && w.f[f])) { if (cj || cls !== 'N' || !/^(f|m|amt)$/.test(f)) return null; f = ''; }      // 西语、英语只有几个数要变（treinta y una），别的照原样
+      const v = f ? w.f[f] : w; return { t: txt(v), r: rdg(v), id: vid };
     }
     const fills = t => { let ok = true; String(t).replace(SLOT, (m, c, k, f) => { if (!value(c, k, f)) ok = false; return m; }); return ok; };
     const HEAD = /(^|[.!?…]\s+)[¿¡"“«\s]*$/, big = (before, w) => (!cj && HEAD.test(before) ? w.charAt(0).toUpperCase() + w.slice(1) : w);   // 「¿{COLOUR}?」「Yes! {COLOUR}!」
     const put = t => { const s = String(t).replace(SLOT, (m, c, k, f, at, all) => big(all.slice(0, at), value(c, k, f).t)); return cj ? s : s.charAt(0).toUpperCase() + s.slice(1); };
-    const pieces = p => { let sofar = ''; return arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : [t, q[1]]; }); };
+    const pieces = p => { let sofar = ''; const L = arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : r && /\{/.test(q[0]) ? [t, q[1], r] : [t, q[1]]; }); if (course && course.yi && L.some(q => q[2])) course.yi(L.map(q => q[0]), L.map(q => q[2])).forEach((r, i) => { if (L[i].length > 2) L[i][2] = r; }); return L; };
     function line(s) {
       const full = id + '.' + s.id, nameless = NM.test(s.t) && !own.name, t = nameless ? String(s.v || '').replace(SLOT, (m, c, k, f) => (value(c, k, f) || { t: '' }).t) : put(s.t);
       const voice = []; let v = s.v != null ? put(s.v) : t;
@@ -112,18 +113,24 @@
     const steps = () => turns.length + picks.filter(p => p.done).length;
 
     /* ---------- 收哪些说法 ---------- */
-    const acc = () => cur.acc || (cur.acc = M.accepts(need(cur.n), { course, upTo }));
+    // 课分两版（teach/course.js）：这一格的示范两版不一样的（孩子「我是学生」、成年人「我上班」），说哪一版的都算对
+    const twin = k => arr((D.also || {})[id + '/' + k]);
+    const acc = () => {
+      if (cur.acc) return cur.acc; const L = M.accepts(need(cur.n), { course, upTo }), got = new Set(L.map(a => a.t));
+      twin(key).forEach(i => M.accepts({ id: i }, { course, upTo }).forEach(a => { if (!got.has(a.t)) { got.add(a.t); L.push(a); } })); return (cur.acc = L);
+    };
     const opts = () => cur.opts || (cur.opts = M.options(course, { upTo, unit, who, me: { name: own.name || '' }, accepts: acc() }));
 
     /* ---------- 教过的说法写成一句能念的 ---------- */
     // {NAME} 只有「我叫…」才填他自己的名字；「这是…」拿样子那一句（别人的名字）。
     // 日语说自己、说别人是同一句（エマです）：这一步要的是别人的名字，就照别人的算
     const hers = () => { const A = cur ? arr(need(cur.n).take) : []; return !A.includes(SELF.NAME) && takes(A).has(SELF.NAME); };
-    const open = e => NM.test(e.t) && (e.c !== SELF.NAME || hers());
+    const PHONE = 'phone.this';   // 打电话先报的也是自己的名字（「Hello, this is …」「喂，你好，我是…」）
+    const open = e => NM.test(e.t) && e.c !== PHONE && (e.c !== SELF.NAME || hers());
     function card(i, scene) {
       const it = byId.get(i), ln = it ? null : lineOf(i), e0 = it || ln; if (!e0) return null;
       const e = own.form && e0.self && e0.self !== own.form && e0.alt && e0.alt[own.form] ? Object.assign({}, e0, e0.alt[own.form]) : e0;
-      sc = scene ? { v: scene, own: it ? Object.values(SELF).includes(it.c) : arr(ln.uses).some(u => byId.has(u) && Object.values(SELF).includes(byId.get(u).c)) } : null;
+      sc = scene ? { v: scene, own: it ? it.c === PHONE || Object.values(SELF).includes(it.c) : arr(ln.uses).some(u => byId.has(u) && Object.values(SELF).includes(byId.get(u).c)) } : null;
       try {
         if (!fills(e.t) || (it && open(e))) { if (!it) return null; const x = scene && named(it, scene) || (it.ex ? card(it.ex, scene) : null); return x ? Object.assign(x, { id: it.id, ex: it.ex }) : null; }   // 还不知道他的国家：拿样子那一句
         return { id: i, t: put(e.t), p: arr(e.p).length ? pieces(e.p) : null };
@@ -191,7 +198,7 @@
       const got = extra.let ? {} : spoken(r); Object.keys(got).forEach(c => { if (slots[c] === undefined) slots[c] = mem[c] = got[c]; });
       // 没答上来就往下走：他没说的那样东西，岛民的反应里不许冒出来（别拿他自己的国家当朋友的国家）
       const hide = {}; if (extra.let) { const all = new Set(acc().flatMap(a => (String(a.t).match(SLOT) || []).map(x => /[A-Z]+/.exec(x)[0]))), main = items.filter(x => x.c === n.want).flatMap(x => (String(x.t).match(SLOT) || []).map(q => /[A-Z]+/.exec(q)[0])); all.forEach(c => { if (c === 'NAME' || c === 'WHO' || c === 'WORD' || A.has(SELF[c]) || mem[c] === undefined) return; if (!main.includes(c)) hide[c] = mem[c]; delete mem[c]; }); }
-      const ids = arr(r.ids).filter(i => byId.has(i) && covers(k, [i]).length); if (r.id && byId.has(r.id) && !ids.includes(r.id)) ids.unshift(r.id);
+      const other = twin(k).flatMap(i => (byId.has(i) ? [i] : arr((lineOf(i) || {}).uses))), ids = arr(r.ids).filter(i => byId.has(i) && (covers(k, [i]).length || other.includes(i))); if (r.id && byId.has(r.id) && !ids.includes(r.id)) ids.unshift(r.id);
       const alone = by === 'voice' && !cur.shown && !extra.let, t = { node: k, want: n.want, ids: extra.let ? [] : ids, ok: true, alone, by, help: cur.shown || extra.let ? 0 : r.band === 'near' ? 1 : 2 };
       if (r.band === 'near') t.near = true; const said1 = Object.keys(slots).filter(c => c !== 'NAME' && !SELF[c.replace(/\d/, '')] && slots[c] !== '?' && slots[c] !== true).map(c => slots[c]); if (said1.length && !extra.let) t.got = said1; if (cur.slow || cur.read) t.heard = []; if (extra.typed) t.typed = true; if (extra.let) t.let = true; if (!alone) short1[k] = cur.shown || model(); turns.push(t);
       const a = first(n.react, true); if (a) react.push(a); Object.assign(mem, hide);
