@@ -95,6 +95,7 @@ function checkLang(lang, o) {
   const keys = o.keys || (o.story || o.all ? Object.keys(src) : L.batch(1)), r = { miss: [], stale: [], hard: [], soft: [], bad: d.bad.slice(), done: 0, total: keys.length, unknown: [] };
   for (const k of keys) {
     if (!src[k]) { r.unknown.push(k); continue; }
+    if (!(k in d.t) && lang !== 'zh-Hant' && src[k].en === '') { r.done++; continue; }   // 英文特意空着、这一行不显示的（place.lang.partial、si.title.sub）：缺了就跟英文，不算缺
     if (!(k in d.t)) { r.miss.push(k); continue; }
     r.done++;
   }

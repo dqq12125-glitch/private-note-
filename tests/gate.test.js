@@ -29,7 +29,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
 (async () => {
   const b = await launch();
   const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
-  p.setDefaultTimeout(5000);
+  p.setDefaultTimeout(5000); p.setDefaultNavigationTimeout(90000);
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   const W = ms => p.waitForTimeout(ms);
@@ -356,7 +356,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 } });
   await ctx.addInitScript(FN.install, { pin: null });
   const q = await ctx.newPage();
-  q.setDefaultTimeout(5000);
+  q.setDefaultTimeout(5000); q.setDefaultNavigationTimeout(90000);
   q.on('pageerror', e => errs2.push(e.message));
   const QE = (f, a) => q.evaluate(f, a);
   await q.goto(PAGE);

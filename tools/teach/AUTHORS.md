@@ -43,6 +43,8 @@ A `[match]` or `[yes]` message about a sentence that is right may be the fault o
 
 `node tools/teach/check.js ja 0 --mean pt --todo` prints everything that is missing, file by file, with the sentence and the English draft: replace each value by the meaning. Then `node tools/teach/check.js ja 0 --mean pt`.
 Files: `<course>/u00.json`, `<course>/glue.json`; once for all courses: `spine.json` (`want.` `title.` `can.`) and `own.json` (pt, zh-Hant, id; the other languages take these words from their own course). Translate the sentence, not the English draft, above all in the English course, where the draft is an explanation. Keep `{NAME}`; write `___` for any other gap. Natural speech, the same words for the same echo everywhere.
+Portuguese and Spanish: a word that can go into a gap also needs its kind in `mean/<pt|es>/forms.json` (`"place.beach": "a"`, `"food.rice": "o-"` when one does not say *um*, a verb as `inf|eu|você|past|neg|inf`), so the article and the preposition come out right (`na praia`). Spanish takes the nouns from `lang/es/own.json`. Then read `node tools/teach/mean-check.js en pt --fill`.
+English meanings (Spanish, Japanese, Chinese courses) are filled the same way: *a/an*, plurals and *-ing* come from `lang/en/own.json`, exceptions go into `mean/en/forms.json`. Write the frame with the article it needs only when it never changes (`the ___`); read `node tools/teach/mean-check.js es en --fill`.
 
 ## 5. The five mistakes people make
 

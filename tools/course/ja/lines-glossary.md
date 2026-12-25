@@ -439,7 +439,7 @@ The spoken commands are:
 | -queen | クイーン | -cake | ケーキ |
 | a final -y | ー | | |
 
-Knightcrab is カニナイト: ナイトクラブ would mean "nightclub". A monster nickname (`{mon}`) stays exactly as the player wrote it.
+Shieldclaw is カニナイト (it was Knightcrab; ナイトクラブ would mean "nightclub"). Punchy is パンチキッド, Cindercat ヒバナネコ, Cinderchick ホカホカヒヨコ, Mudpie ドロダンゴ, and Tinbot / Tinbug / Tinbeetle start with ブリキ: the plain katakana sounded like a rude word or like 死んだ. A monster nickname (`{mon}`) stays exactly as the player wrote it.
 
 ## 7. Questions with answer options
 

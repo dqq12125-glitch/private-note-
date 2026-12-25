@@ -24,7 +24,7 @@ export async function startFakes(o) {
     if (/write short practice sentences/.test(sys)) return F.genReply != null ? F.genReply : 'sorry, no sentences today';
     if (/打勾/.test(sys)) return '{"done":[1,3]}';
     if (/level check/.test(sys)) return '{"score":2}';
-    if (/打分|gentle, encouraging feedback/.test(sys)) return JSON.stringify({ steps: [true, true, true], done: true, stars: 3, praise: 'Great job', tips: [], memory: ['likes apples'], concern: false, concernWhy: '' });
+    if (/打分|口语对话写反馈|gentle, encouraging feedback|specific feedback/.test(sys)) return JSON.stringify({ steps: [true, true, true], done: true, stars: 3, praise: 'Great job', tips: [], memory: ['likes apples'], concern: false, concernWhy: '' });
     if (/翻译/.test(sys)) return '你好';
     return 'Say "apple" clearly.';
   };
@@ -49,6 +49,8 @@ export async function startFakes(o) {
       const gc = (body && body.generationConfig) || {};
       if ((gc.responseModalities || []).includes('AUDIO')) return send(res, 200, { candidates: [{ content: { role: 'model', parts: [{ inlineData: { mimeType: F.gmTtsMime, data: F.gmTtsData } }] } }] });
       const sys = String((body.systemInstruction && body.systemInstruction.parts && body.systemInstruction.parts.map(x => x.text).join('\n')) || '');
+      // F.gmBlock（正则）：系统提示对得上的请求当成「内容不安全」拦下来，谷歌这时不给 candidates（t-19）
+      if (F.gmBlock && F.gmBlock.test(sys)) return send(res, 200, { promptFeedback: { blockReason: 'SAFETY' } });
       // 想（thought）的那段不该交给 talk-core 去解析
       return send(res, 200, { candidates: [{ content: { role: 'model', parts: [{ text: '(thinking it over)', thought: true }, { text: replyFor(sys) }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 6, thoughtsTokenCount: 3 } });
     }

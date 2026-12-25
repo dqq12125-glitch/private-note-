@@ -8,7 +8,7 @@
 // P.run(job, { mute?, deaf?, self? }) → R（没上完的接着上；关掉 App 再打开也接得上）
 //   R.next() → step | null      没答完以前再叫还是同一题；null = 结束了
 //   R.done(step, res) → { ok, back 过两题再来, up: [这一题以后变成「能说的」] }
-//     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, skip? 先跳过,
+//     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, eng? 识别引擎自己出错才改成点的, skip? 先跳过,
 //             free? 没打分（只听了有没有声音、听听自己）：说的题只算会读, miss?: [没说出来的回声], heard? 说错了可是听懂了, asks?: [swap / build / pair / letters 每一问 { ok, band, help, … }],
 //             got?: [说到的数（星期…）的编号]，记进它那一串里,
 //             turns?: [talk 每一步 { node?, ids, ok, alone 没看提示, near? 差一点（照带提示记）, got?, by: 'voice'|'tap' }] }
@@ -597,7 +597,7 @@
         if (drill && !res.skip) {                                             // 连错两次多给一格提示，连对两次少给一格
           st.all++; if (!bad) { st.right++; st.good++; st.bad = 0; } else if (!lost) { st.bad++; st.good = 0; }
           if (st.bad > 1) { st.bias = Math.max(-1, st.bias - 1); st.bad = 0; } if (st.good > 1) { st.bias = Math.min(1, st.bias + 1); st.good = 0; }
-          if (c.by === 'voice') st.un = lost ? st.un + 1 : 0;
+          if (c.by === 'voice' && !res.eng) st.un = lost ? st.un + 1 : 0;       // eng：手机的识别引擎出错换成点的，不算「没听清」（不问「这里吵吗」）
         }
         const a = (s.a || 0) + 1, back = bad && a < 3 && st.late < 2;
         if (back) {                                                           // 隔两题再来，最多两次；还是说不出来的，最后一次换成听

@@ -1,0 +1,91 @@
+{
+ "lang": "zh",
+ "lines": [
+  {"id":"zh.2.1.ad1","lesson":1,"role":"extra","t":"这是我爸爸。这是我女儿。","p":[["这","zh.g.zhe","zhè"],["是","zh.g.shi","shì"],["我","zh.g.wo","wǒ"],["爸爸。","kin.father","bà ba"],["这","zh.g.zhe","zhè"],["是","zh.g.shi","shì"],["我","zh.g.wo","wǒ"],["女儿。","kin.daughter","nǚ ér"]],"uses":["zh.baba"],"g":"This is my father. This is my daughter."},
+  {"id":"zh.2.1.ad2","lesson":1,"role":"talk","t":"我家有妈妈和女儿。","p":[["我","zh.g.wo","wǒ"],["家","zh.g.jia","jiā"],["有","zh.g.you","yǒu"],["妈妈","kin.mother","mā ma"],["和","zh.g.he","hé"],["女儿。","kin.daughter","nǚ ér"]],"ok":["有妈妈和女儿。"],"uses":["zh.mama","zh.wo_you_x"],"g":"There's my mother and my daughter."},
+  {"id":"zh.2.1.ad3","lesson":1,"role":"talk","t":"我家有四口人。","p":[["我","zh.g.wo","wǒ"],["家","zh.g.jia","jiā"],["有","zh.g.you","yǒu"],["四","n.4","sì"],["口","zh.g.kou","kǒu"],["人。","zh.g.ren","rén"]],"uses":["zh.wo_jia_n"],"g":"There are four of us in my family."},
+  {"id":"zh.2.5.ad1","lesson":5,"role":"extra","t":"我是公司职员。","p":[["我","zh.g.wo","wǒ"],["是","zh.g.shi","shì"],["公司职员。","job.office-worker","gōng sī zhí yuán"]],"uses":["zh.ta_shi_job"],"g":"I work in an office."},
+  {"id":"zh.4.3.ad1","lesson":3,"role":"new","t":"星期六、星期天我不上班。","p":[["星期六、","day.sat","xīng qī liù"],["星期天","day.sun","xīng qī tiān"],["我","zh.g.wo","wǒ"],["不","zh.g.bu","bú"],["上班。","do.work","shàng bān"]],"uses":["zh.xingqi_6_7","zh.wo_bu_x","zh.wo_shangban"],"g":"On Saturday and Sunday I don't work."},
+  {"id":"zh.4.4.ad1","lesson":4,"role":"swap","t":"星期一我在家。","p":[["星期一","day.mon","xīng qī yī"],["我","zh.g.wo","wǒ"],["在","zh.g.zai_at","zài"],["家。","place.home","jiā"]],"uses":["zh.xingqi_n_wo_x","zh.zai_jia"],"g":"On Monday I'm at home."},
+  {"id":"zh.5.2.ad1","lesson":2,"role":"new","t":"我经常和朋友在公园下棋。","p":[["我","zh.g.wo","wǒ"],["经常","zh.g.jingchang","jīng cháng"],["和","zh.g.he","hé"],["朋友","zh.g.pengyou","péng you"],["在","zh.g.zai_at","zài"],["公园","place.park","gōng yuán"],["下棋。","act.play","xià qí"]],"ok":["我经常跟朋友在公园下棋。"],"uses":["zh.jingchang_x","zh.xiaqi","zh.gongyuan"],"g":"I often play chess in the park with friends."},
+  {"id":"zh.6.2.ad1","lesson":2,"role":"talk","t":"我八点半去公司。","p":[["我","zh.g.wo","wǒ"],["八","n.8","bā"],["点","zh.g.dian","diǎn"],["半","zh.g.ban","bàn"],["去","zh.g.qu","qù"],["公司。","place.office","gōng sī"]],"ok":["我八点半上班。","我八点半去上班。"],"uses":["zh.wo_n_dian_x","zh.wo_qu_x","zh.gongsi"],"g":"I go to the office at half past eight."},
+  {"id":"zh.6.2.ad2","lesson":2,"role":"extra","t":"我去公司。","p":[["我","zh.g.wo","wǒ"],["去","zh.g.qu","qù"],["公司。","place.office","gōng sī"]],"ok":["我去上班。"],"uses":["zh.wo_qu_x","zh.gongsi"],"g":"I'm going to the office."},
+  {"id":"zh.6.2.ad3","lesson":2,"role":"new","t":"我早上去公司，下午回家。","p":[["我","zh.g.wo","wǒ"],["早上","zh.g.zaoshang","zǎo shang"],["去","zh.g.qu","qù"],["公司，","place.office","gōng sī"],["下午","zh.xiawu","xià wǔ"],["回家。","zh.g.huijia","huí jiā"]],"ok":["我早上上班，下午回家。","我早上去上班，下午回家。"],"uses":["zh.wo_qu_x","zh.zaoshang","zh.gongsi","zh.xiawu"],"g":"I go to the office in the morning and come home in the afternoon."},
+  {"id":"zh.6.3.ad1","lesson":3,"role":"swap","t":"运动以后我看书。","p":[["运动","hobby.sport","yùn dòng"],["以后","zh.g.yihou","yǐ hòu"],["我","zh.g.wo","wǒ"],["看书。","hobby.reading","kàn shū"]],"uses":["zh.x_yihou","zh.yundong"],"g":"After sport I read."},
+  {"id":"zh.6.3.ad2","lesson":3,"role":"new","t":"下班以后，我想去公园运动。","p":[["下班","do.work","xià bān"],["以后，","zh.g.yihou","yǐ hòu"],["我","zh.g.wo","wǒ"],["想","zh.g.xiang","xiǎng"],["去","zh.g.qu","qù"],["公园","place.park","gōng yuán"],["运动。","hobby.sport","yùn dòng"]],"uses":["zh.yundong","zh.x_yihou","zh.wo_shangban","zh.gongyuan"],"g":"After work I want to go to the park and do some sport."},
+  {"id":"zh.6.5.ad1","lesson":5,"role":"swap","t":"他们迟到了！","p":[["他们","zh.g.tamen","tā men"],["迟到","zh.g.chidao","chí dào"],["了！","zh.g.le","le"]],"uses":["zh.wo_chidao_le"],"g":"They're late!"},
+  {"id":"zh.7.3.ad1","lesson":3,"role":"extra","t":"不好意思，我去不了，明天我要去机场。","p":[["不好意思，","zh.g.buhaoyisi","bù hǎo yì si"],["我","zh.g.wo","wǒ"],["去不了，","zh.g.qubuliao","qù bu liǎo"],["明天","zh.g.mingtian","míng tiān"],["我","zh.g.wo","wǒ"],["要","zh.g.yao","yào"],["去","zh.g.qu","qù"],["机场。","place.airport","jī chǎng"]],"uses":["zh.qu_bu_liao","zh.mingtian"],"g":"Sorry, I can't come. I have to go to the airport tomorrow."},
+  {"id":"zh.8.5.ad1","lesson":5,"role":"swap","t":"救命！快叫我朋友！","p":[["救命！","zh.jiuming","jiù mìng"],["快","zh.g.kuai_fast","kuài"],["叫","zh.g.jiao_call","jiào"],["我","zh.g.wo","wǒ"],["朋友！","zh.g.pengyou","péng you"]],"uses":["zh.kuai_jiao_x","zh.jiuming","zh.wo_pengyou"],"g":"Help! Quick, call my friend!"},
+  {"id":"zh.9.2.ad1","lesson":2,"role":"look","t":"我坐地铁去公司。","p":[["我","zh.g.wo","wǒ"],["坐","zh.g.zuo_sit","zuò"],["地铁","vehicle.metro","dì tiě"],["去","zh.g.qu","qù"],["公司。","place.office","gōng sī"]],"ok":["我坐地铁去上班。","我坐地铁上班。"],"uses":["zh.zuo_che_qu","zh.gongsi"],"g":"I go to the office by metro."},
+  {"id":"zh.9.4.ad1","lesson":4,"role":"swap","t":"你得上班。","p":[["你","zh.g.ni","nǐ"],["得","zh.g.dei","děi"],["上班。","do.work","shàng bān"]],"uses":["zh.ni_dei_x","zh.wo_shangban"],"g":"You have to go to work."},
+  {"id":"zh.12.1.ad1","lesson":1,"role":"swap","t":"昨天我在公司。","p":[["昨天","zh.zuotian","zuó tiān"],["我","zh.g.wo","wǒ"],["在","zh.g.zai_at","zài"],["公司。","place.office","gōng sī"]],"ok":["我昨天在公司。"],"uses":["zh.zuotian_wo_zai_x","zh.zuotian","zh.gongsi"],"g":"I was at the office yesterday."},
+  {"id":"zh.12.1.ad2","lesson":1,"role":"extra","t":"昨天我没见朋友。","p":[["昨天","zh.zuotian","zuó tiān"],["我","zh.g.wo","wǒ"],["没","zh.g.mei","méi"],["见","zh.g.jian","jiàn"],["朋友。","zh.g.pengyou","péng you"]],"uses":["zh.zuotian"],"g":"I didn't meet my friends yesterday."}
+ ],
+ "swap": {
+  "zh.2.1.j": "zh.2.1.ad1",
+  "zh.2.1.mum": "zh.2.1.ad2",
+  "zh.2.1.three": "zh.2.1.ad3",
+  "zh.2.5.l": "zh.2.5.ad1",
+  "zh.4.3.f": "zh.4.3.ad1",
+  "zh.4.4.b": "zh.4.4.ad1",
+  "zh.5.2.e": "zh.5.2.ad1",
+  "zh.6.2.school": "zh.6.2.ad1",
+  "zh.6.2.go1": "zh.6.2.ad2",
+  "zh.6.2.g": "zh.6.2.ad3",
+  "zh.6.3.c": "zh.6.3.ad1",
+  "zh.6.3.f": "zh.6.3.ad2",
+  "zh.6.5.late2": "zh.6.5.ad1",
+  "zh.7.3.no2": "zh.7.3.ad1",
+  "zh.8.5.c": "zh.8.5.ad1",
+  "zh.8.5.d": "zh.8.5.s",
+  "zh.9.2.d": "zh.9.2.ad1",
+  "zh.9.4.c": "zh.9.4.ad1",
+  "zh.12.1.b": "zh.12.1.ad1",
+  "zh.12.1.met2": "zh.12.1.friend",
+  "zh.12.1.no1": "zh.12.1.ad2",
+  "zh.12.5.tell1": "zh.12.5.your_home"
+ },
+ "you": {},
+ "want": {
+  "zh.2.1.talk/a": "this.is",
+  "zh.2.1.use/b": "have.kin"
+ },
+ "take": {},
+ "look": {
+  "zh.8.5.look": {"wrong":["警察叫快！","叫快警察！"]},
+  "zh.9.2.look": {"wrong":["我去坐公司地铁。","我坐去地铁公司。"]}
+ },
+ "hide": [
+  "zh.4.1.j",
+  "zh.4.2.o",
+  "zh.4.3.k",
+  "zh.5.2.l",
+  "zh.6.4.m",
+  "zh.7.1.l",
+  "zh.7.2.o",
+  "zh.7.5.p",
+  "zh.9.4.s",
+  "zh.11.5.l"
+ ],
+ "who": {
+  "zh.0.1.talk": {"who": "rosa", "say": {
+   "a_1": {"id":"a_1a","t":"你好！","p":[["你好！","zh.nihao","nǐ hǎo"]],"g":"Hello! (a neighbour calls from the beach path)"},
+   "d_1": {"id":"d_1a","t":"我叫罗莎。很高兴认识你！","p":[["我","zh.g.wo","wǒ"],["叫","zh.g.jiao","jiào"],["罗莎。","who.rosa","luó shā"],["很高兴认识你！","zh.hen_gaoxing","hěn gāo xìng rèn shi nǐ"]],"g":"I'm Rosa. Nice to meet you!"},
+   "d_2": {"id":"d_2a","t":"我叫罗莎！","p":[["我","zh.g.wo","wǒ"],["叫","zh.g.jiao","jiào"],["罗莎！","who.rosa","luó shā"]],"g":"I'm Rosa!"}
+  }},
+  "zh.0.3.use": {"say": {
+   "c_2": {"id":"c_2a","t":"哦……{NAME}！","p":[["哦……","zh.g.o","ò"],["{NAME}！","{NAME}"]],"g":"Oh … {NAME}! (she hands you a cup of mint tea)","v":"哦……"}
+  }},
+  "zh.0.4.use": {"say": {
+   "d_2": {"id":"d_2a","t":"哇！这是谁？","p":[["哇！","zh.g.wa","wā"],["这","new","zhè"],["是","zh.g.shi","shì"],["谁？","new","shéi"]],"g":"Wow! Who is this?","who":"rosa"}
+  }},
+  "zh.0.5.talk": {"say": {
+   "e_1": {"id":"e_1a","t":"你好！哦……我有点累。","p":[["你好！","zh.nihao","nǐ hǎo"],["哦……","zh.g.o","ò"],["我","zh.g.wo","wǒ"],["有点累。","zh.you_dian_lei","yǒu diǎn lèi"]],"g":"Hello! Oh … I am a bit tired. (Sam, a boy who lives near the beach, has been running)","who":"sam"}
+  }},
+  "zh.0.5.use": {"who": "rosa", "say": {
+   "a_1": {"id":"a_1a","t":"哇！这……这是什么？","p":[["哇！","zh.g.wa","wā"],["这……","zh.g.zhe","zhè"],["这","zh.g.zhe","zhè"],["是","zh.g.shi","shì"],["什么？","zh.g.shenme","shén me"]],"g":"Wow! Wh… what is this? (she takes a step back from your monster)"},
+   "b_2": {"id":"b_2a","t":"你好……你好！很高兴认识你！","p":[["你好……","zh.nihao","nǐ hǎo"],["你好！","zh.nihao","nǐ hǎo"],["很高兴认识你！","zh.hen_gaoxing","hěn gāo xìng rèn shi nǐ"]],"g":"Hello … Hello! Nice to meet you! (she bends down to your monster)"},
+   "c_2": {"id":"c_2a","t":"哈哈！他也是我朋友！","p":[["哈哈！","zh.g.haha","hā hā"],["他","zh.g.ta","tā"],["也","zh.g.ye","yě"],["是","zh.g.shi","shì"],["我","zh.g.wo","wǒ"],["朋友！","zh.g.pengyou","péng you"]],"g":"Haha! He is my friend, too! (she is not afraid any more and puts down a jar of honey for your monster)"}
+  }}
+ }
+}

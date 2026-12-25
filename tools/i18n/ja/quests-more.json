@@ -1,0 +1,57 @@
+{
+  "n:One Book, Two Classes": "一冊の本で二つの授業",
+  "n:Ask about Ivy's job and Monday class, then suggest a Friday class for the same book.": "アイビーの仕事と月曜日の授業を聞き、金曜日に同じ本で別の授業をするよう提案しよう。",
+  "n:Hands Full!": "両手がいっぱい！",
+  "n:Ask Pip what he likes doing and if he can sing. Then offer to sing in his show.": "ピップに何をするのが好きか、歌えるかを聞いて、ショーで歌うと申し出よう。",
+  "n:Too Late at Noon": "お昼じゃ遅い",
+  "n:Ask what happens at noon. Set an earlier time and a meeting place with Hal.": "お昼に何が起きるか聞き、ハルと早めに会う時間と場所を決めよう。",
+  "n:A Song on the Boat": "船の上の歌",
+  "n:Play the host and invite Joe to the party on May fifth. After he declines, ask when he will be back and invite him to sing.": "パーティーを開く人になって、ジョーを五月五日にさそおう。断られたら、いつ帰るかを聞いて、歌にさそおう。",
+  "n:The Dolphin That Stayed": "帰らないイルカ",
+  "n:Call for help, explain what happened to the dolphin's tail and tell the team where to come.": "助けを呼び、イルカのしっぽに何が起きたかと、どこに来てほしいかを伝えよう。",
+  "n:Two Blue Cards": "二枚の青いカード",
+  "n:Ask where Mr. Grey is going, tell him to use the bus card and stop him from crossing on red.": "グレイさんに行き先を聞き、バスのカードを使うように言って、赤信号で渡るのを止めよう。",
+  "n:One Bowl, Two Spoons": "ごはん一杯にスプーン二本",
+  "n:Order chicken and rice, ask to share the last bowl and get water for both players.": "とりにくとごはんを注文し、最後の一ぱいを分けてもらって、二人分の水を頼もう。",
+  "n:The Flying Picnic Blanket": "飛んでいったシート",
+  "n:Point out today's wind and tomorrow's rain. Move the picnic indoors.": "今日の風と明日の雨を伝え、室内でのピクニックを提案しよう。",
+  "n:A Receipt from a Dream": "夢のレシート",
+  "n:Ask where Mei went and what she bought. Explain where she saw the dragon fly.": "メイに行き先と買ったものを聞き、どこでドラゴンが飛ぶのを見たのか説明しよう。",
+  "ib.n4g.days": "📅 聞いた順に曜日を踏もう · {k}（{n}/4）<br><small>スピーカーの前で A を押すともう一度聞けるよ</small>",
+  "id.note.colour": "🐾 分かれ道 {k}/3 · 動物の特徴と床の色を聞いて、道を選ぼう",
+  "ie.note.match": "🃏 カードを踏んでめくり、言葉とその意味や絵を組み合わせよう",
+  "tk.err.quest": "このおねがいは、まだじゅんびができていません。また今度来てね！",
+  "tk.e.quest.h": "📋 まだじゅんび中",
+  "st.hall.listen": "よく聞こう！右上のスピーカーをおすと、もう一度聞けるよ。",
+  "st.hall.pick": "よく聞いて、聞こえた色をえらんで、声に出して言おう。",
+  "st.hall.order": "よく聞いて、同じ順番で床のマスをふもう。",
+  "st.hall.next": "つぎに聞こえたのは何曜日？えらんで、声に出して言おう。",
+  "st.hall.clock": "よく聞いて、時計をその時間に合わせよう。",
+  "st.hall.path": "よく聞いて、道をえらぼう。",
+  "st.hall.right": "正解！ドアが開いたよ！",
+  "ib.n2g.tree": "🌳 家族の木：{list}<br><small>かべの家族写真の前で A を押すと、もう一度聞けるよ</small>",
+  "ib.n2g.colour": "🌳 よく聞いて、その色の上にいる人をさがし、前で A を押そう · {list}<br><small>かべの家族写真の前で A を押すと、もう一度聞けるよ</small>",
+  "ib.n2g.done": "🐢 家族がみんな見つかったよ！かめおばあさんに会いに行こう",
+  "ib.n3g.now": "🧑‍🏫 黒板の前で A を押して答えよう。正解するとドアが開くよ（{n}/3）",
+  "ib.n3g.done": "🦉 三つの教室をクリア！フクロウ校長に会いに行こう",
+  "ib.n4g.done": "🐙 時間割は二つとも正解！オクトはかせに会いに行こう",
+  "ic.note.notes": "🎵 この順番で踏もう：{seq} <small>左のスピーカーの前で A を押すと、もう一度聞けるよ</small>",
+  "ic.note.clock": "🕰️ 時計を合わせよう <b>{n}/3</b> <small>この部屋の大きな時計の前で A を押して、時間を聞こう</small>",
+  "ic.who.radio": "スピーカー",
+  "id.who.radio": "📢 スピーカー",
+  "id.note.slide": "🧊 すべって、体にいい食べ物の上で止まろう：<b>{n} / 3</b>（おやつの上で止まると、はじめにもどるよ）",
+  "id.note.pawgo": "🐾 先へ進んで、スピーカーを聞こう",
+  "id.light.go": {
+    "other": "🚦 <b>🟢 Green light — Walk!</b> 道を渡れるよ（あと {n} 秒）"
+  },
+  "id.light.stop": {
+    "other": "🚦 <b>🔴 Red light — Stop!</b> 歩道で待とう（あと {n} 秒で青）"
+  },
+  "id.light.go.c": {
+    "other": "🚦 <b>🟢 {w}</b> 道を渡れるよ（あと {n} 秒）"
+  },
+  "id.light.stop.c": {
+    "other": "🚦 <b>🔴 {w}</b> 歩道で待とう（あと {n} 秒で青）"
+  },
+  "st.hall.wrong": "これじゃないよ。はじめにもどって、もう一度！"
+}

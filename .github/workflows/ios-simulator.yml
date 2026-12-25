@@ -110,7 +110,11 @@ jobs:
           IFS=$'\t' read -r udid os name < <(node ios/scripts/pick-simulator.mjs --prefer 26.2,26.1 --name "iPhone 17")
           echo "StoreKit tests on $name, iOS $os ($udid)" | tee "$OUT/storekit-simulator.txt"
           case "$os" in 26.2*|26.1*) ;; *) echo "::warning::No iOS 26.2 / 26.1 simulator on this runner: the StoreKit tests run on iOS $os, where SKTestSession is known to fail (FB22237318)";; esac
+          # 先把模拟器开好再测：让 xcodebuild 自己冷启动时，买东西会弹「Sign in to Apple Account」，「请求购买」就卡住（2026-12-22 在 Mac 上量的）
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b || true
           xcodebuild test-without-building \
+            -parallel-testing-enabled NO \
             -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
             -destination "id=$udid" -destination-timeout 180 \
             -derivedDataPath "$DERIVED" \

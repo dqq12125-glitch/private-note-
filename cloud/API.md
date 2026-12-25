@@ -48,7 +48,9 @@ Every error response has a JSON body:
 | 400 | `bad_request` | Missing or malformed field | `field` |
 | 401 | `auth` | No token, unknown / expired / signed-out token; wrong or expired email code; bad Apple identity token | `reason`: `token` · `code` · `expired` · `apple` |
 | 402 | `quota` | Today's allowance for this meter is used up (for `talk`: and the time-pack balance too, §6) | `meter`: `talk` · `asr` · `aux`; `limit`, `used`, `resetsAt`; for `talk` also `bankSec` (time-pack seconds left, `0`) |
-| 403 | `consent` | A voice-AI feature for an account that may not use it yet | `need`: `age` (age group not set) · `parent` (child without parent consent); `feature` |
+| 403 | `consent` | A voice-AI feature for an account that may not use it yet | `need`: `age` (age group not set) · `parent` (child without parent consent) · `who` (a child holds the phone but the account is 13 or older, §8 **Who is playing**); `feature` |
+| 403 | `persona` | An adult asked for an islander who is a child (§8 **Who is playing**) | `field`: `npc` · `quest`; `reason`: `child_persona` |
+| 403 / 400 | `scene` | An everyday scene that may not be opened (§8 **Everyday scenes**) | `field`: `scene`; `reason`: `who` · `age` · `off` (403), `unknown` · `lang` (400) |
 | 404 | `not_found` | Unknown path or id | |
 | 405 | `method` | Wrong HTTP method | |
 | 409 | `conflict` | State conflict | `reason` (see each endpoint) |
@@ -147,6 +149,8 @@ Response `200`:
   "questLangs": ["en", "es", "ja", "zh"],
   "tipLangs": ["en", "es", "ja", "zh"],
   "genLangs": ["en", "es", "ja", "zh"],
+  "talkWho": true,
+  "scenes": [],
   "ai": "dashscope",
   "plan": "free",
   "subscription": { "state": "none", "plan": null, "productId": null, "expiresAt": null, "graceUntil": null, "environment": null },
@@ -188,6 +192,10 @@ Response `200`:
 - `genLangs`: the languages `POST /v1/gen` can write practice sentences in (`lang`), always starting with `"en"` (server config
   `GEN_LANGS`, default: the same as `talkLangs`). A server without this field (older version) **cannot generate**: the app must
   not call `/v1/gen` and keeps using the course's own sentences.
+- `talkWho`: `true` when this server reads `who` (§8 **Who is playing**). A server without it (older version) ignores `who`.
+- `scenes`: ids of the everyday scenes (`talk-scenes.js`) this account's age group may open, without the ones switched off by the
+  server config `SCENES_OFF`. Empty for `"child"` and `null`. A server without this field has no scenes: the app then shows no
+  scene cards. The app still checks who holds the phone itself.
 - `ai`: who processes this account's voice and text: `"dashscope"` (Alibaba Cloud) or `"gemini"` (Google, Gemini API) — server
   config `AI_PROVIDER` / `AI_PROVIDER_UNDER18`. The app names this company in its privacy points and consent text. A server
   without this field (older version) uses Alibaba Cloud.
@@ -207,6 +215,9 @@ Response `200`: the new `me`.
 - `ageGroup` may be set when it is `null`, and may always be **lowered** (adult → teen → child).
   Raising it from `"child"` is refused with `409 conflict`, `reason: "age_locked"`, unless a parent has consented.
   (A neutral age gate: a child cannot type a different age to get past it. To start over, delete the account.)
+  With consent, raising it from `"child"` first mails that parent a notice with a link that sets the account back
+  (`/v1/consent/n/…`, §5). If the mail cannot be sent nothing changes (`503 unavailable`, `what: "email"`); more than
+  `RATE.consentPerUserDay` raises a day → `429 rate`. Lowering, and `teen` → `adult`, send no mail.
 - `tzOffsetMin`: see §6 (a change may be ignored; the response shows the value in effect).
 
 ### `DELETE /v1/me`
@@ -229,7 +240,9 @@ Voice-AI features that send free speech to the AI are **consent-gated**: `talk` 
 They answer `403 consent` when
 
 - `ageGroup` is `null` → `need: "age"` (ask the age group first, then `PATCH /v1/me`), or
-- `ageGroup` is `"child"` and consent is not `"granted"` → `need: "parent"`.
+- `ageGroup` is `"child"` and consent is not `"granted"` → `need: "parent"`, or
+- the request says `who: "child"` but `ageGroup` is `"teen"` or `"adult"` → `need: "who"`: consent belongs to the child's own
+  account, a grown-up's account is no way around it. The app asks to use the child's own account.
 
 Reading-aloud scoring (`asr`, `asr-rt`, `tip`), `tts` and `zh` are not gated (the recognised text is only
 compared with the target sentence and nothing is kept).
@@ -253,7 +266,11 @@ Response `200`: `{ "consent": { …as in me.consent… }, "features": { …as in
   (mail scanners open links).
 - `POST /v1/consent/c/<token>` — the button. Records the consent time, then mails the parent a confirmation
   with a link to withdraw consent ("email plus").
-- `GET /v1/consent/r/<token>` / `POST /v1/consent/r/<token>` — withdraw consent (the voice features are blocked again).
+- `GET /v1/consent/r/<token>` / `POST /v1/consent/r/<token>` — withdraw consent. The account also goes **back to `"child"`** if it had
+  been raised, so the voice features are really blocked again; a voice chat that is running ends within `TALK_BEAT_SEC` (20 s)
+  with `error` `consent`, `need: "parent"`, close `4403`.
+- `GET /v1/consent/n/<token>` / `POST /v1/consent/n/<token>` — the link in the "account is now set to 13 or older" mail: asks
+  first, the button does the same as withdrawing. It stays the same link for one consent, and it does not replace the withdraw link.
 
 ## 6. Daily quota
 
@@ -316,7 +333,9 @@ The server verifies the JWS (certificate chain up to Apple Root CA – G3, signa
 environment) and stores the entitlement keyed by `originalTransactionId` (sending the same one again is safe).
 
 Response `200`: `{ "subscription": { …as in me.subscription… }, "me": { …§4… } }` — also for an expired or refunded
-transaction (then `state` says so).
+transaction (then `state` says so). One row per subscription holds its **latest billing period** (by `purchaseDate`): a refund
+of an earlier period, or one that Apple has reversed since, also gets `200` but changes nothing — `state` is then the current
+one. Finish the transaction all the same.
 Errors: `400 bad_request` with `field: "signedTransaction"` and `reason`:
 `format` · `chain` (certificate chain not from Apple) · `signature` · `bundle` · `product` · `environment`;
 `409 conflict` with `reason: "iap_owned"` (this subscription belongs to another Echo Island account).
@@ -335,14 +354,15 @@ would lose it — leave it unfinished and send it again from `Transaction.unfini
 **once**, whoever sends it first (the app or the `ONE_TIME_CHARGE` notification).
 
 Response `200`: `{ "pack": { "transactionId": "…", "productId": "…", "min": 60, "state": "credited", "added": true }, "me": {…} }`
-— `added: false` when this transaction was credited before; `state: "revoked"` when it was refunded (nothing added).
+— `added: false` when this transaction was credited before; `state: "revoked"` when it was refunded (nothing added);
+`"credited"` in answer to a refunded transaction means Apple has reversed that refund (nothing taken).
 Owner: the account whose `iapToken` is the transaction's `appAccountToken`; if that is another existing account the pack is
 credited **there** and the sender gets `409 conflict`, `reason: "iap_owned"`, `pack: true`. Without a token (or with an unknown
 one) the sender gets it. Restore does not bring consumables back (Apple does not list them); the balance lives on the server and
 follows the account to any device.
 
 Notifications: `ONE_TIME_CHARGE` credits the owner by `appAccountToken` (unknown: kept until an account sends that transaction);
-`REFUND` / `REVOKE` take the seconds back (may go negative); `REFUND_REVERSED` gives them back; others (`CONSUMPTION_REQUEST`, …)
+`REFUND` / `REVOKE` take the seconds back (may go negative); `REFUND_REVERSED` gives them back, and that refund no longer counts if it is sent again; others (`CONSUMPTION_REQUEST`, …)
 change nothing.
 
 ## 8. Voice AI
@@ -363,6 +383,29 @@ first-message auth). Same parameters as the family relay:
 | `ui` | interface language `zh` / `en` |
 | `m` | base64url JSON `{facts:[…], better:"…"}` memory hints (filtered on the server) |
 | `name` | the player's in-game name (letters, digits, spaces; 16 chars) |
+| `who` | who holds the phone: `child` / `teen` / `adult` (see **Who is playing**); absent = as before |
+| `scene` | an everyday scene from `talk-scenes.js` (see **Everyday scenes**); when present `npc`, `p`, `quest`, `g` and `m` are ignored. With it `lang` is the course language and `last` = base64url JSON of the `picks` used last time (optional) |
+
+#### Who is playing — `who`
+
+`/v1/talk` and `/v1/asr-rt` take `who` in the URL, all HTTP AI calls in the JSON body. The server always uses the **younger** of
+`who` and the account's `ageGroup`; an unknown value counts as `child`. It decides
+
+- the wording of all prompts (`talk-core.js`): `teen` and `adult` have their own; **without `who`, and with `child`, every prompt is
+  byte-identical to before**;
+- consent: `who=child` with an account of 13 or older → `403 consent`, `need: "who"` for the consent-gated calls;
+- which islanders: `who=adult` (and an adult account) may not chat with a child: `403 persona` for a map person with `kid` or a role
+  such as "a boy …", for islanders, course characters and quests marked `for: "young"`. Teens are not refused here (the app
+  decides from which places they may);
+- the AI provider when `AI_PROVIDER_UNDER18` is set, and the provider's safety level.
+
+#### Everyday scenes — `scene`
+
+For 13 and older. The app sends only the id; the server builds the persona from `talk-scenes.js` and picks this session's prices, times and
+names itself: `ready` then also has `"scene": "<id>"` and `"picks": { "c": 1, "col": 0 }`. Send both back in `/v1/steps`
+(`{ "scene": "…", "picks": { … }, "lang": "zh", "who": "adult", "turns": [ … ] }`; wrong or missing picks → `400`, `field: "picks"`).
+Languages: English (absent) and `zh`. Refused with `error` `scene`, `field: "scene"`: no `who` at all (`reason: "who"`), too young
+(`age`), switched off (`off`), no such id (`unknown`), not in this language (`lang`).
 
 The server builds the islander's instructions itself (`talk-core.js`, same as the relay). **Any persona,
 instructions or goal text sent by the client is ignored.**
@@ -506,7 +549,8 @@ about 15 seconds of audio (700,000 base64 characters). Errors before connecting:
 
 ### HTTP AI calls
 
-All need a session, are metered (§6) and answer `503 provider` (not counted) when the provider fails.
+All need a session, are metered (§6) and answer `503 provider` (not counted) when the provider fails. All take an optional `who`
+(see **Who is playing**).
 
 | Endpoint | Request | Response `200` | Meter | Gated |
 | --- | --- | --- | --- | --- |

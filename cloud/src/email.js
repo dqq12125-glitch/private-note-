@@ -74,4 +74,18 @@ export function consentDoneMail(company, revokeLink) {
       '<p>谢谢您！我们已经记录了您的同意：孩子可以在「回声岛」里用语音和 AI 角色对话。</p><p>如果这不是您本人操作，或者您改主意了，<a href="' + esc(revokeLink) + '">随时可以在这里撤回</a>。也可以在 App 的设置里删除整个账号。</p>'),
   };
 }
+// 家长同意过的账号改成了 13 岁以上：告诉家长，带「改回来」的链接（me.js 的 raiseAge）。email：打过码的账号邮箱，没有（用 Apple 登录的）就不写
+export function raiseMail(email, age, link) {
+  const en = age === 'adult' ? '18 or older' : '13 to 17', zh = age === 'adult' ? '18 岁或以上' : '13 到 17 岁';
+  const E = 'The account you approved' + (email ? ' (' + email + ')' : '') + ' was just changed from "under 13" to "' + en + '". Voice chat and purchases no longer need your permission.';
+  const E2 = 'If this is not right, use the link below: the account goes straight back to under 13 and voice chat stops.';
+  const Z = '您同意过的账号' + (email ? '（' + email + '）' : '') + '刚才从「13 岁以下」改成了「' + zh + '」。以后语音聊天和买东西不再需要您同意。';
+  const Z2 = '如果不对，点下面的链接：账号会马上改回 13 岁以下，语音聊天也会停。';
+  const a = t => '<p><a href="' + esc(link) + '">' + t + '</a></p>';
+  return {
+    subject: 'Echo Island: an account you approved is now set to 13 or older / 回声岛：您同意过的账号改成了 13 岁以上',
+    text: 'Hello,\n\n' + E + '\n' + E2 + '\n' + link + '\n\n您好！\n\n' + Z + '\n' + Z2 + '\n' + link + '\n',
+    html: wrap('<p>Hello,</p><p>' + esc(E) + '</p><p>' + esc(E2) + '</p>' + a('Set it back to under 13') + '<hr><p>您好！</p><p>' + esc(Z) + '</p><p>' + esc(Z2) + '</p>' + a('改回 13 岁以下')),
+  };
+}
 export { esc };

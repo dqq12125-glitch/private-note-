@@ -569,13 +569,15 @@
   // ---------- 大地图要问的几样（挂到 E.teach 上）----------
   function install(E) {
     const api = E.teach || (E.teach = {});
-    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧
-    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' ? false : null);
+    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧。
+    // 有第一枚徽章的（新教学以前就在玩的老存档）：0.2 还没去也不挡路，站在路边等他来做；做过了就和别的守卫一样走开——他只会说「要有你好徽章」
+    const badged = () => { const mon = E.S && E.S.mon; return !!(mon && mon.badges && Object.keys(mon.badges).length); };
+    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' && !(badged() && roadOpen(E.S, 'r0') && !cur && !pend) ? false : null);
     api.mapFix = M => {
       const s = E.S;
       if (M.id === 't0') {
         const n = M.npcs.find(q => q.id === '2'); if (!n) return;
-        if (roadOpen(s, 'r0')) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
+        if (roadOpen(s, 'r0') || badged()) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
       } else if (M.id === 'r0' && !M.npcs.some(q => q.id === 'te-g1')) {
         // 「要有徽章」挪到 1 号路的最北头（§6.1）：两个守卫站在出口前面，有了第一枚徽章就让开
         const t0 = root.EchoMaps && root.EchoMaps.get('t0'), g0 = t0 && t0.npcs.find(q => q.id === '2'), say = g0 && g0.say;

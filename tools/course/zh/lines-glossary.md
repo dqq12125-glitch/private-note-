@@ -83,8 +83,8 @@
 | Tim | 蒂姆 | Dì mǔ | |
 | Master Sage / Luna / Frost / Talon | 智者 / 露娜 / 冰霜 / 利爪 | Zhì zhě / Lù nà / Bīng shuāng / Lì zhǎo | 中文冠军赛的四位**擂主**（lèi zhǔ） |
 | Champion Aria | 阿丽娅 | Ā lì yà | 「中文冠军阿丽娅」 |
-| Tickturtle / Skyecho / Daysprout / Lullaby | 发条龟 / 天响 / 日日芽 / 摇篮灵 | fā tiáo guī / tiān xiǎng / rì rì yá / yáo lán líng | 学习里程碑的四只传说怪兽 |
-| Nibbler（博士的怪兽） | 啃啃鼠 | kěn kěn shǔ | |
+| Keyturtle / Skyecho / Daysprout / Lullaby | 发条龟 / 天响 / 天天芽 / 摇篮灵 | fā tiáo guī / tiān xiǎng / tiān tiān yá / yáo lán líng | 学习里程碑的四只传说怪兽 |
+| Crunchlet（博士的怪兽） | 啃啃鼠 | kěn kěn shǔ | |
 
 - 别的路人（Fisher Tom、Hiker Ben…）：`who` 不用翻；台词里提到他们时用「职业 + 短的音译名」，名字只取一两个字的常见音译（汤姆、本、凯特、莉莉、山姆…），拿不准就只说职业（「那位钓鱼的叔叔」）。英文原文里已经有中文提示的（`zh` 字段里写了名字），照提示。
 - 新起的中文名字只给真的需要叫名字的人；同一个人全游戏只用一个写法，写进这张表后面（发给负责合并的人）。

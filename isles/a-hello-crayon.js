@@ -10,8 +10,8 @@
   // 2026-11-19 搬进来：提示条、提示、说话的人的名字。台词（英文 + 中文意思）是内容，不在这里
   const I18N = window.EchoI18n;
   const tx = (k, p) => (I18N ? I18N.t(k, p) : k), hx = (k, p) => (I18N ? I18N.h(k, p) : k);
-  // 内容的中文意思：英语界面给 null（不显示）
-  const gl = zh => (I18N ? I18N.gloss({ zh }) : zh);
+  // 内容在界面语言里的意思；界面语言就是在学的语言给 null（不显示）
+  const gl = (C, en, zh) => (I18N ? I18N.gloss({ en, zh }, (C.E && C.E.course) || 'en') : zh);
   // 旁白：world.js 的 whoLabel 认这个中文，显示时换成界面语言
   const NAR = () => (I18N ? I18N.t('w.who.nar', null, 'zh') : '');
   if (I18N) I18N.add({
@@ -301,15 +301,32 @@
   ];
   const GREET_OPTS = ['Good morning!', 'Good afternoon!', 'Good evening!', 'Good night!'];
   const parrot = (en, zh, x) => Object.assign({ who: 'Parrot', emo: '🦜', en, zh }, x || {});
+  // 公开课：题目写成界面语言（几点了、说哪一句），要说的只有选项
+  const askUi = g => (window.EchoI18n ? window.EchoI18n.pick({ en: g.ask[0], zh: g.ask[1] }) : g.ask[1]);
   async function greetGate(C, g) {
     const E = C.E;
     if (C.gateOpen(g.gate)) return;
+    // 公开课只选学过的三句，每道门的第一句是对的。「你好」什么时候说都对：只放在它就是答案的那道门，别的门换成学过的「再见」。
+    // 西语下午和日落共用一句。日语的「こんにちは」早上、晚上都不说，三句照用。
+    // @i18n-content 三道门的课程问候语
+    const greetings = E.teach && ({
+      en: [['Good evening!', 'Good morning!', 'Bye!'], ['Hi!', 'Good evening!', 'Good morning!'], ['Good morning!', 'Good evening!', 'Bye!']],
+      es: [['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenos días.', 'Buenas tardes.', '¡Adiós!']],
+      ja: [['こんばんは。', 'こんにちは。', 'おはようございます。'], ['こんにちは。', 'こんばんは。', 'おはようございます。'], ['おはようございます。', 'こんにちは。', 'こんばんは。']],
+      zh: [['晚上好！', '早上好！', '再见！'], ['你好！', '晚上好！', '早上好！'], ['早上好！', '晚上好！', '再见！']],
+    }[E.course || 'en'])[g.gate];
+    if (greetings) L.reads(C, { zh: ['晚上[wǎn shang]|好！[hǎo]', '早上[zǎo shang]|好！[hǎo]', '你好！[nǐ hǎo]', '再见！[zài jiàn]'] });
+    // @i18n-content-end
+    const answer = greetings ? greetings[0] : g.en;
+    const choices = greetings || GREET_OPTS;
+    // 西语日落那道门说的也是「Buenas tardes.」：图上只有夕阳，没有月亮（天黑了要说 Buenas noches.，还没教）
+    const pic = greetings && g.gate === 0 && E.course === 'es' ? '🌇' : g.pic;
     let ok = false;
     await C.talk([
       parrot('Squawk! Look at the window. What time is it?', '嘎！看看窗外。现在是什么时候？'),
-      parrot(g.ask[0], g.ask[1], {
-        kind: 'answer', pic: g.pic, cap: g.time, opts: GREET_OPTS.map(t => ({ t, c: t === g.en })).sort(() => Math.random() - .5),
-        pass: () => { ok = true; return [parrot(g.en + ' Squawk!', '说对了！' + g.zh + '门开了！')]; },
+      parrot(greetings ? '' : g.ask[0], g.ask[1], {
+        kind: 'answer', lang: !!greetings, own: !!greetings, ui: greetings ? askUi(g) : undefined, pic, cap: g.time, opts: choices.map(t => ({ t, c: t === answer })).sort(() => Math.random() - .5),
+        pass: () => { ok = true; return [parrot(greetings ? answer : g.en + ' Squawk!', '说对了！' + g.zh + '门开了！', greetings ? { lang: true, own: true, ui: tx('st.hall.right') } : {})]; },
         fail: () => [parrot('Squawk! Wrong greeting! Back to the door!', '嘎！说错啦！回到门口重来！')],
       }),
     ]);
@@ -603,16 +620,20 @@
       3: { role: 'trainer', name: 'Artist Leo', look: 'student', face: 'left', sight: 3, types: ['rock', 'bug'], n: 2, lines: [['Red, yellow, blue! Which one do you like?', '红、黄、蓝！你喜欢哪一个？']], win: ['I like your colour: gold, like a badge!', '我喜欢你的颜色：金色，像徽章一样！'] },
     },
   });
-  // 三段彩色地板（从下往上）：要踩的颜色、这段的范围、走到哪一行开哪道门、踩错回哪里
-  const ZONES = [
-    { c: 'r', en: 'Walk on red!', name: 'Red', zh: '红色', dot: '🔴', y0: 17, y1: 19, land: 16, gate: 2, start: [6, 20] },
-    { c: 'b', en: 'Walk on blue!', name: 'Blue', zh: '蓝色', dot: '🔵', y0: 11, y1: 13, land: 10, gate: 1, start: [6, 14] },
-    { c: 'y', en: 'Walk on yellow!', name: 'Yellow', zh: '黄色', dot: '🟡', y0: 5, y1: 7, land: 4, gate: 0, start: [6, 8] },
-  ];
+  // 三段彩色地板（从下往上）：要踩的颜色、这段的范围、走到哪一行开哪道门、踩错回哪里；own：别的课里这个颜色怎么说
+  const ZONES = [  // @i18n-content
+    { c: 'r', en: 'Walk on red!', name: 'Red', zh: '红色', own: { es: 'rojo', ja: '赤', zh: '红色' }, dot: '🔴', y0: 17, y1: 19, land: 16, gate: 2, start: [6, 20] },
+    { c: 'b', en: 'Walk on blue!', name: 'Blue', zh: '蓝色', own: { es: 'azul', ja: '青', zh: '蓝色' }, dot: '🔵', y0: 11, y1: 13, land: 10, gate: 1, start: [6, 14] },
+    { c: 'y', en: 'Walk on yellow!', name: 'Yellow', zh: '黄色', own: { es: 'amarillo', ja: '黄色', zh: '黄色' }, dot: '🟡', y0: 5, y1: 7, land: 4, gate: 0, start: [6, 8] },
+  ];  // @i18n-content-end
   const COLOR_OPTS = ['Red', 'Blue', 'Yellow', 'Green'];
   const crab = (en, zh, x) => Object.assign({ who: 'Rainbow Crab', emo: '🦀', en, zh }, x || {});
   const zoneNow = C => ZONES.find(z => !C.gateOpen(z.gate));
-  function showZone(C, z) { C.note(z ? hx('ia.zone.now', { dot: z.dot, name: z.name, zh: gl(z.zh) ? '（' + gl(z.zh) + '）' : '' }) : tx('ia.zone.boss')); }
+  function showZone(C, z) {
+    if (!z) { C.note(tx('ia.zone.boss')); return; }
+    const g = gl(C, z.name.toLowerCase(), z.zh), wide = !I18N || /^(zh|ja)/.test(I18N.lang());   // 中文、日语用全角括号
+    C.note(hx('ia.zone.now', { dot: z.dot, name: z.own[C.E && C.E.course] || z.name, zh: !g ? '' : wide ? '（' + g + '）' : ' (' + g + ')' }));
+  }
   async function announce(C, z) {
     await C.talk([{ who: tx('ia.who.radio'), emo: '📢', en: z.en, zh: '仔细听广播：这一段要踩什么颜色？选出来再大声说一遍。', hideEn: true, kind: 'answer', opts: COLOR_OPTS.map(t => ({ t, c: t === z.name })).sort(() => Math.random() - .5), fail: () => [crab('Listen again: ' + z.en, '再听一遍：' + z.en + '（' + z.zh + '）')] }]);
     showZone(C, z);
@@ -802,7 +823,7 @@
   ST.isle(0, {
     enter(C) {
       const id = C.map.id;
-      if (id === 'c0' && !C.flag('leg:rockgiant') && !C.npc(n => n.mon === 'rockgiant')) return () => { C.spawn({ mon: 'rockgiant', role: 'legend', x: 21, y: 3, face: 'down' }); };
+      if (id === 'c0' && !ST.legGone(C, 'rockgiant') && !C.npc(n => n.mon === 'rockgiant')) return () => { C.spawn({ mon: 'rockgiant', role: 'legend', x: 19, y: 1, face: 'down' }); };
       // 1 号路：对手站在小路上等你（从南边一进来就看得见）
       if (id === 'r0' && C.flag('starter') && !C.flag('rival1') && !C.npc(n => n.id === 'rival1')) return () => L.rivalStand(C, 'rival1', 12, 24);
       return null;

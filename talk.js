@@ -68,7 +68,7 @@
   const loc = () => (I18N ? I18N.locale() : 'zh-CN');
   // 小步骤给学习者看的那句：中文界面用数据里的中文；别的界面语言用英文的步骤说明（goalOf 的 task，现在只有地图上随便聊的人有），
   // 没有就写「第 n 步」（点一下看示范句）
-  const stepTxt = (s, k) => (zhUi() ? s.zh : gloss({ zh: s.zh }) || s.task || tx('tk.step', { n: k + 1 }));   // 繁体中文界面：从简体转（gloss）；英语界面 gloss 是 null
+  const stepTxt = (s, k) => (s.txt != null ? s.txt : zhUi() ? s.zh : gloss({ zh: s.zh }) || s.task || tx('tk.step', { n: k + 1 }));   // 繁体中文界面：从简体转（gloss）；英语界面 gloss 是 null
   if (I18N) I18N.add({
     zh: {
       // 别的语言的课（tools/course/ENGINE.md §4）
@@ -86,6 +86,7 @@
       'tk.r.tips.some': '可以这样说更好（带 📅 的那句明天的每日复习里会再练）：',
       'tk.err.offline': '现在没网，连上网再来聊吧', 'tk.err.auth': 'AI 密钥不对，请告诉家长', 'tk.err.quota': 'AI 额度用完了，请告诉家长', 'tk.err.busy': 'AI 有点忙，过一会儿再试',
       'tk.err.code': '家庭口令不对，请告诉家长', 'tk.err.network': '连不上 AI 聊天，过一会儿再试；一直不行就告诉家长', 'tk.err.daily': '今天的聊天时间用完了，明天再来吧！',
+      'tk.err.quest': '这个委托还没准备好，改天再来吧', 'tk.e.quest.h': '📋 还没准备好',
       'tk.err.nonpc': '没有这个岛民', 'tk.err.log': '聊天：{raw}', 'tk.err.conn': '连不上对话服务 {url}', 'tk.err.up': '连不上对话服务（{msg}）',
       'tk.prog': '🗣️ 已开口说 {a}/{b} 句', 'tk.prog.done': '🗣️ 今天已开口说 {n} 句 ✅', 'tk.prog.ok': ' · 今天的聊天任务完成了', 'tk.prog.need': ' · 用语音说满 {n} 句英语，或者完成一个小目标',
       // 首页的聊天
@@ -102,6 +103,7 @@
       'tk.sos': '求助的话', 'tk.help': '💡 帮帮我', 'tk.replay': '🔁 再听一遍', 'tk.slow': '🐢 慢一点', 'tk.mic': '🎤 按住说英语', 'tk.mic.on': '🔴 正在听……松开发送',
       'tk.typeopen': '⌨️ 麦克风用不了？点这里打字', 'tk.type.ph': '打字聊天（英文）', 'tk.send': '发送', 'tk.typenote': '打字的话不算「开口说」的句数，也不给金币',
       'tk.st.nomic': '用不了麦克风（没给权限或不支持），可以先打字聊。', 'tk.micfix': '🎤 去设置里打开麦克风', 'tk.st.badurl': '服务地址不对：{url}', 'tk.zh.tap': '点一下看中文',
+      'tk.you.lost': '🎤（这句的字没认出来，不怪你，接着聊就行）',
       'tk.st.short': '按住久一点再说哦。', 'tk.st.nosound': '🎤 刚才麦克风没有声音，已经重新打开了：按住再说一次。', 'tk.st.think': '岛民在想……', 'tk.st.notyet': '还没连上，等一下再发。',
       'tk.toast.done': '🎉 今天的聊天任务完成了！（已开口说 {n} 句英语）', 'tk.toast.all': '🎯 小步骤全做到了！和 TA 说再见，再点「结束」', 'tk.toast.most': '🎯 小目标差不多完成了！再做一步更好，也可以点「结束」',
       'tk.zh.busy': '翻译中……', 'tk.zh.fail': '（这次没翻译出来，再点一下试试）', 'tk.st.help': '💡 岛民在想一句你可以照着说的话……', 'tk.st.eval': '聊得不错！正在给这段对话写评语……',
@@ -171,6 +173,7 @@
       'tk.err.quota': 'The AI credit has run out. Please ask a parent or check Settings', 'tk.err.busy': 'The AI is a bit busy. Try again in a moment',
       'tk.err.code': 'The family code is wrong. Please ask a parent', 'tk.err.network': 'Can\'t reach AI chat. Try again in a moment; if it keeps happening, ask a parent',
       'tk.err.daily': 'Today\'s chat time is used up. Come back tomorrow!',
+      'tk.err.quest': 'This request isn\'t ready yet. Come back another day!', 'tk.e.quest.h': '📋 Not ready yet',
       'tk.err.nonpc': 'No such islander', 'tk.err.log': 'Chat: {raw}', 'tk.err.conn': 'Can\'t connect to the chat service {url}', 'tk.err.up': 'Can\'t connect to the chat service ({msg})',
       'tk.prog': '🗣️ Lines spoken: {a}/{b}', 'tk.prog.done': { one: '🗣️ Spoke {n} line today ✅', other: '🗣️ Spoke {n} lines today ✅' },
       'tk.prog.ok': ' · Today\'s chat task is done', 'tk.prog.need': { one: ' · Say {n} English line aloud, or finish a chat goal', other: ' · Say {n} English lines aloud, or finish a chat goal' },
@@ -186,6 +189,7 @@
       'tk.typeopen': '⌨️ Mic not working? Tap here to type', 'tk.type.ph': 'Type in English', 'tk.send': 'Send', 'tk.typenote': 'Typed lines don\'t count as spoken lines and don\'t earn coins',
       'tk.st.nomic': 'Can\'t use the microphone (no permission, or not supported). You can type for now.', 'tk.micfix': '🎤 Turn on the mic in Settings', 'tk.st.badurl': 'Wrong service address: {url}',
       'tk.zh.tap': 'Tap to translate',
+      'tk.you.lost': '🎤 (The words of this one did not come through. It was not you, just keep talking)',
       'tk.st.short': 'Hold it a little longer while you speak.', 'tk.st.nosound': '🎤 The microphone gave no sound just now. It has been reopened: hold the button and say it again.', 'tk.st.think': 'The islander is thinking…', 'tk.st.notyet': 'Not connected yet. Wait a moment, then send.',
       'tk.toast.done': { one: '🎉 Today\'s chat task is done! (You said {n} English line)', other: '🎉 Today\'s chat task is done! (You said {n} English lines)' },
       'tk.toast.all': '🎯 You did every step! Say goodbye, then tap "End"', 'tk.toast.most': '🎯 Goal almost done! One more step is even better, or tap "End"',
@@ -443,6 +447,7 @@
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
     // 云端模式：服务器的错误码（API.md §2）。auth → signin 要（重新）登录、consent 要家长同意、quota 今天的免费额度用完了
     if (cloudOn()) {
+      if (/"need"\s*:\s*"who"/.test(t)) return 'who';
       const m = /"error"\s*:\s*"(auth|quota|consent|rate|provider|unavailable)"/.exec(t);
       if (m) return { auth: 'signin', quota: 'quota', consent: 'consent', rate: 'busy', provider: 'busy', unavailable: 'busy' }[m[1]];   // unavailable = 服务器答了、只是它那边没准备好（比如没配好密钥）：不是孩子没网，别说「没网」
       // 等服务器等到超时（我们自己掐掉的请求）：手机是连着网的（上面查过），多半是服务器去连 AI 那一段慢——
@@ -460,9 +465,10 @@
   function noteAi(where, text) { LASTERR = { why: errWhy(text), where, at: Date.now() }; return LASTERR.why; }
   // 给孩子看的出错说明：只说一句他听得懂的话。服务器 / 原生报的原文（HTTP 401、Unable to resolve host……）只给家长看（灰色小字 + 出错记录）
   // 每种原因一句（字表 tk.err.*）。时间用完了也用字表里的那句（中转服务发来的是中文，和这句一字不差）
-  const ERR_WHY = ['offline', 'auth', 'quota', 'busy', 'code', 'network'];
+  const ERR_WHY = ['offline', 'auth', 'quota', 'busy', 'code', 'network', 'quest'];
   // 云端模式多两种（signin、consent），quota 说的是「今天的免费 AI 用完了」，不是「请告诉家长」（account.js 的 ac. 字表）
-  const errTxt = why => (why === 'signin' || why === 'consent' ? tx('ac.err.' + why) : why === 'quota' && cloudOn() ? tx('ac.err.quota') : ERR_WHY.includes(why) ? tx('tk.err.' + why) : '');
+  // 'who'：手机上是孩子、账号写的是 13 岁以上（服务器 403 的 need: 'who'）
+  const errTxt = why => (why === 'who' ? tx('au.mix.kid.p') : why === 'signin' || why === 'consent' ? tx('ac.err.' + why) : why === 'quota' && cloudOn() ? tx('ac.err.quota') : ERR_WHY.includes(why) ? tx('tk.err.' + why) : '');
   const kidErr = why => (why === 'daily' || why === 'limit' ? tx('tk.err.daily') : errTxt(why) || errTxt('network'));
   // 原文记进出错记录（家长设置「🔧 出错记录」），'direct:'（APK 直连）这种内部地址不写
   function errRaw(raw) {
@@ -473,6 +479,21 @@
 
   // 头像：people.js 的 portrait 要造型对象，名单里写的是造型名
   const face = n => EchoPeople.portrait(n.lookObj || EchoPeople.LOOKS[n.look] || (CL() && !n.look && lookPick(n)) || EchoPeople.LOOKS.clerk);
+
+  // ---------- 按人分流（who.js，2026-12-23）----------
+  // whoNow 告诉服务器的那个字（'child' / 'teen' / 'adult'；家庭版、没有 who.js 的是 ''：请求和以前一字不差）；
+  // g13 13 岁以上才有（'teen' / 'adult'），孩子、家庭版是 ''，走的都是原来那几行。门一律问 EchoWho.canTalkTo(人, 哪个门)
+  const whoNow = () => { const W = window.EchoWho; return W && W.pub() ? W.aud() : ''; };
+  const g13 = () => { const a = whoNow(); return a === 'teen' || a === 'adult' ? a : ''; };
+  // 要不要给家长留标记：13 岁以上不留（伤害他的可能就是家里人）；以前孩子的标记不显示也不删，换回来还在
+  const canMark = () => !window.EchoWho || EchoWho.can('concernMark');
+  // 名单里有没有这个人：13 岁以上没有课本里的人；别的课的角色从课程包来，没有写 for，照 kid 算
+  const inList = n => !g13() || ((!n.book || !!CL()) && EchoWho.ok(n.for || (n.kid ? 'young' : 'all')) && EchoWho.canTalkTo(n, 'list'));
+  // 聊天记录、岛民记住的事，每条记着是哪一档的人说的（记录的 w；记住的事的键前面加「adult|」）。没写的是孩子的（也是以前的）。只给同一档的人看
+  const mineLog = () => { const l = state().log, W = window.EchoWho; return W && W.pub() ? l.filter(r => (r.w || '') === g13()) : l; };
+  const memK = (mk, w) => (w ? w + '|' + mk : mk);
+  // 小孩的课、小孩来聊：成年人「用一用」换成同一座岛的大人（一座岛一个，方案 §7.6）
+  const GROWN = ['rosa', 'pen', 'green', 'bell', 'ivy', 'pip', 'bun', 'rose', 'ranger', 'kim', 'mei', 'skier', 'tang'];
 
   // ---------- 存档里的聊天数据 S.talk ----------
   // log 最近的记录、done 每个岛民最好几星、days 今天拿过金币的（岛民:日期）、mem 岛民记得的事、n 和每个岛民聊过几次（轮换目标）、seen 今天算过的句子
@@ -494,7 +515,7 @@
   // 一句算不算「开口说的这门语言的句子」、这段聊天用语音说了几句、最后判完成没有：别的课多给 talk-core 一个语言（规则在 TALK.md §2 的表里）
   const isLineOf = (text, lv) => { const l = CL(), c = Core(); return l ? c.isLine(text, lv, l) : c.isLine(text, lv); };
   const voiceCnt = (turns, lv) => { const l = CL(), c = Core(); return l ? c.voiceLines(turns, lv, l) : c.voiceLines(turns, lv); };
-  const judgeOf = (g, turns, raw, live, lv) => { const l = CL(), c = Core(); return l ? c.judge(g, turns, raw, live, lv, l) : c.judge(g, turns, raw, live, lv); };
+  const judgeOf = (g, turns, raw, live, lv, w) => { const l = CL(), c = Core(); return w ? c.judge(g, turns, raw, live, lv, l, w) : l ? c.judge(g, turns, raw, live, lv, l) : c.judge(g, turns, raw, live, lv); };
   // 要学的那句话（示范句、词卡、照着剧本说出来的开场白）：日语、中文标读音（game.js 的 rubyLine：课程里写过读音的词才标）；
   // 英语课、西语就是转义。岛民现场说的话不标
   const rbl = t => (CL() && G.rubyLine ? G.rubyLine(t) : G.esc(t));
@@ -550,7 +571,9 @@
     return { voiceLines, goals, typedLines: L.typedLines || 0, concern: L.concern || 0, need: NEED, done: goals > 0 || voiceLines >= NEED };
   }
   // 家长还没看过的、有安全标记的聊天有几段（周报提示一行用）
-  function concerns() { if (!G || !G.S) return 0; return state().log.filter(r => r.concern && !r.seen).length; }
+  function concerns() { if (!G || !G.S || !canMark()) return 0; return state().log.filter(r => r.concern && !r.seen).length + legWorry('worries', 0); }
+  // 小岛上和神兽说话时说到的（legend.js）：只记了哪天，没有原话
+  const legWorry = (k, no) => { const L = window.EchoLegend; try { return L && L[k] ? L[k]() : no; } catch (e) { return no; } };
   const progText = t => t.voiceLines >= NEED ? tx('tk.prog.done', { n: t.voiceLines }) : tx('tk.prog', { a: t.voiceLines, b: NEED });
   function progress() {
     const el = $('#tk-cnt'); if (!el) return;
@@ -560,25 +583,25 @@
   // ---------- 首页的「和岛民聊天」 ----------
   function homeHTML() {
     if (langOff()) return '<section class="tk-home"><div class="tk-intro"><b>' + hx('tk.lang.h') + '</b><p>' + hx('tk.lang.p') + '</p></div></section>';
-    const esc = G.esc, T = state(), url = relayUrl(), core = Core(), t = today(), nc = concerns(), cl = CL();
+    const esc = G.esc, T = state(), url = relayUrl(), core = Core(), t = today(), nc = concerns(), cl = CL(), g = g13();
     const card = (n, now) => {
-      const best = T.done[n.id], g = core.goalOf(n, core.goalIndex ? core.goalIndex(n, T.n[n.id] || 0, chatLv()) : T.n[n.id] || 0);
+      const best = T.done[n.id], gl = core.goalOf(n, core.goalIndex ? core.goalIndex(n, T.n[n.id] || 0, chatLv()) : T.n[n.id] || 0);
       // 角色的中文名、话题和音色的中文是内容：英语界面只留英文名、英文话题，没有音色那一截
       const nz = gloss({ zh: n.zh }), tz = gloss({ zh: n.topicZh }), vz = gloss({ zh: n.voiceZh });
       // 别的课：单元号按界面语言写（game.js 的 unitNo）；话题只写界面语言那一份（英文的话题不是要学的内容）
-      const un = n.unit ? (cl && G.unitNo ? esc(G.unitNo(n.unit)) : 'Unit ' + n.unit) : '';
+      const un = n.unit && !g ? (cl && G.unitNo ? esc(G.unitNo(n.unit)) : 'Unit ' + n.unit) : '';
       return '<button class="tk-card' + (now ? ' now' : '') + '" data-act="talk_open" data-npc="' + n.id + '">' +
         '<img src="' + face(n) + '" alt="">' +
-        '<span class="tk-t"><b>' + (n.unit ? '<em>' + un + (now ? hx('tk.card.now') : '') + '</em> ' : '') + (nz != null && !(cl && nz === n.name) ? esc(nz) + ' <small>' + esc(n.name) + '</small>' : esc(n.name)) + '</b>' +
+        '<span class="tk-t"><b>' + (n.unit && !g ? '<em>' + un + (now ? hx('tk.card.now') : '') + '</em> ' : '') + (nz != null && !(cl && nz === n.name) ? esc(nz) + ' <small>' + esc(n.name) + '</small>' : esc(n.name)) + '</b>' +
         (cl ? '<span>' + esc(lbl({ zh: n.topicZh, en: n.topic })) + '</span>' : '<span>' + (tz != null ? esc(tz) + ' · ' : '') + '<i>' + esc(n.topic) + '</i></span>') +
-        '<small>' + [vz != null ? '🔊 ' + esc(vz) : '', best ? '★'.repeat(best) : '', g.lv ? hx('tk.card.next', { lv: g.lv }) : ''].filter(Boolean).join(' · ') + '</small></span><span class="tk-go">🎙️</span></button>';
+        '<small>' + [vz != null ? '🔊 ' + esc(vz) : '', best ? '★'.repeat(best) : '', gl.lv ? hx('tk.card.next', { lv: gl.lv }) : ''].filter(Boolean).join(' · ') + '</small></span><span class="tk-go">🎙️</span></button>';
     };
     // 课本单元的聊天角色放前面，正在学的单元排第一个；后面是岛上的人
     // 只列正在学的这一册（别的册在闯关页每个单元上点「聊这个单元」）
-    const cu = G.curUnit ? G.curUnit() : null, units = cu ? NPCS.list.filter(n => n.book === cu.book) : [], isle = NPCS.list.filter(n => !n.unit);
+    const cu = G.curUnit ? G.curUnit() : null, units = cu && !g ? NPCS.list.filter(n => n.book === cu.book) : [], isle = NPCS.list.filter(n => (g || !n.unit) && inList(n));   // 13 岁以上：没有课本那一组，别的课的大人都排在「岛上的人」里
     const order = units.filter(n => n.unit === cu.n).concat(units.filter(n => n.unit !== cu.n));
     // 别的课只有单元角色（没有「岛上的人」那一栏）；课程不止一册时也只列正在学的这一册
-    const cards = (units.length ? '<h3 class="tk-h">' + hx('tk.h.book', { b: cu.bshort }) + '</h3>' + order.map(n => card(n, n.unit === cu.n)).join('') + (cl && !isle.length ? '' : '<h3 class="tk-h">' + hx('tk.h.isle') + '</h3>') : '') +
+    const cards = (units.length ? '<h3 class="tk-h">' + hx('tk.h.book', { b: cu.bshort }) + '</h3>' + order.map(n => card(n, n.unit === cu.n)).join('') + (cl && !isle.length ? '' : '<h3 class="tk-h">' + hx('tk.h.isle') + '</h3>') : g && isle.length ? '<h3 class="tk-h">' + hx('tk.h.isle') + '</h3>' : '') +
       isle.map(n => card(n, false)).join('');
     const acc = cloudOn() && ACC() ? ACC().strip() : '';   // 云端模式：登录送几分钟 / 今天还剩几分钟 + 会员（account.js）
     return '<section class="tk-home">' + acc +
@@ -586,9 +609,9 @@
       '<p class="tk-prog' + (t.done ? ' ok' : '') + '">' + esc(progText(t)) + (t.done ? hx('tk.prog.ok') : hx('tk.prog.need', { n: NEED })) + '</p>' +
       '<p class="tk-ai-line">' + hx('tk.ai.line') + '</p></div>' +
       (url ? '' : '<div class="tk-warn">' + hx('tk.warn') + '</div>') +
-      '<div class="tk-list">' + topicCard() + cards + '</div>' +
+      '<div class="tk-list">' + (g && window.EchoScenes && EchoScenes.entry ? EchoScenes.entry() : '') + topicCard() + cards + '</div>' +
       '<div class="tk-foot"><button class="btn ghost" data-act="talk_log">' + hx('tk.foot.log') + '</button>' + (acc ? '<button class="btn ghost" data-act="ac_account">' + hx('ac.s.account') + '</button>' : '<button class="btn ghost" data-act="talk_cfg">' + hx('tk.foot.cfg') + '</button>') + '</div>' +
-      '<div class="tk-foot"><button class="btn ghost small" data-act="talk_privacy">' + hx('g.set.saf.info') + '</button><button class="btn ghost small" data-act="talk_concerns">' + hx('tk.concern.btn') + (nc ? '<span class="tk-badge">' + nc + '</span>' : '') + '</button></div>' +
+      '<div class="tk-foot"><button class="btn ghost small" data-act="talk_privacy">' + hx('g.set.saf.info') + '</button>' + (canMark() ? '<button class="btn ghost small" data-act="talk_concerns">' + hx('tk.concern.btn') + (nc ? '<span class="tk-badge">' + nc + '</span>' : '') + '</button>' : '') + '</div>' +
       '</section>';
   }
 
@@ -692,7 +715,7 @@
     const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
     const t = Math.max(ctx.currentTime + 0.04, OUT.next);
     src.start(t); OUT.next = t + buf.duration;
-    OUT.srcs.push(src); src.onended = () => { OUT.srcs = OUT.srcs.filter(x => x !== src); talking(); };
+    OUT.srcs.push(src); src.onended = () => { OUT.srcs = OUT.srcs.filter(x => x !== src); if (G.addSec) G.addSec('earS', Math.min(buf.duration, ctx.currentTime - t)); talking(); };   // 中途停了也会到这儿：只算放出来的
     talking();
   }
   function stopPlayback() {
@@ -735,7 +758,7 @@
     OUT.url = URL.createObjectURL(wav24(OUT.last));
     const a = new Audio(OUT.url);
     a.preservesPitch = true; a.playbackRate = slow ? 0.8 : 1;
-    a.onplay = a.onended = a.onpause = () => talking();
+    a.onplay = a.onended = () => talking(); a.onpause = () => { if (G.addSec) G.addSec('earS', a.currentTime / a.playbackRate); talking(); };   // 放完、停掉都先 pause，不会再接着放
     OUT.el = a;
     const p = a.play(); if (p && p.catch) p.catch(() => {});
     countLog(slow ? 'chatSlow' : 'chatReplay');
@@ -766,7 +789,7 @@
     if (!b && take) { b = take(); if (b && item) b._item = item; }
     return b || null;
   }
-  const firstFree = c => () => c.pend.find(x => !x._item) || null;
+  const firstFree = c => () => c.pend.find(x => !x._item && !x._lost) || null;
   function dropPend(c, b) { c.pend = c.pend.filter(x => x !== b); }
   // 别的课：这一行换了字可能多占一行（语言名长），对话那一栏跟着变矮——最新的一句留在看得见的地方
   function status(t) { const s = $('#tk-status'); if (s) s.textContent = t; if (CL()) stick(); }
@@ -777,6 +800,7 @@
   // 上完课去用一用、今天的话题（2026-12-21）也走这里：d.use 这节课的几句、d.topic 今天的话题（给 AI 看的一小句英文）、
   // d.top 顶上那一行（拼好的）、d.kind 'use' / 'topic'（成绩单、今天的话题奖励认它）
   function openPerson(d) {
+    if (g13() === 'adult' && EchoWho.isKid(d)) return;   // 哪个门漏了都不行：成年人不和小孩角色聊
     // 还没同意：先弹同意那几页（和 open() 里的一样），同意了再从这里接着开——这样 use 不会因为同意以前问不了服务器就丢了
     if (d.use && adultAsk()) { EchoTeach.ensureAdult('chat', () => { if (!held()) openPerson(d); }); return; }
     // 网页版的中转服务第一次：先问它认不认 use（最多等 2.5 秒），问完再开
@@ -865,16 +889,20 @@
   // use：要用上的句子，最多 3 句，先挑不是一两个字的（太短的「Hi!」照样在词卡里）；words：那天学的回声（词卡，最多 6 张）
   function useInfo() {
     const ll = lastLesson(); if (!ll || !ll.today) return null;
-    const ET = window.EchoTeach, C0 = ET.course, l = ll.l, tk = l.talk && C0.get(l.talk), who = l.who || (tk && tk.who) || '';
+    const ET = window.EchoTeach, C0 = ET.course, l = ll.l, tk = l.talk && C0.get(l.talk);
+    let who = l.who || (tk && tk.who) || '';
     if (!who) return null;
     const xs = ll.ids.map(id => ({ t: sampleOf(C0, id), tiny: !!(C0.get(id) || {}).tiny })).filter(x => x.t);
     if (!xs.length) return null;
-    return { lesson: l.id, who, name: ET.name ? ET.name(who) : who, use: xs.filter(x => !x.tiny).concat(xs.filter(x => x.tiny)).slice(0, 3).map(x => x.t), words: xs.map(x => x.t).slice(0, 6) };
+    // 那节课是和小孩上的：成年人换成同一座岛的大人（开场白也不照那个小孩的说）
+    let swap = false;
+    if (g13() && !EchoWho.canTalkTo(teachPerson(C0, who), 'use')) { who = GROWN[l.z] || 'rosa'; swap = true; }
+    return { swap, lesson: l.id, who, name: ET.name ? ET.name(who) : who, use: xs.filter(x => !x.tiny).concat(xs.filter(x => x.tiny)).slice(0, 3).map(x => x.t), words: xs.map(x => x.t).slice(0, 6) };
   }
   // 开聊：人设照地图上的人那一套（openPerson），目标换成「用上这几句」（talk-core 的 personNpc 收 use）；没同意、没登录的 open() 先弹那几页
   function openUse() {
     const u = useInfo(); if (!u) return;
-    const C0 = EchoTeach.course, first = firstSay(C0, (C0.lesson(u.lesson) || {}).talk);
+    const C0 = EchoTeach.course, first = u.swap ? '' : firstSay(C0, (C0.lesson(u.lesson) || {}).talk);
     return openPerson(Object.assign(teachPerson(C0, u.who), { lines: first ? [first] : [], words: u.words, use: u.use, kind: 'use', top: tx('tk.top.use') }));
   }
 
@@ -887,6 +915,16 @@
     { name: 'Mr Costa', g: 'm', look: 'grandpa', role: 'an old man who greets every boat' },
     { name: 'Sam', g: 'm', kid: true, look: 'kid', role: 'a boy who lives near the beach' },
   ];
+  // 13 岁以上（2026-12-23）：先从 who-texts.js 的 20 个里按日期挑——写给他这个年龄的、说得出来的（after 那一节学过或者跳过了）、
+  // 最近 12 个里没聊过的；一个都没有才照下面那几样。小孩不来聊
+  function topicOpen(d) {
+    const X = window.EchoWhoTexts, ET = window.EchoTeach, T0 = state().topic, past = T0 && Array.isArray(T0.past) ? T0.past : [];
+    let done = {}; try { done = (ET && ET.on && ET.know && (ET.know.data() || {}).done) || {}; } catch (e) { done = {}; }
+    const fit = ((X && X.topics) || []).filter(t => EchoWho.ok(t.for) && done[t.after]), nw = fit.filter(t => !past.includes(t.id)), xs = nw.length ? nw : fit;
+    if (!xs.length) return { past };
+    const t = xs[hashS(d + '|open') % xs.length];
+    return { k: 'open', id: t.id, past: past.filter(x => x !== t.id).concat(t.id).slice(-12) };
+  }
   function topicPick(d) {
     const S = G.S, F = window.EchoFinds, c = [], ll = lastLesson();
     if (ll) c.push({ k: 'lesson', les: ll.l.id });
@@ -896,27 +934,34 @@
     const t0 = S.mon && S.mon.team && S.mon.team[0], m = t0 && ((S.mon && S.mon.box) || []).find(b => b && b.uid === t0);
     if (m) c.push({ k: 'mon', uid: m.uid });
     if (!c.length) c.push({ k: 'isle' });
-    const o = c[hashS(d) % c.length], ET = window.EchoTeach, C0 = ET && ET.on ? ET.course : null;
+    let o = c[hashS(d) % c.length]; const g = g13(), ET = window.EchoTeach, C0 = ET && ET.on ? ET.course : null;
+    if (g) { const t = topicOpen(d); o = Object.assign(t.k ? {} : ll ? { k: 'lesson', les: ll.l.id } : o, t, { w: g }); }
+    const okT = k => !g || EchoWho.canTalkTo(teachPerson(C0, k), 'topic');
     if (C0 && Array.isArray(C0.lessons) && C0.lessons.length) {
       const l = C0.lesson((ll && ll.l.id) || C0.lessons[0].id), u = l && (C0.units || []).find(x => x.z === l.z);
-      if (o.k === 'lesson' && l) { const tk = l.talk && C0.get(l.talk); o.who = l.who || (tk && tk.who) || ''; }
-      if (!o.who && u && u.cast) { const ks = Object.keys(u.cast).sort(); if (ks.length) o.who = ks[hashS(d + '|who') % ks.length]; }
+      if (o.k === 'lesson' && l) { const tk = l.talk && C0.get(l.talk); o.who = l.who || (tk && tk.who) || ''; if (o.who && !okT(o.who)) o.who = ''; }
+      if (!o.who && u && u.cast) { const ks = Object.keys(u.cast).sort().filter(okT); if (ks.length) o.who = ks[hashS(d + '|who') % ks.length]; }
     }
-    if (!o.who) o.folk = hashS(d + '|folk') % FOLK.length;
+    if (!o.who) { const F0 = FOLK.map((f, i) => i).filter(i => !g || EchoWho.canTalkTo(FOLK[i], 'topic')); o.folk = F0[hashS(d + '|folk') % F0.length]; }
     return o;
   }
   // 今天的话题现在的样子：{ k, label 卡片上那一句（界面语言）, ai 给 AI 看的一小句英文, words 词卡, name 和谁聊（界面上的写法）, person, face, coins, lines, paid }
   function topicToday() {
     if (!G || !G.S) return null;
     const T = state(), d = G.dayStr();
-    if (!T.topic || T.topic.d !== d) { T.topic = Object.assign({ d }, topicPick(d)); G.save(); }
+    // 同一天换了人（13 岁上下）也重新挑一个；今天的金币领过了还是领过了
+    if (!T.topic || T.topic.d !== d || (T.topic.w || '') !== g13()) { const paid = T.topic && T.topic.d === d && T.topic.paid; T.topic = Object.assign({ d }, topicPick(d), paid ? { paid } : null); G.save(); }
     const o = T.topic, S = G.S, F = window.EchoFinds, cl = CL() || 'en', ET = window.EchoTeach, C0 = ET && ET.on ? ET.course : null;
     const lesTexts = id => { const l = C0 && id && C0.lesson(id); return l ? (l.items || []).map(x => sampleOf(C0, x)).filter(Boolean) : []; };
     const ll = lastLesson(), extra = lesTexts(ll && ll.l.id);
     let label = '', ai = '', words = [];
-    if (o.k === 'lesson' && C0 && C0.lesson(o.les)) {
+    const op = o.k === 'open' && window.EchoWhoTexts ? (EchoWhoTexts.topics || []).find(x => x.id === o.id) : null;
+    if (op) {
+      label = tx('topic.' + op.id); ai = op.ai;
+      words = lesTexts(op.after).slice(0, 4).concat(extra).filter((w, i, a) => a.indexOf(w) === i);
+    } else if (o.k === 'lesson' && C0 && C0.lesson(o.les)) {
       const ts = lesTexts(o.les), can = ET.mean && ET.mean.can ? String(ET.mean.can(o.les) || '').trim() : '';
-      label = tx('tk.tp.lesson', { t: can || ts[0] || '' });
+      label = tx(o.w ? 'tp.new' : 'tk.tp.lesson', { t: can || ts[0] || '' });
       ai = 'what the learner practised lately, like "' + ts.slice(0, 2).join('" and "') + '"';
       words = ts;
     } else if (o.k === 'bag' && F && F.WORDS && F.WORDS[o.id]) {
@@ -954,7 +999,7 @@
   // 家长页（game.js 的 parentHTML）：最近几段聊天的成绩单（S.talk.log 里最新的几段，新的在前）
   function recent(n) {
     if (!G || !G.S) return [];
-    return state().log.slice(0, n || 5).map(r => ({ t: r.t, name: nameOf(npcOf(r)), voice: r.voice | 0, used: (r.used || []).slice(), nw: (r.nw || []).slice(), sec: r.sec | 0, kind: r.kind || '' }));
+    return mineLog().slice(0, n || 5).map(r => ({ t: r.t, name: nameOf(npcOf(r)), voice: r.voice | 0, used: (r.used || []).slice(), nw: (r.nw || []).slice(), sec: r.sec | 0, kind: r.kind || '' }));
   }
   // 这几天第一次用上的词（家长页「这一周」）：days 是 'YYYY-MM-DD' 的数组；按第一次用上的先后排
   function wordsSince(days) {
@@ -963,6 +1008,13 @@
     return Object.keys(U).filter(k => U[k] && set.has(U[k].d)).sort((a, b) => String(U[a].d).localeCompare(String(U[b].d))).map(k => U[k].w);
   }
 
+  // 这条委托给不给现在这个人：小孩托的七条不给成年人（world.js 摆「?」、委托本用 quests() 挑过的单子；学校运动会那条排在最后）
+  const questFor = q => !!q && (!g13() || (EchoWho.ok(q.for || (q.kid ? 'young' : 'all')) && EchoWho.canTalkTo(q, 'quest')));
+  function quests(list) {
+    if (!g13()) return list;
+    const l = list.filter(questFor), end = q => q.id === 'q3-fair';
+    return g13() === 'adult' ? l.filter(q => !end(q)).concat(l.filter(end)) : l;
+  }
   // 大地图上的支线委托（quests.js，world.js 调）：只把委托的 id 交给中转服务，人设、目标、小步骤由服务器按 id 从 quests.js 里读；
   // APK 直连时本机按同一份拼（talk-core 的 questNpc）。界面上的目标、步骤、词卡也读那一份。
   // onResult({ done, stars, said })：这段聊天有了结果就告诉大地图——关掉界面时说一次；评语在后台才到的，到了再说一次（以后一次为准）
@@ -970,7 +1022,7 @@
   // 界面上的目标说明还是 quests.js 的中文 / 英文那两份，示范句、词卡、开场白用课程包里这门语言的（questLoc），委托人的名字按这门课的名字牌写
   function openQuest(qid, look, onResult) {
     const q = window.QUESTS && Object.prototype.hasOwnProperty.call(QUESTS.byId, qid) ? QUESTS.byId[qid] : null;
-    if (!q) return;
+    if (!q || !questFor(q)) return;
     if (G && G.lang) {
       const loc = questOk(qid) ? questLoc(qid) : null;
       if (!loc) { if (G.toast) G.toast(tx('tk.lang.h')); return; }
@@ -1000,10 +1052,67 @@
       words: loc.words.map(w => w.t), wordsZh: loc.words.map(w => w.zh),
     };
   }
+  // ---------- 生活情景（talk-scenes.js，13 岁以上才有；列表、卡片、办成了哪几件在 talk-scenes-ui.js）----------
+  // 手机只发情景的编号和「是谁」；人设、这次的价钱和时间由服务器拿同一份 talk-scenes.js 来拼（直连的在本机拼）。
+  // 服务器这次挑中的数在 ready 里回来（picks），打勾的时候原样带回去，屏幕上的示范句也照它写；他还没说出来的那个数盖着（…）
+  const uiL = () => (I18N ? I18N.lang() : 'zh');
+  // 现在能不能开：这个年龄能看、这门语言有、这种界面语言翻好了、服务器没关（/v1/me 的 scenes；还没登录先当能，点了会先请他登录）
+  function sceneOk(id) {
+    const SC = window.TALK_SCENES;
+    if (!SC || !g13() || !EchoWho.can('scenes') || !SC.can(id, g13()) || !SC.langOf(CL()) || langOff() || !SC.hasUi(id, uiL())) return false;   // langOff：服务器还不会用这门语言聊天
+    if (direct()) return true;
+    let me = null; try { me = cloudOn() && ACC() && ACC().me ? ACC().me() : null; } catch (e) { me = null; }
+    return cloudOn() && (!me || (Array.isArray(me.scenes) && me.scenes.includes(id)));
+  }
+  // 情景那几页（talk-scenes-ui.js）要的：按界面语言、他的名字写好的一件，加上那个人的头像；今天还能聊几秒（还没登录、不知道 = null）
+  function sceneLook(id) {
+    const L = window.EchoPeople && EchoPeople.LOOKS, v = sceneOk(id) ? TALK_SCENES.view(id, { ui: uiL(), lang: CL(), me: sayWho().name }) : null;
+    return v && Object.assign(v, { face: face({ lookObj: (L && L[v.look]) || undefined }) });
+  }
+  function leftSec() {
+    if (!cloudOn()) return direct() ? Math.max(0, DAILY_SEC - usage()) : null;
+    const A = ACC(), l = A && A.talkLeft ? A.talkLeft() : null; return l == null ? null : l + (A.bankLeft ? A.bankLeft() : 0);
+  }
+  // openScene(编号, { last 上次用的那几个数, onReady(picks) 连上了, onResult(结果) 聊完了 })；不能开 → false。
+  // onResult 收到 { done, stars, said, off, scene, picks, steps: [三件办成没有], turns }，先说一次、评语到了再说一次（和委托一样）
+  function openScene(id, o) {
+    if (!sceneOk(id)) return false;
+    const SC = window.TALK_SCENES, L = window.EchoPeople && EchoPeople.LOOKS, v = SC.view(id, { ui: uiL(), lang: CL(), me: sayWho().name }); o = o || {};
+    open({
+      id: 'dyn', scene: id, name: v.who, zh: v.name, lookObj: (L && L[v.look]) || undefined, voiceZh: '', top: v.title, topic: v.title, goalTx: v.set,
+      words: v.use.map(x => x.t), wordsM: v.use.map(x => x.m || ''), kind: 'scene', last: o.last || null, onReady: o.onReady, onResult: o.onResult,
+    });
+    return true;
+  }
+  // 给打勾、评语用的那个人（和服务器拼的一样）。还不知道这次是哪几个数：先给一个空架子，只是为了画步骤
+  function sceneBase(npc, picks) {
+    const b = picks ? TALK_SCENES.npc(npc.scene, { lang: CL(), picks, who: g13(), me: sayWho().name }) : null;
+    return b || { id: 'scene:' + npc.scene, scene: npc.scene, name: npc.name, goal: npc.topic, goalZh: npc.topic, opener: '', goals: [{ steps: [['', ''], ['', ''], ['', '']] }] };
+  }
+  const sceneView = c => TALK_SCENES.view(c.npc.scene, { ui: uiL(), lang: CL(), picks: c.picks, me: sayWho().name, heard: TALK_SCENES.heard(c.npc.scene, CL(), c.picks, c.turns.filter(t => t.who === 'npc').map(t => t.text)) });
+  // 三件事和示范句写进 goal.steps；聊天页开着的话，那几行跟着改（岛民把数说出来了，示范句就露出来）
+  function sceneSteps(c) {
+    const v = sceneView(c); if (!v) return;
+    v.goals.forEach((g, k) => { c.goal.steps[k] = { zh: g.text, en: g.say.t, task: g.text, txt: g.text, m: g.say.m || '' }; });
+    if (c !== C) return;
+    document.querySelectorAll('#tk-steps li').forEach((li, k) => { const s = li.querySelector('small'); if (s && c.goal.steps[k]) s.innerHTML = egHTML(c.goal.steps[k].en); });
+    if (c.say) sayDraw(c);
+  }
+  function sceneReady(c, picks) {
+    if (!TALK_SCENES.okPicks(c.npc.scene, picks)) return;
+    c.picks = c.npc.last = picks; c.base = sceneBase(c.npc, picks); sceneSteps(c);
+    const v = sceneView(c), el = $('#tk-ov .tk-gt'); if (el && v && v.brief) el.insertAdjacentHTML('beforeend', ' <b class="tk-brief">' + G.esc(v.brief) + '</b>');
+    if (typeof c.npc.onReady === 'function') try { c.npc.onReady(picks); } catch (e) { console.error(e); }
+  }
+  // 怎样算办成：三件里办成两件，长的那几件还要有「问出来的」那一件（talk-scenes.js 的 result）；说得太少照旧不算
+  function sceneJudge(c, ev) {
+    const R = TALK_SCENES.result(c.npc.scene, ev.steps); if (!R || ev.voice < 3) return;
+    ev.done = R.done; ev.stars = R.all ? 3 : R.done ? 2 : 1;
+  }
   function result(c) {
     const f = c.npc && c.npc.onResult; if (typeof f !== 'function') return;
     const ev = c.rec && c.rec.eval;
-    try { f({ done: !!(c.rec && c.rec.goal), stars: ev ? ev.stars : 0, said: c.turns.some(t => t.who === 'you') }); } catch (e) { console.error(e); }
+    try { f(Object.assign({ done: !!(c.rec && c.rec.goal), stars: ev ? ev.stars : 0, said: c.turns.some(t => t.who === 'you'), off: c.errWhy === 'quest' || c.errCode === 'scene' }, c.npc.scene ? { scene: c.npc.scene, picks: c.picks || null, steps: ev ? ev.steps : c.ticks.slice(), turns: c.turns.slice() } : null)); } catch (e) { console.error(e); }
   }
   // 现在能不能开聊（大地图上的委托先问一下）：能聊返回 ''；肯定聊不了就返回给孩子看的一句话（和聊天界面里连不上时说的一样）：
   // 没开通、手机说没网、今天的聊天时间用完了。密钥不对 / 额度用完由 game.js 的 chatKeyBad 判断，那一句用 errText('auth' / 'quota') 取
@@ -1022,7 +1131,8 @@
   const b64 = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   async function open(id) {
     if (langOff()) { if (G && G.toast) G.toast(tx('tk.lang.h')); return; }
-    const npc = typeof id === 'object' ? id : NPCS.byId[id]; if (!npc) return;
+    if (id && id.scene && !sceneOk(id.scene)) { if (G && G.toast) G.toast(tx('sit.gone')); return; }   // 登录完才知道服务器没开这一件
+    const npc = typeof id === 'object' ? id : NPCS.byId[id]; if (!npc || (npc !== id && !inList(npc))) return;
     if (C) { if (C.ending || C.done) close(); else return; }
     lmShut();   // 口语题预热的麦克风先关掉，聊天自己开
     // 新教学里还没同意：先弹同意那几页，同意完（不再 held）再接着开这段聊天；家长没同意就什么都不开、什么都不发
@@ -1036,15 +1146,18 @@
     // 别的课的委托：界面要的那几样自己拼（questBase：示范句、开场白是课程包里这门语言的）；课程包里没有这一条就不开
     const qb = npc.quest && cl ? questBase(QUESTS.byId[npc.quest], cl) : null;
     if (npc.quest && cl && !qb) return;
-    const base = qb || (npc.quest ? core.questNpc(QUESTS.byId[npc.quest]) : npc.desc ? core.personNpc(npc.desc) : npc), mk = memKey(npc), lvl = chatLv(), goal = core.goalOf(base, core.goalIndex ? core.goalIndex(base, T.n[mk] || 0, lvl) : T.n[mk] || 0);   // lvl：按能力走时岛民按第几级说话、挑哪个目标（没有 = null，照旧）
+    const w = g13(), base = npc.scene ? sceneBase(npc, null) : qb || (npc.quest ? core.questNpc(QUESTS.byId[npc.quest]) : npc.desc ? core.personNpc(npc.desc) : npc), mk = npc.scene ? 'scene:' + npc.scene : memKey(npc), lvl = chatLv(), goal = core.goalOf(base, core.goalIndex ? core.goalIndex(base, T.n[mk] || 0, lvl) : T.n[mk] || 0);
+    if (w && core.older) goal.opener = core.older(goal.opener);   // 13 岁以上：开场白里不叫 young、孩子（服务器拼的一样）
+    if (npc.scene) sceneSteps({ npc, goal, turns: [] });
+    // lvl：按能力走时岛民按第几级说话、挑哪个目标（没有 = null，照旧）
     // 别的课里地图上的人：示范句要是这门语言的——talk-core 拼出来的人不是这门语言就不显示示范句（不拿英语的例句教别的语言）
     if (cl && npc.desc && (!base || base.lang !== cl)) goal.steps.forEach(s => { s.en = ''; });
     const sayUi = !!(window.TALK_SAY && G.sayUi && G.sayUi());   // 照着说：卡片 + 「给我一句能说的」（自动化测试的浏览器里没写开关就当没有，页面和以前一样）
     // 目标：中文界面用中文的目标；别的界面语言用英文的（委托、岛民、地图上的人都有英文的 goal）。别的课里地图上的人：字表里那一句（说的是这门语言）
     // 上完课去用一用：目标那一句按界面语言写（字表）；步骤就是这节课的那几句
-    const goalTx = npc.desc && npc.desc.use ? tx('tk.use.goal', { name: npc.name }) : cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = T.mem[mk] || null;
+    const goalTx = npc.scene ? npc.goalTx : npc.desc && npc.desc.use ? tx('tk.use.goal', { name: npc.name }) : cl && npc.desc ? tx('tk.dyn.goal', { name: npc.name, lang: langName() }) : lbl({ zh: goal.goalZh || npc.goalZh || '', en: goal.goal || npc.goal || '' }), zh = npc.wordsZh || [], mem = npc.scene ? null : T.mem[memK(mk, w)] || null;   // 情景里说的是编出来的事：不带、也不记
     // 词卡下面的意思：英语课照旧（中文界面给中文，英语界面不给）；别的课按界面语言（wordMean）
-    const wm = k => (cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) || '');
+    const wm = k => (npc.wordsM ? npc.wordsM[k] || '' : cl ? wordMean(npc, k) : gloss({ zh: zh[k] }) || '');
     // 顶上：中文名 · 英文名（英语界面只有英文名）、话题（地图上的人 / 委托是拼好的 top）
     const nz = npc.zh === npc.name ? null : gloss({ zh: npc.zh }), top = npc.top != null ? npc.top : lbl({ zh: npc.topicZh, en: npc.topic });
     const ov = document.createElement('div');
@@ -1072,6 +1185,7 @@
     LAST = npc;
     // ui：这段聊天的界面语言（发给 AI：评语、打勾按它；「更好的说法」的解释是不是中文）
     C = { npc, base, mk, goal, level: lvl, ui: uiNow(), ws: null, bubble: null, holding: false, ready: false, ending: false, done: false, t0: Date.now(), turns: [], pend: [], live: null, ticks: goal.steps.map(() => false) };
+    if (w) C.w = w;        // 13 岁以上：这段聊天是哪一档的人聊的（评语、记录、记住的事照它）
     if (cl) C.lang = cl;   // 别的课：这段聊天说的是哪门语言
     if (window.EchoMusic) EchoMusic.hold(true);   // 聊天时麦克风一直开着：背景音乐静音
     const c = C;
@@ -1100,6 +1214,10 @@
     // 上完课去用一用（use）、今天的话题（topic）：有才带（talk-core 的 personNpc 照它们拼目标和人设；老服务器不认 topic 也没关系）
     if (npc.desc) { const d = npc.desc; q.set('p', b64(JSON.stringify(Object.assign({ name: d.name, g: d.g, kid: !!d.kid, role: d.role, island: d.island, place: d.place, lines: d.lines, words: d.words }, d.lang ? { lang: d.lang } : null, d.use ? { use: d.use } : null, d.topic ? { topic: d.topic } : null)))); }
     if (npc.quest) q.set('quest', npc.quest);   // 委托：只发 id
+    // 是谁（child / teen / adult）：只有公开版发。服务器拿它和账号上的年龄比，按小的那个算
+    if (whoNow()) q.set('who', whoNow());
+    // 情景：只发编号和学哪门（上次用的那几个数也带上，服务器这次挑别的）；这次的数在 ready 里回来
+    if (npc.scene) { q.set('scene', npc.scene); if (cl) q.set('lang', cl); if (npc.last) q.set('last', b64(JSON.stringify(npc.last))); }
     if (npc.quest && cl) q.set('lang', cl);     // 别的课的委托：再告诉服务器是哪门语言（TALK.md 第二轮：quest=<id>&lang=<语言>）
     // 能力级别和界面语言：中转服务只认 0–5 和认得的语言代码，那一段「怎么说话」在服务器上拼。
     // 界面不是中文时不管有没有级别都发 ui（别把他说成中国学生、评语按界面语言写）；中文界面、按课本走的照旧不发
@@ -1109,7 +1227,7 @@
     const code = LS('echo-talk-code'); if (code && !cloudOn()) q.set('code', code);
     if (cloudOn()) q.delete('dev');   // 服务器按账号算，不要设备号（API.md §8 的参数表里没有）
     let ws;
-    if (url === 'direct:') ws = directSocket(npc, (G.S.player && G.S.player.name) || '', goal.i, mem, lvl, c.ui);
+    if (url === 'direct:') ws = directSocket(npc, (G.S.player && G.S.player.name) || '', goal.i, mem, lvl, c.ui, w);
     else try { ws = new WebSocket(url + '/talk?' + q); } catch (e) { status(tx('tk.st.badurl', { url })); return; }
     // 云端模式：连上先发 {type:'auth', token}（令牌不进网址、日志）；空闲时每 30 秒 ping 一次（API.md §1、§8）
     if (cloudOn() && url !== 'direct:') {
@@ -1123,6 +1241,7 @@
       if (c !== C && !(m.type === 'eval' && c.ending && !c.done)) return;
       if (m.type === 'ready') {
         c.ready = true;
+        if (npc.scene) sceneReady(c, m.picks);
         // 今天聊天连上过（学习锁据此判断「Wi-Fi 连着但上不了网」：连上过就不算没网）
         { const L = G.dayLog(); if (!L.chatConn) { L.chatConn = 1; G.save(); } }
         if (LASTERR && LASTERR.where === 'chat') LASTERR = null;   // 这次连上了：以前「聊天连不上」的原因（密钥 / 额度 / 没网）作废，委托和学习锁不再拿它说事
@@ -1143,6 +1262,7 @@
         if (c.bubble) { c.bubble.textContent += m.delta; stick(); }
       } else if (m.type === 'npc_done') {
         c.responding = false; if (m.text) c.turns.push({ who: 'npc', text: m.text });
+        if (npc.scene && m.text) sceneSteps(c);   // 他说出来的那个数，示范句里不再盖着
         // 别的课：这句就是照着剧本说的开场白（一字不差）才标读音；岛民现场说的话不标
         if (c.lang && c.bubble && m.text && m.text.replace(/\s+/g, '') === String(c.goal.opener || '').replace(/\s+/g, '')) { const h = rbl(c.goal.opener); if (h.includes('<ruby>')) c.bubble.innerHTML = h; }
         // 说完的话可以点一下看中文（只有中文界面：英语界面就是在学这门语言，不翻译）；别的课点一下看意思（canZh）
@@ -1154,8 +1274,9 @@
         keepLast();
         if (OUT.last) ['#tk-re', '#tk-slow'].forEach(s => { const b = $(s); if (b) b.disabled = false; });
         // 一个字都没听到的气泡（没出声 / 杂音）：等 5 秒，字还没来就删掉（正在按着说的那个不删）
-        const empty = c.pend.filter(b => !b._has && b !== c.live);
-        if (empty.length) setTimeout(() => empty.forEach(b => { if (!b._has && b !== c.live) { b.remove(); dropPend(c, b); } }), 5000);
+        // （出过声的不删：是实时听写自己没给结果，不是他没说——整段再认一遍，lostHeard）
+        const empty = c.pend.filter(b => !b._has && !b._lost && b !== c.live);
+        if (empty.length) setTimeout(() => empty.forEach(b => { if (!b._has && b !== c.live) lostHeard(c, b); }), 5000);
         // 边说边出的字有了，可最后的结果一直没来：岛民答完再等 3 秒还没来，就自己定下来（settleHeard）
         const half = c.pend.filter(b => b._has && b !== c.live && b.classList.contains('wait'));
         if (half.length) setTimeout(() => half.forEach(b => settleHeard(c, b)), 3000);
@@ -1194,6 +1315,17 @@
         else if (c.npc.quest) { relayLangsSet(relayHttp(), relayLangs(), { q: relayLangs('q').filter(x => x !== c.lang), t: relayLangs('t') }); relayAsk(); }
         else { relayLangsSet(relayHttp(), Array.isArray(m.supported) ? m.supported : relayLangs().filter(x => x !== c.lang)); relayAsk(); }
       }
+      else if (m.type === 'error' && c.npc.scene && !c.ready && (m.field === 'scene' || m.code === 'scene')) {
+        // 情景：服务器没开这一件（或者不给这个年龄的人）——说这一件现在开不了，不叫人找家长
+        c.err = tx('sit.gone'); c.errCode = 'scene'; c.errWhy = 'busy';
+        status('⚠️ ' + c.err);
+        if (cloudOn()) { try { if (ACC()) ACC().refresh(); } catch (e) { /* 账号模块出错 */ } }   // 手机记着的单子旧了：重新问一次
+      }
+      else if (m.type === 'error' && c.npc.quest && !c.ready && (m.field === 'npc' || m.code === 'npc')) {
+        // 服务器还不认得这条委托（app 比服务器新）：照「还没准备好」说，不算连不上，也不叫孩子去找家长；大地图上这次先把它收起来（result 的 off）
+        c.err = tx('tk.err.quest'); c.errCode = 'quest'; c.errWhy = 'quest';
+        status('📋 ' + c.err);
+      }
       else if (m.type === 'error') {
         c.err = m.zh; c.errCode = m.code;
         if (c.ready && (m.code === 'upstream' || m.code === 'closed')) c.upErr = true;   // 连上以后服务器出错 / 断开
@@ -1205,7 +1337,7 @@
       else if (m.type === 'eval') { clearTimeout(c.evalTimer); finishWith(c, m.eval, m.sec, m.left, 'eval'); }
     };
     ws.onerror = () => {
-      if (c !== C || c.ending || c.ready || c.errCode === 'lang') return;
+      if (c !== C || c.ending || c.ready || c.errCode === 'lang' || c.errCode === 'quest' || c.errCode === 'scene') return;
       // 直连（APK）的原因在 LASTERR 里（原生回的 HTTP 401 / 找不到服务器……）；中转服务没开时只知道「连不上」
       const le = LASTERR && Date.now() - LASTERR.at < 3000 ? LASTERR.why : '', why = noteErr(c, { code: 'net', zh: '', why: le });
       if (!le) errRaw(/^direct:/.test(url) ? '' : tx('tk.err.conn', { url }));
@@ -1254,7 +1386,7 @@
       c.tail = () => {
         clearTimeout(tm); c.tail = null;
         if (C !== c) return;   // 聊天已经关了
-        const rec = stop(); wsSend({ type: 'commit' });
+        const rec = stop(); wsSend({ type: 'commit' }); saidIn(rec);
         // 这一句的声音跟着气泡走，最后的结果到了就扔掉。不到 0.3 秒的那边不收（talk-core 的 commit），也不会有回话：按没说上算，别让气泡一直挂着
         if (MIC.got >= MIC.rate * 0.3 || !(MIC.ctx || MIC.bad)) { if (b) b._pcm = rec; return; }
         // 按住了却一点声音都没收到（iPhone 放过别的声音、来过电话以后会这样）：说清楚、重开麦克风。
@@ -1331,7 +1463,7 @@
     }
     b._settling = false;
     if (c !== C || !b.isConnected || !b.classList.contains('wait')) return;   // 等的时候最后的结果到了
-    text = snapHeard(c, String(text || b.textContent || '').trim());
+    text = snapHeard(c, String(text || (b._has ? b.textContent : '') || '').trim());   // 一个字都没来过的气泡里只有「……」，不是他说的话
     if (!text) return;
     b.textContent = text; b.classList.remove('wait'); b._pcm = null; dropPend(c, b);
     const turn = { who: 'you', text };
@@ -1341,6 +1473,17 @@
     if (b._item) { c.soft = c.soft || {}; c.soft[b._item] = b; }
     heard(c, text);
     stick();
+  }
+  // 岛民都答完了，这一句还一个字没来。真没出声（按着没说、杂音）：气泡删掉。出过声的：是听写自己没给结果，别当成他没说——
+  // 整段声音自动再认一遍（settleHeard）；还是认不出来，气泡留着、写明不怪他，请他接着聊。结果晚到了照常填进来、照常算句数
+  async function lostHeard(c, b) {
+    if (c !== C || !b.isConnected) return;
+    const pcm = b._pcm, m = voiceMeter();
+    if (pcm) { let t = 0; pcm.chunks.forEach(d => { t += d.length / pcm.rate * 1000; m.add(rmsOf(d), d.length / pcm.rate, t); }); }
+    if (m.on == null || m.all < 0.3) { b.remove(); dropPend(c, b); return; }
+    await settleHeard(c, b);
+    if (c !== C || !b.isConnected || b._has || !b.classList.contains('wait')) return;
+    b._lost = true; b._pcm = null; b.textContent = tx('tk.you.lost'); stick();
   }
   // 孩子用语音说了一句（识别结果）：算句数、目标词卡片变绿、实时打勾
   function heard(c, text) {
@@ -1461,7 +1604,7 @@
     const core = Core(), turns = c.turns.slice(-30), n = c.goal.steps.length;
     try {
       if (direct()) {
-        const body = core.stepsBody(c.base, c.goal.i, turns, c.ui); if (!body) return [];
+        const body = core.stepsBody(c.base, c.goal.i, turns, c.ui, c.w); if (!body) return [];
         const r = await nativePost(core.EVAL_URL, JSON.stringify(body), 12000);
         if (!r.ok) { noteAi('steps', r.text); return []; }
         const j = JSON.parse(r.text); textUse(j);
@@ -1470,7 +1613,7 @@
       if (relayHttp()) {
         // 别的课：多带一个 lang（课程的单元角色服务器按 id 就知道语言；地图上的人只有名字，靠它知道这段聊的是哪门语言）
         // 上完课去用一用：u 是那几句（服务器照它拼一句一步，和界面上的对得上）
-        const r = await relayPost('/steps', { npc: c.npc.id, nm: c.npc.id === 'dyn' ? c.npc.name : undefined, u: (c.npc.desc && c.npc.desc.use) || undefined, q: c.npc.quest || undefined, g: c.goal.i, ui: c.ui !== 'zh' ? c.ui : undefined, lang: c.lang || undefined, turns: turns.map(t => ({ who: t.who, text: t.text, typed: !!t.typed })) }, 12000);
+        const r = await relayPost('/steps', { npc: c.npc.id, nm: c.npc.id === 'dyn' ? c.npc.name : undefined, u: (c.npc.desc && c.npc.desc.use) || undefined, q: c.npc.quest || undefined, g: c.goal.i, ui: c.ui !== 'zh' ? c.ui : undefined, lang: c.lang || undefined, scene: c.npc.scene || undefined, picks: (c.npc.scene && c.picks) || undefined, turns: turns.map(t => ({ who: t.who, text: t.text, typed: !!t.typed })) }, 12000);
         if (!r.ok) { noteAi('steps', 'HTTP ' + r.status + ' ' + r.text); return []; }
         return (JSON.parse(r.text).done || []).map(x => x | 0).filter(x => x >= 0 && x < n);
       }
@@ -1624,7 +1767,7 @@
     const core = Core(); let zh = '';
     try {
       if (direct()) {
-        const r = await nativePost(core.EVAL_URL, JSON.stringify(cl ? core.zhBody(text, { lang: cl, ui: uiNow() }) : core.zhBody(text)), 10000);
+        const r = await nativePost(core.EVAL_URL, JSON.stringify(cl ? core.zhBody(text, { lang: cl, ui: uiNow(), who: g13() }) : g13() ? core.zhBody(text, { who: g13() }) : core.zhBody(text)), 10000);
         if (r.ok) { const j = JSON.parse(r.text); textUse(j); zh = core.parseZh(j); } else noteAi('zh', r.text);
       } else if (relayHttp()) {
         const r = await relayPost('/zh', cl ? { text, lang: cl, ui: uiNow() } : { text }, 10000);
@@ -1680,7 +1823,8 @@
     return true;
   }
   // 安卓返回键（game.js 的 EchoBack 调）：聊天开着就「结束并评价」（评价出来了再按一次就关掉），返回 true；没开着返回 false
-  function endIfOpen() { if (!C) return false; end('back'); return true; }
+  // 聊天没开着：情景那几页开着就关它那一层（talk-scenes-ui.js）
+  function endIfOpen() { if (!C) return !!(window.EchoScenes && EchoScenes.back && EchoScenes.back()); end('back'); return true; }
   function close() {
     const c = C; if (!c) return;
     C = null;
@@ -1715,6 +1859,7 @@
     if (m.code === 'auth') A.lost();
     else if (m.code === 'quota') A.noteQuota('talk');
     else if (m.code === 'consent') A.refresh();
+    if (m.need === 'who') return;   // 换自己的账号：那一页是 who-ui.js 的，这里只写那句话
     const w = m.code === 'auth' ? 'signin' : m.code === 'consent' ? 'consent' : m.code === 'quota' ? 'quota' : '';
     if (!w || c.ready || c !== C || $('#tk-fix')) return;
     const s = $('#tk-status');
@@ -1734,7 +1879,7 @@
   // 云端模式的错误码（API.md §8）→ 这边的原因：quota 和中转服务的 daily 一样算「今天的聊天时间用完了」（学习锁照 chatDaily 办）
   const CLOUD_WHY = { quota: 'daily', auth: 'signin', consent: 'consent', rate: 'busy', provider: 'busy', conflict: 'busy', unavailable: 'busy', timeout: 'network', server: 'busy', bad_request: 'network', too_large: 'network' };
   function noteErr(c, m) {
-    const cw = cloudOn() && !m.why ? CLOUD_WHY[m.code] || '' : '';
+    const cw = cloudOn() && !m.why && m.need === 'who' ? 'who' : cloudOn() && !m.why ? CLOUD_WHY[m.code] || '' : '';
     if (cw && cw !== 'daily') LASTERR = { why: cw, where: 'chat', at: Date.now() };
     const why = m.why || cw || (m.code === 'daily' ? 'daily' : m.code === 'code' ? 'code' : m.code === 'busy' ? 'busy' : noteAi('chat', m.zh));
     const L = G.dayLog();
@@ -1770,7 +1915,8 @@
   }
   function settle(c, raw, sec, how) {
     const core = Core(), T = state(), npc = c.npc, L = G.dayLog();
-    const ev = c.lang ? judgeOf(c.goal, c.turns, raw, c.ticks, c.level) : core.judge(c.goal, c.turns, raw, c.ticks, c.level);   // 别的课：数句子按这门语言的规则
+    const ev = c.lang || c.w ? judgeOf(c.goal, c.turns, raw, c.ticks, c.level, c.w) : core.judge(c.goal, c.turns, raw, c.ticks, c.level);   // 别的课：数句子按这门语言的规则
+    if (ev && npc.scene) sceneJudge(c, ev);
     let rec = c.rec, coins = 0, newGoal = false;
     if (!rec) {
       rec = c.rec = {
@@ -1778,6 +1924,8 @@
         turns: c.turns.slice(0, 40).map(t => t.typed ? { who: t.who, text: t.text, typed: 1 } : { who: t.who, text: t.text }),
         eval: null, sec: sec != null ? sec : Math.round((Date.now() - c.t0) / 1000), voice: c.lang ? voiceCnt(c.turns, c.level) : core.voiceLines(c.turns, c.level),
       };
+      if (c.w) rec.w = c.w;   // 13 岁以上：哪一档的人聊的（没写 = 孩子的）
+      if (npc.scene) { rec.sc = npc.scene; if (c.picks) rec.picks = c.picks; }
       if (how !== 'eval') rec.late = how;   // 老师没来得及评价（timeout 超时 / lost 断开）
       if (c.say && c.say.shown) rec.say = 1;   // 这段聊天开着「照着说」（句数、打勾、星星的规矩不变，只是记一下）
       // 成绩单（2026-12-21）：用上的词卡（used）、其中第一次用上的（nw）；上完课去用一用 / 今天的话题记一下是哪种（kind）
@@ -1788,15 +1936,16 @@
       L.chatSec = (L.chatSec || 0) + (rec.sec | 0);   // 家长页「这一周聊了几分钟」
       if (npc.id !== 'dyn') T.n[c.mk] = (T.n[c.mk] || 0) + 1;   // 下次换一个目标（地图上的人只有一个目标，不用数）
     }
-    if (ev) { rec.eval = ev; delete rec.late; if (!ev.ai) rec.late = how; }
+    // 13 岁以上：手机上不留「说到难过、有危险」的标记（评语里那两格也不存）；他自己当场照样看得到那句 💛
+    if (ev) { rec.eval = c.w ? Object.assign({}, ev, { concern: false, concernWhy: '' }) : ev; delete rec.late; if (!ev.ai) rec.late = how; }
     // 安全标记：模型说的，或者本机查到的
-    if (((ev && ev.concern) || core.worried(c.turns)) && !rec.concern) {
+    if (!c.w && ((ev && ev.concern) || core.worried(c.turns)) && !rec.concern) {
       rec.concern = 1; rec.why = (ev && ev.concernWhy) || '';   // 模型没说是哪句（本机查到的）：空着，显示时用字表那句（whyOf）
       L.concern = (L.concern || 0) + 1;
     }
     if (ev && ev.done && !rec.goal) {
       rec.goal = 1; newGoal = true; L.chatGoals = (L.chatGoals || 0) + 1;
-      const key = (npc.id === 'dyn' ? 'p-' + npc.name : npc.id) + ':' + G.dayStr();   // 地图上的人按名字算，每人每天一次金币
+      const key = (npc.scene ? c.mk : npc.id === 'dyn' ? 'p-' + npc.name : npc.id) + ':' + G.dayStr();   // 地图上的人按名字算，每人每天一次金币
       if (!T.days[key]) { T.days[key] = 1; coins = 10 + 5 * ev.stars; G.S.coins += coins; rec.coins = coins; }
       if (G.qProg) G.qProg('talk', 1);   // 每日任务「和岛民聊天，完成 1 个目标」
     }
@@ -1812,8 +1961,9 @@
       // 第二个参数存成这句的中文意思：评语是按别的界面语言写的，解释就不是中文，不存
       // 别的课：西语、中文照样进（复习时按这门语言的规则打分）；日语一句一句看——读音表认得全的才进（tipToRev），认不全的只在评语里显示
       if (G.revAddFree) ev.tips.forEach(t => { if (!c.lang || tipToRev(t.better)) G.revAddFree(t.better, c.ui === 'zh' ? t.zh : '', t.said); });
-      remember(c.mk, ev);
+      if (!npc.scene) remember(c.mk, ev, c.w);
     }
+    if (npc.scene && window.EchoScenes && EchoScenes.keep) try { EchoScenes.keep({ scene: npc.scene, rec, ev, turns: c.turns, bad: !!(ev && ev.concern) || core.worried(c.turns, c.w) }); } catch (e) { console.error(e); }
     // 连上过、服务器真出错，又没拿到老师的评价：今天的聊天这一项免了（没网、一开始就没连上的不算）
     if (!(ev && ev.ai) && c.upErr && navigator.onLine !== false) failDay(c);
     for (const k of Object.keys(T.days)) if (!k.endsWith(G.dayStr())) delete T.days[k];
@@ -1834,19 +1984,21 @@
     }
   }
   // 岛民记住这次聊到的游戏里的小事（只存在这台手机里）和老师改过的一句，下次开场提起
-  function remember(mk, ev) {
-    const T = state(), core = Core(), old = T.mem[mk] || {}, seen = new Set();
+  function remember(mk0, ev, w) {
+    const mk = memK(mk0, w), T = state(), core = Core(), old = T.mem[mk] || {}, seen = new Set();
     const facts = (ev.memory || []).concat(old.facts || []).filter(x => { const k = String(x).toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
-    const m = core.memOf({ facts, better: ev.tips && ev.tips[0] ? ev.tips[0].better : '' });
+    const mo = { facts, better: ev.tips && ev.tips[0] ? ev.tips[0].better : '' }, m = w ? core.memOf(mo, '', w) : core.memOf(mo);   // 13 岁以上：单位、健康、钱、家里人这些再过一道，不记
     if (!m) { delete T.mem[mk]; return; }
     T.mem[mk] = { facts: m.facts, better: m.better, t: Date.now() };
     const ks = Object.keys(T.mem);
     if (ks.length > 40) ks.sort((a, b) => (T.mem[a].t || 0) - (T.mem[b].t || 0)).slice(0, ks.length - 40).forEach(k => delete T.mem[k]);
   }
 
-  function evalBtns(c) {
+  function evalBtns(c, left) {
+    if (c.npc.scene && window.EchoScenes && EchoScenes.endBtns) return EchoScenes.endBtns({ scene: c.npc.scene, all: !!(c.rec && c.rec.eval && c.rec.eval.stars === 3), out: !!outLine(c, left) || c.errWhy === 'daily' });
     // 大地图上的委托：完成了回去领奖励；没完成可以马上再试一次，也可以以后再说（委托一直留着）
     if (c.npc.quest) {
+      if (c.errWhy === 'quest') return '<div class="tk-btns"><button class="btn" data-act="talk_close">' + hx('tk.btn.back') + '</button></div>';   // 服务器不认得这条：再试也没用
       return c.rec && c.rec.goal ? '<div class="tk-btns"><button class="btn" data-act="talk_close">' + hx('tk.btn.reward') + '</button></div>'
         : '<div class="tk-btns"><button class="btn" data-act="talk_again" data-npc="dyn">' + hx('tk.btn.retry') + '</button><button class="btn ghost" data-act="talk_close">' + hx('w.q.later') + '</button></div>';
     }
@@ -1883,14 +2035,22 @@
     const why = c.err ? c.errWhy || errWhy(c.err) : '', raw = c.err ? String(c.err).replace(/\s*[（(]?direct:[）)]?/g, '').trim() : '';
     box.innerHTML = '<div class="tk-eval"><img src="' + face(c.npc) + '" alt="">' +
       (why === 'daily' ? '<b>' + hx('tk.e.daily.h') + '</b><p>' + esc(kidErr(why)) + '</p>'
+        : why === 'quest' ? '<b>' + hx('tk.e.quest.h') + '</b><p>' + esc(kidErr(why)) + '</p>'
         : c.err ? '<b>' + hx('tk.e.fail.h') + '</b><p>' + esc(kidErr(why)) + '</p>' + (raw && raw !== kidErr(why) ? '<p class="tk-raw">' + hx('tk.e.raw', { raw }) + '</p>' : '')
         : '<b>' + hx('tk.e.quiet.h') + '</b><p>' + hx('tk.e.quiet.p') + '</p>') +
-      progLine() + (left != null ? '<p class="tk-time">' + hx('tk.left', { n: Math.floor(left / 60) }) + '</p>' : '') + outLine(c, left, why === 'daily') + evalBtns(c) + '</div>';
+      progLine() + (left != null ? '<p class="tk-time">' + hx('tk.left', { n: Math.floor(left / 60) }) + '</p>' : '') + outLine(c, left, why === 'daily') + evalBtns(c, left) + '</div>';
   }
   function showEval(c, r, left) {
     const esc = G.esc, ev = r.ev, rec = r.rec, box = $('#tk-ov .tk-box'); if (!box) return;
     const steps = c.goal.steps, typed = c.turns.some(t => t.who === 'you' && t.typed), voice = rec.voice;
     const coins = r.coins;
+    if (ev && c.npc.scene && window.EchoScenes && EchoScenes.endHTML) {   // 生活情景：办成了哪几件、他说的那句、下次试一样（talk-scenes-ui.js）
+      box.innerHTML = '<div class="tk-eval sit-end" id="tk-rc"><img class="all" src="' + face(c.npc) + '" alt="">' + EchoScenes.endHTML({ scene: c.npc.scene, rec, ev, turns: c.turns, steps: steps.map((s, k) => ({ txt: stepTxt(s, k), en: s.en })), bad: ev.concern }) +
+        '<div class="all">' + (ev.concern ? '<p class="tk-note">' + hx('tk.r.concern') + '</p>' : '') + (ev.ai ? '' : '<p class="tk-note">' + hx('tk.r.noai') + '</p>') + (coins ? '<p class="tk-coin">' + hx('tk.r.coins', { n: coins }) + '</p>' : '') +
+        '<p class="tk-time">' + hx('tk.time', { n: rec.sec }) + (left != null ? ' · ' + hx('tk.left', { n: Math.floor(left / 60) }) : '') + '</p>' + (ev.ai ? '<p class="tk-ai-line">' + hx('tk.r.ai') + (cloudOn() ? ' <button class="link tk-rep-eval" data-act="talk_report_eval">' + hx('ac.t.report.eval') + '</button>' : '') + '</p>' : '') + outLine(c, left) + '</div>' + evalBtns(c, left) + '</div>';
+      if (ev.stars === 3 && r.newGoal && G.confetti) G.confetti(80);
+      return;
+    }
     // 小步骤：中文界面照旧；别的界面语言没有步骤说明的（「第 n 步」）后面带上示范句
     const stepR = (s, k) => esc(stepTxt(s, k)) + (!zhUi() && !s.task && s.en ? ' <small>' + egHTML(s.en) + '</small>' : '');
     // 「更好的说法」哪几句明天进每日复习（别的课一句一句看，tipToRev；英语课都进）：都进 / 都不进 / 只有一部分进，标题各一句
@@ -1933,16 +2093,18 @@
     if (add) { U[day] = (U[day] || 0) + add; LS('echo-talk-usage', JSON.stringify(U)); }
     return U[day] || 0;
   }
-  function directSocket(npcIn, player, gi, mem, level, ui) {
+  function directSocket(npcIn, player, gi, mem, level, ui, who) {
     const C = window.TalkCore, N = window.EchoNative, id = ++nid;
     const sock = { readyState: 0, onmessage: null, onerror: null, onclose: null };
     const toGame = m => { if (sock.onmessage) sock.onmessage({ data: JSON.stringify(m) }); };
     const shut = () => { if (sock.readyState === 3) return; sock.readyState = 3; delete NWS[id]; if (sock.onclose) sock.onclose(); };
-    const npc = npcIn.quest ? C.questNpc(window.QUESTS && QUESTS.byId[npcIn.quest]) : npcIn.desc ? C.personNpc(npcIn.desc) : npcIn;
+    // 情景：直连的时候数在手机上挑，规矩和服务器一样（能不能看先问过了）
+    const picks = npcIn.scene ? TALK_SCENES.pick(npcIn.scene, Math.random, npcIn.last) : null;
+    const npc = npcIn.scene ? sceneBase(npcIn, picks) : npcIn.quest ? C.questNpc(window.QUESTS && QUESTS.byId[npcIn.quest]) : npcIn.desc ? C.personNpc(npcIn.desc) : npcIn;
     const left = DAILY_SEC - usage();
     if (!npc || left < 20) { setTimeout(() => { toGame({ type: 'error', code: 'daily', zh: tx(npc ? 'tk.err.daily' : 'tk.err.nonpc') }); shut(); }, 0); sock.send = () => {}; sock.close = shut; return sock; }
     const S = C.session({
-      npc, player: String(player).replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 16), limitSec: Math.min(SESSION_SEC, left), leftSec: left, goal: gi, memory: mem, level, ui,
+      npc, player: String(player).replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 16), limitSec: Math.min(SESSION_SEC, left), leftSec: left, goal: gi, memory: mem, level, ui, who, picks,
       up: m => { try { N.wsSend(id, JSON.stringify(m)); } catch (e) {} },
       out: toGame,
       evaluate: (n, turns, o) => new Promise(res => {
@@ -1993,6 +2155,7 @@
   async function relayPost(path, body, ms) {
     if (held()) return { ok: false, status: 0, text: 'held' };
     // 云端模式：同样的路径和请求体（/v1/asr、/tip、/tts、/zh、/steps、/place），带登录令牌；没登录不发出去，直接回 401（API.md §8）
+    if (whoNow()) body = Object.assign({}, body, { who: whoNow() });   // 是谁：只有公开版带（家庭版的请求和以前一字不差）
     if (cloudOn()) return ACC() ? ACC().post(path, body, ms || CFG.httpWait) : { ok: false, status: 0, text: 'no account module' };
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || CFG.httpWait);
     try {
@@ -2006,13 +2169,13 @@
   async function aiTip(target, heard) {
     // iPhone 的本机识别不联网、不用登录也能打分：没网、云端模式没登录时点评就不要了（不白发一个请求、不挂「没网」的红条）
     if ((typeof navigator !== 'undefined' && navigator.onLine === false) || (cloudOn() && !(ACC() && ACC().signed()))) return '';
-    const ui = uiNow(), k = ui + '|' + target + '|' + heard, core = Core();
+    const ui = uiNow(), w = g13(), k = (w ? w + '|' : '') + ui + '|' + target + '|' + heard, core = Core();
     if (TIPS[k] !== undefined) return TIPS[k];
     // 别的课（TALK.md 第二轮）：服务器会用这门语言写点评才问（tipOk；game.js 的 aiTip 也先问过），请求里多带一个 lang——
     // 提示词由服务器按 talk-core 的 tipBody(target, heard, ui, lang) 拼。APK 直连在别的课里不走这里（tipOk 是 false）。英语课的请求一字不变
     const cl = CL();
     if (G && G.lang && !tipOk()) return '';
-    const body = core.tipBody(target, heard, ui);
+    const body = w ? core.tipBody(target, heard, ui, '', w) : core.tipBody(target, heard, ui);
     let tip = '';
     try {
       if (direct()) { const r = await nativePost('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', JSON.stringify(body), 10000); if (r.ok) { const j = JSON.parse(r.text); textUse(j); tip = j.choices[0].message.content; } else noteAi('tip', r.text); }
@@ -2062,7 +2225,7 @@
   const GEN = { off: {} };   // 这次打开 App 记着：哪个服务器的哪门语言出不了题（老服务器回 404、不会这门语言回 400）
   const genOk = () => { try { return !!(Core() && Core().genBody) && !(typeof navigator !== 'undefined' && navigator.onLine === false) && (direct() || (!!relayHttp() && !(cloudOn() && !(ACC() && ACC().signed())))); } catch (e) { return false; } };
   async function genQuiz(raw) {
-    const core = Core(), o = core && core.genIn ? core.genIn(raw) : null;
+    const core = Core(), o = core && core.genIn ? core.genIn(g13() ? Object.assign({}, raw, { who: g13() }) : raw) : null;
     if (!o || !genOk()) return null;
     try {
       if (direct()) {
@@ -2162,32 +2325,41 @@
   // 等 p，最多 ms 毫秒；没等到、出错都是 null（iPhone 上 resume()、getUserMedia() 有时一直不回）
   const soon = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
   // 有没有人在说话（网页自己量）：
-  // · 「响」的线跟着房间走：平时 0.02（均方根）；安静的房间里小声说话的人也算，最低放到 0.009；
+  // · 「响」的线跟着房间走：平时 0.02（均方根）；安静的房间里小声说话的人也算，极安静时最低到 0.006（只管录音起止）；
   // · 桌子碰一下、点话筒的那一声不算开口：响够 0.1 秒（响的加、不响的减一半）才算（on 是开口的时刻，last 是最近一次响的时刻）；
   // · 吵的地方（底噪在原生的线 0.015 上下、又不到说话那么响）原生会一直说「在出声」：这里看声音比底噪高出多少，停了认得出来（noisy / still）
+  let VMLAST = null;   // 最近一次听的那把尺子（试炼问「是不是风太大」时看它，见 noise()）
   function voiceMeter() {
-    let run = 0, sum = 0, sec = 0, floor = null, lo = 0;
+    let run = 0, sum = 0, sec = 0, floor = null, lo = 0, low = Infinity, high = 0;
     const win = [], m = {
-      on: null, last: 0, all: 0,
-      thr: () => (floor == null ? 0.02 : Math.max(0.009, Math.min(0.02, floor * 3))),
-      noisy: () => floor != null && floor >= 0.012 && floor < 0.06,
+      on: null, last: 0, all: 0, say: 0,   // all：响的一共几秒；say：说话一共几秒（字和字中间 0.3 秒以内的空也算在说）
+      thr: () => (floor == null ? 0.02 : Math.max(floor < .0015 ? .006 : .009, Math.min(.02, floor * 3))),
+      noisy: () => floor != null && floor >= 0.012 && floor < 0.06, floor: () => floor,
       still: () => lo,   // 比底噪高不出多少，已经多少秒了
       add(rms, s, t) {
-        const loud = rms >= m.thr();
+        // 刚开时还不知道底噪，先观察一个窗口。低电平几乎不变的风扇声不能算开口。
+        low = Math.min(low, rms); high = Math.max(high, rms);
+        const loud = rms >= m.thr() && (!m.noisy() || rms > floor * 1.25);
         run = Math.max(0, run + (loud ? s : -s / 2));
-        if (loud) { m.all += s; m.last = t; }
-        if (m.on == null && run >= 0.1) m.on = t - run * 1000;
+        if (loud) { const gap = m.last ? (t - m.last) / 1000 - s : 0; m.all += s; m.say += s + (gap > 0 && gap <= .3 ? gap : 0); m.last = t; }
         sum += rms * rms * s; sec += s;
         if (sec >= 0.1) {
           const v = Math.sqrt(sum / sec); sum = 0;
+          if (floor == null && v >= .012 && v < .06 && high <= low * 1.15) { run = 0; m.all = m.say = 0; m.last = 0; }
+          high = 0; low = Infinity;
           if (v > 3e-4) { win.push(v); if (win.length > 25) win.shift(); floor = Math.min.apply(null, win); }   // 刚开麦克风的那一小段全是 0，不算底噪
           lo = floor == null || v < floor * 1.8 ? lo + sec : 0; sec = 0;
         }
+        if (m.on == null && run >= 0.1) m.on = t - run * 1000;
         return m.noisy() ? lo === 0 : loud;
       },
     };
-    return m;
+    return (VMLAST = m);
   }
+  // 真正开口的时间（game.js 的 addSec，今天的 saidS）：开过口才算，只算量到人声的那几秒
+  const addSaid = m => { if (m && m.on != null && G && G.addSec) G.addSec('saidS', m.say); };
+  // 聊天按住说的那一句：录好的声音量一遍（最多 30 秒）
+  function saidIn(rec) { if (!rec) return; const keep = VMLAST, m = voiceMeter(); let t = 0; rec.chunks.forEach(d => { t += d.length / rec.rate * 1000; m.add(rmsOf(d), d.length / rec.rate, t); }); VMLAST = keep; addSaid(m); }
   // 麦克风这会儿还给不给声音（2026-11-22 老板的截图：对战里点话筒等了 5 秒「没听清」，角标 fed0 v:-——
   // 预热着的麦克风在 iPhone 上放过别的声音以后，流还「开着」，可一点声音都不送了）。最近 0.3 秒有声音进来就算；
   // 刚 resume 的要一会儿才来：最多再等 ms 毫秒
@@ -2291,7 +2463,7 @@
     const tok = cloudOn() && ACC() ? ACC().token() : '';
     if (cloudOn() && !tok) { setTimeout(() => on('error', '{"error":"auth"}'), 0); return { send() {}, close() {} }; }
     let ws;
-    const qs = [code ? 'code=' + encodeURIComponent(code) : '', lang && lang !== 'en' ? 'lang=' + encodeURIComponent(lang) : ''].filter(Boolean).join('&');
+    const qs = [code ? 'code=' + encodeURIComponent(code) : '', lang && lang !== 'en' ? 'lang=' + encodeURIComponent(lang) : '', whoNow() ? 'who=' + whoNow() : ''].filter(Boolean).join('&');
     try { ws = new WebSocket(url + '/asr-rt' + (qs ? '?' + qs : '')); } catch (e) { setTimeout(() => on('error', e.message), 0); return { send() {}, close() {} }; }
     ws.onopen = () => { if (tok) try { ws.send(JSON.stringify({ type: 'auth', token: tok })); } catch (e) { /* 断了 */ } on('open'); };
     ws.onmessage = e => {
@@ -2331,6 +2503,8 @@
   //   一律同一次里接着走云端识别（录好的声音一起交过去，不用再说一遍）；云端用不了就按「没听清」回（有提示、算一次尝试）。
   //   原因记在 D.fell。「没有 / 不允许」（unavailable / denied / restricted）这次打开 App 记住，不再每题先试本机（回到前台再问一次原生，打开了就又用本机）；
   //   别的原因（原生出错、没认出字、开不起来、超时）连着两次也记住（off = 'fails'），2 分钟里不再试本机。
+  // · 识别引擎自己出错（D.bad：原生报错、超时、开不起来）和「没认出字」是两回事：不是他没说好。云端用得了就同一次里走云端；
+  //   用不了的，录好的声音直接交给本机再试一次（不用他再说一遍），还是出错 → err 'engine'：game.js 不算一次尝试、不叫人大声，换成听的题。
   // · 每次识别的计时（点了到开始听、第一个字、结束、最后一个字到结束）和本机那几样（送了几段声音、有没有人声）留在内存里：
   //   EchoTalk.lastSpeech() / speechLog()，不上传；测试版的版本角标显示最近一次的（echo-native.js 的 addBeta）。
   // · 想对比时可以临时关掉本机识别：localStorage['echo-sr'] = 'cloud'（只给调试用，界面上没有开关）。
@@ -2338,15 +2512,18 @@
   //   等它把听到的认完（final）再打分，最多 0.7 秒——以前一判断说完就把识别扔掉，最后零点几秒常常没认出来，「明明说了最后一个词却算没说」。
   // · 几种听法：事件里的 alts 是识别自己排出来的前几种（原生的 alternatives / transcriptions），跟着结果一起交给 game.js 挑（altCut）。
   // off：这次打开 App 不再用本机的原因；offAt：'fails' 是什么时候记的（2 分钟以后再给它一次机会）；noAlts：不要「几种听法」
+  let lastStart = 0;
   const NSP = { st: null, off: '', offAt: 0, fails: 0, noPre: false, noAlts: false };
   const SRLOG = [];
   const nspHas = () => { try { const N = window.EchoNative; return !!(window.ECHO_IOS && N && typeof N.speechStart === 'function' && typeof N.speechState === 'function' && typeof N.speechStop === 'function'); } catch (e) { return false; } };
   const nspUsable = st => !!st && st.onDevice !== false && st.auth !== 'denied' && st.auth !== 'restricted';
   // 现在口语题会不会先用本机识别（还没问到原生的状态时先当能用：开不起来同一次里就改走云端）
   // 「连着两次没认出来」只歇 2 分钟（歇过以后再一次没认出来就又歇）：以前这次打开 App 都不用了，没登录的人后面就一道口语题都做不了
-  const localSR = () => {
+  const localSR = lang => {
     if (NSP.off === 'fails' && Date.now() - NSP.offAt > 120000) { NSP.off = ''; NSP.fails = 1; }
-    return nspHas() && !NSP.off && (!NSP.st || nspUsable(NSP.st)) && LS('echo-sr') !== 'cloud';
+    // speechState 只查英语。英语没有装，仍应允许别的课程用自己的地区码试开。
+    const st = NSP.st, other = !!(lang && lang.apple && st && st.locale && lang.apple !== st.locale);
+    return nspHas() && !NSP.off && (!st || nspUsable(st) || (other && !/^(denied|restricted)$/.test(st.auth))) && LS('echo-sr') !== 'cloud';
   };
   function nspRefresh() {
     if (!nspHas()) return Promise.resolve(null);
@@ -2360,6 +2537,8 @@
   }
   // 本机识别一次：→ { text, err, how }；本机没认出字、要改走云端时 → null（D.fell 写着原因；D.micP 是开麦克风的那一次、D.pre 是已经录好的声音，云端接着用）
   const PRE_SEC = 20;   // 给云端接着用的声音最多存多少秒
+  // 识别引擎自己的错：原生的 error 事件、开的时候报错、一直不回话。1110（没听到说话）不算；「没有 / 不允许」「正在下模型」「没认出字」各有各的走法，也不算
+  const engBad = (code, nerr) => /^(error|end-error|timeout|busy)$/.test(code) && !/\b1110\b/.test(nerr || '');
   // 说到一半停下来想下一个词的人别掐断（2026-11-24，老板在西语「说出回答」里：「这个我都没说完，他就停止识别了」——
   // 这句话 6 个词，听到 4 个，停了不到 1 秒就交卷了）。o.units：这句话大约有几个词（game.js 按题目算的，**只管等多久，不交给识别**）。
   // 听到的够数 → 0（照原来的 0.4 / 0.6 秒）；只差一点（八成以上）→ 1300；差得多 → 2000：不出声要满这么多毫秒才算说完。
@@ -2377,12 +2556,14 @@
   function nativeListen(o, D) {
     return new Promise(resolve => {
       const N = window.EchoNative, id = ++nid, now = () => performance.now();
-      const short = !!o.short, need = o.long ? 1500 : short ? 400 : 600;
+      const short = !!o.short, need = o.pause || (o.long ? 1500 : short ? 400 : 600);   // o.pause：想好了再接着说的停顿有多长（「一分钟说说你自己」，teach/minute.js）
       let done = false, nok = false, mic = null, started = 0, text = '', chg = 0, voice = false, voiceOff = 0, tick = 0, tm = 0, raw = '';
       let pend = [], pendN = 0, q = [], preN = 0, loudN = 0, heardTold = false, told = false, sa = false;
       let cands = [], ending = '', endT = 0, sent = false;   // cands：识别自己给的几种听法；ending：正在收尾（wrapUp），是因为什么结束的
       const segs = [], pre = [], st = { pos: 0 }, vm = voiceMeter();
-      D.eng = 'device'; D.fed = 0;
+      // again：上一次引擎出错时已经录到的声音（自动再试的这一次先把它交过去）；over：那时候他已经说完了（或者自己点了停），交完就收尾
+      const again = D.again || null, over = again ? D.over : '';
+      D.again = null; D.over = ''; D.bad = false; D.eng = 'device'; D.fed = 0; D.mine = id;
       const say = s => { if (o.onState) o.onState(s); };
       // 别的语言的课：第一个词、有几个词交给 LANG（o.head / o.count；日语、中文没有空格）
       const first = o.head || (s => (s.split(' ')[0] || '').toLowerCase()), nUnits = o.count || (s => s.split(' ').length);
@@ -2391,11 +2572,16 @@
       // 收尾。原生还没回 speechStart 的（比如麦克风被拒得比原生开好还快）：等它回了 ok 再叫停一次，别让那一次一直开着
       const cleanup = () => {
         window.removeEventListener('echo-speech', onEv); clearInterval(tick); clearTimeout(tm); clearTimeout(tmWait); if (SR.stop === userStop) SR.stop = null;
-        if (NWS[id]) NWS[id] = type => { delete NWS[id]; if (type === 'ok') stopNative(); };
+        if (NWS[id]) {
+          // 停止命令不带会话号。上一题迟到的回执，不能关掉新题的识别。
+          NWS[id] = type => { delete NWS[id]; if (type === 'ok' && lastStart === id) stopNative(); };
+          setTimeout(() => { delete NWS[id]; }, 60000);
+        }
       };
       // 有没有人声：网页量到的（响过 0.2 秒以上）或者原生说出过声
-      const heardVoice = () => (mic && loudN >= mic.rate * 0.2) || D.voice != null;
-      const vo = () => ((mic && loudN >= mic.rate * 0.2 ? 'w' : '') + (D.voice != null ? 'n' : '')) || '-';
+      const webVoice = () => vm.on != null && vm.all >= .2;
+      const heardVoice = () => webVoice() || D.voice != null;
+      const vo = () => ((webVoice() ? 'w' : '') + (D.voice != null ? 'n' : '')) || '-';
       // 设置里的「话筒测试」（o.keep）：这一次录到的声音还给它放一遍，只在内存里
       const kept = r => { if (o.keep && preN) r.wav = wavBytes(pre, preN, mic ? mic.rate : LM.rate); return r; };
       // 结束、不改走云端：麦克风照云端那样预热着（15 秒内再点不用重开）
@@ -2410,11 +2596,13 @@
       const fall = (code, soft) => {
         if (done) return; done = true;
         stopNative(); cleanup();
-        D.fell = code || 'error'; D.vo = vo(); D.pre = pre;
+        D.fell = code = code || 'error'; D.vo = vo(); D.pre = pre; D.over = ending;
+        D.bad = engBad(code, D.nerr);
         if (code === 'unavailable' || code === 'denied' || code === 'restricted') NSP.off = code;
         else if (soft || code === 'preparing') { /* 不算进「连着两次没认出来」（见 check 里的 stuck） */ }
         else if (code === 'notext' && loudN < (mic ? mic.rate : 16000) * 0.6) { /* 只有一点点声音：多半是人没说清楚，不怪手机 */ }
-        else if (code !== 'end-background' && ++NSP.fails >= 2) { NSP.off = 'fails'; NSP.offAt = Date.now(); }
+        else if (D.bad && D.retry) { /* 马上自动再试一次（listenOnce）：先不数 */ }
+        else if (code !== 'end-background' && (NSP.fails += D.bad && again ? 2 : 1) >= 2) { NSP.off = 'fails'; NSP.offAt = Date.now(); }
         resolve(null);
       };
       // 把攒着的不满 0.1 秒的声音也送过去
@@ -2441,21 +2629,25 @@
       const QUIET = { silence: 1, max: 1, done: 1 };
       const finish = (how, sure) => {
         if (done) return;
-        if (ending) { if (how !== 'match') how = ending; D.fin = now() - endT; }
+        const bad = how === 'error' && engBad(how, D.nerr) && !text.trim();   // 收尾的时候引擎才报错，也是引擎出错，不是「没听清」「停了」
+        if (ending) { if (how !== 'match' && !bad) how = ending; D.fin = now() - endT; }
         else if (!sure && wrapUp(how)) return;
         const t = text.trim();
         if (t) { NSP.fails = 0; end({ text: t, err: null, how, ms: Math.round(now() - D.t0), alts: cands }); return; }
         if (how === 'user') { end({ text: '', err: 'aborted', how }); return; }
+        // 来电话、锁屏、切到后台：不是他没说好，按「没答」算（aborted），不扣一次机会
+        if (how === 'end-background') { end({ text: '', err: 'aborted', how }); return; }
         if (!heardVoice() && (QUIET[how] || (how === 'error' && /\b1110\b/.test(D.nerr || '')))) { end({ text: '', err: 'no-speech', how }); return; }
         fall(QUIET[how] ? 'notext' : how);
       };
       // 学的人点停：等手机把最后一点认完（wrapUp）；程序叫停（换题、关对话框、要念句子了，hard）：当场结束，不占着话筒
-      const userStop = hard => finish('user', hard === true);
+      const userStop = (hard, cancel) => cancel ? end({ text: '', err: 'aborted', how: 'user' }) : finish('user', hard);
       const feed = b => { D.fed++; try { N.speechFeed(id, b); } catch (e) { /* 老的壳子没有 speechFeed */ } };
       // 麦克风的每一小块（AudioWorklet，浮点）：先存一份（改走云端时用），量一下响不响，攒够 0.1 秒换成 16kHz 16 位 PCM 送给原生（原生还没开好就先排着）
       const sink = d => {
+        if (sent) return;   // 回放和备用录音也停在空包前
         if (preN < mic.rate * PRE_SEC) { pre.push(d); preN += d.length; }
-        if (done || sent) return;   // 已经改走云端：只存着，等 cloudListen 接手
+        if (done) return;   // 已经改走云端：只存着，等 cloudListen 接手
         const rms = rmsOf(d), t = now();
         if (rms > 0.02) loudN += d.length;
         vm.add(rms, d.length / mic.rate, t);
@@ -2474,6 +2666,7 @@
       const ready = () => {
         if (done || !nok || !mic || started) return;
         started = now(); D.listen = started - D.t0;
+        if (over && D.canFin && !ending) { finish(over); return; }
         if (!ending) tick = setInterval(check, 50);
       };
       // 开麦克风（和云端识别同一个 lmOpen）。被拒 → not-allowed（game.js 弹「去打开」）
@@ -2481,8 +2674,9 @@
         D.micP = lmOpen().catch(e => ({ err: 'audio-capture', why: (e && e.name) || 'audio' }));
         D.micP.then(m => {
           if (m.err) { if (!done) end({ text: '', err: m.err, why: m.why, how: 'mic' }); return; }
-          if (done && !D.pre) { if (!LM.sink) lmRelease(); return; }   // 麦克风开好以前就结束了（被下一题接走了就别碰）
+          if (done && !D.pre) { if (!LM.sink && D.mine === id) lmRelease(); return; }   // 麦克风开好以前就结束了（被下一题、或者自动再试的那一次接走了就别碰）
           mic = m; if (D.mic == null) D.mic = now() - D.t0;
+          if (again) { again.splice(0).forEach(sink); if (loudN > m.rate * .3) { told = heardTold = true; say(tx('tk.asr.busy')); } }   // 刚才录到的先交过去；已经说过了就写「识别中」，不再请他说
           tell();
           lmTap(sink, D.t0);   // 已经改走云端的：sink 只往 D.pre 里存
           ready();
@@ -2559,7 +2753,12 @@
         }
         const still = t - chg;
         const lack = lackWait(o, text, nUnits), old = still >= need && (!on || still >= need + 1200);
-        if (!lack) { if (old) finish('done'); return; }
+        if (!lack) {
+          // 有收尾回执、两边都量过人声才并行计时，留出改字的时间。
+          const quiet = !on && voiceOff && vm.on != null && t - Math.max(vm.last, voiceOff) >= 300;
+          if (old || (D.canFin && !o.long && !o.patient && quiet && still >= 300)) finish('done');
+          return;
+        }
         if (old) D.lack = lack;   // 照原来的规矩这时候已经交卷了（角标的 w：这一次多等过）
         // 听到的比这句话少：字停住、并且不出声，两样都满 wait 毫秒才算说完。
         // 只看字停没停不行：手机出字比声音晚（新引擎晚 1 秒多），人接着说了、字还没出来，这时再停一下就被当成说完了
@@ -2572,7 +2771,7 @@
       const ns = NSP.st, asks = !ns || ns.auth !== 'authorized';
       // 麦克风还没开好（冷的时候要零点几秒）：先写「准备中」，开好了再写「请说」，免得照着「正在听」开口的人头一个字没录进去
       const tmWait = setTimeout(() => { if (!done && !told && !asks) say(tx('tk.asr.wait')); }, 200);
-      tm = setTimeout(() => { if (!nok) fall('timeout'); }, asks ? 60000 : 5000);
+      tm = setTimeout(() => { if (!nok) fall('timeout'); }, asks ? 60000 : again ? 3000 : 5000);
       NWS[id] = (type, data) => {
         delete NWS[id]; if (!ending) clearTimeout(tm);
         let j = {}; try { j = JSON.parse(data || '{}') || {}; } catch (e) { j = {}; }
@@ -2592,6 +2791,7 @@
       // engine：调试时 localStorage['echo-sr-engine'] = 'sf' 只用老引擎（和新的 SpeechAnalyzer 对比快慢）；平时不带
       const eng = LS('echo-sr-engine') === 'sf' ? { engine: 'sf' } : null;
       // prearm：提前备好的分析器出过「有声音不出字」以后，这次打开 App 不再用它（老的壳子不认这一项）；alts：要不要「几种听法」（平时不写 = 要）
+      lastStart = id;
       try { N.speechStart(id, JSON.stringify(Object.assign({ short, long: !!o.long, locale: o.lang ? o.lang.apple : 'en-US', rate: 16000 }, eng, NSP.noPre ? { prearm: false } : null, NSP.noAlts ? { alts: false } : null))); } catch (e) { fall('error'); }
     });
   }
@@ -2608,11 +2808,13 @@
     const rec = { at: D.at, eng: D.eng || '', short: D.short, how: (r && r.how) || '', ok: !!(r && r.text), err: (r && r.err) || '', fell: D.fell || '',
       listen: ms(D.listen), first: ms(D.first), voice: ms(D.voice), wv: ms(D.wv), end: ms(now - D.t0), lag: D.chg ? ms(now - D.chg) : null, ready: ms(D.ready), nms: D.nms == null ? null : D.nms,
       remic: D.remic || 0, stale: LM.stale };
+    if (VMLAST && VMLAST.floor() != null) { rec.floor = Math.round(VMLAST.floor() * 1e4) / 1e4; rec.noisy = VMLAST.noisy() ? 1 : 0; }   // 周围有多吵
     if (D.lack) rec.lack = D.lack;   // 听到的比这句话少、多等了（lackWait 的毫秒数；角标的 w）
     if (D.we != null) rec.we = ms(D.we);
     if (D.fin != null) rec.fin = ms(D.fin);   // 说完以后等手机把最后一点认完，等了多少毫秒（角标的 f）
     if (D.nalt > 1) rec.nalt = D.nalt;        // 识别给了几种听法（角标的 a；pick 是打分用了第几种，game.js 打完分写进来）
     if (D.nerr) rec.nerr = D.nerr;
+    if (D.tried) rec.tried = D.tried;         // 引擎出错、自动再试过一次：第一次是什么错
     // 本机识别那几样（试过本机才有）：开麦克风 / 原生开好用了几毫秒、送过去几段声音、原生说收到几段、有没有人声（w 网页 / n 原生 / - 没有）、这次打开 App 还用不用本机
     if (D.fed != null) Object.assign(rec, { mic: ms(D.mic), nok: ms(D.nok), fed: D.fed, nfed: D.nfed == null ? null : D.nfed, vo: D.vo || '', off: NSP.off || '', neng: D.neng || '', pre: D.npre ? 1 : 0, stuck: D.stuck || 0, noPre: NSP.noPre ? 1 : 0 });
     SRLOG.push(rec); if (SRLOG.length > 20) SRLOG.shift();
@@ -2635,21 +2837,32 @@
     const un = Math.max(o.units || 0, o.unitsMax || 0);   // 几个答案长短不一样：最长录多久按最长的那个
     if (!o.maxMs && o.patient && un > 2) o.maxMs = Math.min(18000, 4000 + un * 1500);
     else if (!o.maxMs && un > 5) o.maxMs = Math.min(15000, 3000 + un * 1000);
-    const D = { at: Date.now(), t0: performance.now(), short: !!o.short, eng: '', fell: '' };
+    const D = { at: Date.now(), t0: performance.now(), short: !!o.short, eng: '', fell: '' }, meter0 = VMLAST;
     let r = null;
-    if (localSR() && !C) r = await nativeListen(o, D);
+    // 云端用不了的原因（'' = 用得了）。用不了的，本机引擎出错时自动再试一次
+    const noCloud = () => (o.noCloud ? 'lang' : !cloudSR() ? 'nokey' : cloudOn() && !(ACC() && ACC().signed()) ? 'signin' : '');
+    if (localSR(o.lang) && !C) {
+      D.retry = !!noCloud();
+      r = await nativeListen(o, D);
+      if (!r && D.bad && D.retry && !document.hidden) {
+        D.tried = D.fell + (D.nerr ? ' ' + D.nerr : ''); D.retry = false; D.again = D.pre || []; D.pre = null; D.fell = D.nerr = '';
+        r = await nativeListen(o, D);
+      }
+    }
     if (!r && D.fell) {
       // 本机没认出字，云端又用不了（没有密钥 / 云端模式没登录）：
       //   本机这次打开 App 不用了（unavailable / denied / 连着两次）→ 和以前没有 AI 时一样（game.js 走「先跳过」、请他登录）；
       //   本机还能用（只是这一次没认出来）→ 按「没听清」回：有提示、算一次尝试，再说一次
+      //   引擎自己出错、自动再试一次还是出错 → 'engine'：不算他没说好（game.js 换成听的题）
       // o.noCloud：别的语言的课在云端模式里、服务器不认这门语言（GET /v1/me 没有 speechLangs 或者里面没有它，game.js 看），也按「云端用不了」算
-      const why = o.noCloud ? 'lang' : !cloudSR() ? 'nokey' : cloudOn() && !(ACC() && ACC().signed()) ? 'signin' : '';
+      const why = noCloud();
       //   preparing（这门语言的模型手机正在下）→ 告诉他等一会儿，这一题可以先跳过
-      if (why) { const pre = D.pre; dropPre(D); r = D.fell === 'preparing' ? { text: '', err: 'nokey', why: 'preparing' } : NSP.off ? { text: '', err: 'nokey', why } : { text: '', err: 'no-speech', why: 'device', how: D.fell };
+      if (why) { const pre = D.pre; dropPre(D); r = D.fell === 'preparing' ? { text: '', err: 'nokey', why: 'preparing' } : D.bad ? { text: '', err: 'engine', why: 'device', how: D.fell, loud: /[wn]/.test(D.vo || '') } : NSP.off ? { text: '', err: 'nokey', why } : { text: '', err: 'no-speech', why: 'device', how: D.fell };
         if (o.keep && pre && pre.length) r.wav = wavBytes(pre, pre.reduce((a, x) => a + x.length, 0), LM.rate); }
     }
     if (!r && o.noCloud) { dropPre(D); r = { text: '', err: 'nokey', why: 'lang' }; }
     if (!r) { D.eng = 'cloud'; r = await cloudListen(o, D); }
+    if (VMLAST !== meter0) addSaid(VMLAST);   // 最后那把尺子量过全部的声音（改走云端、再试一次的时候，前面录的会先补进去）
     // 没拿到字：把「🎤 请说……」「🎧 识别中……」那一行清掉（每个调用的地方都显示这一行，不清就像卡住了；提示由调用的地方按 fail 写）
     if (r && !r.text && o.onState) { try { o.onState(''); } catch (e) { /* 页面已经换了 */ } }
     return srNote(D, r);
@@ -2693,31 +2906,52 @@
           ready = true; D.ready = performance.now() - D.t0; queue.forEach(s => sock.send(s)); queue = [];
         } else if (type === 'message') {
           let m; try { m = JSON.parse(data); } catch (e) { return; }
-          if (m.type === 'conversation.item.input_audio_transcription.text') { cur = (m.text || '') + (m.stash || ''); heard(); }
+          if (m.type === 'conversation.item.input_audio_transcription.text') { clearTimeout(grace); cur = (m.text || '') + (m.stash || ''); heard(); }
           else if (m.type === 'conversation.item.input_audio_transcription.completed') {
             RTA.fails = 0; inSpeech = false; texts.push(m.transcript || ''); cur = ''; heard();
             // 说完一段：稍等一下，孩子没接着说就结束（句子中间停顿了会接着识别下一段）。
             // 听到的比这句话少（lackWait）：多等一会儿——服务器是停了 vad 毫秒才说「这一段完了」的，这里补到一共不出声 lack 毫秒
             const lack = lackWait(o, full(), cnt), vad = o.short ? 400 : o.long ? 1000 : 600;
             if (lack) D.lack = lack;
-            clearTimeout(grace); grace = setTimeout(() => finish('done'), Math.max(o.short ? 200 : o.long ? 1500 : 500, lack - vad));
+            clearTimeout(grace); grace = setTimeout(() => finish('done'), Math.max(o.pause ? o.pause - vad : o.short ? 200 : o.long ? 1500 : 500, lack - vad));
           } else if (m.type === 'input_audio_buffer.speech_started') { inSpeech = true; clearTimeout(grace); }
           else if (m.type === 'error') fail(JSON.stringify(m.error || m).slice(0, 200));
         } else if (type === 'error' || type === 'closed') fail(type === 'error' ? String(data || '') : '');
       }, o.lang && o.lang.cloud);
+      // 整包和尾包走同一套换采样率状态。手动停时别扔掉不足 0.1 秒的尾音。
+      const flush = () => {
+        if (dead || !pendN) return;
+        const s = JSON.stringify({ type: 'input_audio_buffer.append', audio: pcmB64(glue(pend, pendN), rate, st) });
+        pend = []; pendN = 0;
+        if (ready) sock.send(s); else if (queue.length < 120) queue.push(s);
+      };
       const finish = async why => {
         if (done) return; done = true;
+        // 教学课的定时停要交出现有文字。换页才丢弃，两者都不用等尾包或重传。
+        const immediate = why === 'hard' || why === 'cancel';
+        if (!immediate && ready) flush();
+        // 最后一包交完就通知上游，等回字时服务器才知道已没有声音。
+        if (sock && ready) { try { sock.send(JSON.stringify({ type: 'session.finish' })); } catch (e) {} }
         clearTimeout(grace); clearInterval(wd); SR.stop = null; lmRelease();
         // 本机先判断说完了，但实时识别还没把这一段认完（刚连上 / 网慢，服务器还压着没处理的声音）：
         // 最多再等 2.5 秒它的「认完了」——只拿到半句就交卷会被当成说错
-        const settled = () => texts.length && !inSpeech;
-        if (why !== 'match' && why !== 'done' && why !== 'user' && sock && ready && !dead && said() && !settled()) {
-          const t1 = performance.now();
-          await new Promise(r => { const iv = setInterval(() => { if (settled() || dead || performance.now() - t1 > 2500) { clearInterval(iv); r(); } }, 40); });
+        const settled = () => texts.length && !inSpeech && !cur;
+        if (!immediate && why !== 'match' && why !== 'done' && sock && ready && !dead && said() && !settled()) {
+          // 等的时候换页了（cancel）：马上收，不然下一页点话筒会被当成「停」
+          const t1 = performance.now(), stop = (hard, cancel) => { if (cancel) cut = true; };
+          let cut = false;
+          SR.stop = stop;
+          await new Promise(r => { const iv = setInterval(() => { if (cut || settled() || dead || performance.now() - t1 > (why === 'user' ? 700 : 2500)) { clearInterval(iv); r(); } }, 40); });
+          if (SR.stop === stop) SR.stop = null;
+          if (cut) { over = true; clearTimeout(grace); if (sock) setTimeout(() => sock.close(), 400); return resolve({ text: '', err: 'aborted', how: 'user' }); }
         }
         over = true; clearTimeout(grace);
         const partial = !settled() && why !== 'match' && why !== 'user';
-        if (sock) { try { sock.send(JSON.stringify({ type: 'session.finish' })); } catch (e) {} setTimeout(() => sock.close(), 400); }
+        if (sock) setTimeout(() => sock.close(), 400);
+        if (immediate) {
+          const text = why === 'cancel' ? '' : full();
+          return resolve({ text, err: text ? null : 'aborted', how: 'user' });
+        }
         const t = full();
         if (t && !partial) return resolve({ text: t, err: null, ms: Math.round(performance.now() - t0), how: why });
         // how 也带上（只给角标 / speechLog 看：云端这条路没出字时分得清是没人说话 silence、到时间了 max、还是麦克风不出声 nodata）
@@ -2727,24 +2961,20 @@
         const w = await wholeAsr(chunks, len, rate, o.lang && o.lang.cloud);
         resolve(w.text || !t ? Object.assign(w, { how: 'whole' }) : { text: t, err: null, how: 'partial' });
       };
-      SR.stop = () => finish('user');
+      SR.stop = (hard, cancel) => finish(cancel ? 'cancel' : hard ? 'hard' : 'user');
       const sink = d => {
         if (done) return;
         chunks.push(d); len += d.length;
         // 攒够 0.1 秒送一次
         if (!dead) {
           pend.push(d); pendN += d.length;
-          if (pendN >= rate * 0.1) {
-            const s = JSON.stringify({ type: 'input_audio_buffer.append', audio: pcmB64(glue(pend, pendN), rate, st) });
-            pend = []; pendN = 0;
-            if (ready) sock.send(s); else if (queue.length < 120) queue.push(s);
-          }
+          if (pendN >= rate * 0.1) flush();
         }
         const now = performance.now(), loud = vm.add(rmsOf(d), d.length / rate, now);
         if (vm.on != null) { if (D.wv == null) D.wv = vm.on - D.t0; D.we = vm.last - D.t0; }
         // 本机的停顿判断只是保底：实时识别正常时它会先结束；不正常时停 1.1 秒就整段识别
         if (loud) quiet = 0;
-        else if (said()) { if (!quiet) quiet = now; else if (now - quiet > (o.long ? 2600 : dead ? 1100 : lackWait(o, full(), cnt) ? Math.max(2600, lackWait(o, full(), cnt) + 600) : 1800)) finish('silence'); }
+        else if (said()) { if (!quiet) quiet = now; else if (now - quiet > (o.pause ? o.pause + 1100 : o.long ? 2600 : dead ? 1100 : lackWait(o, full(), cnt) ? Math.max(2600, lackWait(o, full(), cnt) + 600) : 1800)) finish('silence'); }
         if (now - t0 > (o.maxMs || 8000)) finish('max');
         else if (!said() && now - t0 > 5000) finish('silence');
       };
@@ -2797,15 +3027,15 @@
     if (G.renderHome) G.renderHome();
     relayAsk();   // 别的课：换了服务地址，重新问它会不会用这门语言聊
   }
-  const npcOf = r => NPCS.byId[r.npc] || { zh: r.nz || r.nm || r.npc, name: r.nm || r.npc };
+  const npcOf = r => (r.sc ? null : NPCS.byId[r.npc]) || { zh: r.nz || r.nm || r.npc, name: r.nm || r.npc };
   // 记录里岛民的名字：中文界面用中文名，英语界面用英文名（中文名是内容）
   const nameOf = n => { const z = gloss({ zh: n.zh }); return z != null ? z : n.name; };
   // 安全标记的原因：模型写的那句；本机查到的（老记录里存的是中文那句）按界面语言显示
   const whyOf = r => (!r.why || (I18N && r.why === I18N.t('tk.why.def', null, 'zh')) ? tx('tk.why.def') : r.why);
   const turnsHTML = (r, n) => r.turns.map(t => '<div class="' + t.who + (t.typed ? ' typed' : '') + '"' + (t.typed ? ' data-typed="' + hx('tk.log.typed') + '"' : '') + '>' + (t.who === 'you' ? hx('tk.log.me') : hx('tk.log.who', { name: n.name })) + G.esc(t.text) + '</div>').join('');
   function showLog() {
-    const esc = G.esc, T = state();
-    const rows = T.log.map(r => {
+    const esc = G.esc;
+    const rows = mineLog().map(r => {
       const n = npcOf(r);
       return '<div class="tk-lr"><b>' + esc(nameOf(n)) + '</b> <small>' + new Date(r.t).toLocaleString(loc()) + (r.eval ? ' · ' + '★'.repeat(r.eval.stars) + (r.eval.done ? ' · 🎯' : '') : '') + (r.voice != null ? hx('tk.log.voice', { n: r.voice }) : '') + '</small>' +
         turnsHTML(r, n) + '</div>';
@@ -2815,17 +3045,19 @@
   // 家长看看：有安全标记的聊天（孩子说到难过、被欺负、有危险……）全文。要家长密码；看过的点「家长看过了」，周报就不再提示
   let parentUntil = 0;
   function concernSheet(again) {
+    if (!canMark()) return;
     if (!again || Date.now() > parentUntil) {
       if (G.parentOk && !G.parentOk(tx('g.set.saf.look'))) return;   // game.js 的字表：「看需要注意的聊天」
       parentUntil = Date.now() + 5 * 60000;
     }
     const esc = G.esc, T = state(), list = T.log.filter(r => r.concern);
-    const rows = list.map(r => {
+    const leg = legWorry('worryRows', []).map(w => '<div class="tk-concern"><b>' + esc(w.day) + '</b><p class="why">⚠️ ' + esc(w.text) + '</p>' + (w.more ? '<p>' + esc(w.more) + '</p>' : '') + (w.seen ? '<small>' + hx('tk.concern.seen') + '</small>' : '<button class="btn small" data-act="talk_ack" data-w="' + w.i + '">' + hx('tk.concern.seen') + '</button>') + '</div>').join('');
+    const rows = leg + list.map(r => {
       const n = npcOf(r);
       return '<div class="tk-concern"><b>' + esc(nameOf(n)) + '</b> <small>' + new Date(r.t).toLocaleString(loc()) + '</small>' +
         '<p class="why">⚠️ ' + esc(whyOf(r)) + '</p><div class="tk-lr">' + turnsHTML(r, n) + '</div>' +
         (r.seen ? '<small>' + hx('tk.concern.seen') + '</small>' : '<button class="btn small" data-act="talk_ack" data-t="' + r.t + '">' + hx('tk.concern.seen') + '</button>') + '</div>';
-    }).join('') || '<p>' + hx('tk.concern.none') + '</p>';
+    }).join('') || leg || '<p>' + hx('tk.concern.none') + '</p>';
     G.openModal('<h2>' + hx('tk.concern.btn') + '</h2><p class="muted">' + hx('tk.concern.p') + '</p><div class="tk-logs">' + rows + '</div><button class="btn" data-act="close">' + hx('g.close') + '</button>');
   }
   function privacySheet() {
@@ -2850,6 +3082,8 @@
     G = api;
     nspRefresh();   // iPhone：本机识别能不能用（不弹框）
     relayAsk();     // 别的课（网页版）：问一次中转服务会不会用这门语言聊（英语课、云端模式、APK 直连不问）
+    // 聊到一半换了人（账号变小、撤回了同意）：这一段算原来那个人的，马上收起来
+    if (window.EchoWho && EchoWho.on) EchoWho.on('change', () => { const c = C; if (c && (c.w || '') !== g13()) { end('back'); if (C === c) close(); } });
     return {
       talk_open: t => open(t.dataset.npc),
       talk_topic: () => openTopic(),
@@ -2883,7 +3117,7 @@
       talk_privacy: () => privacySheet(),
       talk_forget: () => { state().mem = {}; G.save(); G.toast(tx('tk.forgot')); },
       talk_concerns: () => concernSheet(false),
-      talk_ack: t => { const r = state().log.find(x => x.t === +t.dataset.t); if (r) { r.seen = 1; G.save(); } concernSheet(true); },
+      talk_ack: t => { if (t.dataset.w != null) { if (window.EchoLegend) EchoLegend.worrySeen(+t.dataset.w); concernSheet(true); return; } const r = state().log.find(x => x.t === +t.dataset.t); if (r) { r.seen = 1; G.save(); } concernSheet(true); },
       // 云端模式：举报一句 AI 的话（带上它和前面最多 7 句）/ 评语；被服务器挡住时状态行下面的按钮
       talk_report: t => { const c = C, k = +t.dataset.k; if (!c || !ACC() || !(k >= 0)) return; ACC().reportSheet(repOf(c, c.turns.slice(Math.max(0, k - 7), k + 1))); },
       talk_report_eval: () => {
@@ -2907,13 +3141,14 @@
     });
   }
   window.EchoTalk = {
-    init, homeHTML, open, openPerson, openQuest, blocked, errText: errTxt, relayUrl, cloudSR, listenOnce, aiTip, placeJudge, genQuiz, genOk, cloudTTS, speechLang, keyTest, get AI_LABEL() { return aiLabel(); }, stopListen: hard => SR.stop && SR.stop(hard === true),
+    init, homeHTML, open, openPerson, openQuest, quests, questFor, openScene, sceneOk, sceneLook, leftSec, blocked, errText: errTxt, relayUrl, cloudSR, listenOnce, aiTip, placeJudge, genQuiz, genOk, cloudTTS, speechLang, keyTest, get AI_LABEL() { return aiLabel(); }, stopListen: (hard, cancel) => SR.stop && SR.stop(hard === true, cancel === true),
     today, endIfOpen, concerns, isOpen: () => !!C, lastErr: () => LASTERR, NEED, cfg: CFG, nativeCall,
     // iPhone 的本机识别：口语题现在会不会先用它、最近一次 / 最近 20 次识别的计时（只在内存里）、给设置页 / 小检查 / 周报的话
     localSR, level: micLevel, micOff, lastSpeech: () => (SRLOG.length ? Object.assign({}, SRLOG[SRLOG.length - 1]) : null), speechLog: () => SRLOG.map(x => Object.assign({}, x)),
     // 测试用：装成 iPhone 上「麦克风开着、一点声音都不送」（截掉 AudioWorklet 送来的声音；重开麦克风是新的一份，不受影响）
     _micMute: n => { [LM, MIC].forEach(m => { if (!m.node) return; const f = m.node.port.onmessage; m.node.port.onmessage = n ? e => { if (m === MIC && MIC.on && MIC.got < n) f(e); } : null; }); },
     // 测试用：换采样率（滤波 + 取样）和「有没有人说话」这两个纯函数
+    noise: () => (VMLAST && VMLAST.floor() != null ? { floor: VMLAST.floor(), noisy: VMLAST.noisy() } : null),   // 最近一次听的时候周围有多吵；没听过 = null
     _to16: to16, _voiceMeter: voiceMeter,
     // game.js 打完分告诉这里用了第几种听法（0 = 第一种）、得了几分：角标上看得到「几种听法」有没有帮上忙
     srPick: (k, score) => { const r = SRLOG[SRLOG.length - 1]; if (r && r.nalt && (r.pickS == null || score > r.pickS)) { r.pick = k; r.pickS = score; } },

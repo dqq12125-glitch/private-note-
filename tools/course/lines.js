@@ -492,7 +492,7 @@ const terms = { monster: [], move: [], item: [], place: [], skill: [], crystal: 
     if (s && !seen.has(s.en)) { seen.add(s.en); terms.move.push({ id: 's:' + k, en: s.en, zh: s.zh }); }
   }
   // 道具（回声贝、进化曲都在 ITEMS 里）
-  for (const [id, it] of Object.entries(MG.ITEMS)) terms.item.push({ id, en: it.en, zh: it.zh });
+  for (const [id, it] of Object.entries(MG.ITEMS)) if (!it.ride) terms.item.push({ id, en: it.en, zh: it.zh });
   // 地名：每张有英文名的地图（小镇、路、洞、屋子……）；同名的只留一个
   const pn = new Set();
   for (const m of EMAPS.all().map(id => EMAPS.get(id)).filter(Boolean)) {

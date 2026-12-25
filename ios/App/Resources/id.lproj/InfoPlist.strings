@@ -1,4 +1,5 @@
-/* 回声岛：图标下面的名字和两句权限说明，印尼语。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
+/* 回声岛：图标下面的名字和三句权限说明，印尼语。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
 "CFBundleDisplayName" = "Echo Island";
 "NSMicrophoneUsageDescription" = "Echo Island mendengarkanmu untuk memberi nilai dan mengobrol.";
-"NSSpeechRecognitionUsageDescription" = "Ponselmu mengenali ucapanmu untuk memberi nilai. Audio ini tidak diunggah.";
+"NSSpeechRecognitionUsageDescription" = "Ponselmu mengubah ucapan jadi teks untuk memberi nilai. Pemeriksaan online hanya setelah kamu setuju.";
+"NSFaceIDUsageDescription" = "Memastikan pemilik ponsel yang mengganti siapa yang bermain.";

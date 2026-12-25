@@ -4,6 +4,7 @@
 // 3. 用 JDK 编译 PinGuard.java / BackupNames.java 真跑一遍：密码对错、错 5 次锁 10 分钟、改手机时钟解不开、重启后按手机时钟；
 //    备份留最新 7 份、刚写的那份不删。哈希和 build.gradle 的算法（盐 + 密码的 SHA-256）一致。找不到 JDK 就跳过这一部分
 // 4. 假桥本身的行为（tests/apk.test.js 之类的浏览器测试用它模拟 APK）
+// 5. 假桥 iPhone 版的年龄和地方（ageRange / confirmOwner / storefront / appTransaction）：苹果会回的每一种情况、九格取最小、撤回
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -247,6 +248,50 @@ public class Harness {
     list[2].date === '2026-10-06' && list[2].size === 30 && list[0].time === 2000, 'backupList：新的在前，{name, date, size, time}，别的文件不列');
 }
 
+// ---------- 5. 假桥 iPhone 版：年龄和地方 ----------
+async function ageBridge() {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const phone = opts => {
+    const c = { setTimeout, clearTimeout, TextEncoder, Date, JSON, Math, String, Object, Number, Promise, btoa: s => Buffer.from(s, 'binary').toString('base64'), CustomEvent: ctx.CustomEvent, dispatchEvent: () => {} };
+    c.window = c; vm.createContext(c);
+    const S = vm.runInContext('(' + FN.install.toString() + ')', c)(Object.assign({ platform: 'ios' }, opts)), wait = {};
+    let n = 0;
+    c.__echoNative = (id, type, data) => { const w = wait[id]; delete wait[id]; if (w) w({ type, data: JSON.parse(data), raw: data }); };
+    return { S, N: c.EchoNative, call: (m, ...a) => new Promise(r => { wait[++n] = r; c.EchoNative[m](n, ...a); }) };
+  };
+  const bad = [];
+  for (const k of FN.AGE_CASES) {
+    const p = phone(k.opts), look = await p.call('ageRange', 'look'), none = p.S.age.sheets, ask = await p.call('ageRange');
+    const ok = ask.type === 'ok' && same(ask.data, k.want) && look.type === 'ok' && same(look.data, { cls: 'none', checked: false, required: k.want.required }) && none === 0;
+    if (!ok) bad.push(k.name + ' ' + ask.raw + ' ' + look.raw);
+  }
+  check(!bad.length, '假桥：苹果会回的 ' + FN.AGE_CASES.length + ' 种情况都对，全是 ok 不是 fail；只看（look）不弹面板、只有 required' + (bad.length ? '：' + bad.join('；') : ''));
+  const g = FN.AGE_GRID, w = {}; g.forEach(x => { w[x.apple + x.own] = x.want; });
+  check(g.length === 9 && same(Object.keys(w).length, 9) && ['childchild', 'childteen', 'childadult', 'teenchild', 'adultchild'].every(k => w[k] === 'child') && ['teenteen', 'teenadult', 'adultteen'].every(k => w[k] === 'teen') && w.adultadult === 'adult' &&
+    FN.youngest('adult', 'teen', 'child') === 'child' && FN.youngest('none', 'teen') === 'teen',
+    '九格（苹果三种 × 自己选三种）都取最小');
+  const p = phone({ age: { cls: 'teen', ms: 15 } });
+  const [a, b] = await Promise.all([p.call('ageRange'), p.call('ageRange')]);
+  check(p.S.age.sheets === 1 && a.data.cls === 'teen' && same(a.data, b.data), '面板开着时再问：等同一个回答，只弹一次');
+  p.S.age.cls = 'child';
+  check((await p.call('ageRange')).data.cls === 'child' && p.S.age.log.length === 3 && p.S.age.log.every(x => x.how === 'ask'), '苹果那边改了岁数，下一次就是新的（每次重新问，没有存）');
+  check(JSON.parse(p.N.diag()).ageRange === true && JSON.parse(phone({ ios: '18.6' }).N.diag()).ageRange === false && JSON.parse(phone({ age: { on: false } }).N.diag()).ageRange === false,
+    'diag().ageRange：能不能用苹果确认年龄（老系统、没带权限的包是 false）');
+  const o1 = await p.call('confirmOwner'); p.S.owner.ok = false; const o2 = await p.call('confirmOwner');
+  check(o1.type === 'ok' && same(o1.data, { ok: true }) && o2.type === 'ok' && same(o2.data, { ok: false }) && p.S.owner.asked === 2, '手机主人：验过 / 取消都是 ok，{ok:true/false}');
+  const codes = [];
+  for (const c of ['USA', 'AUS', 'GBR', '']) codes.push((await phone({ storefront: c }).call('storefront')).data);
+  check(same(codes, [{ code: 'USA' }, { code: 'AUS' }, { code: 'GBR' }, { code: '' }]), '商店国家：三个字母；没登录 App Store 是空的');
+  // 撤回：手机上什么都不变，服务器收到的通知里有同一个编号
+  const pay = jws => JSON.parse(Buffer.from(jws.split('.')[1], 'base64').toString());
+  const t1 = await p.call('appTransaction'), n = await p.S.rescind(), t2 = await p.call('appTransaction');
+  check(t1.type === 'ok' && same(Object.keys(t1.data), ['jws']) && pay(t1.data.jws).appTransactionId === p.S.appTx.id && pay(t2.data.jws).appTransactionId === p.S.appTx.id && p.S.appTx.rescinded &&
+    n.notificationType === 'RESCIND_CONSENT' && pay(n.appData.signedAppTransactionInfo).appTransactionId === p.S.appTx.id && n.appData.bundleId === 'com.echoisland.app',
+    '撤回：苹果通知（RESCIND_CONSENT）里的编号和登录时交的一样');
+  p.S.appTx.fail = 'network'; const t3 = await p.call('appTransaction');
+  check(t3.type === 'fail' && t3.data.error === 'network', 'App 交易拿不到：fail，带代号');
+}
+
 // ---------- 4. 假桥的行为 ----------
 (async () => {
   check(fake.hasPin() && !fake.checkPin('1111') && fake.checkPin('2468'), '假桥：家长密码');
@@ -276,6 +321,7 @@ public class Harness {
   check(got.some(g => g[0] === 5 && g[1] === 'fail' && /InvalidApiKey/.test(g[2])) && got.some(g => g[0] === 6 && g[1] === 'error' && /HTTP 401/.test(g[2])),
     '假桥：没密钥时和原生一样回 401 / InvalidApiKey');
   check(JSON.parse(fake.version()).code > 0 && fake.shareText('t', 'x'.repeat(9000)) && FS.shared[0].file, '假桥：版本号、太长的文字改成文件分享');
+  await ageBridge();
   console.log(fails ? `\n✗ ${fails} 项没过` : '\n全部通过');
   process.exit(fails ? 1 : 0);
 })();
