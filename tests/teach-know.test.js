@@ -112,4 +112,12 @@ console.log('— 存档整个换掉、坏了');
   box.S = { teach: undefined }; eq([K.state('a'), K.due().length, K.stats().met], ['new', 0, 0], '存档里没有 teach：不出错'); K.mark('a', SAY); box.S = { teach: { k: { a: [5, K.day() - 9, 3, 0, 2, 2, 3, 2, 0, 1] }, owe: null, ln: 3 } }; eq([K.state('a'), K.due().length, K.owed().length], ['say', 1, 0], '缺字段、短的记录（10 格）也读得动'); K.mark('a', SAY); eq([K.rec('a').length, K.rec('a')[VD]], [12, 3], '再答一次补齐');
   const F = K.fork(), b4 = JSON.stringify(box.S); F.mark('zz', SAY); F.mark('a', NO); check(JSON.stringify(box.S) === b4 && F.state('zz') === 'met' && F.day() === K.day(), '抄本上怎么动，存档都不变');
 }
+{ // 老存档里记到句子头上的：算给它用到的回声，不留一条问不完的
+  const { box } = born(), day = 1e4, US = { a: ['a'], b: ['b'], 'l.1': ['a'], 'l.2': ['z'], 'l.3': ['b', 'a'] }, mk = () => Know.create(() => box.S.teach, { day: () => day, uses: id => US[id] || [] });
+  box.S = { teach: { k: { a: [9, day, 3, 0, 1, 0, 2, 0, 0, 1], b: [2, day, 1, 0, 0, 0, 3, 2, 0, 1], 'l.1': [1, day - 9, 2, 0, 2, 1, 3, 1, 0, 4], 'l.2': [1, day - 9, 1, 0, 0, 0, 3, 1, 0, 4], 'ja.x': [1, day - 9, 1, 0, 0, 0, 1, 0, 0, 1] }, rest: { 'l.1': day + 2, b: day + 1 }, owe: ['l.3', 'b', 'l.2'] } };
+  const K = mk(); eq([K.known(), K.due(), K.stats().met], [['a', 'b', 'ja.x'], ['ja.x'], 3], '记到句子头上的不见了，也不再到期；别的课的不动');
+  eq([K.rec('a').slice(0, 8), K.rec('b').slice(0, 8)], [[9, day, 3, 0, 2, 1, 3, 1], [2, day, 1, 0, 0, 0, 3, 2]], '说到、听到过第几格算给那个回声，排期不动；没学过的（z）不添');
+  eq([K.owed(), Object.keys(box.S.teach.rest)], [['b', 'a'], ['b']], '欠着的换成回声、不重复；「以后再问」的也清掉');
+  const b4 = JSON.stringify(box.S); mk().data(); check(JSON.stringify(box.S) === b4, '再读一次不变');
+}
 console.log(fails ? `\n✗ ${fails} / ${n} 没过` : `\n✓ ${n} 项全过`); process.exit(fails ? 1 : 0);

@@ -1,10 +1,11 @@
-# 盯着下载文件夹：Gemini 每下载一张图，就按 D:/Claude/tools/gem_next.txt 第一行写的目标路径转存成 PNG，删掉原件，并删掉这一行（队列）
-# 用法（后台常驻）：python tools/mon3d/gemwatch.py；日志写 D:/Claude/tools/gemwatch.log
-import os, time
+# 盯着下载文件夹：Gemini 每下载一张图，就按 <GEM_DIR>/gem_next.txt 第一行写的目标路径转存成 PNG，删掉原件，并删掉这一行（队列）
+# 用法（后台常驻）：GEM_DIR=队列放哪个文件夹 python tools/mon3d/gemwatch.py；日志写 <GEM_DIR>/gemwatch.log。不设 GEM_DIR 不跑（写死盘符的话，在 Mac 上会在仓库里多出一个叫「D:」的文件夹）
+import os, sys, time
 from PIL import Image
-DL = r'C:/Users/Frank/Downloads'
-NEXT = 'D:/Claude/tools/gem_next.txt'
-LOG = 'D:/Claude/tools/gemwatch.log'
+DIR = os.environ.get('GEM_DIR') or sys.exit('先设 GEM_DIR：队列（gem_next.txt）和日志放哪个文件夹')
+DL = os.path.expanduser('~/Downloads')
+NEXT = os.path.join(DIR, 'gem_next.txt')
+LOG = os.path.join(DIR, 'gemwatch.log')
 seen = set(os.listdir(DL))
 def log(s):
     open(LOG, 'a', encoding='utf-8').write(time.strftime('%H:%M:%S ') + s + '\n')

@@ -83,7 +83,7 @@ function pack(lang, texts, course, root) {
 // 两套课程包：/packs（塞了第二轮的小样：第一条委托的请求 / 感谢的译文、QUESTS、委托人的名字牌）、/packs0（原样：老的课程包，只有西语）
 const C = {}, CAT = { fmt: 1, packs: {} }, CAT0 = { fmt: 1, packs: {} };
 { const b = pack('en', ['Hello!']); CAT.packs.en = { ver: VER, name: NAMES.en, bytes: b, core: b, course: false }; const b0 = pack('en', ['Hello!'], null, 'packs0'); CAT0.packs.en = { ver: VER, name: NAMES.en, bytes: b0, core: b0, course: false }; }
-// --real：委托用正式的翻译（tools/course/<语言>/quests.json，经 build.js 并进 LINES / QUESTS：17 条都有）走一遍同样的画面；平时用小样（结果固定）
+// --real：委托用正式的翻译（tools/course/<语言>/quests.json，经 build.js 并进 LINES / QUESTS：26 条都有）走一遍同样的画面；平时用小样（结果固定）
 const REAL = process.argv.includes('--real');
 // 第一条委托在这门课里的样子（从 course.json 里读：小样和正式的翻译都一样读法）
 const QD = l => {
@@ -208,6 +208,7 @@ const SAVE = () => ({
     o = o || {};
     // 截图按 2 倍像素出：聊天界面里的读音字小，要放大了才看得出有没有压住别的字
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(require('./open-kit').install, {});   // 「这里开没开」：当全开着
     // 只许连本机：游戏文件、课程包、中转服务、假服务器
     await ctx.route('**/*', r => { const h = new URL(r.request().url()).hostname; return /^(127\.0\.0\.1|localhost)$/.test(h) ? r.continue() : r.abort(); });
     await ctx.addInitScript(s => { if (!localStorage.getItem('echo-island-v1')) localStorage.setItem('echo-island-v1', s); }, JSON.stringify(SAVE()));
@@ -360,7 +361,7 @@ const SAVE = () => ({
           '读音只照课程里写过的标' + (L === 'ja' ? '（「父」ちち；「鬱父」整串对不上、「ご父」前面带着 ご：不标）' : '（我 wǒ、叫 jiào）') + '；设置里关了读音就不标', rl);
       }
       check(ov.mic.includes(NAME) && ov.status.includes(NAME) && ov.ph.includes(NAME) && !/英语|English/.test(ov.mic + ov.status + ov.ph) && (!zhUi || /看意思/.test(ov.status)), '话筒按钮、提示、打字框写的都是' + NAME + '（没有「英语」）', [ov.mic, ov.status, ov.ph]);
-      check(!!ov.ai && ov.sys.length === 1 && /人工智能|made by AI/.test(ov.sys[0]) && /0\/6/.test(ov.cnt), 'AI 生成的标识在顶上，今天第一次聊天开头有一句提示；「已开口说 0/6 句」', { ai: ov.ai, sys: ov.sys, cnt: ov.cnt });
+      check(!!ov.ai && ov.sys.length === 1 && /我是 AI 做的电脑角色|character run by AI/.test(ov.sys[0]) && /0\/6/.test(ov.cnt), 'AI 生成的标识在顶上，聊天开头先写明对面是 AI；「已开口说 0/6 句」', { ai: ov.ai, sys: ov.sys, cnt: ov.cnt });
       const ob = ov.npc[0] || { text: '', html: '' };
       check(ob.text === npc.opener && ob.tap && (L === 'es' ? !ob.html.includes('<ruby>') : ob.html.includes('<ruby>')), '岛民开口（假 AI 照着剧本说开场白）：' + (L === 'es' ? '原样' : '带读音') + '，可以点一下看意思', ob);
       const ins = UP.ins[UP.ins.length - 1] || '', voice = UP.voice[UP.voice.length - 1];
@@ -458,7 +459,7 @@ const SAVE = () => ({
       // ---------- 6 说到被欺负：安全标记、家长看全文要密码 ----------
       UP.npc.push(npc.opener);
       await openChat(p, npc.id);
-      check((await p.evaluate(() => document.querySelectorAll('#tk-log .tk-b.sys').length)) === 0, '今天第二次聊天：开头不再写那句 AI 提示（每天一次）');
+      check((await p.evaluate(() => document.querySelectorAll('#tk-log .tk-b.sys').length)) === 1, '今天第二次聊天：开头照样写明对面是 AI（2026-12-25 起每一段都写）');
       await speak(p, T.worry);
       UP.evalResp = { steps: steps.map(() => false), done: false, stars: 1, praise: '', tips: [], memory: [], concern: false, concernWhy: '' };
       await endChat(p);
@@ -517,10 +518,10 @@ const SAVE = () => ({
         const state = () => p.evaluate(() => { const s = EchoGame.S; return { coins: s.coins, ball: (s.mon.bag.superball || 0), flag: s.world.flags['q:q0-cap'] || 0, quests: EchoGame.dayLog().quests || 0, goals: EchoGame.dayLog().chatGoals || 0 }; });
         let mk = await marks(), qs = await quests();
         const ok3 = await p.evaluate(() => [EchoTalk.questOk(), EchoTalk.questOk('q0-cap'), EchoTalk.questOk('q0-visitor')]);
-        // （小样的课程包只有这一条委托的内容；--real 17 条都有，第二条要先做完第一条所以还没有「?」）
+        // （小样的课程包只有这一条委托的内容；--real 26 条都有，第二条要先做完第一条所以还没有「?」）
         check(mk['4'] === true && Object.values(mk).filter(Boolean).length === 1 && ok3[0] && ok3[1] && ok3[2] === REAL, '委托：服务器会（questLangs）、课程包里有这一条（QUESTS）→ 委托人头上有「?」' + (REAL ? '' : '；课程包里没有内容的别的委托不出'), { mk, ok3 });
         const q0row = () => qs.find(q => q.id === 'q0-cap') || {};
-        check(qs.length === (REAL ? QS.list.length : 1) && q0row().state === 'open' && q0row().seen, '委托本（EchoWorld.quests()）：' + (REAL ? '17 条都在' : '只有课程包里有内容的这一条') + '，第一条能接', qs);
+        check(qs.length === (REAL ? QS.list.length : 1) && q0row().state === 'open' && q0row().seen, '委托本（EchoWorld.quests()）：' + (REAL ? '26 条都在' : '只有课程包里有内容的这一条') + '，第一条能接', qs);
         // 站到她跟前、面朝她
         const at = await face('4');
         const s0 = await state();
@@ -822,6 +823,7 @@ const SAVE = () => ({
       }
 
       // 云端模式：看账号（GET /v1/me 的缓存）里的 talkLangs；老服务器没有这个字段、没登录 = 不会
+      // 学习锁只有孩子有；公开版里孩子没有 AI 聊天（美国的规矩，2026-12-25），所以整天免的原因是 shut，不是 lang
       // 第二轮：委托、点评看账号的 questLangs / tipLangs（expQ）——第一条是第一轮的服务器（会聊，没有这两个字段），第二条是都有的
       for (const [me, exp, what, expQ] of [[{ plan: 'free', ageGroup: 'adult', features: {}, quota: { talk: { leftSec: 300, limitSec: 300 } }, talkLangs: ['en', 'es', 'ja', 'zh'] }, true, '账号里的 talkLangs 有这门语言：聊天开着（没有 questLangs / tipLangs：委托、点评照旧关着）', false],
         [{ plan: 'free', ageGroup: 'adult', features: {}, quota: { talk: { leftSec: 300, limitSec: 300 } }, talkLangs: ['en', 'es'], questLangs: ['en', 'es'], tipLangs: ['en', 'es'] }, true, '账号里 talkLangs、questLangs、tipLangs 都有这门语言：聊天、委托、点评都开着', true],
@@ -831,7 +833,7 @@ const SAVE = () => ({
         await talkTab(c2.p);
         const r = await c2.p.evaluate(() => ({ cloud: EchoCloud.on, tl: EchoAccount.talkLang('es'), en: EchoAccount.talkLang('en'), ok: EchoTalk.langOk(), home: document.querySelector('.tk-home').innerText, cards: document.querySelectorAll('.tk-home .tk-card').length, g: EchoGame.gate(),
           q: [EchoAccount.questLang('es'), EchoAccount.questLang('en'), EchoAccount.questLang('ja'), EchoTalk.questOk(), EchoTalk.questOk('q0-cap')], t: [EchoAccount.tipLang('es'), EchoAccount.tipLang('en'), EchoTalk.tipOk()] }));
-        check(r.cloud && r.en === true && r.tl === exp && r.ok === exp && (exp ? r.cards === 8 && !/现在不能和岛民聊天/.test(r.home) && r.g.exWhy !== 'lang' : r.cards === 0 && /现在不能和岛民聊天/.test(r.home) && r.g.exWhy === 'lang'), '云端模式 · ' + what, { tl: r.tl, ok: r.ok, cards: r.cards, ex: r.g.exWhy });
+        check(r.cloud && r.en === true && r.tl === exp && r.ok === exp && (exp ? r.cards === 8 && !/现在不能和岛民聊天/.test(r.home) && r.g.exWhy !== 'lang' : r.cards === 0 && /现在不能和岛民聊天/.test(r.home) && r.g.exWhy === 'shut'), '云端模式 · ' + what, { tl: r.tl, ok: r.ok, cards: r.cards, ex: r.g.exWhy });
         check(JSON.stringify(r.q) === JSON.stringify([expQ, true, false, expQ, expQ]) && JSON.stringify(r.t) === JSON.stringify([expQ, true, expQ]), '云端模式 · 委托 / 点评' + (expQ ? '开着（EchoAccount.questLang / tipLang）' : '关着'), { q: r.q, t: r.t });
         if (exp) await shot(c2.p, 'cloud-home');
         await c2.ctx.close();

@@ -77,13 +77,31 @@ const ids = new Set(S.list.map(s => s.id));
 const evoTargets = S.list.flatMap(s => (s.evo || []).map(e => e.to));
 check(evoTargets.every(t => ids.has(t)), '销售版：每个进化目标都在');
 check(S.list.every(s => !s.from || ids.has(s.from)), '销售版：上一阶都在');
-check(JSON.stringify(S.byId.puddlenewt.evo) === JSON.stringify(F.byId.brookrunner.evo) && S.byId.canyonguard.from === 'puddlenewt', '中间一阶被拿掉：Puddlenewt 直接进化成 Canyonguard（用下一阶的条件）');
+check(JSON.stringify(S.byId.puddlenewt.evo) === JSON.stringify(F.byId.brookrunner.evo) && S.byId.canyonguard.from === 'puddlenewt', '中间一阶被拿掉：Puddletail 直接进化成 Canyonguard（用下一阶的条件）');
 check(!S.byId.blazehound.evo.length && F.byId.blazehound.evo.length, '最后一阶被拿掉：销售版 Blazehound 不再进化，家庭版照旧');
 check(S.isBase(S.byId.stormhawk) && !F.isBase(F.byId.stormhawk), '上一阶全被拿掉：销售版 Stormhawk 成了第一阶');
 check(['springdeer', 'summerdeer', 'autumndeer', 'winterdeer'].every(id => S.isBase(S.byId[id])), '四只季节鹿在销售版里是第一阶');
 // 每只都拿得到：第一阶（野外 / 蛋），或者从这个版本里的上一阶进化来
 check(S.list.every(s => S.isBase(s) || ids.has(s.from)), '销售版里每只都能拿到（第一阶，或者能进化出来）');
 check(F.list.every(s => (s.stage === 1) === F.isBase(s)), '家庭版：第一阶就是 stage 1（和以前一样）');
+
+// ---------- 改掉的名字不能再回来（念出来像脏话、毒品、真人或者别的作品里的角色，2026-12-25） ----------
+{
+  const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  const dex = fs.readdirSync(path.join(ROOT, 'tools/dex')).filter(f => f.endsWith('.json')).flatMap(f => J('tools/dex/' + f));
+  const was = dex.filter(s => s.was).map(s => s.was), en = new Set(F.all.map(s => s.en)), zh = new Set(F.all.map(s => s.zh));
+  check(was.length === 17 && was.every(n => !en.has(n)) && en.size === F.all.length, '改掉的 ' + was.length + ' 个英文名没有再用，英文名没有重复的');
+  // 手册「名字里的英语」：几块拼起来就是名字；这十只拼起来差一个字母（zap + -y → Zappy）或者写的是全的词（bun 就是 bunny）
+  const low = s => s.toLowerCase().replace(/[^a-z]/g, ''), NEAR = new Set('mosstone pebblet waggy owlet snowbun zappy scaly gemmy fossilet bubbly'.split(' '));
+  const odd = F.all.filter(s => s.words && !NEAR.has(s.id) && low(s.words.join('')) !== low(s.en));
+  check(!odd.length, '「名字里的英语」拼起来是现在的名字' + (odd.length ? '：' + odd.map(s => s.en + ' ← ' + s.words.join(' + ')).join('、') : ''));
+  const oldZh = ['钢角王', '钢角犀', '风暴雕', '歌歌鸟', '日日芽', '雨滴精', '激流精', '大灯仓鼠', '小铁狗', '雷蜂'];
+  check(oldZh.every(n => !zh.has(n) && !SRC.includes(n)) && !SRC.includes('钢角') && zh.size === F.all.length, '改掉的 ' + oldZh.length + ' 个中文名没有再用，中文名没有重复的');
+  const ja = Object.values(J('tools/course/ja/lines.json').terms.monster).map(x => x.t);
+  check(new Set(ja).size === ja.length && !ja.some(n => /^(ティンボ|ティンバ|ティンビ|シンダー|パンチー$|マッドパイ|ニブラー)/.test(n)), '日语课的怪兽名：改掉的没有再用，没有重复的');
+  const es = J('tools/course/es/lines.json').terms.monster;
+  check(es.voltmouse === 'Lampster' && es.bulbling === 'Lampling' && es.pinchy === 'Pinzy', '西语课里有三只另起名字');
+}
 
 // ---------- 剧情和岛上写死的怪兽不能是保留的 ----------
 const files = ['story.js', 'world.js', 'monsters.js', 'game.js', ...fs.readdirSync(path.join(ROOT, 'isles')).map(f => 'isles/' + f)];

@@ -123,7 +123,9 @@
  {
   "no": 318,
   "id": "calmlet",
-  "en": "Calmlet",
+  "keepId": true,
+  "en": "Quietling",
+  "was": "Calmlet",
   "zh": "静静球",
   "types": [
    "psychic"
@@ -154,16 +156,18 @@
   ],
   "rarity": 2,
   "words": [
-   "calm",
-   "-let"
+   "quiet",
+   "-ling"
   ],
-  "dexEn": "Calmlet floats quietly by the lake. Its soft song helps people relax.",
+  "dexEn": "Quietling floats quietly by the lake. Its soft song helps people relax.",
   "dexZh": "静静球安静地飘在湖边，它轻柔的歌声能让人放松。"
  },
  {
   "no": 319,
   "id": "calmsage",
-  "en": "Calmsage",
+  "keepId": true,
+  "en": "Quietsage",
+  "was": "Calmsage",
   "zh": "静心贤者",
   "types": [
    "psychic"
@@ -192,10 +196,10 @@
   ],
   "rarity": 3,
   "words": [
-   "calm",
+   "quiet",
    "sage"
   ],
-  "dexEn": "Calmsage never gets angry. It helps friends talk about their feelings.",
+  "dexEn": "Quietsage never gets angry. It helps friends talk about their feelings.",
   "dexZh": "静心贤者从不生气，它会帮助朋友们说出自己的感受。"
  },
  {
@@ -636,7 +640,7 @@
   "no": 331,
   "id": "stormeagle",
   "en": "Thundereagle",
-  "zh": "风暴雕",
+  "zh": "雷云鹰",
   "types": [
    "flying",
    "spark"
@@ -668,7 +672,7 @@
    "eagle"
   ],
   "dexEn": "Thundereagle flies into big storms for fun. Lightning follows its wings.",
-  "dexZh": "风暴雕喜欢飞进大风暴里玩，闪电跟着它的翅膀走。",
+  "dexZh": "雷云鹰喜欢飞进大风暴里玩，闪电跟着它的翅膀走。",
   "keepId": true
  },
  {
@@ -1140,7 +1144,7 @@
   "no": 344,
   "id": "kelpdrifter",
   "en": "Kelpdrifter",
-  "zh": "海藻漂客",
+  "zh": "海藻漂流客",
   "types": [
    "grass",
    "water"
@@ -1171,7 +1175,7 @@
    "drifter"
   ],
   "dexEn": "Kelpdrifter goes on long trips with the waves. It visits islands all over the world.",
-  "dexZh": "海藻漂客跟着海浪去远方旅行，它拜访过世界各地的小岛。"
+  "dexZh": "海藻漂流客跟着海浪去远方旅行，它拜访过世界各地的小岛。"
  },
  {
   "no": 345,
@@ -2373,7 +2377,9 @@
  {
   "no": 376,
   "id": "gloryhorn",
-  "en": "Gloryhorn",
+  "keepId": true,
+  "en": "Crownhorn",
+  "was": "Gloryhorn",
   "zh": "荣耀角",
   "types": [
    "normal"
@@ -2402,10 +2408,10 @@
   ],
   "rarity": 5,
   "words": [
-   "glory",
+   "crown",
    "horn"
   ],
-  "dexEn": "Gloryhorn appears when a new champion wins. Its golden horn shines like the sun.",
+  "dexEn": "Crownhorn appears when a new champion wins. Its golden horn shines like the sun.",
   "dexZh": "新的冠军诞生时，荣耀角就会出现，它金色的角像太阳一样闪耀。"
  }
 ]

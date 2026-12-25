@@ -12,9 +12,12 @@
 //       --jobs=4     同时走几种
 //       --ui=es,pt   只走这几种      --days=3   只走头 3 天      --again  不开浏览器，拿 tests/logs/teach-days-*.json 重新算
 //       --list       不过的全列出来    --shots    每天拍几张（tests/screenshots/teach-days/）
-// 记下来的：tests/logs/teach-days-<语言>.json（原始记录），tools/i18n/days8.json（头 8 天出现过的键、名字、台词，给翻译用）
+//       --save       把 days8.json 写进 tools/i18n/（七种语言、8 天都走了才写）
+// 记下来的：tests/logs/teach-days-<语言>.json（原始记录），days8.json（头 8 天出现过的键、名字、台词，给翻译用）。
+//   days8.json 平常写在系统的临时文件夹（跑测试不改仓库里的文件，只走几种语言、几天的半份也不会盖掉它）；七种都走完、要更新仓库里那份时加 --save
 'use strict';
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), os = require('os');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const arg = n => (process.argv.find(a => a.startsWith('--' + n + '=')) || '').slice(n.length + 3);
 const has = n => process.argv.includes('--' + n);
@@ -361,7 +364,8 @@ async function walk(br, base, ui) {
     for (let i = 0; i < 4 && await p.locator('.te-cover button').count(); i++) { await p.locator('.te-cover button').first().click(); await W(1500); }
     await p.waitForSelector('#teach-start [data-who=adult]', { timeout: 90000 });
     await shot('who');
-    await p.locator('[data-who=adult]').first().click();
+    await p.locator('[data-who=adult]').first().click(); await p.locator('#who-sure [data-w=yes]').click();   // 「你选的是……对吗？」
+    await WHO.look(p);   // 成年人紧接着选样子
     await p.waitForSelector('[data-know=none]');
     await p.locator('[data-know=none]').first().click();
     let r = await drive(480000);
@@ -531,7 +535,8 @@ const NOT_MEANING = new Set([
 const NAMES = ['Leo', 'Ana', 'Mei', 'Ravi', 'Yuki', 'Omar', 'Sofia', 'Sofía', 'David', 'Mia', 'Polly', 'Hugo', 'Rosa', 'Costa', 'Sam', 'Echo'];
 function analyze(logs) {
   // skipCheck 自己放的那句「谁也没写过」的台词不算
-  logs.forEach(L => { L.events = L.events.filter(e => !/Zork plinth|谁也没写过|誰也沒寫過/.test(JSON.stringify(e))); });
+  // 字是一个一个打出来的：只打到「Zor」「Zork pl」也是这一句（「Zor」会撞上西语字表里的「Zorro」）
+  logs.forEach(L => { L.events = L.events.filter(e => !/Zork plinth|谁也没写过|誰也沒寫過|"Zo(?:r(?:k(?: p(?:l(?:i(?:n(?:t)?)?)?)?)?)?)?\s*"/.test(JSON.stringify(e))); });
   const K = corpora(logs), I = K.I;
   // 1. 键：取过的每一个，七种语言自己有（繁体可以用简体的）
   const has = {}; logs.forEach(L => Object.entries((L.dump || {}).has || {}).forEach(([k, w]) => { has[k] = [...new Set([...(has[k] || []), ...w])]; }));
@@ -598,7 +603,9 @@ function analyze(logs) {
 function report(logs) {
   const A = analyze(logs);
   const out = { note: 'tests/teach-days.test.js 写的：新玩家头 8 天取过的键、台词、名字（七种界面语言各走一遍）', walked: logs.map(L => ({ ui: L.ui, course: L.course, days: L.days.length, events: L.events.length })), keys: A.need.sort(), lines: A.lines.sort(), means: A.texts, missing: A.miss };
-  fs.writeFileSync(path.join(ROOT, 'tools', 'i18n', 'days8.json'), JSON.stringify(out, null, 1) + '\n');
+  const whole = logs.length === UIS.length && logs.every(L => L.days.length >= 8), save = has('save') && whole, dir = save ? path.join(ROOT, 'tools', 'i18n') : fs.mkdtempSync(path.join(os.tmpdir(), 'echo-days8-')), file = path.join(dir, 'days8.json');
+  fs.writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
+  console.log('\n写好了 ' + file + (has('save') && !save ? '（没走全，不写进仓库）' : save ? '' : '（要更新仓库里那份加 --save）'));
   console.log('\n头 8 天取过的键 ' + A.need.length + ' 个（另有 ' + (A.used.length - A.real.length) + ' 个只是试着取、哪种语言都没有），台词和内容的意思 ' + (A.lines.length + A.means) + ' 条，名字 ' + A.names + ' 个');
   UIS.forEach(l => { const m = A.miss[l]; ok(!m.keys.length && !m.names.length && !m.lines.length, l + '：键都有' + (m.keys.length ? '（缺 ' + m.keys.length + '）' : '') + '，名字都有' + (m.names.length ? '（缺 ' + m.names.length + '）' : '') + '，台词的意思都有' + (m.lines.length ? '（缺 ' + m.lines.length + '）' : ''), m); });
   logs.forEach(L => {

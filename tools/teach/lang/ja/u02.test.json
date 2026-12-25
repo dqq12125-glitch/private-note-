@@ -30,6 +30,7 @@
   "ja.isogashii": {"yes":["忙しいです","いそがしいです"],"no":["やさしいです","暑いです"]},
   "ja.ie_ni_imasu": {"yes":["家にいます","いえにいます","うちにいます"],"no":["いいえいません","兄がいます"]},
   "both": {
+    "ja.x_ga_imasu": ["ja.2.5.h","ja.2.5.k","ja.2.5.o"],
     "ja.n21_99": ["ja.2.2.a","ja.2.2.e"],
     "ja.se_ga_takai": ["ja.totemo_x"],
     "ja.x_wa_trait": ["ja.2.4.p"]

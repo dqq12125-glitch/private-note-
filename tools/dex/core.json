@@ -514,8 +514,8 @@
   "legend": true,
   "eye": "fierce",
   "words": [
-   "mind",
-   "-ra"
+   "lotus",
+   "cat"
   ],
   "dexEn": "Lotuscat naps on a soft cloud above the lotus pond. It floats wherever the wind goes.",
   "dexZh": "莲花猫躺在荷花池上空的软云朵里睡午觉，风吹到哪儿，它就飘到哪儿。",
@@ -594,8 +594,8 @@
   "rarity": 5,
   "legend": true,
   "words": [
-   "volt",
-   "lion"
+   "plug",
+   "mane"
   ],
   "dexEn": "Plugmane lives next to the city power station. Its plug tail lights up the street lamps.",
   "dexZh": "插头狮住在城市的发电站旁边，它用插头尾巴把路灯点亮。",
@@ -635,7 +635,7 @@
   "rarity": 5,
   "legend": true,
   "words": [
-   "flame",
+   "drum",
    "lion"
   ],
   "dexEn": "Drumlion dances to loud drums at every festival. Its happy roar wakes up the whole town.",
@@ -675,7 +675,7 @@
   "rarity": 5,
   "legend": true,
   "words": [
-   "spring",
+   "foam",
    "lion"
   ],
   "dexEn": "Foamlion loves bubble baths. Its soft mane is made of foam.",
@@ -754,8 +754,8 @@
   "rarity": 5,
   "legend": true,
   "words": [
-   "rainbow",
-   "wing"
+   "mood",
+   "plume"
   ],
   "dexEn": "Moodplume changes the color of its tail with its mood. Pink means it is happy.",
   "dexZh": "心情孔雀的尾巴会跟着心情变颜色，变成粉红色就是它很开心。",
@@ -765,7 +765,7 @@
   "no": 251,
   "id": "timesprout",
   "en": "Daysprout",
-  "zh": "日日芽",
+  "zh": "天天芽",
   "types": [
    "grass",
    "ground"
@@ -794,11 +794,11 @@
   "legend": true,
   "eye": "big",
   "words": [
-   "time",
+   "day",
    "sprout"
   ],
   "dexEn": "Daysprout grows a new leaf on every day you practice. The sand inside it keeps the count.",
-  "dexZh": "你每练习一天，日日芽就长出一片新叶子。它身体里的沙子帮你记着天数。",
+  "dexZh": "你每练习一天，天天芽就长出一片新叶子。它身体里的沙子帮你记着天数。",
   "keepId": true
  },
  {
@@ -836,7 +836,7 @@
   "legend": true,
   "eye": "fierce",
   "words": [
-   "rock",
+   "moss",
    "giant"
   ],
   "dexEn": "Mossgiant keeps a warm amber stone in its chest. Flowers grow where it sleeps.",
@@ -878,8 +878,8 @@
   "legend": true,
   "eye": "fierce",
   "words": [
-   "ice",
-   "giant"
+   "frost",
+   "keeper"
   ],
   "dexEn": "Frostkeeper keeps the snow town's food cold all summer. Kids visit it for ice cream.",
   "dexZh": "冰窖守卫整个夏天都帮雪镇把食物冰着，孩子们常去找它要冰激凌。",
@@ -919,7 +919,7 @@
   "legend": true,
   "eye": "fierce",
   "words": [
-   "iron",
+   "bell",
    "giant"
   ],
   "dexEn": "Bellgiant rings the hour for the old village. Knock on its chest to say hello.",
@@ -1036,7 +1036,7 @@
   "legend": true,
   "eye": "fierce",
   "words": [
-   "tide",
+   "reef",
    "whale"
   ],
   "dexEn": "Reefwhale carries a coral reef on its back. Little fish live there.",
@@ -1126,7 +1126,8 @@
  {
   "no": 385,
   "id": "wishstar",
-  "en": "Tickturtle",
+  "en": "Keyturtle",
+  "was": "Tickturtle",
   "zh": "发条龟",
   "types": [
    "steel",
@@ -1157,10 +1158,10 @@
   "legend": true,
   "eye": "big",
   "words": [
-   "wish",
-   "star"
+   "key",
+   "turtle"
   ],
-  "dexEn": "Tickturtle turns its key once for every lesson you finish. Finish a whole book, and it wakes up.",
+  "dexEn": "Keyturtle turns its key once for every lesson you finish. Finish a whole book, and it wakes up.",
   "dexZh": "你每学完一课，发条龟背上的钥匙就转一圈。学完一整本书，它就醒过来了。",
   "keepId": true
  },

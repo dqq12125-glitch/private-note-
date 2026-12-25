@@ -22,6 +22,8 @@ server/debug/
 dl/
 # 课程包（tools/pack/build.js 生成，发到网上，不进仓库；见 tools/pack/SPEC.md）
 dist/
+# 怪兽说话的录音（tools/mon-voice/build.js 生成，每种语言十几 MB）：本机试听时放在这里，发出去走课程包，不进仓库也不进安装包
+assets/voice-mon/
 # wrangler / miniflare cache written by tests/account.test.js (request metadata incl. location; never commit)
 .wrangler/
 

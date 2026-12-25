@@ -10,12 +10,11 @@ const SAY = { es: 'Hola amigo', ja: 'こんにちは', zh: '你好' };
 const TTSV = { es: { f: 'Sonrisa', m: 'Bodega' }, ja: { f: 'Ono Anna', m: 'Ryan' }, zh: { f: 'Serena', m: 'Ryan' } };
 export default async function (C) {
   const { A, F } = C;
-  const U = await C.signup(A, { age: 'child' });   // 孩子、没有家长同意：读句子的识别和合成不挡（和英语一样）
+  const U = await C.signup(A, { age: 'adult' });
   const tk = U.token;
   const used = async () => (await A.one('SELECT asr_n, aux_n FROM usage WHERE user_id = ?1', U.me.id)) || { asr_n: 0, aux_n: 0 };
   const me = (await A.api('GET', '/v1/me', { token: tk })).json;
   eq(me.speechLangs, ['en', 'es', 'ja', 'zh'], 'GET /v1/me：speechLangs 列出服务器能识别、合成的语言（英语打头）');
-  ok(me.features.talk === false, '（这个账号是没有家长同意的孩子：聊天被挡，下面的识别 / 合成照样能用）');
 
   // ---------- POST /v1/asr ----------
   const audio = 'UklGR' + 'B'.repeat(2000);
@@ -37,7 +36,7 @@ export default async function (C) {
   }
 
   // ---------- POST /v1/tts（另一个账号：测试配置每个账号每分钟 20 次 AI 调用） ----------
-  const U2 = await C.signup(A, { age: 'child' });
+  const U2 = await C.signup(A, { age: 'adult' });
   const used2 = async () => (await A.one('SELECT aux_n FROM usage WHERE user_id = ?1', U2.me.id)) || { aux_n: 0 };
   const ttsBody = (text, voice, type) => JSON.stringify({ model: 'qwen3-tts-flash', input: { text, voice, language_type: type } });
   const tts = async body => { const h0 = F.http.length, n0 = (await used2()).aux_n; const r = await A.api('POST', '/v1/tts', { token: U2.token, body }); return { r, ups: F.http.slice(h0), dn: (await used2()).aux_n - n0 }; };
@@ -96,11 +95,12 @@ export default async function (C) {
 
   // ---------- 配置：SPEECH_LANGS 关掉几种、TTS_VOICES 改音色 ----------
   const X = await C.startWorker(C.script, Object.assign({
-    ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console',
+    ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console', FORCE_REGION: 'AU',
     SPEECH_LANGS: 'es,fr,es,constructor', TTS_VOICES: JSON.stringify({ es: { f: 'VoiceEsF' } }),
   }), C.rl);
   try {
     const token = 'eis_' + crypto.randomBytes(32).toString('base64url'), now = Date.now();
+    X.whoOf.set(token, 'adult');
     await X.run('INSERT INTO users (id, email, age_group, tz_min, tz_at, iap_token, created_at) VALUES (?1, ?2, ?3, 0, 0, ?4, ?5)', 'u_lang', 'l@example.test', 'adult', crypto.randomUUID(), now);
     await X.run('INSERT INTO sessions (hash, user_id, kind, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)', crypto.createHash('sha256').update(token).digest('hex'), 'u_lang', 'email', now, now + 86400000);
     eq((await X.api('GET', '/v1/me', { token })).json.speechLangs, ['en', 'es'], "SPEECH_LANGS='es,fr,es,constructor'：只剩认得的、不重复，英语一直在");

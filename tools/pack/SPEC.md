@@ -115,3 +115,17 @@ EchoPacks.on_(事件, fn)      'progress' / 'state'
 - `tests/packs.test.js`（Playwright Chromium，本机小网站放一份 `--only` 生成的小样）：装、断了接着装、crc 坏了重下、core 好了就能放、`say()` 真的放了课程包里的那段、删掉、空间不够、IndexedDB 打不开、老模式完全不走这些代码。
 - 不开浏览器的：打包 ↔ 拆包一来一回一样、crc、排序稳定。
 - 登记进 `tools/test-all.js` 和 `package.json`。
+
+## 8. 怪兽台词（2026-12-25）
+
+怪兽开口说的话（`mon-talk.js`）和它们的字，按语言放在同一份课程包里。规矩：没下到、老课程包里没有，怪兽照旧叫一声，不报错。
+
+- 做材料：`node tools/mon-voice/build.js` → `dist/voice-mon/<语言>/`（`index.json` 时长、`lines.json` 七种界面语言的字、录音的一份拷贝）。
+- 打包：上面 §3 的命令再加 `--mon dist/voice-mon/<语言>`。出来的文件叫 `mon-000.bin`……，`manifest.json` 里 `"kind": "mon"`、`core` 一律 `false`，格式还是 EPK1：
+  - 每只怪兽先是各句录音 `["mon", "<怪兽>/<台词>", 字节]`，最后一条 `["mon", "<怪兽>", 字节]` 是 JSON `{ 台词: { ms, t: { zh, en, es, id, ja, pt, zh-Hant } } }`。手机上这一条在，前面的录音就都存好了；一只怪兽不拆在两个包里。
+  - 先后：第一批岛上的怪兽（`dex.js` 里 `r` 是 1 的，约 7 MiB）紧跟在 core 后面，其余的排在全部配音后面。
+- `voice.n` 只数朗读的配音，不数怪兽台词。`tools/pack/check.js` 认得这种文件，会核对每一句都有录音、有字。
+- 手机上：存在 `clip` 里，键是 `<语言>/mon/<怪兽>` 和 `<语言>/mon/<怪兽>/<台词>`；`meta.mon` 记着有哪几只（换新版本时删掉没有了的）。
+  `EchoPacks.mon(怪兽)` → 那份 JSON 或 null；`EchoPacks.monClip(怪兽, 台词)` → ArrayBuffer 或 null。`mon-cry.js` 用它们，别处不用。
+- 老版本 App 遇到这种文件：它的 `packs.js` 把不认识的 `kind` 当配音包，照样下载、存在同样的键下面，不报错也不用；升级 App 以后直接能说。
+- 家庭版、安卓包、iPhone 包都不带 `assets/voice-mon/`（`copy-web.mjs`、`build.gradle` 里排除）；本机网页要听，用 `--out assets/voice-mon` 生成（`.gitignore` 挡着）。

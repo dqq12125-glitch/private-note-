@@ -1,4 +1,5 @@
-/* 回声岛：图标下面的名字和两句权限说明，中文手机显示这一份（别的语言的手机显示 Info.plist / en.lproj 里的英文）。 */
+/* 回声岛：图标下面的名字和三句权限说明，中文手机显示这一份（别的语言的手机显示 Info.plist / en.lproj 里的英文）。 */
 "CFBundleDisplayName" = "回声岛";
 "NSMicrophoneUsageDescription" = "回声岛听你开口说话，用来打分和聊天。";
-"NSSpeechRecognitionUsageDescription" = "在这台手机上把你说的话转成文字来打分，这段声音不会上传。";
+"NSSpeechRecognitionUsageDescription" = "在这台设备上把话转成文字来打分。没听清的，登录并同意后才联网听。";
+"NSFaceIDUsageDescription" = "改「谁在学」以前，确认是设备的主人。";
