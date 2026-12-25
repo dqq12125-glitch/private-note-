@@ -1025,7 +1025,9 @@
  {
   "no": 178,
   "id": "citycat",
-  "en": "Citycat",
+  "keepId": true,
+  "en": "Towncat",
+  "was": "Citycat",
   "zh": "街巷猫",
   "types": [
    "normal"
@@ -1053,10 +1055,10 @@
   ],
   "rarity": 1,
   "words": [
-   "city",
+   "town",
    "cat"
   ],
-  "dexEn": "Citycat knows every street in town. Ask it the way when you are lost.",
+  "dexEn": "Towncat knows every street in town. Ask it the way when you are lost.",
   "dexZh": "街巷猫认得城里每一条街。迷路时可以问它怎么走。"
  },
  {
@@ -2484,7 +2486,9 @@
  {
   "no": 216,
   "id": "ropechamp",
-  "en": "Ropechamp",
+  "keepId": true,
+  "en": "Jumpchamp",
+  "was": "Ropechamp",
   "zh": "跳绳王",
   "types": [
    "fight"
@@ -2512,10 +2516,10 @@
   ],
   "rarity": 3,
   "words": [
-   "rope",
+   "jump",
    "champ"
   ],
-  "dexEn": "Ropechamp wins every game at the sports festival. It never gets tired.",
+  "dexEn": "Jumpchamp wins every game at the sports festival. It never gets tired.",
   "dexZh": "跳绳王在运动会上每场比赛都赢，它从来不会累。"
  },
  {
@@ -2751,7 +2755,9 @@
  {
   "no": 223,
   "id": "foglet",
-  "en": "Foglet",
+  "keepId": true,
+  "en": "Cloudlet",
+  "was": "Foglet",
   "zh": "雾团团",
   "types": [
    "ghost"
@@ -2782,16 +2788,18 @@
   ],
   "rarity": 3,
   "words": [
-   "fog",
+   "cloud",
    "-let"
   ],
-  "dexEn": "Foglet comes out on foggy mornings. It likes to play hide-and-seek.",
+  "dexEn": "Cloudlet comes out on foggy mornings. It likes to play hide-and-seek.",
   "dexZh": "雾团团在起雾的早上出来，最喜欢玩捉迷藏。"
  },
  {
   "no": 224,
   "id": "nightfog",
-  "en": "Nightfog",
+  "keepId": true,
+  "en": "Cloudmask",
+  "was": "Nightfog",
   "zh": "夜雾灵",
   "types": [
    "ghost",
@@ -2821,10 +2829,10 @@
   ],
   "rarity": 3,
   "words": [
-   "night",
-   "fog"
+   "cloud",
+   "mask"
   ],
-  "dexEn": "Nightfog covers the whole town at night. Keep your lamp on.",
+  "dexEn": "Cloudmask covers the whole town at night. Keep your lamp on.",
   "dexZh": "夜雾灵晚上会把整个小镇盖住。记得把灯开着。"
  },
  {

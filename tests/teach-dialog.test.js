@@ -186,8 +186,8 @@ LANGS.forEach(l => {
   // 单个的词、一串数里的一个：记进空格，岛民接得上
   const CL = { N: 'n', THING: 'thing', COLOUR: 'colour' }, lost = []; let m = 0;
   steps(l).forEach(({ id, k, n: N, T }) => {
-    const need = new Set(); (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => need.add(w.slice(1))); Object.keys(Object.assign({}, x.if, x.ifnot)).forEach(w => need.add(w)); });
-    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
+    const need = new Map(), put = (w, v) => { if (!need.has(w)) need.set(w, new Set()); [].concat(v).forEach(y => need.get(w).add(y)); }; (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => put(w.slice(1), '*')); [x.if, x.ifnot].forEach(o => Object.keys(o || {}).forEach(w => put(w, o[w]))); });   // 句子里要填的：说了什么都得记下；只当条件用的（说的是水吗）：只查条件里写的那几样，前一步说「外套」不算漏
+    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).filter(([v]) => need.get(c).has('*') || need.get(c).has(v)).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
   });
   check(m > 20 && !lost.length, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
 

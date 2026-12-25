@@ -19,11 +19,14 @@
 | `wrangler.toml` | Worker 的配置：D1 绑定、每天的定时任务、每分钟限流绑定、不保密的配置（`[vars]`） |
 | `migrations/0001_init.sql` | D1 表结构（每张表在文件里有说明） |
 | `migrations/0002_talk_bank.sql` | AI 加时包：余额 `talk_bank`、买过的每一笔 `bank_tx`、正在聊的记下当天额度 |
+| `migrations/0003_refund_order.sql` | 退款分得清先后：订阅记下是哪一期（`bought_at`）、撤销退款的时间（`reversed_at`）。**先跑它再部署**，不然买东西会报错 |
+| `migrations/0004_notice.sql` | 家长同意过的账号改大年龄时，信里那个「改回来」的链接（`consents.notice_hash`）。**先跑它再部署**，不然家长同意、改年龄会报错 |
 | `src/index.js` | 入口和路由、CORS、定时任务 |
 | `src/config.js` | 读配置（全部的默认值都在这里），正式环境的主机白名单 |
 | `src/auth.js` | 邮箱验证码、Sign in with Apple、会话、退出、撤销 Apple 授权 |
 | `src/me.js` | `/v1/me`：看、改、删号；家长同意挡哪些功能 |
-| `src/consent.js` | 家长同意：发邮件、家长看的网页（中英文）、同意 / 撤回 |
+| `src/consent.js` | 家长同意：发邮件、家长看的网页（中英文）、同意 / 撤回 / 「改回 13 岁以下」 |
+| `src/who.js` | 是谁：账号上的年龄和手机带来的 `who` 取小；成年人不和小孩角色聊；生活情景能不能开 |
 | `src/iap.js` / `src/jws.js` / `src/x509.js` | 订阅：验 App Store 的签名数据（证书链到 Apple Root CA – G3）、服务器通知 V2；Apple 身份令牌；client_secret |
 | `src/quota.js` | 三种计量、按用户时区过日子、实时聊天的开始 / 心跳 / 结算（超出当天额度的从加时包扣） |
 | `src/bank.js` | AI 加时包（消耗型内购）：加、退款扣回、同一笔只动一次余额 |
@@ -49,7 +52,7 @@
 
 **额度几点重置：** 按用户设备报的时区（登录时报 `tzOffsetMin`，`PATCH /v1/me` 也能改）的本地零点。时区夹在 −12:00…+14:00、按 15 分钟取整；**第一次报的直接用，以后离上次改不到 7 天的不认**（不然来回换时区就能每天多拿一份额度；夏令时一年只改两次，不受影响）。从没报过就按 UTC。
 
-**孩子：** 只存年龄段（`child` 13 岁以下、`teen` 13–17、`adult`），不存生日。年龄段没设、或者是 `child` 又没有家长同意时，**实时聊天、检测的自由回答判分、聊天打勾**（会把孩子自由说的话发给 AI 的三样，配置 `CONSENT_GATED`）回 403。读句子的识别、点评、合成、翻译不挡（识别结果只拿来和目标句子比，什么都不存）。孩子不能自己把年龄段改大（家长同意过的除外）。家长同意用「email plus」：家长邮件 → 网页（打开不算，按按钮才算，因为邮箱的安全扫描会自动打开链接）→ 记下同意时间 → 再发一封确认信，里面有随时撤回的链接。
+**孩子：** 只存年龄段（`child` 13 岁以下、`teen` 13–17、`adult`），不存生日。年龄段没设、或者是 `child` 又没有家长同意时，**实时聊天、检测的自由回答判分、聊天打勾**（会把孩子自由说的话发给 AI 的三样，配置 `CONSENT_GATED`）回 403。读句子的识别、点评、合成、翻译不挡（识别结果只拿来和目标句子比，什么都不存）。孩子不能自己把年龄段改大（家长同意过的除外；那时先给家长发信，信发不出去就不改）。手机每次带上是谁（`who`），和账号上的取小：孩子拿着登了大人账号的手机，那三样也回 403（`need: "who"`）。家长撤回、或者点信里的「改回来」，账号同时变回 13 岁以下，正在聊的那一段最多 20 秒内停。家长同意用「email plus」：家长邮件 → 网页（打开不算，按按钮才算，因为邮箱的安全扫描会自动打开链接）→ 记下同意时间 → 再发一封确认信，里面有随时撤回的链接。
 
 **存什么：** 不存聊天记录、录音；只有孩子在某句 AI 的话上按了「举报」，那段的最后几句（最多 8 句）存 90 天。登录码、会话、同意链接只存哈希；限流表里的 IP、邮箱也只存带密钥的哈希。Apple 的 refresh token（删号时撤销用）用 `DATA_KEY` 加密存。删号马上删光这个人的所有行。
 
@@ -110,6 +113,7 @@
 | `PRIVACY_URL` | 空 | 同意页上的隐私政策链接 |
 | `PLANS` | 免费 5 分钟 / 400 / 300，月付 15 / 1500 / 1500（2026-12-21 起，原来 30），年付 20 / 1500 / 1500 | 每天的额度：`talkMin` 聊天分钟、`asrN` 识别次数、`auxN` 别的 AI 调用次数 |
 | `CONSENT_GATED` | `talk,place,steps` | 孩子没有家长同意时不能用的功能 |
+| `SCENES_OFF` | 空 | 关掉哪几件生活情景（`talk-scenes.js` 的编号，逗号隔开；`all` = 全关）。只能关，不能打开 App 里没有的；`GET /v1/me` 的 `scenes` 跟着变，App 就不出那张卡 |
 | `RATE` | 见 `src/config.js` 的 `DEF_RATE` | 登录码（每邮箱每小时 5、每 IP 20）、登录尝试（每 IP 每小时 60）、举报（每天 20）、同意邮件（每天 5）；没有限流绑定时的每分钟上限 |
 | `[[ratelimits]]` `RL_AI_USER` / `RL_AI_IP` / `RL_WS_USER` | 60 / 240 / 12 每分钟 | 每个账号 / 每个 IP 的 AI 调用、每个账号开 WebSocket |
 | `DS_HTTP_BASE` / `DS_WS_BASE` | `https://` / `wss://dashscope-intl.aliyuncs.com` | 阿里云地址（工作空间专属域名见上） |
@@ -130,6 +134,7 @@
 | `GM_TALK_MODEL` / `GM_ASR_MODEL` / `GM_ASR_RT_MODEL` / `GM_EVAL_MODEL` / `GM_TTS_MODEL` | `gemini-4-live` / `gemini-3.5-transcribe` / `gemini-3.5-transcribe-live` / `gemini-3.5-flash-lite` / `gemini-3.8-flash-lite-tts` | 谷歌那边各用哪个模型 |
 | `GM_VOICES` / `GM_LANGS` | 见 `src/config.js` 的 `DEF_GM_VOICES` / `DEF_GM_LANGS` | 阿里云音色名 → 谷歌音色 + 口音；课程语言 → 谷歌的语言代码（JSON，只写要改的） |
 | `GM_THINKING` / `GM_THINK_ROOM` / `GM_TX_MODE` / `GM_TTS_LANG` | `MINIMAL` / 512 / `VERBATIM` / `1` | 文字模型想多少、给它想留多少 token；听写逐字；合成带不带 `languageCode`（`0` = 不带，谷歌不认时关掉） |
+| `GM_LIVE_SAFETY` | 空 | `1` = 实时语音的 setup 里也写安全档位。文字和合成的请求一直写着（`src/gemini.js` 的 `safetyOf`：孩子、青少年最严，成年人中间那档，聊完的评价都用中间那档）；实时语音这一项谷歌的文档没写能放，写错了会连不上，所以**拿真钥匙试过再开** |
 | `GM_HTTP_BASE` / `GM_WS_BASE` | `https://` / `wss://generativelanguage.googleapis.com` | 只给测试换成假谷歌 |
 | `TALK_SESSION_MAX_SEC` | 600 | 每段聊天最长几秒 |
 | `TALK_WARN_SEC` | 60 | 还剩几秒时提醒 |
@@ -291,6 +296,7 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 
 - 真的阿里云国际版：地址（公共域名还是工作空间域名）、模型名、岛民音色、限流和报错的样子。测试里是假的阿里云，只证明服务器发出去的东西和家庭版中转服务一样。
 - 真的 Gemini：2026-12-09 在本机连真的谷歌测过五样（上面「2026-12-09 实测」）。还没验证的：按住说话时 `activityStart` 会不会打断正在说的岛民、线上东京的 Worker 连谷歌的延迟、几分钟长的一段 Live 聊天、音色好不好听（老板听）、合成和别的接口在 Tier 1 每分钟到底能叫几次。
+- 真的 Gemini 的安全档位（2026-12-23，`safetyOf`）：只对着假的谷歌测过请求里写了什么。真钥匙要看两样：文字、合成的请求认不认；孩子那一档会不会把平常的打怪兽、受伤的句子也拦掉。
 - 真的 Apple：StoreKit 2 真交易的 JWS（测试用的是自己造的同样形状的证书链；正式的根证书指纹来自 Apple 公布的列表，但没拿真交易验过）、真的 Sign in with Apple 身份令牌和撤销接口、服务器通知 V2 真的送到。第一次在 TestFlight 上买沙盒订阅时看 `npx wrangler tail`。
 - 真的 Resend 发信和到达率（要先验证域名）。
 - Cloudflare 线上：几分钟长的 WebSocket 转发（本机只跑过几秒到十几秒的）、CPU 上限、Rate Limiting 绑定在线上的行为、远离 D1 主库的用户的延迟、定时任务。

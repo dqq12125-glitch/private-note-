@@ -765,7 +765,7 @@
   "no": 251,
   "id": "timesprout",
   "en": "Daysprout",
-  "zh": "日日芽",
+  "zh": "天天芽",
   "types": [
    "grass",
    "ground"
@@ -794,11 +794,11 @@
   "legend": true,
   "eye": "big",
   "words": [
-   "time",
+   "day",
    "sprout"
   ],
   "dexEn": "Daysprout grows a new leaf on every day you practice. The sand inside it keeps the count.",
-  "dexZh": "你每练习一天，日日芽就长出一片新叶子。它身体里的沙子帮你记着天数。",
+  "dexZh": "你每练习一天，天天芽就长出一片新叶子。它身体里的沙子帮你记着天数。",
   "keepId": true
  },
  {
@@ -1126,7 +1126,8 @@
  {
   "no": 385,
   "id": "wishstar",
-  "en": "Tickturtle",
+  "en": "Keyturtle",
+  "was": "Tickturtle",
   "zh": "发条龟",
   "types": [
    "steel",
@@ -1157,10 +1158,10 @@
   "legend": true,
   "eye": "big",
   "words": [
-   "wish",
-   "star"
+   "key",
+   "turtle"
   ],
-  "dexEn": "Tickturtle turns its key once for every lesson you finish. Finish a whole book, and it wakes up.",
+  "dexEn": "Keyturtle turns its key once for every lesson you finish. Finish a whole book, and it wakes up.",
   "dexZh": "你每学完一课，发条龟背上的钥匙就转一圈。学完一整本书，它就醒过来了。",
   "keepId": true
  },

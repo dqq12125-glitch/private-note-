@@ -28,6 +28,8 @@
   const typeName = t => { const T = window.DEX && DEX.TYPES[t]; return T ? (I18N ? I18N.label(T) : T.zh) : t; };
   if (I18N) I18N.add({
     zh: {
+      'st.hall.listen': '仔细听！点右上角的喇叭可以再听一遍。', 'st.hall.pick': '听一听，选出你听到的颜色，再大声说出来。', 'st.hall.order': '仔细听，再按顺序踩地上的格子。',
+      'st.hall.next': '刚才听到的下一个是星期几？选出来，再大声说出来。', 'st.hall.clock': '仔细听，把钟拨到这个时间。', 'st.hall.path': '仔细听，再选一条路。', 'st.hall.right': '说对了！门开了！', 'st.hall.wrong': '不是这个。回到起点，再试一次！',
       'st.who.nar': '旁白', 'st.who.statue': '雕像',
       // 开场：小岛通行证
       'st.pass.boy': '男孩', 'st.pass.girl': '女孩',
@@ -145,6 +147,8 @@
       'st.mile.streak': '连续打卡 30 天', 'st.mile.recall': '不看字说对 300 句英语',
     },
     en: {
+      'st.hall.listen': 'Listen! Tap the speaker at the top right to hear it again.', 'st.hall.pick': 'Listen, choose the colour you hear and say it out loud.', 'st.hall.order': 'Listen, then step on the tiles in the same order.',
+      'st.hall.next': 'Which day did you hear next? Choose it and say it out loud.', 'st.hall.clock': 'Listen, then set the clock to that time.', 'st.hall.path': 'Listen, then choose a path.', 'st.hall.right': 'That\'s right! The door is open!', 'st.hall.wrong': 'Not this one! Back to the start.',
       'st.who.nar': 'Narrator', 'st.who.statue': 'Statue',
       'st.pass.boy': 'Boy', 'st.pass.girl': 'Girl',
       'st.name.ph': 'Type an English name', 'st.name.ok': 'OK',
@@ -433,7 +437,7 @@
     E.renderHome();
     await C.talk([
       prof(sp.en + ' woke up and smiled at you!', sp.en + ' 醒过来了，还冲你笑呢！', { onShow: () => { E.SFX.win(); E.confetti(160); } }),
-      prof("Let's see how you two work together. My Nibbler wants to play!", '来看看你们俩配合得怎么样。我的啃啃鼠想和你们玩一局！'),
+      prof("Let's see how you two work together. My Crunchlet wants to play!", '来看看你们俩配合得怎么样。我的啃啃鼠想和你们玩一局！'),
     ]);
     const res = await C.battle('trainer', { foes: [MG.newMon('nibbler', 3)], trainer: { name: 'Professor Echo', img: C.portrait(P.LOOKS.prof) }, noWhiteout: true });
     MG.healAll();
@@ -500,9 +504,14 @@
     E.save();
   }
 
-  // ---------- 洞穴深处的神兽（每只只有一次机会） ----------
+  // ---------- 洞穴深处的神兽（收服以前一直在：打赢了没收服，下次进这张图它还在；以前打赢一次就再也见不到了） ----------
+  // 走了没有：只看手册里收服过没有，不看打赢的旗标 leg:——老存档里打赢了没收的，就这样自己回来了。
+  // leg: 照旧写（剧情还要看它）；学习里程碑的神兽不走这里（见 mileCaught）
+  const legGone = (C, mon) => ((C.E.S.mon || {}).dex || {})[mon] === 'caught';
   const LEGENDS = { c0: ['rockgiant', 4, 1], c1: ['icegiant', 16, 1], c2: ['irongiant', 15, 1] };
   async function legendMeet(C, n) {
+    // 这一趟刚打赢过：它在打盹（_cleared 每次进地图都换一个新的，拿它当「这一趟」的记号）
+    if (n.rest && n.rest === C.map._cleared) { await C.talk([{ who: tx('st.who.nar'), emo: '💤', en: '', ui: tx('leg.doze', { n: C.E.lang && C.E.termOf ? C.E.termOf('monster', C.MG.species(n.mon).en) : C.MG.species(n.mon).en }), lang: true }]); return; }
     const MG = C.MG, sp = MG.species(n.mon), lv = C.map.kind === 'town' ? MG.zoneLv(C.map.z) + 9 : MG.zoneLv(C.map.route != null ? C.map.route : C.map.z) + 10;
     await C.talk([
       nar('The legendary ' + sp.en + ' is looking at you!', '传说中的' + sp.zh + '正盯着你！'),
@@ -511,8 +520,11 @@
     const res = await C.battle('wild', { foes: [MG.newMon(n.mon, lv)], hab: 'cave', noWhiteout: false });
     if (res === 'win' || res === 'caught') {
       C.set('leg:' + n.mon);
-      C.remove(n);
-      if (res === 'win') await C.talk([nar(sp.en + ' went back to sleep deep in the cave.', sp.zh + '回到洞穴深处睡着了。再也见不到它了。')]);
+      if (res === 'caught') C.remove(n);
+      else {
+        n.rest = C.map._cleared;
+        await C.talk([nar(sp.en + ' went back to sleep deep in the cave.', sp.zh + '回去睡着了。下次来，它还在这里。')]);
+      }
     }
   }
 
@@ -644,7 +656,7 @@
       nar('The voices of thirteen islands woke up Echodrake!', '十三座岛的声音唤醒了回声龙！'),
       prof('{name}! Echodrake wants to see how strong your voice is!', '{name}！回声龙想看看你的声音有多强！'),
     ]);
-    if (!C.flag('leg:echodrake')) C.spawn({ mon: 'echodrake', role: 'legend', x: b.door.x, y: b.door.y + 2, face: 'down' });
+    if (!legGone(C, 'echodrake') && !C.npc(n => n.mon === 'echodrake')) C.spawn({ mon: 'echodrake', role: 'legend', x: b.door.x, y: b.door.y + 2, face: 'down' });
   }
 
   // ---------- 挑战馆：点亮三座雕像（回答英语问题），岛主才接受挑战 ----------
@@ -652,10 +664,12 @@
   async function statueQuiz(C, f) {
     const z = C.map.z, key = 'g' + z + ':' + f.x + ':' + f.y, w = C.E.W[z], nar = (en, zh, x) => Object.assign({ who: tx('st.who.statue'), emo: '🗿', en, zh }, x || {});
     if (C.flag(key)) { await C.talk([nar('The statue is shining.', '这座雕像已经亮了。')]); return; }
-    const sr = C.E.src ? C.E.src(z) : { w: z, d: w }, k = Math.floor(Math.random() * sr.d.dlgs.length), it = sr.d.dlgs[k];   // 有几成换成课本正在学的单元
-    const opts = [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))].sort(() => Math.random() - .5);
+    const sr = C.E.src ? C.E.src(z) : { w: z, d: w }, T = C.E.teach, ak = T ? T.asks(sr.d.dlgs) : [], k = ak.length ? ak[Math.floor(Math.random() * ak.length)] : Math.floor(Math.random() * sr.d.dlgs.length);   // 有几成换成课本正在学的单元
+    // 新教学：教过的里还没有一句能单独问的，雕像就念一个教过的词，点出它的意思（和村民送药水一样）；不拿没教过的来问
+    const h = T && !ak.length ? C.E.revPick('word', z, new Set(), { soft: true }) : null, it = h ? h.it : sr.d.dlgs[k], m = x => C.E.meanOf(x), q = h ? h.q : { kind: 'dlg', w: sr.w, i: k };
+    const opts = (h ? [{ c: true, t: m(it) || it[0] }, ...h.d.words.filter(x => x[0] !== it[0] && (!m(it) || (m(x) && m(x) !== m(it)))).slice(0, 2).map(x => ({ t: m(it) ? m(x) : x[0] }))] : [{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]).sort(() => Math.random() - .5);
     let ok = false;
-    await C.talk([nar(it[0], '雕像在问你问题。选出合适的回答，再大声说出来。', { kind: 'answer', opts, q: { kind: 'dlg', w: sr.w, i: k }, pass: () => { ok = true; return []; }, fail: () => [nar('The statue stays dark. Try again!', '雕像没有亮。再试一次吧！')] })]);
+    await C.talk([nar(it[0], h ? '' : '雕像在问你问题。选出合适的回答，再大声说出来。', Object.assign({ kind: 'answer', opts, q, pass: () => { ok = true; return []; }, fail: () => [nar('The statue stays dark. Try again!', '雕像没有亮。再试一次吧！')] }, h ? { pickMean: true, ui: T.t('br.pick'), pic: it[2] || null } : null))]);
     if (!ok) return;
     C.set(key);
     const n = litN(C, z);
@@ -666,7 +680,7 @@
   }
   function leaderGate(C, n) {
     const z = C.map.z, b = C.E.W[z].boss;
-    const L = (en, zh) => ({ who: b.name, emo: b.emoji, g: n.g || 'm', en, zh });
+    const g = n.g || (window.EchoWorld && EchoWorld.leaderG ? EchoWorld.leaderG(z) : 'm'), L = (en, zh) => ({ who: b.name, emo: b.emoji, g, en, zh });
     if (ISLES[C.map.isle]) {
       if (z >= 1 && !C.flag(chFlag(z)) && !C.E.S.mon.badges[z]) return () => C.talk([L(...(ISLES[C.map.isle].busy || ['Something is wrong on our island. I cannot battle now.', '岛上出事了，我现在没心思对战。'])), L('Please help the people on the island first!', '请你先去帮帮岛上的人吧！')]);
       return null;
@@ -789,6 +803,9 @@
   const ISLES = {};
   const isleHook = (hook, C, arg) => { const h = ISLES[C.map.isle]; return h && h[hook] ? h[hook](C, arg) : null; };
   const legacy = C => !ISLES[C.map.isle];
+  // 神兽岛（legend.js）：传闻、小白船、谜题。先问它，它说没有再往下走；calm 是神兽岛自己的地图（没有野怪，也没有别的岛的剧情）
+  const legHook = (hook, C, arg) => (window.EchoLegend ? EchoLegend.story(hook, C, arg) : null);
+  const calm = C => !!(C.map.def && C.map.def.calm);
   // 欠着的水晶（2026-12-20，测试员卡死在涂鸦森林）：团员都打赢了，「水晶重新亮起来」那几页（还要念一句咒语）没走完就点了 ✕、来电话、App 被系统关掉——
   // 打赢的旗标已经记了，团员不再出来，章节旗标 ch<z> 却没写上：岛主不肯对战、守卫不让路，再也过不去。
   // 各岛的 owed(C) 说「团员是不是都打赢了」；下次进任何一张地图，先把水晶这一段补完，再演这张地图自己的剧情。
@@ -957,14 +974,14 @@
   // id：这个里程碑自己的旗标（ml:id、mlday:id、mlseen:id）；mon：飞来的神兽；old：老存档里这个里程碑用的旗标（leg:old 已经有了就算收服过）
   const MILES = [
     { id: 'book', mon: 'wishstar', old: 'frostwing', icon: '🐢', get task() { return tx('st.mile.book'); }, need: 8, have: C => bookBoss(C, 0),
-      call: () => [call('Professor Echo'), prof('{name}! You beat all eight units of your first English book!', '{name}！七年级上册 8 个单元的 BOSS，你全都打败了！'), prof('A little clockwork turtle heard about you. It is called Tickturtle.', '一只小发条龟听说了你，它叫发条龟。'), prof('Its key turned once for every lesson you finished. Now it is awake!', '你每学完一课，它背上的钥匙就转一圈。现在它醒过来了！')],
-      meet: C => [nar('Tick, tock, tick, tock... Something is walking up to you!', '嘀嗒、嘀嗒……有个小家伙朝你走过来了！'), nar('Tickturtle is here, and its key is turning!', '发条龟来了，背上的钥匙还在转！'), speak(C, 'Tickturtle, I am ready!', '对发条龟大声说：我准备好了！')] },
+      call: () => [call('Professor Echo'), prof('{name}! You beat all eight units of your first English book!', '{name}！七年级上册 8 个单元的 BOSS，你全都打败了！'), prof('A little clockwork turtle heard about you. It is called Keyturtle.', '一只小发条龟听说了你，它叫发条龟。'), prof('Its key turned once for every lesson you finished. Now it is awake!', '你每学完一课，它背上的钥匙就转一圈。现在它醒过来了！')],
+      meet: C => [nar('Tick, tock, tick, tock... Something is walking up to you!', '嘀嗒、嘀嗒……有个小家伙朝你走过来了！'), nar('Keyturtle is here, and its key is turning!', '发条龟来了，背上的钥匙还在转！'), speak(C, 'Keyturtle, I am ready!', '对发条龟大声说：我准备好了！')] },
     { id: 'chat', mon: 'skyecho', old: 'stormwing', icon: '🔊', get task() { return tx('st.mile.chat'); }, need: 30, have: C => mile(C).talk,
       call: () => [call('Professor Echo'), prof('{name}! You finished thirty chats with the islanders in English!', '{name}！你已经用英语和岛民聊天、完成了 30 次目标！'), prof('Your voice is loud and clear now. Skyecho heard it!', '你的声音现在又响亮又清楚，天响听见了！')],
       meet: C => [nar('Hello... hello... hello... Your words are coming back from the sky!', '你好……你好……你好……你说过的话从天上传回来了！'), nar('Skyecho came down to see you!', '天响飞下来找你了！'), speak(C, "Skyecho, let's battle!", '对天响大声说：我们来对战吧！')] },
     { id: 'streak', mon: 'timesprout', old: 'blazewing', icon: '🌱', get task() { return tx('st.mile.streak'); }, need: 30, have: C => mile(C).streak,
-      call: () => [call('Professor Echo'), prof('{name}! You came back and learned for thirty days in a row!', '{name}！你已经连续打卡 30 天了！'), prof('You grew a little every day, like a small tree. Daysprout saw it!', '你每天都长大一点点，就像一棵小树。日日芽看见了！')],
-      meet: C => [nar('The leaves are singing... A little green friend is here!', '树叶在唱歌……一个绿色的小家伙来了！'), nar('Daysprout is looking at you!', '日日芽正看着你！'), speak(C, 'Daysprout, I never give up!', '对日日芽大声说：我永不放弃！')] },
+      call: () => [call('Professor Echo'), prof('{name}! You came back and learned for thirty days in a row!', '{name}！你已经连续打卡 30 天了！'), prof('You grew a little every day, like a small tree. Daysprout saw it!', '你每天都长大一点点，就像一棵小树。天天芽看见了！')],
+      meet: C => [nar('The leaves are singing... A little green friend is here!', '树叶在唱歌……一个绿色的小家伙来了！'), nar('Daysprout is looking at you!', '天天芽正看着你！'), speak(C, 'Daysprout, I never give up!', '对天天芽大声说：我永不放弃！')] },
     { id: 'recall', mon: 'lullaby', old: 'lullaby', icon: '🌙', get task() { return tx('st.mile.recall'); }, need: 300, have: C => mile(C).recall,
       call: () => [call('Orion'), orionS('{name}, I heard you can say three hundred sentences without looking!', '{name}，听说你已经不看字说对了 300 句英语！'), orionS('Lullaby is a shy monster. It only visits people with English in their hearts.', '摇篮灵是只害羞的怪兽，只会去找心里装满英语的人。')],
       meet: C => [nar('You hear a soft song... La, la, la...', '你听见一首轻轻的歌……啦，啦，啦……'), nar('Lullaby is here!', '摇篮灵来了！'), speak(C, 'Hello, Lullaby. Nice to meet you!', '对摇篮灵说：你好，很高兴认识你！')] },
@@ -1040,10 +1057,39 @@
     // 输了 / 逃跑：它还在这里，准备好了再对着它按 A
   }
 
+  // ---------- 公开版的门厅：题目直接用这门课写（isles/*.js 里按语言排好的那几句）----------
+  // own：说的就是要学的那句。en / zh 是同一句的英语、中文，下面那行意思照界面语言查（界面语言就是在学的语言：没有这一行）
+  // ownHear：只听的那页。不出意思（出了等于把答案写出来），写一句该做什么（k 是字表的键）
+  const own = (C, en, zh, x) => Object.assign({ lang: true, own: true, gl: I18N ? I18N.gloss({ en, zh }, (C.E && C.E.course) || 'en') : zh }, x || {});
+  const ownHear = (k, x) => Object.assign({ lang: true, own: true, hideEn: true, ui: tx(k) }, x || {});
+  // 踩错了、停错了：上一页是那个词，这一页用界面语言说清楚「不是这个，回到起点」（没有要学的话，也没有 🔊）
+  const ownWrong = () => ({ who: tx('st.who.nar'), emo: '↩️', en: '', zh: '', lang: true, own: true, plain: true, ui: tx('st.hall.wrong') });
+  // 日语、中文的门厅台词的读音。T = { ja: [...], zh: [...] }，一句写成「店の[みせの]|となりです。[となりです]」：| 分词块，[] 里是这一块的读音（整块都是假名的不用写）。
+  // 开题以前调一次：登记进条目表（game.js 的 contentAdd），题目、选项、要说的词就都标上读音，打分、手机朗读也照这个读音。西语、英语没有读音，不登记
+  const READS = new WeakMap();   // 这次打开的游戏（C.E）→ { 句子: 条目 }
+  function readsOf(C) { let m = READS.get(C.E); if (!m) READS.set(C.E, m = new Map()); return m; }
+  function readAdd(C, list) {
+    const M = readsOf(C), add = list.filter(e => !M.has(e.t));
+    if (!add.length) return;
+    add.forEach(e => M.set(e.t, e));
+    if (C.E.contentAdd) C.E.contentAdd(add);
+  }
+  const reads = (C, T) => readAdd(C, (T[C.E.course] || []).map(s => {
+    const ps = s.split('|').map(p => /^([^[]+)(?:\[([^\]]+)\])?$/.exec(p)), seg = ps.map(p => p[1]);
+    return { t: seg.join(''), seg, r: ps.map(p => p[2] || p[1].replace(/[、。？！…]+$/, '')), zh: '', en: '' };
+  }));
+  // 几句（几个词）连成一句念：中间放 sep、最后放 end。每一句都登记过读音的，连起来的这一句也登记
+  function readRow(C, list, sep, end) {
+    const es = list.map(t => readsOf(C).get(t)), tail = i => (i < list.length - 1 ? sep : end || ''), t = list.map((w, i) => w + tail(i)).join('');
+    if (es.every(Boolean)) readAdd(C, [{ t, seg: es.flatMap((e, i) => e.seg.map((s, k) => (k === e.seg.length - 1 ? s + tail(i) : s))), r: es.flatMap(e => e.r), zh: '', en: '' }]);
+    return t;
+  }
+
   // ---------- 对外 ----------
   window.EchoStory = {
     isle(z, hooks) { ISLES[z] = hooks; },
-    lib: { P, prof, mom, nar, HUSH, CH, rival1, rivalStand, approach, sayer, me, speak, ask, hushFight, rivalFight, rivalTeam, restoreCrystal, echodrakeWakes, legendMeet, leagueBattle, hallOfFame, chFlag },
+    legGone,
+    lib: { P, prof, mom, nar, HUSH, CH, rival1, rivalStand, approach, sayer, me, speak, ask, own, ownHear, ownWrong, reads, readRow, hushFight, rivalFight, rivalTeam, restoreCrystal, echodrakeWakes, legendMeet, leagueBattle, hallOfFame, chFlag },
     // 现在该去哪、做什么：{ zh, z }（z = 下一枚徽章的岛，13 = 冠军赛 / 打通以后，-1 = 先去休息站）
     objective: C => objective(C), WHERE, WHERE_VAGUE: VAGUE,
     // 传说的线索：四只学习里程碑神兽的进度 [{ id, icon, en, zh, task, have, need, done, caught, back }]
@@ -1063,6 +1109,8 @@
       if (id === 't0' && C.flag('mom') && !C.flag('starter')) return () => meetProf(C);
       const oz = owedCrystal(C);
       if (oz != null) return async () => { await restoreCrystal(C, oz); const nx = C.flag(chFlag(oz)) && window.EchoStory.enter(C, how); if (nx) await nx(); };
+      const lg = legHook('enter', C, how); if (lg) return lg;
+      if (calm(C)) return null;   // 神兽岛：这座岛自己的剧情、飞来的神兽都不在这里演
       const ih = isleHook('enter', C, how); if (ih) return ih;
       // 主线：第 2–13 镇的嘘声团（还没做成独立剧情的岛用这套模板）
       if (C.map.kind === 'town' && CH[C.map.z] && C.flag('starter') && legacy(C)) {
@@ -1070,13 +1118,13 @@
         if (!C.flag(chFlag(z)) && !C.E.S.mon.badges[z]) {
           if (!C.flag('chint' + z)) return () => chapterIntro(C, z);
           if (!hushAt(C, z)) return () => { spawnHush(C, z); };
-        } else if (z === 12 && !C.flag('leg:echodrake') && !C.npc(n => n.mon === 'echodrake')) {
+        } else if (z === 12 && !legGone(C, 'echodrake') && !C.npc(n => n.mon === 'echodrake')) {
           const b = C.map.buildings.G;
           return () => { C.spawn({ mon: 'echodrake', role: 'legend', x: b.door.x, y: b.door.y + 2, face: 'down' }); };
         }
       }
       const L = legacy(C) && LEGENDS[id];
-      if (L && !C.flag('leg:' + L[0]) && !C.npc(n => n.mon === L[0])) return () => { C.spawn({ mon: L[0], role: 'legend', x: L[1], y: L[2], face: 'down' }); };
+      if (L && !legGone(C, L[0]) && !C.npc(n => n.mon === L[0])) return () => { C.spawn({ mon: L[0], role: 'legend', x: L[1], y: L[2], face: 'down' }); };
       // 学习里程碑的神兽：别的剧情都没有的时候才飞来
       const ml = mileReady(C);
       if (ml) return () => mileAppear(C, ml);
@@ -1084,6 +1132,9 @@
     },
     step(C) {
       const m = C.map, pl = C.pl;
+      const rh = window.EchoRideLearn && EchoRideLearn.story('step', C); if (rh) return rh;   // 守卫雨果教骑着跑（ride-learn.js）
+      const lg = legHook('step', C); if (lg) return lg;
+      if (calm(C)) return null;
       const ih = isleHook('step', C); if (ih) return ih;
       if (!legacy(C)) return null;
       const rk = RIVAL_AT[m.id];
@@ -1092,8 +1143,10 @@
       return null;
     },
     talk(C, n) {
+      const lg = legHook('talk', C, n); if (lg) return lg;
       if (n.role === 'mlegend') return () => mileMeet(C, n);
       if (C.map.id === 'i0H' && n.role === 'house') return () => momTalk(C, n);
+      const rh = window.EchoRideLearn && EchoRideLearn.story('talk', C, n); if (rh) return rh;
       const ih = isleHook('talk', C, n); if (ih) return ih;
       if (n.role === 'legend') return () => legendMeet(C, n);
       if (n.role === 'hush') return () => hushBattle(C, n);
@@ -1104,11 +1157,13 @@
       return null;
     },
     tile(C, f) {
-      const ih = isleHook('tile', C, f); if (ih) return ih;
+      const lg = legHook('tile', C, f); if (lg) return lg;
+      const ih = calm(C) ? null : isleHook('tile', C, f); if (ih) return ih;
       if (C.map.kind === 'inside' && C.map.room === 'G' && legacy(C)) return () => statueQuiz(C, f);
       return null;
     },
     hidden(C, n) {
+      if (n.role === 'legend' && ((legGone(C, n.mon) && !(window.EchoLegend && EchoLegend.rests(C, n))) || (window.EchoLegend && EchoLegend.hides(C, n)))) return true;   // 收服了就不在老地方了；神兽岛上的，谜题解开才走出来
       const h = ISLES[C.map.isle];
       if (h && h.hidden) { const r = h.hidden(C, n); if (r != null) return r; }
       if (n.role === 'master' && C.flag('lg' + C.map.room)) return true;

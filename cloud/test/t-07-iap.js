@@ -115,6 +115,73 @@ export default async function (C) {
   // 退款后又撤销退款
   await notify(note('REFUND_REVERSED', Object.assign({}, renew, { signedDate: Date.now() + 30000 }), { extra: { signedDate: Date.now() + 30000 } }));
   eq((await me(M)).plan, 'monthly', '通知：撤销退款 → 又是会员');
+  // 苹果的通知没来，App 自己补查到退款交上来（ios/App/Sources/Store.swift 的 sweep）：照样收；重复交没关系；别的账号交不动它
+  const S = await C.signup(A, { age: 'adult' }), S2 = await C.signup(A, { age: 'adult' });
+  const ts = mkTx(S), back = Object.assign({}, ts, { revocationDate: now - 60 * DAY, revocationReason: 0, signedDate: now + 1000 });
+  await post(S, signJws(ts, P.good));
+  const sb = await post(S2, signJws(back, P.good));
+  eq([sb.status, sb.json.reason, (await me(S)).plan, (await me(S2)).subscription.state], [409, 'iap_owned', 'monthly', 'none'], 'App 补交的退款，交的人不是主人：409，两个账号都不动');
+  const sa = await post(S, signJws(back, P.good)), sa2 = await post(S, signJws(Object.assign({}, back, { signedDate: now + 2000 }), P.good));
+  eq([sa.status, sa.json.subscription.state, sa.json.me.plan, sa2.status, sa2.json.subscription.state], [200, 'revoked', 'free', 200, 'revoked'], 'App 补交的退款（很久以前退的也一样）：200，回到免费版；再交一次还是 200');
+
+  // ---------- 退款分得清先后（migrations/0003）----------
+  // 两期：十月（已经过期）、十一月（还在用），同一个 originalTransactionId
+  const two = U => { const a = mkTx(U, { purchaseDate: now - 40 * DAY, expiresDate: now - 10 * DAY, signedDate: now - 40 * DAY });
+    return [a, Object.assign({}, a, { transactionId: a.transactionId + 'b', purchaseDate: now - 10 * DAY, expiresDate: now + 20 * DAY, signedDate: now - 10 * DAY, transactionReason: 'RENEWAL' })]; };
+  const refund = (tx, at) => Object.assign({}, tx, { revocationDate: at, revocationReason: 0, signedDate: at + 1000 });
+  const say = (type, tx, at, o) => notify(note(type, tx, Object.assign({ extra: { signedDate: at } }, o)));
+  const look = async U => { const s = (await me(U)); return [s.plan, s.subscription.state, s.subscription.expiresAt]; };
+  const O = await C.signup(A, { age: 'adult' }), [oct, nov] = two(O), fine = ['monthly', 'active', new Date(nov.expiresDate).toISOString()];
+  await post(O, signJws(oct, P.good)); await post(O, signJws(nov, P.good));
+  const o1 = await post(O, signJws(refund(oct, now - 3000), P.good));
+  eq([o1.status, o1.json.me.plan, await look(O)], [200, 'monthly', fine], 'App 交上来：退的是上一期，这一期还在用 → 200，会员照旧、到期时间不变');
+  await say('REFUND', refund(oct, now - 2000), now, { status: 1 });
+  eq(await look(O), fine, '通知 REFUND 退的是上一期：会员照旧');
+  await say('REFUND_REVERSED', Object.assign({}, oct, { signedDate: now + 1000 }), now + 1000, { status: 1 });
+  eq(await look(O), fine, '上一期的退款又撤销了：也不动这一期（以前会按过期的那期写成 expired）');
+  await post(O, signJws(Object.assign({}, oct, { signedDate: now + 2000 }), P.good));
+  eq(await look(O), fine, '过期的上一期重新签了再交一次：不动这一期');
+  await say('REFUND', refund(nov, now + 3000), now + 4000, { status: 5 });
+  eq((await look(O)).slice(0, 2), ['free', 'revoked'], '退的就是这一期：照样收回');
+  // 十一月没交到服务器，先来的是十月的退款；十一月后来才交，签得更早也要收
+  const O2 = await C.signup(A, { age: 'adult' }), [oct2, nov2] = two(O2);
+  await post(O2, signJws(oct2, P.good)); await say('REFUND', refund(oct2, now - 1000), now, { status: 1 });
+  eq((await look(O2))[1], 'revoked', '服务器只知道上一期、它退款了：revoked');
+  await post(O2, signJws(nov2, P.good));
+  eq((await look(O2)).slice(0, 2), ['monthly', 'active'], '新的一期后来才交（签得比退款早）：照样是会员');
+  // 0003 以前存的行没有 bought_at：比到期时间
+  const O3 = await C.signup(A, { age: 'adult' }), [oct3, nov3] = two(O3);
+  await post(O3, signJws(nov3, P.good)); await A.run('UPDATE entitlements SET bought_at = NULL WHERE otid = ?1', nov3.originalTransactionId);
+  await post(O3, signJws(refund(oct3, now - 1000), P.good));
+  eq((await look(O3)).slice(0, 2), ['monthly', 'active'], '老的行（没记是哪一期）：退上一期也不动会员');
+  await post(O3, signJws(refund(nov3, now), P.good));
+  eq((await look(O3)).slice(0, 2), ['free', 'revoked'], '老的行：退这一期照样收回');
+  // 升级的那一笔（年度）退掉了、原来的月度还没到期：月度再交上来算数；反过来月度有效时，早就退掉的年度（到期更晚）不算
+  const O4 = await C.signup(A, { age: 'adult' }), mo = mkTx(O4, { purchaseDate: now - 5 * DAY, expiresDate: now + 25 * DAY, signedDate: now - 5 * DAY });
+  const yr = Object.assign({}, mo, { transactionId: mo.transactionId + 'y', productId: 'test.premium.yearly', purchaseDate: now - 4 * DAY, expiresDate: now + 361 * DAY, signedDate: now - 4 * DAY });
+  await post(O4, signJws(mo, P.good)); await post(O4, signJws(yr, P.good)); await post(O4, signJws(refund(yr, now - 2 * DAY), P.good));
+  const o4 = (await look(O4))[0];
+  await post(O4, signJws(Object.assign({}, mo, { signedDate: now }), P.good));
+  eq([o4, (await look(O4))[0]], ['free', 'monthly'], '升级退掉了：先是免费版，原来的月度还有效就恢复成月度');
+  const mo2 = Object.assign({}, mo, { transactionId: mo.transactionId + 'z', purchaseDate: now - DAY, expiresDate: now + 29 * DAY, signedDate: now + 1000 });
+  await post(O4, signJws(mo2, P.good)); await post(O4, signJws(Object.assign(refund(yr, now - 2 * DAY), { signedDate: now + 5000 }), P.good));
+  eq((await look(O4))[0], 'monthly', '以前退掉的年度又来一次（它的到期时间更晚）：现在的月度不动');
+  // 撤销退款以后，手机又拿旧的退款来交
+  const V = await C.signup(A, { age: 'adult' }), tv = mkTx(V), at = now + 1000;
+  await post(V, signJws(tv, P.good)); await say('REFUND', refund(tv, at), at + 1000, { status: 5 });
+  await say('REFUND_REVERSED', refund(tv, at), at + 5000, { status: 1 });
+  eq((await look(V)).slice(0, 2), ['monthly', 'active'], '撤销退款：交易里还留着退款时间也恢复');
+  const v1 = await post(V, signJws(refund(tv, at), P.good)), v2 = await post(V, signJws(Object.assign(refund(tv, at), { signedDate: at + 9000 }), P.good));
+  eq([v1.status, v2.status, (await look(V)).slice(0, 2)], [200, 200, ['monthly', 'active']], '手机后来才交上那次旧的退款（签得早、签得晚都试）：200，会员照旧');
+  await post(V, signJws(refund(tv, at + 20000), P.good));
+  eq((await look(V)).slice(0, 2), ['free', 'revoked'], '撤销以后又退了一次（退款时间更晚）：照样收回');
+  // 撤销的通知迟到：手机交的退款签得比它晚
+  const V2 = await C.signup(A, { age: 'adult' }), tw = mkTx(V2);
+  await post(V2, signJws(Object.assign(refund(tw, at), { signedDate: at + 60000 }), P.good));
+  const vb = (await look(V2))[1];
+  await say('REFUND_REVERSED', tw, at + 5000, { status: 1 });
+  eq([vb, (await look(V2)).slice(0, 2)], ['revoked', ['monthly', 'active']], '手机交的退款签得比撤销的通知晚：通知来了照样恢复');
+
   // App 还没送交易、通知先到：按 appAccountToken 找到主人
   const N = await C.signup(A, { age: 'adult' });
   const tn = mkTx(N, { productId: 'test.premium.yearly', expiresDate: now + 360 * DAY });

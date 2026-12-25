@@ -67,7 +67,7 @@
         const tx = db.transaction(STORE, 'readwrite');
         tx.objectStore(STORE).put(val, key);
         tx.oncomplete = () => { db.close(); res(true); };
-        tx.onerror = () => { db.close(); rej(tx.error); };
+        tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };   // 空间不够时只有 abort，没有 error
       } catch (e) { db.close(); rej(e); }
     })).catch(() => false);
   }
@@ -82,6 +82,20 @@
       } catch (e) { db.close(); rej(e); }
     })).catch(() => false);
   }
+
+  // 键是这几个字开头的都删（「一分钟说说你自己」：一门语言、或者全部）
+  function idbWipe(head) {
+    return openDB().then(db => new Promise((res, rej) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(IDBKeyRange.bound(head, head + '\uffff'));
+        tx.oncomplete = () => { db.close(); res(true); };
+        tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+      } catch (e) { db.close(); rej(e); }
+    })).catch(() => false);
+  }
+  // 这个库只在手机里：不进存档（S）、不进备份文件、不上传。「一分钟说说你自己」的录音也放这里（teach/minute.js，键 min.语言.岛号）
+  const clips = { get: idbGet, put: idbPut, del: idbDel, wipe: idbWipe };
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 存不了就算了 */ } }
@@ -487,6 +501,7 @@
     const meanOf = id => {
       const e = entry(id) || {}, w = /\{[A-Z]+/.test(fillText(e.t || '')) ? exampleWord(id) : null;
       if (w && (C.get(e.ex) || {}).t === textOf(id)) return mean.show(e.ex, own()) || '';             // 例句就是这一句：用例句的意思
+      const m = w && mean.fill && mean.fill(id, textOf(id), [{ cls: w.cls, id: w.id, t: w.t }], own()); if (m) return m;   // 葡语、西语：冠词、介词、动词跟着变（mean.js）
       const s = w && w.cls === 'LANG' && mean.of(id), g = s && mean.of(w.id);                           // 例句前面还有别的话：语言的名字直接放得进去（别的词各门语言的冠词、量词不一样，留 ___）
       return s && g ? s.replace(/\{LANG\d?\}/, g) : mean.show(id, own()) || '';
     };
@@ -699,9 +714,12 @@
 
     /* ---------- 听学的人说话（测试队列 / 只量音量 / 自听录音 / 真正识别） ---------- */
     let activeStopMic = null;
-    const stopListen = () => {
-      if (activeStopMic) { try { activeStopMic(); } catch (e) { /* 忽略 */ } }
-      if (E && typeof E.stopListening === 'function') { try { E.stopListening(); } catch (e) { /* 忽略 */ } }
+    // reason：'cancel' 不要了 | 'soft' 他自己点的「说完了」，等手机把最后几个词认完（一段话里末尾那几个词不能丢，teach/minute.js）
+    const stopListen = (reason) => {
+      if (reason === 'soft' && !activeStopMic) return;
+      if (reason === 'soft' && root.EchoTalk && root.EchoTalk.stopListen && !activeStopMic.rec) { root.EchoTalk.stopListen(false); return; }
+      if (activeStopMic) { try { activeStopMic(reason); } catch (e) { /* 忽略 */ } }
+      if (E && typeof E.stopListening === 'function') { try { E.stopListening(reason); } catch (e) { /* 忽略 */ } }
     };
 
     const micOff = () => { const A = root.EchoTalk; if (A && typeof A.micOff === 'function') { try { A.micOff(); } catch (e) { /* 忽略 */ } } };
@@ -716,7 +734,7 @@
         }
         return { alts: [], loud: false, fail: 'mic', why: 'nomedia' };
       }
-      let stream, ctx, rec = null, chunks = [], stopped = false, raf = 0, peak = 0, voicedAt = 0, quietMs = 0;
+      let stream, ctx, rec = null, chunks = [], stopped = false, raf = 0, peak = 0, voicedAt = 0, quietMs = 0, voiced = 0;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
@@ -737,6 +755,7 @@
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
             if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
+            if (E && E.addSec) E.addSec('saidS', voiced / 1000);
             resolve({ alts: [], loud: peak > 0.02, stopped: !!userStopped && peak <= 0.02 });
           };
           if (rec && rec.state === 'recording') {
@@ -775,7 +794,7 @@
             const lv = Math.max(0, Math.min(1, (rms - 0.01) / 0.08));
             K.level(lv, 'me');
             const dt = now - lastT; lastT = now;
-            if (rms > 0.022) { voicedAt = now; quietMs = 0; }
+            if (rms > 0.022) { voiced += voicedAt && now - voicedAt <= 300 ? now - voicedAt : Math.min(dt, 60); voicedAt = now; quietMs = 0; }
             else if (voicedAt) quietMs += dt;
             if ((voicedAt && quietMs >= 650) || now - t0 >= 4200) { finish(false); return; }
             raf = requestAnimationFrame(tick);
@@ -788,12 +807,14 @@
     }
 
     // 「听听自己」录音并生成回放对象（手机没有本机识别时用）
-    async function recordSelf() {
+    // o（teach/minute.js 给的）：maxMs 最长录多久、pause 停多久算说完、onLevel(响度)。回的 blob、ms 是录到的声音，voiced 是出声的毫秒数
+    async function recordSelf(o) {
+      o = o || {};
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
         await waitMs(testFast ? 0 : 700);
-        return { alts: [], loud: true, selfAudio: null };
+        return { alts: [], loud: true, selfAudio: null, norec: true };
       }
-      let stream, ctx, rec, chunks = [], raf = 0, peak = 0, voicedAt = 0, quietMs = 0;
+      let stream, ctx, rec, chunks = [], raf = 0, peak = 0, voicedAt = 0, quietMs = 0, voiced = 0, began = performance.now();
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
@@ -814,9 +835,9 @@
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
             if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
-            let selfAudio = null;
+            let selfAudio = null, keep = null;
             if (chunks.length && typeof URL !== 'undefined' && typeof Audio !== 'undefined') {
-              const blob = new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' });
+              const blob = keep = new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' });
               selfAudio = {
                 play: () => new Promise(res => {
                   const u = URL.createObjectURL(blob);
@@ -827,16 +848,17 @@
                 }),
               };
             }
-            resolve({ alts: [], loud: peak > 0.015 || chunks.length > 0, selfAudio });
+            if (E && E.addSec) E.addSec('saidS', voiced / 1000);   // 真正开口的时间（game.js）
+            resolve({ alts: [], loud: peak > 0.015 || chunks.length > 0, selfAudio, blob: keep, voiced: Math.round(voiced), ms: Math.round(performance.now() - began) });
           };
           if (rec && rec.state === 'recording') { rec.onstop = done; try { rec.stop(); } catch (e) { done(); } }
           else done();
         };
-        activeStopMic = () => finish();
+        activeStopMic = Object.assign(() => finish(), { rec: true });
         try {
           rec = new MediaRecorder(stream);
           rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-          rec.start();
+          rec.start(); began = performance.now();
           const AC = root.AudioContext || root.webkitAudioContext;
           ctx = new AC();
           if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -855,9 +877,10 @@
             peak = Math.max(peak, rms);
             K.level(Math.max(0, Math.min(1, (rms - 0.01) / 0.08)), 'me');
             const dt = now - lastT; lastT = now;
-            if (rms > 0.022) { voicedAt = now; quietMs = 0; }
+            if (rms > 0.022) { voiced += voicedAt && now - voicedAt <= 300 ? now - voicedAt : Math.min(dt, 60); voicedAt = now; quietMs = 0; }
             else if (voicedAt) quietMs += dt;
-            if ((voicedAt && quietMs >= 1100) || now - t0 >= 5000) { finish(); return; }
+            if (o.onLevel) o.onLevel(rms);
+            if ((voicedAt && quietMs >= (o.pause || 1100)) || now - t0 >= (o.maxMs || 5000) || (o.maxMs && !voicedAt && now - t0 >= 7000)) { finish(); return; }
             raf = requestAnimationFrame(tick);
           };
           raf = requestAnimationFrame(tick);
@@ -882,7 +905,7 @@
           res = {
             alts: Array.isArray(raw.alts) ? raw.alts : (raw.text ? [raw.text] : []),
             loud: raw.loud !== undefined ? !!raw.loud : !raw.fail,
-            fail: raw.fail || '', why: raw.why || '', stopped: !!raw.stopped, wait: raw.wait || 0,
+            fail: raw.fail || '', why: raw.why || '', stopped: !!raw.stopped, wait: raw.wait || 0, wav: raw.wav || null,
           };
         } else res = { alts: [], loud: false, fail: 'unheard', wait: 0 };
 
@@ -898,7 +921,7 @@
       }
 
       // 2) 自听模式（没有本机识别）
-      if (opts.self) return recordSelf();
+      if (opts.self) return recordSelf(opts.free && Object.assign({ onLevel: opts.onLevel }, opts.free));
 
       // 3) 只量声音（第一次开口 / 模型下载中）
       if (opts.loudOnly) return probeLoudness({ saveFirst: !sess.firstDone, expected: opts.expected });
@@ -910,17 +933,18 @@
       let raf = 0, meterOn = true, liveTm = 0, stoppedByUser = false;
       const pollLevel = () => {
         if (!meterOn || sess.dead) return;
-        const lv = (root.EchoTalk && typeof root.EchoTalk.level === 'function')
-          ? Math.max(0, Math.min(1, (root.EchoTalk.level() - 0.012) / 0.07))
-          : 0;
-        K.level(lv, 'me');
+        const v = root.EchoTalk && typeof root.EchoTalk.level === 'function' ? root.EchoTalk.level() : 0;
+        K.level(Math.max(0, Math.min(1, (v - 0.012) / 0.07)), 'me');
+        if (opts.onLevel) opts.onLevel(v);
         raf = requestAnimationFrame(pollLevel);
       };
-      if (!reduced && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
+      if ((!reduced || opts.onLevel) && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
 
-      activeStopMic = () => { stoppedByUser = true; if (E.stopListening) E.stopListening(); };
+      activeStopMic = () => { stoppedByUser = true; };
       const t0 = Date.now();
-      let rec;
+      let rec, wav = null;
+      // free（一段自由说的话，teach/minute.js）：录久一点、想词的时候别掐断、录到的声音留下来（E.RT.mtWav，拿走就清掉，不留在别处）
+      if (opts.free && E.RT) E.RT.mtWav = null;
       try {
         rec = await E.recognize(interim => {
           if (sess.dead || !interim) return;
@@ -944,11 +968,12 @@
               }
             }, 640);
           }
-        }, null, { noCloud, patient: true });
+        }, null, Object.assign({ noCloud, patient: true }, opts.free && Object.assign({ long: true, keep: true }, opts.free)));
       } catch (e) {
         rec = { alts: [], fail: 'mute', err: 'error' };
       } finally {
         meterOn = false;
+        if (opts.free && E.RT) { wav = E.RT.mtWav || null; E.RT.mtWav = null; }
         activeStopMic = null;
         clearTimeout(liveTm);
         cancelAnimationFrame(raf);
@@ -959,11 +984,11 @@
       const wait = Math.max(0, (Date.now() - t0) / 1000);
       return {
         alts: (rec && rec.alts) || [],
-        loud: !!(rec && rec.alts && rec.alts.length),
+        loud: !!(rec && ((rec.alts && rec.alts.length) || rec.loud)),
         fail: (rec && rec.fail) || '',
         why: (rec && rec.why) || '',
         stopped: stoppedByUser || (rec && rec.fail === 'stop'),
-        wait,
+        wait, wav,
       };
     }
 
@@ -1012,12 +1037,12 @@
     const onVis = () => {
       if (sess.dead) return;
       if (document.hidden) {
-        stopListen();
+        stopListen('cancel');
         hush();
         save();
       }
     };
-    const onHide = () => { if (!sess.dead) { stopListen(); hush(); save(); } };
+    const onHide = () => { if (!sess.dead) { stopListen('cancel'); hush(); save(); } };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
     if (typeof window !== 'undefined') window.addEventListener('pagehide', onHide);
 
@@ -1101,7 +1126,7 @@
       if (sess.dead) return;
       sess.dead = true;
       if (sess.waitCancel) sess.waitCancel();
-      stopListen();
+      stopListen('cancel');
       micOff();
       hush();
       if (sess.sheet) { try { sess.sheet.close(); } catch (e) { /* 忽略 */ } sess.sheet = null; }
@@ -1141,7 +1166,7 @@
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
       canFillOwn, fillText, textOf, segOf, meanOf, exampleWord, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
       guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen, micOff,
-      wait: waitMs, fx: runFx, beat, quiet: openQuiet, save, ears: readEars, onMicRefused,
+      wait: waitMs, fx: runFx, beat, quiet: openQuiet, setMode: m => applyMode(m), save, ears: readEars, engDown: () => !!(E && E.engDown && E.engDown()), onMicRefused,
       upTo: () => curJob.lesson ? (curJob.part === 'a' ? curJob.lesson + 'a' : curJob.lesson) : null,
       needFirstVoice: () => !sess.firstDone,
       doneFirstVoice: () => { sess.firstDone = true; if (ET) ET.firstVoice = false; },
@@ -1179,7 +1204,7 @@
         const stepCtx = Object.create(ctxBase, {
           dead: { get: () => sess.dead || stepDead },
         });
-        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen(); hush(); r('__RESTART__'); }; });
+        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen('cancel'); hush(); r('__RESTART__'); }; });
 
         // 收尾前检查是否要展示「听听第一天的你？」（第 3 天 / 第 5 节 / 大聊天以后，§3.1）
         if (step.kind === 'end') {
@@ -1323,6 +1348,7 @@
     back,
     get busy() { return !!active; },
     first: firstClip,
+    clips,
     T,
   };
 });

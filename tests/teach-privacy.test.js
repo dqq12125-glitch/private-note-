@@ -14,6 +14,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const FN = require('./fake-native');
 const ROOT = path.join(__dirname, '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
@@ -149,7 +150,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       while (await p.locator('.te-cover button').count()) { await p.locator('.te-cover button').first().click(); await p.waitForTimeout(1500); }
       await p.waitForSelector('#teach-start [data-who=' + o.who + ']');
       await tap('[data-who=' + o.who + ']');
-      if (/kid|small/.test(o.who)) await tap('#modal:has(#pin-pad) [data-act=close]');   // 请家长设密码：这里先不设
+      if (/kid|small/.test(o.who)) await tap('#who-ui [data-w=off]');   // 请家长设密码（先出家长那道题，who-ui.js）：这里先不设
       await p.waitForSelector('[data-know=none]');
       await tap('[data-know=none]');
       // 不用 T.hear、不用 T.fast：话筒、声音、存档都照真的走；卡住的地方点「对的那个 / 主按钮 / 话筒」
@@ -179,7 +180,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const el = await p.evaluate(() => (window.TeachErrand ? TeachErrand.T.log.slice() : []));
       const where = el.includes('world:0.1') ? '大地图上' : el.includes('lesson:0.1') ? '上课的画面里' : '';
       check(el.includes('run:0.1') && where && el.includes('give:partner') && (!o.errand || where === '上课的画面里'), name + '：「去用一下」（开场：选样子、挑贝壳、有了伙伴' + (where === '大地图上' ? '、和博士练三下' : '') + '）在' + (where || '？') + '演完了，同意以前', { el, errDid: errDid.slice(0, 20) });
-      const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent), who: s.teach && s.teach.who, name: s.player && s.player.name }; });
+      const st = await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family; return { consent: !!(f && f.consent) || !!EchoWho.consent().self || !!EchoWho.consent().parent, who: s.teach && s.teach.who, name: s.player && s.player.name }; });
       check(!st.consent, name + '：一路上没有同意过（还在「同意以前」）', st);
     } catch (e) { check(false, name + '：走一遍出错', e.message.slice(0, 300)); await p.screenshot({ path: path.join(__dirname, 'screenshots', 'teach-privacy-' + name + '.png') }).catch(() => {}); }
 
@@ -258,7 +259,7 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       const before = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent0 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
-      await p.evaluate(() => { const s = EchoGame.S, f = s.settings.family || (s.settings.family = { who: 'open', step: '', done: '' }); f.consent = { at: Date.now(), v: EchoSetup.docV() }; });
+      await WHO.agree(p);
       const after = await p.evaluate(async () => { await EchoTeach.say({ t: 'Hi, I am Zed Quill.' }); return EchoTeach.held(); });
       await p.waitForTimeout(500);
       const sent1 = got.filter(g => g.m === 'POST' && g.u.startsWith('/v1/tts')).length;
@@ -279,14 +280,14 @@ const NET_NATIVE = ['wsOpen', 'wsSend', 'post', 'get', 'iapBuy', 'iapPending', '
       await p.goto(base + '/index.html' + q);
       await p.waitForFunction(() => window.EchoTeach && EchoTeach.S && EchoTeach.E && !EchoTeach.E.RT.preStart);
       await p.waitForTimeout(1200);
-      const st = await p.evaluate(ok => {
-        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.who = 'adult'; s.teach.know = 'none';
-        s.settings.family = { who: 'open', step: '', done: '' };
-        if (ok) s.settings.family.consent = { at: Date.now(), v: EchoSetup.docV() };
+      await WHO.set(p, 'adult'); if (agreed) await WHO.agree(p);
+      const st = await p.evaluate(() => {
+        const s = EchoTeach.S; s.teach.step = 'done'; s.teach.know = 'none';
+        if (!s.settings.family) s.settings.family = { who: 'open', step: '', done: '' };
         EchoTeach.save();
         localStorage.setItem('echo-cloud-token', 'tok-back');
         return { lang: EchoTeach.lang, held: EchoTeach.held() };
-      }, agreed);
+      });
       check(st.lang === 'es' && st.held === !agreed, name + '：先写好存档（西语课、' + (agreed ? '同意过' : '没同意过') + '、登录过）', st);
       slowCourse = 600; got.length = 0;
       await p.reload();

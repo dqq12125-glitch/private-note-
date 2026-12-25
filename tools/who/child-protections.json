@@ -1,0 +1,33 @@
+{
+  "_": "孩子该有的保护的底（tools/who/check.js 第 4 项后面那一段）：2026-12-23 分流开工以前就有的，一条都不能少。「还不知道是谁」的人也按孩子。can：EchoWho.can() 对孩子必须是 true 的。list：每一条在代码里的凭据——any 里只要有一组（那个文件里每个正则都找得到）就算还在。改写了那段代码，就在 any 里换成新的写法，并在 why 里写清楚保护没有变弱；去掉一条要老板点头。test：真的试这条保护的老测试。",
+  "date": "2026-12-23",
+  "can": ["parentReport", "parentSettings", "pin", "studyLock", "timeLimit", "lateLog", "concernMark", "parentMail"],
+  "list": [
+    { "id": "kid-mode", "what": "「是不是孩子」：不是明明白白的 13 岁以上，就算孩子", "any": [{ "file": "game.js", "has": ["const kidMode = \\(\\) => S\\.settings\\.learner !== 'open'"] }, { "file": "game.js", "has": ["const kidMode = \\(\\) => [^\\n]*EchoWho\\.(child\\(\\)|aud\\(\\) === 'child')"] }], "test": "tests/who.test.js" },
+    { "id": "concern-chat", "what": "聊完那一页给家长留标记（手机存的聊天记录）", "any": [{ "file": "talk.js", "has": ["\\(\\(ev && ev\\.concern\\) \\|\\| core\\.worried\\(c\\.turns\\)\\)"] }, { "file": "talk.js", "has": ["core\\.worried\\(c\\.turns", "concernMark"] }], "test": "tests/talk.test.js" },
+    { "id": "factory-kid", "what": "新存档出厂按孩子算", "any": [{ "file": "game.js", "has": ["learner: 'kid'"] }], "test": "tests/who.test.js" },
+    { "id": "limit-default", "what": "孩子每天冒险的时间：上学日 45 分钟、周末 90 分钟，晚上 9 点半到早上 7 点不能冒险，学习最多换 30 分钟", "any": [{ "file": "game.js", "has": ["LIM0 = \\{ on: true, wd: 45, we: 90, from: '21:30', to: '07:00', max: 30 \\}", "limit: \\{ on: true, wd: 45, we: 90, from: '21:30', to: '07:00', max: 30 \\}"] }], "test": "tests/gate.test.js" },
+    { "id": "limit-on", "what": "是孩子就限时（公开版也限）", "any": [{ "file": "game.js", "has": ["const on = kidMode\\(\\) && \\(TE \\|\\| S\\.settings\\.gate !== false\\) && c\\.on !== false"] }, { "file": "game.js", "has": ["EchoWho\\.can\\('timeLimit'\\)"] }], "test": "tests/gate.test.js" },
+    { "id": "study-lock", "what": "学习锁只对孩子，家长能开关", "any": [{ "file": "game.js", "has": ["on = kidMode\\(\\) && \\(TE \\? S\\.settings\\.teachGate === true"] }, { "file": "game.js", "has": ["EchoWho\\.can\\('studyLock'\\)"] }], "test": "tests/gate.test.js" },
+    { "id": "rest", "what": "孩子玩久了强制休息一下", "any": [{ "file": "game.js", "has": ["function restModal", "if \\(!kidMode\\(\\)\\) return;"] }, { "file": "game.js", "has": ["function restModal", "EchoWho\\.can\\('timeLimit'\\)"] }] },
+    { "id": "pin-ask", "what": "改设置、买东西、下载、看记录要家长密码：只有不是孩子才不问", "any": [{ "file": "game.js", "has": ["function parentOk", "if \\(!kidMode\\(\\)\\) \\{ if \\(onOk\\) onOk\\(\\); return true; \\}"] }, { "file": "game.js", "has": ["function parentOk", "EchoWho\\.can\\('pin'\\)"] }], "test": "tests/teach-privacy.test.js" },
+    { "id": "pin-lock", "what": "密码 4 位，错 5 次锁 10 分钟", "any": [{ "file": "game.js", "has": ["PIN_TRIES = 5, PIN_LOCK = 10 \\* 60e3", "\\^\\\\d\\{4\\}\\$"] }] },
+    { "id": "pin-invite", "what": "选了孩子，当场请家长设密码", "any": [{ "file": "game.js", "has": ["function pinInvite", "te\\.pin\\.ask"] }], "test": "tests/teach-start.test.js" },
+    { "id": "raise-asks", "what": "孩子改成大人要过密码那一关", "any": [{ "file": "game.js", "has": ["parentOk\\(tr\\('place\\.who\\.pin'\\)"] }, { "file": "game.js", "has": ["EchoWhoUI\\.gate\\("] }], "test": "tests/who.test.js" },
+    { "id": "held", "what": "同意以前：声音、听出来的字、名字、年龄、进度都不出这台手机", "any": [{ "file": "teach/app.js", "has": ["const held = \\(\\) => !agreed\\(\\)"] }], "test": "tests/teach-privacy.test.js" },
+    { "id": "held-account", "what": "同意以前，账号那边一个请求都不发", "any": [{ "file": "account.js", "has": ["if \\(held\\(\\) && !o\\.pub\\) return"] }], "test": "tests/teach-privacy.test.js" },
+    { "id": "held-talk", "what": "同意以前，聊天、听写都不联网", "any": [{ "file": "talk.js", "has": ["const held = ", "if \\(held\\(\\)\\) return"] }], "test": "tests/teach-privacy.test.js" },
+    { "id": "agree-pin", "what": "孩子的同意要家长输完密码才写", "any": [{ "file": "teach/app.js", "has": ["if \\(kid\\) out\\.push\\('pin'\\)"] }, { "file": "teach/start.js", "has": ["EchoWho\\.agree\\("] }], "test": "tests/teach-privacy.test.js" },
+    { "id": "buy-pin", "what": "孩子买会员、加时包要家长密码", "any": [{ "file": "account.js", "has": ["if \\(kid\\(\\)\\) \\{ G\\.parentOk\\(t\\('ac\\.buy\\.why'\\)", "if \\(kid\\(\\)\\) \\{ G\\.parentOk\\(t\\('ac\\.pk\\.why'\\)"] }], "test": "tests/account.test.js" },
+    { "id": "pack-pin", "what": "孩子下载、删课程包要家长密码", "any": [{ "file": "packs.js", "has": ["G\\.kidMode && G\\.kidMode\\(\\)\\) G\\.parentOk\\(t\\('pk\\.learn\\.why'\\)", "G\\.kidMode && G\\.kidMode\\(\\)\\) G\\.parentOk\\(t\\('pk\\.del\\.why'\\)"] }], "test": "tests/packs.test.js" },
+    { "id": "concern", "what": "孩子说到难过、有危险：手机自己也查一遍，给家长留标记", "any": [{ "file": "talk-core.js", "has": ["concern: !!\\(ev && ev\\.concern\\) \\|\\| worried\\(turns\\)"] }, { "file": "talk-core.js", "has": ["concern: [^\\n]*worried\\(turns"] }], "test": "tests/talk.test.js" },
+    { "id": "concern-relay", "what": "家里的中转服务也标出来给家长看", "any": [{ "file": "server/relay.js", "has": ["concern: !!\\(ev \\? ev\\.concern : CORE\\.worried\\(turns\\)\\)"] }, { "file": "server/relay.js", "has": ["concern: [^\\n]*CORE\\.worried\\(turns"] }], "test": "tests/talk.test.js" },
+    { "id": "memory-private", "what": "岛民不记孩子的学校、住址、电话、真名、年龄", "any": [{ "file": "talk-core.js", "has": ["const PRIV = [^\\n]*school[^\\n]*address[^\\n]*phone[^\\n]*real name[^\\n]*age", "const PRIV_LINE = ", "!PRIV\\.test\\(x\\)"] }], "test": "tests/talk.test.js" },
+    { "id": "say-ai", "what": "真心问是不是真人时，如实说是电脑做的", "any": [{ "file": "talk-core.js", "has": ["I am a game character made by a computer", "Never pretend to be a real human"] }], "test": "tests/talk.test.js" },
+    { "id": "weekly", "what": "家长看的学习报告", "any": [{ "file": "game.js", "has": ["function reportSheet\\(\\)", "g\\.rp\\.title\\.n"] }] },
+    { "id": "srv-parent", "what": "服务器：13 岁以下没有家长同意，不能聊天、检测、打勾", "any": [{ "file": "cloud/src/me.js", "has": ["if \\(U\\.age_group === 'child' && U\\.c_state !== 'granted'\\) return 'parent'"] }], "test": "cloud/test" },
+    { "id": "srv-age", "what": "服务器：没写年龄的账号先问年龄", "any": [{ "file": "cloud/src/me.js", "has": ["if \\(!U\\.age_group\\) return 'age'"] }], "test": "cloud/test" },
+    { "id": "srv-gated", "what": "服务器：聊天、检测、打勾三样都要查同意", "any": [{ "file": "cloud/src/config.js", "has": ["CONSENT_GATED, 'talk,place,steps'"] }], "test": "cloud/test" },
+    { "id": "srv-raise", "what": "服务器：孩子账号没有家长同意不能改大", "any": [{ "file": "cloud/src/me.js", "has": ["U\\.age_group === 'child' && RANK\\[a\\] > 0 && U\\.c_state !== 'granted'", "age_locked"] }], "test": "cloud/test" }
+  ]
+}

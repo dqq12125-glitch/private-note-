@@ -121,7 +121,9 @@
  {
   "no": 13,
   "id": "nibbler",
-  "en": "Nibbler",
+  "keepId": true,
+  "en": "Crunchlet",
+  "was": "Nibbler",
   "zh": "啃啃鼠",
   "types": [
    "normal"
@@ -154,10 +156,10 @@
   ],
   "rarity": 1,
   "words": [
-   "nibble",
-   "-er"
+   "crunch",
+   "-let"
   ],
-  "dexEn": "Nibbler eats seeds and bread. It is never full.",
+  "dexEn": "Crunchlet eats seeds and bread. It is never full.",
   "dexZh": "啃啃鼠吃种子和面包，它永远吃不饱。"
  },
  {
@@ -201,7 +203,7 @@
   "no": 15,
   "id": "buzzbee",
   "en": "Buzzbee",
-  "zh": "雷蜂",
+  "zh": "嗡嗡蜂",
   "types": [
    "spark",
    "bug"
@@ -236,7 +238,7 @@
    "bee"
   ],
   "dexEn": "Buzzbee makes a loud buzzing sound. Its body has a little electricity.",
-  "dexZh": "雷蜂会发出很响的嗡嗡声，身体里有一点点电。"
+  "dexZh": "嗡嗡蜂会发出很响的嗡嗡声，身体里有一点点电。"
  },
  {
   "no": 16,
@@ -630,7 +632,7 @@
   "no": 26,
   "id": "voltmouse",
   "en": "Bulbster",
-  "zh": "大灯仓鼠",
+  "zh": "灯泡仓鼠",
   "types": [
    "spark"
   ],
@@ -661,7 +663,7 @@
    "-ster"
   ],
   "dexEn": "Bulbster wears a fluffy white collar. Its bulb tail lights up dark rooms.",
-  "dexZh": "大灯仓鼠围着一圈毛茸茸的白领子，灯泡尾巴能照亮黑黑的房间。",
+  "dexZh": "灯泡仓鼠围着一圈毛茸茸的白领子，灯泡尾巴能照亮黑黑的房间。",
   "keepId": true
  },
  {
@@ -1013,7 +1015,9 @@
  {
   "no": 36,
   "id": "pricklet",
-  "en": "Pricklet",
+  "keepId": true,
+  "en": "Spikelet",
+  "was": "Pricklet",
   "zh": "小仙刺",
   "types": [
    "grass"
@@ -1039,10 +1043,10 @@
   ],
   "rarity": 2,
   "words": [
-   "prickle",
+   "spike",
    "-let"
   ],
-  "dexEn": "Pricklet lives in dry places. It drinks very little water.",
+  "dexEn": "Spikelet lives in dry places. It drinks very little water.",
   "dexZh": "小仙刺住在干燥的地方，只喝一点点水。"
  },
  {
@@ -1409,7 +1413,9 @@
  {
   "no": 46,
   "id": "fogshade",
-  "en": "Fogshade",
+  "keepId": true,
+  "en": "Mistshade",
+  "was": "Fogshade",
   "zh": "迷雾影",
   "types": [
    "ghost"
@@ -1437,10 +1443,10 @@
   ],
   "rarity": 3,
   "words": [
-   "fog",
+   "mist",
    "shade"
   ],
-  "dexEn": "Fogshade makes thick fog. Then it laughs and disappears.",
+  "dexEn": "Mistshade makes thick fog. Then it laughs and disappears.",
   "dexZh": "迷雾影会造出浓浓的雾，然后笑着消失不见。"
  },
  {
@@ -1938,7 +1944,7 @@
   "no": 60,
   "id": "drizzle",
   "en": "Drizzle",
-  "zh": "雨滴精",
+  "zh": "雨滴灵",
   "types": [
    "water"
   ],
@@ -1971,13 +1977,13 @@
    "drizzle"
   ],
   "dexEn": "Drizzle comes out on rainy days. It dances in the puddles.",
-  "dexZh": "雨滴精下雨天才出来，在水坑里跳舞。"
+  "dexZh": "雨滴灵下雨天才出来，在水坑里跳舞。"
  },
  {
   "no": 61,
   "id": "torrent",
   "en": "Torrent",
-  "zh": "激流精",
+  "zh": "激流灵",
   "types": [
    "water",
    "flying"
@@ -2006,7 +2012,7 @@
    "torrent"
   ],
   "dexEn": "Torrent flies over rivers with water wings. It brings heavy rain.",
-  "dexZh": "激流精扇着水做的翅膀飞过河面，会带来大雨。"
+  "dexZh": "激流灵扇着水做的翅膀飞过河面，会带来大雨。"
  },
  {
   "no": 62,
@@ -2601,7 +2607,7 @@
   "no": 77,
   "id": "steelhorn",
   "en": "Steelhorn",
-  "zh": "钢角犀",
+  "zh": "大角犀",
   "types": [
    "steel"
   ],
@@ -2632,7 +2638,7 @@
    "horn"
   ],
   "dexEn": "Steelhorn has a horn of hard steel. It can push over a wall.",
-  "dexZh": "钢角犀有一只坚硬的钢角，能把墙推倒。"
+  "dexZh": "大角犀头上的角是钢做的，非常坚硬，能把墙推倒。"
  },
  {
   "no": 78,

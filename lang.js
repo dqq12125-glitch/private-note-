@@ -6,6 +6,7 @@
 //   alignSpans(n, H, wt, val, span, pref)  按顺序把目标的 n 个块对到听到的 H 个单位上：一块可以对一段，也可以没对上（加权的最长公共子序列）
 //   contig(n, H, val, span)          目标的块是不是在听到的话里连着、按顺序、一个不差地说出来了（前后多说几个词也行）
 //   finish(o)                        打分收尾：0–100 分、每块对没对、最后一块按顺序说了没有、是不是全对——和 game.js 的 scoreSpeech 同一套分数线
+//   once(听到的, o)                  紧挨着重复的那一截（说到一半从头再来、说了两遍）只留一份
 //   lexicon(语言, 课程条目)            课程里每个词 t → r、每个句子 seg[i] → r[i] 做成的读音表（日语、中文把识别结果换成读音时先查它）
 //   best(模块, 目标, 候选们, ctx) / early(模块, 目标, 听到的, ctx)
 // 打分的规矩和英语一样（家长 2026-10-07 定，CLAUDE.md「打分要诚实」）：识别服务不知道答案；易混的音不算对；只错词尾算半对（四分之三）、
@@ -135,6 +136,22 @@
     return c;
   }
 
+  // 说到一半从头再来、同一句说了两遍（我有，我有三只猫 / dos, dos gatos）：紧挨着重复的那一截只留一份，返回新的一串；没有这种重复是 null。
+  // o = { key 单位 → 比较用的写法, num 单位是不是数, T 目标的单位（目标自己就有的重复不动）, min 至少几个单位才算一截, cut 能不能从这一个单位开始 }
+  // 整截都是数、前后还连着数的（五五一）不动：少一个就是另一个数
+  function once(H, o) {
+    const a = H.slice(), key = o.key, S = '\u0001', has = S + (o.T || []).map(key).join(S) + S, num = i => i >= 0 && i < a.length && !!o.num(a[i]), cut = i => !o.cut || i >= a.length || o.cut(a[i], a[i - 1]);
+    for (let i = 0; i < a.length; i++) for (let n = Math.floor((a.length - i) / 2); n >= (o.min || 1); n--) {
+      if (key(a[i]) !== key(a[i + n]) || !cut(i) || !cut(i + n)) continue;
+      const g = a.slice(i, i + n).map(key);
+      let e = i + n;
+      while (e + n <= a.length && g.every((w, q) => w === key(a[e + q]))) e += n;
+      if (e === i + n || !cut(e) || has.includes(S + g.concat(g).join(S) + S) || (g.every((w, q) => num(i + q)) && (num(i - 1) || num(e)))) continue;
+      a.splice(i + n, e - i - n); i = -1; break;
+    }
+    return a.length < H.length ? a : null;
+  }
+
   // 走一遍课程内容（数组、对象嵌套都行），每个带字符串 t 的对象交给 f
   function walk(x, f, depth) {
     depth = depth || 0;
@@ -176,7 +193,7 @@
   // 级别 0–5 的整数，别的当没给（null）
   const lvOk = v => (typeof v === 'number' && v >= 0 && v <= 5 && v === Math.floor(v) ? v : null);
 
-  const api = { reg, get, has, list, clamp, lev, alignSpans, contig, finish, negCap, covered, walk, lexicon, lexNew, lexAdd, best, early, lvOk };
+  const api = { reg, get, has, list, clamp, lev, alignSpans, contig, finish, negCap, covered, once, walk, lexicon, lexNew, lexAdd, best, early, lvOk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.EchoLang = api;
 })(typeof window !== 'undefined' ? window : globalThis);

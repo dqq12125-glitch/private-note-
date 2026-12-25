@@ -112,6 +112,8 @@ export function config(env) {
     review: reviewOf(env.REVIEW_LOGIN),
     rate: Object.assign({}, DEF_RATE, obj(env.RATE, {})),
     consentGated: list(env.CONSENT_GATED, 'talk,place,steps'),
+    // 关掉哪几件生活情景（talk-scenes.js 的编号，逗号隔开；all = 全关）。只能关，不能打开 App 里没有的
+    scenesOff: list(env.SCENES_OFF, ''),
     sessionDays: num(env.SESSION_DAYS, 180),
     tzChangeDays: num(env.TZ_CHANGE_DAYS, 7),
     reportDays: num(env.REPORT_DAYS, 90),
@@ -163,6 +165,7 @@ export function config(env) {
       thinkRoom: num(env.GM_THINK_ROOM, 512),                                            // 想的字数也算在 maxOutputTokens 里：多给这么多
       txMode: env.GM_TX_MODE === undefined ? 'VERBATIM' : String(env.GM_TX_MODE),       // 实时听写逐字（SMART 会整理说法）；空 = 不写
       ttsLang: String(env.GM_TTS_LANG == null ? '1' : env.GM_TTS_LANG) === '1',          // 合成时带口音代码（en-GB …）
+      liveSafety: String(env.GM_LIVE_SAFETY || '') === '1',                              // 实时语音的 setup 里也写安全档位（gemini.js 的 safetyOf）：谷歌的文档没写这一项能放在那里，拿真钥匙试过再开
       voices: Object.assign({}, DEF_GM_VOICES, obj(env.GM_VOICES, {})),
       langs: Object.assign({}, DEF_GM_LANGS, obj(env.GM_LANGS, {})),
     },

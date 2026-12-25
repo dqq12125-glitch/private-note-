@@ -322,12 +322,12 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertEqual(Bridge.int([7.0, "8"], 0), 7); XCTAssertEqual(Bridge.int([7.0, "8"], 1), 8)
     }
 
-    // 方法表：和安卓一样的同步 22 个、异步 4 个，另有 iPhone 才有的异步 9 个（订阅、通过 Apple 登录）；名字由 tests/ios.test.js 在电脑上逐个核对
+    // 方法表：和安卓一样的同步 22 个、异步 4 个，另有 iPhone 才有的异步 17 个（订阅、通过 Apple 登录、口语题的本机识别、年龄和地方）；名字由 tests/ios.test.js 在电脑上逐个核对
     @MainActor
     func testBridgeMethodTables() {
         XCTAssertEqual(Bridge.syncMethods.count, 22)
-        XCTAssertEqual(Bridge.asyncMethods.count, 4 + 13)
-        XCTAssertEqual(Bridge.iosOnlyMethods.count, 13, "订阅、登录 9 个 + 口语题的本机识别 4 个")
+        XCTAssertEqual(Bridge.asyncMethods.count, 4 + 17)
+        XCTAssertEqual(Bridge.iosOnlyMethods.count, 17, "订阅、登录 9 个 + 口语题的本机识别 4 个 + 年龄和地方 4 个")
         XCTAssertTrue(Set(Bridge.iosOnlyMethods).isSubset(of: Bridge.asyncMethods), "iPhone 才有的都是异步的")
         XCTAssertTrue(Set(Bridge.syncMethods).isDisjoint(with: Bridge.asyncMethods))
         let b = Bridge()
@@ -348,6 +348,7 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertEqual(d?["appleSignIn"] as? Bool, BuildConfig.appleSignIn, "diag() 说这个包能不能通过 Apple 登录")
         XCTAssertEqual(d?["iapProducts"] as? [String], [BuildConfig.iapMonthly, BuildConfig.iapYearly])
         XCTAssertEqual(d?["iapPacks"] as? [String], Store.list(BuildConfig.iapPacks), "AI 加时包的商品编号")
+        XCTAssertEqual(d?["ageRange"] as? Bool, AgeCheck.available, "diag() 说能不能用苹果确认年龄")
     }
 
     // 这个包是哪个版本：销售版（公开发的）里一定没有密钥、家长密码的哈希、中转服务
