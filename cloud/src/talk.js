@@ -7,9 +7,10 @@
 // 整段时间按墙钟计费（README「成本」）；普通 Worker 只按 CPU 时间计费，转发声音几乎不费 CPU。
 // 「一个账号同时只聊一段」和「断了也要记账」靠 D1 的 talk_live 表（quota.js 的 talkOpen / talkBeat / talkClose）。
 import { HttpError, b64json, isoOrNull, randId } from './util.js';
-import { CORE, npcById, questNpc } from './shared.js';
+import { CORE, SCENES, npcById, questNpc } from './shared.js';
 import { authUser } from './auth.js';
-import { requireConsent } from './me.js';
+import { requireConsent, consentNeed } from './me.js';
+import { setWho, kidGuard, sceneGuard } from './who.js';
 import { wsLimit } from './ratelimit.js';
 import { take, refund, talkOpen, talkBeat, talkClose, talkDrop, resetAt } from './quota.js';
 import { aiSocket, evalPost, setProv } from './upstream.js';
@@ -20,6 +21,9 @@ const SAY = {
   auth: { zh: '请重新登录', en: 'Please sign in again.' },
   quota: { zh: '今天的聊天时间用完了，明天再来吧！', en: 'Today\'s chat time is used up. Come back tomorrow!' },
   consent: { zh: '要先得到家长同意，才能用语音和岛民聊天', en: 'A parent needs to agree before you can chat by voice.' },
+  who: { zh: '要和岛民聊天，请用孩子自己的账号', en: 'To chat with islanders, please use the child\'s own account.' },
+  persona: { zh: '这位小朋友不和大人聊天，换一位吧', en: 'This islander is a child and does not chat with adults. Please choose someone else.' },
+  scene: { zh: '这件事现在聊不了，换一件吧', en: 'This one is not available right now. Please choose another.' },
   rate: { zh: '太频繁了，过一会儿再试', en: 'Too many tries. Wait a moment.' },
   conflict: { zh: '另一段聊天还开着，先把它结束吧', en: 'Another chat is still open. Finish it first.' },
   bad_request: { zh: '没有这个岛民', en: 'This islander is not here.' },
@@ -52,7 +56,7 @@ function conn(R, ws, uiRaw) {
   C.fail = e => {
     if (C.closed) return;
     if (!(e instanceof HttpError)) { console.log('ws error', e && e.stack || e); e = new HttpError(500, 'server', 'Server error'); }
-    const say = (e.extra && e.extra.reason === 'unsupported_lang' && (C.kind === 'talk' ? SAY.talkLang : SAY.lang)) || SAY[e.code] || SAY.server;
+    const say = (e.extra && e.extra.reason === 'unsupported_lang' && (C.kind === 'talk' ? SAY.talkLang : SAY.lang)) || (e.extra && e.extra.need === 'who' && SAY.who) || SAY[e.code] || SAY.server;
     C.send(Object.assign({ type: 'error', code: e.code, status: e.status, zh: say[C.ui] || say.en, message: e.message }, e.extra));
     C.close(CLOSE[e.status] || 4500);
   };
@@ -106,10 +110,11 @@ export function npcFrom(qs, cfg) {
 }
 // 其余参数也照 relay.js 的规矩收（名字只留字母数字空格、目标 0–9、级别只认 0–5、界面语言只认 talk-core 认得的、记忆再过一遍 memOf）
 // lang：这个角色的语言（别的语言的课里「改过的那句」是这门语言的，memOf 按它筛；没有 = 英语，照旧）
-export function talkParams(qs, lang) {
+// who：13 岁以上记忆换那个年龄的筛子（memOf）
+export function talkParams(qs, lang, who) {
   const lvRaw = qs.get('lv');
   let memory = null;
-  try { memory = CORE.memOf(b64json(qs.get('m') || ''), lang); } catch (e) { memory = null; }
+  try { memory = CORE.memOf(b64json(qs.get('m') || ''), lang, who); } catch (e) { memory = null; }
   return {
     player: (qs.get('name') || '').replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 16),
     goal: Math.max(0, Math.min(9, parseInt(qs.get('g'), 10) || 0)),
@@ -119,15 +124,27 @@ export function talkParams(qs, lang) {
   };
 }
 
+// 生活情景（scene=<编号>，可带 lang、last = 上次用的那组数）：手机只发编号，人设、这次的价钱和时间都在这里挑；挑了哪组写在 ready 的 picks 里。
+// 不该开的（没带 who、年龄不够、没有这一件、服务器关掉了）sceneGuard 抛错
+function sceneFrom(R, qs, me) {
+  const id = qs.get('scene'), lang = talkLang(R.cfg, qs.get('lang'));
+  sceneGuard(R, id, lang);
+  const picks = SCENES.pick(id, Math.random, b64json(qs.get('last') || ''));
+  return { npc: SCENES.npc(id, { lang, picks, who: R.who, me }), picks };
+}
+
 async function talkRun(R, C, qs) {
   const U = await authUser(R, await getToken(R, C, qs));
   if (C.closed) return;
-  setProv(R, U);   // 这个账号用哪家 AI
+  setWho(R, U, qs.get('who'));   // 是谁：账号和手机取小
+  setProv(R, U);   // 用哪家 AI
   requireConsent(R, U, 'talk');
   await wsLimit(R, U);
-  const npc = npcFrom(qs, R.cfg);   // 角色的语言服务器没开：400 unsupported_lang（还没开这段、不扣额度、不连上游）
+  const scene = qs.get('scene') ? sceneFrom(R, qs, talkParams(qs).player) : null;
+  if (!scene) kidGuard(R, { quest: qs.get('quest'), npc: qs.get('npc'), dyn: qs.get('npc') === 'dyn' ? b64json(qs.get('p') || '') : null });   // 成年人不和小孩角色聊
+  const npc = scene ? scene.npc : npcFrom(qs, R.cfg);   // 角色的语言服务器没开：400 unsupported_lang（还没开这段、不扣额度、不连上游）
   if (!npc) throw new HttpError(400, 'bad_request', 'Unknown islander', { field: 'npc' });
-  const P = talkParams(qs, npc.lang), T = R.cfg.talk, now = clock(R);
+  const P = talkParams(qs, npc.lang, R.who), T = R.cfg.talk, now = clock(R);
   const id = randId('t_', 12), live = await talkOpen(R, U, id);
   if (!live.ok) throw new HttpError(409, 'conflict', 'Another talk session is open', { reason: 'live_session' });
   if (C.closed) return talkDrop(R, id);
@@ -147,6 +164,11 @@ async function talkRun(R, C, qs) {
   const beat = setInterval(() => {
     const s = Math.min(left, (Date.now() - t0) / 1000);
     talkBeat(R, id, s, now()).then(() => { beatSec = s; }).catch(() => {});
+    // 聊到一半家长撤回了同意、账号被改回 13 岁以下：这一段也停（按平常收尾，照样评价、记账）
+    R.env.DB.prepare('SELECT u.age_group, c.state AS c_state FROM users u LEFT JOIN consents c ON c.user_id = u.id WHERE u.id = ?1').bind(U.id).first().then(V => {
+      const need = V && consentNeed(R, V, 'talk');
+      if (need && !ended) C.fail(new HttpError(403, 'consent', 'Parent consent needed', { need, feature: 'talk' }));
+    }).catch(() => {});
   }, T.beatSec * 1000);
   // 发给阿里云的 session.update：音色按配置改名（国际版没有的音色）、转写模型按配置——默认都不改，和中转服务发的一字不差
   // （选了 Gemini 时 gemini.js 再把它翻成 Gemini 的 setup：音色按 GM_VOICES 换，这两样它不看）
@@ -160,10 +182,14 @@ async function talkRun(R, C, qs) {
   const evaluate = async (n, turns, o) => {
     const body = CORE.evalBody(n, turns, o);
     if (!body) return null;
-    try { return CORE.parseEval(await evalPost(R, body, 15000), o && o.ui, n.lang); } catch (e) { return null; }
+    try {
+      const r = await evalPost(R, body, 15000, true), ev = CORE.parseEval(r, o && o.ui, n.lang);
+      // 谷歌说这段话不安全、不给评价：当成「让人担心的话」（孩子的会留给家长看），别悄悄没了
+      return ev || (r && r.blocked ? { ai: false, done: false, stars: 1, praise: '', tips: [], steps: [], memory: [], concern: true, concernWhy: '' } : null);
+    } catch (e) { return null; }
   };
   const S = CORE.session({
-    npc, player: P.player, limitSec, leftSec: left, goal: P.goal, memory: P.memory, level: P.level, ui: P.ui,
+    npc, player: P.player, limitSec, leftSec: left, goal: P.goal, memory: scene ? null : P.memory, level: P.level, ui: P.ui, who: R.who, picks: scene ? scene.picks : undefined,
     up: m => { if (!ended) try { up.send(JSON.stringify(patch(m))); } catch (e) {} },
     out: m => {
       if (m.type === 'ready') {
@@ -202,6 +228,7 @@ async function asrRun(R, C, qs) {
   C.onMsg = (m, raw) => { qn += raw.length; if (qn > R.cfg.asrRt.maxB64 + 65536) return C.fail(new HttpError(413, 'too_large', 'Too much audio before connecting', { limit: R.cfg.asrRt.maxB64 })); q.push(m); };
   const U = await authUser(R, await getToken(R, C, qs));
   if (C.closed) return;
+  setWho(R, U, qs.get('who'));
   setProv(R, U);
   await wsLimit(R, U);
   const language = speechLang(R.cfg, qs.get('lang'));   // 不认得的语言：400（不扣次数、不连上游）

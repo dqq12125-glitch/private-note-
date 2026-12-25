@@ -1,5 +1,5 @@
 import Foundation
-@preconcurrency import WebKit   // WKURLSchemeTask 不是 Sendable：在后台队列读完文件再回主线程交给它（编译器第一次在云上提示过）
+import WebKit
 
 // 把 App 里打包的游戏网页（www/）当成一个网站给 WKWebView：echoisland://localhost/index.html。
 // 为什么不用 file://：自己登记的地址在 iOS 15 起算「安全的网页」（麦克风 getUserMedia、fetch 读模型和配音都能用），
@@ -11,6 +11,7 @@ import Foundation
 //   WebAssetHandler 交给 WKWebView 的那一层：在后台线程读文件，回到主线程交给 WebKit。
 //                   WebKit 随时可能叫停一个请求（页面换了、<audio> 不要了）：叫停以后再往这个请求里写东西会抛异常、App 直接崩，
 //                   所以每个请求先记在 live 里，stop 时划掉，读完回到主线程时还在 live 里才回。
+//                   请求（WKURLSchemeTask）不能带去别的线程：它一直留在主线程的 live 里，后台只拿着编号和地址，读完凭编号回来取。
 
 enum WebAssets {
     static let scheme = "echoisland"
@@ -112,8 +113,9 @@ final class WebAssetHandler: NSObject, WKURLSchemeHandler {
     private let testRoot: URL?
     // 读文件的后台线程（一个一个读：文件都小，免得一下子开出几十个线程）
     private let io = DispatchQueue(label: "echo-island.web-assets", qos: .userInitiated)
-    // 还在等回应的请求（只在主线程上读写）
-    private var live = Set<ObjectIdentifier>()
+    // 还在等回应的请求（只在主线程上读写）：编号 → 请求。编号一个一个往上数、不重复用
+    private var live: [Int: WKURLSchemeTask] = [:]
+    private var last = 0
 
     override init() {
         let res = Bundle.main.resourceURL ?? Bundle.main.bundleURL
@@ -132,25 +134,28 @@ final class WebAssetHandler: NSObject, WKURLSchemeHandler {
     }
 
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
-        let key = ObjectIdentifier(urlSchemeTask)
-        live.insert(key)
+        last += 1
+        let key = last
+        live[key] = urlSchemeTask
         let request = urlSchemeTask.request
         let root = self.root, testRoot = self.testRoot
         io.async { [weak self] in
             let r = WebAssets.reply(for: request, root: root, testRoot: testRoot)
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    // 读的时候被叫停了（或者网页已经换掉）：什么都不回
-                    guard let self = self, self.live.remove(key) != nil else { return }
-                    WebAssetHandler.send(urlSchemeTask, request, r)
-                }
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.answer(key, request, r) }
             }
         }
     }
 
     // WebKit 不要这个请求了：划掉，读完以后就不回了
     func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
-        live.remove(ObjectIdentifier(urlSchemeTask))
+        for (key, task) in live where task === urlSchemeTask { live[key] = nil }
+    }
+
+    // 读完了（回到主线程）：读的时候被叫停了的已经不在 live 里，什么都不回
+    private func answer(_ key: Int, _ request: URLRequest, _ r: WebAssets.Reply) {
+        guard let task = live.removeValue(forKey: key) else { return }
+        WebAssetHandler.send(task, request, r)
     }
 
     private static func send(_ task: WKURLSchemeTask, _ request: URLRequest, _ r: WebAssets.Reply) {

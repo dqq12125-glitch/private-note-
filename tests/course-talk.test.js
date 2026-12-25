@@ -83,7 +83,7 @@ function pack(lang, texts, course, root) {
 // 两套课程包：/packs（塞了第二轮的小样：第一条委托的请求 / 感谢的译文、QUESTS、委托人的名字牌）、/packs0（原样：老的课程包，只有西语）
 const C = {}, CAT = { fmt: 1, packs: {} }, CAT0 = { fmt: 1, packs: {} };
 { const b = pack('en', ['Hello!']); CAT.packs.en = { ver: VER, name: NAMES.en, bytes: b, core: b, course: false }; const b0 = pack('en', ['Hello!'], null, 'packs0'); CAT0.packs.en = { ver: VER, name: NAMES.en, bytes: b0, core: b0, course: false }; }
-// --real：委托用正式的翻译（tools/course/<语言>/quests.json，经 build.js 并进 LINES / QUESTS：17 条都有）走一遍同样的画面；平时用小样（结果固定）
+// --real：委托用正式的翻译（tools/course/<语言>/quests.json，经 build.js 并进 LINES / QUESTS：26 条都有）走一遍同样的画面；平时用小样（结果固定）
 const REAL = process.argv.includes('--real');
 // 第一条委托在这门课里的样子（从 course.json 里读：小样和正式的翻译都一样读法）
 const QD = l => {
@@ -517,10 +517,10 @@ const SAVE = () => ({
         const state = () => p.evaluate(() => { const s = EchoGame.S; return { coins: s.coins, ball: (s.mon.bag.superball || 0), flag: s.world.flags['q:q0-cap'] || 0, quests: EchoGame.dayLog().quests || 0, goals: EchoGame.dayLog().chatGoals || 0 }; });
         let mk = await marks(), qs = await quests();
         const ok3 = await p.evaluate(() => [EchoTalk.questOk(), EchoTalk.questOk('q0-cap'), EchoTalk.questOk('q0-visitor')]);
-        // （小样的课程包只有这一条委托的内容；--real 17 条都有，第二条要先做完第一条所以还没有「?」）
+        // （小样的课程包只有这一条委托的内容；--real 26 条都有，第二条要先做完第一条所以还没有「?」）
         check(mk['4'] === true && Object.values(mk).filter(Boolean).length === 1 && ok3[0] && ok3[1] && ok3[2] === REAL, '委托：服务器会（questLangs）、课程包里有这一条（QUESTS）→ 委托人头上有「?」' + (REAL ? '' : '；课程包里没有内容的别的委托不出'), { mk, ok3 });
         const q0row = () => qs.find(q => q.id === 'q0-cap') || {};
-        check(qs.length === (REAL ? QS.list.length : 1) && q0row().state === 'open' && q0row().seen, '委托本（EchoWorld.quests()）：' + (REAL ? '17 条都在' : '只有课程包里有内容的这一条') + '，第一条能接', qs);
+        check(qs.length === (REAL ? QS.list.length : 1) && q0row().state === 'open' && q0row().seen, '委托本（EchoWorld.quests()）：' + (REAL ? '26 条都在' : '只有课程包里有内容的这一条') + '，第一条能接', qs);
         // 站到她跟前、面朝她
         const at = await face('4');
         const s0 = await state();

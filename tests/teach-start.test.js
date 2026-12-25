@@ -10,6 +10,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const MIME = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', woff2: 'font/woff2', ogg: 'audio/ogg', glb: 'model/gltf-binary' };
 const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
@@ -56,6 +57,8 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
   const han = ui => ui === 'zh' || ui === 'zh-Hant' || ui === 'ja';
   const most = ui => (ui === 'ja' ? 150 : han(ui) ? 100 : 60);
   const size = (s, ui) => (han(ui) ? (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9]+/gu) || []).length : s.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length);
+  // 家长那道关：把那道题算出来
+  const sum = async p => { await p.waitForSelector('#who-sum'); const m = /(\d+) × (\d+)/.exec(await p.locator('#who-sum').textContent()); for (const d of String(m[1] * m[2])) await p.locator('#who-pad [data-k="' + d + '"]').click(); await p.locator('#who-ok').click(); };
   const state = p => p.evaluate(() => { const T = window.TeachLesson && TeachLesson.T; return T && TeachLesson.busy ? T.state() : null; });
   // 一条弹框说明有多长：中文、日文按字（不算空格和标点），别的按词
   const dlgSize = (s, ui) => (han(ui) ? (s.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[A-Za-z0-9]+/gu) || []).length : s.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length);
@@ -137,8 +140,8 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
       t = await open('zh-CN'); p = t.p;
       await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
       await p.locator('#teach-start [data-lang=en]').click(); await p.waitForSelector('[data-who=small]'); await p.locator('[data-who=small]').click();
-      // 选了孩子：当场请家长设密码（只问一次，能先不设）；大人那几条路上没有这个框（上面点了 5 下就开口）
-      await p.waitForSelector('#pin-pad');
+      // 选了孩子：当场请家长设密码（只问一次，能先不设），设以前先算一道题（who-ui.js，不然孩子自己先设一个）；大人那几条路上没有这个框（上面点了 5 下就开口）
+      await sum(p); await p.waitForSelector('#pin-pad');
       const ask = await p.evaluate(() => { const b = document.querySelector('#modal'), k = document.querySelector('#pin-pad [data-k="1"]'), r = k.getBoundingClientRect(); return { t: b.innerText, top: k.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; });
       check(/请家长来设，不要告诉孩子/.test(ask.t) && /先不用/.test(ask.t) && !/取消/.test(ask.t) && ask.top, '选了孩子：请家长设密码，写着可以先不设，盖在最上面', ask);
       await p.locator('#modal [data-act=close]').click();
@@ -155,13 +158,15 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
       t = await open('en-US'); p = t.p;
       await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
       await p.locator('#teach-start [data-lang=es]').click(); await p.waitForSelector('[data-who=kid]'); await p.locator('[data-who=kid]').click();
-      await p.waitForSelector('#pin-pad');
+      await sum(p); await p.waitForSelector('#pin-pad');
       const setUi = ui => p.evaluate(ui => new Promise(r => EchoI18n.load(ui, () => { EchoGame.S.settings.ui = ui; EchoI18n.set(ui); r(); })), ui), asks = new Set();
       await p.setViewportSize({ width: 375, height: 667 });   // 最小的 iPhone
       for (const ui of ['zh', 'en', 'es', 'pt', 'ja', 'zh-Hant', 'id']) {
         await setUi(ui);
         const f = await p.evaluate(async () => {
-          EchoGame.pinInviteT(); await new Promise(r => setTimeout(r, 700));   // 等弹出来的动画停
+          EchoGame.pinInviteT(); await new Promise(r => setTimeout(r, 200));
+          const m = /(\d+) × (\d+)/.exec(document.querySelector('#who-sum').textContent); for (const d of String(m[1] * m[2])) document.querySelector('#who-pad [data-k="' + d + '"]').click(); document.querySelector('#who-ok').click();
+          await new Promise(r => setTimeout(r, 700));   // 等弹出来的动画停
           const s = document.querySelector('#sheet'), r = s.getBoundingClientRect(), b = s.querySelector('[data-act=close]').getBoundingClientRect(), z = s.querySelector('[data-k="0"]').getBoundingClientRect();
           return { t: s.innerText, why: s.querySelector('.pin-why').innerText, w: s.scrollWidth - s.clientWidth, top: r.top, h: innerHeight - b.bottom, k0: Math.round(b.top - z.bottom), over: s.scrollHeight - s.clientHeight };
         });
@@ -178,14 +183,34 @@ const plistStrings = ui => { const o = {}; fs.readFileSync(path.join(ROOT, 'ios/
       await p.evaluate(() => { EchoGame.closeModal(); EchoGame.T.settings(); });
       const st = await p.evaluate(() => ({ txt: document.querySelector('#sheet').textContent, want: ['set.kid.d', 'set.gate.d', 'set.lim.d'].map(k => EchoI18n.t('te.' + k)) }));
       check(st.want.every(x => st.txt.includes(x)) && !/Daily review|6 sentences|Weekly report/.test(st.txt), '家长设置的说明：一节课开锁，冒险时间照样算，没有以前的规矩', st);
-      await p.evaluate(() => { const s = EchoGame.S.settings; s.learner = 'open'; s.pin = ''; EchoGame.pinInviteT(); EchoGame.T.settings(); });
+      await WHO.set(p, 'adult');
+      await p.evaluate(() => { EchoGame.S.settings.pin = ''; EchoGame.pinInviteT(); EchoGame.T.settings(); });
       check(!await p.locator('#pin-pad').count(), '大人：不问');
-      await p.locator('#set-learner [data-m=kid]').click(); await p.waitForSelector('#pin-pad');
-      await p.locator('#modal [data-act=close]').click(); await p.waitForSelector('#set-learner');
-      check(await p.evaluate(() => EchoGame.S.settings.learner === 'kid' && !EchoGame.S.settings.pin && document.querySelector('#set-learner .on').dataset.m === 'kid'), '设置里换成「孩子」：请家长设密码，先不设就回到设置页');
+      // 改成孩子：先出给家长看的说明，再设密码；关掉也已经改了（要用到的时候还会再问）
+      await p.locator('#set-learner [data-m=kid]').click(); await p.waitForFunction(() => [...document.querySelectorAll('.te')].some(e => e.innerText.includes(EchoTeach.t('ad.kid'))));
+      await p.waitForTimeout(500); await p.evaluate(() => { [...document.querySelectorAll('.te button')].find(b => b.textContent.trim() === EchoTeach.t('ad.agree')).click(); });
+      await sum(p); await p.waitForSelector('#pin-pad'); await p.locator('#modal [data-act=close]').click(); await p.waitForTimeout(500);
+      check(await p.evaluate(() => !EchoWho.agreed() && EchoTeach.held()), '说明点了同意、密码没设：同意不算'); await p.evaluate(() => EchoGame.T.settings()); await p.waitForSelector('#set-learner');
+      check(await p.evaluate(() => EchoGame.S.settings.learner === 'kid' && !EchoGame.S.settings.pin && document.querySelector('#set-learner .on').dataset.m === 'kid'), '设置里换成「孩子」：马上就换了');
       await p.evaluate(() => { EchoGame.closeModal(); });
       check(!t.errs.length, '没有报错', t.errs);
       await t.ctx.close();
+
+      // 「学过」的先聊两段试试：两段都说下来 = 和岛民聊天直接第 3 级；第二段没说下来的照自己选的。调低、调高一级照旧能用
+      for (const both of [true, false]) {
+        t = await open('zh-CN'); p = t.p;
+        await p.waitForSelector('#teach-start .te-sh-k3'); await p.waitForTimeout(300);
+        await p.locator('#teach-start [data-lang=en]').click(); await p.locator('[data-who=adult]').click(); await p.locator('[data-know=lots]').click(); await p.waitForTimeout(500);
+        await p.evaluate(both => { let n = 0; EchoTeach.open = (job, o) => { n++; setTimeout(() => o.done({ talk: { pass: n === 1 || both } }), 30); }; }, both);
+        for (let i = 0; i < 2; i++) { await p.locator('#teach-start .te-go').first().click(); await p.waitForTimeout(900); }
+        const v = await p.evaluate(() => ({ lv: EchoTeach.S.place.lv, chat: EchoPlace.chatLevel(), step: EchoTeach.S.teach.step, txt: document.querySelector('#teach-start').innerText }));
+        check(v.lv === 2 && v.chat === (both ? 3 : 2) && (v.step === 'done') === both, both ? '试聊两段都过了：聊天从第 3 级开始，出题的级别不变' : '第二段没过：聊天还是他自己选的那一级', v);
+        if (both) {
+          const adj = await p.evaluate(async () => { EchoPlace.sheet(); const hit = d => { document.querySelector('#sheet [data-act=plAdj][data-d="' + d + '"]').click(); return EchoPlace.chatLevel(); }; return [hit(-1), hit(1), hit(1)]; });
+          check(adj.join() === '2,3,4', '设置里调低一级、再调高两级：跟着动', adj);
+        }
+        check(!t.errs.length, '没有报错', t.errs); await t.ctx.close();
+      }
 
       const save = { seenIntro: true, xp: 900, coins: 321, settings: { tts: 'online', mode: 'self', gfx: '2d', sfx: false, gate: false, cards: false, learner: 'open', ui: 'zh' }, player: { gender: 'girl', name: 'Coco' }, stars: { '0-1': 3 }, place: { lv: 2, who: 'adult' }, mon: { v: 2, box: [{ uid: 'u0', sp: 'emberpup', lv: 12, xp: 0 }], team: ['u0'], dex: {}, balls: 5, potions: 5, bag: {}, badges: {} } };
       t = await open('zh-CN', { save }); p = t.p;

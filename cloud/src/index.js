@@ -4,7 +4,7 @@ import { HttpError, json, errorResponse, readJson } from './util.js';
 import { config } from './config.js';
 import { authUser, emailStart, emailVerify, appleSignIn, signOut } from './auth.js';
 import { meView, mePatch, meDelete } from './me.js';
-import { consentRequest, consentStatus, consentPage, revokePage } from './consent.js';
+import { consentRequest, consentStatus, consentPage, revokePage, noticePage } from './consent.js';
 import { iapApple, iapNotify } from './iap.js';
 import { aiCall, AI_PATHS } from './ai.js';
 import { wsAccept } from './talk.js';
@@ -48,7 +48,7 @@ async function route(R) {
   if (p === '/v1/consent/request') { want('POST'); const U = await user(); return json(200, await consentRequest(R, U, await body(R))); }
   if (p === '/v1/consent') { want('GET'); return json(200, consentStatus(R, await user())); }
   let k;
-  if ((k = /^\/v1\/consent\/(c|r)\/([^/]+)$/.exec(p))) { want('GET', 'POST'); return k[1] === 'c' ? consentPage(R, k[2]) : revokePage(R, k[2]); }
+  if ((k = /^\/v1\/consent\/(c|r|n)\/([^/]+)$/.exec(p))) { want('GET', 'POST'); return (k[1] === 'c' ? consentPage : k[1] === 'r' ? revokePage : noticePage)(R, k[2]); }
   // 订阅
   if (p === '/v1/iap/apple') { want('POST'); return iapApple(R, await user()); }
   if (p === '/v1/iap/apple/notifications') { want('POST'); return iapNotify(R); }
