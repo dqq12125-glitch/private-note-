@@ -1,5 +1,6 @@
 # 毒刺魟，大胸鳍前缘翘起，背部的水斑分散到翼尖和卷尾
 from kit import *
+from mons._swim44 import *
 
 VIOLET, DARK, LILAC = '#815bb2', '#573692', '#d6c1ee'
 INK, CYAN, EDGE = '#362051', '#32bdd2', '#ad8fd0'
@@ -13,6 +14,36 @@ COIL = [(0,.15,.394),(.058,.342,.392),(.163,.494,.483),(.281,.57,.602),
 def spot_fin(f,items):
     return [f.fill(CYAN,[(x+r*np.cos(t),y+r*.73*np.sin(t))
                  for t in np.arange(8)*np.pi/4]) for x,y,r in items]
+
+
+def moves(m):
+    # swim：背放平，两片大胸鳍两节一起上下扇（外半片慢半拍，扇到最高也低过背顶），卷尾左右摆；
+    # kneel：落到地上、鳍尖软软地搭下来；tuck：胸鳍贴着身子两边收下去，外半片再往肚子那边折
+    def swim(p, u):
+        t = 2 * math.pi * u
+        p('body', (X, 1.5 * math.sin(t)))
+        p('head', (X, -1.5 * math.sin(t)))
+        for k, sg in (('L', 1), ('R', -1)):
+            p('fin.' + k, (Y, -sg * (4 + 17 * math.sin(t))), (X, 6 * math.cos(t)))
+            p('prop.' + k, (Y, -sg * 14 * math.sin(t - .9)))
+        for i, b in enumerate(('tail1', 'tail2', 'tail3')):
+            p(b, (Z, (7 + 3 * i) * math.sin(t - 1.1 * i)))
+
+    def kneel(p, u):
+        q = ss(u / .9)
+        for k, sg in (('L', 1), ('R', -1)):
+            p('fin.' + k, (Y, -sg * 9 * q))
+            p('prop.' + k, (Y, sg * 13 * q))
+
+    def tuck(p, u):
+        t = 2 * math.pi * u
+        for k, sg in (('L', 1), ('R', -1)):
+            p('fin.' + k, (Y, sg * (74 + 2 * math.sin(t))), (Z, sg * -14), loc=(-sg * .055, 0, .045))
+            p('prop.' + k, (Y, sg * (34 + 3 * math.sin(t - .9))))
+        p('tail1', (Z, 4 * math.sin(t)))
+    return clips(m, {'swim': (36, True, 8, swim, lambda u: .08 + .018 * math.sin(2 * math.pi * u - .7)),
+                     'kneel': (24, False, 6, kneel, lambda u: .105 * (1 - ss(u / .9))),
+                     'tuck': (60, True, 4, tuck, .09)})
 
 
 def build():
@@ -62,11 +93,17 @@ def build():
               (-.009,.395),(.066,.334),(.142,.166),(.236,.06),(.202,-.094)],
              at=(.331,-.044,.364),dir=(1,.18,-.59),face=(.12,-.46,1),
              thick=.089,rim=.015,bend=109,cup=.069,size=1.135)
-    m.bone('fin.L','body',f.at(0,0),f.at(0,.27),both=True)
-    m.add(f.part('fin.L',Skin(VIOLET,f.edge(DARK,.017),
+    # 大胸鳍一边两节：里半片 fin、外半片 prop.L/R（检查只认这几种骨名），在半当中一小段里软软地交过去
+    HALF = .2
+    m.bone('fin.L','body',f.at(0,0),f.at(0,HALF),both=True)
+    m.bone('prop.L','fin.L',f.at(0,HALF),f.at(0,.41),both=True)
+    big = f.part('fin.L',Skin(VIOLET,f.edge(DARK,.017),
           *spot_fin(f,[(-.128,.089,.022),(-.105,.162,.014),(-.069,.084,.028),
                        (.006,.147,.026),(.078,.106,.018),(-.036,.229,.013)])),
-          bone='fin.L',tris=414),both=True)
+          bone='fin.L',tris=414)
+    k = smoothstep(HALF-.06,HALF+.06,f.local(big.v)[1]).astype(F32)
+    big.w = {'fin.L':1-k,'prop.L':k}
+    m.add(big,both=True)
     g = Puff([(-.063,-.041),(.044,-.039),(.073,.044),(.06,.133),(.019,.206),
               (-.031,.161),(-.067,.076)],at=(.185,-.129,.197),
              dir=(.63,-.047,-1),thick=.077,rim=.013)
@@ -90,6 +127,8 @@ def build():
                 at=COIL[-1],dir=(.7,.72,0),face=(.61,-.72,0),thick=.035,rim=.007)
     m.add(barb.part('sting',Skin(CYAN,barb.edge('#83eafa',.006)),bone='tail3',tris=94))
     def wave(cw):
+        for b in ('prop.L','prop.R'):      # 外半片在标准动作里跟着里半片走，别当挂件自己晃
+            cw._data.pop(b,None)
         # 俯冲时把下巴稍稍抬起来，让笑口和须纹一直朝前
         if cw.name=='attack':
             for i in range(1,cw.span+2):
@@ -100,4 +139,4 @@ def build():
                 a = 20*np.sin(np.pi*t)**2 if cw.name=='attack' else 14*np.sin(2*np.pi*t)
                 add_turn(cw,'fin.L',i,(0,1,0),-a)
                 add_turn(cw,'fin.R',i,(0,1,0),a)
-    return clip_tweak(m,wave)
+    return moves(clip_tweak(m,wave))

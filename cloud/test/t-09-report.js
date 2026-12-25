@@ -26,14 +26,23 @@ export default async function (C) {
   eq(more, [200, 200, 429], '一天第 4 次举报：429');
 
   // 定时任务：90 天前的举报删掉，90 天内的留着
-  const old = await A.api('POST', '/v1/report', { token: (await C.signup(A)).token, body: { turns: [{ who: 'npc', text: 'old one' }] }, now: Date.now() - 91 * DAY });
+  const old = await A.api('POST', '/v1/report', { token: (await C.signup(A, { now: Date.now() - 91 * DAY })).token, body: { turns: [{ who: 'npc', text: 'old one' }] }, now: Date.now() - 91 * DAY });
   const today = new Date().toISOString().slice(0, 10);
   await A.run('INSERT INTO usage (user_id, day, asr_n) VALUES (?1, ?2, 5)', U.me.id, '2020-01-01');
   await A.run('INSERT INTO talk_live (id, user_id, day, started_at, beat_at, sec) VALUES (?1, ?2, ?3, ?4, ?4, 12)', 't_cron', U.me.id, today, Date.now() - 3600000);
+  // 到日子的账号（停住 7 天 / 30 天以后，t-24）：删干净；还没到日子的、没停的不动
+  const due = await C.signup(A), wait = await C.signup(A), fine = await C.signup(A);
+  await A.run('UPDATE users SET paused_at = ?2, paused_why = \'store_child\', delete_at = ?3 WHERE id = ?1', due.me.id, Date.now() - 7 * DAY, Date.now() - 1000);
+  await A.run('UPDATE users SET paused_at = ?2, paused_why = \'rescind\', delete_at = ?3 WHERE id = ?1', wait.me.id, Date.now(), Date.now() + DAY);
+  // 求助的词按天按州的次数：留 3 年（1096 天）
+  await A.run('INSERT INTO counts (day, place, kind, n) VALUES (?1, \'US-WA\', \'eating\', 1), (?2, \'US-WA\', \'eating\', 1)', new Date(Date.now() - 1097 * DAY).toISOString().slice(0, 10), new Date(Date.now() - 1000 * DAY).toISOString().slice(0, 10));
   const w = await A.mf.getWorker();
   await w.scheduled({ scheduledTime: new Date(), cron: '17 3 * * *' });
   ok(!(await A.one('SELECT 1 AS x FROM reports WHERE id = ?1', old.json.id)) && await A.one('SELECT 1 AS x FROM reports WHERE id = ?1', r.json.id), '定时任务：91 天前的举报删了，今天的还在');
   ok(!(await A.one('SELECT 1 AS x FROM usage WHERE day = ?1', '2020-01-01')), '定时任务：40 天前的用量删了');
+  const users = await A.all('SELECT id FROM users WHERE id IN (?1, ?2, ?3)', due.me.id, wait.me.id, fine.me.id);
+  eq([users.length, users.some(u => u.id === due.me.id), (await A.one('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', due.me.id)).n, (await A.one('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1', fine.me.id)).n], [2, false, 0, 1], '定时任务：停住的账号到日子就删（连登录一起），没到日子的、平常的账号都在');
+  eq((await A.all('SELECT day FROM counts WHERE kind = \'eating\' AND place = \'US-WA\'')).length, 1, '定时任务：3 年前的求助次数删了，3 年内的还在');
   const folded = await A.one('SELECT talk_sec FROM usage WHERE user_id = ?1 AND day = ?2', U.me.id, today);
   ok(folded && folded.talk_sec === 12 && !(await A.one('SELECT 1 AS x FROM talk_live WHERE id = ?1', 't_cron')), '定时任务：断掉的聊天按最后进度记账后删掉', folded);
   await w.scheduled({ scheduledTime: new Date(Date.now() + 91 * DAY), cron: '17 3 * * *' });

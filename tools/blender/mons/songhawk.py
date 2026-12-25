@@ -1,5 +1,6 @@
-# 高歌鹰：冠羽翻向后脑，金红围巾从颈后一圈绕到喙下
+﻿# 高歌鹰：冠羽翻向后脑，金红围巾从颈后一圈绕到喙下
 from kit import *
+from mons._fly43 import *
 
 GOLD, HONEY, CREAM, INK = '#ffd147', '#de8b31', '#fff1bc', '#693516'
 RED, FIRE, FOOT = '#ef6c42', '#ff9a49', '#da995a'
@@ -93,4 +94,12 @@ def build():
                 add_turn(cw, 'head', f, (1, 0, 0), -21*k)
 
     tex_dense(m, {'foot*': .6, 'collar': .8, 'tail*': .66, 'crest': .76, 'tab*': .74, 'beak': .64})
-    return clip_tweak(m, sweep)
+    clip_tweak(m, sweep)
+    # 飞和滑翔：翅膀从身侧转平张开，外节扇的时候慢半拍
+    W = Wing(w.at(0, 0), w.at(0, w.len), np.asarray(w.at(-.1, .2)) - w.at(0, .2))
+    B = np.array([0, 0, .18])
+
+    def air(flap):
+        fn = bird_air(W, flap=flap, hip=.214, height=.48, pitch=50, hover=.22, tail=-66, head=.66, tail_loc=(0, -.07, -.04))
+        return lambda P, u: fn(P, u, B)
+    return clips(m, {'fly': (22, True, air(True)), 'glide': (36, True, air(False))})

@@ -98,7 +98,7 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   for (let i = 0; i < 10 && !(await p.isVisible('#battle')); i++) await A();
   await p.waitForSelector('#battle:not([hidden])', { timeout: 6000 });
   check(!(await p.$('[data-act=bCatch]')) && /Professor Echo/.test(await p.textContent('#battle .th-title')), '第一场是和博士的练习赛（不能收服）');
-  check(/Nibbler/.test(await p.textContent('.hpcard.foe b')), '博士派出啃啃鼠');
+  check(/Crunchlet/.test(await p.textContent('.hpcard.foe b')), '博士派出啃啃鼠');
   const fight = async () => {
     for (let k = 0; k < 200; k++) {
       await p.waitForTimeout(250);
@@ -122,7 +122,7 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   await p.waitForTimeout(400);
   let st = await store();
   check(st.world.flags['s:starter'] && st.mon.box[0].sp === 'emberpup' && st.mon.potions >= 4, '拿到伙伴和药水，剧情记下了');
-  check(await p.evaluate(() => { const d = EchoWorld._debug(); return !!d.M.npcs.find(n => n.id === '1' && n.role === 'talk') && !d.M.npcs.some(n => n.temp); }), '博士回到镇上原来的位置');
+  check(await p.evaluate(() => { const d = EchoWorld._debug(); return !!d.M.npcs.find(n => n.id === '1' && n.role === 'talk') && !d.M.npcs.some(n => n.temp && !n.hm); }), '博士回到镇上原来的位置');   // hm：住在这里的怪兽（homes.js），有了伙伴它就出来
   s = await dbg();
   check(!s.busy && !s.dlg, '剧情结束，可以自由走动');
 

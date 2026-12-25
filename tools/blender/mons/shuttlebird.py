@@ -1,5 +1,6 @@
-# 羽球鸟：朱红羽尖、白色羽轴，头冠和尾扇从同一形状展开
+﻿# 羽球鸟：朱红羽尖、白色羽轴，头冠和尾扇从同一形状展开
 from kit import *
+from mons._fly43 import *
 
 RED, WINE, INK = '#df4538', '#9d302a', '#521c1c'
 IVORY, SNOW, ROSE = '#f4f1eb', '#fffefd', '#e0c7c5'
@@ -85,4 +86,10 @@ def build():
                 add_turn(cw, 'wing.R', i + 1, (0, 0, 1), a)
 
     tex_dense(m, {'fan*': .75, 'crest*': .63, 'brow*': .45, 'wing*': .81})
-    return clip_tweak(m, sweep)
+    clip_tweak(m, sweep)
+    # 短翅膀从身侧张开，扇得快一点
+    W = Wing(w.at(0, 0), w.at(0, w.len), np.asarray(w.at(-.1, .12)) - w.at(0, .12))
+    fn = bird_air(W, flap=True, hip=.205, height=.46, pitch=38, hover=.24, amp=46, tip_amp=30, base=6, tail=-22, head=.92,
+                  legs=46)
+    B = np.array([0, 0, .17])
+    return clips(m, {'fly': (18, True, lambda P, u: fn(P, u, B))})

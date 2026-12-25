@@ -1,0 +1,13 @@
+{
+"tk.ai.spoken": "Soy un personaje de computadora creado con IA, no una persona real.",
+"tk.ai.note": "El chat con IA puede no ser adecuado para algunos menores de 18 años.",
+"tk.err.daily.min": "Se acabó el tiempo de chat de hoy. Todo lo demás sigue disponible.",
+"tk.hc.t": "Habla con una persona ahora",
+"tk.hc.p": "Si piensas en hacerte daño o hacerle daño a alguien, o si alguien te está lastimando, habla con una persona ahora. Soy un programa de computadora y no puedo ayudar con esto. En Estados Unidos, llama o envía un mensaje de texto al 988 a cualquier hora. Si estás en peligro ahora mismo, llama al 911. En otros países, llama al número de emergencias local. Díselo también a un adulto de confianza.",
+"tk.hc.ok": "Entendido",
+"tk.hc.end": "Este chat termina aquí.",
+"tk.foot.priv": "Política de privacidad",
+"tk.foot.safe": "Seguridad en el chat con IA",
+"tk.pv.s1": "<li>Las palabras y las voces de la gente de la isla, y la calificación del habla, las <b>genera inteligencia artificial (IA)</b>. En la parte de arriba de la pantalla de chat siempre dice “{l}”, y cada chat empieza diciendo que es una IA, no una persona real.</li>",
+"tk.shut.again": "Revisar de nuevo"
+}

@@ -4,7 +4,9 @@ import { HttpError, json, errorResponse, readJson } from './util.js';
 import { config } from './config.js';
 import { authUser, emailStart, emailVerify, appleSignIn, signOut } from './auth.js';
 import { meView, mePatch, meDelete } from './me.js';
-import { consentRequest, consentStatus, consentPage, revokePage } from './consent.js';
+import { mePause } from './pause.js';
+import { hereView, countLost } from './region.js';
+import { consentRequest, consentStatus, consentPage, revokePage, noticePage } from './consent.js';
 import { iapApple, iapNotify } from './iap.js';
 import { aiCall, AI_PATHS } from './ai.js';
 import { wsAccept } from './talk.js';
@@ -23,14 +25,14 @@ const signedIn = async (R, s) => {
   const U = await authUser(R, s.token);
   return json(200, { token: s.token, expiresAt: s.expiresAt, created: s.created, me: await meView(R, U) });
 };
-const body = R => readJson(R.req, R.cfg.limits.jsonBytes);
+const body = async R => (R.j = await readJson(R.req, R.cfg.limits.jsonBytes));   // 读出来的留在 R.j：region.js 要看里面的 who、sf
 
 async function route(R) {
   const p = R.url.pathname.replace(/\/+$/, ''), m = R.req.method;
   const want = (...ms) => { if (!ms.includes(m)) throw new HttpError(405, 'method', 'Method not allowed'); };
   const user = () => authUser(R);
 
-  if (p === '/v1/health') { want('GET', 'HEAD'); return json(200, { ok: true, version: VERSION, time: new Date(R.now).toISOString(), speechLangs: R.cfg.speechLangs, talkLangs: R.cfg.talkLangs, questLangs: R.cfg.questLangs, tipLangs: R.cfg.tipLangs, genLangs: R.cfg.genLangs, ai: R.cfg.provider, talkUse: true }); }   // 几张语言表不用登录也给：没登录的人要知道「这门语言服务器会，只差登录」
+  if (p === '/v1/health') { want('GET', 'HEAD'); if (m === 'GET') countLost(R); return json(200, { ok: true, version: VERSION, time: new Date(R.now).toISOString(), speechLangs: R.cfg.speechLangs, talkLangs: R.cfg.talkLangs, questLangs: R.cfg.questLangs, tipLangs: R.cfg.tipLangs, genLangs: R.cfg.genLangs, ai: R.cfg.provider, talkUse: true, ...hereView(R) }); }   // 几张语言表不用登录也给：没登录的人要知道「这门语言服务器会，只差登录」；here / us：这里关着哪几样（API.md §8）
   // 登录
   if (p === '/v1/auth/email/start') { want('POST'); return json(200, await emailStart(R, await body(R))); }
   if (p === '/v1/auth/email/verify') { want('POST'); return signedIn(R, await emailVerify(R, await body(R))); }
@@ -44,11 +46,12 @@ async function route(R) {
     if (m === 'PATCH') return json(200, await mePatch(R, U, await body(R)));
     return json(200, await meDelete(R, U, await body(R)));
   }
+  if (p === '/v1/me/pause') { want('POST'); const U = await user(); return json(200, await mePause(R, U, await body(R))); }   // 苹果说是孩子：停住这个账号
   // 家长同意
   if (p === '/v1/consent/request') { want('POST'); const U = await user(); return json(200, await consentRequest(R, U, await body(R))); }
   if (p === '/v1/consent') { want('GET'); return json(200, consentStatus(R, await user())); }
   let k;
-  if ((k = /^\/v1\/consent\/(c|r)\/([^/]+)$/.exec(p))) { want('GET', 'POST'); return k[1] === 'c' ? consentPage(R, k[2]) : revokePage(R, k[2]); }
+  if ((k = /^\/v1\/consent\/(c|r|n)\/([^/]+)$/.exec(p))) { want('GET', 'POST'); return (k[1] === 'c' ? consentPage : k[1] === 'r' ? revokePage : noticePage)(R, k[2]); }
   // 订阅
   if (p === '/v1/iap/apple') { want('POST'); return iapApple(R, await user()); }
   if (p === '/v1/iap/apple/notifications') { want('POST'); return iapNotify(R); }

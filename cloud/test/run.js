@@ -48,6 +48,7 @@ function build() {
     APPLE_BUNDLE_ID: 'com.example.echoisland', APPLE_PRODUCTS: JSON.stringify({ 'test.premium.monthly': 'monthly', 'test.premium.yearly': 'yearly' }),
     APPLE_PACKS: JSON.stringify({ 'test.time60': 60, 'test.time200': 200, 'bad id!': 5, 'test.zero': 0 }),   // 后两个写坏了：不收（t-17）
     APPLE_ENVIRONMENTS: 'Production,Sandbox', APPLE_ROOT_SHA256: P.good.fp, APPLE_JWKS_URL: F.url + '/apple/auth/keys', APPLE_AUTH_BASE: F.url + '/apple',
+    FORCE_REGION: 'AU',   // 平常的测试都当在美国以外；要在别处的带 x-test-region 请求头（t-22）
     TALK_WARN_SEC: '2', TALK_MIN_START_SEC: '2', TALK_BEAT_SEC: '1', TALK_STALE_SEC: '3', WS_AUTH_WAIT_SEC: '2',
     RATE: JSON.stringify({ emailPerAddrHour: 3, emailPerIpHour: 10000, signinPerIpHour: 10000, reportPerUserDay: 3, consentPerUserDay: 5, reviewBadPerHour: 3 }),
   };
@@ -55,21 +56,27 @@ function build() {
   // A 有两个测试账号（t-07 用）：一个按邮箱（大小写不一样也认）、一个账号 id 写成不存在的（不该误认别人）
   const A = await startWorker(script, Object.assign({}, base, { TESTERS: 'Tester-A@Example.Test, u_nobody000000', REVIEW_LOGIN: ' App-Review@Example.Test : 246810 ', ADMIN_TOKEN: 'admin-test-token', APPLE_TEAM_ID: 'TEAM123456', APPLE_SIGNIN_KEY_ID: 'KEY1234567', APPLE_SIGNIN_KEY: key.pem, DATA_KEY: dataKey }), rl);
   const B = await startWorker(script, Object.assign({}, base, { TALK_SESSION_MAX_SEC: '3' }), rl);
+  // K：孩子那一栏打开的服务器（线上关着）。家长同意、孩子怎么写提示词这些代码还在，照旧测着，以后要开不用重写
+  const kidsOpen = { CLOSED: JSON.stringify({ out: { child: [] }, us: { child: [] } }) };
+  const K2 = await startWorker(script, Object.assign({}, base, kidsOpen, { ADMIN_TOKEN: 'admin-test-token', APPLE_TEAM_ID: 'TEAM123456', APPLE_SIGNIN_KEY_ID: 'KEY1234567', APPLE_SIGNIN_KEY: key.pem, DATA_KEY: dataKey }), rl);
 
   let n = 0;
-  const ctx = { A, B, F, P, K, key, models, dataKey, script, rl, base, startWorker, QFX, testQuests, uniq: tag => (tag || 'u') + (++n) + '-' + Date.now().toString(36) + '@example.test' };
-  // 邮箱注册 / 登录一条龙：发码 → 从假邮箱里读码 → 验证。返回 { token, me, created }
+  const ctx = { A, B, KID: K2, kidsOpen, F, P, K, key, models, dataKey, script, rl, base, startWorker, QFX, testQuests, uniq: tag => (tag || 'u') + (++n) + '-' + Date.now().toString(36) + '@example.test' };
+  // 邮箱注册 / 登录一条龙：发码 → 从假邮箱里读码 → 验证。返回 { token, me, created }。
+  // o.age：手机上是谁（登录时带的 who，没写 = adult）。'child' / 'none' 登不进来：先当大人登录，再把账号改成 13 岁以下 / 空着
+  // （以前注册的老账号就是这样），之后的请求带 who=child / 不带
   ctx.signup = async (X, o) => {
     o = o || {};
     const email = o.email || ctx.uniq(o.tag);
-    const before = F.mails.length;
-    const s = await X.api('POST', '/v1/auth/email/start', { body: { email, ui: o.ui }, now: o.now });
+    const before = F.mails.length, odd = o.age === 'child' || o.age === 'none', who = odd || !o.age ? 'adult' : o.age, more = Object.assign({ who }, o.more);
+    const s = await X.api('POST', '/v1/auth/email/start', { body: Object.assign({ email, ui: o.ui }, more), now: o.now, headers: o.headers });
     if (s.status !== 200) return { status: s.status, json: s.json, email };
     const mail = F.mails.slice(before).reverse().find(m => m.to && m.to[0] === email);
     const code = mail && /\b(\d{6})\b/.exec(mail.text)[1];
-    const v = await X.api('POST', '/v1/auth/email/verify', { body: { email, code, tzOffsetMin: o.tz, ui: o.ui }, now: o.now });
+    const v = await X.api('POST', '/v1/auth/email/verify', { body: Object.assign({ email, code, tzOffsetMin: o.tz, ui: o.ui }, more), now: o.now, headers: o.headers });
     const out = Object.assign({ email, code, status: v.status }, v.json);
-    if (o.age && out.token) await X.api('PATCH', '/v1/me', { token: out.token, body: { ageGroup: o.age }, now: o.now });
+    if (out.token && odd) await X.run('UPDATE users SET age_group = ?2 WHERE id = ?1', out.me.id, o.age === 'child' ? 'child' : null);
+    if (out.token && o.age !== 'none' && !o.bare) X.whoOf.set(out.token, odd ? 'child' : who);   // bare：以后的请求不替它带 who（老 App 的样子）
     return out;
   };
 
@@ -79,7 +86,7 @@ function build() {
     try { await (await import('./' + f)).default(ctx); }
     catch (e) { T.fail++; T.fails.push(f); console.log('✗ ' + f + ' 抛出了异常：' + (e && e.stack || e)); }
   }
-  await Promise.all([A.dispose(), B.dispose()]);
+  await Promise.all([A.dispose(), B.dispose(), K2.dispose()]);
   await F.close();
   console.log('\n—— 云端服务器测试：通过 ' + T.pass + '，失败 ' + T.fail + '，用了 ' + ((Date.now() - t0) / 1000).toFixed(1) + ' 秒');
   if (T.fail) console.log('没过的：\n  ' + T.fails.join('\n  '));

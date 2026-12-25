@@ -1,6 +1,7 @@
 # 剑鱼，银灰长剑吻、覆瓦形背甲和绕过下巴的蓝色鳃线
 from kit import *
 from kit.parts import _tube_mesh, _wrap_part
+from mons._swim44 import *
 
 BLUE, INK, MILK, SKY = '#526673', '#243540', '#c6d2da', '#72cafa'
 FIN, EDGE = '#526877', '#334651'
@@ -52,6 +53,26 @@ def hardware(m,c):
                  size=1-j*.09)
         sk = Skin('#a1adbd',p.edge(EDGE,.013),p.line('#e9f4ff',[(-.125,.036),(0,.066),(.125,.036)],.009))
         m.add(p.part('plate'+str(j),sk,bone='body',tris=110))
+
+
+def moves(m):
+    # swim：身子和背甲纹丝不歪，只有尾巴两节和胸鳍摆；kneel：沉到地上
+    def swim(p, u):
+        t = 2 * math.pi * u
+        p('body', (X, 1.0 * math.sin(t)))
+        p('head', (Z, -3 * math.sin(t + .5)))
+        p('tail1', (Z, 12 * math.sin(t - .6)))
+        p('tail2', (Z, 24 * math.sin(t - 1.8)))
+        for k, sg in (('L', 1), ('R', -1)):
+            p('fin.' + k, (Y, -sg * 10 * math.sin(t + 1)), (X, 14 * math.sin(t)))
+
+    def kneel(p, u):
+        q = ss(u / .9)
+        for k, sg in (('L', 1), ('R', -1)):
+            p('fin.' + k, (Y, -sg * 42 * q))
+        p('tail2', (Z, 8 * q))
+    return clips(m, {'swim': (36, True, 8, swim, lambda u: .08 + .016 * math.sin(2 * math.pi * u)),
+                     'kneel': (24, False, 6, kneel, lambda u: .096 * (1 - ss(u / .9)))})
 
 
 def build():
@@ -106,4 +127,4 @@ def build():
             for f in range(1,cw.span+2):
                 u=(f-1)/cw.span
                 add_turn(cw,'body',f,(1,0,0),-26*np.sin(np.pi*u)**4)
-    return clip_tweak(m,thrust)
+    return moves(clip_tweak(m,thrust))

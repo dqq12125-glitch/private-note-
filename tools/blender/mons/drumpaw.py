@@ -1,7 +1,7 @@
 # 鼓鼓掌：圆耳、双弧笑脸，两只前掌向内扣住
 from kit import *
 
-FUR, MILK, INK, PAD = '#ac7e6d', '#ded1cc', '#60341c', '#ff884f'
+FUR, MILK, INK, PAD = '#9c6d5e', '#ded1cc', '#60341c', '#ff884f'
 MASK = [(0, .187), (.109, .21), (.174, .31), (.158, .486), (.115, .56),
         (.194, .619), (.218, .7), (.163, .736, 1), (.155, .819), (.107, .852),
         (.058, .825), (.044, .746, 1), (0, .755)]
@@ -13,8 +13,8 @@ def build():
     m.bone('body', None, (0, 0, .138), (0, -.025, .559))
     m.bone('head', 'body', (0, -.025, .559), (0, -.057, .954))
     m.bone('leg.L', None, (.137, 0, .208), (.148, -.029, 0), both=True)
-    m.bone('arm.L', 'body', (.173, -.042, .521), (.113, -.297, .41), both=True)
-    m.bone('tail1', 'body', (0, .201, .25), (0, .298, .26))
+    m.bone('arm.L', 'body', (.168, -.042, .521), (.110, -.292, .41), both=True)
+    m.bone('tail1', 'body', (.095, .18, .268), (.150, .27, .278))      # 圆尾巴偏在它自己的左胯后面，原画那个角度露出来
 
     c = Clay(k=.046)
     c.bean([(.11, 0, 0), (.309, .246, .224), (.371, .237, .223),
@@ -27,10 +27,11 @@ def build():
     pr = (.09, .116, .058)
     pc = (.15, -.043, .056)
     c.ell(pc, pr, bone='leg.L', k=.021, both=True, name='paw.L')
-    c.ell((0, .24, .254), (.065, .079, .066), bone='tail1', k=.017, name='tail')
+    c.ell((.142, .238, .275), (.070, .072, .066), bone='tail1', k=.017, name='tail')
     skin = Skin(FUR, patch(MILK, shape='front', c=(0, 0, 0), depth=.02,
                            poly=smooth_poly(MASK, sym=True)),
-                strokes(INK, paw_toes(pc, pr, h=.77, spread=.64), w=.006))
+                strokes(INK, paw_toes(pc, pr, h=.77, spread=.64), w=.006),
+                strokes(INK, [[(.222, -.14, .315), (.205, -.15, .272), (.186, -.16, .238)]], w=.0048, depth=.09))      # 胯边那道短褶
     body = m.add(c.build('body', skin, tris=2220, face=False))
     face(m, body, style='bead', at=(0, -.265, .763), size=(.059, .092), gap=.101,
          iris='#965a31', pupil=INK, rim=INK, mouth=None, cheek=None, skin_col=MILK)
@@ -59,11 +60,33 @@ def build():
             hand.ell((x, y, z), (.033, .03, .03), k=.013, bone='arm.L', name=f'toe{i}')
     arm = Skin(FUR, patch(PAD, c=(.092, -.303, .363), r=(.081, .08, .036)),
                strokes(INK, [[(.071, -.343, .374), (.076, -.345, .406), (.098, -.345, .429)],
-                             [(.119, -.345, .356), (.12, -.345, .381), (.144, -.345, .401)]],
+                             [(.119, -.345, .356), (.12, -.345, .381), (.144, -.345, .401)],
+                             [(.176, -.17, .552), (.166, -.18, .530), (.164, -.19, .508)]],
                        both=False, w=.0066, depth=.08))
-    m.add(limb(body, [(.158, -.046, .51), (.215, -.12, .466), (.218, -.208, .404),
-                      (.16, -.269, .416), (.096, -.285, .422)], r=[.094, .101, .093, .077, .069],
+    m.add(limb(body, [(.155, -.046, .512), (.205, -.12, .470), (.209, -.204, .408),
+                      (.156, -.265, .416), (.096, -.283, .422)], r=[.086, .089, .082, .070, .064],
                skin=arm, more=fingers, voxel=.009, tris=547), both=True)
+
+    # 走和跑：手只轻轻摆，摆下去的时候往外张一点，爪子和橙掌垫一直露在肚皮前面
+    def swing(cw):
+        if cw.name not in ('walk', 'run'):
+            return
+        from mathutils import Quaternion
+        keep = {'walk': .40, 'run': .30}[cw.name]
+        for name, side in (('arm.L', 1), ('arm.R', -1)):
+            for f, rec in cw._data.get(name, {}).items():
+                rec['q'] = tuple(Quaternion((1, 0, 0, 0)).slerp(Quaternion(rec['q']), keep))
+                add_turn(cw, name, f, (0, 0, 1), side * 9)
+                add_turn(cw, name, f, (1, 0, 0), -6)
+    clip_tweak(m, swing)
+
+    # 放招时头别仰得太狠，脸一直看得见
+    def nod(cw):
+        if cw.name == 'cast':
+            from mathutils import Quaternion
+            for f, rec in cw._data.get('head', {}).items():
+                rec['q'] = tuple(Quaternion((1, 0, 0, 0)).slerp(Quaternion(rec['q']), .5))
+    clip_tweak(m, nod)
 
     # 两肘先打开，前扑时两掌同时向中间拍，脚不离开原来的落点
     def clap(cw):

@@ -1,5 +1,7 @@
 # 叶翅蛾：站着的胖绿蛾子，奶白的脸和毛围兜，脖子一圈往外张的小叶子，背上两对叶子做的翅（棕色的边，下翅尖上垂一条卷尾巴），身后一片叶子
 from kit import *
+from kit.anim import _ClipWriter
+import numpy as np
 
 GREEN, DEEP, CREAM, FUR, INK = '#85b858', '#5f9446', '#edf5dc', '#d6dfba', '#3a1c14'
 LEAF, LEAF_D, VEIN, FRAME, SPOT = '#8cc05c', '#64984d', '#45702f', '#5e3b34', '#5a3a2e'
@@ -21,6 +23,20 @@ def head_shade(col, lo=.86, hi=1.0, prim=None):
             t = t * np.isin(ctx.prim, prim)
         return cur * (1 - t[:, None]) + c3[None, :] * t[:, None]
     return layer
+
+
+def two_joint(m, part, puff, a, b, lo, hi, axis=None):
+    """一整片翅膀分成两节：内节骨头不动，外节 wing.tip 从 a 到 b（剪影里的点），权重沿翅长平滑过渡。返回左右两块"""
+    r, t = np.array(puff.at(*a)), np.array(puff.at(*b))
+    m.bone('wing.tipL', 'wing.L', r, t)
+    m.bone('wing.tipR', 'wing.R', r * (-1, 1, 1), t * (-1, 1, 1))
+    x, y, _ = puff.local(part.v)
+    d = np.array(axis or (0., 1.)); d = d / np.linalg.norm(d)
+    f = smoothstep(lo, hi, x * d[0] + y * d[1]).astype(F32)
+    part.w = {'wing.L': 1 - f, 'wing.tipL': f}
+    other = part.mirrored()
+    other.w = {'wing.R': (1 - f).copy(), 'wing.tipR': f.copy()}
+    return part, other
 
 
 def build():
@@ -109,7 +125,7 @@ def build():
                       edge=FRAME, edge_w=.036, thick=.03, rim=.01, bend=-10, cup=-.02, bone='wing.L', name='wing_u',
                       tris=136, vein_w=.006, size=1.15)
     m.bone('wing.L', 'body', (.10, .13, .64), pu.at(0, .42), both=True)
-    m.add(pair_parts([wu, wu.mirrored()]))
+    m.add(pair_parts(list(two_joint(m, wu, pu, (0, .36), (0, .72), .27, .50))))
     lo = [(0, 0, 1), (-.07, .04), (-.115, .11), (-.13, .19), (-.11, .26), (-.06, .30), (-.02, .33, 1), (.03, .29), (.065, .22),
           (.075, .14), (.06, .07), (.03, .025)]
     lv = [[(0, .03), (-.025, .14), (-.035, .26)], [(-.02, .10), (-.07, .14), (-.10, .18)], [(-.03, .19), (-.08, .23)],
@@ -135,4 +151,37 @@ def build():
     # 尾巴上一片大叶子
     m.add(leaf_part((.02, .16, .20), (.18, 1, -.35), (-1, 0, .25), length=.28, width=.15, col=LEAF, vein=VEIN, dark=LEAF_D,
                     veins=3, bend=-20, thick=.03, bone='tail1', name='tail_leaf', tris=104, relax=2))
-    return m
+    return clip_tweak(m, flight)
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+
+def turn(a, f, bone, *rots, **kw):
+    """第 f 帧把 bone 按几个（世界轴, 角度）依次转"""
+    a.set(f, bone, rot=[(ax, np.radians(d)) for ax, d in rots], **kw)
+
+def flight(cw):
+    # 走路、出招这些动作里外节不许自己转：样子跟原来一整片翅膀完全一样
+    if cw.name not in ('fly', 'glide'):
+        for f in range(1, cw.span+2):
+            for k in ('L', 'R'):
+                cw.set(f, 'wing.tip'+k, rot=[])
+    if cw.name != 'happy':
+        return
+    a = _ClipWriter(cw.info, 'fly', 24, loop=True)
+    for f in range(1, 26):
+        p = (f-1) * np.pi / 12                                       # 一圈 0.8 秒
+        a.set(f, 'root', loc=(0, 0, .22 - .03*np.cos(p-.3)))         # 翅膀往下拍，身子跟着托起来
+        turn(a, f, 'body', (X, 36 + 3*np.sin(p-.8)))
+        turn(a, f, 'head', (X, -28 - 3*np.sin(p-1.1)))
+        turn(a, f, 'tail1', (X, 16 + 9*np.sin(p-1.3)))
+        for s, k in [(1, 'L'), (-1, 'R')]:
+            # 世界 Y 轴：正的角度把翅尖往下压；Z 轴：正的往后掠
+            turn(a, f, 'wing.'+k, (Y, s*(20 + 30*np.sin(p))), (Z, s*(8 + 10*np.cos(p))), (X, -18))
+            turn(a, f, 'wing.tip'+k, (Y, s*(6 + 26*np.sin(p-1.05))), (Z, s*7*np.cos(p-1.05)))
+            turn(a, f, 'wing.b'+k.lower(), (Y, s*(-10 + 22*np.sin(p))), (Z, s*(10 + 8*np.cos(p))))
+            turn(a, f, 'leg.'+k, (X, 34 + 5*np.sin(p-1.2)))
+            turn(a, f, 'arm.'+k, (X, 14 + 5*np.sin(p-.9)), (Y, -s*6))
+            turn(a, f, 'ear.'+k, (X, -18 + 6*np.sin(p-1.4)))
+    a.commit()

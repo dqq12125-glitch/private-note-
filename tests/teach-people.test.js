@@ -259,8 +259,12 @@ const NOT = { br: ['han', 'kana', 'hangul', 'other', 'viet'], kid: ['kana', 'han
       t.covers.push(c); await W(1500);
     }
     await p.waitForSelector('#teach-start [data-who=' + o.who + ']', { timeout: 90000 });
-    await p.locator('[data-who=' + o.who + ']').first().click();
-    if (/kid|small/.test(o.who)) await p.locator('#modal:has(#pin-pad) [data-act=close]').click();   // 请家长设密码：这里先不设
+    await p.locator('[data-who=' + o.who + ']').first().click(); await p.locator('#who-sure [data-w=yes]').click(); await require('./who-kit.js').look(p);   // 「你选的是……对吗？」；成年人紧接着选样子
+    if (/kid|small/.test(o.who)) {   // 请家长设密码：先算一道题（game.js 的 firstPin），再到数字键盘；这里先不设
+      await p.waitForSelector('#who-sum'); const m = /(\d+) × (\d+)/.exec(await p.locator('#who-sum').textContent());
+      for (const d of String(m[1] * m[2])) await p.locator('#who-pad [data-k="' + d + '"]').click();
+      await p.locator('#who-ok').click(); await p.locator('#modal:has(#pin-pad) [data-act=close]').click();
+    }
     await p.waitForSelector('[data-know=none]');
     await p.locator('[data-know=none]').first().click();
   }

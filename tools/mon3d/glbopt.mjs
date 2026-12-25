@@ -31,7 +31,11 @@ export const DEFAULTS = {
   err: 0.003,       // 减面允许的误差（占模型大小的比例）；到了这个误差就停，不硬凑到 simplify 的比例
   wN: 0.5,          // 减面时法线的权重（保住明暗交界和描边）
   wUV: 1.0,         // 减面时贴图坐标的权重（保住花纹不滑动）
+  uvTop: null,      // [多高以上, 几倍]：身高这个比例以上的顶点，贴图坐标的权重再乘几倍（刘海上画着发绺线的人：面一大，直线就拧成弯的）
+  cut: null,        // 减面之前先去掉的面（外面一定盖得住的）：(三个顶点 [x, y, z]（身高 1、脚底 0），描边颜色 [R, G, B]) => 要不要去掉；省下的面数留给别处
   wCol: 2.0,        // 减面时 COLOR_0（发光/描边粗细）的权重（保住发光与无描边边界）
+  wSkin: 0,         // 减面时骨骼权重的权重（人物用）：裙摆、前襟、裤腿一层压一层，各跟各的骨头动，不算它，站着看不出、一抬腿里层就从外层戳出来（一块块深色三角）
+  lockEnds: false,  // 减面时锁住最高、最低的顶点（人物用）：默认会削掉帽顶和发尖，人矮一截、脚底离地
   pos: 14, uv: 12, nrm: 8, wgt: 8,   // 量化位数：位置 / 贴图坐标 / 法线 / 蒙皮权重
   posPack: false,   // 位置按 pos 位存成「小整数」（缩放并进骨骼的逆绑定矩阵），meshopt 才压得动；false = gltf-transform 原来的做法（位数调低也不变小）
   animTol: 1e-4,    // 动作去重复关键帧的容差
@@ -42,7 +46,7 @@ export const DEFAULTS = {
 };
 
 let libP = null;
-function lib() {
+export function lib() {
   return libP || (libP = (async () => {
     const core = await imp('@gltf-transform/core/dist/index.js');
     const ext = await imp('@gltf-transform/extensions/dist/index.js');
@@ -66,20 +70,31 @@ function simplifyXform(L, o) {
       const posA = prim.getAttribute('POSITION'), nrmA = prim.getAttribute('NORMAL'), uvA = prim.getAttribute('TEXCOORD_0'), colA = prim.getAttribute('COLOR_0');
       const n = posA.getCount();
       const pos = posA.getArray() instanceof Float32Array ? posA.getArray() : Float32Array.from(posA.getArray());
-      const idx = Uint32Array.from(prim.getIndices().getArray());
+      let idx = Uint32Array.from(prim.getIndices().getArray());
       const target = Math.floor(o.simplify * idx.length / 3) * 3;
+      if (o.cut && colA) {
+        let a = Infinity, b = -Infinity; for (let i = 1; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); }
+        const s = 1 / (b - a), at = i => [pos[i * 3] * s, (pos[i * 3 + 1] - a) * s, pos[i * 3 + 2] * s], keep = [];
+        for (let t = 0; t < idx.length; t += 3) { const c = colA.getElement(idx[t], []); if (!o.cut([at(idx[t]), at(idx[t + 1]), at(idx[t + 2])], [c[0], c[2], c[3]])) keep.push(idx[t], idx[t + 1], idx[t + 2]); }
+        idx = Uint32Array.from(keep);
+      }
       let out;
       if (nrmA && uvA && (o.wN > 0 || o.wUV > 0)) {
-        const useCol = !!(colA && o.wCol > 0);
-        const stride = useCol ? 7 : 5;
-        const at = new Float32Array(n * stride), el = [];
+        const useCol = !!(colA && o.wCol > 0), jA = o.wSkin > 0 && prim.getAttribute('JOINTS_0'), wA = jA && prim.getAttribute('WEIGHTS_0'), base = useCol ? 7 : 5;
+        let nJ = 0; if (jA && wA) { const e = []; for (let i = 0; i < n; i++) { jA.getElement(i, e); for (const v of e) if (v >= nJ) nJ = v + 1; } nJ = Math.min(nJ, 32 - base); }   // meshoptimizer 一次最多认 32 个数
+        const stride = base + nJ;
+        const at = new Float32Array(n * stride), el = []; let topY = Infinity;
+        if (o.uvTop) { let a = Infinity, b = -Infinity; for (let i = 1; i < pos.length; i += 3) { a = Math.min(a, pos[i]); b = Math.max(b, pos[i]); } topY = a + (b - a) * o.uvTop[0]; }
         for (let i = 0; i < n; i++) {
           nrmA.getElement(i, el); at[i * stride] = el[0]; at[i * stride + 1] = el[1]; at[i * stride + 2] = el[2];
-          uvA.getElement(i, el); at[i * stride + 3] = el[0]; at[i * stride + 4] = el[1];
+          const uk = pos[i * 3 + 1] > topY ? o.uvTop[1] : 1; uvA.getElement(i, el); at[i * stride + 3] = el[0] * uk; at[i * stride + 4] = el[1] * uk;
           if (useCol) { colA.getElement(i, el); at[i * stride + 5] = el[0]; at[i * stride + 6] = el[1]; }
+          if (nJ) { const w = []; jA.getElement(i, el); wA.getElement(i, w); for (let k = 0; k < 4; k++) if (el[k] < nJ) at[i * stride + base + el[k]] += w[k]; }
         }
-        const weights = useCol ? [o.wN, o.wN, o.wN, o.wUV, o.wUV, o.wCol, o.wCol] : [o.wN, o.wN, o.wN, o.wUV, o.wUV];
-        out = S.simplifyWithAttributes(idx, pos, 3, at, stride, weights, null, target, o.err, []);
+        const weights = (useCol ? [o.wN, o.wN, o.wN, o.wUV, o.wUV, o.wCol, o.wCol] : [o.wN, o.wN, o.wN, o.wUV, o.wUV]).concat(Array(nJ).fill(o.wSkin));
+        let lock = null;
+        if (o.lockEnds) { let y0 = Infinity, y1 = -Infinity; for (let i = 1; i < pos.length; i += 3) { if (pos[i] < y0) y0 = pos[i]; if (pos[i] > y1) y1 = pos[i]; } const e = (y1 - y0) * 1e-5; lock = new Uint8Array(n); for (let i = 0; i < n; i++) if (pos[i * 3 + 1] < y0 + e || pos[i * 3 + 1] > y1 - e) lock[i] = 1; }
+        out = S.simplifyWithAttributes(idx, pos, 3, at, stride, weights, lock, target, o.err, []);
       } else out = S.simplify(idx, pos, 3, target, o.err, []);
       const srcIdx = prim.getIndices();
       prim.setIndices(doc.createAccessor().setType('SCALAR').setBuffer(srcIdx.getBuffer()).setArray(out[0]));
@@ -240,7 +255,7 @@ function meshoptXform(L, o) {
 }
 
 // 读取源 GLB 里的 asset.extras（gltf-transform 读写时偶尔不带它）
-function readAssetExtras(filePath) {
+export function readAssetExtras(filePath) {
   try {
     const b = fs.readFileSync(filePath);
     if (b.length < 20 || b.readUInt32LE(0) !== 0x46546C67) return null;
@@ -252,7 +267,7 @@ function readAssetExtras(filePath) {
 // ---------- JSON 瘦身 ----------
 // GLB 里的 JSON 不压缩：去掉写出来的默认值（normalized:false、byteOffset:0、interpolation:LINEAR），
 // 小数改成「读回来还是同一个 32 位浮点数」的最短写法（0.08006058633327484 → 0.08006059）；不动 extras
-function minifyGlb(glb, assetExtras) {
+export function minifyGlb(glb, assetExtras) {
   const dv = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
   if (dv.getUint32(0, true) !== 0x46546C67 || dv.getUint32(16, true) !== 0x4E4F534A) return glb;
   const jl = dv.getUint32(12, true);

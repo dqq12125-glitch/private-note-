@@ -89,7 +89,7 @@
 "st.fame.line": "Juara Bahasa Inggris · {date}",
 "st.obj.tired": "Semua monstermu kelelahan. Pergilah ke Pos Istirahat dan temui perawat dulu",
 "st.obj.champ": "🏆 Kamu Juara Bahasa Inggris! Kunjungi lagi para Penguasa Pulau untuk pertandingan ulang (mereka lebih kuat dan menanyakan unit buku pelajaran terbarumu), dan lihat \"Petunjuk Legenda\"",
-"st.obj.brave": "Lewati Jalur Berani, di sebelah timur Pulau Kenangan, menuju Dataran Tinggi Juara untuk Kejuaraan Bahasa Inggris (Kai menunggu di lantai dua gua)",
+"st.obj.brave": "Lewati Jalan Keberanian, di sebelah timur Pulau Kenangan, menuju Dataran Tinggi Juara untuk Kejuaraan Bahasa Inggris (Kai menunggu di lantai dua gua)",
 "st.obj.master": "Kejuaraan Bahasa Inggris: tantang {name}, master ke-{k} dari 4 ({role})",
 "st.obj.final": "Kejuaraan Bahasa Inggris: tantang {name}. Menanglah, dan kamu Juara Bahasa Inggris!",
 "st.obj.study": "Penguasa Pulau {who} ingin kamu belajar dulu: di \"📚 Latihan\", kalahkan bos {unit} (bos buku pelajaran {done}/{need})",

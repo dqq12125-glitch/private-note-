@@ -3,6 +3,7 @@
 # 一根桅杆、顶上一个瞭望台、一根横杆挂着鼓起来、下边破了的白帆，帆上一个卷起来的青色浪头；船底下贴着一层雾
 from kit import *
 import numpy as np
+from mons._swim44 import *
 
 WOOD, WOOD_D, WOOD_L, DARK, SAIL, SAIL_D = '#7e524c', '#5d3c3a', '#a2776b', '#411c17', '#ddd0cd', '#b1a1a2'
 CYAN, CYAN_D, INK, FOG, FOG_D, TONGUE = '#8ddae9', '#5bb6cc', '#411c17', '#dcd4da', '#b9adb6', '#b4615a'
@@ -134,6 +135,21 @@ CURL = [(-.04, .105), (-.085, .092), (-.135, .105), (-.152, .135), (-.14, .163),
 FOAM = [[(.085, .21), (.065, .182), (.075, .16), (.095, .168)], [(.035, .19), (.022, .16), (.035, .138), (.055, .147)]]   # 两根浪花手指
 
 
+def moves(m):
+    # swim：船身平着起伏（前后左右不过两度，里面坐得稳），帆鼓动、桅杆微晃；kneel：沉到贴地，让人翻过船舷
+    def swim(p, u):
+        t = 2 * math.pi * u
+        p('body', (X, 1.6 * math.sin(t)), (Y, 1.2 * math.cos(t)))
+        p('prop.mast', (X, -1.5 * math.sin(t - .6)))
+        p('ear.L', (X, -9 - 6 * math.sin(2 * t)), (Z, 3 * math.sin(t)))
+
+    def kneel(p, u):
+        q = ss(0, .9, u)
+        p('ear.L', (X, 5 * q))
+    return clips(m, {'swim': (48, True, 8, swim, lambda u: .02 + .022 * (1 + math.sin(2 * math.pi * u))),
+                     'kneel': (24, False, 6, kneel, lambda u: .051 * (1 - ss(0, .9, u)))})
+
+
 def build():
     m = Mon('ghostship', gait='float', ear_soft=1.4, hover=.112)
     m.bone('body', None, (0, 0, .04), (0, 0, .28))
@@ -204,4 +220,4 @@ def build():
     fog.line = 0.0
     fog.loose = True
     m.add(fog)
-    return m
+    return moves(m)

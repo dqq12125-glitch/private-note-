@@ -226,7 +226,8 @@
     let go = 'play';
     const flow = async () => {
       w.calm(true);
-      if (inf.opening && !(S().player && S().player.gender)) await pickLook(box);
+      if (hero().grown() ? !hero().asked(S()) : inf.opening && !hero().asked(S())) await pickLook(box);   // 成年人：没选过的，进地图以前就问
+      if (root.EchoSetup && root.EchoSetup.look) root.EchoSetup.look();
       if (c.quit) return 'not';
       const sp = w.spot(inf.map, inf.opening ? ECHO_AT : inf.npc, 8, 12);
       if (!sp) throw new Error('no spot ' + inf.map + '/' + inf.npc);
@@ -312,18 +313,24 @@
     return b;
   }
 
-  // 选样子：两张图，不写男孩女孩
+  // 选样子：两张图，不写男孩女孩。给哪两个看是谁在用（people.js 的 hero：成年人是两个大人）
+  const hero = () => root.EchoPeople.hero;
+  // bare：不写「哪一个是你？」，只给读屏的人听（第一次开口以前字数有上限，teach/start.js 那几页已经用满了）
+  function lookCards(K, done, bare) {
+    const one = (id, i) => K.tag({ pic: 'assets/people2d/' + id + '_p.webp', t: '', label: t('e.look') + ' ' + (i + 1), onTap: () => {
+      hero().set(S(), id); if (ET().save) ET().save();
+      note('look:' + id); done(id);
+    } });
+    const row = K.row(hero().ids().map(one), { even: true });
+    return bare ? [row] : [K.title(t('e.look')), row];
+  }
   function pickLook(box) {
     return new Promise(res => {
       const C = ET().course, Kt = root.TeachKite, d = doc();
       const el = d.createElement('div'); el.className = 'te-er-pick'; box.querySelector('.te-er-les').appendChild(el);
       const K = Kt.mount(el, { lang: C.lang, mean: ET().meanLang || 'en' });
       const scr = K.screen({ sand: true, grass: false });
-      const one = g => K.tag({ pic: 'assets/people2d/' + g + '_p.webp', t: '', label: t('e.look') + ' ' + (g === 'boy' ? 1 : 2), onTap: () => {
-        const s = S(); s.player = s.player || {}; s.player.gender = g; if (ET().save) ET().save();
-        note('look:' + g); K.destroy(); el.remove(); res(g);
-      } });
-      scr.dune.append(K.title(t('e.look')), K.row([one('boy'), one('girl')], { even: true }));
+      scr.dune.append(...lookCards(K, id => { K.destroy(); el.remove(); res(id); }));
     });
   }
 
@@ -373,7 +380,7 @@
       // 开场：岛民对着贝壳说话以前先挑一个贝壳；在上课的画面里演时，第一步以前先选样子
       turn: async (turn, x) => {
         if (!inf.opening) return;
-        if (c.mode === 'lesson' && !c.looked && !(S().player && S().player.gender)) { c.looked = true; await pickLookIn(x); }
+        if (c.mode === 'lesson' && !c.looked && !hero().asked(S())) { c.looked = true; await pickLookIn(x); }
         if (turn && turn.node === sh.pick && c.shell == null) await pickShell(x);
       },
       // 开场：对着贝壳说了，它打开 → 第一只怪兽。pane()（steps.js 的 clearPane）：说话那一块当场收掉、换成打开的东西自己的那一句
@@ -530,8 +537,7 @@
   function pickLookIn(x) {
     return new Promise(res => {
       const lay = cover(x);
-      const one = g => x.K.tag({ pic: 'assets/people2d/' + g + '_p.webp', t: '', label: t('e.look') + ' ' + (g === 'boy' ? 1 : 2), onTap: () => { const s = S(); s.player = s.player || {}; s.player.gender = g; if (ET().save) ET().save(); note('look:' + g); lay.remove(); res(g); } });
-      lay.append(x.K.title(t('e.look')), x.K.row([one('boy'), one('girl')], { even: true }));
+      lay.append(...lookCards(x.K, id => { lay.remove(); res(id); }));
     });
   }
   // 盖在这一屏上面的一小页（沙丘那块），挑完就收
@@ -569,13 +575,15 @@
   // ---------- 大地图要问的几样（挂到 E.teach 上）----------
   function install(E) {
     const api = E.teach || (E.teach = {});
-    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧
-    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' ? false : null);
+    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧。
+    // 有第一枚徽章的（新教学以前就在玩的老存档）：0.2 还没去也不挡路，站在路边等他来做；做过了就和别的守卫一样走开——他只会说「要有你好徽章」
+    const badged = () => { const mon = E.S && E.S.mon; return !!(mon && mon.badges && Object.keys(mon.badges).length); };
+    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' && !(badged() && roadOpen(E.S, 'r0') && !cur && !pend) ? false : null);
     api.mapFix = M => {
       const s = E.S;
       if (M.id === 't0') {
         const n = M.npcs.find(q => q.id === '2'); if (!n) return;
-        if (roadOpen(s, 'r0')) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
+        if (roadOpen(s, 'r0') || badged()) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
       } else if (M.id === 'r0' && !M.npcs.some(q => q.id === 'te-g1')) {
         // 「要有徽章」挪到 1 号路的最北头（§6.1）：两个守卫站在出口前面，有了第一枚徽章就让开
         const t0 = root.EchoMaps && root.EchoMaps.get('t0'), g0 = t0 && t0.npcs.find(q => q.id === '2'), say = g0 && g0.say;
@@ -601,7 +609,7 @@
     return api;
   }
 
-  const busy = () => !!cur;
+  const busy = () => !!cur, due = () => !!pend;   // due：正等大地图打开
   // 返回键：大地图上演的时候 = 今天不去（上课的画面里由上课那边自己管）；
   // 和博士练三下的时候 = 对战左上角的 ×（问一句「要走吗」，走了照样往岛门口去，和练完一样）
   function back() {
@@ -623,5 +631,5 @@
     if (c.gone) c.gone('quit');
   }
 
-  return { GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, back, abort, T: T_ };
+  return { lookCards, GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, due, back, abort, T: T_ };
 });

@@ -1,5 +1,6 @@
 # 夜斗篷：白白的小幽灵披着紫色带兜帽的斗篷，帽尖往一边耷拉，领口一颗黄星星扣子，下摆一圈浅紫的波浪边
 from kit import *
+from kit.anim import _ClipWriter
 import numpy as np
 
 GHOST, LAV, PURPLE, PURPLE_D, LILAC, LINE_IN = '#e8e5fd', '#a5a7d3', '#82419e', '#5c297d', '#d4a4e4', '#b77fcf'
@@ -143,4 +144,31 @@ def build():
     st = Puff(star_poly(.074, .035, 5, rot=90), at=(0, -.2, .532), dir=(0, 0, 1), face=(0, -1, .15), thick=.034, rim=.012)
     m.add(st.part('star', Skin(STAR, st.edge(STAR_D, .012, alpha=.85), st.fill('#fff6b0', star_poly(.022, .012, 5, rot=90, cx=-.012, cy=.012), alpha=.8)),
                   bone='body', tris=200))
-    return m
+    return clip_tweak(m, flight)
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+
+def turn(a, f, bone, *rots, **kw):
+    """第 f 帧把 bone 按几个（世界轴, 角度）依次转"""
+    a.set(f, bone, rot=[(ax, np.radians(d)) for ax, d in rots], **kw)
+
+
+def flight(cw):
+    if cw.name != 'happy':
+        return
+    a = _ClipWriter(cw.info, 'fly', 30, loop=True)
+    for f in range(1, 32):
+        p = (f-1) * np.pi / 15
+        a.set(f, 'root', loc=(0, 0, .2 + .045*np.sin(p)))
+        turn(a, f, 'body', (X, 35 + 4*np.sin(p-.9)))
+        turn(a, f, 'head', (X, -28 - 4*np.sin(p-1.3)))
+        turn(a, f, 'ear.L', (Y, -14 + 14*np.sin(p-1.7)), (X, 8*np.sin(p-1.4)))     # 帽尖跟着甩
+        # 斗篷两边像翅膀一样张开、收回（向外是 Y 轴的反方向），后摆往后飘。
+        # 张得再大，背后正中那一段会被两根骨头扯成一条直边、花边没了、白身子整个露出来，所以只开到这里；
+        # 再各自往后扫一点（绕 Z 轴）：背后的布往中间让，花边不被拉直，前面反而开得更大。
+        # 后摆只飘一点点：身子已经往前倾了，再往上掀就成了一圈平的帽檐
+        for s, k in [(1, 'L'), (-1, 'R')]:
+            turn(a, f, 'ear.cape'+k, (Y, -s*(12 + 9*np.sin(p-.6))), (X, -2 + 6*np.sin(p-1.4)), (Z, s*(8 + 7*np.sin(p-.6))))
+    a.commit()

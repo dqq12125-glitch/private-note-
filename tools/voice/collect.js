@@ -116,6 +116,9 @@ for (const f of files) {
   while ((m = PAIR.exec(s))) {
     const en = m[2].replace(/\\(['"\\])/g, '$1');
     if (/[\u4e00-\u9fff]/.test(en) || en.length < 2 || !/[a-z]/i.test(en)) continue;
+    // [英, 西, 日, 中]：四门课各一句的数据行（挑战馆的读一读）。配上的是「西, 日」，不是「英, 中」，不收（tools/course/lines.js 也这样跳过）
+    const pre = s.slice(Math.max(0, m.index - 60), m.index);   // 雪岛的「英, 中, 图, 西, 日」那几行也是
+    if (/['"]\s*,\s*$/.test(pre) && (/^\s*,\s*['"][^'"\n]*[\u4e00-\u9fff]/.test(s.slice(PAIR.lastIndex, PAIR.lastIndex + 200)) || /\['[^'\n]*', '[^'\n]*[\u4e00-\u9fff][^'\n]*', '[^'\n]*', $/.test(pre))) continue;
     add(en);
   }
 }
@@ -182,6 +185,14 @@ try {
     }
   }
   console.log('placement lines', n);
+}
+
+// ---------- 剧情句子表（tools/course/lines-src.json，tools/course/lines.js 生成）：上面按「英文, 中文」成对认，二选一的写法（条件 ? 'A' : 'B'）认不出来，从这里补 ----------
+{
+  const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/course/lines-src.json'), 'utf8')), n0 = lines.size;
+  grp = GROUP.isles;
+  for (const x of S.lines || S) if (x.en && ['say', 'speak', 'ask', 'opt'].includes(x.kind)) add(x.en, x.g);
+  console.log('story table adds', lines.size - n0);
 }
 
 // ---------- 不合成「不能出现的词」（tools/banned-terms.txt）：老的漏配音记录里可能还有改名以前的句子 ----------

@@ -1,8 +1,12 @@
 # 钢角王，前倾的犀角、分节拳甲和两层展开的翅。四足承重，前钳独立挥击。
 from kit import *
+from kit.bird import add_lr
 from kit.parts import _tube_mesh, _wrap_part
 from mons.tinbeetle import BLUE, DARK, INK, PALE, ORANGE, WHITE, JOINT
 
+from mons.buzzbee import X, Y, Z, air_hooks, spread, split_wing, both_wings, tip_bone
+
+WING = {}
 EDGE, GILT = '#ac6823', '#ffb737'
 MASK = [(0,.43),(.099,.46),(.144,.505),(.141,.573),(.104,.596),(.056,.578),(0,.56)]
 
@@ -51,19 +55,49 @@ def wings(m):
     p,_ = bug_wing(blade,(.136,-.084,.533),(.82,.38,.94),(.65,-1,.04),veins=ribs,
             col=BLUE,vein=GILT,vein_w=.014,edge=DARK,edge_w=.012,thick=.083,
             rim=.014,bend=-17,cup=-.18,bone='spine2',name='blade.L',tris=158)
-    m.add(p,both=True)
+    # 鞘翅单给一根骨头（名字末尾是 tipL，左右才会自动换边），飞的时候往前掀开（收着的样子不变）
+    m.bone('prop.case_tipL','spine2',(.136,-.084,.533),(.40,.04,.83))
+    m.bone('prop.case_tipR','spine2',(-.136,-.084,.533),(-.40,.04,.83))
+    p.bone = 'prop.case_tipL'
+    add_lr(m,p)
     veins = [[(0,0),(-.016,.128),(.016,.272),(.006,.425)],
              [(-.01,.075),(-.06,.177),(-.086,.303)],
              [(-.047,.156),(.032,.19),(.088,.211)],
              [(.012,.27),(-.055,.317),(-.063,.368)],
              [(.003,.247),(.052,.306),(.073,.32)],
              [(0,.073),(.061,.125),(.097,.132)]]
-    w,_ = bug_wing([(-.022,-.019),(-.069,.121),(-.076,.286),(-.026,.408),
+    w,q = bug_wing([(-.022,-.019),(-.069,.121),(-.076,.286),(-.026,.408),
                     (.003,.431),(.033,.365),(.087,.225),(.089,.123),(.048,.051)],
             root,(1,.46,.47),(.68,-1,.51),veins=veins,col=PALE,vein=ORANGE,
             vein_w=.008,edge='#6192a3',edge_w=.006,thick=.032,rim=.007,
             bend=12,cup=.09,bone='wing.L',name='wing.L',tris=164)
-    m.add(w,both=True)
+    WING['d'], WING['n'] = tuple(q.M[:,1]), tuple(q.M[:,2])
+    split_wing(w, q.local(w.v)[1]/q.len, 'wing.tipL', wrist=.5, soft=.18)
+    tip_bone(m, 'wing.tipL', q.at(0,q.len*.5), q.at(0,q.len*.96))
+    for part in both_wings(w):
+        m.add(part)
+
+
+def fly_horn(turn, t):
+    """鞘翅掀起来，底下两片薄翅放平扇三下；六肢收在肚子下面，背和角稳稳的"""
+    b = 3*t
+    turn('root', loc=(0,0,.30+.028*math.sin(t)+.008*math.sin(b+2)))
+    turn('body', (X,.05+.022*math.sin(t-.7)))
+    turn('head', (X,-.05-.018*math.sin(t-1)))
+    for side,s in (('L',1),('R',-1)):
+        d0,n0 = WING['d'],WING['n']
+        axis,ang = spread((s*d0[0],d0[1],d0[2]),(s*n0[0],n0[1],n0[2]),(s,.34,.22),(0,-.30,1))
+        up = .36*math.sin(b)                                            # 往上只扇到翅鞘下面，不穿过去
+        turn('wing.'+side, (axis,ang), (Y,-s*up), scale=(1.66,1.66,1.66))
+        from mathutils import Vector
+        d = Vector((s*d0[0],d0[1],d0[2])).normalized()
+        cross = tuple(Vector((s*n0[0],n0[1],n0[2])).cross(d).normalized())
+        turn('wing.tip'+side, (cross,-.36*math.sin(b-1.05)))
+        # 后两下再把翅鞘抬高、往前掀一点，给薄翅让出地方
+        turn('prop.case_tip'+side, (Y,s*(.16+.04*math.sin(b-.6))), (Z,-s*.55), (X,-.20), (Y,-s*.40), (Z,-s*.20))
+        turn('arm.'+side, (X,.40+.05*math.sin(t-.9)))
+        turn('leg.f'+side.lower(), (X,.55+.06*math.sin(t-1)))
+        turn('leg.b'+side.lower(), (X,.80+.07*math.sin(t-1.4)))
 
 
 def spike(m,name,pts,r,bone,pair=True,n=3,segs=6):
@@ -150,4 +184,5 @@ def build():
               [.046,.033,.004],'head' if i<2 else 'body',False)
     gauntlet(m)
     wings(m)
-    return tex_dense(m,{'arm*':.85,'blade*':.76})
+    tex_dense(m,{'arm*':.85,'blade*':.76})
+    return air_hooks(m, {'fly':(24,fly_horn)}, new=('wing.tipL','prop.case_tipL'))
