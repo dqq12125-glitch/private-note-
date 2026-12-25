@@ -2,12 +2,10 @@
 "ac.q.h": "O tempo de conversa de hoje acabou",
 "ac.q.p": "Você ganha mais às {time}. Para continuar conversando, compre um pacote de tempo de IA ou veja a Assinatura.",
 "ac.q.p.m": "Você ganha mais às {time}. Para continuar conversando, compre um pacote de tempo de IA.",
-"ac.q.kid": "O tempo de conversa de hoje acabou. Volte amanhã",
 "ac.q.p.time": "Você ganha mais às {time}.",
 "ac.t.out": "O tempo de conversa de hoje acabou. Volte amanhã ou compre um pacote de tempo de IA para continuar conversando.",
 "ac.t.out.m": "O tempo de conversa de hoje acabou. Volte amanhã ou veja a Assinatura.",
 "ac.err.quota": "O tempo de conversa de hoje acabou. Volte amanhã!",
-"ac.m.kid": "Para responsáveis: a Assinatura é renovada automaticamente; os pacotes de tempo de IA são compras avulsas. Para comprar, é preciso o PIN do responsável.",
 "ac.m.trial.btn": "Teste grátis {d}",
 "ac.m.trial.then": "Depois, {price} {per}. Cancele quando quiser",
 "ac.m.daily": {"one": "{n} minuto de conversa por dia", "other": "{n} minutos de conversa por dia"},
@@ -20,12 +18,10 @@
 "ac.pk.line": {"one": "Mais {n} minuto de conversa, não expira", "other": "Mais {n} minutos de conversa, não expiram"},
 "ac.pk.buy": "Comprar",
 "ac.pk.more": "⏱️ Mais tempo",
-"ac.pk.parent": "🔒 Responsáveis",
 "ac.pk.why": "Comprar um pacote de tempo de IA",
 "ac.pk.ok": {"one": "🎉 Mais {n} minuto de conversa!", "other": "🎉 Mais {n} minutos de conversa!"},
 "ac.pk.owned": "Este pacote de tempo pertence a outra conta do Echo Island.",
 "ac.pk.got": "⏱️ Seu pacote de tempo de IA chegou",
 "ac.pk.refund": "O pacote de tempo de IA foi reembolsado",
-"ac.s.bank": {"one": "pacote {n} min", "other": "pacote {n} min"},
-"ac.d.p": "<li>Tudo desta conta em nosso servidor é <b>excluído na hora</b>: a conta, os acessos, o uso diário de IA, os registros de autorização do responsável, as falas denunciadas e <b>os minutos não usados dos pacotes de tempo de IA</b>. Isso não pode ser desfeito.</li><li>O progresso do jogo neste aparelho <b>não</b> é excluído; ele continua aqui (para apagá-lo, limpe o progresso em Ajustes ou desinstale o app).</li><li>Uma assinatura da App Store <b>não</b> é cancelada automaticamente: cancele em Ajustes → seu nome → Assinaturas.</li>"
+"ac.s.bank": {"one": "pacote {n} min", "other": "pacote {n} min"}
 }

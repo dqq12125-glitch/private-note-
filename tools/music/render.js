@@ -21,7 +21,7 @@
 //   改了曲子（音符、音色、mix）之后要重新跑 --levels
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('D:/Claude/echo-island/node_modules/playwright');
+const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..', '..');
 const args = process.argv.slice(2);

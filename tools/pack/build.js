@@ -8,6 +8,8 @@
 //       <目录> 和 assets/voice 一样：index.json（{ v: { f, m }, fmt, f: [key…], m: [key…] }）、f/<key>.ogg、m/<key>.ogg，
 //       句子表（排先后用）：--lines <文件>（[{ t, g, p }]，或者 course.json 取里面的 VOICE）> <目录>/lines.json > --course 的 VOICE
 //       course.json 排在第一个文件、标 core；tools/voice/gen.py 合成出来的目录可以直接用
+//   怪兽台词：再加 --mon <目录>（tools/mon-voice/build.js 出的 dist/voice-mon/<这门语言>：index.json、lines.json、<怪兽>/<台词>.ogg）
+//       → mon-000.bin …（kind 'mon'，不是 core；第一批岛上的怪兽那几包紧跟在 core 后面，其余的排最后；一只怪兽不拆在两个包里）
 //
 // 配音按「先用到的在前」排：tools/voice/lines.json 的 p（collect.js 记的来源顺序）从小到大，一句里女声在前；
 // 句子表里没有、但 index.json 里有的（以前的台词留下的）排在最后（按声音、key）。--only N 只要前 N 句（给测试做小样，不带后面那些）。
@@ -33,7 +35,7 @@ const MiB = 1048576;
 const DEF = { bundle: 8 * MiB, core: 15000000 };
 
 function args(argv) {
-  const o = { lang: '', ver: '', out: path.join(ROOT, 'dist', 'packs'), only: 0, bundle: DEF.bundle, core: DEF.core, catalog: false, course: '', voice: '', lines: '', quiet: false };
+  const o = { lang: '', ver: '', out: path.join(ROOT, 'dist', 'packs'), only: 0, bundle: DEF.bundle, core: DEF.core, catalog: false, course: '', voice: '', lines: '', mon: '', quiet: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], v = () => { const x = argv[++i]; if (x === undefined) throw new Error(a + ' 后面要跟一个值'); return x; };
     if (a === '--lang') o.lang = v();
@@ -45,6 +47,7 @@ function args(argv) {
     else if (a === '--course') o.course = path.resolve(v());
     else if (a === '--voice') o.voice = path.resolve(v());
     else if (a === '--lines') o.lines = path.resolve(v());
+    else if (a === '--mon') o.mon = path.resolve(v());
     else if (a === '--catalog') o.catalog = true;
     else if (a === '--quiet') o.quiet = true;
     else throw new Error('不认识的参数 ' + a);
@@ -111,6 +114,37 @@ function cut(list, o) {
   return bundles;
 }
 
+// ---------- 怪兽台词：一只怪兽一组 ----------
+// 每组：各句录音 ['mon', '<怪兽>/<台词>', 字节]，最后跟一条 ['mon', '<怪兽>', 字节] 的 JSON { 台词: { ms, t: { 界面语言: 字 } } }——
+// 手机上这一条在，前面的录音就都存好了。先后照手册（dex.js）：第一批岛上的在前（early），一样的输入排出来一样
+function monGroups(o) {
+  const J = n => JSON.parse(fs.readFileSync(path.join(o.mon, n), 'utf8')), idx = J('index.json'), lines = J('lines.json');
+  const w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'dex.js'), 'utf8'), { window: w });
+  const at = new Map(w.DEX.main.concat(w.DEX.extra).map((s, i) => [s.id, { i, r: s.r }]));
+  const ids = Object.keys(idx); if (!ids.length) throw new Error(o.mon + ' 里一只怪兽都没有');
+  const none = ids.filter(m => !at.has(m)); if (none.length) throw new Error('手册里没有这些怪兽：' + none.join('、'));
+  ids.sort((a, b) => (at.get(a).r !== 1) - (at.get(b).r !== 1) || at.get(a).i - at.get(b).i);
+  return ids.map(m => {
+    const items = [], meta = {};
+    for (const k of Object.keys(idx[m]).sort()) {
+      const t = lines[m] && lines[m][k]; if (!t || !t[o.lang]) throw new Error('lines.json 里没有 ' + m + '/' + k + ' 的字');
+      items.push({ g: 'mon', k: m + '/' + k, data: fs.readFileSync(path.join(o.mon, m, k + '.ogg')) });
+      meta[k] = { ms: idx[m][k], t };
+    }
+    items.push({ g: 'mon', k: m, data: Buffer.from(JSON.stringify(meta)) });
+    return { early: at.get(m).r === 1, items };
+  });
+}
+function cutMon(groups, o) {
+  const out = []; let cur = null;
+  for (const g of groups) {
+    const size = g.items.reduce((s, x) => s + x.data.length + 14 + x.k.length + String(x.data.length).length, 0);
+    if (!cur || cur.early !== g.early || (cur.items.length && 20 + cur.size + size > o.bundle)) out.push(cur = { early: g.early, items: [], size: 0 });
+    cur.items.push(...g.items); cur.size += size;
+  }
+  return out;
+}
+
 const ymd = d => '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
 const sameDir = (dir, files) => fs.existsSync(dir) && files.every(f => { const p = path.join(dir, f.name); return fs.existsSync(p) && Buffer.compare(fs.readFileSync(p), Buffer.from(f.data)) === 0; }) &&
   fs.readdirSync(dir).length === files.length;
@@ -134,6 +168,17 @@ function build(o) {
     files.push({ name, data });
     entries.push({ name, kind: 'voice', core: b.core, bytes: data.length, crc: P.crcHex(data), n: b.items.length });
   });
+  let mons = 0;
+  if (o.mon) {
+    const groups = monGroups(o), after = [], last = []; mons = groups.length;
+    cutMon(groups, o).forEach((b, i) => {
+      const data = P.packBundle(b.items), name = 'mon-' + String(i).padStart(3, '0') + '.bin';
+      if (data.length > 16 * MiB) throw new Error(name + ' 比 16 MiB 大');
+      files.push({ name, data });
+      (b.early ? after : last).push({ name, kind: 'mon', core: false, bytes: data.length, crc: P.crcHex(data), n: b.items.length });
+    });
+    const k = entries.findIndex(e => !e.core); entries.splice(k < 0 ? entries.length : k, 0, ...after); entries.push(...last);
+  }
   const nf = list.filter(c => c.g === 'f').length, nm = list.length - nf;
   const man = (ver) => ({ fmt: 1, lang: o.lang, ver, voice: { fmt: 'ogg-opus', f: (idx.v && idx.v.f) || '', m: (idx.v && idx.v.m) || '', n: { f: nf, m: nm } }, files: entries });
   // 版本：给了就用；没给就今天的日期，已经有了而且不一样就 +1
@@ -158,7 +203,7 @@ function build(o) {
     fs.renameSync(tmp, dir);
   }
   const total = entries.reduce((s, e) => s + e.bytes, 0), core = entries.filter(e => e.core).reduce((s, e) => s + e.bytes, 0);
-  return { dir, ver, same, entries, total, core, clips: list.length, nf, nm, orphans, lines, ms: Date.now() - t0 };
+  return { dir, ver, same, entries, total, core, clips: list.length, nf, nm, orphans, lines, mons, ms: Date.now() - t0 };
 }
 
 // ---------- catalog.json 和 _headers ----------
@@ -196,7 +241,7 @@ if (require.main === module) {
       const r = build(o);
       if (!o.quiet) {
         console.log('pack ' + o.lang + ' ' + r.ver + (r.same ? '（已经有了，内容一样，没动）' : '') + ' → ' + path.relative(ROOT, r.dir).replace(/\\/g, '/'));
-        console.log('  ' + r.lines + ' 句 → ' + r.clips + ' 段（女声 ' + r.nf + '、男声 ' + r.nm + (r.orphans ? '；句子表里没有的旧配音 ' + r.orphans + ' 段排在最后' : '') + '）');
+        console.log('  ' + r.lines + ' 句 → ' + r.clips + ' 段（女声 ' + r.nf + '、男声 ' + r.nm + (r.orphans ? '；句子表里没有的旧配音 ' + r.orphans + ' 段排在最后' : '') + '）' + (r.mons ? '；怪兽台词 ' + r.mons + ' 只' : ''));
         for (const e of r.entries) console.log('  ' + e.name.padEnd(14) + String(e.bytes).padStart(10) + ' 字节 ' + mib(e.bytes).padStart(10) + (e.core ? '  core' : '') + (e.n != null ? '  ' + e.n + ' 段' : '') + '  crc ' + e.crc);
         console.log('  一共 ' + r.entries.length + ' 个文件 ' + mib(r.total) + '，core ' + mib(r.core) + '，用了 ' + (r.ms / 1000).toFixed(1) + ' 秒');
       }
@@ -204,4 +249,4 @@ if (require.main === module) {
     }
   } catch (e) { console.error('pack: ' + e.message); process.exit(1); }
 }
-module.exports = { args, build, catalog, clipOrder, cut, NAMES, DEF };
+module.exports = { args, build, catalog, clipOrder, cut, monGroups, cutMon, NAMES, DEF };

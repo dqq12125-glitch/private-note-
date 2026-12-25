@@ -5,6 +5,7 @@ import { HttpError, bad, json, unb64, readJson } from './util.js';
 import { verifyAppleSigned, JwsError } from './jws.js';
 import { subView, planOf } from './quota.js';
 import { meView } from './me.js';
+import { pauseByTx } from './pause.js';
 import { packRow, packCredit, packRefund, packUnrefund, packUnclaimed, packView, tokenOwner } from './bank.js';
 
 const trust = cfg => ({ rootSha256: cfg.apple.rootSha256, rootDer: cfg.apple.rootDerB64 ? unb64(cfg.apple.rootDerB64) : null });
@@ -24,6 +25,7 @@ function rowOf(R, tx, signedAt) {
     state: revoked ? 'revoked' : tx.isUpgraded ? 'expired' : expires && expires > R.now ? 'active' : 'expired',
     expires_at: expires, grace_until: null, revoked_at: revoked, env: String(tx.environment || ''),
     app_token: tx.appAccountToken ? String(tx.appAccountToken).toLowerCase() : null, signed_at: +signedAt || +tx.signedDate || R.now,
+    bought_at: +tx.purchaseDate || null, reversed_at: null,
   };
 }
 // 产品 id 是哪一类：sub 订阅（APPLE_PRODUCTS）/ pack AI 加时包（APPLE_PACKS）/ '' 不认识。两边都写了的按订阅算
@@ -39,7 +41,18 @@ function checkTx(R, tx) {
   if (!tx.originalTransactionId || (k === 'pack' && !tx.transactionId)) throw reject('format', 'No transaction id');
   return k;
 }
-// 存一行：比库里那份旧的（signed_at 更早）不覆盖；宽限期在新的到期时间出现之前保留着
+// 库里那一行让不让这一次的盖掉（写在 SQL 里：两个请求同时来也不会错）。一个订阅只有一行，记的是最新的那一期：
+// - 新的一期：一定盖（哪怕签得比库里早——老的一期后来才退款，它的签名反而更晚）
+// - 老的一期（退款、撤销退款、过期都一样）：不动，免得退了十月的把十一月的会员也收掉。
+//   只有它自己还有效、库里那份已经不算会员了才收（比如升级的那一笔退掉了，原来的还没到期）
+// - 同一期：签得更早的不盖；退款已经撤销过的，再拿那次退款来也不盖
+// 哪一期看 purchaseDate（bought_at）；老的行没记，就看到期时间
+const NEWER = 'COALESCE(excluded.bought_at > entitlements.bought_at, 0)';
+const OLDER = 'COALESCE(excluded.bought_at < entitlements.bought_at, excluded.expires_at < entitlements.expires_at, 0)';
+const PAID = "(entitlements.state IN ('active', 'grace') AND MAX(COALESCE(entitlements.expires_at, 0), COALESCE(entitlements.grace_until, 0)) > ?12)";
+const TAKE = `${NEWER} OR (excluded.signed_at >= entitlements.signed_at AND (NOT ${OLDER} OR (excluded.state = 'active' AND NOT ${PAID})) ` +
+  "AND NOT (excluded.state = 'revoked' AND COALESCE(excluded.revoked_at <= entitlements.reversed_at, 0)))";
+// 存一行：让不让盖看上面；宽限期在新的到期时间出现之前保留着
 async function store(R, row, userId, keepGrace) {
   const DB = R.env.DB;
   const old = await DB.prepare('SELECT * FROM entitlements WHERE otid = ?1').bind(row.otid).first();
@@ -47,14 +60,24 @@ async function store(R, row, userId, keepGrace) {
     if (old.grace_until && !(row.expires_at > (old.expires_at || 0)) && row.state === 'expired' && old.state === 'grace') { row.state = 'grace'; row.grace_until = old.grace_until; }
     if (row.grace_until == null && row.state !== 'revoked' && !(row.expires_at > (old.expires_at || 0))) row.grace_until = old.grace_until;
   }
-  await DB.prepare('INSERT INTO entitlements (otid, user_id, product_id, plan, state, expires_at, grace_until, revoked_at, env, app_token, signed_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12) ' +
+  await DB.prepare('INSERT INTO entitlements (otid, user_id, product_id, plan, state, expires_at, grace_until, revoked_at, env, app_token, signed_at, updated_at, bought_at, reversed_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14) ' +
     'ON CONFLICT(otid) DO UPDATE SET user_id = COALESCE(excluded.user_id, entitlements.user_id), product_id = excluded.product_id, plan = excluded.plan, state = excluded.state, expires_at = excluded.expires_at, ' +
-    'grace_until = excluded.grace_until, revoked_at = excluded.revoked_at, env = excluded.env, app_token = COALESCE(excluded.app_token, entitlements.app_token), signed_at = excluded.signed_at, updated_at = excluded.updated_at ' +
-    'WHERE excluded.signed_at >= entitlements.signed_at')
-    .bind(row.otid, userId || null, row.product_id, row.plan, row.state, row.expires_at, row.grace_until, row.revoked_at, row.env, row.app_token, row.signed_at, R.now).run();
-  // 比库里旧、上面没写进去的：至少把还没人认领的这一行认领了
+    'grace_until = excluded.grace_until, revoked_at = excluded.revoked_at, env = excluded.env, app_token = COALESCE(excluded.app_token, entitlements.app_token), signed_at = excluded.signed_at, updated_at = excluded.updated_at, bought_at = excluded.bought_at, ' +
+    'reversed_at = CASE WHEN excluded.bought_at IS entitlements.bought_at THEN COALESCE(excluded.reversed_at, entitlements.reversed_at) ELSE excluded.reversed_at END ' +
+    'WHERE ' + TAKE)
+    .bind(row.otid, userId || null, row.product_id, row.plan, row.state, row.expires_at, row.grace_until, row.revoked_at, row.env, row.app_token, row.signed_at, R.now, row.bought_at, row.reversed_at).run();
+  // 上面没写进去的：至少把还没人认领的这一行认领了
   if (userId) await DB.prepare('UPDATE entitlements SET user_id = ?2 WHERE otid = ?1 AND user_id IS NULL').bind(row.otid, userId).run();
   return old;
+}
+
+// 撤销退款（通知 REFUND_REVERSED）：库里还是这一期、而且是在这之前退的 → 恢复，并记下撤销的时间。
+// 不看 signed_at：手机后来又交过一次退款的话库里那份签得更晚，光靠 store 就恢复不了
+function unrevoke(R, row) {
+  return R.env.DB.prepare("UPDATE entitlements SET reversed_at = MAX(COALESCE(reversed_at, 0), ?2), updated_at = ?3, " +
+    "state = CASE WHEN state = 'revoked' AND COALESCE(revoked_at, 0) <= ?2 THEN ?4 ELSE state END, " +
+    "revoked_at = CASE WHEN COALESCE(revoked_at, 0) <= ?2 THEN NULL ELSE revoked_at END WHERE otid = ?1 AND COALESCE(bought_at = ?5, expires_at = ?6, 0)")
+    .bind(row.otid, row.reversed_at, R.now, row.state, row.bought_at, row.expires_at).run();
 }
 
 // POST /v1/iap/apple
@@ -98,17 +121,41 @@ async function packApple(R, U, tx) {
 async function packNotify(R, n, tx) {
   const p = packRow(R.cfg, tx), owner = await tokenOwner(R, p.app_token), t = n.notificationType;
   if (t === 'REFUND' || t === 'REVOKE') await packRefund(R, p, owner, +tx.revocationDate || +n.signedDate || R.now);
-  else if (t === 'REFUND_REVERSED') { await packUnrefund(R, p); if (owner) await packCredit(R, p, owner); }
+  else if (t === 'REFUND_REVERSED') { await packUnclaimed(R, p); await packUnrefund(R, p, +n.signedDate || R.now); if (owner) await packCredit(R, p, owner); }   // 先占一行：退款的通知迟到了，也看得到已经撤销
   else if (t === 'ONE_TIME_CHARGE') { if (owner) await packCredit(R, p, owner); else await packUnclaimed(R, p); }
 }
 
 // POST /v1/iap/apple/notifications（App Store 服务器通知 V2）
+// 验过签的「App 收据」（StoreKit 的 AppTransaction）→ 苹果给「这个 Apple 账号装的这个 App」的编号（appTransactionId：同一个 Apple 账号换手机、
+// 重装都不变，家里每个人各一个）。包名、环境不对的抛 400
+async function appTx(R, jws, field) {
+  const t = await verify(R, jws, field);
+  if (t.bundleId !== R.cfg.apple.bundleId) throw bad(field, 'Wrong bundle id', { reason: 'bundle' });
+  if (!R.cfg.apple.environments.includes(String(t.receiptType || t.environment || ''))) throw bad(field, 'Environment not accepted', { reason: 'environment' });
+  return t.appTransactionId ? String(t.appTransactionId).slice(0, 64) : '';
+}
+// 手机登录时带来的 appTx：验不过就当没带（不挡登录），日志里只写原因
+export async function appTxIn(R) {
+  const v = R.j && R.j.appTx;
+  if (!v) return '';
+  try { return await appTx(R, v, 'appTx'); } catch (e) { console.log('appTx ignored:', (e.extra && e.extra.reason) || 'error'); return ''; }
+}
+// 家长在苹果那里撤回了许可：按收据里的编号找账号，停住（30 天后删）。通知的签名在 iapNotify 里验过了，里面的收据再验一次。
+// 太老的不理：处理过的通知只记 60 天，再老的认不出是不是重放
+async function rescind(R, n) {
+  const a = n.appData || {};
+  if (+n.signedDate && +n.signedDate < R.now - 60 * 86400000) { console.log('RESCIND_CONSENT too old, ignored'); return; }
+  if (!a.signedAppTransactionInfo) { console.log('RESCIND_CONSENT without app transaction'); return; }
+  const tx = await appTx(R, a.signedAppTransactionInfo, 'signedPayload');
+  console.log('RESCIND_CONSENT: accounts paused', tx ? await pauseByTx(R, tx) : 0);
+}
 export async function iapNotify(R) {
   const body = await readJson(R.req, R.cfg.limits.jsonBytes);
   const n = await verify(R, body.signedPayload, 'signedPayload');
   const DB = R.env.DB, ok = () => json(200, { ok: true });
   if (n.notificationUUID && await DB.prepare('SELECT 1 FROM iap_notes WHERE uuid = ?1').bind(String(n.notificationUUID)).first()) return ok();   // 处理过了
   const done = () => n.notificationUUID ? DB.prepare('INSERT INTO iap_notes (uuid, type, at) VALUES (?1, ?2, ?3) ON CONFLICT(uuid) DO NOTHING').bind(String(n.notificationUUID), String(n.notificationType || ''), R.now).run() : null;
+  if (n.notificationType === 'RESCIND_CONSENT') { await rescind(R, n); await done(); return ok(); }   // 要在下一句前面：这种通知里没有交易
   const d = n.data || {};
   if (n.notificationType === 'TEST' || !d.signedTransactionInfo) { await done(); return ok(); }
   if (d.bundleId !== R.cfg.apple.bundleId) throw bad('signedPayload', 'Wrong bundle id', { reason: 'bundle' });
@@ -119,10 +166,12 @@ export async function iapNotify(R) {
   const kind = kindOf(R.cfg, tx.productId);
   if (kind === 'pack' && tx.type === 'Consumable' && tx.transactionId) { await packNotify(R, n, tx); await done(); return ok(); }
   if (kind !== 'sub') { console.log('iap notification for unknown product', tx.productId); await done(); return ok(); }
-  const row = rowOf(R, tx, n.signedDate);
-  const t = n.notificationType, sub = n.subtype, graceEnd = ri && +ri.gracePeriodExpiresDate;
+  const t = n.notificationType, back = t === 'REFUND_REVERSED';
+  const row = rowOf(R, back ? Object.assign({}, tx, { revocationDate: null }) : tx, n.signedDate);   // 撤销退款：交易里还留着退款时间也不算
+  const sub = n.subtype, graceEnd = ri && +ri.gracePeriodExpiresDate;
   let keepGrace = true;   // 明确说到期 / 退款的通知：宽限期也一起结束
-  if (t === 'REFUND' || t === 'REVOKE' || d.status === 5) { row.state = 'revoked'; row.revoked_at = +tx.revocationDate || +n.signedDate || R.now; keepGrace = false; }
+  if (back) { row.reversed_at = +n.signedDate || R.now; await unrevoke(R, row); }
+  else if (t === 'REFUND' || t === 'REVOKE' || d.status === 5) { row.state = 'revoked'; row.revoked_at = +tx.revocationDate || +n.signedDate || R.now; keepGrace = false; }
   else if (t === 'EXPIRED' || t === 'GRACE_PERIOD_EXPIRED') { row.state = 'expired'; keepGrace = false; }
   else if ((t === 'DID_FAIL_TO_RENEW' && sub === 'GRACE_PERIOD') || d.status === 4) {
     if (graceEnd && graceEnd > R.now) { row.state = 'grace'; row.grace_until = graceEnd; }

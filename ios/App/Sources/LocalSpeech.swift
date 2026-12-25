@@ -523,6 +523,8 @@ final class AnalyzerSpeechEngine {
         lastLocale = id
         // 有备好的就用它（备的时候已经坏了的不用，记一次）；没有就现建一个
         var r: AnalyzerRun?
+        // 语言或选项变了，释放上一份等待输入的预热任务。
+        if spareLocale != id || spareAlts != withAlts { dropSpare() }
         if prearmOn, let s = spare, spareLocale == id, spareAlts == withAlts {
             spare = nil
             spareLocale = ""
@@ -648,6 +650,8 @@ final class AnalyzerRun: @unchecked Sendable {
             // 提前备好的：先把这一个分析器预热好（苹果文档：prepareToAnalyze 让第一批结果来得更快）。这一步在点话筒以前做，不占答题的时间；
             // 现建的不单独预热（它一开始分析自己就会做，声音已经在排队了）
             if spare { try? await a.prepareToAnalyze(in: fmt) }
+            // 等格式或预热时可能已切后台，别再启动取消过的分析器。
+            guard alive else { return }
             // 先开始读结果，再开始分析（苹果的例子也是这个顺序）
             Task { [self] in
                 do {
@@ -1097,7 +1101,8 @@ final class LocalSpeech {
     private func stop(sid: Int, reason: String) -> Bool {
         guard let run = cur, run.sid == sid else { return false }
         cur = nil
-        engine.end()
+        // 空包已触发收尾，收到最终结果后只释放任务。
+        if !run.ended { engine.end() }
         engine.cancel()
         emit(["sid": sid, "kind": "end", "reason": reason, "t": LocalSpeech.ms(run.t0), "fed": run.fed])
         return true

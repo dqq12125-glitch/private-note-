@@ -1,12 +1,13 @@
 // 为你出的题（POST /v1/gen，API.md §8「Practice sentences」）：发给上游的就是 talk-core 的 genBody 按洗过的数据拼的那份（手机写不了提示词，
 // 尖括号 / 标记洗掉、数据包在 <data> 里）；模型回的东西一条条核对（不合规矩的丢掉）；一次算一个 aux、上游出错或者一句能用的都没有就退回；
 // 语言不在 genLangs（GEN_LANGS）里、没有能用的要练的词：400，不扣次数、不连上游；GET /v1/me、/v1/health 的 genLangs；
-// 孩子账号没有家长同意也能用（请求里没有孩子写的话）；没登录 401
+// 13 岁以下、没带 who 的一律拒绝（2026-12-25 起：只有词也不发）；没登录 401
 import crypto from 'node:crypto';
 import { ok, eq } from './lib.js';
 
 export default async function (C) {
-  const { A, F } = C;
+  // 没带 who 的提示词（和 server/relay.js 一字不差的那一份）：公开版平常不收没带 who 的，用孩子那一栏打开的服务器；成年人、13–17 岁那两份在 t-05、t-19 比
+  const { KID: A, F } = C;
   const CORE = (await import('../../talk-core.js')).default;
   const ALL = ['en', 'es', 'ja', 'zh'];
   const auxOf = async (X, id) => { const r = await X.one('SELECT aux_n FROM usage WHERE user_id = ?1', id); return (r && r.aux_n) || 0; };
@@ -21,7 +22,7 @@ export default async function (C) {
   const wantRaw = o => { const b = CORE.genBody(o); b.model = 'qwen-plus'; return JSON.stringify(b); };
   const dataOf = up => JSON.parse(/^<data>\n([\s\S]*)\n<\/data>$/.exec(up.body.messages[1].content)[1]);
 
-  const U = await C.signup(A, { age: 'adult' });
+  const U = await C.signup(A, { age: 'adult', bare: true });
   const me = (await A.api('GET', '/v1/me', { token: U.token })).json, hl = (await A.api('GET', '/v1/health')).json;
   eq([me.genLangs, hl.genLangs], [ALL, ALL], 'GET /v1/me、/v1/health 都有 genLangs（英语打头；默认和聊天的语言一样）');
 
@@ -80,7 +81,7 @@ export default async function (C) {
   ok(x.r.status === 503 && x.r.json.error === 'provider' && x.dn === 0, '/v1/gen 模型回的不是 JSON：503 provider，退回', x.r.json);
 
   // ---------- 400：不认得的语言、没有要练的词（不扣次数、不连上游） ----------
-  const V = await C.signup(A, { age: 'adult' });
+  const V = await C.signup(A, { age: 'adult', bare: true });
   for (const v of ['fr', 'Japanese', 'constructor', 7]) {
     x = await post(A, V, { lang: v, focus: ['apple'] }, good);
     ok(x.r.status === 400 && x.r.json.error === 'bad_request' && x.r.json.field === 'lang' && x.r.json.reason === 'unsupported_lang' && JSON.stringify(x.r.json.supported) === JSON.stringify(ALL) && !x.ups.length && x.dn === 0,
@@ -92,17 +93,19 @@ export default async function (C) {
   }
   eq((await A.api('POST', '/v1/gen', { token: V.token, raw: 'not json', headers: { 'Content-Type': 'application/json' } })).status, 400, '/v1/gen 请求体不是 JSON：400');
 
-  // ---------- 没有家长同意的孩子账号也能用；没登录 401 ----------
-  const K = await C.signup(A, { age: 'child' });
-  const km = (await A.api('GET', '/v1/me', { token: K.token })).json;
-  x = await post(A, K, { lang: 'es', ui: 'en', focus: ['manzana'] }, { s: [{ t: 'Me gusta la manzana.', m: 'I like the apple.', f: 0 }], d: [] });
-  ok(km.ageGroup === 'child' && km.consent.state !== 'granted' && x.r.status === 200 && x.r.json.s.length === 1 && x.dn === 1, '孩子账号没有家长同意：/v1/gen 照样能用（请求里没有孩子写的话，不挡）', { consent: km.consent, status: x.r.status });
+  // ---------- 13 岁以下、没带 who：拒绝（在平常的服务器上）；没登录 401 ----------
+  const K = await C.signup(C.A, { age: 'child' }), old = await C.signup(C.A, { age: 'adult', bare: true });
+  const shut = async (u, what) => {
+    const y = await post(C.A, u, { lang: 'es', ui: 'en', focus: ['manzana'] }, good);
+    eq([y.r.status, y.r.json.error, y.r.json.why, y.r.json.place, y.ups.length, y.dn], [403, 'closed', 'closed', 'age', 0, 0], what + '：/v1/gen 403 closed，不连上游、不扣次数');
+  };
+  await shut(K, '孩子账号'); await shut(old, '成年人的账号、请求没带 who（老的 App）');
   const h1 = F.http.length, anon = await A.api('POST', '/v1/gen', { body: { focus: ['apple'] } });
   ok(anon.status === 401 && F.http.length === h1, '/v1/gen 没登录：401，不连上游', anon.json);
 
   // ---------- 配置 GEN_LANGS：只留写了的、认得的；关掉的语言 400，supported 是 genLangs；和聊天、点评各管各的 ----------
   const boot = async (env, id) => {
-    const W = await C.startWorker(C.script, Object.assign({ ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console' }, env), C.rl);
+    const W = await C.startWorker(C.script, Object.assign({ ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console', FORCE_REGION: 'AU', ...C.kidsOpen }, env), C.rl);
     const token = 'eis_' + crypto.randomBytes(32).toString('base64url'), now = Date.now();
     await W.run('INSERT INTO users (id, email, age_group, tz_min, tz_at, iap_token, created_at) VALUES (?1, ?2, ?3, 0, 0, ?4, ?5)', id, id + '@example.test', 'adult', crypto.randomUUID(), now);
     await W.run('INSERT INTO sessions (hash, user_id, kind, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)', crypto.createHash('sha256').update(token).digest('hex'), id, 'email', now, now + 86400000);

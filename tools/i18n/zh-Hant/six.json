@@ -1,0 +1,8 @@
+{
+ "g.bak.sheet.o": "寫著別的語言的，只會放回那種語言裡，不會動到現在學的{lang}。",
+ "g.bak.oth.p": "這是{lang}的存檔，只會放回{lang}裡。你現在學的{cur}不會變。",
+ "g.bak.oth.was": "{lang}原來的進度（{sum}）會被取代，不過會先另存一份。",
+ "g.bak.oth.h": "放回去了",
+ "g.bak.oth.ok": "{lang}已經換成這份備份。你現在學的還是{cur}，什麼都沒變。",
+ "g.bak.oth.go": "去學{lang}"
+}

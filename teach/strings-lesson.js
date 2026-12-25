@@ -70,6 +70,8 @@
   W('heard', '我听到：', 'I heard:', 'Oí:', 'Ouvi:', '聞こえたのは：', '我聽到：', 'Terdengar:');
   W('here', '这儿用{lang}说：', 'Here, say it in {lang}:', 'Aquí dilo en {lang}:', 'Aqui, diga em {lang}:', 'ここでは{lang}で：', '這裡用{lang}說：', 'Di sini, ucapkan dalam bahasa {lang}:');
   W('rude', '差一点，再来', 'Not quite, once more', 'Casi, una vez más', 'Quase, mais uma vez', 'おしい、もう一度', '差一點，再來', 'Belum pas, sekali lagi');
+  W('eng', '手机的语音识别出了点问题，不怪你', "The phone's speech recognition had a problem. It wasn't you.", 'Falló el reconocimiento de voz del teléfono. No fuiste tú.', 'O reconhecimento de voz do celular falhou. Não foi você.', '音声認識がうまく動きませんでした。あなたのせいではありません', '手機的語音辨識出了點問題，不怪你', 'Pengenal suara ponsel bermasalah. Bukan salahmu.');
+  W('eng.pick', '听一听，点出这一句', 'Listen and tap this line', 'Escucha y toca esta frase', 'Ouça e toque nesta frase', '聞いて、この文をタップ', '聽一聽，點出這一句', 'Dengarkan, lalu ketuk kalimat ini');
   W('sorry', '没听清，慢慢再来一遍', "Didn't catch that. Once more, slowly.", 'No se entendió. Otra vez, despacio.', 'Não deu para entender. De novo, devagar.', '聞きとれませんでした。ゆっくりもう一度', '沒聽清，慢慢再來一遍', 'Tidak tertangkap. Sekali lagi, pelan-pelan.');
   W('models', '可以这样说', 'You can say', 'Puedes decir', 'Você pode dizer', 'こう言えます', '可以這樣說', 'Kamu bisa bilang');
   W('choose', '挑一句回答', 'Pick your answer', 'Elige tu respuesta', 'Escolha sua resposta', '答えをえらぼう', '挑一句回答', 'Pilih jawabanmu');

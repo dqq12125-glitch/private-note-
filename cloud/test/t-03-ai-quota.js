@@ -7,12 +7,12 @@ export default async function (C) {
   const { A, F } = C;
   const U = await C.signup(A, { age: 'adult' });
   const tk = U.token, me0 = (await A.api('GET', '/v1/me', { token: tk })).json;
-  eq([me0.quota.talk.limitSec, me0.quota.asr.limit, me0.quota.aux.limit], [300, 400, 300], '免费档：每天聊 5 分钟、识别 400 段、别的 300 次');
+  eq([me0.quota.talk.limitSec, me0.quota.asr.limit, me0.quota.aux.limit], [300, 600, 600], '免费档：每天聊 5 分钟、识别 600 段、别的 600 次');
 
   const h0 = F.http.length;
   const audio = 'UklGR' + 'A'.repeat(2000);
   const asr = await A.api('POST', '/v1/asr', { token: tk, body: { audio } });
-  eq([asr.status, asr.json.text, asr.json.quota], [200, 'I like apples', { meter: 'asr', left: 399 }], '/v1/asr：听写结果 + 还剩 399');
+  eq([asr.status, asr.json.text, asr.json.quota], [200, 'I like apples', { meter: 'asr', left: 599 }], '/v1/asr：听写结果 + 还剩 599');
   const up = F.http[h0];
   ok(up.headers.authorization === 'Bearer sk-fake-cloud-key' && up.body.model === 'qwen3-asr-flash' && up.body.messages[0].content[0].input_audio.data === 'data:audio/wav;base64,' + audio && up.body.asr_options.language === 'en',
     '/v1/asr 发给上游：密钥在服务器这边、模型按配置、不带答案', up.body.model);
@@ -48,9 +48,9 @@ export default async function (C) {
   eq(use.aux_n, 5, '上游失败的那一次不算');
 
   // 到上限：402
-  await A.run('UPDATE usage SET asr_n = 400 WHERE user_id = ?1', U.me.id);
+  await A.run('UPDATE usage SET asr_n = 600 WHERE user_id = ?1', U.me.id);
   const over = await A.api('POST', '/v1/asr', { token: tk, body: { audio } });
-  ok(over.status === 402 && over.json.error === 'quota' && over.json.meter === 'asr' && over.json.limit === 400 && over.json.resetsAt, '识别到 400 段：402 quota（meter asr、resetsAt）', over.json);
+  ok(over.status === 402 && over.json.error === 'quota' && over.json.meter === 'asr' && over.json.limit === 600 && over.json.resetsAt, '识别到 600 段：402 quota（meter asr、resetsAt）', over.json);
 
   // 零点重置：按用户自己的时区（悉尼 +10:00）
   const V = await C.signup(A, { tz: 600, age: 'adult' });
@@ -58,11 +58,11 @@ export default async function (C) {
   const before = localMid - 30000, after = localMid + 5000;
   const meB = (await A.api('GET', '/v1/me', { token: V.token, now: before })).json;
   eq(meB.quota.resetsAt, new Date(localMid).toISOString(), 'resetsAt = 下一个本地零点');
-  await A.run('INSERT INTO usage (user_id, day, aux_n) VALUES (?1, ?2, 300)', V.me.id, meB.quota.day);
+  await A.run('INSERT INTO usage (user_id, day, aux_n) VALUES (?1, ?2, 600)', V.me.id, meB.quota.day);
   const z1 = await A.api('POST', '/v1/zh', { token: V.token, body: { text: 'Hi' }, now: before });
   eq([z1.status, z1.json.meter], [402, 'aux'], '零点前 30 秒：额度用完 402');
   const z2 = await A.api('POST', '/v1/zh', { token: V.token, body: { text: 'Hi' }, now: after });
-  eq([z2.status, z2.json.quota && z2.json.quota.left], [200, 299], '本地零点过 5 秒：重新有额度');
+  eq([z2.status, z2.json.quota && z2.json.quota.left], [200, 599], '本地零点过 5 秒：重新有额度');
   const meA = (await A.api('GET', '/v1/me', { token: V.token, now: after })).json;
   ok(meA.quota.day > meB.quota.day && meA.quota.aux.used === 1, '新的一天的用量另起一行', [meB.quota.day, meA.quota.day]);
 
