@@ -1,0 +1,13 @@
+{
+"tk.ai.spoken": "Sou um personagem de computador criado com IA, não uma pessoa de verdade.",
+"tk.ai.note": "A conversa com IA pode não ser adequada para algumas pessoas com menos de 18 anos.",
+"tk.err.daily.min": "O tempo de chat de hoje acabou. Todo o resto continua disponível.",
+"tk.hc.t": "Fale com uma pessoa agora",
+"tk.hc.p": "Se você está pensando em se machucar ou machucar alguém, ou se alguém está machucando você, fale com uma pessoa agora. Sou um programa de computador e não posso ajudar com isso. Nos Estados Unidos, ligue ou mande mensagem de texto para 988 a qualquer hora. Se estiver em perigo agora, ligue para 911. Em outros países, ligue para o número de emergência local. Conte também a um adulto de confiança.",
+"tk.hc.ok": "Entendi",
+"tk.hc.end": "Esta conversa termina aqui.",
+"tk.foot.priv": "Política de Privacidade",
+"tk.foot.safe": "Segurança na conversa com IA",
+"tk.pv.s1": "<li>As falas e as vozes dos moradores, e a nota de fala, são <b>feitas por inteligência artificial (IA)</b>. O topo da página de conversa sempre diz “{l}”, e cada conversa começa dizendo que é uma IA, não uma pessoa de verdade.</li>",
+"tk.shut.again": "Verificar de novo"
+}

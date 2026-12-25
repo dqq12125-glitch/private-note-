@@ -2,8 +2,10 @@
 # 用法：python tools/mon3d/gembatch.py <起始家族> <结束家族> <这批第一张在本对话里是第几个回复> [--first]
 #   --first：新对话的第一条，带完整画风说明（页面里要先跑 gemhelpers.js 定义 __go/__go1 等）
 # 每只：发提示词 → 等图出来 → 小截图唤醒渲染 → 把图滚到正中 → 悬停 → 用 JS 聚焦「下载」按钮 → 按回车（真实按键，算用户点击）
-import json, sys, re
-TAB = int(open('D:/Claude/tools/gem_tab.txt').read().strip())
+#   先设 GEM_DIR（和 gemwatch.py 同一个文件夹：gem_tab.txt 标签页编号、gem_next.txt 下载队列）；在仓库根目录跑
+import json, os, sys, re
+DIR = os.environ.get('GEM_DIR') or sys.exit('先设 GEM_DIR：gem_tab.txt、gem_next.txt 放哪个文件夹')
+TAB = int(open(os.path.join(DIR, 'gem_tab.txt')).read().strip())
 F = {f['fam']: f for f in json.load(open('art/gemini/families.json', encoding='utf-8'))}
 # 撞脸风险大的，换描述（和现成角色太像的设计）
 OVERRIDE = {
@@ -97,7 +99,7 @@ for k in range(a, b + 1):
     js('window.__focusDl()')
     A('computer', action='key', text='Return')
     A('computer', action='wait', duration=2)
-    queue.append('D:/Claude/echo-island/art/gemini/fam/%03d.png' % k)
+    queue.append(os.path.abspath('art/gemini/fam/%03d.png' % k).replace('\\', '/'))
     cnt += 1
-open('D:/Claude/tools/gem_next.txt', 'a').write(''.join(q + '\n' for q in queue))
+open(os.path.join(DIR, 'gem_next.txt'), 'a').write(''.join(q + '\n' for q in queue))
 print(json.dumps(acts, ensure_ascii=True))

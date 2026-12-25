@@ -14,7 +14,8 @@
 // EchoTeach.esc(字)        转义
 // EchoTeach.name(who)     岛民的名字（'hugo' → 意思语言里的写法；没有就用目标语言的）
 //
-// EchoTeach.say(id 或 { t, g, v, id, voice }, { rate, voice, who, slow, tile }) → Promise<念完了没有>   hush() 停
+// EchoTeach.say(id 或 { t, g, v, id, voice }, { rate, voice, who, slow, tile }) → Promise<念完了没有（一点声音都没有也是 false）>   hush() 停
+//                         { raw: true }（对战、岛民用，bridge.js）：照 game.js 的 say 给——false 没声音、'cut' 还没响就被换掉、别的不给
 //                         先放 assets/teach/voice/<语言>/<声音>/<键>.ogg，没有就 E.say。who = 说话的人（一个人一个声音）
 //                         id 是回声、句子、自己的词、岛民的话全名都行；{NAME} 这种空格：填好的字放 t，真正念的放 v
 //                         传数组或 { voice: [...] } 时按顺序一段一段放（带 {COUNTRY} 的岛民两段话）
@@ -33,7 +34,7 @@
 // EchoTeach.errand(lesson, done)   「去用一下」。现在 = 在上课的画面里演 use 那段对话；大地图那一轮只换这一个函数
 // EchoTeach.ensureAdult(为什么, 做完以后)   只出还缺的那几页（同意 → 孩子的家长密码 → 登录）；做完才叫后面那个
 // EchoTeach.held()       还没同意（孩子还要家长输过密码）：true 时什么都不出这台手机——account.js / talk.js / packs.js / game.js 自己问它
-//                         为什么：'cloud' 云端识别 | 'chat' AI 聊天 | 'buy' | 'export' | 'parent'（这个不用登录）
+//                         为什么：'cloud' 云端识别 | 'chat' AI 聊天 | 'buy' | 'export' | 'parent'（这两个不用同意）| 'who' 刚改成孩子：家长看说明、设密码（不用登录）
 //
 // ==================== 我怎么叫别的文件（它们照这个给）====================
 // TeachLesson.open(job, { E, el, root, first, onEnd(sum, go), onQuit() })   job 是 TeachPlan 给的那种；el 是空的全屏容器（#teach）
@@ -115,7 +116,9 @@
 
   // ---------- 把别的文件插进来（排在这个文件后面、game.js 前面）----------
   // 加了文件写在这里（排在 home 前面）；公开版的开场（§2.1）也在 errand.js 里：第 1 节的「去用一下」就是开场
-  const FILES = ['units', 'know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'start', 'bridge', 'errand', 'home'];
+  // 试炼的题库一门课一份，只插正在学的那一门（没有核对过的那一份，EchoLegend 不会开岛）
+  const BANK = (() => { try { const P = window.EchoPacks, l = (P && P.on && P.course ? P.course() : localStorage.getItem('echo-course')) || 'en'; return ['es', 'ja', 'zh'].includes(l) ? l : 'en'; } catch (e) { return 'en'; } })();
+  const FILES = ['units', 'know', 'course', 'mean', 'match', 'dialog', 'plan', 'strings', 'strings-lesson', 'kite', 'stage', 'steps', 'lesson', 'minute', 'start', 'trial', 'trial/mean', 'trial/' + BANK, 'trial-ui', 'bridge', 'errand', 'home'];
   if (document.readyState === 'loading') document.write('<link rel="stylesheet" href="teach/teach.css">' + FILES.map(f => '<script src="teach/' + f + '.js"></' + 'script>').join(''));
 
   const DAY = 86400000, BUNDLED = ['es', 'ja', 'zh'];
@@ -334,13 +337,13 @@
     const q = { voice: o.voice, who: o.who || L.who, g: o.g || (/^[fm]$/.test(L.g || '') ? L.g : '') };
     const rate = o.rate || (o.slow ? .62 : 0);
     return voIndex().then(() => clipOf(L, q, !!o.tile)).then(hit => {
-      if (n !== sayN) return false;
+      if (n !== sayN) return o.raw ? 'cut' : false;
       const g = q.g || (q.who ? sexOf(q.who) : '') || undefined;
       const old = () => E.say(L.v || L.t, rate || undefined, g, true);
       const z = hit.v && VO.far && VO.far[hit.v + '/' + hit.k];
-      const p = z ? TeachUnits.url(M.lang, z, hit.v, hit.k).then(u => (n !== sayN ? null : u ? E.sayFile(u, L.v || L.t, rate, old) : old()))
+      const p = z ? TeachUnits.url(M.lang, z, hit.v, hit.k).then(u => (n !== sayN ? 'cut' : u ? E.sayFile(u, L.v || L.t, rate, old) : old()))
         : hit.v ? E.sayFile('assets/teach/voice/' + M.lang + '/' + hit.v + '/' + hit.k + '.' + VO.ext, L.v || L.t, rate, old) : old();
-      return Promise.resolve(p).then(() => n === sayN);
+      return Promise.resolve(p).then(r => (o.raw ? r : n === sayN && r !== false));   // false：一点声音都没放出来（game.js 的 silent）——上课的那几步靠它把字亮出来
     });
   }
   function say(x, o) {
@@ -353,9 +356,9 @@
       let chain = Promise.resolve(true);
       segs.forEach(seg => {
         chain = chain.then(ok => {
-          if (!ok || n !== sayN) return false;
+          if (n !== sayN) return false;
           const item = typeof seg === 'string' ? { t: seg, who: baseWho } : Object.assign({ who: baseWho }, seg);
-          return sayOne(item, o, n);
+          return sayOne(item, o, n).then(r => ok && r);   // 前一段没放出声音，后一段照样念
         });
       });
       return chain;
@@ -609,9 +612,20 @@
         if (go === 'sign') ensureAdult('cloud', () => M.renderHome());
       };
       if (!lesson().open) { log('TeachLesson.open missing', 'open'); home(true); return false; }
-      lesson().open(job, { E, el: box, root: box, first: !!o.first, hooks: o.hooks || null, onEnd: end, onQuit: () => { M.save(); if (o.quit) o.quit(); else home(true); } });
+      lesson().open(job, { E, el: box, root: box, first: !!o.first, hooks: o.hooks || null, run: o.run || undefined, onEnd: end, onQuit: () => { M.save(); if (o.quit) o.quit(); else home(true); } });
       return true;
     });
+  }
+  // 「一分钟说说你自己」（teach/minute.js）：o = { z 哪座岛以后的那一次 } 去说 | { view: true } 听以前的。借上课的壳子，出题的是它自己的 run；
+  // 不算一节课：不改今天该上什么、不记进度、停在一半也不留
+  function minute(o) {
+    if (OP) quitOpen('other');
+    return ready().then(() => {
+      if (!window.TeachMinute || busy()) return false;
+      unitZ = 0;   // 每次都是同一个人、同一个声音问
+      const run = TeachMinute.run(Object.assign({ lang: M.lang }, o));
+      return go(run.info().job, { run });
+    }).catch(e => { log(e, 'minute'); if (E) { E.toast(M.t('err')); home(true); } return false; });
   }
   // 指定第几节（「以前的」重上一遍、练习用）：没上过的照今天那一节的排法
   function jobOf(id) {
@@ -627,7 +641,7 @@
       return TeachErrand.run(l.id, { done: done ? () => done() : null });
     });
   }
-  // 上完一节：存好、算今天来过（连续天数给神兽「日日芽」用）、孩子多换 10 分钟、登记进老的读音表
+  // 上完一节：存好、算今天来过（连续天数给神兽「天天芽」用）、孩子多换 10 分钟、登记进老的读音表
   function afterLesson(sum) {
     const t = T();
     if (sum && (sum.kind === 'lesson' || sum.kind === 'use' || sum.kind === 'island') && t.step !== 'done') t.step = 'done';
@@ -673,9 +687,10 @@
     document.body.classList.toggle('te-home', on);
     if (!on && window.TeachHome && E && E.RT.scr !== 'home') TeachHome.stop();
   }
-  function stop() { hush(); safe(() => lesson().stop && lesson().stop(), 'stop'); safe(() => window.TeachErrand && TeachErrand.abort && TeachErrand.abort(), 'stop'); const b = root(); if (b) b.innerHTML = ''; job0 = null; }
+  function stop() { hush(); safe(() => window.TeachMinute && TeachMinute.hush(), 'stop'); safe(() => lesson().stop && lesson().stop(), 'stop'); safe(() => window.TeachErrand && TeachErrand.abort && TeachErrand.abort(), 'stop'); const b = root(); if (b) b.innerHTML = ''; job0 = null; }
   // 返回键：上面盖着的 → 上课 → 以前的练习回到新首页；都没有就给 game.js 自己办
   function back() {
+    if (window.EchoWhoUI && EchoWhoUI.back()) return true;   // 「谁来学」「请家长来」那几页盖在最上面
     if (OP && OP.shut) { OP.dead = OP.dead || 'back'; OP.shut(); return true; }   // 正盖着「要不要下」「正在取」：不开这一节了
     if (window.TeachStart && TeachStart.isOpen()) return TeachStart.back();
     if (window.TeachErrand && TeachErrand.back()) return true;   // 大地图上正在「去用一下」
@@ -695,11 +710,12 @@
     // 加载时 account.js、packs.js 看到的是还没读进来的空存档（当成没同意，什么都不发）；
     // 存档读进来以后才知道以前同意过：在这里补上同意以后才做的事（账号信息、没下完的课程包、目录）。两边自己只做一次
     if (!held()) wakeCloud();
+    // 以前玩过、分不清是谁的（只写着「大人」「自己学」）：先按孩子算，四个选项问一次，答完再回首页（start.js 的 once）
+    if (t.step === 'done' && !whoNow()) { counting = false; ready().then(comeIn, () => {}); safe(() => TeachStart.open({ step: 'who', once: 1 }), 'who'); return true; }
     if (t.step === 'done') { counting = false; ready().then(() => { comeIn(); home(); safe(() => { const j = P.today(); unitZ = j.unit || 0; wantUnits(unitZ); }, 'units'); }, () => home()); return true; }
-    // 以前玩过、还没有新教学的存档：语言和谁在学照旧的，不再问；复习本里的抄过来一次，只问从哪儿开始
+    // 以前玩过、还没有新教学的存档：语言照旧的；谁在学 who.js 从旧存档里认得出就不再问，认不出问一次；复习本里的抄过来一次，只问从哪儿开始
     if (!t.step && past(s)) {
-      const w = { child: 'kid', teen: 'teen', adult: 'adult' }[s.place && s.place.who] || (s.settings.learner === 'open' ? 'adult' : s.settings.learner === 'kid' && s.settings.family && s.settings.family.who ? 'kid' : '');
-      t.old = 1; if (w) t.who = w;
+      const w = whoNow(); t.old = 1;
       if (s.player && s.player.name) own().name = s.player.name;
       t.step = w ? 'find' : 'who';
       ready().then(() => { if (!t.imported) { t.imported = 1; importOld(); } }, () => {});
@@ -712,32 +728,37 @@
   }
   function importOld() { return safe(() => { const n = K.importOld(S(), C, E.WX); M.save(); return n; }, 'import', 0); }
   const own = () => { const t = T(); return t.own || (t.own = {}); };
-  // 清空进度：留下谁在学、自己的名字这些、学过多少、在学的语言、要不要下后面几座岛的录音；别的清掉，回首页，第 1 节准备好
-  const freshSave = old => Object.assign(old && old.dl !== undefined ? { dl: old.dl } : {}, { v: 1, who: (old && old.who) || 'adult', own: JSON.parse(JSON.stringify((old && old.own) || {})), know: (old && old.know) || 'none', step: 'done' });
-  function wiped(s, was) { s.teach = freshSave(was); if (was && was.own && was.own.name) s.player.name = was.own.name; fields(s); K && safe(() => K.data(), 'wipe'); }
-  // 以前由首次设置和能力检测写的那几格（§2）：不写别的地方会出错。t.who、t.know → 存档
+  // 现在手机上选的是谁（who.js）；null = 还没答过
+  const whoNow = () => (window.EchoWho ? EchoWho.phone() : null);
+  // 清空进度：「一分钟说说你自己」在这台手机里的录音也删掉（这门语言的；别的语言的进度没清，录音也留着）。留下自己的名字这些、学过多少、在学的语言、要不要下后面几座岛的录音；别的清掉，回首页，第 1 节准备好
+  const freshSave = old => Object.assign(old && old.dl !== undefined ? { dl: old.dl } : {}, { v: 1, own: JSON.parse(JSON.stringify((old && old.own) || {})), know: (old && old.know) || 'none', step: 'done' });
+  function wiped(s, was) { s.teach = freshSave(was); if (was && was.own && was.own.name) s.player.name = was.own.name; fields(s); K && safe(() => K.data(), 'wipe'); safe(() => window.TeachMinute && TeachMinute.wipe(M.lang), 'wipe'); }
+  // 以前由首次设置和能力检测写的那几格（§2）：不写别的地方会出错。t.know → 存档。
+  // 是谁那几格不在这里写：只有 who.js 写（set、sync 的时候每门课的存档一起改）
   function fields(s) {
-    s = s || S(); const t = s.teach, kid = t.who === 'kid' || t.who === 'small', lv = { none: 0, some: 1, lots: 2 }[t.know];
-    s.settings.learner = kid ? 'kid' : 'open'; s.settings.track = 'level'; s.seenIntro = true;
-    s.place.who = { adult: 'adult', teen: 'teen' }[t.who] || 'child'; s.place.lang = M.lang;
-    // 级别只用来告诉服务器、让老的对战出得浅一点；以前测过的不动
-    if (lv != null && !(s.place.lv >= 0)) { s.place.lv = lv; s.place.talk = lv; }
+    s = s || S(); const t = s.teach, lv = { none: 0, some: 1, lots: 2 }[t.know];
+    s.settings.track = 'level'; s.seenIntro = true; s.place.lang = M.lang;
+    // 级别只用来告诉服务器、让老的对战出得浅一点；以前测过的不动。auto 也写上：「能力检测」里自己调级别是从它算的
+    if (lv != null && !(s.place.lv >= 0)) { s.place.lv = lv; s.place.talk = lv; s.place.auto = lv; s.place.adj = 0; }
     // 「零基础」老规矩会自动把朗读放慢到 0.8：课里的录音本来就慢，放慢由他自己在「我的」里开
     if (s.settings.slow == null) s.settings.slow = false;
-    const f = s.settings.family; if (!f || typeof f !== 'object') s.settings.family = { who: kid ? 'kid' : 'open', step: '', done: '' }; else f.who = kid ? 'kid' : 'open';
   }
-  // 换一门课：谁在学、名字这些抄进那门课的存档（game.js 的 courseGo 叫）。s = 那门课的存档（对象），改了返回 true
+  // 换一门课：名字这些抄进那门课的存档；谁在学不用抄，打开那门课的时候 who.js 会写（game.js 的 courseGo 叫）。s = 那门课的存档（对象），改了返回 true
   function carry(s) {
     const t = T(), to = s.teach = s.teach && typeof s.teach === 'object' ? s.teach : { v: 1 }, cur = S();
     if (t.dl !== undefined) to.dl = t.dl;   // 要不要下后面几座岛的录音：答过一次，换了课不再问
     if (cur.settings.ui) s.settings.ui = cur.settings.ui;
     if (cur.settings.mean) s.settings.mean = cur.settings.mean; else delete s.settings.mean;
-    if (to.step === 'done' || past(s)) { if (!to.who && t.who) to.who = t.who; return true; }
-    ['who', 'know'].forEach(k => { if (t[k]) to[k] = t[k]; else delete to[k]; });
+    if (to.step === 'done' || past(s)) return true;
+    if (t.know) to.know = t.know; else delete to.know;
     to.own = JSON.parse(JSON.stringify(t.own || {}));
     if (cur.player && !(s.player && s.player.name)) s.player = Object.assign({}, cur.player);
-    to.step = t.who ? 'much' : 'who';
-    if (t.who) { const l = s.place && s.place.lang; if (s.settings.family !== cur.settings.family) s.settings.family = JSON.parse(JSON.stringify(cur.settings.family || null)); fields(s); if (l) s.place.lang = l; }
+    to.step = whoNow() ? 'much' : 'who';
+    if (whoNow()) {
+      const l = s.place && s.place.lang;
+      if (s.settings.family !== cur.settings.family) { s.settings.family = JSON.parse(JSON.stringify(cur.settings.family || null)); if (s.settings.family) delete s.settings.family.consent; }   // 同意按人记在 who.js 那边，不跟着课走
+      fields(s); if (l) s.place.lang = l;
+    }
     return true;
   }
   const bundled = l => new Promise(res => {
@@ -749,10 +770,11 @@
   });
 
   // ---------- 大人那几页：只出还缺的 ----------
-  const agreed = () => { const f = S() && S().settings.family, v = window.EchoSetup && EchoSetup.docV ? EchoSetup.docV() : ''; return !!(f && f.consent && f.consent.v === v); };
+  // 同意按人记（who.js）：现在是孩子只认家长替他同意的，13 岁以上只认自己同意的；换了哪门课都算数
+  const agreed = () => !!(window.EchoWho && EchoWho.agreed());
   // 还缺哪几页：['agree', 'pin', 'sign']
   function adultNeed(why) {
-    const kid = safe(() => E.kidMode(), 'adult', false), cloud = !!(window.EchoCloud && EchoCloud.on), out = [];
+    const kid = safe(() => EchoWho.child(), 'adult', true), cloud = !!(window.EchoCloud && EchoCloud.on), out = [];
     if (why !== 'parent' && why !== 'export' && !agreed()) out.push('agree');
     if (kid) out.push('pin');
     if (cloud && /^(cloud|chat|buy)$/.test(why) && window.EchoAccount && !EchoAccount.signed()) out.push('sign');
@@ -797,6 +819,7 @@
   // ---------- 接上 game.js ----------
   function init(api) {
     E = api; M.E = api;
+    if (window.EchoWhoUI) EchoWhoUI.init(api);
     ensureShellCss();
     const sec = document.createElement('section'); sec.id = 'teach'; sec.hidden = true;
     const app = $('#app') || document.body; app.appendChild(sec);
@@ -854,7 +877,7 @@
   }
 
   Object.assign(M, {
-    init, start, home, stop, back, open, errand, ensureAdult, adultNeed, agreed, held, dlOk, voiceAsk, voiceGet, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
+    init, start, home, stop, back, open, minute, errand, ensureAdult, adultNeed, agreed, held, dlOk, voiceAsk, voiceGet, afterLesson, importOld, freshSave, wiped, fields, carry, bundled, skin, contentAdd, gymOK, ready,
     guessCountry, mountStage,
     silent: () => busy() || !!(window.TeachStart && TeachStart.isOpen()),
     courses: () => BUNDLED.slice(),

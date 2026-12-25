@@ -1,0 +1,27 @@
+{
+  "_": "写着家人、课本的字，13 岁以上的人不会看到，所以没有 @ 版（tools/who/check.js 第 1 项）。keys 末尾的 * = 这样开头的都算。where：child 公开版里只有孩子（或者先按孩子保护的人）看到 / family 家庭版、上门安装的版本才有 / old 老首页才有（方案第 5.1 节末尾：13 岁以上走不到，靠检查证明，不另写字）。wait：现在 13 岁以上还走得到，哪个包把它收起来；收好以后删掉这一格。",
+  "list": [
+    { "where": "child", "why": "账号写着 13 岁以下才有：请家长在邮件里同意的那几页、那几句", "keys": ["ac.a.consent", "ac.btn.consent", "ac.c.*", "ac.cs.pending", "ac.err.consent", "ac.gate.consent", "ac.rp.ex.consent", "ac.s.parent"] },
+    { "where": "child", "why": "孩子点登录、会员、加时时才说：请家长来", "keys": ["ac.in.kid", "ac.m.h.kid", "ac.m.kid", "ac.pk.parent"] },
+    { "where": "child", "why": "改成孩子、孩子账号、家长那道关的几页：看到的时候已经按孩子算了", "keys": ["au.acc.done", "au.bar.consent", "au.buy.first", "au.low", "au.mix.kid.h", "au.mix.kid.p", "au.mix.low.p", "au.up.h", "au.up.p"] },
+    { "where": "child", "why": "聊天里说到难过、有危险时给家长看的标记：13 岁以上的人不生成这个标记（改成 tk.r.concern@teen / @adult 那句）；聊天名单下面的按钮、那一页都先问 can('concernMark')", "keys": ["tk.concern.*", "tk.why.def"] },
+    { "where": "child", "why": "聊天名单里「课本话题」那一组：13 岁以上的名单里没有课本的人（talk.js 的 inList）", "keys": ["tk.h.book*"] },
+    { "where": "child", "why": "「一分钟说说你自己」说完那一页：只有孩子看到「大人在这台手机上能听」（teach/minute.js 问 EchoWho.child()）", "keys": ["te.min.par"] },
+    { "where": "child", "why": "家长密码：第一次设、输、改", "keys": ["g.pin.first", "g.pin.h", "g.pin.saved", "g.pin.t.*", "g.ev.pin.ok", "g.ev.why.pin", "te.pin.ask"] },
+    { "where": "child", "why": "家长设置那一块、学习锁、限时、聊天安全：13 岁以上收起来", "keys": ["g.set.parent", "g.set.pin*", "g.set.fam*", "g.set.gate.d*", "g.set.saf.d", "g.adv.*", "te.set.*", "te.ad.parent", "place.learner.*"] },
+    { "where": "child", "why": "同意那一页，孩子看到的是「请家长来看这一页」", "keys": ["te.ad.kid"] },
+    { "where": "child", "why": "设置里「按课本练几成」「解锁单元」两行：13 岁以上收起来，课本题按 0 算", "keys": ["g.set.mix*", "g.set.unl*"] },
+    { "where": "child", "why": "能力检测那几页里写课程单元、「按课本」的：13 岁以上收起来，说明换成 te.place.note 那一句（placement.js 的 books()）", "keys": ["place.plan.free", "place.plan.beyond", "place.plan.kinds.*", "place.plan.book", "place.set.note", "place.sheet.none", "place.track.book"] },
+    { "where": "child", "why": "给家长看的周报：13 岁以上改开「我的进度」", "keys": ["g.rp.*"] },
+    { "where": "child", "why": "学习锁那张卡片（以前的规矩：先复习、先聊天）；新教学开着时也不出", "keys": ["g.gate.*"] },
+    { "where": "family", "why": "首次设置的向导：公开版的新教学用 teach/start.js 那几页，不打开它（game.js 只在没有新教学时叫 EchoSetup.open）", "keys": ["su.dev.pay", "su.done.*", "su.edit.head", "su.fam.*", "su.key.*", "su.kid.*", "su.mons.p", "su.need.*", "su.nick.*", "su.open.under", "su.pin.*", "su.tabs", "su.who.*", "ac.su.*"] },
+    { "where": "family", "why": "要自己填 AI 密钥、家庭口令、中转地址的版本才有；公开版用我们的服务器", "keys": ["g.bar.code", "g.bar.i.*", "g.bar.nokey", "g.bar.quota", "g.fail.nokey", "g.mic.nokey", "g.mic.ok.key", "g.set.ai.off.d*", "g.set.env.paste", "g.set.nokey.h", "tk.cfg.*", "tk.pv.s2", "tk.pv.w1", "tk.pv.w5", "g.set.priv.ok"] },
+    { "where": "family", "why": "安卓安装包、上门安装才有：发到家长微信的日报、覆盖安装新版本、打包时写的密码、存档发到微信", "keys": ["g.push.*", "g.ev.why.push", "g.ver.*", "g.pin.none.*", "g.store.p2"] },
+    { "where": "family", "why": "设置最下面那个按钮、点开的那一页：公开版所有人都换成「使用条款」（su.doc.terms），「监护人同意书」只有家庭版有", "keys": ["g.set.priv.consent", "su.doc.consent"] },
+    { "where": "family", "why": "没开放的课本单元（上门安装的版本按学年卖）；公开版全部开放", "keys": ["g.ev.locked.*", "g.unit.open", "place.plan.locked"] },
+    { "where": "old", "why": "老首页「闯关练习」：课本单元、换教材、单元页", "keys": ["g.home.qv.*", "g.unit.*", "g.shell.foot", "g.ev.bookat*", "g.ev.gram.*", "g.ev.pick.*", "g.res.nextunit", "g.rev.card.done", "g.wd.gram", "place.unit.free.tip"] },
+    { "where": "old", "why": "老首页的打卡、保护卡、宠物店、成就：新教学不数连续打卡", "keys": ["g.streak.*", "g.home.streak.*", "g.res.streak", "g.res.lvup", "g.ach.*", "g.chest.freeze", "g.shell.shop", "g.shell.streak", "g.shop.*", "b.streak"] },
+    { "where": "old", "why": "老版本第一次打开的介绍、怪兽页的提示：新教学开着时不出", "keys": ["g.intro.*", "b.home.tip"] },
+    { "where": "family", "why": "岛主要先打通课本单元的 BOSS 才让挑战：新教学看上过几节课（E.teach.gymNeed），用的是别的字", "keys": ["b.gym.p", "st.obj.study", "w.gym.need.gl"] }
+  ]
+}

@@ -103,6 +103,11 @@
 .te:not(.te-w) .te-in.fit2 { padding-top: 14px; gap: 7px; }
 .te:not(.te-w) .te-in.fit3 { padding-top: 12px; gap: 6px; }
 .te.te-w.te-s .te-in.fit2, .te.te-w.te-s .te-in.fit3 { padding-top: 6px; }
+/* 首页：小屏竖着拿、收到最后一级，行距再小一点；放不下能滚的时候，最下面那排（去冒险、再聊一次）钉在底部，上沿渐隐，看得出上面还有 */
+.te.te-s:not(.te-w) .te-sh-home .te-in.fit3 { padding-top: 10px; gap: 3px; }
+.te .te-sh-home .te-in.more { overflow: hidden auto; padding-bottom: 0; }
+.te .te-sh-home .te-in.more > .te-row.even:last-child { position: sticky; bottom: 0; z-index: 2; margin-top: 18px; padding-bottom: calc(var(--sb) + 4px); background: var(--sand); }
+.te .te-sh-home .te-in.more > .te-row.even:last-child::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(rgba(250, 236, 205, 0), var(--sand)); pointer-events: none; }
 .te .te-in:is(.fit1, .fit2, .fit3) .te-tag { min-height: 44px; padding: 13px 18px 7px; }
 .te .te-in:is(.fit1, .fit2, .fit3) .te-tag.l { padding-top: 8px; }
 .te.te-s .te-in.fit1 > .te-strip.wide, .te .te-in.fit1 .te-strip.wide { font-size: calc(18px * var(--z)); min-height: 46px; padding-top: 4px; padding-bottom: 4px; line-height: 1.2; }
@@ -402,6 +407,33 @@
 #w-dlg.te-own .d-zh.wait { opacity: 1; }
 #w-dlg.te-ui .d-zh { font-size: 19px; line-height: 1.3; color: var(--ink); font-family: var(--f-display); }
 #w-dlg.te-ui .d-zh.wait { opacity: 1; }
+
+/* ---------- 一分钟说说你自己（teach/minute.js）：说完那一页一次一行，点一下听；放到哪儿红线走到哪儿 ---------- */
+.te .te-min-list { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.te .te-min-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 14px 10px; overflow: hidden; text-align: start; background: var(--kraft2); border: 2px solid var(--line); border-radius: 13px; box-shadow: 0 3px 0 rgba(59, 42, 32, .22); }
+.te .te-min-row.now { background: var(--paper); }
+.te .te-min-row:active { transform: translateY(2px); }
+.te .te-min-row .ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: 2px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--thread-d); }
+.te .te-min-row .ic svg { width: 22px; height: 22px; }
+.te .te-min-row .tx { flex: 1 1 auto; min-width: 0; }
+.te .te-min-row small { display: block; font-size: 15px; font-weight: 700; color: var(--ink2); line-height: 1.25; }
+.te .te-min-row b { display: block; font-size: calc(17px * var(--z)); font-weight: 800; color: var(--ink); line-height: 1.25; text-wrap: balance; }
+.te .te-min-row b span { display: inline-block; }
+.te .te-min-row .bar { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--thread); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-min-row { min-height: 50px; padding: 5px 12px 7px; }
+.te .te-in:is(.fit1, .fit2, .fit3) .te-min-row b { font-size: 16px; }
+.te .te-min-list.two b span { display: block; }
+/* 横着拿手机、四次都在：一行一行再矮一点，「连着听」要露出来 */
+.te.te-w .te-in.fit3 .te-min-list.four { gap: 5px; }
+.te.te-w .te-in.fit3 .te-min-list.four .te-min-row { min-height: 44px; padding: 2px 10px 5px; }
+.te.te-w .te-in.fit3 .te-min-list.four small { font-size: 13px; line-height: 1.15; }
+.te.te-w .te-in.fit3 .te-min-list.four b { font-size: 14px; line-height: 1.15; }
+.te.te-w .te-in.fit3 .te-min-list.four .ic { width: 32px; height: 32px; }
+/* 首页那张卡：字在上、两个按钮在下（字长的语言在小手机上也放得下） */
+.te .te-min-card { flex-wrap: wrap; gap: 8px 10px; }
+.te .te-min-card > span { flex: 1 1 200px; }
+.te .te-min-card small { display: block; font-size: 15px; font-weight: 700; color: var(--ink2); line-height: 1.25; text-wrap: balance; }
+.te .te-min-card .acts { flex: 1 1 auto; justify-content: flex-end; }
 
 /* ---------- 去用一下：罩在大地图上的那一层（teach/errand.js）----------
    上面透明，看得见 3D 里的人；下面是上课那套的沙丘。HUD、摇杆、A/B 收起来；右上角一直有 [今天不去] */

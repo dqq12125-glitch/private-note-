@@ -187,7 +187,32 @@ final class SpeechLogicTests: XCTestCase {
         XCTAssertEqual(alts.map { $0["text"] as? String ?? "" }, ["I like it", "I like kit"])
         XCTAssertEqual(alts.last?["conf"] as? Double, 0.5)
         XCTAssertEqual(got.events.last?["reason"] as? String, "final")
+        XCTAssertEqual(eng.ended, 1, "最终结果不能再结束一次")
         XCTAssertFalse(s.listening)
+    }
+
+    @MainActor
+    func testLateEventsAndAudioAfterReplacement() {
+        let got = Got()
+        let eng = FakeEngine()
+        eng.listens = true
+        let s = LocalSpeech(engine: eng) { got.events.append($0) }
+        s.start(sid: 1, opts: "{}") { _, _ in }
+        let late = eng.text
+        let error = eng.error
+        s.feed(sid: 1, b64: "")
+        s.start(sid: 2, opts: #"{"locale":"es-MX"}"#) { ok, body in got.replies.append((ok, body)) }
+        late?("旧结果", true, [])
+        error?("late", "")
+        s.feed(sid: 1, b64: pcmB64([10, 20]))
+        s.feed(sid: 1, b64: "")
+        XCTAssertEqual(got.replies.last?.1["locale"] as? String, "es-MX")
+        XCTAssertTrue(s.listening)
+        XCTAssertEqual(eng.ended, 1)
+        XCTAssertTrue(eng.fed.all.isEmpty)
+        XCTAssertEqual(got.events.count, 1)
+        XCTAssertTrue(s.stop(reason: "stop"))
+        XCTAssertEqual(eng.ended, 2)
     }
 
     // 几种听法的把握：只比不一样的那几个词（长句子里错一个词，整句平均几乎看不出来）；不知道的是 0

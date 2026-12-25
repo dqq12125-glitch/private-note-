@@ -7,7 +7,7 @@
 // 手册顺序（2026-10-08 评审 P0-C）：json 里的 no 只是美术流程用的老编号，**不打包进 dex.js**。
 // dex.js 里怪兽的先后就是手册编号 dexNo 的顺序，按我们自己的规则排：
 //   先按大区（r：老编号 1–151 是第一大区、152–251 第二、252–386 第三），
-//   第一大区里按「这一家第一次在野外出现的岛」排（和 monsters.js 的野外表同一套算法），同一座岛按英文名字母排；
+//   第一大区里按「这一家第一次在野外出现的岛」排（和 monsters.js 的野外表同一套算法），同一座岛按英文名字母排（改过名的按原来的名字 was，手册编号不变）；
 //   野外遇不到的（选伙伴的、只在蛋里的）放在后面，按属性、名字排；神兽放在每个大区最后。
 //   同一条进化链挨在一起（一阶、二阶、三阶）。
 // 每只怪兽带 r（大区）和 sd（0–999，能力值的固定小浮动，monsters.js 的 baseStats 用）
@@ -97,7 +97,7 @@ const famKey = f => {
   const b = f.base, r = region(b), leg = f.list.some(s => s.legend) ? 1 : 0;
   const wild = r === 1 && firstZ[b.id] != null ? 0 : 1;
   const z = wild ? 99 : firstZ[b.id];
-  return [r, leg, wild, z, wild ? TORD.indexOf(b.types[0]) : 0, b.en];
+  return [r, leg, wild, z, wild ? TORD.indexOf(b.types[0]) : 0, b.was || b.en];
 };
 const cmp = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return 0; };
 const famList = Object.values(fams).sort((a, b) => cmp(famKey(a), famKey(b)));

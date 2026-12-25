@@ -74,4 +74,49 @@ export function consentDoneMail(company, revokeLink) {
       '<p>谢谢您！我们已经记录了您的同意：孩子可以在「回声岛」里用语音和 AI 角色对话。</p><p>如果这不是您本人操作，或者您改主意了，<a href="' + esc(revokeLink) + '">随时可以在这里撤回</a>。也可以在 App 的设置里删除整个账号。</p>'),
   };
 }
+// ---------- 账号停住了（pause.js） ----------
+// 文字的底稿：handoff/legal/us/drafts/texts.md 第 1 节（改这里要一起改那里）。按账号的界面语言只写一种，中文以外都写英文
+// 落款 = 公司名 + 地址、电话。地址和电话不写在代码里（仓库是公开的），从服务器的设置 COMPANY_CONTACT 来；没设就只有公司名
+const sign = (company, contact, l) => [company, contact].filter(Boolean).join(l === 'zh' ? '，' : ', ');
+const ASK = 'hello@restaurantweb.com.au';
+const PAUSED = {
+  store_child: {
+    en: d => ['Hello,',
+      'Apple told our app that the person using this account on a device is under 13. Online AI in Echo Island is not open to children under 13, so we have paused the account. No voice or text is being sent any more.',
+      '**If this is your child\'s device and the account is yours:** open Echo Island on your own iPhone or iPad and sign in there. The app will ask Apple for your age range. The account then works again on your device.',
+      '**If the account belongs to a child:** you do not need to do anything. We will delete the account and what our server holds for it on ' + d + '.',
+      '**If there is a membership**, please cancel it with Apple: Settings → your name → Subscriptions. We cannot cancel it for you. Apple handles refunds: reportaproblem.apple.com',
+      'The child can keep playing the lessons, the battles and the adventure without an account.',
+      'Questions, or if you want it deleted now: ' + ASK],
+    zh: d => ['您好！',
+      '苹果告诉我们的 App：在一台设备上用这个账号的人不满 13 岁。回声岛的联网 AI 还没有给 13 岁以下开放，所以我们先停住了这个账号。现在不会再发出任何声音和文字。',
+      '**如果这是孩子的设备、账号是您的：**在您自己的 iPhone 或 iPad 上打开回声岛，登录一次。App 会向苹果要您的年龄范围，之后账号在您的设备上照常能用。',
+      '**如果账号是孩子的：**不用做什么。' + d + '，我们会删掉这个账号和服务器上存的东西。',
+      '**如果买了会员**，请到苹果取消：「设置 → 您的名字 → 订阅」。我们没法替您取消。退款由苹果处理：reportaproblem.apple.com',
+      '课程、对战、冒险，孩子不用账号就能接着玩。',
+      '有问题，或者想现在就删：' + ASK],
+  },
+  rescind: {
+    en: d => ['Hello,',
+      'Apple told us that a parent took back permission for this app. We have paused the account that belongs to it, and we will delete it on ' + d + '.',
+      'If you want it deleted now, or if this is a mistake, write to ' + ASK + '.',
+      'If there is a membership, please cancel it with Apple: Settings → your name → Subscriptions.'],
+    zh: d => ['您好！',
+      '苹果告诉我们，家长撤回了这个 App 的许可。我们已经停住对应的账号，' + d + '会删掉。',
+      '想现在就删，或者弄错了，请写信到 ' + ASK + '。',
+      '买了会员的，请到苹果取消：「设置 → 您的名字 → 订阅」。'],
+  },
+};
+// why：store_child / rescind；at：哪一刻删（毫秒，已经加上账号的时区差），信里只写到哪一天
+export function pausedMail(why, ui, at, from) {
+  const l = ui === 'zh' ? 'zh' : 'en', t = new Date(at);
+  const day = l === 'zh' ? t.getUTCFullYear() + ' 年 ' + (t.getUTCMonth() + 1) + ' 月 ' + t.getUTCDate() + ' 日'
+    : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.getUTCMonth()] + ' ' + t.getUTCDate() + ', ' + t.getUTCFullYear();
+  const ps = PAUSED[why][l](day).concat(sign(from.company, from.contact, l));
+  return {
+    subject: l === 'zh' ? '回声岛：账号先停住了' : 'Your Echo Island account is paused',
+    text: ps.join('\n\n').replace(/\*\*/g, '') + '\n',
+    html: wrap(ps.map(p => '<p>' + esc(p).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p>').join('')),
+  };
+}
 export { esc };

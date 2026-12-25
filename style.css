@@ -739,7 +739,7 @@ body.scr-battle #battle .p-top { position: absolute; z-index: 7; left: calc(var(
 #battle .t-word .say-emoji { grid-row: 1 / span 2; width: 96px; height: 96px; display: grid; place-items: center; border-radius: 26px; background: radial-gradient(circle at 40% 24%, #fff, color-mix(in srgb, var(--t2) 26%, #fff) 60%, color-mix(in srgb, var(--t2) 60%, #fff)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .9), 0 6px 18px rgba(var(--nv), .4); }
 #battle .t-word .say-emoji img, #battle .t-word .say-emoji svg { max-width: 82px; max-height: 82px; }
 #battle .t-word .say-zh { font-size: 18px; }
-#battle .t-word .t-main > :nth-child(2) { align-self: end; } #battle .t-word .say-emoji + :last-child { grid-row: 1 / span 2; align-self: center; } #battle .t-word .t-main > :nth-child(3) { align-self: start; }
+#battle .t-word .t-main:where(:has(.say-emoji)) > :nth-child(2) { align-self: end; } #battle .t-word .say-emoji + :last-child { grid-row: 1 / span 2; align-self: center; } #battle .t-word .t-main:where(:has(.say-emoji)) > :nth-child(3) { align-self: start; }
 .t-chip { min-height: 40px; margin-top: 2px; padding: 4px 16px; border: 0; border-radius: 99px; color: #fff; font: 800 14px/1.2 var(--f-body); background: linear-gradient(95deg, #ff7a2f, #e8345c); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45), 0 4px 12px rgba(230, 60, 60, .4); }
 .t-chip:active { transform: scale(.96); }
 /* 一排三个：换个技能 | 话筒 | 听示范 / 提示 */
@@ -1033,7 +1033,7 @@ body.scr-battle .sheet .mrow { background: linear-gradient(100deg, rgba(255, 255
 .dex-i b { font-size: 12px; }
 .dex-i small { font-size: 11px; color: var(--ink-3); }
 .dex-svg { width: 100%; }
-.dex-i.seen .dex-svg, .dex-i.none .dex-svg { filter: brightness(0); opacity: .18; }
+.dex-i.none .dex-svg { filter: brightness(0); opacity: .18; }
 .dex-i .spk.mini { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 9px; box-shadow: 0 2px 0 var(--lagoon-d); }
 .dex-i .spk.mini svg { width: 15px; height: 15px; }
 @keyframes wag { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-10deg); } }
@@ -1138,6 +1138,30 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .d-row { display: flex; gap: 12px; align-items: flex-start; padding-right: 36px; }
 .d-face { width: 58px; height: 58px; flex: none; border-radius: 50%; border: 3px solid var(--ink); background: #dff1ef; }
 .d-face.emo { display: grid; place-items: center; font-size: 30px; line-height: 1; }
+/* 和怪兽说三句（homes.js）：脸就是它自己，大一点；不方便说的时候点的三个；说对了那一行是绿的 */
+.d-face.emo:has(.hm-face) { width: 84px; height: 84px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #fff, #cfeee6); }
+.hm-face { display: block; width: 88%; height: 88%; }   /* 框有大有小（矮屏 40 px），跟着框走 */
+.hm-pic { display: block; width: 74px; height: 74px; }
+.d-task > .hm-opts { width: 100%; }
+.w-dlg:has(.hm-face) > .d-task, .w-dlg:has(.hm-face) > .d-row { align-self: stretch; width: auto; }   /* 竖屏的卡片是居中排的：点的几个、两个按钮照样铺满一行 */
+.d-row:has(.hm-face):has(+ .d-task > .d-choice:first-child):has(.d-text:empty) { justify-content: center; }
+.hm-e { display: grid; place-items: center; font-size: 44px; line-height: 1; }   /* 藏着的：泡泡里那一样 */
+/* 换一换：手里这一家的几只，能去的点一下 */
+.hm-sw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; max-height: 228px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.hm-sw .opt { flex-direction: column; justify-content: flex-start; gap: 0; min-height: 0; padding: 6px 4px 8px; text-align: center; }
+.hm-sw .hm-pic { width: 56px; height: 56px; }
+.hm-sw b { font-size: 15px; line-height: 1.2; overflow-wrap: anywhere; }
+.hm-sw small { font-size: 13px; line-height: 1.25; color: var(--ink-2); font-weight: 700; }
+.hm-sw .opt[disabled] { opacity: 1; background: #f3f0e6; box-shadow: none; }
+.hm-sw .opt[disabled] .hm-pic { opacity: .45; }
+.hm-face .mon-svg, .hm-pic .mon-svg { width: 100%; height: 100%; object-fit: contain; }
+.d-task .hm-opts.pics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.d-task .hm-opts.pics .opt { justify-content: center; min-height: 88px; padding: 4px; }
+.d-task > .d-act > .tip { text-align: center; min-height: 20px; }
+.mic-hint.yes, .hm-opts ~ .d-act .tip { font-weight: 800; }
+.d-act .btn.hm-tap { width: 100%; max-width: 320px; min-height: 52px; padding: 8px 12px; font-size: 17px; line-height: 1.2; white-space: normal; }   /* 说了三次没过：「现在不方便说」变成大按钮 */
+.mic-hint.yes { color: var(--leaf-d); font-size: 17px; }
+.d-face:has(.hm-face) + .d-text > .d-zh:first-child { font-size: 18px; font-weight: 800; line-height: 1.35; color: var(--ink); }   /* 只有自己语言那一行（要做什么、跟你走啦）：照大字显示 */
 .d-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 58px; }
 .d-en { min-height: 1.25em; }
 .d-zh { transition: opacity .25s; }
@@ -1244,7 +1268,7 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .dex-i { position: relative; border: 0; font: inherit; color: inherit; cursor: pointer; }
 .dex-i:disabled { cursor: default; }
 .dex-no { position: absolute; top: 4px; left: 6px; font-size: 11px; color: var(--ink-2); font-weight: 800; }
-.dex-i.seen .dex-svg img { filter: brightness(0) opacity(.3); }
+.dex-i.seen .dex-svg img { filter: brightness(0) opacity(.3); }   /* 只在这一层变淡（2026-12-22）：外面那层再套一次滤镜，iPhone 第一次打开时影子整个画不出来，画出来也只剩 5% 深 */
 .dex-big { width: 180px; margin: 0 auto; }
 .dex-en { font-family: var(--f-display); font-size: 18px; text-align: center; }
 .dex-zh { text-align: center; color: var(--ink-2); }
@@ -1287,8 +1311,71 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .pc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .pc-tabs .btn { min-width: 44px; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .pc-tabs .btn small { font-size: 11px; opacity: .75; }
-.pc-sort { font-size: 13px; margin-bottom: 6px; color: var(--ink-2); }
-.pc-sort .link.on { font-weight: 800; color: var(--ink); text-decoration: underline; }
+/* 怪兽箱子（2026-12-22：一箱 48 只，一只一张小图；点一下，贴在底下的那一条写它是谁、能做什么）。按钮至少 44 像素 */
+.pc, .pc-top, .pc-box, .pc-foot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pc h2 { font-size: 24px; }
+.pc .pc-h { margin: 0; }
+.pc-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; }
+.pc-tabs .btn { min-width: 0; min-height: 44px; padding: 4px 2px; }
+.pc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pc-team { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.pc-i { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 60px; padding: 4px 2px; border: 2px solid transparent; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); font: inherit; color: var(--ink); scroll-margin: 8px 0 210px; touch-action: manipulation; }
+.pc-i .mon-svg { display: block; width: 100%; max-width: 72px; height: auto; aspect-ratio: 1; object-fit: contain; pointer-events: none; }
+.pc-i > small { font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-2); white-space: nowrap; }
+.pc-i.on { border-color: var(--sun-d); background: #fff6d8; }
+.pc-i:disabled { opacity: .4; }
+.pc-no { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--lagoon); color: #fff; font: 800 12px/18px var(--f-display); text-align: center; pointer-events: none; }
+.pc-team .pc-no { background: none; padding: 0; }
+.pc-sort { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-s { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 48px; padding: 3px 2px; border: 2px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.15; touch-action: manipulation; }
+.pc-s i { font-style: normal; font-size: 17px; line-height: 1.1; }
+@media (max-width: 340px) { .pc-s { font-size: 11px; } }
+.pc-s.on { border-color: var(--sun-d); background: #fff6d8; }
+.pc-s.find { border-color: var(--lagoon); color: var(--lagoon-d); }
+.pc-s:disabled { opacity: .4; }
+.pc-kind { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.pc-k { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 50px; padding: 2px; border: 2px solid transparent; border-radius: 14px; background: var(--card); box-shadow: 0 3px 0 var(--line); font: inherit; color: var(--ink); touch-action: manipulation; }
+.pc-k i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tc, transparent); color: #fff; font-style: normal; font-size: 20px; }
+.pc-k i svg { width: 18px; height: 18px; }
+.pc-k small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+.pc-k.on { border-color: var(--sun-d); background: #fff6d8; }
+html:not(:lang(zh)):not(:lang(ja)) .pc-kind { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }   /* 字母的语言：属性名长，一行少放几个，别切成「Fan…」 */
+html:not(:lang(zh)):not(:lang(ja)) .pc-k small { font-size: 11px; letter-spacing: -.2px; }
+.pc-foot .btn.wide { min-height: 48px; padding-block: 8px; font-size: 18px; }
+.pc-foot { position: sticky; bottom: 0; z-index: 2; gap: 8px; padding-top: 8px; background: var(--foam); box-shadow: 0 -8px 8px -8px rgba(9, 30, 45, .3), 0 20px 0 var(--foam); }
+.pc-pick { display: flex; flex-direction: column; gap: 8px; }
+.pc-pick .tip { text-align: center; }
+.pc-who { display: flex; align-items: center; gap: 10px; }
+.pc-who > div { min-width: 0; }
+.pc-who b { font-family: var(--f-display); font-size: 18px; }
+.pc-who b small { font: 600 13px var(--f-body, inherit); color: var(--ink-2); }
+.pc-big { flex: none; width: 64px; }
+.pc-big .mon-svg { display: block; width: 64px; height: 64px; object-fit: contain; }
+.pc-ask { font-weight: 800; }
+.pc-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pc-do .btn { flex: 1 1 auto; min-height: 44px; white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 600px) {
+  /* 横屏：左边一栏是队伍和点着的那一只（不跟着滑），右边是箱子 */
+  .pc { display: grid; grid-template-columns: minmax(230px, 32%) minmax(0, 1fr); gap: 0 16px; }
+  .pc-top { grid-area: 1 / 1; align-self: start; position: sticky; top: 0; gap: 6px; }
+  .pc-foot { grid-area: 1 / 1; align-self: end; padding-top: 4px; gap: 6px; box-shadow: 0 14px 0 var(--foam); }
+  .pc-foot .btn.wide { min-height: 44px; padding-block: 6px; }
+  .pc-box { grid-area: 1 / 2; gap: 8px; }
+  .pc-tabs { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .pc-box > .pc-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+  .pc-top .pc-team { gap: 4px; }
+  .pc-top .pc-i { min-height: 44px; padding: 2px 0; }
+  .pc:has(.pc-ask) .pc-top .pc-team { visibility: hidden; }   /* 问和谁换的时候，下面那一条里又画了一遍队伍 */
+  .pc-i { scroll-margin-bottom: 8px; }
+  .pc-pick { gap: 6px; }
+  .pc-big, .pc-big .mon-svg { width: 48px; height: 48px; }
+  .pc-who b { font-size: 16px; }
+  .pc-do { gap: 6px; }
+  .pc-do .btn { padding-inline: 8px; font-size: 14px; }
+  .pc-s { flex-direction: row; gap: 4px; min-height: 44px; }
+  .pc-kind, html:not(:lang(zh)):not(:lang(ja)) .pc-kind { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  html:not(:lang(zh)):not(:lang(ja)) .pc-k small { font-size: 10px; }
+}
 .dex-hab { font-size: 14px; background: #f3f8ec; border-radius: 10px; padding: 6px 10px; text-align: left; }
 
 /* ---------- 和岛民聊天（talk.js） ---------- */
@@ -1308,6 +1395,22 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .tk-t > small { color: var(--ink-2); font-size: 12px; }
 .tk-go { font-size: 24px; }
 .tk-foot { display: flex; gap: 10px; justify-content: center; margin: 14px 0 6px; }
+/* 公开版：隐私政策、AI 聊天的安全说明两个链接；求助卡（盖在聊天上面，要自己点「我知道了」） */
+.tk-docs { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin: 2px 0 0; }
+.tk-docs .link { min-height: 40px; color: var(--ink-2); }
+.tk-hc { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgba(12, 30, 46, .7);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px)); }
+.tk-hc-box { width: 100%; max-width: 460px; margin: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 10px; border-radius: 20px; background: #fff; color: var(--ink); text-align: center; }
+.tk-hc-box h2 { margin: 0; font-family: var(--f-display); font-size: 22px; line-height: 1.25; }
+.tk-hc-box p { margin: 0; font-size: 16px; line-height: 1.5; text-align: left; }
+.tk-hc-n { font-family: var(--f-display); font-size: 48px; line-height: 1.1; font-weight: 800; color: #a83a1c; text-decoration: none; }
+a.tk-hc-n { text-decoration: underline; }
+.tk-hc-box .tk-hc-e { font-weight: 700; text-align: center; }
+.tk-hc-box .link { align-self: center; min-height: 40px; color: var(--ink-2); }
+@media (orientation: landscape) and (max-height: 600px) {
+  .tk-hc-box { max-width: 640px; gap: 6px; padding: 12px 18px 4px; }
+  .tk-hc-box h2 { font-size: 19px; } .tk-hc-box p { font-size: 15px; line-height: 1.4; } .tk-hc-n { font-size: 34px; }
+}
 .tk-ov { position: fixed; inset: 0; z-index: 60; background: rgba(12, 30, 46, .55); display: flex; align-items: flex-end; justify-content: center; }
 .tk-box { width: 100%; max-width: 520px; height: min(calc(100% - env(safe-area-inset-top, 0px)), 760px); background: var(--bg, #f4fbf9); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 .tk-head { display: flex; align-items: center; gap: 10px; }
@@ -1405,6 +1508,63 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 #world .ab > button { position: absolute; pointer-events: auto; margin: 0; }
 #world .ab .ba { right: 0; bottom: 0; width: 88px; height: 88px; font-size: 32px; opacity: .93; box-shadow: 0 5px 0 #9e1f1c, 0 6px 16px rgba(0, 0, 0, .3); }
 #world .ab .bb { right: 102px; bottom: 2px; width: 62px; height: 62px; font-size: 22px; opacity: .88; box-shadow: 0 4px 0 #37474f, 0 5px 12px rgba(0, 0, 0, .3); }
+/* 骑着怪兽跑（ride.js）：在 B 的上面、聊天按钮的左边 */
+#world .ab .w-ride { right: 98px; bottom: 76px; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font: inherit; font-weight: 800; line-height: 1; color: #fff; background: #2f7d4f; opacity: .94; box-shadow: 0 4px 0 #1d5233, 0 5px 12px rgba(0, 0, 0, .3); }
+#world .ab .w-ride small { font-size: 11px; margin-top: 1px; max-width: 58px; white-space: nowrap; }
+#world .ab .w-ride.on { background: #b26a00; box-shadow: 0 4px 0 #774600, 0 5px 12px rgba(0, 0, 0, .3); }
+#world .ab .w-ride:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d5233; }
+#world .ab .w-ride[hidden] { display: none; }
+@media (max-width: 350px) { #world .ab .w-ride { right: 82px; bottom: 96px; } }   /* 最窄的手机：别压着摇杆 */
+/* 还没点过爪印：它一跳一跳，上面有只手指着，点过一次就没有了 */
+#world .ab .w-ride > i { display: none; position: absolute; left: 50%; top: -34px; margin-left: -14px; width: 28px; font-size: 26px; line-height: 1; font-style: normal; text-align: center; pointer-events: none; }
+#world .ab .w-ride.tip { animation: rd-tip 1.1s ease-in-out infinite; }
+#world .ab .w-ride.tip > i { display: block; animation: rd-pt 1.1s ease-in-out infinite; }
+@keyframes rd-tip { 50% { box-shadow: 0 0 0 7px rgba(255, 214, 70, .55); } }
+@keyframes rd-pt { 50% { transform: translateY(6px); } }
+#world .ab .w-ride { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* 教怪兽背你（ride-learn.js）：对话框里的一页。上面是它的样子和一句话，下面是要说的那句、话筒 / 三个意思 */
+.rd-p { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#world .w-dlg:has(.rd-p) .d-row { display: none; }   /* 有它自己的样子了 */
+.rd-top { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; max-width: 100%; }
+.rd-pic { position: relative; flex: none; width: 64px; height: 64px; display: grid; place-items: center; }
+.rd-pic svg, .rd-pic img, .rd-big svg, .rd-big img { width: 100%; height: 100%; object-fit: contain; }
+.rd-big { width: 116px; height: 116px; margin: 0 auto; }
+.rd-h { font-size: 17px; line-height: 1.3; text-wrap: balance; word-break: auto-phrase; min-width: 0; }
+.rd-s { margin: 0; color: var(--ink-2); font-size: 15px; text-align: center; text-wrap: balance; }
+.rd-ok { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #1f8a4c; color: #fff; font-size: 24px; font-weight: 900; animation: rd-pop .3s ease-out; }
+.rd-ok[hidden] { display: none; }
+#rd-b { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#rd-b:not(:empty) .row { margin-top: 4px; }
+.rd-l { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
+.rd-l .say-text { text-align: center; min-width: 0; }
+.rd-f { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
+.rd-f .link { min-height: 44px; padding: 8px 10px; font-size: 14px; color: var(--ink-2); }
+.d-task .rd-o { gap: 8px; } .d-task .rd-o .opt { min-height: 48px; padding: 6px 14px; gap: 10px; } .rd-o .opt .o-e { flex: none; width: 34px; font-size: 26px; text-align: center; }
+.rd-m { background: var(--card); color: var(--lagoon-d); box-shadow: inset 0 0 0 2px var(--line); flex: none; } .rd-m svg { fill: var(--lagoon-d); }
+.rd-r .mrow-i b { overflow-wrap: anywhere; }
+.rd-pic.ear { animation: rd-ear .32s ease-in-out infinite; }
+.rd-pic.nod { animation: rd-nod .45s ease-in-out 2; }
+.rd-pic.go { animation: rd-go 1.5s ease-in-out; }
+@keyframes rd-pop { from { transform: scale(.3); } 70% { transform: scale(1.15); } to { transform: none; } }
+@keyframes rd-ear { 50% { transform: rotate(-5deg) translateY(-2px); } }
+@keyframes rd-nod { 50% { transform: translateY(6px); } }
+@keyframes rd-go { 0%, 30%, 60%, 90%, 100% { transform: none; } 15%, 45%, 75% { transform: translateY(-10px) rotate(-6deg); } }   /* 原地跳三下：往右跑会压在名字上 */
+.rd-c { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0; padding: 8px 12px; border-radius: 14px; background: var(--foam); }
+.rd-c .tip { flex-basis: 100%; margin: 0; }
+.rd-evo { font-size: 19px; }
+.rd-nw { white-space: nowrap; }
+.btn[data-act^="rd"], .btn[data-act=mEvoNow] { min-height: 44px; }
+.rd-bike { font-size: 40px; display: grid; place-items: center; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .rd-top { min-height: 46px; } .rd-pic { width: 46px; height: 46px; } .rd-h { font-size: 15px; } .rd-p, #rd-b { gap: 3px; } .rd-big { width: 80px; height: 80px; }
+  #rd-b:has(.mic, .leaf), #rd-b:has(.opt) { display: grid; grid-template-columns: minmax(0, 1fr) 190px; align-items: center; column-gap: 12px; }
+  #rd-b:has(.mic, .leaf) > :not(.mic, .mic-hint, .leaf) { grid-column: 1; } #rd-b > :is(.mic, .leaf) { grid-column: 2; grid-row: 1 / span 3; justify-self: center; } #rd-b:has(.mic, .leaf) > .mic-hint { grid-column: 2; }
+  #rd-b > .say-zh { text-align: center; }
+  #world .d-task .rd-o .opt { flex-direction: column; justify-content: center; gap: 2px; padding: 5px 4px; font-size: 14px; line-height: 1.2; text-align: center; } .rd-o .opt .o-e { width: auto; font-size: 22px; } .rd-o .opt .o-t { max-width: 100%; overflow-wrap: anywhere; word-break: auto-phrase; }
+  .rd-r { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 8px; padding: 6px 10px; } .rd-r .mrow-b { grid-column: auto; } .rd-r .mrow-svg, .rd-r .mrow-svg svg, .rd-r .mrow-svg img { width: 44px; height: 44px; } .rd-r .mrow-i b { font-size: 15px; } .rd-r .btn.small { padding-inline: 12px; }
+  #rd-b:has(.opt) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #rd-b > .rd-o { grid-column: 2; grid-row: 1 / span 2; gap: 5px; } #world .d-task .rd-o .opt { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-ok, .rd-pic.ear, .rd-pic.nod, .rd-pic.go { animation: none; } }
 #world .ab .w-chat { right: 4px; bottom: 104px; top: auto; flex-direction: column; gap: 0; padding: 8px 10px; border-radius: 18px; font-size: 22px; line-height: 1; }
 #world .ab .w-chat small { font-size: 11px; margin-top: 2px; }
 #world .ab .w-chat[hidden] { display: none; }
@@ -1444,6 +1604,9 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   #world .w-dlg.task .d-name { padding: 1px 12px; font-size: 14px; border-width: 2px; margin: 0; }
   #world .w-dlg.task .d-face { width: 40px; height: 40px; }
   #world .w-dlg.task .d-face.emo { font-size: 24px; }
+  #world .w-dlg.task .d-face.emo:has(.hm-face) { width: 56px; height: 56px; }
+  #world .d-task .hm-opts.pics .opt { min-height: 76px; }
+  .hm-pic { width: 64px; height: 64px; }
   #world .w-dlg.task .d-text { min-height: 40px; flex: 1; text-align: left; }
   #world .w-dlg.task .d-row { justify-content: flex-start; }
   #world .w-dlg.task .d-en { font-size: 19px; }
@@ -1502,6 +1665,7 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   .sheet { max-width: min(860px, 100%); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); padding: 14px 18px; gap: 10px; border-radius: 22px; }
   .sheet h2 { font-size: 22px; }
   .sheet .big { font-size: 44px; }
+  .sheet .big.rs-ic { display: none; }   /* 清空进度：横屏让出一行，输「清空」的那个框不用往下滑就看得见 */
   /* 最后一排按钮（开始闯关、知道了……）贴在弹窗底部：预习列表打开、内容很长时也看得见 */
   /* （下面多画一截底色，盖住弹窗内边距里滚过去的内容） */
   .sheet > .row:last-child, .sheet > .btn.wide:last-child { position: sticky; bottom: 0; z-index: 2; }
@@ -1514,6 +1678,7 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   /* 怪兽一行一只、道具 / 成就 / 设置一行一条：排成几列 */
   #sheet:has(> .mrow), #sheet:has(> .ach), #sheet:has(> .set) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
   #sheet:has(> .mrow), #sheet:has(> .ach):not(:has(> .ach button)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #sheet:has(> .rd-r) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }   /* 谁来背：按钮和名字在一行，矮的屏幕也看得到两排 */
   #sheet:has(> .mrow) > :not(.mrow), #sheet:has(> .ach) > :not(.ach), #sheet:has(> .set) > :not(.set) { grid-column: 1 / -1; }
   .set .seg button { min-height: 40px; }
   .w-menu-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1530,6 +1695,14 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
   #sheet:has(> #w-goal-full) > .ach small { font-size: 14px; line-height: 1.35; }
   .grid3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .dex { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  /* 怪兽手册（2026-12-22）：标题和翻页排成一行，说明和右下角的小「关闭」排成一行贴底（和周报一个样子），中间露出完整的两排。:where 不抬高优先级 */
+  .sheet:where(:has(> .dex)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 0; padding-block: 10px; }
+  .sheet:where(:has(> .dex)) > .dex-nav { grid-area: 1 / 2; margin: 0; }
+  .sheet:where(:has(> .dex)) > .dex-nav .btn { min-height: 44px; }
+  .sheet:where(:has(> .dex)) > .dex { grid-area: 2 / 1 / auto / -1; }
+  .sheet:where(:has(> .dex)) > .dex ~ .dex-nav { grid-area: 3 / 1 / auto / -1; }
+  .sheet:where(:has(> .dex)) > p { grid-area: 4 / 1 / auto / -1; position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; min-height: 50px; margin-top: -4px; padding: 6px 132px 0 0; font-size: 13px; line-height: 1.3; background: var(--foam); box-shadow: 0 -8px 8px -8px rgba(9, 30, 45, .3), 0 14px 0 var(--foam); }
+  .sheet:where(:has(> .dex)) > .btn.wide.ghost:last-child { grid-area: 4 / 2; z-index: 3; align-self: end; justify-self: end; width: auto; max-width: 124px; min-height: 44px; padding: 8px 18px; font-size: 16px; box-shadow: 0 3px 0 var(--line); }
   .pre-list { max-height: 34vh; }
   /* 换怪兽：三列小卡片，整张卡片都能点（里面那个「换它上场」按钮铺满卡片、看不见） */
   .pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1762,10 +1935,21 @@ html:not([lang|="zh"]) .w-zone b { white-space: normal; font-size: 15px; line-he
 .rp-concern { padding: 4px 8px; border-radius: 10px; background: #fff3e0; }
 .rp-diag { margin: 8px 0 0; color: var(--ink-3); font-size: 11.5px; line-height: 1.5; }
 @media (orientation: landscape) and (max-height: 600px) {
-  .report { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-  .report > h2, .report > .rp-sub, .report > .rp-end, .report > .rp-diag { grid-column: 1 / -1; }
-  .report > .rp-warn, .report > .rp-chart, .report > .rp-legend, .report > .rp-ab, .report > .rp-tiles, .report > .rp-line { grid-column: 1; }
-  .report > .rp-more { grid-column: 2; grid-row: 3 / span 10; align-self: start; }   /* 左边一列有几行都行（没有行间距，多出来的行是空的） */
+  /* 真的两栏（2026-12-22）：左边到六个格子为止，「不看字说对」那几行接着排到右边那栏——原来都压在左边，格子下面露出半行字，右边空着 */
+  .report { columns: 2; column-gap: 18px; }
+  .report > h2, .report > .rp-sub, .report > .rp-end, .report > .rp-diag { column-span: all; }
+  .report > .rp-warn, .report > .rp-chart, .report > .rp-legend, .report > .rp-ab, .report > .rp-tiles { break-inside: avoid; }
+  .report > .rp-tiles + .rp-line { break-before: column; margin-top: 4px; }
+  .report > h2 { line-height: 1.2; }
+  .report > .rp-chart { height: 76px; }   /* 82 → 76：苹果的表情比 Windows 宽，西语、葡语的图例折成三行，第二排格子被切掉几像素 */
+  .report > .rp-legend { line-height: 1.35; }
+  .report > .rp-diag { margin-top: 60px; }   /* 诊断那行往下让一让：一屏刚好放得下的时候，不在「关闭」上面露出半行 */
+  .report .rp-end .btn { min-height: 44px; }
+}
+/* 矮的手机（iPhone 17 横过来 402、SE 375）：左边放不下六个格子，格子挪到右边那栏最上面，整个看得见 */
+@media (orientation: landscape) and (max-height: 415px) {
+  .report > .rp-tiles { break-before: column; }
+  .report > .rp-tiles + .rp-line { break-before: auto; margin-top: 8px; }
 }
 
 /* ---------- 学习锁卡片：开口进度、还能冒险几分钟；断网临时放行 ---------- */
@@ -2798,7 +2982,7 @@ html.echo-ios .ac-in { font-size: 16px; }   /* 小于 16px 的输入框一点就
 #world:has(#w-dlg:not([hidden])) .w-find, #world:has(#w-scene:not([hidden])) .w-find { display: none; }
 /* 冒险菜单里的入口：竖屏是单词表旁边的小字，横屏是格子里的按钮 */
 .w-menu-words .link { white-space: nowrap; }
-.w-menu-grid .fd-go { display: none; }
+.w-menu-grid .fd-go, .w-menu-grid .w-words-go { display: none; }
 .sheet p.fd-how { margin: 0 0 4px; font-size: 14px; color: var(--ink-2); }
 .sheet p.fd-next { margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--lagoon-d); }
 .fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -2827,13 +3011,21 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
 .w-find small.fd-use { color: var(--lagoon-d); font-weight: 800; }
 .sheet h3.fd-qh { margin: 16px 0 6px; font-size: 17px; }
 @media (orientation: landscape) and (max-height: 600px) {
-  .w-menu-grid .fd-go { display: inline-flex; align-items: center; justify-content: center; }
-  .w-menu-words .fd-go { display: none; }
-  #sheet:has(> #w-goal-full) .w-menu-grid .fd-go { padding-inline: 2px; font-size: 14px; }
+  .w-menu-grid .fd-go, .w-menu-grid .w-words-go { display: inline-flex; align-items: center; justify-content: center; }
+  #sheet:has(> #w-goal-full) > p.w-menu-words { display: none; }   /* 横屏在下面的按钮里：标题那一排放不下 */
+  #sheet:has(> #w-goal-full) .w-menu-grid :is(.fd-go, .w-words-go) { padding-inline: 2px; font-size: 14px; }
   #sheet:has(> #w-goal-full) > h2 { grid-row: 1; }
-  #sheet:has(> #w-goal-full) > p.w-menu-words { grid-column: 1; justify-self: end; }   /* 原来和「徽章 · 金币」那一行叠在同一格里，两行字压在一起 */
   .w-find { top: calc(env(safe-area-inset-top, 0px) + 64px); max-width: 44vw; }
   .w-find .fd-pic { width: 44px; height: 44px; }
+}
+/* 矮的横屏（667×375）：第二排按钮原来被贴底的「继续冒险」压掉半截（要往下滑 24px），每样收紧一点就放得下 */
+@media (orientation: landscape) and (max-height: 380px) {
+  #sheet:has(> #w-goal-full) { gap: 6px; padding-block: 8px; }
+  #sheet:has(> #w-goal-full) > .ach { padding: 4px 8px; gap: 6px; }
+  #sheet:has(> #w-goal-full) > .ach small { line-height: 1.25; }
+  #sheet:has(> #w-goal-full) .w-menu-grid { gap: 6px 8px; }   /* 左右还是 8：再小就变成六列，字出框 */
+  #sheet:has(> #w-goal-full) .w-menu-grid .btn { min-height: 40px; padding-block: 4px; }
+  #sheet:has(> #w-goal-full) > .btn.wide:last-child { min-height: 44px; padding-block: 6px; }
 }
 
 /* ---------- 换衣服（wardrobe.js）：冒险菜单标题右边是自己的头像；衣柜上面是穿上的样子（往下滑也一直看得见），下面一格一套 ---------- */
@@ -2872,8 +3064,9 @@ button.fd-i:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line)
   #sheet:has(> .ft-top) { display: grid; grid-template-columns: minmax(0, 43%) minmax(0, 1fr); grid-template-rows: auto 1fr auto; align-items: start; gap: 8px 14px; }
   #sheet:has(> .ft-top) > h2 { grid-column: 1; }
   #sheet:has(> .ft-top) > .ft-top { grid-column: 1; grid-row: 2; top: 0; margin: 0; padding: 0; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); }
-  #sheet:has(> .ft-top) > .ft-grid { grid-column: 2; grid-row: 1 / 3; }
-  #sheet:has(> .ft-top) > .btn { grid-column: 1 / -1; }
+  #sheet:has(> .ft-top) > .ft-grid { grid-column: 2; grid-row: 1 / 4; }
+  /* 「返回菜单」（2026-12-22）：原来一整条横在最底下，第三排衣服的价格被它盖住；左边那栏下面本来就空着，放那里 */
+  #sheet:has(> .ft-top) > .btn { grid-column: 1; grid-row: 3; align-self: end; justify-self: start; width: auto; min-height: 44px; padding: 8px 18px; font-size: 16px; box-shadow: 0 3px 0 var(--line); }
   .ft-big { height: 168px; }
   .ft-w { font-size: 19px; }
 }

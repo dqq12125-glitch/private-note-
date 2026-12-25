@@ -14,8 +14,8 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 // ws：根目录没装，借 server/ 或 cloud/ 的（cd server && npm install，或 cd cloud && npm ci）
 const WSMOD = ['server', 'cloud'].map(d => path.join(ROOT, d, 'node_modules', 'ws')).find(d => fs.existsSync(path.join(d, 'package.json')));
-if (!WSMOD) { console.log('✗ 没有 ws：先 cd server && npm install（或 cd cloud && npm ci）'); process.exit(1); }
-const { WebSocketServer } = require(WSMOD);
+// 离线工作树可能只装了根目录依赖，借用 Playwright 已带的 WebSocket 服务端。
+const WebSocketServer = WSMOD ? require(WSMOD).WebSocketServer : require('../node_modules/playwright-core/lib/utilsBundle.js').wsServer;
 const CB = require(path.join(ROOT, 'tools', 'course', 'build.js'));
 const PK = require(path.join(ROOT, 'packs.js'))._;
 const { key } = require(path.join(ROOT, 'tools', 'voice', 'key.js'));
@@ -139,6 +139,7 @@ const SAVE = () => ({
   const until = async (p, fn, arg, ms) => { const t0 = Date.now(); for (;;) { let v; try { v = await p.evaluate(fn, arg); } catch (e) { v = null; } if (v) return v; if (Date.now() - t0 > (ms || 6000)) return v; await W(p, 100); } };
   async function newPage(query, native) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(require('./open-kit').install, {});   // 「这里开没开」：这里测的是听写和朗读走哪条路，当全开着
     await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());   // 外面的网址一律挡掉
     // iPhone：假原生桥（tests/fake-native.js 的 platform 'ios'）+ window.ECHO_IOS（真 App 里 echo-native.js 设的）
     if (native) { await ctx.addInitScript(FN.install, Object.assign({ key: '', pin: '1234', net: 'ok', mic: 'granted' }, native)); await ctx.addInitScript(() => { window.ECHO_IOS = 1; }); }

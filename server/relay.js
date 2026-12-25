@@ -13,6 +13,7 @@
 //   用 ../talk-courses.js 的 quests 里这门语言的那一条）；/tip 多收 lang（别的语言的发音点评）；/health 多 questLangs、tipLangs
 // - 为你出的题：/gen（要练的词 + 难度档 → 新写的练习句，提示词在 ../talk-core.js 的 genBody）；/health 多 genLangs（GEN_LANGS）
 // - 上完课去用一用（2026-12-21）：dyn 的 p 里可以带 use（这节课的几句）、topic（今天的话题），/steps 多收 u（同一份 use）；/health 多 talkUse: true
+// - 是谁（2026-12-23，按人分流）：/talk 的 ?who=、POST 的 who（teen / adult）只管提示词怎么写（talk-core 的 whoOk）。家里用的 App 不发，和以前一字不差
 // 启动：cd server && npm install && node relay.js   （默认端口 8787；PORT 可改）
 'use strict';
 const http = require('http');
@@ -252,7 +253,7 @@ function cloudHelp(u, req, res) {
         // 别的语言的课：lang = 这句话是哪门语言，ui = 翻成哪种界面语言（zh / en）；都没给 = 和以前一字不差（英文 → 中文）
         const zl = talkLang(j.lang); if (zl === null) return bad(400, 'lang');
         const text = zl ? CORE.cleanText(j.text, 400) : clean(j.text, 400); if (!text) return bad(400, 'text');
-        const body = CORE.zhBody(text, { lang: zl, ui: j.ui }); if (!body) return bad(400, 'ui');   // 已经是那门语言了：没有可翻的
+        const body = CORE.zhBody(text, { lang: zl, ui: j.ui, who: j.who }); if (!body) return bad(400, 'ui');   // 已经是那门语言了：没有可翻的
         body.model = EVAL_MODEL;
         const r = await call(body, EVAL_URL);
         res.writeHead(200, cors); return res.end(JSON.stringify({ zh: CORE.parseZh(r) }));
@@ -267,7 +268,7 @@ function cloudHelp(u, req, res) {
         if (npc === 'lang' || talkLang(npc.lang) === null) return bad(400, 'lang');   // 课程角色的语言这里没开
         const cl = npc.lang ? CORE.cleanText : clean;
         const turns = (Array.isArray(j.turns) ? j.turns : []).slice(-30).map(t => ({ who: t && t.who === 'you' ? 'you' : 'npc', text: cl(t && t.text, 300), typed: !!(t && t.typed) })).filter(t => t.text);
-        const g = CORE.goalOf(npc, j.g), body = CORE.stepsBody(npc, g.i, turns, j.ui);   // ui：只认 talk-core 认得的界面语言
+        const g = CORE.goalOf(npc, j.g), body = CORE.stepsBody(npc, g.i, turns, j.ui, j.who);   // ui：只认 talk-core 认得的界面语言
         if (!body) { res.writeHead(200, cors); return res.end(JSON.stringify({ done: [] })); }
         body.model = EVAL_MODEL;
         const r = await call(body, EVAL_URL);
@@ -315,7 +316,7 @@ function cloudHelp(u, req, res) {
       const target = tcl(j.target, 200), heard = tcl(j.heard, 200);
       if (!target || !heard) return bad(400, 'text');
       // 点评的提示词在 talk-core（和 APK 直连同一份）：按界面语言 ui 写，没给 = 中文
-      const body = CORE.tipBody(target, heard, j.ui, tl); body.model = EVAL_MODEL;
+      const body = CORE.tipBody(target, heard, j.ui, tl, j.who); body.model = EVAL_MODEL;
       const r = await call(body, EVAL_URL);   // 和 /zh、/steps 一样走 EVAL_URL（默认就是阿里云；测试里是假的上游）
       res.writeHead(200, cors); res.end(JSON.stringify({ tip: CORE.parseTip(r, j.ui) }));
     } catch (e) { res.writeHead(502, cors); res.end(JSON.stringify({ error: 'upstream', up: e.up || '' })); }
@@ -433,9 +434,10 @@ wss.on('connection', (cli, req) => {
   // ui 不看级别也要：界面不是中文的人不能被说成「中国学生」，评语也按界面语言写（ui=zh / 没发 = 和以前一字不差）
   const lvRaw = u.searchParams.get('lv'), level = lvRaw != null && /^[0-5]$/.test(lvRaw) ? +lvRaw : null;
   const ui = CORE.uiOk(u.searchParams.get('ui') || '');
+  const who = CORE.whoOk(u.searchParams.get('who')) || undefined;   // 13 岁以上才有；家里用的 App 不发
   // 岛民记得的上次聊过的小事（孩子手机上存的）：talk-core 的 memOf 再筛一遍，只留游戏里的小事、限长去符号
   let memory = null;
-  try { memory = CORE.memOf(JSON.parse(Buffer.from(String(u.searchParams.get('m') || ''), 'base64url').toString('utf8')), npc.lang); } catch (e) { memory = null; }
+  try { memory = CORE.memOf(JSON.parse(Buffer.from(String(u.searchParams.get('m') || ''), 'base64url').toString('utf8')), npc.lang, who); } catch (e) { memory = null; }
   const left = DAILY_MIN * 60 - usedSec(dev);
   if (left < 20) return fail('今天的聊天时间用完了，明天再来吧！', 'daily');
   if (live >= MAX_LIVE) return fail('对话服务有点忙，过一会儿再试', 'busy');
@@ -446,14 +448,14 @@ wss.on('connection', (cli, req) => {
   let rec = [];
   const up = new WebSocket(UPSTREAM, { headers: { Authorization: 'Bearer ' + KEY } });
   const S = CORE.session({
-    npc, player, limitSec, leftSec: left, goal, memory, level, ui,
+    npc, player, limitSec, leftSec: left, goal, memory, level, ui, who,
     up: m => { if (up.readyState === WebSocket.OPEN) up.send(JSON.stringify(m)); },
     out: send,
     evaluate,
     onEnd: ({ turns, sec, eval: ev, goal: gi }) => {
       try { up.close(); } catch (e) {}
       addUsage(dev, sec); live--;
-      writeLog({ start, dev, npc: npc.id, npcName: npc.name, npcZh: npc.zh, goal: gi, sec, turns, eval: ev, concern: !!(ev ? ev.concern : CORE.worried(turns)) });
+      writeLog({ start, dev, npc: npc.id, npcName: npc.name, npcZh: npc.zh, goal: gi, sec, turns, eval: ev, concern: !!(ev ? ev.concern : CORE.worried(turns, who)) });
       setTimeout(() => { try { cli.close(); } catch (e) {} }, 300);
     },
     log: DEBUG_AUDIO ? (...a) => console.log(...a) : null,

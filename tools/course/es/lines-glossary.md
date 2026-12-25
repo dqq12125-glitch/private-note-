@@ -33,7 +33,7 @@ Format contract: `tools/course/SPEC.md` §8. Check your file with `node tools/co
 ## 3. Names and placeholders
 
 - `{name}` and `{rival}` stay **exactly once each**, untouched. Template slots (`{mon}`, `{x1}`…) also appear exactly once.
-- **Monster names stay in English** (Nibbler, Echodrake, Tickturtle, Skyecho, Daysprout, Lullaby…). They are proper names: write them as they are, with no article ("¡Llegó Lullaby!"). The only renamed monster is **Pinchy → Pinzy** ("pinchi" sounds like a Mexican swear word).
+- **Monster names stay in English** (Crunchlet, Echodrake, Keyturtle, Skyecho, Daysprout, Lullaby…). They are proper names: write them as they are, with no article ("¡Llegó Lullaby!"). The renamed ones: **Pinchy → Pinzy** ("pinchi" sounds like a Mexican swear word), **Bulbster → Lampster** and **Bulbling → Lampling** (a phone hears "vulva").
 - Personal names of people and Isle Masters stay as they are (Polly, Tim, Kai, Lily, Lucy, Amy, Orion, Sage, Luna, Frost, Talon, Aria, Crabby, Flo, Rex, Puffy, Croc, Sharky, Whaley, Octo). Translate only the title in front, in lower case mid-sentence: la capitana Polly, el doctor Octo, la abuela Tortuga, el gallo Rex, el oficial Lee. Take the gender of the title from the speaker's `g`. For masters named "title + animal" (Rainbow Crab, Coach Seal…), translate the animal too; see §9.
 - Real-world Spanish first names (Ana, Luis…) belong to the course content, not to the story. Do not rename story characters.
 
@@ -310,7 +310,7 @@ The radio-order options (Sol / Lluvia / Viento in different orders) stay as they
 | Welcome back! | ¡Qué bueno verte otra vez! | no bienvenido/a |
 | Hello! What is this in English? | ¡Hola! ¿Cómo se dice esto en español? | English becomes Spanish |
 | Use a Quiet Spray, and wild monsters will not hear you. | Usa un Spray Silencio y los monstruos salvajes no te van a oír. | ir a + infinitive |
-| Tickturtle, I am ready! (speak) | ¡Tickturtle, aquí estoy! | short, gender-free |
+| Keyturtle, I am ready! (speak) | ¡Keyturtle, aquí estoy! | short, gender-free |
 | You are a true Champion! Take this. | ¡Tú sí sabes ganar! Toma esto. | gender-free |
 
 ## 11. Side quests and Today's Sighting (round 2, 2026-11-21)

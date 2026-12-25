@@ -3,7 +3,7 @@ o=$1; shift; for x in "$@"; do bash tools/people3d/turn.sh art/people/rig/$x.glb
 python - "$o" "$@" <<'PY'
 import sys
 from PIL import Image
-A='C:/Claude/echo-island/art/people/_v/'; I=[Image.open(A+x+'.jpg') for x in sys.argv[2:]]; h=520; I=[i.resize((i.width*h//700,h)) for i in I]; o=Image.new('RGB',(I[0].width,h*len(I)))
+A='art/people/_v/'; I=[Image.open(A+x+'.jpg') for x in sys.argv[2:]]; h=520; I=[i.resize((i.width*h//700,h)) for i in I]; o=Image.new('RGB',(I[0].width,h*len(I)))
 for k,i in enumerate(I): o.paste(i,(0,k*h))
 o.save(A+sys.argv[1]+'.jpg',quality=88)
 PY

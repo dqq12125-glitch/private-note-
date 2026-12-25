@@ -2,13 +2,16 @@
 import { HttpError, bad, json, randId, readJson, sameSecret, isoOrNull } from './util.js';
 import { hitD1 } from './ratelimit.js';
 import { foldStaleDb } from './quota.js';
+import { gate } from './region.js';
+import { purgePaused } from './pause.js';
 
 const REASONS = ['rude', 'scary', 'wrong', 'personal', 'other'];
 const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const idOk = v => (typeof v === 'string' && /^[\w:.-]{1,64}$/.test(v) ? v : null);
 
 export async function report(R, U) {
-  const j = await readJson(R.req, R.cfg.limits.jsonBytes);
+  const j = R.j = await readJson(R.req, R.cfg.limits.jsonBytes);
+  gate(R, U, 'report');
   const turns = (Array.isArray(j.turns) ? j.turns : []).slice(-8).map(t => ({ who: t && t.who === 'you' ? 'you' : 'npc', text: txt(t && t.text, 500) })).filter(t => t.text);
   if (!turns.length) throw bad('turns', 'Nothing to report');
   const reason = REASONS.includes(j.reason) ? j.reason : 'other';
@@ -47,6 +50,8 @@ export async function purge(env, cfg, now) {
     DB.prepare('DELETE FROM iap_notes WHERE at < ?1').bind(now - 60 * DAY),
     ...foldStaleDb(DB, stale, now),   // 断掉的聊天：超出当天额度的那一截从加时包扣，再记进用量、删掉
     DB.prepare('DELETE FROM usage WHERE day < ?1').bind(keepDay),
+    DB.prepare('DELETE FROM counts WHERE day < ?1').bind(new Date(now - cfg.countsDays * DAY).toISOString().slice(0, 10)),
   ]);
-  return { reports: res[0].meta.changes, sessions: res[1].meta.changes };
+  const accounts = await purgePaused({ env, cfg, now });   // 停住的账号，到日子的
+  return { reports: res[0].meta.changes, sessions: res[1].meta.changes, accounts };
 }
