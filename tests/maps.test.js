@@ -117,6 +117,9 @@ const near = (s, x, y) => DIRS.some(([dx, dy]) => has(s, x + dx, y + dy));
 // 走得到这个出口吗：能踩上去的出口格要站上去；门、洞口要站在下面
 const warpReached = (R, m, w) => MAPS.WALK.includes(m.grid[w.y][w.x]) ? has(R, w.x, w.y) : has(R, w.x, w.y + 1);
 
+// 神兽岛的小船（legend.js 的 LIST、HARBOUR）：不是船长，是码头上一格地标，按 A 问去哪座岛；到 start 上岸。{ 岛: { from 从哪张图, at 那一格, badge 要几枚徽章 } }
+const LEGEND = require('../legend.js'), BOATS = {};
+Object.keys(LEGEND.LIST).forEach(id => Object.keys(LEGEND.HARBOUR).forEach(from => { BOATS[id] = { from, at: LEGEND.HARBOUR[from].boat, badge: LEGEND.LIST[id].badges }; }));
 const ids = MAPS.all();
 const incoming = {};
 const ALL = { surf: 1, cut: 1, smash: 1, strength: 1, falls: 1, badges: 99, all: 1 };
@@ -135,6 +138,7 @@ for (const id of ids) {
   }
   m.npcs.forEach(n => { if (n.to) { if (!MAPS.get(n.to)) bad(id, '船通向不存在的地图 ' + n.to); else (incoming[n.to] = incoming[n.to] || new Set()).add(n.how || 'start'); } });
 }
+Object.keys(BOATS).forEach(id => (incoming[id] = incoming[id] || new Set()).add('start'));
 for (const id of ids) {
   const m = MAPS.get(id);
   const arrivals = [...(incoming[id] || [])];
@@ -197,6 +201,7 @@ function world(b) {
     if (S.dive) for (const d of m.dives) if (has(R, d.x, d.y)) enter(d.to, d.arrive);
     for (const d of m.surfaces) if (has(R, d.x, d.y)) enter(d.to, d.arrive);
     for (const n of m.npcs) if (n.role === 'ferry' && n.to && (n.badge == null || b >= n.badge) && near(R, n.x, n.y)) enter(n.to, n.how || 'start');
+    for (const k of Object.keys(BOATS)) if (BOATS[k].from === id && b >= BOATS[k].badge && near(R, BOATS[k].at[0], BOATS[k].at[1])) enter(k, 'start');
   }
   return maps;
 }
@@ -206,6 +211,20 @@ for (let b = 0; b < N; b++) {
   if (!W.has('i' + b + 'G')) bad('主路', '有 ' + b + ' 枚徽章时走不到第 ' + (b + 1) + ' 岛的挑战馆');
   if (b < N - 1 && W.has('t' + (b + 1))) bad('主路', '只有 ' + b + ' 枚徽章就能走到第 ' + (b + 2) + ' 岛（没被卡住）');
   if (b < N - 1 && W.has('i12L')) bad('主路', '只有 ' + b + ' 枚徽章就能进英语冠军赛');
+}
+// 神兽岛：徽章够了船就到得了，差一枚就到不了；码头那一格、回程那一格真的站得到。
+// 谜题没解开（热水漫着）：不会踏浪也走得到三面鼓、小船、泉水、告示牌，走不到神兽站的地方；解开了走得到它旁边。它站着不堵任何东西（上面那一轮已经把它当挡路的查过）
+if (!ONLY) for (const id of Object.keys(BOATS)) {
+  const B = BOATS[id], m = MAPS.get(id), d = m.def, L = d.lion, dry = { badges: B.badge };
+  if (!world(B.badge).has(id)) bad(id, B.badge + ' 枚徽章时坐不到船');
+  if (world(B.badge - 1).has(id)) bad(id, '只有 ' + (B.badge - 1) + ' 枚徽章就坐到船了');
+  const back = LEGEND.HARBOUR[B.from].back, home = MAPS.get(B.from); if (!MAPS.WALK.includes(home.grid[back.y][back.x]) || Math.abs(back.x - B.at[0]) + Math.abs(back.y - B.at[1]) !== 1) bad(id, '回程站的那一格不对');
+  const R1 = reach(m, m.start, dry); if (!near(R1, ...L.stand)) bad(id, '谜题解开以后走不到神兽那儿');
+  const keep = m.grid.map(r => r.slice()); d.hot.forEach(([x, y]) => { if (!MAPS.WALK.includes(m.grid[y][x])) bad(id, '热水漫在本来就走不到的地方 @' + x + ',' + y); m.grid[y][x] = '~'; });
+  const R0 = reach(m, m.start, dry); m.grid = keep;
+  if (near(R0, ...L.stand) || has(R0, ...L.stand)) bad(id, '谜题没解开就走得到神兽那儿');
+  for (const [x, y] of Object.values(d.drums).concat([d.boat], d.springs, m.signs.map(s => [s.x, s.y]))) if (!near(R0, x, y)) bad(id, '谜题没解开时走不到 @' + x + ',' + y);
+  if (m.groups.length || m.warps.length) bad(id, '神兽岛只有船能到，不该有出口');
 }
 if (!ONLY && !world(13).has('i12L')) bad('主路', '13 枚徽章走不到英语冠军赛');
 

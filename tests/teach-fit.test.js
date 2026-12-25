@@ -53,6 +53,8 @@ const FIT = () => {
   const open = async (ui, w, h, save, course) => {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, locale: LOC[ui], permissions: ['microphone'] }), p = await ctx.newPage(), errs = [];
     p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
+    const OPEN = { shut: { child: ['*'], teen: [], adult: [] }, why: { teen: '', adult: '' }, adult: 'self', ask: false };   // 「这里开了什么」：没有服务器，自己回一个全开着的
+    await ctx.route('http://127.0.0.1:9/v1/health', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, here: OPEN, us: OPEN, talkLangs: ['en', 'es', 'ja', 'zh'], speechLangs: ['en', 'es', 'ja', 'zh'] }) }));
     const cdp = await ctx.newCDPSession(p), notch = Math.min(w, h) > 380;
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: !notch ? { top: w > h ? 0 : 20, left: 0, right: 0, bottom: 0 } : w > h ? { top: 0, left: 62, right: 62, bottom: 21 } : { top: 59, left: 0, right: 0, bottom: 34 } }).catch(() => { /* 老的浏览器没有这一条：没有安全区也照样量 */ });
     await p.goto(base + '/tools/perf/blank.html'); await p.evaluate(([s, c]) => { if (s) localStorage.setItem('echo-island-v1', JSON.stringify(s)); if (c) localStorage.setItem('echo-course', c); }, [save, course]);
@@ -106,6 +108,7 @@ const FIT = () => {
     if (process.env.ONLY) return;
     const save = { seenIntro: true, xp: 900, coins: 321, settings: { tts: 'online', mode: 'self', gfx: '2d', sfx: false, gate: false, cards: false, learner: 'open', ui: 'zh' }, player: { gender: 'girl', name: 'Coco' }, stars: { '0-1': 3 }, mon: { v: 2, box: [{ uid: 'u0', sp: 'emberpup', lv: 9, xp: 0, mv: [] }], party: ['u0'], badges: { 0: 1 }, seen: {}, bag: {} } };
     const t = await open('zh', 874, 402, save), p = t.p;
+    await p.locator('[data-who=adult]').click(); await p.locator('#who-sure [data-w=yes]').click(); await require('./who-kit.js').look(p);   // 老存档没答过「谁来学」：先问一次；成年人紧接着选样子
     await p.waitForSelector('#teach-start .te-go'); await p.evaluate(() => EchoTeach.ready()); await hear(p); await p.locator('#teach-start .te-go').click();
     await p.waitForFunction(() => TeachLesson.busy && TeachLesson.T.state().kind); const s = await state(p);
     check(s.k === 'talk', '以前玩过的人点「先聊一段试试」：真的聊起来，不直接跳到收尾', s);

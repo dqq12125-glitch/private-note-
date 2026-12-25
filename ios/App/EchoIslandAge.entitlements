@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  回声岛 iPhone 版的权限，带苹果年龄范围的那一份：App/EchoIsland.entitlements 的「通过 Apple 登录」+ 年龄范围。
+  **默认不用这一份**。打包时给 ECHO_AGE_RANGE=1（并且带着「通过 Apple 登录」）才用：scripts/make-config.mjs 往
+  Generated/Echo.xcconfig 里写 CODE_SIGN_ENTITLEMENTS = App/EchoIslandAge.entitlements，同时 BuildConfig.ageRange = true。
+  打开以前，先去苹果后台给 App ID 勾上「Declared Age Range」（ios/README.md「苹果的年龄范围」），不然签不了名。
+  改「通过 Apple 登录」那一项时两份一起改（tests/ios.test.js 核对）。
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
+</dict>
+</plist>

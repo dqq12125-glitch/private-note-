@@ -146,9 +146,11 @@ APK 里没有家长密码时 `hasPin()` 是 false、`checkPin()` 一律 false—
 
 | 方法 | 说明 |
 | --- | --- |
-| `backupWrite(json)` → boolean | 把存档写进手机的 `下载/EchoIsland/echo-save-YYYYMMDD.json`（同一天覆盖同一份），只留最新的 7 份。**卸载 App 也不会删**。安卓 10 起用 MediaStore，不要权限；安卓 9 及以下第一次会弹「存储」权限框（这次返回 false，允许后自动补写）。不是 `{` 开头的不写。建议每天第一次保存时调用 |
-| `backupList()` → JSON | 这个 App 写的备份，新的在前：`[{"name":"echo-save-20261007.json","date":"2026-10-07","size":12345,"time":1791234567890}, …]`（time 是修改时间，毫秒）。卸载重装后，以前装的那个写的备份**列不出来**（安卓的规矩），要用 `backupPick()` |
-| `backupRead(name)` → 字符串 | 读一份备份的内容（名字必须是 `backupList` 里的，形如 `echo-save-YYYYMMDD.json` 或 `echo-save-YYYYMMDD (1).json`），没有就返回空字符串 |
+| `backupWrite(json)` → boolean | 把**英语课**的存档写进手机的 `下载/EchoIsland/echo-save-YYYYMMDD.json`（同一天覆盖同一份），只留最新的 7 份。**卸载 App 也不会删**。安卓 10 起用 MediaStore，不要权限；安卓 9 及以下第一次会弹「存储」权限框（这次返回 false，允许后自动补写）。不是 `{` 开头的不写。建议每天第一次保存时调用 |
+| `backupList()` → JSON | 这个 App 写的**英语课**的备份，新的在前：`[{"name":"echo-save-20261007.json","date":"2026-10-07","size":12345,"time":1791234567890}, …]`（time 是修改时间，毫秒）。卸载重装后，以前装的那个写的备份**列不出来**（安卓的规矩），要用 `backupPick()` |
+| `backupWriteFor(lang, json)` → boolean | 和 `backupWrite` 一样，写的是 `lang` 这门语言的（2–3 个小写字母）：`echo-save-es-YYYYMMDD.json`，每门语言各留最新的 7 份，互不相干；`'en'` 就是老名字。2026-12-25 加的，更早装的 App 没有——网页看不到它就不写别的语言，**不能拿 `backupWrite` 顶替**（会盖掉同一天英语的那份） |
+| `backupListAll()` → JSON | 几门语言的备份都列，每一份多一个 `"lang":"es"`（老名字的是 `"en"`），新的在前。没有这个方法的老 App 用 `backupList()` |
+| `backupRead(name)` → 字符串 | 读一份备份的内容（名字必须是上面两个列出来的，形如 `echo-save-YYYYMMDD.json`、`echo-save-YYYYMMDD (1).json`、`echo-save-es-YYYYMMDD.json`），没有就返回空字符串 |
 | `backupPick()` → boolean | 打开系统的文件选择器（先进 `下载/EchoIsland`），家长点一个文件后发事件 `echo-backup-picked`。卸载重装、换手机（把文件拷过来）后恢复存档用这个 |
 | `shareText(title, text)` → boolean | 打开安卓的分享面板（可以选微信）。文字超过 8000 字时自动改成发文件：`{`/`[` 开头的叫 `echo-save-YYYYMMDD.json`，别的叫 `echo-island-YYYYMMDD.txt` |
 | `shareFile(title, name, text)` → boolean | 把 text 写成文件 `name`（只许字母数字 `._-`、以 `.json` / `.txt` 结尾）再分享。「导出存档」用它：`shareFile('回声岛存档', 'echo-save-20261007.json', 存档)`，微信里收到的是一个文件，以后用 `backupPick()` 选它就能恢复 |
@@ -165,7 +167,7 @@ APK 里没有家长密码时 `hasPin()` 是 false、`checkPin()` 一律 false—
 
 ### iPhone 才有的方法（安卓：以后）
 
-公开版的订阅和「通过 Apple 登录」只在 iPhone 版里有（`ios/README.md`「订阅和登录」）：`iapProducts`、`iapBuy`、`iapRestore`、`iapCurrent`、`iapPending`、`iapFinish`、`iapManage`、`appleSignIn`、`appleCredentialState`，都是异步的（第一个参数是编号，结果回 `window.__echoNative(id, 'ok' / 'fail', JSON)`），另有事件 `echo-iap`。
+年龄和地方的四个也只在 iPhone 版里有（`ageRange`、`confirmOwner`、`storefront`、`appTransaction`，见 `ios/README.md`）；安卓版没有，网页要先看有没有这个方法。公开版的订阅和「通过 Apple 登录」只在 iPhone 版里有（`ios/README.md`「订阅和登录」）：`iapProducts`、`iapBuy`、`iapRestore`、`iapCurrent`、`iapPending`、`iapFinish`、`iapManage`、`appleSignIn`、`appleCredentialState`，都是异步的（第一个参数是编号，结果回 `window.__echoNative(id, 'ok' / 'fail', JSON)`），另有事件 `echo-iap`。
 **安卓对应的：以后**（Google Play 结算 + 安卓的登录）。到时候在 MainActivity 里加，把它们从 `tests/ios.test.js` 的 `IOS_ONLY` 表里拿掉、写进上面的表；在那之前网页先看 `EchoNative.iapProducts` 有没有再用。
 口语题的本机识别（2026-11-20，`ios/README.md`「口语题的本机识别」）也只在 iPhone 版里有：`speechState`、`speechStart`、`speechFeed`（网页录到的声音一段段送过去，麦克风归网页）、`speechStop`，同样是异步的，过程走事件 `echo-speech`。安卓这边口语题照旧走阿里云识别（`talk.js` 只在 `window.ECHO_IOS` 并且有 `EchoNative.speechStart` 时才用本机识别），**安卓不做**。
 

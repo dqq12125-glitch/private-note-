@@ -171,8 +171,9 @@ try {
     check(JSON.stringify(TC.langs) === JSON.stringify(CB.LANGS) && TC.list.length === all.length && all.length >= 24 &&
       TC.list.every((n, i) => n.id === all[i].t.id && n.lang === all[i].lang && n.goals.length === all[i].t.goals.length && n.goals.every((g, k) => g.steps.length === all[i].t.goals[k].steps.length)),
       '和三门语言 course.json 的 TALK 对得上：同样的先后、id、哪门语言、goals 的个数、每个目标几步（' + TC.list.length + ' 个角色）', TC.list.map(n => n.id).slice(0, 4));
-    check(TC.list.every((n, i) => { const rest = Object.assign({}, n); delete rest.lang; return JSON.stringify(rest) === JSON.stringify(all[i].t) && Object.keys(n).slice(0, 2).join() === 'id,lang'; }),
-      '每个角色 = TALK 的那一条原样，id 后面多一个 lang');
+    check(TC.list.every((n, i) => { const rest = Object.assign({}, n); delete rest.lang; delete rest.for; return JSON.stringify(rest) === JSON.stringify(all[i].t) && Object.keys(n).slice(0, 3).join() === 'id,lang,for'; }),
+      '每个角色 = TALK 的那一条原样，id 后面多一个 lang 和一个 for');
+    check(TC.list.every((n, i) => n.for === (all[i].t.kid ? 'young' : 'all')), 'for（给谁聊）：对面是小孩的给 18 岁以下，别的大家都行');
     const en = require(path.join(ROOT, 'talk-npcs.js'));
     check(Object.keys(TC.byId).length === TC.list.length && TC.list.every(n => TC.byId[n.id] === n && /^(es|ja|zh)\d+-u\d+$/.test(n.id) && n.id.startsWith(n.lang) && !Object.prototype.hasOwnProperty.call(en.byId, n.id) && n.id !== 'dyn' && !n.voice),
       'byId 按 id 查得到；id 形如 es1-u1，和英语角色（talk-npcs.js）的不重；角色上不写音色（talk-core 按语言挑）');
@@ -469,7 +470,7 @@ try {
       // check.js：小样可以不全（只提醒）；写法不对的拦下
       console.log('\n— 委托和今日目击的检查 —');
       const okS = chk('ja', ['--quests', path.join(tmpQ, 'quests-ja.json'), '--sight', path.join(tmpQ, 'sight-ja.json')]);
-      check(okS.status === 0 && /提醒.*小样里没有的委托 16 条/.test(okS.stdout) && /提醒.*小样里没有的线索 \d+ 句/.test(okS.stdout) && /ja quests\.json \/ sight\.json：0 处错/.test(okS.stdout), 'check.js --quests 文件 --sight 文件：小样缺的只提醒，退出码 0', okS.stdout.slice(-300));
+      check(okS.status === 0 && /提醒.*小样里没有的委托 25 条/.test(okS.stdout) && /提醒.*小样里没有的线索 \d+ 句/.test(okS.stdout) && /ja quests\.json \/ sight\.json：0 处错/.test(okS.stdout), 'check.js --quests 文件 --sight 文件：小样缺的只提醒，退出码 0', okS.stdout.slice(-300));
       const badQ = (lang, mut, what, re) => {
         const j = JSON.parse(JSON.stringify(QF.QUESTS[lang])); mut(j.quests, j);
         const f = path.join(tmpQ, 'bad-quests-' + lang + '.json'); fs.writeFileSync(f, JSON.stringify(j));

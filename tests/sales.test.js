@@ -277,13 +277,13 @@ function fakeMic() {
   await E(() => window.EchoTalk.open('lily')); await W(600);
   const tk = await E(() => ({ label: (document.querySelector('#tk-ai') || {}).textContent, sys: (document.querySelector('#tk-log .tk-b.sys') || {}).textContent, n: window.EchoGame.dayLog().aiNotice }));
   check(tk.label === 'AI 生成', '聊天页顶上：「AI 生成」（不写是哪家的模型）', tk);
-  check(/人工智能生成/.test(tk.sys || '') && !/千问|阿里云/.test(tk.sys || '') && tk.n === 1, '今天第一次聊天：开头写一句 AI 提示（只写字，不提是哪家的）', tk);
+  check(/我是 AI 做的电脑角色，不是真人/.test(tk.sys || '') && !/千问|阿里云/.test(tk.sys || '') && tk.n === 1, '聊天开头写一句：是 AI、不是真人（只写字，不提是哪家的）', tk);
   await E(() => { const x = document.querySelector('[data-act=talk_end]'); if (x) x.click(); }); await W(300);
   await E(() => { if (document.querySelector('#tk-ov')) window.EchoTalk.endIfOpen(); document.querySelectorAll('#tk-ov').forEach(e => e.remove()); });
-  // 同一天再聊一次：不再写那句提示（每天一次），顶上的「AI 生成」还在
+  // 同一天再聊一次：还是写那一句（2026-12-25 起每一段都写，以前每天一次），顶上的「AI 生成」也在
   await E(() => window.EchoTalk.open('lily')); await W(600);
-  const tk2 = await E(() => ({ sys: document.querySelectorAll('#tk-log .tk-b.sys').length, n: window.EchoGame.dayLog().aiNotice, label: (document.querySelector('#tk-ai') || {}).textContent }));
-  check(tk2.sys === 0 && tk2.n === 1 && tk2.label === 'AI 生成', '同一天第二次聊天：开头不再写提示，顶上的「AI 生成」还在', tk2);
+  const tk2 = await E(() => ({ sys: document.querySelectorAll('#tk-log .tk-b.sys').length, t: (document.querySelector('#tk-log .tk-b.sys') || {}).textContent, n: window.EchoGame.dayLog().aiNotice, label: (document.querySelector('#tk-ai') || {}).textContent }));
+  check(tk2.sys === 1 && /不是真人/.test(tk2.t || '') && tk2.n === 2 && tk2.label === 'AI 生成', '同一天第二次聊天：开头还是写，顶上的「AI 生成」也在', tk2);
   await E(() => { const x = document.querySelector('[data-act=talk_end]'); if (x) x.click(); }); await W(300);
   await E(() => { if (document.querySelector('#tk-ov')) window.EchoTalk.endIfOpen(); document.querySelectorAll('#tk-ov').forEach(e => e.remove()); });
   await route({ 'qwen3-tts-flash': { type: 'ok', data: { output: { audio: { url: HOST + '/assets/voice/zh/ai-notice.ogg' } } } } });

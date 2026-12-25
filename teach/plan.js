@@ -8,7 +8,7 @@
 // P.run(job, { mute?, deaf?, self? }) → R（没上完的接着上；关掉 App 再打开也接得上）
 //   R.next() → step | null      没答完以前再叫还是同一题；null = 结束了
 //   R.done(step, res) → { ok, back 过两题再来, up: [这一题以后变成「能说的」] }
-//     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, skip? 先跳过,
+//     res = { ok, band?: 'clear'|'near'|'other'|'no', help? 最后亮到哪一格（0 整句 1 首字母 2 没有；本来没给整句、看了整句才说出来的 = 没想起来，过两题再来）, secs?, wait?, tapped? 没听清改成点的, eng? 识别引擎自己出错才改成点的, skip? 先跳过,
 //             free? 没打分（只听了有没有声音、听听自己）：说的题只算会读, miss?: [没说出来的回声], heard? 说错了可是听懂了, asks?: [swap / build / pair / letters 每一问 { ok, band, help, … }],
 //             got?: [说到的数（星期…）的编号]，记进它那一串里,
 //             turns?: [talk 每一步 { node?, ids, ok, alone 没看提示, near? 差一点（照带提示记）, got?, by: 'voice'|'tap' }] }
@@ -48,11 +48,14 @@
   const copy = x => JSON.parse(JSON.stringify(x));
 
   function create(o) {
-    const C = o.course, K = o.know, mean = o.mean || null, rng = o.rng || Math.random;
+    // 课分两版（孩子、成年人，teach/course.js）：外面每叫一次，先看现在是谁，这一次从头到尾用同一版
+    const now = () => (o.course && o.course.now ? o.course.now() : o.course), entry = api => { const out = {}; Object.keys(api).forEach(k => { out[k] = (...a) => { C = now(); return api[k](...a); }; }); return out; };
+    let C = now(); const K = o.know, mean = o.mean || null, rng = o.rng || Math.random;
     const T = () => K.data(), day = () => K.day();
     const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const any = a => a[Math.floor(rng() * a.length)];
-    const age = () => (T().who === 'child' ? 'kid' : T().who || 'adult');     // adult 成人 | teen 13–17 | kid 9–12 | small 6–8
+    // adult 成人 | teen 13–17 | kid 9–12 | small 6–8。只问 EchoWho，还不知道是谁就按孩子；Node 里没有它（测试），看给进来的那份记忆写的是谁
+    const age = () => { const W = root.EchoWho; if (W && W.band) return W.band() || 'kid'; const d = T(); return d.who === 'child' ? 'kid' : d.who || 'adult'; };
     const met = id => !!K.rec(id);
     // 卡片只给课里不教的词（人名、国家、语言）：数字、颜色这些自己教的，见过以后就该自己想起来——「说 five」旁边摆着「5 cinco · five」就不用想了
     const cardsOf = id => C.cards(id).filter(w => !C.taughtBy(w).some(met));
@@ -94,7 +97,7 @@
     const stampDue = () => C.units.find(u => { const e = dn(big(u.z)); return !!e && e.p != null && e.g == null && e.p < day() && u.again && C.get(u.again); }) || null;
     const islandJob = u => ({ kind: 'island', unit: u.z, lesson: lastOf(u), talk: u.big, who: C.get(u.big).who, min: 5, miss: ((dn(big(u.z)) || {}).miss || []).slice(), also: [] });
     const hookNew = () => T().hookAt === day();   // 就是今天问的（一天上两节）：首页不能写成「昨天问你的」
-    const hookOf = () => { const h = T().hook; return h && C.type(h) === 'say' ? h : null; };
+    const hookOf = () => { const h = T().hook, x = h && C.mine ? C.mine(h) : h; return x && C.type(x) === 'say' ? x : null; };      // 昨天是另一版（换了人）问的：说这一版里的那句
 
     function next(q) {
       q = q || {};
@@ -189,13 +192,15 @@
 
     /* ---------- 听懂的选项 ---------- */
     const own = re => k => uniq((C.get(k).p || []).map(x => x[1]).filter(x => re.test(x))).sort().join(), heardNames = own(/^(n|name|who)\./), heardAll = own(/^(n|name|who|country|lang)\./);
-    const alike = [{}, {}]; C.linesOf(null).forEach(k => [heardAll, heardNames].forEach((f, i) => { const h = f(k); (alike[i][h] = alike[i][h] || []).push(k); }));
+    // 课分两版，一换人这几张表就要重新数（seenD：是照哪一版数的）
+    let alike = null, pairs = null, lex = null, taught = null, seenD = null;
+    const recount = () => { if (seenD === C.data) return; seenD = C.data; alike = [{}, {}]; pairs = new Map(); lex = taught = null; C.linesOf(null).forEach(k => [heardAll, heardNames].forEach((f, i) => { const h = f(k); (alike[i][h] = alike[i][h] || []).push(k); })); };
+    recount();
     const said = id => { const e = C.get(id), x = e && /\{/.test(e.t) && e.ex ? C.get(e.ex) : e; return x && !/\{/.test(x.t) ? x.t : ''; };      // 有空格的拿样子那一句
-    const pairs = new Map(); let lex = null, taught = null;
     // 这句话拿去答那一条，算不算对（别的教过的不当对手）。没有装打分模块就只看 clash
     function passes(id, text) {
       const M = o.match || root.TeachMatch || (typeof module !== 'undefined' && !!module.exports && typeof require === 'function' ? require('./match.js') : null); if (!M || !M.WHOLE || !text) return false;
-      const key = id + '\u0001' + text; if (pairs.has(key)) return pairs.get(key);
+      recount(); const key = id + '\u0001' + text; if (pairs.has(key)) return pairs.get(key);
       lex = lex || M.lexOf(C); taught = taught || M.itemsOf(C); const acc = M.accepts({ id }, { course: C }), r = acc.length ? M.judge([text], acc, { lang: C.lang, lex, own: C.data.own || {}, glue: C.data.glue || {}, me: {}, rivals: [], taught }) : null, ok = !!r && (r.band === 'clear' || r.band === 'near'); pairs.set(key, ok); return ok;
     }
     // 两条分不开：放出来的那句说成 b 也通，或者 b 那句说成 a 也通
@@ -213,8 +218,16 @@
         if (old && fits(old)) { const h = old.job.kind === 'lesson' ? (job.kind === 'lesson' ? null : old) : old.hold; if (h) st.hold = copy(Object.assign({}, h, { hold: undefined })); }
         st.q = build(j);
       }
-      save();
+      turnOver(); save();
 
+      // 上到一半换了人（孩子 ↔ 成年人）：没出的题里，句子换成这一版的；这一版不练的就不指定，到时候另挑。正看着的那一题重出。
+      // st.g = 这一次是照成年人那一版排的（孩子的存档里没有这一项，和以前一样）
+      function turnOver() {
+        const g = C.grown ? 1 : undefined; if (!C.mine || st.g === g) return; if (g) st.g = 1; else delete st.g;
+        if (st.cur) { const { spec: s, step: c } = st.cur; if (!['goal', 'end'].includes(s.k) && c.kind !== 'end') { st.q.unshift(s); st.cur = null; } }
+        const l = les(), sw = l ? swaps(l) : [], fix = s => { if (s.ln) { const x = C.mine(s.ln); if (x) s.ln = x; else delete s.ln; } if (s.k === 'swap' && sw.length > 1) s.lines = sw; if (s.k === 'look' && s.id) s.id = C.mine(s.id) || s.id; };
+        st.q.forEach(fix); st.back.forEach(fix); st.lines = st.lines.map(k => C.mine(k) || k);
+      }
       function les() { return st.job.kind === 'lesson' ? C.lesson(st.job.lesson) : null; }
       function silent() { return !!(m.mute || m.self); }
       function save() { T().at = { l: st.job.lesson || null, half: st.job.part || null, d: st.d, run: st }; }
@@ -372,7 +385,7 @@
       }
       // 整句选意思：另外两句也是用教过的拼的，长短差不多；名字、数（尽量连国家）和放出来的那句一样，不然听出一个名字就选对了
       function pool(ln) {
-        const g = k => (mean ? mean.of(k) : C.get(k).g), u = C.uses(ln).join(), all = k => k !== ln && lineOk(k) && C.uses(k).join() !== u && !!g(k);
+        recount(); const g = k => (mean ? mean.of(k) : C.get(k).g), u = C.uses(ln).join(), all = k => k !== ln && lineOk(k) && C.uses(k).join() !== u && !!g(k);
         for (const f of [heardAll, heardNames]) { const h = f(ln), L = (alike[f === heardAll ? 0 : 1][h] || []).filter(k => (h || Math.abs(C.at(k) - C.at(ln)) < 4) && all(k)); if (L.length > 1) return L; } return [];
       }
       function canEar(ln) { return pool(ln).length > 1; }
@@ -471,7 +484,7 @@
       function twice(k) { return st.kinds.length > 1 && st.kinds.slice(-2).every(x => x === k); }        // 同一种已经连着两道了
       function emit(s, x) { st.cur = { spec: s, step: x }; save(); return x; }
       function step() {
-        if (st.cur) return st.cur.step;
+        turnOver(); if (st.cur) return st.cur.step;
         if (sum) return null;
         if (asked) return asked;
         if (st.un >= 2 && !st.noisy && !silent()) { st.noisy = 1; return (asked = { kind: 'ask', ask: 'noisy' }); }
@@ -597,7 +610,7 @@
         if (drill && !res.skip) {                                             // 连错两次多给一格提示，连对两次少给一格
           st.all++; if (!bad) { st.right++; st.good++; st.bad = 0; } else if (!lost) { st.bad++; st.good = 0; }
           if (st.bad > 1) { st.bias = Math.max(-1, st.bias - 1); st.bad = 0; } if (st.good > 1) { st.bias = Math.min(1, st.bias + 1); st.good = 0; }
-          if (c.by === 'voice') st.un = lost ? st.un + 1 : 0;
+          if (c.by === 'voice' && !res.eng) st.un = lost ? st.un + 1 : 0;       // eng：手机的识别引擎出错换成点的，不算「没听清」（不问「这里吵吗」）
         }
         const a = (s.a || 0) + 1, back = bad && a < 3 && st.late < 2;
         if (back) {                                                           // 隔两题再来，最多两次；还是说不出来的，最后一次换成听
@@ -636,8 +649,8 @@
         sum = { kind: j.kind, lesson: j.lesson || null, part: j.part || null, new: l ? l.items.filter((id, i) => (j.part === 'all' ? true : j.part === 'a' ? i < 3 : i > 2)) : [], up: st.up.slice(), right: st.right, n: st.all, secs: Math.round(st.secs), talk: st.talk || null, stamp: j.stamp, counts: copy(st.c) };
         return sum;
       }
-      return { next: step, done, sum: () => sum, info: () => st, noisy: yes => { asked = null; if (yes) setMode({ mute: true }); }, mode: setMode,
-        left: () => st.q.filter(s => s.k !== '_a' && s.k !== 'end').length + st.back.length + (st.cur ? 1 : 0) };
+      return entry({ next: step, done, sum: () => sum, info: () => st, noisy: yes => { asked = null; if (yes) setMode({ mute: true }); }, mode: setMode,
+        left: () => st.q.filter(s => s.k !== '_a' && s.k !== 'end').length + st.back.length + (st.cur ? 1 : 0) });
     }
 
     /* ==================== 全答对是什么样（目录、测试用；记忆不动） ==================== */
@@ -648,7 +661,7 @@
     }
     const fix = ids => ({ kind: 'fix', ids: ids.filter(met).slice(0, 3), min: 2, also: [] });
 
-    return { today, next, run, steps, fix, used, notToday, skipBack, claim, minutes, stats, owes };
+    return entry({ today, next, run, steps, fix, used, notToday, skipBack, claim, minutes, stats, owes });
   }
   return { create, SEC, LATE, FULL, HALF };
 });

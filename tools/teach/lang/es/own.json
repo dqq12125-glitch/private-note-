@@ -200,6 +200,42 @@
   "isle.3": {
    "t": "Isla Campus",
    "no": "learner"
+  },
+  "isle.4": {
+   "t": "Isla Materias",
+   "no": "learner"
+  },
+  "isle.5": {
+   "t": "Isla Clubes",
+   "no": "learner"
+  },
+  "isle.6": {
+   "t": "Isla Reloj",
+   "no": "learner"
+  },
+  "isle.7": {
+   "t": "Isla Fiesta",
+   "no": "learner"
+  },
+  "isle.8": {
+   "t": "Isla Animales",
+   "no": "learner"
+  },
+  "isle.9": {
+   "t": "Ciudad Reglas",
+   "no": "learner"
+  },
+  "isle.10": {
+   "t": "Isla Deportes",
+   "no": "learner"
+  },
+  "isle.11": {
+   "t": "Isla Clima",
+   "no": "learner"
+  },
+  "isle.12": {
+   "t": "Isla Recuerdo",
+   "no": "learner"
   }
  },
  "lang": {
@@ -354,6 +390,78 @@
     "el": "la bolsa",
     "pl": "bolsas"
    }
+  },
+  "thing.gift": {
+   "t": "regalo",
+   "ok": ["regalito", "un regalito", "regalitos", "obsequio", "un obsequio"],
+   "f": {
+    "un": "un regalo",
+    "el": "el regalo",
+    "pl": "regalos"
+   }
+  },
+  "thing.animal": {
+   "t": "animal",
+   "ok": ["animalito", "un animalito", "el animalito", "animalitos"],
+   "f": {
+    "un": "un animal",
+    "el": "el animal",
+    "pl": "animales"
+   }
+  },
+  "thing.phone": {
+   "t": "celular",
+   "ok": ["teléfono", "un teléfono", "el teléfono", "teléfonos", "móvil", "un móvil", "el móvil", "móviles"],
+   "f": {
+    "un": "un celular",
+    "el": "el celular",
+    "pl": "celulares"
+   }
+  },
+  "thing.key": {
+   "t": "llave",
+   "ok": ["las llaves", "unas llaves"],
+   "f": {
+    "un": "una llave",
+    "el": "la llave",
+    "pl": "llaves"
+   }
+  },
+  "thing.medicine": {
+   "t": "medicina",
+   "ok": ["medicamento", "un medicamento", "el medicamento", "medicamentos", "remedio", "un remedio", "el remedio", "remedios", "pastilla", "una pastilla", "la pastilla", "las pastillas", "pastillas"],
+   "f": {
+    "un": "una medicina",
+    "el": "la medicina",
+    "pl": "medicinas"
+   }
+  },
+  "thing.passport": {
+   "t": "pasaporte",
+   "ok": ["identificación", "una identificación", "la identificación", "cédula", "una cédula", "la cédula", "documento", "un documento", "el documento", "DNI", "el DNI", "carnet", "un carnet", "el carnet"],
+   "f": {
+    "un": "un pasaporte",
+    "el": "el pasaporte",
+    "pl": "pasaportes"
+   }
+  },
+  "cloth.coat": {
+   "t": "abrigo",
+   "ok": ["chaqueta", "una chaqueta", "la chaqueta", "chaquetas", "chamarra", "una chamarra", "la chamarra", "campera", "una campera", "la campera", "casaca", "una casaca", "la casaca"],
+   "f": {
+    "un": "un abrigo",
+    "el": "el abrigo",
+    "pl": "abrigos"
+   }
+  },
+  "thing.umbrella": {
+   "t": "paraguas",
+   "ok": ["sombrilla", "una sombrilla", "la sombrilla", "sombrillas"],
+   "f": {
+    "un": "un paraguas",
+    "el": "el paraguas",
+    "pl": "paraguas"
+   }
   }
  },
  "drink": {
@@ -363,7 +471,8 @@
    "f": {
     "un": "un té",
     "el": "el té",
-    "pl": "té"
+    "pl": "té",
+    "al": "al té"
    }
   },
   "drink.coffee": {
@@ -372,7 +481,8 @@
    "f": {
     "un": "un café",
     "el": "el café",
-    "pl": "café"
+    "pl": "café",
+    "al": "al café"
    }
   },
   "drink.milk": {
@@ -381,7 +491,8 @@
    "f": {
     "un": "leche",
     "el": "la leche",
-    "pl": "leche"
+    "pl": "leche",
+    "al": "a la leche"
    }
   },
   "drink.juice": {
@@ -390,7 +501,8 @@
    "f": {
     "un": "un jugo",
     "el": "el jugo",
-    "pl": "jugo"
+    "pl": "jugo",
+    "al": "al jugo"
    }
   },
   "drink.cola": {
@@ -399,7 +511,8 @@
    "f": {
     "un": "un refresco",
     "el": "el refresco",
-    "pl": "refrescos"
+    "pl": "refrescos",
+    "al": "al refresco"
    }
   },
   "drink.hot-water": {
@@ -407,24 +520,8 @@
    "f": {
     "un": "agua caliente",
     "el": "el agua caliente",
-    "pl": "agua caliente"
-   }
-  },
-  "drink.beer": {
-   "t": "cerveza",
-   "f": {
-    "un": "una cerveza",
-    "el": "la cerveza",
-    "pl": "cervezas"
-   }
-  },
-  "drink.wine": {
-   "t": "vino",
-   "ok": ["vinos"],
-   "f": {
-    "un": "un vino",
-    "el": "el vino",
-    "pl": "vino"
+    "pl": "agua caliente",
+    "al": "al agua caliente"
    }
   },
   "drink.water": {
@@ -433,7 +530,8 @@
    "f": {
     "un": "agua",
     "el": "el agua",
-    "pl": "agua"
+    "pl": "agua",
+    "al": "al agua"
    }
   }
  },
@@ -444,7 +542,8 @@
    "f": {
     "un": "pan",
     "el": "el pan",
-    "pl": "pan"
+    "pl": "pan",
+    "al": "al pan"
    }
   },
   "food.noodles": {
@@ -452,7 +551,8 @@
    "f": {
     "un": "un plato de fideos",
     "el": "los fideos",
-    "pl": "fideos"
+    "pl": "fideos",
+    "al": "a los fideos"
    }
   },
   "food.egg": {
@@ -460,7 +560,8 @@
    "f": {
     "un": "un huevo",
     "el": "el huevo",
-    "pl": "huevos"
+    "pl": "huevos",
+    "al": "al huevo"
    }
   },
   "food.fish": {
@@ -469,7 +570,8 @@
    "f": {
     "un": "pescado",
     "el": "el pescado",
-    "pl": "pescado"
+    "pl": "pescado",
+    "al": "al pescado"
    }
   },
   "food.beef": {
@@ -478,7 +580,8 @@
    "f": {
     "un": "carne de res",
     "el": "la carne de res",
-    "pl": "carne de res"
+    "pl": "carne de res",
+    "al": "a la carne de res"
    }
   },
   "food.pork": {
@@ -487,7 +590,8 @@
    "f": {
     "un": "carne de cerdo",
     "el": "la carne de cerdo",
-    "pl": "carne de cerdo"
+    "pl": "carne de cerdo",
+    "al": "a la carne de cerdo"
    }
   },
   "food.shrimp": {
@@ -496,7 +600,8 @@
    "f": {
     "un": "un plato de camarones",
     "el": "los camarones",
-    "pl": "camarones"
+    "pl": "camarones",
+    "al": "a los camarones"
    }
   },
   "food.tofu": {
@@ -504,7 +609,8 @@
    "f": {
     "un": "tofu",
     "el": "el tofu",
-    "pl": "tofu"
+    "pl": "tofu",
+    "al": "al tofu"
    }
   },
   "food.beans": {
@@ -513,7 +619,8 @@
    "f": {
     "un": "un plato de frijoles",
     "el": "los frijoles",
-    "pl": "frijoles"
+    "pl": "frijoles",
+    "al": "a los frijoles"
    }
   },
   "food.cheese": {
@@ -522,7 +629,8 @@
    "f": {
     "un": "queso",
     "el": "el queso",
-    "pl": "queso"
+    "pl": "queso",
+    "al": "al queso"
    }
   },
   "food.soup": {
@@ -531,7 +639,8 @@
    "f": {
     "un": "una sopa",
     "el": "la sopa",
-    "pl": "sopa"
+    "pl": "sopa",
+    "al": "a la sopa"
    }
   },
   "food.salad": {
@@ -540,7 +649,8 @@
    "f": {
     "un": "una ensalada",
     "el": "la ensalada",
-    "pl": "ensalada"
+    "pl": "ensalada",
+    "al": "a la ensalada"
    }
   },
   "food.vegetables": {
@@ -549,7 +659,8 @@
    "f": {
     "un": "un plato de verduras",
     "el": "las verduras",
-    "pl": "verduras"
+    "pl": "verduras",
+    "al": "a las verduras"
    }
   },
   "food.fruit": {
@@ -558,7 +669,8 @@
    "f": {
     "un": "una fruta",
     "el": "la fruta",
-    "pl": "fruta"
+    "pl": "fruta",
+    "al": "a la fruta"
    }
   },
   "food.apple": {
@@ -566,7 +678,8 @@
    "f": {
     "un": "una manzana",
     "el": "la manzana",
-    "pl": "manzanas"
+    "pl": "manzanas",
+    "al": "a la manzana"
    }
   },
   "food.banana": {
@@ -575,7 +688,8 @@
    "f": {
     "un": "una banana",
     "el": "la banana",
-    "pl": "bananas"
+    "pl": "bananas",
+    "al": "a la banana"
    }
   },
   "food.orange": {
@@ -583,7 +697,8 @@
    "f": {
     "un": "una naranja",
     "el": "la naranja",
-    "pl": "naranjas"
+    "pl": "naranjas",
+    "al": "a la naranja"
    }
   },
   "food.tomato": {
@@ -592,7 +707,8 @@
    "f": {
     "un": "un tomate",
     "el": "el tomate",
-    "pl": "tomates"
+    "pl": "tomates",
+    "al": "al tomate"
    }
   },
   "food.potato": {
@@ -601,7 +717,8 @@
    "f": {
     "un": "una papa",
     "el": "la papa",
-    "pl": "papas"
+    "pl": "papas",
+    "al": "a la papa"
    }
   },
   "food.onion": {
@@ -609,7 +726,8 @@
    "f": {
     "un": "una cebolla",
     "el": "la cebolla",
-    "pl": "cebollas"
+    "pl": "cebollas",
+    "al": "a la cebolla"
    }
   },
   "food.sandwich": {
@@ -618,7 +736,8 @@
    "f": {
     "un": "un sándwich",
     "el": "el sándwich",
-    "pl": "sándwiches"
+    "pl": "sándwiches",
+    "al": "al sándwich"
    }
   },
   "food.pizza": {
@@ -626,7 +745,8 @@
    "f": {
     "un": "una pizza",
     "el": "la pizza",
-    "pl": "pizzas"
+    "pl": "pizzas",
+    "al": "a la pizza"
    }
   },
   "food.ice-cream": {
@@ -634,7 +754,8 @@
    "f": {
     "un": "un helado",
     "el": "el helado",
-    "pl": "helados"
+    "pl": "helados",
+    "al": "al helado"
    }
   },
   "food.chocolate": {
@@ -643,7 +764,58 @@
    "f": {
     "un": "un chocolate",
     "el": "el chocolate",
-    "pl": "chocolate"
+    "pl": "chocolate",
+    "al": "al chocolate"
+   }
+  },
+  "food.cake": {
+   "t": "pastel",
+   "ok": ["torta", "una torta", "la torta", "tortas", "queque", "un queque", "tarta", "una tarta", "ponqué", "bizcocho"],
+   "f": {
+    "un": "un pastel",
+    "el": "el pastel",
+    "pl": "pasteles",
+    "al": "al pastel"
+   }
+  },
+  "food.chicken": {
+   "t": "pollo",
+   "ok": ["un pollo", "carne de pollo"],
+   "f": {
+    "un": "pollo",
+    "el": "el pollo",
+    "pl": "pollo",
+    "al": "al pollo"
+   }
+  },
+  "food.rice": {
+   "t": "arroz",
+   "ok": ["un arroz"],
+   "f": {
+    "un": "arroz",
+    "el": "el arroz",
+    "pl": "arroz",
+    "al": "al arroz"
+   }
+  },
+  "food.meat": {
+   "t": "carne",
+   "ok": ["carnes", "las carnes"],
+   "f": {
+    "un": "carne",
+    "el": "la carne",
+    "pl": "carne",
+    "al": "a la carne"
+   }
+  },
+  "food.nuts": {
+   "t": "nueces",
+   "ok": ["nuez", "una nuez", "la nuez", "a la nuez", "frutos secos", "los frutos secos", "a los frutos secos", "maní", "el maní", "al maní", "cacahuate", "al cacahuate", "cacahuates", "los cacahuates", "a los cacahuates"],
+   "f": {
+    "un": "nueces",
+    "el": "las nueces",
+    "pl": "nueces",
+    "al": "a las nueces"
    }
   }
  },
@@ -793,6 +965,152 @@
   },
   "who.joy": {
    "t": "Joy"
+  },
+  "who.max": {
+   "t": "Max"
+  },
+  "who.ivy": {
+   "t": "Ivy"
+  },
+  "who.stim": {
+   "t": "Tim"
+  },
+  "who.gale": {
+   "t": "Gale"
+  },
+  "who.orion": {
+   "t": "Orión",
+   "ok": ["Orion"]
+  },
+  "who.amy": {
+   "t": "Amy"
+  },
+  "who.pip": {
+   "t": "Pip"
+  },
+  "who.swim": {
+   "t": "Entrenador",
+   "ok": ["Profe", "el entrenador"]
+  },
+  "who.ken": {
+   "t": "Ken"
+  },
+  "who.mlily": {
+   "t": "Lily"
+  },
+  "who.bun": {
+   "t": "Bun"
+  },
+  "who.slucy": {
+   "t": "Lucy"
+  },
+  "who.tick": {
+   "t": "Tick",
+   "ok": ["Tic"]
+  },
+  "who.hal": {
+   "t": "Hal"
+  },
+  "who.hands": {
+   "t": "Hands",
+   "ok": ["Hans", "Agujas"]
+  },
+  "who.keeper": {
+   "t": "Tock",
+   "ok": ["Toc", "Tac"]
+  },
+  "who.rose": {
+   "t": "Abuela Rosa"
+  },
+  "who.kamy": {
+   "t": "Amy"
+  },
+  "who.sugar": {
+   "t": "Azúcar",
+   "ok": ["Sugar"]
+  },
+  "who.clown": {
+   "t": "Globito",
+   "ok": ["Payaso Globito"]
+  },
+  "who.ann": {
+   "t": "Doña Ana"
+  },
+  "who.zootom": {
+   "t": "Tom"
+  },
+  "who.lamy": {
+   "t": "Amy"
+  },
+  "who.emax": {
+   "t": "Max"
+  },
+  "who.wu": {
+   "t": "Abuela Wu"
+  },
+  "who.ranger": {
+   "t": "Rosa"
+  },
+  "who.kim": {
+   "t": "Kim",
+   "ok": ["oficial Kim"]
+  },
+  "who.grey": {
+   "t": "Grey",
+   "ok": ["señor Grey", "don Grey", "Gray"]
+  },
+  "who.park": {
+   "t": "Park",
+   "ok": ["señora Park", "doña Park"]
+  },
+  "who.jay": {
+   "t": "Jay",
+   "ok": ["oficial Jay"]
+  },
+  "who.mei": {
+   "t": "Mei",
+   "ok": ["chef Mei"]
+  },
+  "who.ctom": {
+   "t": "Tom",
+   "ok": ["entrenador Tom"]
+  },
+  "who.gjoe": {
+   "t": "Abuelo Joe",
+   "ok": ["Joe", "don Joe"]
+  },
+  "who.lilsam": {
+   "t": "Sam",
+   "ok": ["Samito"]
+  },
+  "who.snow": {
+   "t": "Abuela Nieve",
+   "ok": ["Nieve", "doña Nieve"]
+  },
+  "who.skier": {
+   "t": "Lily"
+  },
+  "who.frost": {
+   "t": "Señor Frost",
+   "ok": ["Frost", "don Frost", "el señor Frost"]
+  },
+  "who.skye": {
+   "t": "Doctora Skye",
+   "ok": ["Skye", "la doctora Skye"]
+  },
+  "who.wken": {
+   "t": "Ken"
+  },
+  "who.kmei": {
+   "t": "Mei"
+  },
+  "who.tang": {
+   "t": "Abuelo Tang",
+   "ok": ["Tang", "don Tang"]
+  },
+  "who.monk": {
+   "t": "Sabio Ren",
+   "ok": ["Ren", "el sabio Ren"]
   }
  },
  "n": {
@@ -1104,6 +1422,64 @@
   },
   "n.100": {
    "t": "cien"
+  },
+  "n.200": {
+   "t": "doscientos",
+   "ok": ["doscientas"]
+  },
+  "n.300": {
+   "t": "trescientos",
+   "ok": ["trescientas"]
+  },
+  "n.400": {
+   "t": "cuatrocientos",
+   "ok": ["cuatrocientas"]
+  },
+  "n.500": {
+   "t": "quinientos",
+   "ok": ["quinientas"]
+  },
+  "n.600": {
+   "t": "seiscientos",
+   "ok": ["seiscientas"]
+  },
+  "n.700": {
+   "t": "setecientos",
+   "ok": ["setecientas"]
+  },
+  "n.800": {
+   "t": "ochocientos",
+   "ok": ["ochocientas"]
+  },
+  "n.900": {
+   "t": "novecientos",
+   "ok": ["novecientas"]
+  },
+  "n.108": {
+   "t": "ciento ocho",
+   "ok": ["uno cero ocho"]
+  },
+  "n.205": {
+   "t": "doscientos cinco",
+   "ok": ["dos cero cinco", "doscientas cinco"]
+  },
+  "n.305": {
+   "t": "trescientos cinco",
+   "ok": ["tres cero cinco", "trescientas cinco"]
+  },
+  "n.1000": {"t": "mil", "ok": ["un mil"]},
+  "n.2000": {"t": "dos mil"},
+  "n.3000": {"t": "tres mil"},
+  "n.4000": {"t": "cuatro mil"},
+  "n.5000": {"t": "cinco mil"},
+  "n.6000": {"t": "seis mil"},
+  "n.7000": {"t": "siete mil"},
+  "n.8000": {"t": "ocho mil"},
+  "n.9000": {"t": "nueve mil"},
+  "n.10000": {"t": "diez mil"},
+  "n.350": {
+   "t": "trescientos cincuenta",
+   "ok": ["tres cincuenta", "tres cinco cero", "trescientas cincuenta"]
   }
  },
  "word": {
@@ -1657,6 +2033,205 @@
     "al": "a la estación de policía",
     "pl": "estaciones de policía"
    }
+  },
+  "place.home": {
+   "t": "casa",
+   "f": {
+    "un": "casa",
+    "el": "la casa",
+    "de": "de casa",
+    "al": "a casa",
+    "pl": "casas"
+   }
+  },
+  "place.office": {
+   "t": "oficina",
+   "f": {
+    "un": "una oficina",
+    "el": "la oficina",
+    "de": "de la oficina",
+    "al": "a la oficina",
+    "pl": "oficinas"
+   }
+  },
+  "place.pharmacy": {
+   "t": "farmacia",
+   "ok": ["droguería", "una droguería", "la droguería", "de la droguería", "a la droguería"],
+   "f": {
+    "un": "una farmacia",
+    "el": "la farmacia",
+    "de": "de la farmacia",
+    "al": "a la farmacia",
+    "pl": "farmacias"
+   }
+  },
+  "loc.outside": {
+   "t": "afuera",
+   "ok": ["fuera", "la terraza"],
+   "no": "learner",
+   "f": {
+    "un": "afuera",
+    "el": "afuera",
+    "de": "de afuera",
+    "al": "afuera",
+    "pl": "afuera"
+   }
+  },
+  "place.mountain": {
+   "t": "montaña",
+   "ok": ["las montañas", "a las montañas", "de las montañas", "sierra", "la sierra", "a la sierra", "cerro", "el cerro", "al cerro"],
+   "f": {
+    "un": "una montaña",
+    "el": "la montaña",
+    "de": "de la montaña",
+    "al": "a la montaña",
+    "pl": "montañas"
+   }
   }
+ },
+ "act": {
+   "do.work": {"t": "trabajo", "f": {"inf": "trabajar", "tu": "trabajas", "inftu": "trabajar", "neg": "trabajes", "past": "trabajé"}},
+   "do.study": {"t": "estudio", "ok": ["voy a la escuela", "voy al colegio"], "f": {"inf": "estudiar", "tu": "estudias", "inftu": "estudiar", "neg": "estudies", "past": "estudié"}},
+   "do.rest": {"t": "descanso", "ok": ["me relajo"], "f": {"inf": "descansar", "tu": "descansas", "inftu": "descansar", "neg": "descanses", "past": "descansé"}},
+   "act.play": {"t": "juego ajedrez", "ok": ["juego al ajedrez", "jugar al ajedrez"], "f": {"inf": "jugar ajedrez", "tu": "juegas ajedrez", "inftu": "jugar ajedrez", "neg": "juegues ajedrez", "past": "jugué ajedrez"}},
+   "act.friends": {"t": "salgo con mis amigos", "ok": ["salgo con amigos", "salir con amigos", "veo a mis amigos", "me junto con mis amigos"], "f": {"inf": "salir con mis amigos", "tu": "sales con tus amigos", "inftu": "salir con tus amigos", "neg": "salgas con tus amigos", "past": "salí con mis amigos"}},
+   "act.dance": {"t": "bailo", "f": {"inf": "bailar", "tu": "bailas", "inftu": "bailar", "neg": "bailes", "past": "bailé"}},
+   "act.swim": {"t": "nado", "f": {"inf": "nadar", "tu": "nadas", "inftu": "nadar", "neg": "nades", "past": "nadé"}},
+   "act.sing": {"t": "canto", "f": {"inf": "cantar", "tu": "cantas", "inftu": "cantar", "neg": "cantes", "past": "canté"}},
+   "daily.getup": {"t": "me levanto", "ok": ["levantarse", "levantarte", "se levanta"], "f": {"inf": "levantarme", "tu": "te levantas", "inftu": "levantarte", "neg": "te levantes", "past": "me levanté"}},
+   "daily.bed": {"t": "me acuesto", "ok": ["me voy a dormir", "te vas a dormir", "acostarme", "acostarse", "se acuesta", "irme a dormir", "me duermo", "te duermes"], "f": {"inf": "dormir", "tu": "te acuestas", "inftu": "acostarte", "neg": "te acuestes", "past": "me acosté"}},
+   "daily.dinner": {"t": "ceno", "ok": ["la cena", "cena", "cenamos"], "f": {"inf": "cenar", "tu": "cenas", "inftu": "cenar", "neg": "cenes", "past": "cené"}},
+   "act.sit": {"t": "me siento", "ok": ["sentarse", "se sienta", "sentarnos", "siéntate", "siéntese"], "f": {"inf": "sentarme", "tu": "te sientas", "inftu": "sentarte", "neg": "te sientes", "past": "me senté"}},
+   "act.photo": {"t": "tomo fotos", "ok": ["tomar fotos", "tomo una foto", "toma una foto", "toma fotos", "tomas una foto", "tomes una foto", "tome fotos", "sacar fotos", "sacar una foto", "saques fotos", "saco fotos", "hacer una foto"], "f": {"inf": "tomar una foto", "tu": "tomas fotos", "inftu": "tomar una foto", "neg": "tomes fotos", "past": "tomé fotos"}},
+   "act.eat": {"t": "como", "ok": ["come", "coma", "comer algo"], "f": {"inf": "comer", "tu": "comes", "inftu": "comer", "neg": "comas", "past": "comí"}},
+   "act.wait": {"t": "espero", "ok": ["espera", "espere", "esperar un momento", "esperar un poco"], "f": {"inf": "esperar", "tu": "esperas", "inftu": "esperar", "neg": "esperes", "past": "esperé"}},
+   "act.cross": {"t": "cruzo la calle", "ok": ["cruza la calle", "cruce la calle", "cruzar", "cruza", "cruces", "cruzo"], "f": {"inf": "cruzar la calle", "tu": "cruzas la calle", "inftu": "cruzar la calle", "neg": "cruces la calle", "past": "crucé la calle"}}
+ },
+ "day": {
+   "day.mon": {"t": "lunes", "f": {"el": "el lunes", "pl": "lunes"}},
+   "day.tue": {"t": "martes", "f": {"el": "el martes", "pl": "martes"}},
+   "day.wed": {"t": "miércoles", "ok": ["miercoles"], "f": {"el": "el miércoles", "pl": "miércoles"}},
+   "day.thu": {"t": "jueves", "f": {"el": "el jueves", "pl": "jueves"}},
+   "day.fri": {"t": "viernes", "f": {"el": "el viernes", "pl": "viernes"}},
+   "day.sat": {"t": "sábado", "f": {"el": "el sábado", "pl": "sábados"}},
+   "day.sun": {"t": "domingo", "f": {"el": "el domingo", "pl": "domingos"}},
+   "day.weekend": {"t": "fin de semana", "ok": ["finde", "el finde"], "f": {"el": "el fin de semana", "pl": "fines de semana"}}
+ },
+ "reason": {
+   "reason.travel": {"t": "viajar", "ok": ["los viajes"]},
+   "reason.work": {"t": "mi trabajo", "ok": ["el trabajo", "trabajar"]},
+   "reason.talk": {"t": "hablar con la gente", "ok": ["hablar con mi familia", "hablar con las personas", "hablar con mis amigos"]}
+ },
+ "subject": {
+   "subject.maths": {"t": "matemáticas", "ok": ["mate", "matemática"], "f": {"el": "las matemáticas"}},
+   "subject.science": {"t": "ciencias", "ok": ["ciencia", "ciencias naturales"], "f": {"el": "las ciencias"}},
+   "subject.history": {"t": "historia", "f": {"el": "la historia"}},
+   "subject.geography": {"t": "geografía", "f": {"el": "la geografía"}},
+   "subject.art": {"t": "arte", "ok": ["artes", "dibujo"], "f": {"el": "el arte"}},
+   "subject.music": {"t": "música", "f": {"el": "la música"}},
+   "subject.sport": {"t": "educación física", "ok": ["deporte", "deportes", "gimnasia"], "f": {"el": "la educación física"}},
+   "subject.computing": {"t": "computación", "ok": ["informática", "computadoras"], "f": {"el": "la computación"}}
+ },
+ "hobby": {
+   "hobby.reading": {"t": "lectura", "ok": ["la lectura", "los libros"], "f": {"el": "leer"}},
+   "hobby.films": {"t": "cine", "ok": ["ver películas", "las películas", "películas"], "f": {"el": "el cine"}},
+   "hobby.series": {"t": "series", "ok": ["las series"], "f": {"el": "ver series"}},
+   "hobby.video-games": {"t": "videojuegos", "ok": ["los videojuegos", "jugar a los videojuegos", "los juegos de video"], "f": {"el": "jugar videojuegos"}},
+   "hobby.cooking": {"t": "cocina", "ok": ["la cocina"], "f": {"el": "cocinar"}},
+   "hobby.baking": {"t": "repostería", "ok": ["la repostería", "hacer pasteles", "hacer pan"], "f": {"el": "hornear"}},
+   "hobby.football": {"t": "fútbol", "ok": ["futbol", "el futbol", "jugar fútbol", "jugar al fútbol"], "f": {"el": "el fútbol"}},
+   "hobby.basketball": {"t": "básquetbol", "ok": ["basquetbol", "básquet", "el básquet", "baloncesto", "el baloncesto"], "f": {"el": "el básquetbol"}},
+   "hobby.badminton": {"t": "bádminton", "ok": ["badminton", "el badminton"], "f": {"el": "el bádminton"}},
+   "hobby.running": {"t": "atletismo", "ok": ["el atletismo", "salir a correr", "el running"], "f": {"el": "correr"}},
+   "hobby.cycling": {"t": "ciclismo", "ok": ["el ciclismo", "andar en bici", "la bicicleta", "la bici", "montar en bicicleta"], "f": {"el": "andar en bicicleta"}},
+   "hobby.hiking": {"t": "senderismo", "ok": ["hacer senderismo", "caminar en la montaña", "las caminatas", "hacer caminatas"], "f": {"el": "el senderismo"}},
+   "hobby.swimming": {"t": "natación", "ok": ["la natación"], "f": {"el": "nadar"}},
+   "hobby.yoga": {"t": "yoga", "ok": ["hacer yoga"], "f": {"el": "el yoga"}},
+   "hobby.dancing": {"t": "baile", "ok": ["el baile"], "f": {"el": "bailar"}},
+   "hobby.singing": {"t": "canto", "ok": ["el canto"], "f": {"el": "cantar"}},
+   "hobby.drawing": {"t": "dibujo", "ok": ["el dibujo", "arte", "el arte", "pintura", "la pintura", "pintar"], "f": {"el": "dibujar"}},
+   "hobby.photography": {"t": "fotografía", "ok": ["tomar fotos", "sacar fotos", "las fotos"], "f": {"el": "la fotografía"}},
+   "hobby.gardening": {"t": "jardinería", "ok": ["el jardín", "las plantas", "cuidar plantas"], "f": {"el": "la jardinería"}},
+   "hobby.travelling": {"t": "viajes", "ok": ["los viajes"], "f": {"el": "viajar"}},
+   "hobby.fishing": {"t": "pesca", "ok": ["la pesca"], "f": {"el": "pescar"}},
+   "hobby.board-games": {"t": "juegos de mesa", "ok": ["los juegos de mesa", "jugar a los juegos de mesa", "ajedrez", "el ajedrez", "jugar ajedrez", "jugar al ajedrez"], "f": {"el": "jugar juegos de mesa"}},
+   "hobby.music": {"t": "música", "f": {"el": "la música"}},
+   "hobby.sport": {"t": "deportes", "ok": ["deporte", "los deportes", "hacer deporte"], "f": {"el": "el deporte"}}
+ },
+ "adj": {
+   "adj.difficult": {"t": "difícil"},
+   "adj.fun": {"t": "divertido", "ok": ["divertida", "entretenido", "entretenida"]},
+   "adj.beautiful": {"t": "bonito", "ok": ["bonita", "bonitos", "bonitas", "lindo", "linda", "hermoso", "hermosa"]},
+   "adj.big": {"t": "grande", "f": {"f": "grande", "pl": "grandes", "fpl": "grandes"}},
+   "adj.small": {"t": "pequeño", "ok": ["chico", "chica", "chiquito", "chiquita"], "f": {"f": "pequeña", "pl": "pequeños", "fpl": "pequeñas"}},
+   "temp.cold": {"t": "frío", "ok": ["fría", "fríos", "frías", "caliente", "calientes", "calor"]},
+   "adj.interesting": {"t": "interesante", "ok": ["interesantes"]}
+ },
+ "month": {
+   "month.jan": {"t": "enero"},
+   "month.feb": {"t": "febrero"},
+   "month.mar": {"t": "marzo"},
+   "month.apr": {"t": "abril"},
+   "month.may": {"t": "mayo"},
+   "month.jun": {"t": "junio"},
+   "month.jul": {"t": "julio"},
+   "month.aug": {"t": "agosto"},
+   "month.sep": {"t": "septiembre", "ok": ["setiembre"]},
+   "month.oct": {"t": "octubre"},
+   "month.nov": {"t": "noviembre"},
+   "month.dec": {"t": "diciembre"}
+ },
+ "body": {
+   "part.tail": {"t": "cola", "ok": ["una cola", "colas", "colita", "la colita", "rabo", "el rabo", "un rabo"], "f": {"el": "la cola"}},
+   "body.head": {"t": "cabeza", "ok": ["cabecita", "la cabecita"], "f": {"el": "la cabeza"}},
+   "body.stomach": {"t": "estómago", "ok": ["panza", "la panza", "pancita", "la pancita", "barriga", "la barriga"], "f": {"el": "el estómago"}}
+ },
+ "size": {
+   "adj.long": {"t": "largo", "f": {"f": "larga", "pl": "largos", "fpl": "largas"}},
+   "adj.big": {"t": "grande", "f": {"f": "grande", "pl": "grandes", "fpl": "grandes"}},
+   "adj.small": {"t": "pequeño", "ok": ["chico", "chica", "chiquito", "chiquita"], "f": {"f": "pequeña", "pl": "pequeños", "fpl": "pequeñas"}}
+ },
+ "helper": {
+   "helper.ambulance": {"t": "ambulancia", "ok": ["la ambulancia"], "f": {"un": "una ambulancia"}},
+   "job.doctor": {"t": "médico", "ok": ["doctor", "doctora", "médica", "un doctor", "una doctora", "una médica"], "f": {"un": "un médico", "f": "médica"}}
+ },
+ "vehicle": {
+   "vehicle.bus": {"t": "autobús", "ok": ["el autobús", "bus", "camión", "colectivo", "ómnibus", "guagua", "autobuses"]},
+   "vehicle.train": {"t": "tren", "ok": ["el tren", "un tren", "trenes"]},
+   "vehicle.metro": {"t": "metro", "ok": ["el metro", "subte", "subterráneo"]},
+   "vehicle.taxi": {"t": "taxi", "ok": ["un taxi", "el taxi"]},
+   "vehicle.car": {"t": "auto", "ok": ["carro", "coche", "automóvil", "mi auto", "mi carro", "mi coche"]},
+   "vehicle.plane": {"t": "avión", "ok": ["el avión"]},
+   "vehicle.ferry": {"t": "barco", "ok": ["ferry", "transbordador", "lancha", "el barco"]},
+   "vehicle.bike": {"t": "bicicleta", "ok": ["bici", "mi bicicleta", "mi bici"]},
+   "vehicle.on-foot": {"t": "a pie", "ok": ["caminando", "andando"], "fuse": {"en": "a pie", "En": "A pie"}}
+ },
+ "taste": {
+   "taste.spicy": {"t": "picante", "ok": ["picoso", "picosa", "picantes"]},
+   "taste.sweet": {"t": "dulce", "ok": ["dulces"]}
+ },
+ "clothes": {
+   "cloth.coat": {"t": "abrigo", "ok": ["chaqueta", "una chaqueta", "la chaqueta", "chamarra", "una chamarra", "la chamarra", "campera", "una campera", "la campera", "casaca", "una casaca", "la casaca"], "f": {"un": "un abrigo", "el": "el abrigo", "pl": "abrigos"}},
+   "clothes.hat": {"t": "gorro", "ok": ["gorra", "una gorra", "la gorra", "sombrero", "un sombrero", "el sombrero"], "f": {"un": "un gorro", "el": "el gorro", "pl": "gorros"}},
+   "clothes.gloves": {"t": "guantes", "ok": ["un par de guantes", "tus guantes"], "f": {"un": "unos guantes", "el": "los guantes", "pl": "guantes"}},
+   "clothes.scarf": {"t": "bufanda", "ok": ["chalina", "una chalina", "la chalina"], "f": {"un": "una bufanda", "el": "la bufanda", "pl": "bufandas"}},
+   "clothes.boots": {"t": "botas", "ok": ["un par de botas", "tus botas"], "f": {"un": "unas botas", "el": "las botas", "pl": "botas"}},
+   "clothes.shoes": {"t": "zapatos", "ok": ["tus zapatos", "tenis", "unos tenis", "los tenis", "zapatillas", "unas zapatillas", "las zapatillas"], "f": {"un": "unos zapatos", "el": "los zapatos", "pl": "zapatos"}},
+   "clothes.sweater": {"t": "suéter", "ok": ["chompa", "una chompa", "la chompa", "buzo", "un buzo", "el buzo", "saco", "un saco", "el saco"], "f": {"un": "un suéter", "el": "el suéter", "pl": "suéteres"}},
+   "clothes.shirt": {"t": "camisa", "ok": ["camiseta", "una camiseta", "la camiseta", "playera", "una playera", "la playera", "remera", "una remera", "la remera", "polera", "una polera", "la polera"], "f": {"un": "una camisa", "el": "la camisa", "pl": "camisas"}},
+   "clothes.trousers": {"t": "pantalón", "ok": ["unos pantalones", "los pantalones"], "f": {"un": "un pantalón", "el": "el pantalón", "pl": "pantalones"}}
+ },
+ "when": {
+   "time.tomorrow": {"t": "mañana"},
+   "part.evening": {"t": "esta tarde", "ok": ["en la tarde", "por la tarde", "esta noche", "en la noche", "por la noche"]},
+   "time.nextweek": {"t": "la próxima semana", "ok": ["la semana que viene", "la semana próxima", "la otra semana", "la siguiente semana"]},
+   "time.thisweekend": {"t": "este fin de semana", "ok": ["el fin de semana", "este finde", "el finde"]},
+   "time.yesterday": {"t": "ayer", "ok": ["anoche", "ayer en la tarde", "ayer por la tarde", "ayer en la noche", "ayer por la noche"]},
+   "time.lastweek": {"t": "la semana pasada", "ok": ["el fin de semana pasado"]}
+ },
+ "book": {
+   "table.for": {"t": "una mesa", "ok": ["mesa"]},
+   "for.nights": {"t": "una habitación", "ok": ["habitación", "un cuarto", "cuarto", "una pieza"]},
+   "ticket.to": {"t": "un boleto", "ok": ["boleto", "boletos", "un pasaje", "un tiquete", "un tíquet"]}
  }
 }

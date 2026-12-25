@@ -42,12 +42,13 @@ PEAK = 0.84           # 最高点不超过 −1.5 dB
 # k = 音高和音色一起抬高 / 压低几倍（先合成得慢一点、再按倍数放快：小孩 > 1，老人 < 1）；sp = 语速（1 = Kokoro 平常的）。
 # 本机只有这些声音：英语 3 女 3 男，西语 1 女 1 男，日语 4 女 1 男，中文 4 女 4 男。人不够的用别的声音掺进音色里。
 def V(tim, pro, k=1.0, sp=0.95): return {'tim': tim if isinstance(tim, dict) else {tim: 1}, 'pro': pro, 'k': k, 'sp': sp}
+# 波利船长 2026-12-22 改成女的：四种语言都掺一半 ef_dora（听着是同一个人），比别的女声低一点、说得快一点。方子是照别的人定的，还没录、没人听过。
 VOICES = {
     'en': {
         'f': V('af_heart', 'af_heart', 1, .90), 'm': V('am_michael', 'am_michael', 1, .90),
         'sam': V({'af_bella': .6, 'am_puck': .4}, 'af_bella', 1.20, .95), 'costa': V({'am_michael': .5, 'am_fenrir': .5}, 'am_michael', .90, .86),
         'rosa': V({'af_bella': .7, 'af_nicole': .3}, 'af_bella', .91, .85), 'tom': V('am_fenrir', 'am_fenrir', 1, 1.12),
-        'polly': V('am_puck', 'am_puck', 1.12, 1.0), 'echo': V('af_bella', 'af_bella', 1, .92), 'hugo': V({'am_fenrir': .7, 'am_puck': .3}, 'am_fenrir', .93, .95),
+        'polly': V({'af_heart': .5, 'ef_dora': .5}, 'af_bella', .96, 1.0), 'echo': V('af_bella', 'af_bella', 1, .92), 'hugo': V({'am_fenrir': .7, 'am_puck': .3}, 'am_fenrir', .93, .95),
         'rick': V('am_puck', 'am_puck', 1.04, .98), 'pen': V({'af_heart': .5, 'af_bella': .5}, 'af_heart', .97, .95), 'lucy': V('af_heart', 'af_heart', 1.22, .93),
         'clerk': V({'am_michael': .6, 'am_puck': .4}, 'am_michael', 1.06, .97), 'brush': V({'am_puck': .5, 'am_michael': .5}, 'am_puck', .95, .90),
     },
@@ -55,7 +56,7 @@ VOICES = {
         'f': V('ef_dora', 'ef_dora', 1, .90), 'm': V('em_alex', 'em_alex', 1, .90),
         'sam': V({'ef_dora': .7, 'af_bella': .3}, 'ef_dora', 1.18, .95), 'costa': V({'em_alex': .6, 'am_fenrir': .4}, 'em_alex', .89, .86),
         'rosa': V({'ef_dora': .6, 'af_nicole': .4}, 'ef_dora', .90, .85), 'tom': V({'em_alex': .5, 'am_fenrir': .5}, 'em_alex', 1, 1.12),
-        'polly': V({'em_alex': .5, 'am_puck': .5}, 'em_alex', 1.14, 1.0), 'echo': V({'ef_dora': .6, 'af_bella': .4}, 'ef_dora', 1, .92), 'hugo': V({'em_alex': .7, 'am_michael': .3}, 'em_alex', .94, .95),
+        'polly': V({'ef_dora': .5, 'zf_xiaoxiao': .5}, 'ef_dora', .96, 1.0), 'echo': V({'ef_dora': .6, 'af_bella': .4}, 'ef_dora', 1, .92), 'hugo': V({'em_alex': .7, 'am_michael': .3}, 'em_alex', .94, .95),
         'rick': V({'em_alex': .6, 'am_puck': .4}, 'em_alex', 1.06, .98), 'pen': V({'ef_dora': .5, 'af_heart': .5}, 'ef_dora', .97, .95), 'lucy': V({'ef_dora': .5, 'af_heart': .5}, 'ef_dora', 1.22, .93),
         'clerk': V({'em_alex': .5, 'am_michael': .5}, 'em_alex', 1.06, .97), 'brush': V({'em_alex': .6, 'zm_yunxi': .4}, 'em_alex', .96, .90),
     },
@@ -63,7 +64,7 @@ VOICES = {
         'f': V('jf_alpha', 'jf_alpha', 1, .90), 'm': V('jm_kumo', 'jm_kumo', 1, .90),
         'sam': V({'jf_tebukuro': .6, 'jf_nezumi': .4}, 'jf_tebukuro', 1.08, .95), 'costa': V({'jm_kumo': .6, 'am_fenrir': .4}, 'jm_kumo', .89, .86),
         'rosa': V({'jf_gongitsune': .7, 'af_nicole': .3}, 'jf_gongitsune', .86, .85), 'tom': V({'jm_kumo': .5, 'am_fenrir': .5}, 'jm_kumo', 1, 1.12),
-        'polly': V({'jm_kumo': .5, 'am_puck': .5}, 'jm_kumo', 1.14, 1.0), 'echo': V('jf_gongitsune', 'jf_gongitsune', 1, .92), 'hugo': V({'jm_kumo': .7, 'am_michael': .3}, 'jm_kumo', .94, .95),
+        'polly': V({'jf_alpha': .5, 'ef_dora': .5}, 'jf_alpha', .96, 1.0), 'echo': V('jf_gongitsune', 'jf_gongitsune', 1, .92), 'hugo': V({'jm_kumo': .7, 'am_michael': .3}, 'jm_kumo', .94, .95),
         'rick': V({'jm_kumo': .6, 'am_puck': .4}, 'jm_kumo', 1.06, .98), 'pen': V({'jf_alpha': .5, 'jf_gongitsune': .5}, 'jf_alpha', .97, .95), 'lucy': V('jf_nezumi', 'jf_nezumi', 1.20, .93),
         'clerk': V({'jm_kumo': .5, 'zm_yunxi': .5}, 'jm_kumo', 1.06, .97), 'brush': V({'jm_kumo': .5, 'am_michael': .5}, 'jm_kumo', .96, .90),
     },
@@ -71,7 +72,7 @@ VOICES = {
         'f': V('zf_xiaoxiao', 'zf_xiaoxiao', 1, .90), 'm': V('zm_yunxi', 'zm_yunxi', 1, .90),
         'sam': V('zm_yunxia', 'zm_yunxia', 1.12, .95), 'costa': V('zm_yunjian', 'zm_yunjian', .90, .86),
         'rosa': V('zf_xiaobei', 'zf_xiaobei', .88, .85), 'tom': V('zm_yunyang', 'zm_yunyang', 1, 1.10),
-        'polly': V({'zm_yunxi': .5, 'am_puck': .5}, 'zm_yunxi', 1.14, 1.0), 'echo': V('zf_xiaoni', 'zf_xiaoni', 1, .92), 'hugo': V('zm_yunjian', 'zm_yunjian', 1, .96),
+        'polly': V({'zf_xiaoxiao': .5, 'ef_dora': .5}, 'zf_xiaoxiao', .96, 1.0), 'echo': V('zf_xiaoni', 'zf_xiaoni', 1, .92), 'hugo': V('zm_yunjian', 'zm_yunjian', 1, .96),
         'rick': V({'zm_yunxi': .6, 'zm_yunyang': .4}, 'zm_yunxi', 1.05, .98), 'pen': V('zf_xiaoyi', 'zf_xiaoyi', .97, .95), 'lucy': V('zf_xiaoyi', 'zf_xiaoyi', 1.12, .93),
         'clerk': V({'zm_yunyang': .6, 'zm_yunxia': .4}, 'zm_yunyang', 1.06, .97), 'brush': V({'zm_yunyang': .5, 'zm_yunjian': .5}, 'zm_yunyang', .95, .90),
     },
@@ -295,7 +296,7 @@ HF_HOME = os.environ.setdefault('HF_HOME', 'D:/Claude/tools/hf-home')
 os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['TRANSFORMERS_OFFLINE'] = '1'
 WHISPER_PT = os.environ.get('ECHO_WHISPER_PT', os.path.join(os.path.expanduser('~'), '.cache', 'whisper', 'small.pt'))
-SEX = {'f': 'f', 'm': 'm', 'sam': 'm', 'costa': 'm', 'rosa': 'f', 'tom': 'm', 'polly': 'm', 'echo': 'f', 'hugo': 'm', 'rick': 'm', 'pen': 'f', 'lucy': 'f', 'clerk': 'm', 'brush': 'm'}
+SEX = {'f': 'f', 'm': 'm', 'sam': 'm', 'costa': 'm', 'rosa': 'f', 'tom': 'm', 'polly': 'f', 'echo': 'f', 'hugo': 'm', 'rick': 'm', 'pen': 'f', 'lucy': 'f', 'clerk': 'm', 'brush': 'm'}
 SEX.update(CAST)
 ALT_POOL = {
     'en': {'f': ['af_bella', 'af_heart', 'af_nicole'], 'm': ['am_fenrir', 'am_michael', 'am_puck']},
