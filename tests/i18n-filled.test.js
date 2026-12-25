@@ -177,5 +177,14 @@ for (const l of FOUR) {
   const bad = c.filter(en => { const w = en.match(/\b(went|ate|battled|stopped)\b/i)[0]; return !has(I.line(en, { ui: l, lang: 'en' }) || '', w) || has(I.line(en, { ui: l, lang: 'zh' }) || w, w); });
   check(c.length === 5 && !bad.length, l + '：讲过去式的 5 句，学英语留英文原词、学别的语言不留', [c.length, bad]);
 }
+// ---------- 同一句台词只写在一份文件里 ----------
+// 写了两份时，文件名排在后面的那份盖住前面的：改了前面那份，页面上不会变（story-auto.json 是垫底的，不算）
+for (const l of FIVE) {
+  const D0 = 'tools/i18n/', dir = D0 + l + '/', at = {}, two = [];
+  [D0 + 'story-' + l + '.json'].concat(fs.readdirSync(R(dir)).filter(f => /^story-.*\.json$/.test(f) && f !== 'story-auto.json').map(f => dir + f)).filter(f => fs.existsSync(R(f))).forEach(f => {
+    for (const k of Object.keys(JSON.parse(read(f)))) { if (k[0] === '_') continue; if (at[k]) two.push([k, at[k], f]); at[k] = f; }
+  });
+  check(!two.length, l + '：没有一句台词写在两份文件里', two.slice(0, 5));
+}
 console.log(fail ? '\n有 ' + fail + ' 项没过' : '\n全部通过（' + REAL.length + ' 句）');
 process.exit(fail ? 1 : 0);

@@ -67,6 +67,11 @@ def trim(wav, sr=24000):
     a = max(0, loud[0] * k - int(0.10 * sr)); b = min(len(wav), (loud[-1] + 1) * k + int(0.15 * sr))
     return wav[a:b]
 
+def _level(fn):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import level; sys.path.pop(0)
+    r = level.fix(open(fn, 'rb').read())
+    if r:
+        with open(fn, 'wb') as f: f.write(r[0])
 def write_ogg(fn, wav):   # 24 kHz 单声道浮点 → Opus/Ogg（经 ffmpeg 管道）；先写临时文件再改名，中途断了不留半截文件
     tmp = fn + '.part'
     p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', 'pipe:0', '-c:a', 'libopus', '-b:a', '%dk' % OPUS_KBPS,
@@ -267,6 +272,7 @@ for e in lines:
         if TRIM: wav = trim(wav)
         wav = np.concatenate([wav, np.zeros(2400, dtype=wav.dtype)])   # 结尾留 0.1 秒
         write_ogg(fn, wav)
+        _level(fn)   # 收成一样响、切掉开头结尾的空白（tools/voice/level.py）
         if READ: INPUTS[g + '/' + key(e['t'])] = inp
         n += 1
         if n % 100 == 0: print(n, 'clips', '%.0fs' % (time.time() - t0), flush=True); _save_inputs()

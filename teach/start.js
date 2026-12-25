@@ -6,7 +6,9 @@
 // TeachStart.isOpen() → bool       正开着没有
 // TeachStart.back() → bool         处理返回键
 // TeachStart.redraw()              界面语言晚到时重画当前页
-// TeachStart.adult(why, done)      EchoTeach.ensureAdult(why, done)：只出还缺的那几页（同意 → 家长密码 → 登录），全过了才叫 done()
+// TeachStart.adult(why, done)      EchoTeach.ensureAdult(why, done)：只出还缺的那几页（是谁 → 手机和账号对不上 → 这里开没开 → 同意 → 登录；孩子只有家长密码），全过了才叫 done()
+// open({ step: 'who', once: 1 })   以前玩过、分不清是谁的：只问这一次，答完回首页
+// 谁在学只有 who.js 能改；「你选的是……对吗」和往大改的三道锁在 who-ui.js 的 pick
 (function (global) {
   'use strict';
 
@@ -30,7 +32,7 @@
     return;
   }
 
-  let box = null, K = null, stage = null, sheet = null, step = 'lang', tryInfo = null, active = false;
+  let box = null, K = null, stage = null, sheet = null, step = 'lang', tryInfo = null, active = false, once = false;
   const M = () => window.EchoTeach;
   const E = () => M() && M().E;
   const T = () => { const s = M() && M().S; if (!s) return {}; if (!s.teach || typeof s.teach !== 'object') s.teach = { v: 1 }; return s.teach; };
@@ -268,7 +270,7 @@
 
   // ---------- 第 2 屏：谁来学 ----------
   function renderWho() {
-    const scr = mountBase({ sand: true, grass: true, place: 'beach', onBack: () => go('lang'), globe: true });
+    const scr = mountBase({ sand: true, grass: true, place: 'beach', onBack: once ? null : () => go('lang'), globe: true });
     const tag = K.tag({ t: t('who.q'), big: true });
     scr.sky.appendChild(tag);
 
@@ -286,15 +288,17 @@
         hole: 'left',
         onTap: () => {
           unlockAudio();
-          const st = T();
-          st.who = o.id;
-          M().fields();
-          M().guessCountry();
-          st.step = st.old ? 'find' : 'much';
-          M().save();
-          // 孩子：先请家长设密码（game.js 的 pinInvite；可以先不设，只问一次），再往下走。大人直接往下
-          const e = E(), on = () => go(st.step);
-          if (e && e.pinInvite) e.pinInvite(on); else on();
+          // 先问一句「你选的是……对吗」（who-ui.js 的 pick）；选了孩子又退回来往大选的，还要过三道锁。过了才往下，没过就还在这一页
+          EchoWhoUI.pick(o.id, () => {
+            const st = T();
+            M().fields();
+            M().guessCountry();
+            if (!once) st.step = st.old ? 'find' : 'much';
+            M().save();
+            // 孩子：先请家长设密码（game.js 的 pinInvite；可以先不设，只问一次），再往下走。大人直接往下
+            const e = E(), on = () => { if (once) { once = false; close(); M().start(); } else go(st.step); };
+            if (e && e.pinInvite) e.pinInvite(on); else on();
+          });
         },
       });
       btn.dataset.who = o.id;
@@ -422,6 +426,8 @@
       st.done[u.z + '.big'] = Object.assign(st.done[u.z + '.big'] || {}, { s: 1 });
     });
     K0.claim(ids, 14);
+    // 两段试聊都说下来了：和岛民聊天直接用第 3 级（能连着说）。觉得不合适，设置里「能力检测」那一页照旧能调低、调高一级
+    const P0 = M().S.place; if (P0) { P0.talk = 3; P0.adj = 0; if (!(P0.auto >= 0)) P0.auto = P0.lv; }
     st.step = 'done';
     M().save();
   }
@@ -526,7 +532,7 @@
   function open(opts) {
     opts = opts || {};
     const st = T();
-    step = opts.step || st.step || 'lang';
+    step = opts.step || st.step || 'lang'; once = !!opts.once;
     if (step === 'lesson1') { startLesson1(); return; }
     if (step === 'done') { close(); M().home(true); return; }
     active = true;
@@ -538,53 +544,61 @@
   function back() {
     if (!active) return false;
     if (sheet) { sheet.close(); sheet = null; return true; }
-    if (step === 'who') { go('lang'); return true; }
+    if (step === 'who') { if (!once) go('lang'); return true; }
     if (step === 'much') { go('who'); return true; }
     if (step === 'try') { go('much'); return true; }
     if (step === 'pick') { go(T().old ? 'find' : (tryInfo ? 'tryResult' : 'try')); return true; }
     return true;
   }
 
-  // ---------- ensureAdult(why, done)：只出还缺的那几页（同意 → 孩子的家长密码 → 登录）----------
+  // ---------- ensureAdult(why, done)：只出还缺的那几页（这里开没开 → 同意 → 登录；孩子只有家长密码）----------
+  // 13 岁以下（全世界）没有 AI、没有登录、没有买东西的门：从哪里点来的都只说一句，不问同意、不让他登录
   function adult(why, done) {
-    const need = M().adultNeed(why);
-    const fin = ok => { if (ok && typeof done === 'function') done(); return ok; };
-    if (!need.length) return Promise.resolve(fin(true));
-
-    const whyTxt = t('ad.' + why);
-    let idx = 0, said = false;
-
+    const W = window.EchoWho, U = window.EchoWhoUI, A = window.EchoAccount, again = ok => (ok ? adult(why, done) : false);
+    const page = f => new Promise(res => f(() => res(true), () => res(false)));   // who-ui.js 的一页：弄好了 true，自己关掉了 false
+    // 先问是谁（手机上还没答过的）
+    if (W.phone() === null) return page((ok, off) => U.ask({}, ok, off)).then(again);
+    const door = /^(cloud|chat|buy)$/.test(why), f = { chat: 'talk', cloud: 'asr' }[why] || 'buy';
+    if (door && W.child() && !(why === 'buy' && A && A.signed())) {
+      // 他选的是 13 岁以上，是账号（或者以前登录过的）写着孩子：说清楚两边不一样。别的就一句「这里没开」
+      if (!/^(kid|small)$/.test(W.phone()) && W.mix()) return page((ok, off) => U.mix(ok, off)).then(again);
+      return A && A.openFor ? A.openFor(f).then(() => false) : Promise.resolve(false);
+    }
+    // 先看这里开没开，再问同意，再登录。登录着的去看账号那一页不用问（没网也看得到自己的东西）
+    if (door && A && A.openFor && !(why === 'buy' && A.signed())) return A.openFor(f, () => adult(why, done)).then(ok => (ok ? (W.child() ? adult(why, done) : steps(why, done)) : false));
+    return steps(why, done);
+  }
+  function steps(why, done) {
+    const U = window.EchoWhoUI, page = f => new Promise(res => f(() => res(true), () => res(false)));
+    const need = M().adultNeed(why), whyTxt = t(why === 'buy' ? 'me.acc' : 'ad.' + why);
+    let idx = 0;
     function runStep() {
-      if (idx >= need.length) return Promise.resolve(fin(true));
+      if (idx >= need.length) { if (typeof done === 'function') done(); return Promise.resolve(true); }
       const cur = need[idx++];
-      // 孩子：点了同意还不算，家长输对密码以后才记下同意（记下以前什么都不出这台手机，EchoTeach.held）
-      if (cur === 'agree') return askAgree(whyTxt).then(ok => { if (!ok) return false; said = true; if (!need.includes('pin')) keepAgree(); return runStep(); });
-      if (cur === 'pin') return askPin(whyTxt).then(ok => { if (!ok) return false; if (said) keepAgree(); return runStep(); });
+      // 「谁在学」：那一页上写着「不是的话先去改」，点了就回去选，选完从头再来
+      if (cur === 'agree') {
+        return showAgree(whyTxt).then(ok => {
+          if (ok === 'who') return page((g, off) => U.ask({}, g, off)).then(() => adult(why, done));
+          return ok && keepAgree() ? runStep() : false;
+        });
+      }
+      if (cur === 'pin') return askPin(whyTxt).then(ok => (ok ? runStep() : false));
       if (cur === 'sign') return askSign().then(ok => (ok ? runStep() : false));
-      return runStep();
+      return Promise.resolve(false);
     }
     return runStep();
   }
 
-  // 记下同意，再把同意以前压着的联网的事做了（账号、课程包目录）
+  // 记下同意（who.js，按人记，每门课都算），再把同意以前压着的联网的事做了（账号、课程包目录）。
+  // 那一页是给 13 岁以上的自己看的；中途换了人、手机存不进去的都不算，返回 false
+  const docV = () => (window.EchoSetup && EchoSetup.docV ? EchoSetup.docV() : '');
   function keepAgree() {
-    const s = M().S;
-    if (!s) return;
-    const kid = !!(E() && E().kidMode && E().kidMode());
-    const v = window.EchoSetup && EchoSetup.docV ? EchoSetup.docV() : '';
-    const f = s.settings.family && typeof s.settings.family === 'object' ? s.settings.family : (s.settings.family = { who: kid ? 'kid' : 'open', step: '', done: '' });
-    f.consent = { at: Date.now(), v };
-    M().save();
+    if (!EchoWho.agree(docV(), { of: 'self' })) return false;
     try { if (window.EchoAccount && EchoAccount.wake) EchoAccount.wake(); } catch (e) { /* 没有账号模块 */ }
     try { if (window.EchoPacks && EchoPacks.wake) EchoPacks.wake(); } catch (e) { /* 没有课程包 */ }
+    return true;
   }
-
-  // 同意那一页要写对声音交给谁处理（阿里云 / 谷歌，setup.js 的 docV）：这时候才问一次服务器（GET /v1/health，什么都不带），最多等 2.5 秒
-  function askAgree(whyTxt) {
-    const A = window.EchoAccount;
-    const pub = A && A.askPub ? Promise.race([A.askPub(true), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
-    return pub.then(() => showAgree(whyTxt));
-  }
+  // 同意那一页 → true（同意了）、'who'（要改「谁在学」）、false（关掉了）。这一页不联网
   function showAgree(whyTxt) {
     return new Promise(res => {
       const wrap = document.createElement('div');
@@ -600,23 +614,20 @@
         if (wrap.parentNode) wrap.remove();
         res(ok);
       };
-      const kid = E() && E().kidMode && E().kidMode();
       const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
-      // 同意的是什么写在这一页上（七种语言）：声音交给谁处理（谷歌的另有一句，和存下来的 docV 的 +gm 对得上）、服务器留什么、
-      // 不满 13 岁要家长（以前的首次设置也是这一条）。孩子：家长看，家长密码在后面
-      const gm = !!(window.EchoAccount && EchoAccount.aiProv && EchoAccount.aiProv() === 'gemini');
-      const noteLines = [kid ? t('ad.kid') : '', t('ad.read'), '· ' + t(gm ? 'ad.note.gm' : 'ad.note'), '· ' + t('ad.keep'), kid ? '' : t('ad.age')].filter(Boolean).join('\n');
+      // 同意的是什么写在这一页上（七种语言）：声音交给谁处理（写的是谷歌；换一家要先换字、setup.js 的 DOC_V 加一）、服务器留什么、我是本人
+      const noteLines = [t('ad.read'), '· ' + t('ad.note'), '· ' + t('ad.keep'), t('ad.age')].join('\n');
       // 隐私说明：公开版（云端）openDoc 会换成公开版自己的那份（pages/privacy-en.html / privacy-zh.html，2026-12-21 起），家庭版是 pages/privacy.html
       const rows = [
         { icon: 'eye', t: cap(t('terms.b')), onTap: () => { if (window.EchoSetup && EchoSetup.openDoc) EchoSetup.openDoc('privacy'); } },
         { icon: 'eye', t: cap(t('terms.a')), onTap: () => { if (window.EchoSetup && EchoSetup.openDoc) EchoSetup.openDoc('terms'); } },
-      ].filter(Boolean);
+      ];
       const sh = km.sheet({
         title: whyTxt,
         rows,
         go: {
           t: t('ad.agree'),
-          onTap: () => done(true),   // 记下同意在 adult() 里（孩子要等家长密码）
+          onTap: () => done(true),   // 记下同意在 steps() 里
         },
         onClose: () => done(false),
       });
@@ -624,6 +635,7 @@
       const inner = sh && sh.el && sh.el.querySelector('.te-in');
       const rowsEl = inner && inner.querySelector('.rows');
       if (inner && rowsEl && noteLines) inner.insertBefore(km.note(noteLines), rowsEl);
+      if (inner) inner.appendChild(km.plain({ icon: 'me', t: t('who.q'), onTap: () => done('who') }));   // 不是本人、选错了的：回去改
     });
   }
 
@@ -637,7 +649,7 @@
       if (okNow) { finish(true); return; }
       const tm = setInterval(() => {
         const m = document.getElementById('modal');
-        if (m && m.hidden && !settled) finish(false);
+        if (m && m.hidden && !EchoWhoUI.isOpen() && !settled) finish(false);   // 第一次设密码以前要先算那道题，那时候弹窗还没开
       }, 200);
     });
   }
@@ -648,7 +660,11 @@
       if (!A || (A.signed && A.signed())) { res(true); return; }
       if (!A.signInSheet) { res(false); return; }
       let settled = false;
-      const onAcc = () => { if (A.signed && A.signed()) finish(true); };
+      // 登录好了还要等账号里有了年龄段（老账号空着的，who-ui.js 的 account 会接着问）。登进来的是孩子的账号：不接着往下
+      const good = () => { const me = A.me && A.me(); return !!(A.signed && A.signed() && (!me || me.ageGroup)) && !EchoWho.child(); };
+      // 登录那一下后面还可能接着出「这个账号会记成」「两边对不上」那几页，收尾时会把弹窗关掉（account.js 的 session、proceed）：
+      // 等它们都完了再往下走，不然刚打开的那一页也被一起关掉
+      const onAcc = () => setTimeout(() => { if (good() && !EchoWhoUI.isOpen()) finish(true); }, 0);
       const finish = ok => {
         if (settled) return;
         settled = true;
@@ -660,7 +676,7 @@
       A.signInSheet();
       const tm = setInterval(() => {
         const m = document.getElementById('modal');
-        if (m && m.hidden && !settled) finish(!!(A.signed && A.signed()));
+        if (m && m.hidden && !EchoWhoUI.isOpen() && !settled) finish(good());
       }, 250);
     });
   }

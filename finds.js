@@ -187,8 +187,8 @@
       if ('^v<>'.includes(c)) ban(x, y, 2); else if ('ZK%UeuI:_@B*o'.includes(c)) ban(x, y, 1); else if ('nbOLw|,'.includes(c)) { put(no, x, y); cross(no, x, y); } else if ('~D'.includes(c)) cross(wet, x, y);
       else if (DOOR.includes(c)) { put(no, x, y); ban(x, y + 1, 1); }
     }
-    (m.npcs || []).forEach(n => { ban(n.x, n.y, 1); if (n.ox != null) ban(n.ox, n.oy, 1); if (!n.showIf && !n.hideIf && n.role !== 'guard') put(men, n.x, n.y); });
-    [].concat(m.hidden || [], m.boulders || [], m.gates || [], m.picks || [], m.signs || [], m.dives || [], m.surfaces || []).forEach(q => q && q.x != null && ban(q.x, q.y, 1));
+    (m.npcs || []).forEach(n => { if (n.hm) return; ban(n.x, n.y, 1); if (n.ox != null) ban(n.ox, n.oy, 1); if (!n.showIf && !n.hideIf && n.role !== 'guard') put(men, n.x, n.y); });
+    [].concat(root.EchoHomes ? root.EchoHomes.cells(m.id) : [], m.hidden || [], m.boulders || [], m.gates || [], m.picks || [], m.signs || [], m.dives || [], m.surfaces || []).forEach(q => q && q.x != null && ban(q.x, q.y, 1));
     (m.warps || []).forEach(q => ban(q.x, q.y, 1)); if (m.start) ban(m.start.x, m.start.y, 1);
     Object.keys(m.paintAs || {}).forEach(putK);
     // 道具：占的格子、伸进路里的小东西（长椅、花盆……）都让开
@@ -432,7 +432,8 @@
     E.save(); if (E.SFX && E.SFX.ok) E.SFX.ok(2);
     if (shown) joyT = { t0: performance.now(), n: love ? 2 : 1 };
     say1(linePage(love ? 'love' : 'yum', id, who), shown);
-    root.MonCry?.play(L.sp, 'happy', { wait: true });
+    if (root.MonTalk) root.MonTalk.say(L.sp, 'happy', { where: 'world', at: shown ? WH.head : null, wait: 6000, after: 400, fallback: 'happy' });   // 上面那句念完，它自己说一句
+    else root.MonCry?.play(L.sp, 'happy', { wait: true });
     E.toast(tx('fd.xp', { name, n: xp }), 'gold');
     if (WH.hud) WH.hud();
   }

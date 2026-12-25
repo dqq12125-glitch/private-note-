@@ -1,0 +1,98 @@
+{
+ "lang": "en",
+ "lines": [
+  {"id":"en.2.1.ad1","lesson":1,"role":"swap","t":"I have a son.","p":[["I","en.g.i"],["have","en.g.have"],["a son.","kin.son"]],"ok":["I've got a son."],"uses":["en.i_have_x"],"g":"My child is a boy."},
+  {"id":"en.2.1.ad2","lesson":1,"role":"swap","t":"I have a partner.","p":[["I","en.g.i"],["have","en.g.have"],["a partner.","kin.partner"]],"ok":["I've got a partner."],"uses":["en.i_have_x"],"g":"I share my home and my life with somebody."},
+  {"id":"en.2.1.ad3","lesson":1,"role":"talk","t":"This is my father. This is my son.","p":[["This","en.g.this"],["is","en.g.is"],["my","en.g.my"],["father.","kin.father"],["This","en.g.this"],["is","en.g.is"],["my","en.g.my"],["son.","kin.son"]],"ok":["This is my dad. This is my son.","This is my father, and this is my son."],"uses":["en.father","en.this_is_x"],"g":"Look, two people: the man here brought me up, and the boy is my child."},
+  {"id":"en.4.5.ad1","lesson":5,"role":"look","t":"For my child.","p":[["For","en.g.for_why"],["my","en.g.my"],["child.","kin.child"]],"uses":["en.for_x","en.child"],"g":"I want to help my son or daughter with it."},
+  {"id":"en.5.2.ad1","lesson":2,"role":"new","t":"I work, and I often play chess in the park.","p":[["I","en.g.i"],["work,","do.work"],["and","en.g.and"],["I","en.g.i"],["often","en.g.often"],["play chess","act.play"],["in","en.g.in"],["the","en.g.the"],["park.","place.park"]],"uses":["en.park","en.i_work","en.play_chess","en.i_often_x"],"g":"I have a job. A lot of days, I have a game with kings and queens under the trees."},
+  {"id":"en.6.2.ad1","lesson":2,"role":"talk","t":"I go to work at half past eight.","p":[["I","en.g.i"],["go to work","do.work"],["at","en.g.at_time"],["half","en.g.half"],["past","en.g.past"],["eight.","n.8"]],"uses":["en.i_work","en.half_past_n","en.at_n","en.i_go_to_x"],"g":"When my watch shows 8:30, I leave for my job."},
+  {"id":"en.6.2.ad2","lesson":2,"role":"extra","t":"I go to work at eight.","p":[["I","en.g.i"],["go to work","do.work"],["at","en.g.at_time"],["eight.","n.8"]],"uses":["en.i_work","en.at_n","en.i_go_to_x"],"g":"When my watch shows 8:00, I leave for my job."},
+  {"id":"en.6.3.ad1","lesson":3,"role":"swap","t":"I study after work.","p":[["I","en.g.i"],["study","do.study"],["after","en.g.after"],["work.","do.work"]],"ok":["After work, I study."],"uses":["en.i_study","en.i_work","en.after_x"],"g":"When my job is done for the day, I open my books."},
+  {"id":"en.6.5.ad1","lesson":5,"role":"swap","t":"I'm late for the bus!","p":[["I'm","en.g.im"],["late","en.g.late"],["for","en.g.for"],["the","en.g.the"],["bus!","en.g.bus"]],"uses":["en.im_late"],"g":"It leaves the stop now, and I have to run!"},
+  {"id":"en.8.5.ad1","lesson":5,"role":"swap","t":"Help! Call my friend!","p":[["Help!","en.g.help"],["Call","en.g.call"],["my","en.g.my"],["friend!","en.g.friend"]],"uses":["en.call_x","en.my_friend","en.help"],"g":"Somebody, come quickly! Take your phone: I need the one I know well!"},
+  {"id":"en.8.5.ad2","lesson":5,"role":"look","t":"Call my son!","p":[["Call","en.g.call"],["my","en.g.my"],["son!","kin.son"]],"uses":["en.call_x"],"g":"Take your phone, quickly! I need my boy here!"},
+  {"id":"en.9.2.ad1","lesson":2,"role":"look","t":"I go to work by bike.","p":[["I","en.g.i"],["go to work","do.work"],["by","en.g.by"],["bike.","vehicle.bike"]],"uses":["en.i_work","en.i_go_to_x","en.by_x"],"g":"My ride to my job has two wheels and no roof."},
+  {"id":"en.9.2.ad2","lesson":2,"role":"extra","t":"I go to the market by bus.","p":[["I","en.g.i"],["go","en.g.go"],["to","en.g.to_place"],["the","en.g.the"],["market","place.market"],["by","en.g.by"],["bus.","vehicle.bus"]],"uses":["en.i_go_to_x","en.by_x"],"g":"My ride to the fruit and fish stands is a big car with many seats."},
+  {"id":"en.12.1.ad1","lesson":1,"role":"swap","t":"I was at work.","p":[["I","en.g.i"],["was","en.g.was"],["at","en.g.at_place"],["work.","do.work"]],"uses":["en.i_work","en.i_was_at_x"],"g":"You could find me where I do my job."},
+  {"id":"en.12.2.ad1","lesson":2,"role":"new","t":"I didn't go to work. I went to the beach!","p":[["I","en.g.i"],["didn't","en.g.didnt"],["go to work.","do.work"],["I","en.g.i"],["went","en.g.went"],["to","en.g.to_place"],["the","en.g.the"],["beach!","place.beach"]],"uses":["en.i_work","en.i_went_to_x","en.i_didnt_x"],"g":"(it was Saturday, after all) No desk and no boss for me: I spent the day by the sea!"}
+ ],
+ "swap": {
+  "en.2.1.s1": "en.2.1.ad1",
+  "en.2.1.s3": "en.2.1.ad2",
+  "en.2.1.t1": "en.2.1.ad3",
+  "en.4.1.t2": "en.4.1.t4",
+  "en.4.5.k": "en.4.5.ad1",
+  "en.5.2.n1": "en.5.2.ad1",
+  "en.6.2.t3": "en.6.2.ad1",
+  "en.6.2.x4": "en.6.2.ad2",
+  "en.6.3.s3": "en.6.3.ad1",
+  "en.6.5.s1": "en.6.5.ad1",
+  "en.8.5.s3": "en.8.5.ad1",
+  "en.8.5.k": "en.8.5.ad2",
+  "en.9.2.k": "en.9.2.ad1",
+  "en.9.2.x2": "en.9.2.ad2",
+  "en.12.1.s2": "en.12.1.ad1",
+  "en.12.2.n5": "en.12.2.ad1"
+ },
+ "you": {
+  "en.4.1.talk/c": "en.i_work",
+  "en.2.1.talk/b": "en.2.1.s3",
+  "en.2.1.talk/c": "en.2.1.s1",
+  "en.2.1.use/b": "en.2.1.s1",
+  "en.2.again/a": "en.2.1.s1",
+  "en.4.again/a": "en.4.1.s1",
+  "en.4.big/c": "en.4.2.t1"
+ },
+ "want": {
+  "en.4.1.talk/d": "state.busy"
+ },
+ "take": {
+  "en.4.1.talk/c": ["do.not"]
+ },
+ "look": {
+  "en.4.5.look": {"wrong":["For to my child.","Because my child."]},
+  "en.8.5.look": {"wrong":["To call my son!","My son call!"]},
+  "en.9.2.look": {"wrong":["I go to work by the bike.","I go to work with bike."]}
+ },
+ "hide": [
+  "en.4.1.t1",
+  "en.5.2.x6",
+  "en.6.1.n1",
+  "en.6.3.n2",
+  "en.6.3.x9",
+  "en.6.4.n6",
+  "en.6.4.x9",
+  "en.6.5.x6",
+  "en.7.1.x10",
+  "en.7.2.x8",
+  "en.9.4.x7",
+  "en.12.1.n5",
+  "en.12.1.x8",
+  "en.12.2.n2",
+  "en.12.4.x4"
+ ],
+ "who": {
+  "en.0.1.talk": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"Hi!","p":[["Hi!","en.hi"]],"g":"(She calls from the path.) a friendly greeting"},
+   "dr1": {"id":"dr1a","t":"I'm Rosa!","p":[["I'm","en.g.im"],["Rosa!","who.rosa"]],"g":"People call me Rosa!"},
+   "er1": {"id":"er1a","t":"Hey, Mr Costa! It's {NAME}!","p":[["Hey,","en.hi"],["Mr Costa!","who.costa"],["It's","en.g.its"],["{NAME}!","{NAME}"]],"g":"(She calls to a neighbour.) Mr Costa, look who is here: {NAME}!","v":"Hey, Mr Costa!"}
+  }},
+  "en.0.4.use": {"say": {
+   "q1": {"id":"q1a","t":"Who's that?","p":[["Who's","new"],["that?","en.g.that"]],"g":"(She points at your monster.) Tell me the name of the one behind you.","who":"rosa"}
+  }},
+  "en.0.5.talk": {"say": {
+   "d1": {"id":"d1a","t":"Hi! I speak English!","p":[["Hi!","en.hi"],["I","en.g.i"],["speak","en.g.speak"],["English!","lang.english"]],"g":"(Sam, a boy who lives near the beach, wants to talk too.) I can talk in this language!","who":"sam"}
+  }},
+  "en.0.5.use": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"Hi, {NAME}! Oh! And this?","p":[["Hi,","en.hi"],["{NAME}!","{NAME}"],["Oh!","en.g.oh"],["And","en.g.and"],["this?","en.g.this"]],"g":"(She sees your monster and steps back.) Who is it?","v":"Hi! Oh! And this?"},
+   "ar1": {"id":"ar1a","t":"Your friend? Oh! Great!","p":[["Your","en.g.your"],["friend?","en.g.friend"],["Oh!","en.g.oh"],["Great!","en.g.great"]],"g":"Somebody you like? (She is not afraid now.) Very good!"},
+   "b1": {"id":"b1a","t":"Hi, friend! Do you speak English?","p":[["Hi,","en.hi"],["friend!","en.g.friend"],["Do","en.g.do"],["you","en.g.you"],["speak","en.g.speak"],["English?","lang.english"]],"g":"(She asks the monster. You answer for it.) Can we two talk in my language?"},
+   "b9": {"id":"b9a","t":"Ha! Okay!","p":[["Ha!","en.g.ha"],["Okay!","en.g.okay"]],"g":"(She laughs.) Good!"},
+   "c1": {"id":"c1a","t":"Here, friend! For you!","p":[["Here,","en.g.here"],["friend!","en.g.friend"],["For","en.g.for"],["you!","en.g.you"]],"g":"(She puts down a jar of honey for your monster.) Take this!"}
+  }},
+  "en.4.4.talk": {"say": {
+   "dr1": {"id":"dr1a","t":"On Friday! Or on Thursday? Ha!","p":[["On","en.g.on_day"],["Friday!","day.fri"],["Or","en.g.or"],["on","en.g.on_day"],["Thursday?","day.thu"],["Ha!","en.g.ha"]],"g":"(She can't remember.) The last working day! Or the one before it? Ha!"}
+  }}
+ }
+}

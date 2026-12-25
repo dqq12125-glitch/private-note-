@@ -3686,7 +3686,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     function resize() {
       if (H) { const z = (H.size && H.size()) || { w: window.innerWidth, h: window.innerHeight, dpr: 1 }; view.w = Math.max(1, z.w); view.h = Math.max(1, z.h); view.dpr = z.dpr || renderer.getPixelRatio() || 1; hostH = view.h; }
       else {
-        const w = host.clientWidth || 1, h = host.clientHeight || 1, pr = Math.min(window.devicePixelRatio || 1, opts.dpr || 1.5), key = w + 'x' + h + '@' + pr;
+        const w = host.clientWidth || 1, h = host.clientHeight || 1, pr = Math.min(window.devicePixelRatio || 1, window.EchoPad ? EchoPad.dpr(opts.dpr || 1.5) : opts.dpr || 1.5), key = w + 'x' + h + '@' + pr;
         hostH = host.clientHeight || 0;
         // 尺寸没变就不重设画布（重设会把画面清空；战场下面的面板变高变矮时 ResizeObserver 会连着叫好几次）
         if (key !== sized) {

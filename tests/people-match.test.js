@@ -16,7 +16,7 @@ w.EchoStory = { isle() {}, lib: new Proxy({ LOOKS: L, P }, { get: (t, k) => k in
 const ISLES = fs.readdirSync(R + 'isles').filter(f => f.endsWith('.js')).map(f => 'isles/' + f); ISLES.forEach(run);
 
 // 哪些人物是女的。加了新人物要写进来（不写就当男的，下面第一条会拦下来）
-const F = new Set(('girl girl_b mia champion chefmei granny gruntF kidF lily master2 master3 mom msli nurse prof studentF swimmerF tr1 tr3 tr5 weather whisper scientistF minerF athleteF rangerF policeF skierF painterF aunt momR momB momC grannyB grannyT '
+const F = new Set(('girl girl_b mia champion chefmei granny gruntF kidF lily master2 master3 mom msli nurse polly prof studentF swimmerF tr1 tr3 tr5 weather whisper scientistF minerF athleteF rangerF policeF skierF painterF aunt momR momB momC grannyB grannyT '
   + 'sisP sisB farmerF kidF2 studentF2 swimmerF2 skierF2 rangerF2 scientistF2').split(' '));
 const ids = Object.keys(P.MODELS), sex = id => F.has(id) ? 'f' : 'm';
 ok(ids.filter(i => /F\d?$/.test(i)).every(i => F.has(i)), '编号以 F 结尾的都算女的', ids.filter(i => /F\d?$/.test(i) && !F.has(i)));
@@ -34,6 +34,7 @@ ok(n > 300 && !lost.length, '地图上的人（' + n + ' 个）用的造型都�
 
 // ② 剧情里说话的人：sayer('名字', 造型, 'f')
 const say = [], lk = {};
+{ const bad = Object.keys(P.LOOKS).filter(k => P.modelOf(k) !== P.modelOf(P.LOOKS[k])); ok(!bad.length, '造型只写名字（look: \'guard\'）和写整个造型，头像是同一个人（雨果的头像成过 Kai）：' + bad.join()); }
 for (const f of ISLES.concat('story.js')) for (const m of rd(f).matchAll(/sayer\('([^']+)', '(\w+)'(?:, '([mf])')?\)/g)) { const l = L[m[2]]; n++; if (!l) say.push([f, m[1], m[2], '没有这个造型']); else if (sex(P.modelOf(l)) !== (m[3] || 'm')) say.push([f, m[1], m[3] || 'm', P.modelOf(l)]); }
 ok(!say.length, '剧情里说话的人男女和画的一样', say);
 
@@ -43,12 +44,12 @@ tn.forEach(p => { const l = look(p.look), g = WOMAN[p.voice]; if (!l || !g) chat
 ok(tn.length > 40 && !chat.length, '聊天的角色（' + tn.length + ' 个）：女声的是女的，男声的是男的', chat);
 
 // ③b 13 位岛主：地图上写的男女（没写 = 男）是对的，画出来的也对得上；大地图、剧情说话都照地图上写的。
-//    Polly 是女船长（老板 2026-12-22 定），她的新样子还没画好，造型这一条先不查她；新样子换上来以后把 NOT_YET 清空
-const LEAD = 'f m f m m m m m m m m m m'.split(' '), NOT_YET = [0], LL = eval(/const LEADER_LOOK = (\[[^\]]+\])/.exec(rd('world.js'))[1]);
+//    Polly 是女船长（老板 2026-12-22 定）
+const LEAD = 'f m f m m m m m m m m m m'.split(' '), LL = eval(/const LEADER_LOOK = (\[[^\]]+\])/.exec(rd('world.js'))[1]);
 const lead = LEAD.map((_, z) => EM.get('i' + z + 'G').npcs.find(p => p.role === 'leader')), nameOf = z => w.WORLDS[z].boss.en;
 ok(lead.every((p, z) => p && (p.g || 'm') === LEAD[z]), '13 位岛主是男是女', lead.map((p, z) => nameOf(z) + ' ' + (p && p.g)));
-ok(lead.every((p, z) => NOT_YET.includes(z) || sex(P.modelOf(look(p.look || LL[z]))) === LEAD[z]), '岛主画出来的和写的一样', lead.map((p, z) => nameOf(z) + ' ' + P.modelOf(look(p.look || LL[z]))));
-ok(/n\.role === 'leader'\) \{[^\n]*g: n\.g \|\| 'm'/.test(rd('world.js')) && /const L = \(en, zh\) => \(\{ who: b\.name, emo: b\.emoji, g: n\.g \|\| 'm'/.test(rd('story.js')), '岛主说话的声音照地图上写的（大地图、剧情）');
+ok(lead.every((p, z) => sex(P.modelOf(look(p.look || LL[z]))) === LEAD[z]), '岛主画出来的和写的一样', lead.map((p, z) => nameOf(z) + ' ' + P.modelOf(look(p.look || LL[z]))));
+ok(/n\.role === 'leader'\) \{[^\n]*g: n\.g \|\| leaderG\(M\.z\)/.test(rd('world.js')) && /const g = n\.g \|\| \(window\.EchoWorld && EchoWorld\.leaderG/.test(rd('story.js')), '岛主说话的声音照地图上写的（大地图、剧情）');
 { const TC = require(R + 'talk-core.js'), v = (g, lang) => TC.personNpc({ name: 'Captain Polly', role: 'the Isle Master', g, lang }).voice; ok(v('f') !== v('m') && v('f', 'es') !== v('m', 'es'), '和岛主聊天：女的用女声、男的用男声', [v('f'), v('m'), v('f', 'es'), v('m', 'es')]); }
 
 // ④ 照描述找人的三处谜题：该是谁就是谁
@@ -69,4 +70,10 @@ for (const x of EM.all()) {
   for (const id in g) if (g[id].size > 1 && !(SAME[m.id] || '').split(' ').includes(id)) twin.push([m.id, id, [...g[id]].join(' / ')].join(' '));
 }
 ok(twin.length <= 3, '同一张图上不同的人长得不一样（还有 ' + twin.length + ' 处三个人里有两个一样：' + twin.join('；') + '）', twin);
+
+// ⑥ 岛主：第一座岛是鹦鹉船长（女），最后一座还是原来那位；world.js 和 monsters.js 两张表对得上；念台词的男声女声和长相对得上
+const pick = (f, re) => vm.runInNewContext('(' + re.exec(rd(f))[1] + ')'), LI = pick('monsters.js', /const LEADER_ID = (\[[^\]]+\])/), LG = pick('world.js', /const LEADER_G = (\{[^}]*\})/);
+ok(LL.length === 13 && LL[0] === 'polly' && LL[12] === 'leader' && LL.every((id, z) => !id || id === LI[z]), '岛主的长相：两张表一样，第一座岛是 polly，最后一座是 leader', [LL.join(), LI.join()]);
+const wrongG = LL.map((id, z) => { const m = EM.get('i' + z + 'G'), n = m && (m.npcs || []).find(q => q.role === 'leader'), l = n && n.look ? look(n.look) : look(id), who = l && P.modelOf(l); return who && sex(who) !== (LG[z] || 'm') ? z + ' ' + who : ''; }).filter(Boolean);
+ok(!wrongG.length, '岛主念台词的声音（leaderG）和长相的男女一样', wrongG);
 console.log(bad ? 'FAIL ' + bad : 'PASS'); process.exit(bad ? 1 : 0);

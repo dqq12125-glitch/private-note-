@@ -10,7 +10,7 @@ import numpy as np
 from .base import F32, Skin, catmull, rgb, smoothstep
 from . import facehd as HD, art as A_
 from .facehd import crops
-from .figure import arcpath
+from .figure import arcpath, ell
 from .fine import pch
 
 A0 = np.array
@@ -107,6 +107,25 @@ class Hair:
             return np.clip(o * gain, 0, 1)
         return Skin(self.light, layer, shade=.10)
 
+    def satin(self, base, lo, hy=90.0, gloss=.15, front=82.0, ink=None, lines=(), low=True, grain=1.0, keep=False):
+        """上面那一层自己画、不贴原画（原画上发绺之间的深线摊到鼓起来的面上是一块一块的脏印）：底色、顺着发绺走的细线、一圈断开的高光（高度 hy），
+        lines [(粗, 浓淡, [(u, v)…])…]：照高清正面图描的发绺线；grain 细线多浓；keep = 只画前面，侧面、背面照旧贴原画。给 mass 的 skin= 用"""
+        c, R, L = self.c, self.R, rgb(lo); C_ = self.crop['F']; xy = lambda P: [(C_[0] + u * C_[2] / 1000, C_[1] + v * C_[2] / 1000) for u, v in P]
+
+        def skin(lip):
+            pic = self.mat(lip).layers[0] if keep else None
+
+            def tint(ctx, cur):
+                u, v = ctx.uv.T; x, d, y = R.art(ctx.pos); t, a = 2 * np.pi * v, np.abs(self.ang(x, d, y)); fr = smoothstep(front, front - 20, a)
+                n = np.sin(23 * t + 1.3) + .6 * np.sin(41 * t + .4) + .45 * np.sin(67 * t + 2); k = .34 * grain * smoothstep(-.95, -1.6, n) * smoothstep(.22, .55, u) * (.45 + .55 * fr)
+                k += (.13 * smoothstep(.34, .05, u) if low else 0) + .17 * fr * smoothstep(.70, 1, u) + .05 * np.sin(11 * t + 2) * smoothstep(.2, .5, u)
+                g = gloss * np.exp(-((y - hy - 4.5 * np.sin(19 * t) - 2.5 * np.sin(37 * t + 1)) / 6.5) ** 2) * (.25 + .75 * smoothstep(-.2, .8, np.sin(29 * t + .7)))
+                o = np.clip(cur + (L - cur) * k[:, None] + g[:, None], 0, 1); q = (smoothstep(lip, lip + .02, u) * smoothstep(96, 70, a))[:, None]; o = o * (1 - q) + L * .9 * q
+                if pic: b = smoothstep(front + 6, front - 16, a)[:, None]; o = o * b + pic(ctx, cur) * (1 - b)
+                return o.astype(F32)
+            return c.flat(base, tint, *[R.line('F', xy(P), ink or lo, w, taper=.75, alpha=al) for w, al, P in lines], shade=.10)
+        return skin
+
     # ---------- 上面那一层 ----------
     def shadow(self, E, dx=3.6, dy=4.6, lim=72):
         """刘海落在额头上的影子：下沿的轮廓往右下挪一点（正面图的坐标，给 c.head(shadow=…)）"""
@@ -114,9 +133,16 @@ class Hair:
         for e in E:
             a, y = self.pos(e[1], e[2], e[3])
             if abs(a) < lim: x, _ = self.xy(e[1], e[2], e[3]) if e[1] == 'F' else (self.ring(np.asarray([y], float), np.asarray([a], float))[0, 0] - self.cx, 0); P.append((self.cx + x + dx, y + dy))
-        i = int(np.argmax([abs(P[k][0] - P[k - 1][0]) for k in range(1, len(P))])) + 1 if len(P) > 2 else 0; Q = P[i:] + P[:i]; x = [p[0] for p in Q]; return [Q + [(max(x) + 6, self.c.eye - 75), (min(x) - 6, self.c.eye - 75)]]
+        i = int(np.argmax([abs(P[k][0] - P[k - 1][0]) for k in range(1, len(P))])) + 1 if len(P) > 2 else 0; Q = P[i:] + P[:i]; x = [p[0] for p in Q]; top = min(self.c.eye - 75, min(p[1] for p in P) - 2)          # 封口要比最高的凹口还高，不然缝里填出一块红的
+        return [Q + [(max(x) + 6, top), (min(x) - 6, top)]]
 
-    def mass(self, E, crown=(0, -6), rows=15, low=5, bulge=2.2, line=.5, t=4.0, dense=1.7, name='hair_top', skin=None, inner=.86, wall=None, drape=None):
+    def brow(self, crown):
+        """额头往上再接一截。分缝开得比脸的上沿还高的人要接，不然缝里是一个黑洞。crown 头顶多高"""
+        c = self.c; y0, w0, f0, b0, sq = c.head_rows()[-1]; rr = [ell(c.cx, c.hd, y0 + 3, w0 - 1, f0 - c.hd - 1, 0, sq, angs=np.linspace(-66, 66, 17))]
+        for t in (0, .15, .3, .45, .6): k = math.sqrt(1 - t * t); rr.append(ell(c.cx, c.hd, y0 + (crown - y0) * t, w0 * k, (f0 - c.hd) * k, 0, sq, angs=np.linspace(-66, 66, 17)))
+        c.add(self.R.loft('brow', rr, Skin(np.asarray(c.SK) * .55 + np.asarray(c.SKD) * .45, shade=.1), closed=False, out=(0, 1, 0), line=0), 'head')
+
+    def mass(self, E, crown=(0, -6), rows=15, low=5, bulge=2.2, line=.5, t=4.0, dense=1.7, name='hair_top', skin=None, inner=.86, wall=None, drape=None, clear=None, lining=None):
         c = self.c; P = []
         for e in E:
             a, y = self.pos(e[1], e[2], e[3]); P.append([e[0], a, y, e[4] if len(e) > 4 else 2.0])
@@ -138,6 +164,20 @@ class Hair:
         for i in range(low):
             s = (i + 1) / low; a = M[:, 0] + (M[:, 2] - M[:, 0]) * s ** 1.25; y = M[:, 1] + (M[:, 3] - M[:, 1]) * s; rr.append(self.ring(y, a, off=M[:, 5] * (.55 + .45 * math.sin(s * math.pi / 2)) + M[:, 4] * s ** 1.6))
         h = M[:, 3] - M[:, 1]; rr.append(self.ring(M[:, 3] - np.minimum(h * .12, 2.5), M[:, 2], off=M[:, 4] * .9 - t * .8)); rr.append(self.ring(M[:, 1] - 4, M[:, 0], off=-t * 1.5)); lip = (rows + low - 1 + .25) / (m - 1)
+        if clear:                                                                  # 前半圈至少比脸高出 clear[1]（clear = (脸那几块的名字, 高出多少)）：头发陷到额头里面，刘海、鬓角的边会被脸吃掉一截，变成锯齿
+            from mathutils import Vector
+            from mathutils.bvhtree import BVHTree
+            V, F_, b = [], [], 0
+            for q in c.P.parts:
+                if q.name in clear[0]: V.append(np.asarray(q.v)); F_ += [[int(i) + b for i in t_] for t_ in q.f]; b += len(q.v)
+            B = BVHTree.FromPolygons(np.concatenate(V).tolist(), F_); R = self.R
+            for i, r in enumerate(rr[:-2]):
+                x, d = r[:, 0] - self.cx, r[:, 1] + 6; L = np.maximum(np.hypot(x, d), 1e-6); e = np.stack([x / L, d / L], 1); up = np.zeros(n)
+                for j in np.where(np.abs((M[:, 0] + 180) % 360 - 180) < 112)[0]:
+                    h = B.ray_cast(Vector(R.P(A0([self.cx + e[j, 0] * 300, -6 + e[j, 1] * 300, r[j, 2]]))), Vector((-e[j, 0], e[j, 1], 0)))
+                    if h[0] is not None: x_, d_, _ = (float(t_[0]) for t_ in R.art(np.asarray(h[0])[None])); up[j] = max((x_ - self.cx) * e[j, 0] + (d_ + 6) * e[j, 1] + clear[1] - L[j], 0)
+                g = np.maximum(np.maximum(up, np.roll(up, 1) * .8), np.roll(up, -1) * .8); r[:, 0] += e[:, 0] * g; r[:, 1] += e[:, 1] * g
+                if i == m - 3: rr[-2][:, 0] += e[:, 0] * g; rr[-2][:, 1] += e[:, 1] * g
         if drape:                                                                  # 垂到胸前的：落在衣服上面，不埋进去（drape = 衣服那几块的名字）
             from mathutils import Vector
             from mathutils.bvhtree import BVHTree
@@ -155,6 +195,9 @@ class Hair:
         if wall:                                                                   # 长头发从前面看得到里面那一面：补一张朝前的面（wall = (从哪个高度, 料子)）
             j = np.where((np.abs(M[:, 0]) > 104) | (np.abs(M[:, 0]) > 180))[0]; j = j[(M[j, 0] % 360 > 104) & (M[j, 0] % 360 < 256)]; j = j[np.argsort(M[j, 0] % 360)]; y0 = np.minimum(wall[0], M[j, 3] - 6)
             c.add(self.R.loft(name + '_in', [self.ring(y0 + (M[j, 3] - 2 - y0) * s, M[j, 0], off=-t * 1.2) for s in np.linspace(0, 1, 9)], wall[1], closed=False, out=(0, 1, 0), line=0, dense=.8), 'head')
+        if lining:                                                                 # 刘海里面那一面：分缝那儿斜着看进去本来是描边壳的背面，一个黑洞（lining = (往上多深, 料子)）
+            j = np.where(np.abs((M[:, 0] + 180) % 360 - 180) < 84)[0]; j = j[np.argsort((M[j, 0] + 180) % 360)]
+            c.add(self.R.loft(name + '_lin', [self.ring(M[j, 1] - 3 - lining[0] * s, M[j, 0], off=-t * 1.3) for s in np.linspace(1, 0, 5)], lining[1], closed=False, out=(0, -1, 0), line=0, dense=.6), 'head')
         # 侧面、背面的尖底下还是头发：原画这里没有黑边，只是颜色变深 → 这几圈的描边用深头发的颜色（在轮廓上还是看得见一圈边）
         an = np.abs(np.tile(np.append(M[:, 2], M[0, 2]), m)); an = np.abs((an + 180) % 360 - 180); i_ = np.repeat(np.arange(m), k); v_ = len(p.v) - len(an); g = smoothstep(66, 82, an) * smoothstep(rows - 4, rows, i_); q = np.zeros(len(p.v)); q[:len(an)] = g; p.ink = (self.ink * (1 - q[:, None]) + self.dark * inner * q[:, None]).astype(F32); p.line = line * (1 - .35 * q)
         return c.add(p, 'head')

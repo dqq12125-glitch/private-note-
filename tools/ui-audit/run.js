@@ -111,7 +111,7 @@ async function main() {
   const outDir = path.join(L.OUT, tag);
   if (has('report')) { const res = JSON.parse(fs.readFileSync(path.join(outDir, 'report.json'), 'utf8')); summarize(res); if (has('details')) details(res, console.log, arg('kinds', '') ? arg('kinds').split(',') : null); return; }
   fs.mkdirSync(outDir, { recursive: true });
-  const views = arg('views', Object.keys(L.VIEWS).join(',')).split(',').filter(Boolean);
+  const views = arg('views', Object.keys(L.VIEWS).filter(v => !L.VIEWS[v].pad).join(',')).split(',').filter(Boolean);
   const langs = arg('langs', 'zh,en').split(',').filter(Boolean);
   const looks = arg('looks', 'old,new').split(',').filter(Boolean);
   const only = arg('only', '').split(',').filter(Boolean);

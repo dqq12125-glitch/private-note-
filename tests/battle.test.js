@@ -56,7 +56,7 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   check((await p.textContent('#b-myst')) === '睡眠', '血条上显示「睡眠」');
   await p.click('[data-act=bRate][data-v="2"]');
   await until(async () => (await panelHas('[data-act=bMove]')) || (await panelHas('[data-act=bDef]')) || (await panelHas('.task')));
-  for (let i = 0; i < 20 && !(await panelHas('[data-act=bMove]')); i++) {
+  for (const t0 = Date.now(); Date.now() - t0 < 40000 && !(await panelHas('[data-act=bMove]'));) {   // 等到能出招为止（以前最多 20 次、约 6 秒，机器忙时不够）
     const d = await panelHas('[data-act=bDef]'); if (d) { await tryClick(d); await W(300); continue; }
     const r = await panelHas('[data-act=bRate][data-v="2"]'); if (r) { await tryClick(r); await W(300); continue; }
     await W(300);

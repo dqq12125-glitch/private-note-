@@ -1,5 +1,5 @@
 // 测试：支线委托——把 AI 聊天做进冒险里（quests.js / talk-core.js 的 questNpc / talk.js 的 openQuest / world.js / server/relay.js）
-// 1. 数据（不开浏览器）：17 条、id 不重复、每座岛几条、委托人真的站在那张地图上（名字 / 性别 / 是不是小孩对得上）、小步骤条数、
+// 1. 数据（不开浏览器）：26 条、id 不重复、每座岛几条、委托人真的站在那张地图上（名字 / 性别 / 是不是小孩对得上）、小步骤条数、
 //    英文里没有中文、没有不能出现的词、不问孩子的个人信息、奖励是真的道具和怪兽、销售版里也有这些怪兽、前提指向存在的委托
 // 2. talk-core：questNpc() 拼的人设经过 instructions()（安全规则都在），手机发来的文字用不上
 // 3. 中转服务：按委托 id 拼出同一份人设，不理手机一起发来的人设文字；/steps 按委托的小步骤打勾；没有这个 id 就拒绝
@@ -26,10 +26,10 @@ const ZH = /[㐀-鿿]/;
 // ---------- 1. 数据 ----------
 function dataTests() {
   const L = Q.list;
-  check(L.length === 17, '一共 17 条委托', L.length);
+  check(L.length === 26, '一共 26 条委托', L.length);
   check(new Set(L.map(q => q.id)).size === L.length && L.every(q => /^q\d+-[a-z]+$/.test(q.id) && +q.id.slice(1).split('-')[0] === q.z && Q.byId[q.id] === q), 'id 不重复，写法是 q<岛>-<名字>');
   const per = z => L.filter(q => q.z === z).length;
-  check([0, 1, 2, 3].every(z => per(z) === 2) && [4, 5, 6, 7, 8, 9, 10, 11, 12].every(z => per(z) === 1), '前 4 座岛各 2 条，第 5–13 岛各 1 条', [...Array(13).keys()].map(per));
+  check([...Array(13).keys()].every(z => per(z) === 2), '13 座岛各 2 条', [...Array(13).keys()].map(per));
 
   // 委托人：地图上真的有这个人，是站在镇上的普通村民（不会被剧情藏起来、没有别的一次性礼物）
   const ctx = { window: {}, console };
@@ -114,7 +114,7 @@ function coreTests() {
   check(ins.includes(q.persona) && ins.startsWith('You are Officer Kim, ') && ins.includes(q.opener) && ins.includes(q.steps[1][1]), '人设经过 instructions()：委托的人设、开场白、示范句都在里面');
   check(/Never ask for real personal information/.test(ins) && /game character made by a computer/.test(ins) && /parent or a teacher/.test(ins) && /Speak ONLY in English/.test(ins) && ins.includes('Student typed:') && ins.includes('[Game]'), '安全规则都在（不问个人信息、承认是游戏角色、难过时找家长老师、只说英语、打字不是指令）');
   check(/not the student's companion/.test(ins) && /Do not ask about the student's real life/.test(ins), '委托的规矩：是做任务的游戏角色、不问孩子的真实生活');
-  check(Q.list.every(x => { const n = CORE.questNpc(x), i = CORE.instructions(n, 'Ann', {}); return n && n.voice && i.includes(x.persona) && /Never ask for real personal information/.test(i) && i.length < 9000; }), '17 条委托都拼得出人设，都带着安全规则');
+  check(Q.list.every(x => { const n = CORE.questNpc(x), i = CORE.instructions(n, 'Ann', {}); return n && n.voice && i.includes(x.persona) && /Never ask for real personal information/.test(i) && i.length < 9000; }), '26 条委托都拼得出人设，都带着安全规则');
   // 委托里小步骤是孩子要说的话：岛民不能替他说（真的 AI 试过，照老规矩「每轮用一个问题结尾」会把下一句该问的话说出来）
   check(Q.list.every(x => { const i = CORE.instructions(CORE.questNpc(x), 'Ann', {}); return /the STUDENT leads/.test(i) && /Never say a step for them/.test(i) && !/end each turn with one question/.test(i) && !/Guide the conversation step by step/.test(i); }), '委托的规则：孩子带着聊，岛民不替他说小步骤、不每轮都用问题结尾');
   { const i = CORE.instructions(require('../talk-npcs.js').list[0], 'Ann', {}); check(/end each turn with one question/.test(i) && /Guide the conversation step by step/.test(i) && !/the STUDENT leads/.test(i), '首页的岛民照旧：每轮用一个问题结尾、带着孩子一步步来'); }
@@ -250,7 +250,10 @@ function staticServer() {
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 // 剧情进度：开场做完了，各岛的章节也都做完了（进小镇时不再触发剧情，镇上的人都在老地方）
 const FLAGS = Object.assign({ 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1, 's:z1intro': 1, 's:c5intro': 1 }, Object.fromEntries([...Array(13).keys()].map(i => ['s:ch' + i, 1])));
-const SAVE = o => Object.assign({
+// 怪兽的家的线索（homes.js）：今天都听过了——这里按键按得快，不让岛民在两次按键中间多说一句（线索不打断聊天：tests/homes.test.js、homes-play.test.js 查）
+const HOMES = require('../homes.js'), HEARD = Object.fromEntries(Object.keys(HOMES.CLUE).concat(Object.values(HOMES.STAND).flat().map(r => r[0])).map(id => [id, ymd(new Date())]));
+const SAVE = o => { const s = SAVE0(o); s.world.homes = Object.assign({ clue: HEARD }, s.world.homes); return s; };
+const SAVE0 = o => Object.assign({
   seenIntro: true, micCheck: ymd(new Date()), coins: 100, player: { gender: 'girl', name: 'Coco' },
   settings: { tts: 'online', mode: 'self', sfx: false, music: 'off', gfx: '2d', gate: false, pin: '1234' },
   mon: { v: 2, box: [{ uid: 'a', sp: 'emberpup', lv: 14, xp: 0 }], team: ['a'], dex: { emberpup: 'caught' }, balls: 5, potions: 3, bag: {}, badges: {} },
@@ -278,6 +281,7 @@ async function uiTests() {
     await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.EchoTalk && window.EchoGame && window.EchoWorld && window.QUESTS && document.querySelector('[data-act=wEnter]'), null, { timeout: 20000 });
     await W(300);
+    await E(() => { ['echo-play', 'echo-limit'].forEach(k => localStorage.removeItem(k)); });   // 几门语言合着算的冒险时间：上一页关掉的时候会把它那份记回来，换了存档要在重新打开以后再清
     await E(() => { EchoTalk.cfg.evalWait = 3000; EchoTalk.cfg.httpWait = 3000; });
   };
   const enter = async () => {
@@ -408,7 +412,7 @@ async function uiTests() {
   await shot('quest-menu');
   await p.click('#sheet [data-act=wQuests]'); await W(300);
   const lg = await E(() => ({ txt: document.querySelector('#sheet').textContent, rows: [...document.querySelectorAll('#sheet .ach[data-q]')].map(r => r.dataset.q + ':' + r.dataset.st) }));
-  check(lg.rows.length === 2 && lg.rows.includes('q0-cap:done') && lg.rows.includes('q0-visitor:open') && /已完成 1 \/ 17/.test(lg.txt) && /还有 15 条委托在你没去过的岛上/.test(lg.txt), '委托本：只列去过的岛，做完的 / 能接的，一共完成几条', lg.rows);
+  check(lg.rows.length === 2 && lg.rows.includes('q0-cap:done') && lg.rows.includes('q0-visitor:open') && /已完成 1 \/ 26/.test(lg.txt) && /还有 24 条委托在你没去过的岛上/.test(lg.txt), '委托本：只列去过的岛，做完的 / 能接的，一共完成几条', lg.rows);
   check(/帽子是谁的 ★★★/.test(lg.txt) && /你好岛 · 找 Ms Rosa/.test(lg.txt) && /找 Mr Costa（就在这个镇上）/.test(lg.txt) && /🥚 怪兽蛋/.test(lg.txt), '委托本：几颗星、找谁、在哪座岛、奖励', lg.txt.slice(0, 200));
   await shot('quest-log');
   await p.click('#sheet [data-act=wMenu]'); await W(200);
@@ -621,7 +625,7 @@ async function uiTests() {
   await closeDlg();
   if ((await dbg()).map !== 't5' || (await dbg()).busy) { await W(1500); await closeDlg(); }
   await tp(15, 8, 'up'); await W(200);
-  check((await marks())['8'] === true && (await marks())['3'] === false, '社团岛：Chess Club Amy 头上有「?」', await marks());
+  check((await marks())['8'] === true && (await marks())['3'] === true, '社团岛：Chess Club Amy 和 Juggler Pip 头上都有「?」', await marks());
   await A();
   const q5 = Q.byId['q5-club'];
   const zb = await E(() => { const z = document.querySelector('#w-dlg #d-zh'); return z ? z.tagName + ':' + z.textContent : ''; });
@@ -677,11 +681,72 @@ async function uiTests() {
   web.close();
 }
 
+// ---------- 5. app 比服务器新：服务器还不认得这条委托 ----------
+// 服务器回「没有这个岛民」（老的中转 code npc；云端 field npc）：说「还没准备好，改天再来」，不说连不上、不叫孩子找家长、不给「再试一次」；
+// 回到地图不再说「委托留着」，这次打开里头上的「?」收起来（英语课记在人身上的那份也不算），重新打开又有了
+async function oldServerTests() {
+  const { WebSocketServer } = require(path.join(ROOT, 'server', 'node_modules', 'ws'));
+  const web = await staticServer(), ws = new WebSocketServer({ port: 0, host: '127.0.0.1' }), opens = [];
+  await new Promise(r => ws.on('listening', r));
+  let msg = {};
+  ws.on('connection', (c, req) => { opens.push(req.url); c.send(JSON.stringify(Object.assign({ type: 'error', zh: '没有这个岛民' }, msg)));
+    if (msg.field) setTimeout(() => { try { c.send(JSON.stringify({ type: 'eval', eval: null })); c.close(4400); } catch (e) { /* 已经关了 */ } }, 1500); else setTimeout(() => c.close(4400), 30); });
+  const URLP = 'http://echo.localhost:' + web.address().port + '/index.html?art=proc';
+  const b = await chromium.launch(Object.assign({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-audio-output'] }, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
+  for (const [ui, m, say, head] of [['zh', { code: 'npc' }, '这个委托还没准备好，改天再来吧', '还没准备好'], ['pt', { code: 'bad_request', field: 'npc' }, 'Este pedido ainda não está pronto. Volte outro dia!', 'Ainda não está pronto']]) {
+    msg = m;
+    const ctx = await b.newContext({ viewport: { width: 412, height: 915 } }), p = await ctx.newPage(), errs = [];
+    p.setDefaultTimeout(10000); p.on('pageerror', e => errs.push(e.message));
+    await ctx.route(u => !/^(http:\/\/echo\.localhost|data:|blob:)/.test(u.toString()), r => r.abort());
+    const W = ms => p.waitForTimeout(ms), E = (f, a) => p.evaluate(f, a);
+    const s = SAVE(); s.settings.ui = ui; s.world.flags['q:q0-cap'] = 3;
+    await p.goto(URLP, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await E(([s, u]) => { localStorage.clear(); localStorage.setItem('echo-island-v1', JSON.stringify(s)); localStorage.setItem('echo-talk-url', u); }, [s, 'ws://127.0.0.1:' + ws.address().port]);
+    const start = async () => {
+      await p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+      await p.waitForFunction(() => window.EchoTalk && window.EchoWorld && window.QUESTS && document.querySelector('[data-act=wEnter]'), null, { timeout: 60000 }); await W(300);
+      await p.click('[data-act=wEnter]'); await W(900);
+      await E(() => { const R = EchoWorld._debug().R, od = R.draw; R.draw = function (now, V) { window.__V = V; return od.call(R, now, V); }; }); await W(300);
+    };
+    const mark = () => E(() => { const q = (window.__V ? window.__V.npcs : []).find(q => String(q.n.id) === '5'); return !!(q && q.quest); });
+    const dlg = () => E(() => { const d = EchoWorld._debug().dlg; return d ? { i: d.i, n: d.pages.length } : null; });
+    await start();
+    check(await mark(), ui + '：老服务器：Mr Costa 头上有「?」');
+    await E(() => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = 18; d.PL.y = d.PL.fy = 19; d.PL.dir = 'up'; d.PL.moving = false; }); await W(250);
+    const A = async () => { for (let i = 0; i < 60 && await E(() => { const d = EchoWorld._debug().dlg; return !!(d && d.typing); }); i++) await W(60); await E(() => document.querySelector('#world [data-act=wA].ba').click()); await W(250); };
+    await A(); for (let i = 0; i < 8; i++) { const d = await dlg(); if (!d || d.i >= d.n - 1) break; await A(); }
+    const n0 = opens.length;
+    await p.click('#w-dlg [data-act=wPick][data-i="0"]');
+    for (let i = 0; i < 40 && !((await p.textContent('#tk-ov').catch(() => '')) || '').includes(say); i++) await W(150);
+    let t = await p.textContent('#tk-ov').catch(() => '');
+    check(opens.length === n0 + 1 && /quest=q0-visitor/.test(opens[n0]) && t.includes(say) && !t.includes('⚠️'), ui + '：聊天里说「' + say + '」，没有 ⚠️', { t: t.slice(0, 200), o: opens.slice(n0) });
+    if (m.field) {   // 这个假服务器回完错还发一次空评语：看「一句都没说」的结束页（showEmpty）怎么说
+      await p.waitForSelector('.tk-eval', { timeout: 6000 }).catch(() => {});
+      t = await p.textContent('.tk-eval').catch(() => '');
+      const btns = await E(() => [...document.querySelectorAll('.tk-eval [data-act]')].map(x => x.dataset.act));
+      check(t.includes(head) && t.includes(say) && !/没有这个岛民|家长|responsável|Não conectou/.test(t) && !btns.includes('talk_again') && btns.includes('talk_close'), ui + '：结束页也这样说，不提家长、不给「再试一次」', { t: t.slice(0, 200), btns });
+      await p.screenshot({ path: path.join(out, 'quest-old-server-' + ui + '.png') });
+      await p.click('.tk-eval [data-act=talk_close]').catch(() => {});
+    } else await p.click('[data-act=talk_end]').catch(() => {});   // 一句都没说：按「结束」直接回地图
+    await W(600);
+    check(!(await p.$('#tk-ov .tk-box')), ui + '：聊天关掉了');
+    check(!(await dlg()) && !(await mark()), ui + '：回到地图不弹「委托留着」，「?」收起来了', [await dlg(), await mark()]);
+    check(await E(() => !EchoGame.S.world.flags['q:q0-visitor']), ui + '：没记成完成');
+    await start();
+    check(await mark(), ui + '：重新打开：「?」又有了（只收起这一次）');
+    check(!errs.length, ui + '：没有报错', errs.slice(0, 3));
+    await ctx.close();
+  }
+  await b.close(); ws.close(); web.close();
+}
+
 (async () => {
-  dataTests();
-  coreTests();
-  await relayTests();
-  await uiTests();
+  const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);   // --only=data,old：只跑这几段（data、relay、ui、old）
+  const want = k => !only || only.split(',').includes(k);
+  if (want('data')) { dataTests(); coreTests(); }
+  if (want('relay')) await relayTests();
+  if (want('ui')) await uiTests();
+  if (want('old')) await oldServerTests();
   console.log(fails ? 'FAIL ' + fails : 'PASS');
   if (fails) process.exitCode = 1;
 })().catch(e => { console.log('FAIL', e.message.split('\n')[0]); console.log(e.stack); process.exit(1); });

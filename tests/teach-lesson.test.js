@@ -13,6 +13,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
+// 65 节 × 4 种模式 × 4 门语言，一口气要半个钟头：--part=en|es|ja|zh 只跑一门的第 1 段，--part=rest 只跑后面的；不写 = 全部
+const PART = ((process.argv.find(a => a.startsWith('--part=')) || '').slice(7));
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -248,6 +250,7 @@ function check(ok, msg, detail) {
     ];
 
     for (const [lang, meanLang] of LANGS) {
+      if (PART && PART !== lang) continue;
       for (const [mName, partOpt, mode] of MODES) {
         const res = await page.evaluate(async ([lang, meanLang, partOpt, mode]) => {
           const env = await window.makeEnv(lang, meanLang, { seed: 7 });
@@ -278,11 +281,13 @@ function check(ok, msg, detail) {
         const badCounts = res.filter(r => r.ok && r.right !== r.n);
         check(
           badEnd.length === 0 && badWords.length === 0 && badCounts.length === 0,
-          `${lang} (${meanLang}) ${mName} 模式 10 节全通（共 ${res.length} 节）`,
+          `${lang} (${meanLang}) ${mName} 模式全通（共 ${res.length} 节）`,
           JSON.stringify({ badEnd, badWords, badCounts })
         );
       }
     }
+
+    if (PART && PART !== 'rest') { check(pageErrs.length === 0, '全程零浏览器报错', pageErrs.join('; ')); console.log('\n汇总：通过 ' + passed + ' 项，失败 ' + fails + ' 项（' + PART + ' 这一段）'); process.exitCode = fails ? 1 : 0; return; }
 
     /* ==================== 2. 中途离开（返回键）再进回到同一题 + 安静抽屉 ==================== */
     const resumeRes = await page.evaluate(async () => {
@@ -719,6 +724,31 @@ function check(ok, msg, detail) {
       const envF = await window.makeEnv('es', 'zh', { seed: 6, noName: true, noCountry: true, noForm: true });
       TeachLesson.T.fast(true);
       const rF = await window.playRun(envF, { kind: 'lesson', lesson: '0.3', unit: 0, part: 'all', talk: 'es.0.3.talk', who: 'rosa', min: 8, also: [] });
+      // 6g: 手机的识别引擎自己出错（自动再试过了还不行）→ 当场换成听的，不怪他，也不问「这里吵吗」
+      const engRun = async (job, o) => {
+        const env = await window.makeEnv('en', 'zh', { seed: 2 });
+        if (job.kind === 'fix') env.know.mark('en.whats_name', { skill: 'say', rung: 1, ok: true, help: 0 });
+        const out = { kinds: {}, blame: [], sawEng: false, sawPick: false, noisy: 0, hears: 0 };
+        const r = await window.playRun(env, job, {
+          // 「见」只听有没有出声：出了声照样算过；这里装成声音也没量到，才轮得到它说「不怪你」、给「接着来」
+          hear: (exp, step) => { out.hears++; return { fail: 'engine', loud: !(step && step.kind === 'meet') }; }, ears: o.ears,
+          E: { S: env.S, save: () => {}, reduced: true, engDown: () => !!o.down },
+          onStep: st => {
+            const txt = el.textContent;
+            // 只认程序自己说的那几句（strings-lesson.js 的 soft / sorry）：课文里 Sorry? 的意思也是「没听清……」，不算
+            if (/没听到声音|靠近一点再说|没听清，慢慢再来/.test(txt)) out.blame.push(st.kind + '：' + txt.slice(0, 80));
+            if (txt.includes('不怪你')) { out.sawEng = true; out.kinds[st.kind] = 1; }
+            if (txt.includes('点出这一句')) out.sawPick = true;
+            if (st.kind === 'meet' && txt.includes('不怪你')) { const go = [...el.querySelectorAll('.te-dune button')].find(b => b.textContent.includes('接着来')); if (go) { out.go = (out.go || 0) + 1; go.click(); } }
+            if (st.step && st.step.ask === 'noisy') out.noisy++;
+          },
+        });
+        out.ended = !!r.ended; out.sum = r.ended && r.ended.sum && { n: r.ended.sum.n, right: r.ended.sum.right }; out.kinds = Object.keys(out.kinds);
+        return out;
+      };
+      const eng1 = await engRun({ kind: 'lesson', lesson: '0.1', unit: 0, part: 'all', talk: 'en.0.1.talk', who: 'sam', min: 4, also: [] }, {});
+      const eng2 = await engRun({ kind: 'fix', ids: ['en.whats_name'] }, { down: true, ears: () => ({ kind: 'self', sr: false }) });
+
       await TeachLesson.first.drop();
       const has0 = await TeachLesson.first.has();
 
@@ -726,7 +756,7 @@ function check(ok, msg, detail) {
         sawSelfView, sawSignCard, endA: !!endA,
         sawNomicWhere, endB: !!endB,
         levelOk: !!rC.ended && earCalls >= 2,
-        sawNosound,
+        sawNosound, eng1, eng2,
         earLatency, logDup, emojiFound,
         needsFormOk: !!rF.ended && envF.S.teach.own.form !== undefined,
         firstHas0: has0,
@@ -736,6 +766,10 @@ function check(ok, msg, detail) {
     check(envEdgeRes.endA && envEdgeRes.sawSelfView && envEdgeRes.sawSignCard, '无识别自听模式（听听自己 + 收尾登录卡）正常', JSON.stringify(envEdgeRes));
     check(envEdgeRes.endB && envEdgeRes.sawNomicWhere, '话筒被拒平滑改点选，收尾提示在哪里打开麦克风', JSON.stringify(envEdgeRes));
     check(envEdgeRes.levelOk, '识别模型下载中（level）自动切回正常打分（sr）', JSON.stringify(envEdgeRes));
+    const g1 = envEdgeRes.eng1, g2 = envEdgeRes.eng2;
+    check(g1.ended && g1.sawEng && g1.sawPick && g1.go >= 1 && ['meet', 'say', 'talk'].every(k => g1.kinds.includes(k)) && !g1.blame.length && !g1.noisy,
+      '识别引擎自己出错：「见」「说」「对话」都写不怪他、换成听的走完一节，不说没听清、不问这里吵不吵', JSON.stringify(g1));
+    check(g2.ended && g2.sawPick && !g2.hears && !g2.blame.length, '引擎还在歇着：说的题直接是听的，不再开话筒', JSON.stringify(g2));
     check(envEdgeRes.sawNosound, '没放出声音时亮出字与提示，绝不卡死', JSON.stringify(envEdgeRes));
     check(envEdgeRes.earLatency >= 850 && envEdgeRes.earLatency <= 1700 && envEdgeRes.logDup === 0 && !envEdgeRes.emojiFound,
       '速度感：点对以后停一拍（0.9 秒）再走，也别拖（ear 实测 ' + envEdgeRes.earLatency + 'ms）、双击防重、零表情符号装饰',

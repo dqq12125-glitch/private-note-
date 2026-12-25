@@ -19,6 +19,10 @@ const VIEWS = {
   'redmi-p': { w: 460, h: 1002, ins: { top: 0, bottom: 0, left: 0, right: 0 }, ios: false },
   'redmi-l': { w: 1002, h: 460, ins: { top: 0, bottom: 0, left: 0, right: 0 }, ios: false },
   'tab-p': { w: 820, h: 1180, ins: { top: 24, bottom: 20, left: 0, right: 0 }, ios: true },
+  // iPad 版（只有横屏，ipad.js 把整页放大到 575 高）：mini、Air 11 寸、Pro 13 寸。打开页面时自己带上 ?ipad=1
+  'ipad-mini': { w: 1133, h: 744, ins: { top: 24, bottom: 20, left: 0, right: 0 }, ios: true, pad: true, dpr: 1 },
+  'ipad-air': { w: 1180, h: 820, ins: { top: 24, bottom: 20, left: 0, right: 0 }, ios: true, pad: true, dpr: 1 },
+  'ipad-pro': { w: 1376, h: 1032, ins: { top: 24, bottom: 20, left: 0, right: 0 }, ios: true, pad: true, dpr: 1 },
 };
 
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp',
@@ -65,7 +69,7 @@ function SAVE(o) {
 async function open(browser, base, o) {
   const V = o.viewDef || VIEWS[o.view];   // viewDef：不在 VIEWS 表里的临时屏幕（tools/store/shots.js 的 App Store 尺寸），VIEWS 不变
   const vp = { width: V.w, height: V.h };
-  const ctx = await browser.newContext({ viewport: vp, screen: vp, deviceScaleFactor: o.dpr || 2, hasTouch: true, isMobile: true, userAgent: IL.IPHONE.userAgent, locale: o.lang === 'en' ? 'en-US' : 'zh-CN' });
+  const ctx = await browser.newContext({ viewport: vp, screen: vp, deviceScaleFactor: o.dpr || V.dpr || 2, hasTouch: true, isMobile: true, userAgent: IL.IPHONE.userAgent, locale: o.lang === 'en' ? 'en-US' : 'zh-CN' });
   await ctx.route(u => /^https?:$/.test(u.protocol) && !u.href.startsWith(base + '/'), r => r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(45000);
@@ -95,14 +99,25 @@ async function open(browser, base, o) {
   const t = {
     ctx, p, W, E, cdp, errs, how, view: o.view, V, lang: o.lang, look: o.look || '', base,
     until: async (fn, max, gap) => { for (let i = 0; i < (max || 60); i++) { try { if (await fn()) return true; } catch (e) { /* 页面正在换 */ } await W(gap || 120); } return false; },
-    async settle(ms) { await W(ms == null ? 350 : ms); await E(() => Promise.race([new Promise(r => setTimeout(r, 900)), Promise.all(document.getAnimations().filter(a => { try { return a.effect && a.effect.getComputedTiming().iterations !== Infinity; } catch (e) { return false; } }).map(a => a.finished.catch(() => {})))])).catch(() => {}); await E(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {}); },
+    // 等画面停住再量：一次性的动画都放完，而且弹窗、对话框连着两次在同一个地方（机器忙的时候滑上来要好几秒，固定等 0.9 秒会量到半路）。最多等 8 秒
+    async settle(ms) {
+      await W(ms == null ? 350 : ms);
+      for (let i = 0, last = '', t0 = Date.now(); i < 60 && Date.now() - t0 < 8000; i++) {
+        const k = await E(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const run = document.getAnimations().filter(a => { try { return a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity; } catch (e) { return false; } }).length;
+          r((run ? 'run' + Math.random() : '') + [...document.querySelectorAll('#sheet, #w-dlg, #w-dlg button, #battle .moves, #battle .bi')].map(e => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map(Math.round).join(); }).join('|'));
+        })))).catch(() => 'x' + i);
+        if (k === last) break;
+        last = k; await W(120);
+      }
+    },
     // 换存档打开（和上一次一样就不重开）；ls：额外的 localStorage
     async boot(save, query, ls, force) {
       const key = JSON.stringify([save, query || '', ls || null]);
       if (!force && !t.fresh && key === cur) { await t.reset(); return; }
       t.fresh = false;
       cur = key;
-      const q = [(query || '').replace(/^\?/, ''), o.look ? 'look=' + o.look : ''].filter(Boolean).join('&');
+      const q = [(query || '').replace(/^\?/, ''), o.look ? 'look=' + o.look : '', V.pad ? 'ipad=1' : ''].filter(Boolean).join('&');
       await p.goto(base + '/__blank.html');
       await E(([sv, ls]) => { localStorage.clear(); if (sv) localStorage.setItem('echo-island-v1', JSON.stringify(sv)); Object.entries(ls || {}).forEach(([k, v]) => localStorage.setItem(k, v)); localStorage.setItem('echo-talk-url', 'ws://127.0.0.1:9'); }, [save, ls || null]);
       await p.goto(base + '/index.html' + (q ? '?' + q : ''));

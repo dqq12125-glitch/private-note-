@@ -1529,7 +1529,7 @@
        "id": "b9",
        "t": "Soy de Isla Hola.",
        "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola.", "isle.0"]],
-       "g": "I'm from Isla Hola. (this very island)"
+       "g": "I'm from Hello Island. (this very island)"
       }
      ],
      "next": ["c"]
@@ -1678,7 +1678,7 @@
        "id": "c9",
        "t": "¡Soy de Isla Hola!",
        "p": [["¡Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola!", "isle.0"]],
-       "g": "I'm from Isla Hola! (nobody has ever asked him)"
+       "g": "I'm from Hello Island! (nobody has ever asked him)"
       }
      ],
      "next": ["e"]
@@ -2421,7 +2421,7 @@
        "id": "f9",
        "t": "Soy de Isla Hola.",
        "p": [["Soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola.", "isle.0"]],
-       "g": "I'm from Isla Hola."
+       "g": "I'm from Hello Island."
       }
      ],
      "next": ["g"]
@@ -2486,7 +2486,7 @@
        "id": "f8",
        "t": "¡Yo soy de Isla Hola!",
        "p": [["¡Yo", "es.g.yo"], ["soy", "es.g.soy"], ["de", "es.g.de"], ["Isla Hola!", "isle.0"]],
-       "g": "Me? I am from Isla Hola!"
+       "g": "Me? I am from Hello Island!"
       }
      ],
      "next": ["g2"]

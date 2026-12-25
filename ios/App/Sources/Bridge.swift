@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 //   同步（要返回值、或者后面紧跟着要读结果的）：网页 window.prompt('__echo_native__:{…}') → GameViewController 的 prompt 回调 → callSync
 //   异步（连阿里云的四个，没有返回值）：webkit.messageHandlers.echo.postMessage({…}) → callAsync，结果用 window.__echoNative(...) 回
 // 网页拿不到密钥本身，只能请这里带着密钥去连阿里云。全部在主线程上跑。
-// iPhone 才有的方法（订阅 Store.swift、「通过 Apple 登录」AppleSignIn.swift、口语题的本机识别 LocalSpeech.swift）都是异步的，写在 iosOnlyMethods 里；
+// iPhone 才有的方法（订阅 Store.swift、「通过 Apple 登录」AppleSignIn.swift、口语题的本机识别 LocalSpeech.swift、
+// 苹果的年龄范围 AgeRange.swift、手机主人 Owner.swift、商店国家和 App 交易 Store.swift）都是异步的，写在 iosOnlyMethods 里；
 // 安卓那边以后接 Google Play 结算时再加对应的（tests/ios.test.js 的 IOS_ONLY 表核对这三处和自测页）。
 @MainActor
 final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
@@ -18,15 +19,17 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
     // 同步的方法和异步的方法（tests/ios.test.js 拿这两张表和 echo-native.js、android/README.md 对）
     static let syncMethods = ["hasKey", "setKey", "setOrientation", "version", "diag", "takeRecovered", "edition", "verUrl", "books", "storage",
                               "hasPin", "checkPin", "pinStatus", "setPin", "micPermission", "openAppSettings",
-                              "backupWrite", "backupList", "backupRead", "backupPick", "shareText", "shareFile"]
+                              "backupWrite", "backupList", "backupWriteFor", "backupListAll", "backupRead", "backupPick", "shareText", "shareFile"]
     static let asyncMethods = ["wsOpen", "wsSend", "wsClose", "post",
                                "iapProducts", "iapBuy", "iapRestore", "iapCurrent", "iapPending", "iapFinish", "iapManage",
                                "appleSignIn", "appleCredentialState",
-                               "speechState", "speechStart", "speechFeed", "speechStop"]
+                               "speechState", "speechStart", "speechFeed", "speechStop",
+                               "ageRange", "confirmOwner", "storefront", "appTransaction"]
     // 上面这些里 iPhone 才有的（安卓的 MainActivity 里没有；以后安卓接 Google Play 结算再说）
     static let iosOnlyMethods = ["iapProducts", "iapBuy", "iapRestore", "iapCurrent", "iapPending", "iapFinish", "iapManage",
                                  "appleSignIn", "appleCredentialState",
-                                 "speechState", "speechStart", "speechFeed", "speechStop"]
+                                 "speechState", "speechStart", "speechFeed", "speechStop",
+                                 "ageRange", "confirmOwner", "storefront", "appTransaction"]
     // 销售版（公开发的版本，ECHO_EDITION 不写就是它）：没有打包的密钥和家长密码，家长在首次设置向导里设
     static let sales = BuildConfig.edition != "family"
     static let shareTextMax = 8000                       // 比这长的文字改成文件分享（整个存档当文字发不出去）
@@ -63,11 +66,12 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
         }
         micLast = Bridge.micState()
         powerLast = Bridge.powerJson()
-        // 订阅：Transaction.updates 来的交易（续费、退款、家长批准了的「请求购买」）发事件 echo-iap 给网页。
-        // 网页还没打开时来的不会丢：网页打开后调 iapPending 拿还没 finish 的
+        // 订阅：Transaction.updates 来的交易（续费、退款、家长批准了的「请求购买」）、补查到的退款（Store.sweep）发事件 echo-iap 给网页。
+        // 网页还没打开时来的不会丢：网页打开后调 iapPending 拿还没 finish 的，退款那时再补查一遍
         Store.shared.onEvent = { [weak self] detail in
             self?.emit("echo-iap", "JSON.parse(" + Bridge.jsStr(Bridge.json(detail)) + ")")
         }
+        Store.shared.signedIn = { [weak self] in await self?.host?.signedIn() ?? false }
     }
 
     // 密钥：手机上家长填的优先（钥匙串）；没有就用打包时带的（只有家庭版有）。两个都空时连接一律按「没有密钥」回
@@ -221,11 +225,14 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             }
             return true
         // ---- 存档备份和导出 ----
+        // backupWrite / backupList 只管英语的，和以前一样；带语言的是下面两个（和安卓对着写的）
         case "backupWrite":
-            let json = Bridge.str(a, 0)
-            if !json.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") { return false }
-            return backups.write(json, excludeFromBackup: Bridge.sales)
+            return writeBackup("en", Bridge.str(a, 0))
         case "backupList":
+            return BackupNames.listJson(BackupNames.only(backups.list(), "en"))
+        case "backupWriteFor":
+            return writeBackup(Bridge.str(a, 0), Bridge.str(a, 1))
+        case "backupListAll":
             return BackupNames.listJson(backups.list())
         case "backupRead":
             return backups.read(Bridge.str(a, 0))
@@ -241,6 +248,11 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
         default:
             return nil
         }
+    }
+
+    private func writeBackup(_ lang: String, _ json: String) -> Bool {
+        guard BackupNames.okLang(lang), json.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") else { return false }
+        return backups.write(json, lang: lang, excludeFromBackup: Bridge.sales)
     }
 
     // 异步的方法：连阿里云（带密钥）。结果回调 window.__echoNative(id, …)
@@ -292,12 +304,22 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
         case "speechStop":
             let had = speech.stop(reason: "stop")
             callback(h.gen, Bridge.int(a, 0), "ok", Bridge.json(["stopped": had]))
+        // ---- 年龄和地方（iPhone 才有）：只回结果，苹果给的岁数上下限、用的是脸还是密码，都不给网页 ----
+        case "ageRange":
+            let look = Bridge.str(a, 1) == "look"
+            storeCall(h.gen, Bridge.int(a, 0)) { [weak h] in await AgeCheck.shared.answer(in: h, look: look) }
+        case "confirmOwner":
+            storeCall(h.gen, Bridge.int(a, 0)) { await OwnerCheck.shared.confirm() }
+        case "storefront":
+            storeCall(h.gen, Bridge.int(a, 0)) { await Store.shared.storefront() }
+        case "appTransaction":
+            storeCall(h.gen, Bridge.int(a, 0)) { await Store.shared.appTransaction() }
         default:
             break
         }
     }
 
-    // 订阅的方法：在主线程上等 StoreKit 办完，回 window.__echoNative(id, 'ok' / 'fail', JSON)。网页重建过（gen 变了）就不回
+    // 订阅、年龄、手机主人的方法：在主线程上等系统办完，回 window.__echoNative(id, 'ok' / 'fail', JSON)。网页重建过（gen 变了）就不回
     private func storeCall(_ gen: Int, _ id: Int, _ work: @escaping @MainActor @Sendable () async -> StoreReply) {
         Task { @MainActor [weak self] in
             let r = await work()
@@ -323,6 +345,8 @@ final class Bridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDelegate {
             "appleSignIn": AppleSignIn.available,
             "iapProducts": [BuildConfig.iapMonthly, BuildConfig.iapYearly],
             "iapPacks": Store.list(BuildConfig.iapPacks),
+            // 能不能用苹果确认年龄（包带了权限、系统 26.0 起）：false 时 ageRange() 一定回 none，网页别显示「用苹果确认年龄」
+            "ageRange": AgeCheck.available,
             // 手机烫不烫、开没开低电量模式（world.js 的 heatTune 看它主动降一档画质；变了另外发事件 echo-power）
             "thermal": Bridge.thermalState(),
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,

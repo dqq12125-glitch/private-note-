@@ -16,7 +16,7 @@
   function create(view, tier, A) {
     const T3 = window.THREE;
     if (!T3) return null;
-    const Q = TIERS[tier] || TIERS.mid;
+    const Q = window.EchoPad ? EchoPad.sharp(TIERS[tier] || TIERS.mid) : TIERS[tier] || TIERS.mid;
     const canvas = document.createElement('canvas');
     canvas.className = 'w-canvas';
     let renderer;
@@ -1051,9 +1051,17 @@
       c.getContext('2d').drawImage(im, 0, 0, Q.cell, Q.cell);
       const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace;
       if (s.mesh) { s.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
+      s.base = iconFace(c);
       s.mesh = sheet(t, 1.05); s.mesh.rotation.x = -pitch * .8; s.mesh.material.userData.tex = t;
       s.root.add(s.mesh);
       s.key = key; s.im = im;
+    }
+    // 跟着画的石头、小船（homes.js 的 prop）：几个简单的块
+    function monProp(s, kind) {
+      if (s.propK === kind) return;
+      if (s.propO) { s.root.remove(s.propO); s.propO = null; } s.propK = kind; if (!kind) return;
+      const boat = kind === 'boat', geo = boat ? new T3.SphereGeometry(.55, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2) : new T3.DodecahedronGeometry(.36, 0), mt = new T3.MeshLambertMaterial({ color: boat ? '#a9713e' : '#9aa3ad', side: T3.DoubleSide });
+      own.push(geo, mt); s.propO = new T3.Mesh(geo, mt); s.propO.scale.set(1.15, boat ? .55 : .8, .75); s.propO.position.y = boat ? .26 : .2; s.root.add(s.propO);
     }
     function monSprite() {
       const root = new T3.Group();
@@ -1198,6 +1206,19 @@
       return { x: cx, z: cz };
     }
     const tmp = new T3.Vector3();
+    // 和怪兽的家说话（homes.js）：卡片（V.card = 它的上沿离画面顶上多少像素）挡住了两个人，就把画面整个往上让；镜头在地图边上停住了也让。头顶不出画面
+    let liftV = 0;
+    function liftCam(V, dt) {
+      const dv = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[V.pdir] || [0, 1], hm = V.card ? V.npcs.find(q => q.home && q.x === Math.round(V.px) + dv[0] && q.y === Math.round(V.py) + dv[1]) : null;
+      let to = 0;
+      if (hm) {
+        if (camera.view && camera.view.enabled) camera.clearViewOffset(); camera.updateMatrixWorld();
+        const yOf = (y, z) => (.5 - tmp.set(camT.x, y, z).project(camera).y * .5) * VH, a = Math.min(V.py, hm.y) + .5, b = Math.max(V.py, hm.y) + .5;
+        to = Math.max(0, Math.min(yOf(0, b + .25) + 6 - V.card, yOf(1.5, a) - 10));
+      }
+      liftV += (to - liftV) * (1 - Math.exp(-dt * 7)); if (Math.abs(to - liftV) < .5) liftV = to;
+      if (liftV) camera.setViewOffset(VW, VH, 0, liftV, VW, VH); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+    }
     function draw(now, V) {
       if (gl.lost) return;   // 画面丢了：等 world.js 重建
       // 画到一半抛了异常：画面其实已经丢了（事件还没到，见 glCheck）就记成丢了、不往外抛；别的错照原样交给 world.js（它记一笔，连着几帧都这样就重建）
@@ -1243,11 +1264,14 @@
         let s = sprites.find(x => x.n === q.n);
         if (!s) { s = person(q.n); sprites.push(s); }   // 剧情里临时出现的人
         seen.add(s);
-        if (q.mon) setMonOn(s, q.mon); else setLook(s, q.look);
+        if (q.home) monProp(s, q.prop); if (q.mon) setMonOn(s, q.mon); else if (q.bare) { if (s.key) { if (s.mesh) { s.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.mesh = null; } s.key = ''; } } else setLook(s, q.look);
         const k = 1 - Math.exp(-dt * 14);
         s.rx += (q.x - s.rx) * k; s.ry += (q.y - s.ry) * k;
         const walking = Math.abs(q.x - s.rx) + Math.abs(q.y - s.ry) > .05;
-        if (q.mon) { if (s.mesh) s.mesh.position.y = Math.abs(Math.sin(now / 110)) * .12; }
+        if (q.mon) {   // 怪兽的家（homes.js）：喘气、朝着主角那边、高兴了跳；剧情里的照旧一蹦一蹦
+          if (s.mesh && q.home) { const dx = V.px - q.x; if (Math.abs(dx) > .05 && Math.hypot(dx, V.py - q.y) < 6) s.face = dx > 0 ? 1 : -1; s.mesh.position.y = (q.lift || 0) + (q.prop === 'boat' ? .14 : 0); s.mesh.scale.set(s.base && s.face && s.face !== s.base ? -1 : 1, 1 + Math.sin(now / 600) * .02, 1); }
+          else if (s.mesh) s.mesh.position.y = Math.abs(Math.sin(now / 110)) * .12;
+        } else if (q.bare) { /* 藏着的：只有头上的泡泡 */ }
         else setFrame(s, q.face, walking ? 1 + (Math.floor(now / 90) % 2) : 0);
         s.root.position.set(s.rx + .5, 0, s.ry + .5);
         s.root.visible = true;
@@ -1291,6 +1315,7 @@
       else camT.lerp(camGoal, 1 - Math.exp(-dt * 9));
       camera.position.set(camT.x, Math.sin(pitch) * dist, camT.z + Math.cos(pitch) * dist);
       camera.lookAt(camT.x, 0, camT.z);
+      liftCam(V, dt);
       // 太阳和影子：影子范围按 2 格对齐，只有移动过才重画影子
       if (Q.shadow) {
         const sx = Math.round(camT.x / 2) * 2, sz = Math.round(camT.z / 2) * 2, key = sx + ',' + sz;
@@ -1350,7 +1375,13 @@
       const r = renderer.domElement.getBoundingClientRect();
       return { x: r.left + (1+p.x)*r.width/2, y: r.top + (1-p.y)*r.height/2 };
     }
-    return { kind: '3d', followerPoint, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length,
+    // 头顶在画面上哪儿（说话的气泡 mon-talk.js 用）：n = 地图上站着的，不写 = 跟着走的那只；都是差不多一格高的纸片
+    function headPt(n) {
+      const s = n ? sprites.find(x => x.n === n) : follower; if (!s || !s.root.visible) return null;
+      const r = renderer.domElement.getBoundingClientRect(), at = h => { const p = s.root.position.clone(); p.y += h; p.project(camera); return { x: r.left + (1 + p.x) * r.width / 2, y: r.top + (1 - p.y) * r.height / 2 }; };
+      const a = at(1), b = at(.5), c = at(0), w = Math.max(8, (c.y - a.y) * .45); return { x: a.x, y: a.y, mid: b, box: [a.x - w, a.y, a.x + w, c.y] };
+    }
+    return { kind: '3d', followerPoint, headPt, load, resize, draw, destroy, glState, glCheck, info: () => renderer.info, marks: () => sprites.filter(s => s.quest && s.quest.visible && s.root.visible).length,
       wants: () => sprites.filter(s => s.want && s.want.visible && s.root.visible).length, hearts: () => (follower && follower.hearts ? follower.hearts.filter(o => o.visible).length : 0) };
   }
 

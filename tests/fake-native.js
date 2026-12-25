@@ -9,6 +9,7 @@
 //   onWsOpen(id, url, cb) / onPost(id, url, body, cb)：自己接管连接（cb(id, 类型, 数据) 回给网页）、
 //   micAfterSettings（openAppSettings() 回来以后麦克风变成什么）、picked（backupPick() 选到的 {ok, name, text}）、
 //   now()（时钟，测锁定时间时可以换掉）；记录：backups、shared（分享过的）、settingsOpened、calls（调用过的方法名）。
+//   install 时传 oldShell: true = 2026-12-25 以前装的老壳：没有 backupWriteFor / backupListAll，也认不得名字里带语言的备份。
 //   销售版：edition（'family' 默认 / 'sales'）、storage（{free, total, ram} 字节，设备检查用）、diagExtra（并进 diag() 的字段，比如 {sdk: 25}）；
 //   销售版装好时没有家长密码：install 时传 pin: null，向导里 setPin 设好。setPin 和原生一样：还没有密码直接设，有了要 2 分钟内刚输对过。
 //   iPhone 版：platform: 'ios' 时 diag() 照 ios/App/Sources/Bridge.swift 的 diagJson() 回——没有 sdk / android，有 platform 'ios'、
@@ -18,6 +19,8 @@
 //   install 时传 thermal / lowPower；页面里 window.__fakeNative.power('serious', false) 改掉并发事件 echo-power（和 Bridge.swift 的 notifyPower 一样）。
 //   iPhone 才有的异步方法（订阅、通过 Apple 登录、口语题的本机识别 speechState / speechStart / speechStop + 事件 echo-speech）见下面 platform 'ios' 那一段；
 //   本机识别默认「这台手机没有」（和云上的模拟器一样），要用就传 speech: { state: {onDevice: true, …}, start: 'ok', script: [...] }。
+//   年龄和地方（ageRange / confirmOwner / storefront / appTransaction）：传 age、owner、storefront、appTx，说明在下面那一段；
+//   模块另外给三样：AGE_CASES（苹果会回的每一种情况 → ageRange() 该回什么）、AGE_GRID（苹果三种 × 自己选三种，九格该算多大）、youngest()。
 //   注意：网页只在 window.ECHO_IOS（真 App 里 echo-native.js 设的）时才用本机识别，测试要自己设。
 function installFakeEchoNative(opts) {
   opts = opts || {};
@@ -39,7 +42,7 @@ function installFakeEchoNative(opts) {
     storage: opts.storage || { free: 8e9, total: 128e9, ram: 12e9 },
     diagExtra: opts.diagExtra || null,
     platform: opts.platform === 'ios' ? 'ios' : 'android',
-    ios: opts.ios || '26.1',
+    ios: opts.ios || (opts.age ? '26.5' : '26.1'),   // 要试年龄范围又没说系统版本：给每一项都有的 26.5
     model: opts.model !== undefined ? opts.model : 'iPhone17,3',
     thermal: opts.thermal || 'nominal', lowPower: !!opts.lowPower,
     okAt: 0,              // 最近一次输对密码的时间（setPin 改密码要 2 分钟内输对过）
@@ -59,9 +62,22 @@ function installFakeEchoNative(opts) {
     if (changed && S.platform === 'ios') emit('echo-power', { thermal: t, lowPower: l });
   };
   const day = () => { const d = new Date(S.now()); return '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); };
-  const NAME = /^echo-save-(\d{8})(?: \((\d{1,4})\))?\.json$/;
-  const sorted = () => Object.keys(S.backups).filter(n => NAME.test(n))
-    .sort((a, b) => b.match(NAME)[1].localeCompare(a.match(NAME)[1]) || S.backups[b].time - S.backups[a].time);
+  // 文件名：英语 echo-save-日期.json，别的语言 echo-save-es-日期.json（和 BackupNames 一样）
+  const NAME = opts.oldShell ? /^echo-save-()(\d{8})(?: \((\d{1,4})\))?\.json$/ : /^echo-save-(?:([a-z]{2,3})-)?(\d{8})(?: \((\d{1,4})\))?\.json$/;
+  const bakLang = n => n.match(NAME)[1] || 'en';
+  const sorted = l => Object.keys(S.backups).filter(n => NAME.test(n) && (!l || bakLang(n) === l))
+    .sort((a, b) => b.match(NAME)[2].localeCompare(a.match(NAME)[2]) || S.backups[b].time - S.backups[a].time);
+  const bakWrite = (l, json) => {
+    if (!/^[a-z]{2,3}$/.test(l || '') || json == null || !String(json).trim().startsWith('{')) return false;
+    const name = 'echo-save-' + (l === 'en' ? '' : l + '-') + day() + '.json';
+    S.backups[name] = { text: String(json), time: S.now() };
+    sorted(l).filter(n => n !== name).slice(KEEP - 1).forEach(n => delete S.backups[n]);
+    return true;
+  };
+  const bakJson = l => JSON.stringify(sorted(l).map(n => {
+    const d = n.match(NAME)[2];
+    return Object.assign({ name: n, date: d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8), size: new TextEncoder().encode(S.backups[n].text).length, time: S.backups[n].time }, opts.oldShell ? {} : { lang: bakLang(n) });
+  }));
   const waitMs = () => Math.max(0, Math.min(LOCK_MS, S.lockUntil - S.now()));
   // 销售版才能在手机上设密码：还没有就能设，有了要 2 分钟内刚输对过
   const canSet = () => S.edition === 'sales' && (!S.pin || (S.okAt > 0 && S.now() - S.okAt <= 2 * 60 * 1000));
@@ -132,21 +148,11 @@ function installFakeEchoNative(opts) {
       if (S.micAfterSettings && S.micAfterSettings !== S.mic) { S.mic = S.micAfterSettings; setTimeout(() => emit('echo-mic', S.mic), 0); }
       return true;
     },
-    backupWrite(json) {
-      log('backupWrite');
-      if (json == null || !String(json).trim().startsWith('{')) return false;
-      const name = 'echo-save-' + day() + '.json';
-      S.backups[name] = { text: String(json), time: S.now() };
-      sorted().filter(n => n !== name).slice(KEEP - 1).forEach(n => delete S.backups[n]);
-      return true;
-    },
-    backupList() {
-      log('backupList');
-      return JSON.stringify(sorted().map(n => {
-        const d = n.match(NAME)[1];
-        return { name: n, date: d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8), size: new TextEncoder().encode(S.backups[n].text).length, time: S.backups[n].time };
-      }));
-    },
+    // 前两个只管英语的，后两个哪门都行
+    backupWrite(json) { log('backupWrite'); return bakWrite('en', json); },
+    backupList() { log('backupList'); return bakJson('en'); },
+    backupWriteFor(lang, json) { log('backupWriteFor'); return bakWrite(lang, json); },
+    backupListAll() { log('backupListAll'); return bakJson(); },
     backupRead(name) { log('backupRead'); return NAME.test(name || '') && S.backups[name] ? S.backups[name].text : ''; },
     backupPick() { log('backupPick'); setTimeout(() => emit('echo-backup-picked', S.picked || { ok: false, name: '', error: 'cancel' }), 0); return true; },
     shareText(title, text) { log('shareText'); if (!text) return false; S.shared.push({ title, text, file: text.length > 8000 }); return true; },
@@ -157,6 +163,7 @@ function installFakeEchoNative(opts) {
       return true;
     },
   };
+  if (opts.oldShell) { delete W.EchoNative.backupWriteFor; delete W.EchoNative.backupListAll; }
   // ---------- iPhone 才有的（platform: 'ios'）：订阅（Store.swift）和通过 Apple 登录（AppleSignIn.swift），照 ios/README.md「订阅和登录」的表 ----------
   // 都是异步的：第一个参数是编号，结果 window.__echoNative(编号, 'ok' / 'fail', JSON 文字)。安卓的假桥里没有它们（tests/native.test.js 按安卓核对）。
   // 开关（S.iap / S.apple，页面里随时能改）：
@@ -188,7 +195,7 @@ function installFakeEchoNative(opts) {
     S.isPack = productId => S.iap.products.some(p => p.id === productId && p.kind === 'pack');
     S.newTx = async (productId, o) => {
       o = o || {};
-      const now = S.now(), DAY = 86400000, tid = String(2000000000000000 + Date.now() % 1e9 * 10 + (++seq)), pack = S.isPack(productId);
+      const now = S.now(), DAY = 86400000, tid = o.id || String(2000000000000000 + Date.now() % 1e9 * 10 + (++seq)), pack = S.isPack(productId);
       const pay = {
         transactionId: tid, originalTransactionId: pack ? tid : o.original || tid, bundleId: S.iap.bundle, productId, purchaseDate: now, originalPurchaseDate: now,
         type: pack ? 'Consumable' : 'Auto-Renewable Subscription', inAppOwnershipType: 'PURCHASED', signedDate: now,
@@ -201,6 +208,8 @@ function installFakeEchoNative(opts) {
         upgraded: false, appAccountToken: pay.appAccountToken || null, environment: S.iap.env, ownership: 'PURCHASED', kind: o.kind || 'purchase' };
     };
     S.fireIap = tx => { S.iap.unfinished.push(tx); emit('echo-iap', tx); };
+    // 原生下一次补查退款（Store.swift 的 sweep）：还没 iapFinish 的那几笔退款再发一遍
+    S.sweepIap = () => S.iap.unfinished.filter(x => x.kind === 'revoked').forEach(x => emit('echo-iap', x));
     Object.assign(W.EchoNative, {
       iapProducts(id, ids) { ilog('iapProducts'); ok(id, { products: S.iap.products, missing: [], canPay: S.iap.canPay }); },
       iapBuy(id, productId, token) {
@@ -239,8 +248,51 @@ function installFakeEchoNative(opts) {
       },
       appleCredentialState(id, user) { log('appleCredentialState'); if (!S.apple.on) return fail(id, 'unavailable'); ok(id, { state: S.apple.state }); },
     });
+    // ---------- 年龄和地方（ios/App/Sources/AgeRange.swift、Owner.swift、Store.swift），照 ios/README.md「苹果的年龄范围」 ----------
+    // 都只回结果。开关（页面里随时能改 window.__fakeNative.age.cls = 'teen'；下一次调用就是新的）：
+    //   age.cls      苹果那边是什么：'child' / 'teen' / 'adult' / 'none'（默认：没确认）
+    //   age.checked  苹果核对过没有（系统 26.5 起才分得出，以前的一律 false）
+    //   age.required 系统说这个人要不要按地区规定来（26.2 起才有，以前的一律 false）
+    //   age.declined 他不肯分享：回 none，是 'ok' 不是 'fail'
+    //   age.on       这个包带没带权限（false = 打包时没开 ECHO_AGE_RANGE：什么都是没确认）；系统版本看 ios（'18.6' = 老系统，也什么都是没确认）
+    //   age.ms       面板开着多久才回（毫秒）；记录：age.sheets 苹果的面板弹过几次（'look' 不弹）、age.log 每次调用 {how, at}
+    //   owner.ok     验过了没有（false = 取消 / 没认出来 / 手机没设开机密码）；记录：owner.asked 弹过几次
+    //   storefront   App Store 的国家，默认 'AUS'；'' = 没登录 App Store
+    //   appTx.id     这个 Apple 账户 + 这个 App 的编号；appTx.fail = 'network' 之类：拿不到（回 fail）
+    //   rescind()    家长在苹果那边撤回同意：回苹果发给服务器的那条通知里的内容（RESCIND_CONSENT，编号和 appTransaction() 的 jws 里一样）。
+    //                手机上的方法什么都不会变（苹果直接不让 App 打开），要看的是服务器认不认得出、登录着的账号停没停
+    S.age = Object.assign({ on: true, cls: 'none', checked: false, required: false, declined: false, ms: 0, sheets: 0, log: [] }, opts.age || {});
+    S.owner = Object.assign({ ok: true, ms: 0, asked: 0 }, opts.owner || {});
+    S.storefront = opts.storefront === undefined ? 'AUS' : opts.storefront;
+    S.appTx = Object.assign({ id: '704000000000000001', fail: '', rescinded: false }, opts.appTx || {});
+    const iosAt = (a, b) => { const v = String(S.ios).split('.').map(Number); return v[0] > a || (v[0] === a && (v[1] || 0) >= b); };
+    const mint = async pay => (typeof W.__mintJws === 'function' ? W.__mintJws(pay) : 'fake.' + btoa(JSON.stringify(pay)).replace(/=+$/, '') + '.sig');
+    const appJws = () => mint({ appTransactionId: S.appTx.id, bundleId: S.iap.bundle, receiptType: S.iap.env, applicationVersion: String(S.version.code), originalApplicationVersion: '1', originalPlatform: 'iOS', originalPurchaseDate: 1790000000000, receiptCreationDate: S.now() });
+    S.rescind = async () => {
+      S.appTx.rescinded = true;
+      return { notificationType: 'RESCIND_CONSENT', notificationUUID: '00000000-0000-4000-8000-0000' + String(S.now()).slice(-8), version: '2.0', signedDate: S.now(),
+        appData: { bundleId: S.iap.bundle, environment: S.iap.env, signedAppTransactionInfo: await appJws() } };
+    };
+    let sheet = null;   // 面板开着时再来问：等同一个回答，不弹第二个
+    Object.assign(W.EchoNative, {
+      ageRange(id, how) {
+        log('ageRange');
+        const look = how === 'look', on = S.age.on && iosAt(26, 0);
+        S.age.log.push({ how: look ? 'look' : 'ask', at: Date.now() });
+        const out = { cls: 'none', checked: false, required: !!(on && iosAt(26, 2) && S.age.required) };
+        if (!on || look) return ok(id, out);
+        if (!sheet) {
+          S.age.sheets++;
+          sheet = new Promise(r => setTimeout(() => { sheet = null; r(S.age.declined ? 'none' : S.age.cls); }, S.age.ms));
+        }
+        sheet.then(cls => { out.cls = cls; out.checked = !!(cls !== 'none' && S.age.checked && iosAt(26, 5)); ok(id, out); });
+      },
+      confirmOwner(id) { log('confirmOwner'); S.owner.asked++; setTimeout(() => ok(id, { ok: !!S.owner.ok }), S.owner.ms); },
+      storefront(id) { log('storefront'); ok(id, { code: S.storefront || '' }); },
+      appTransaction(id) { log('appTransaction'); if (S.appTx.fail) return fail(id, S.appTx.fail); appJws().then(jws => ok(id, { jws })); },
+    });
     const d0 = W.EchoNative.diag;
-    W.EchoNative.diag = function () { const o = JSON.parse(d0()); o.appleSignIn = !!S.apple.on; o.iapProducts = S.iap.products.filter(p => p.kind !== 'pack').map(p => p.id); o.iapPacks = S.iap.products.filter(p => p.kind === 'pack').map(p => p.id); return JSON.stringify(o); };
+    W.EchoNative.diag = function () { const o = JSON.parse(d0()); o.appleSignIn = !!S.apple.on; o.ageRange = !!(S.age.on && iosAt(26, 0)); o.iapProducts = S.iap.products.filter(p => p.kind !== 'pack').map(p => p.id); o.iapPacks = S.iap.products.filter(p => p.kind === 'pack').map(p => p.id); return JSON.stringify(o); };
 
     // ---------- 口语题的本机识别（ios/App/Sources/LocalSpeech.swift），照 ios/README.md「口语题的本机识别」 ----------
     // 麦克风归网页：网页录到的声音用 speechFeed(编号, base64 的 16 位 PCM) 一段段送来，原生不回话。
@@ -249,6 +301,7 @@ function installFakeEchoNative(opts) {
     //   start：'ok' / 'fail:<代号>'（unavailable / denied / restricted / busy / background …）；默认 'fail:unavailable'
     //   startMs：回 ok 之前等几毫秒（模拟建识别任务要的时间）
     //   script：开始以后按时间发的事件 [[毫秒, 'partial' | 'final' | 'voice' | 'error' | 'end', 文字 / on / 代号, alts 几种听法（partial / final，可以不写）]]
+    //   scripts：[script, script…]：第一次用第一份、第二次用第二份，用完了再照 script（试「出错以后自动再来一次」）
     //   fin：true = 认「没有声音了」（空的一段 speechFeed）：过 finMs 发 final（finText / finAlts；没给 finText 就用最后一次的字）。默认不认（老的壳子），空的一段记在 marks 里
     //   记录：log（每次调用：方法名、选项、时间）、sessions（开过几次）、active（正在听的编号）、
     //         feeds（每段声音：{sid, at 收到的时间, bytes 解出来几个字节, okAt 那一次回 ok 的时间（还没回是 0）, s0 第一个样本}）、
@@ -274,7 +327,7 @@ function installFakeEchoNative(opts) {
           S.speech.active = id; S.speech.sessions++; S.speech.okAt[id] = Date.now(); S.speech.last = '';
           ok(id, { listening: true, sid: id, ms: S.speech.startMs, locale: op.locale || 'en-US', short: !!op.short, rate: op.rate || 16000, engine: S.speech.engine || 'SFSpeechRecognizer', pre: !!S.speech.pre, fin: !!S.speech.fin });   // engine / pre：装成 iOS 26 的新引擎、用的是提前备好的分析器
           const t0 = Date.now();
-          (S.speech.script || []).forEach(([ms, kind, v, alts]) => spT.push(setTimeout(() => {
+          ((S.speech.scripts && S.speech.scripts.length ? S.speech.scripts.shift() : S.speech.script) || []).forEach(([ms, kind, v, alts]) => spT.push(setTimeout(() => {
             if (S.speech.active !== id) return;
             const d = { sid: id, kind, t: Date.now() - t0 };
             if (kind === 'partial' || kind === 'final') { d.text = v; S.speech.last = v; if (alts) d.alts = alts; } else if (kind === 'voice') d.on = !!v; else if (kind === 'error') { d.code = v; d.message = 'fake'; } else if (kind === 'end') d.reason = v || 'final';
@@ -310,4 +363,27 @@ function installFakeEchoNative(opts) {
   return S;
 }
 
-if (typeof module !== 'undefined') module.exports = { install: installFakeEchoNative };
+// 三个里取最小的（孩子 < 青少年 < 成年）；没确认（none）不参加比较——在美国没确认的按青少年算，那是网页和服务器的规矩，不在这里
+const AGES = ['child', 'teen', 'adult'];
+const youngest = (...a) => AGES[Math.min(...a.map(x => AGES.indexOf(x)).filter(i => i >= 0))] || 'none';
+// 苹果三种 × 自己选三种：九格都取最小
+const AGE_GRID = AGES.flatMap(apple => AGES.map(own => ({ apple, own, want: youngest(apple, own) })));
+// 苹果会回的每一种情况：install(传进去的) → ageRange() 该回的。网页的测试照着一条条放
+const AGE_CASES = [
+  { name: '孩子', opts: { age: { cls: 'child' } }, want: { cls: 'child', checked: false, required: false } },
+  { name: '青少年', opts: { age: { cls: 'teen' } }, want: { cls: 'teen', checked: false, required: false } },
+  { name: '成年，自己填的', opts: { age: { cls: 'adult' } }, want: { cls: 'adult', checked: false, required: false } },
+  { name: '成年，核对过', opts: { age: { cls: 'adult', checked: true } }, want: { cls: 'adult', checked: true, required: false } },
+  { name: '青少年，核对过、要按地区规定来', opts: { age: { cls: 'teen', checked: true, required: true } }, want: { cls: 'teen', checked: true, required: true } },
+  { name: '没确认', opts: { age: { cls: 'none' } }, want: { cls: 'none', checked: false, required: false } },
+  { name: '不肯分享', opts: { age: { cls: 'adult', checked: true, declined: true } }, want: { cls: 'none', checked: false, required: false } },
+  { name: '不肯分享，但这里要问', opts: { age: { cls: 'teen', declined: true, required: true } }, want: { cls: 'none', checked: false, required: true } },
+  { name: '老系统（18.6）', opts: { ios: '18.6', age: { cls: 'adult', checked: true, required: true } }, want: { cls: 'none', checked: false, required: false } },
+  { name: '26.1：能要年龄，不知道要不要问', opts: { ios: '26.1', age: { cls: 'adult', checked: true, required: true } }, want: { cls: 'adult', checked: false, required: false } },
+  { name: '26.2：知道要不要问，分不出核对过', opts: { ios: '26.2', age: { cls: 'adult', checked: true, required: true } }, want: { cls: 'adult', checked: false, required: true } },
+  { name: '26.4：和 26.2 一样', opts: { ios: '26.4', age: { cls: 'adult', checked: true, required: true } }, want: { cls: 'adult', checked: false, required: true } },
+  { name: '26.5：都有', opts: { ios: '26.5', age: { cls: 'adult', checked: true, required: true } }, want: { cls: 'adult', checked: true, required: true } },
+  { name: '这个包没带权限', opts: { age: { on: false, cls: 'adult', checked: true, required: true } }, want: { cls: 'none', checked: false, required: false } },
+];
+
+if (typeof module !== 'undefined') module.exports = { install: installFakeEchoNative, AGE_CASES, AGE_GRID, youngest };

@@ -59,6 +59,43 @@ final class StoreLogicTests: XCTestCase {
         XCTAssertEqual(Store.kind(revoked: nil, expires: nil, upgraded: false, id: 0, originalId: 0, now: now), "purchase", "本地 App Store 的编号从 0 开始也认得")
     }
 
+    // 补查退款挑哪几笔：撤销了的、没交过的；订阅只看最新那一期；新退的在前
+    func testMissedRefunds() {
+        let t0 = Date(timeIntervalSince1970: 1_800_000_000), day: TimeInterval = 86_400
+        func p(_ id: UInt64, _ original: UInt64, _ bought: Double, _ revoked: Double?) -> PastPurchase {
+            return PastPurchase(id: id, originalId: original, purchased: t0.addingTimeInterval(bought * day), revoked: revoked.map { t0.addingTimeInterval($0 * day) })
+        }
+        XCTAssertEqual(Store.missed([], told: []), [])
+        XCTAssertEqual(Store.missed([p(1, 1, 0, nil), p(2, 2, 1, nil)], told: []), [], "没退过款：什么都不发")
+        // 订阅 1：第一期没退、第二期退了 → 发第二期；加时包 5、6 各是各的
+        let list = [p(1, 1, 0, nil), p(2, 1, 30, 31), p(5, 5, 3, 40), p(6, 6, 4, nil)]
+        XCTAssertEqual(Store.missed(list, told: []), [5, 2], "新退的在前")
+        XCTAssertEqual(Store.missed(list, told: [Store.toldKey(5, t0.addingTimeInterval(40 * day))]), [2], "交过的不再发")
+        XCTAssertEqual(Store.missed(list, told: [Store.toldKey(5, t0.addingTimeInterval(39 * day))]), [5, 2], "同一笔又退了一次（时间不一样）算新的")
+        // 老早退掉的一期，后来又续了 / 又订了：不发（交上去会把现在的会员收掉）
+        XCTAssertEqual(Store.missed([p(1, 1, 0, 2), p(2, 1, 30, nil)], told: []), [])
+        XCTAssertEqual(Store.missed([p(1, 1, 0, 2), p(2, 1, 30, 33)], told: []), [2], "两期都退了：只发最新的一期")
+        // 最新的一期手机核对没过：它不发，可是老的一期也不能当成最新的发出去
+        var bad = p(2, 1, 30, nil); bad.verified = false
+        XCTAssertEqual(Store.missed([p(1, 1, 0, 2), bad], told: []), [])
+        bad = p(3, 3, 0, 1); bad.verified = false
+        XCTAssertEqual(Store.missed([bad], told: []), [], "核对没过的不发")
+        // 一次最多 20 笔，剩下的等前面的交完
+        let many = (1...30).map { p(UInt64($0), UInt64($0), 0, Double($0)) }
+        let first = Store.missed(many, told: [])
+        XCTAssertEqual(first.count, 20); XCTAssertEqual(first.first, 30)
+    }
+
+    // 苹果当场通知来的退款（received）只有「同一笔、同一次退款」交过才不发；别的一律照发
+    func testOnlyTheSameRefundIsSkipped() {
+        let at = Date(timeIntervalSince1970: 1_800_000_000), told = [Store.toldKey(7, at)]
+        XCTAssertTrue(Store.handedOver(7, revoked: at, told: told))
+        XCTAssertFalse(Store.handedOver(7, revoked: at.addingTimeInterval(60), told: told), "撤销以后又退一次：退款时间不一样，照发")
+        XCTAssertFalse(Store.handedOver(8, revoked: at, told: told), "别的交易照发")
+        XCTAssertFalse(Store.handedOver(7, revoked: nil, told: told), "没退款的（续费、买的）照发")
+        XCTAssertFalse(Store.handedOver(7, revoked: at, told: []), "没交过：照发")
+    }
+
     // AI 加时包：打包设置里的逗号列表拆开；商品分类（订阅优先，写了的或者 App Store 说是消耗型的算加时包）
     func testPackIdsAndKinds() {
         XCTAssertEqual(Store.list(" a.time60, b.time200,,"), ["a.time60", "b.time200"])

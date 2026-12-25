@@ -55,23 +55,26 @@ export function packUnclaimed(R, p) {
   return R.env.DB.prepare('INSERT INTO bank_tx (tx_id, user_id, product_id, sec, state, env, app_token, bought_at, created_at, updated_at) VALUES (?1, NULL, ?2, ?3, \'unclaimed\', ?4, ?5, ?6, ?7, ?7) ON CONFLICT(tx_id) DO NOTHING')
     .bind(p.tx_id, p.product_id, p.sec, p.env, p.app_token, p.bought_at, R.now).run();
 }
-// 退款 / 撤销：加过的扣回来（余额不够扣就是负数）；还没加的记成 void（以后谁交上来都不加）。返回现在的那一行
+// 退款 / 撤销：加过的扣回来（余额不够扣就是负数）；还没加的记成 void（以后谁交上来都不加）。返回现在的那一行。
+// 退款时间不晚于「撤销退款」的（reversed_at）：是已经撤销掉的那一次，手机或者迟到的通知又拿来了，什么都不动
 export async function packRefund(R, p, userId, at) {
   const DB = R.env.DB, mark = randId('m_', 9), when = +at || R.now;
   await DB.batch([
     DB.prepare('INSERT INTO bank_tx (tx_id, user_id, product_id, sec, state, env, app_token, bought_at, refunded_at, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, \'void\', ?5, ?6, ?7, ?8, ?9, ?9) ON CONFLICT(tx_id) DO NOTHING')
       .bind(p.tx_id, userId || null, p.product_id, p.sec, p.env, p.app_token, p.bought_at, when, R.now),
-    DB.prepare('UPDATE bank_tx SET state = \'void\', refunded_at = ?2, updated_at = ?3 WHERE tx_id = ?1 AND state = \'unclaimed\'').bind(p.tx_id, when, R.now),
-    DB.prepare('UPDATE bank_tx SET state = \'refunded\', refunded_at = ?2, mark = ?3, updated_at = ?4 WHERE tx_id = ?1 AND state = \'credited\'').bind(p.tx_id, when, mark, R.now),
+    DB.prepare('UPDATE bank_tx SET state = \'void\', refunded_at = ?2, updated_at = ?3 WHERE tx_id = ?1 AND state = \'unclaimed\' AND COALESCE(reversed_at, 0) < ?2').bind(p.tx_id, when, R.now),
+    DB.prepare('UPDATE bank_tx SET state = \'refunded\', refunded_at = ?2, mark = ?3, updated_at = ?4 WHERE tx_id = ?1 AND state = \'credited\' AND COALESCE(reversed_at, 0) < ?2').bind(p.tx_id, when, mark, R.now),
     DB.prepare('UPDATE talk_bank SET sec = sec - (SELECT sec FROM bank_tx WHERE tx_id = ?1 AND mark = ?2), updated_at = ?3 WHERE user_id = (SELECT user_id FROM bank_tx WHERE tx_id = ?1 AND mark = ?2)')
       .bind(p.tx_id, mark, R.now),
   ]);
   return DB.prepare(ROW).bind(p.tx_id).first();
 }
-// 撤销退款（通知 REFUND_REVERSED）：扣回过的再加上；还没加过就退了的（void）回到 unclaimed，等认领（通知里认得出账号就当场加给他）
-export async function packUnrefund(R, p) {
+// 撤销退款（通知 REFUND_REVERSED）：扣回过的再加上；还没加过就退了的（void）回到 unclaimed，等认领（通知里认得出账号就当场加给他）。
+// at = 撤销的时间：记下来，那一次退款以后再来也不算（packRefund）
+export async function packUnrefund(R, p, at) {
   const DB = R.env.DB, mark = randId('m_', 9);
   await DB.batch([
+    DB.prepare('UPDATE bank_tx SET reversed_at = MAX(COALESCE(reversed_at, 0), ?2) WHERE tx_id = ?1').bind(p.tx_id, +at || R.now),
     DB.prepare('UPDATE bank_tx SET state = \'unclaimed\', refunded_at = NULL, updated_at = ?2 WHERE tx_id = ?1 AND state = \'void\'').bind(p.tx_id, R.now),
     DB.prepare('UPDATE bank_tx SET state = \'credited\', refunded_at = NULL, mark = ?2, updated_at = ?3 WHERE tx_id = ?1 AND state = \'refunded\' AND user_id IS NOT NULL').bind(p.tx_id, mark, R.now),
     DB.prepare('INSERT INTO talk_bank (user_id, sec, updated_at) SELECT user_id, sec, ?3 FROM bank_tx WHERE tx_id = ?1 AND mark = ?2 AND state = \'credited\' ' +
