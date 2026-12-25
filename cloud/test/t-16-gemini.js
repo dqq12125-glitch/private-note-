@@ -4,11 +4,11 @@ import { ok, eq, sleep, until } from './lib.js';
 
 const KEY = 'gm-fake-key-123';
 export default async function (C) {
-  const { F } = C;
+  const { F } = C, grown = n => !n.kid && n.for !== 'young';
   const CORE = (await import('../../talk-core.js')).default, NPCS = (await import('../../talk-npcs.js')).default, COURSES = (await import('../../talk-courses.js')).default;
   const gmEnv = { GEMINI_API_KEY: KEY, GM_HTTP_BASE: F.url, GM_WS_BASE: F.url.replace(/^http/, 'ws') };
-  const G = await C.startWorker(C.script, Object.assign({}, C.base, gmEnv, { AI_PROVIDER: 'gemini' }), C.rl);
-  const M = await C.startWorker(C.script, Object.assign({}, C.base, gmEnv, { AI_PROVIDER_UNDER18: 'gemini' }), C.rl);
+  const G = await C.startWorker(C.script, Object.assign({}, C.base, gmEnv, C.kidsOpen, { AI_PROVIDER: 'gemini' }), C.rl);
+  const M = await C.startWorker(C.script, Object.assign({}, C.base, gmEnv, C.kidsOpen, { AI_PROVIDER_UNDER18: 'gemini' }), C.rl);
   const N = await C.startWorker(C.script, Object.assign({}, C.base, { AI_PROVIDER: 'gemini' }), C.rl);
   try {
     const U = await C.signup(G, { age: 'adult' }), tk = U.token;
@@ -42,10 +42,11 @@ export default async function (C) {
     const audio = 'UklGR' + 'A'.repeat(2000);
     const asr = await G.api('POST', '/v1/asr', { token: tk, body: { audio } });
     up = lastGm();
-    eq([asr.status, asr.json.text, asr.json.quota], [200, 'I like apples', { meter: 'asr', left: 399 }], '/v1/asr：听写结果（从 steps 里的 model_output 读出来）+ 还剩 399');
+    eq([asr.status, asr.json.text, asr.json.quota], [200, 'I like apples', { meter: 'asr', left: 599 }], '/v1/asr：听写结果（从 steps 里的 model_output 读出来）+ 还剩 599');
     ok(up.path === '/v1beta/interactions' && up.body.model === 'gemini-3.5-transcribe' && up.body.input[0].type === 'audio' && up.body.input[0].data === audio && up.body.input[0].mime_type === 'audio/wav' &&
       JSON.stringify(up.body.generation_config) === '{"transcription_config":{"language_codes":["en-US"]}}' && !/apples/.test(up.raw),
       '/v1/asr 发给 Gemini：听写模型、原样的录音、只给语言（en-US），不给答案、不要 smart', up.body.generation_config);
+    ok(up.body.store === false && F.gm.filter(x => x.path === '/v1beta/interactions').every(x => x.body.store === false), '/v1/asr：store: false（这个接口不写就会替我们存着）', up.body.store);
     await G.api('POST', '/v1/asr', { token: tk, body: { audio, lang: 'zh' } });
     eq(lastGm().body.generation_config.transcription_config.language_codes, ['zh-Hans'], '/v1/asr lang=zh：语言代码 zh-Hans');
 
@@ -74,14 +75,14 @@ export default async function (C) {
     eq((await G.one('SELECT aux_n FROM usage WHERE user_id = ?1', U.me.id)).aux_n, before, '出错的那一次不算');
 
     // ---------- 和岛民聊天 ----------
-    const npc = NPCS.list[0], q = 'npc=' + encodeURIComponent(npc.id) + '&g=1&ui=en&name=Kai';
+    const npc = NPCS.byId.chef, q = 'npc=' + encodeURIComponent(npc.id) + '&g=1&ui=en&name=Kai';
     const w0 = F.gws.length;
     const c = await G.ws('/v1/talk?' + q, { first: tk });
     const ready = await c.next(m => m.type === 'ready' || m.type === 'error');
     ok(ready && ready.type === 'ready' && ready.npc === npc.id, '/v1/talk：连上 Gemini Live → ready', ready);
     const gw = F.gws[w0];
     ok(gw && gw.key === KEY && /BidiGenerateContent\?key=/.test(gw.url), 'Live 连的是 BidiGenerateContent，钥匙在服务器这边（只在连谷歌的网址里）');
-    const su = gw && gw.setup, want = CORE.instructions(npc, 'Kai', { goal: 1, memory: null, level: null, ui: 'en' });
+    const su = gw && gw.setup, want = CORE.instructions(npc, 'Kai', { goal: 1, memory: null, level: null, ui: 'en', who: 'adult' });
     ok(su && su.model === 'models/gemini-4-live' && su.systemInstruction.parts[0].text === want && JSON.stringify(su.generationConfig.responseModalities) === '["AUDIO"]' &&
       su.realtimeInputConfig.automaticActivityDetection.disabled === true && JSON.stringify(su.inputAudioTranscription) === '{"languageCodes":["en-US"],"mode":"VERBATIM"}' && JSON.stringify(su.outputAudioTranscription) === '{}',
       'setup：gemini-4-live、人设和安全规则（talk-core 拼的，一字不差）、按住说话（手动断句）、逐字听写双方（英语课也指定英语 en-US，2026-12-21）', su && { model: su.model, rt: su.realtimeInputConfig, tx: su.inputAudioTranscription });
@@ -89,7 +90,7 @@ export default async function (C) {
     eq(su && [su.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, su.generationConfig.speechConfig.languageCode], VM, '音色：' + npc.voice + ' → ' + (VM && VM.join(' ')));
     const first = await c.next(m => m.type === 'npc_done');
     const cc = gw.msgs.find(m => m.clientContent);
-    ok(cc && cc.clientContent.turnComplete === true && cc.clientContent.turns[0].role === 'user' && cc.clientContent.turns[0].parts[0].text === CORE.GAME_START && gw.msgs.indexOf(cc) === 1,
+    ok(cc && cc.clientContent.turnComplete === true && cc.clientContent.turns[0].role === 'user' && cc.clientContent.turns[0].parts[0].text === CORE.GAME_START.replace('student', 'learner') && gw.msgs.indexOf(cc) === 1,
       '岛民先开口：setupComplete 以后第一条是 clientContent（游戏的开场提示）', cc);
     eq(first && first.text, 'Hello there! What do you like?', '岛民的话（outputTranscription 一截截拼起来）→ npc_done');
     ok(c.msgs.some(m => m.type === 'audio' && m.data === 'AAAAAAAA') && c.msgs.filter(m => m.type === 'npc').map(m => m.delta).join('') === 'Hello there! What do you like?', '声音 → audio、字 → npc（一截一截）');
@@ -118,7 +119,7 @@ export default async function (C) {
     // 打字：一样当 clientContent 发，前面加 Student typed:
     c.send({ type: 'text', text: 'I like dogs' });
     await c.next(m => m.type === 'npc_done' && c.msgs.filter(x => x.type === 'npc_done').length >= 3);
-    ok(gw.msgs.some(m => m.clientContent && m.clientContent.turns[0].parts[0].text === 'Student typed: I like dogs'), '打字 → clientContent「Student typed: …」');
+    ok(gw.msgs.some(m => m.clientContent && m.clientContent.turns[0].parts[0].text === 'Learner typed: I like dogs'), '打字 → clientContent「Learner typed: …」（孩子那一份是 Student typed，t-05 比）');
     // 岛民说一半，学生要开口（cancel）：这一段马上算说完，后面迟到的那截不交
     F.gmSlow = true;
     const nd = () => c.msgs.filter(x => x.type === 'npc_done').length, n0 = nd();
@@ -144,14 +145,14 @@ export default async function (C) {
     c.send({ type: 'end', steps: [true, false, false] });
     const ev = await c.next(m => m.type === 'eval', 8000);
     ok(ev && ev.eval && ev.eval.praise === 'Great job', '结束 → 评价（走 Gemini 的文字模型）', ev && ev.eval);
-    ok(F.gm.some(h => h.body && h.body.systemInstruction && /gentle, encouraging feedback/.test(h.body.systemInstruction.parts[0].text)), '评价的请求发到了 Gemini');
+    ok(F.gm.some(h => h.body && h.body.systemInstruction && /short, specific feedback/.test(h.body.systemInstruction.parts[0].text)), '评价的请求发到了 Gemini');
     eq((await c.done).code, 1000, '正常关闭');
     ok(!JSON.stringify(c.msgs).includes(KEY), '手机收到的东西里没有钥匙');
     const used = await until(async () => { const r = await G.one('SELECT talk_sec FROM usage WHERE user_id = ?1', U.me.id); return r && r.talk_sec > 0 && r; }, 3000);
     ok(used && used.talk_sec > 0, '照样按秒记账', used);
 
     // 别的语言的课：听写和口音按这门语言
-    const es = COURSES.list.find(n => n.lang === 'es');
+    const es = COURSES.list.find(n => n.lang === 'es' && grown(n));
     const w1 = F.gws.length;
     const ce = await G.ws('/v1/talk?npc=' + encodeURIComponent(es.id) + '&ui=zh&name=Kai', { first: tk });
     await ce.next(m => m.type === 'npc_done');

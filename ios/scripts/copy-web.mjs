@@ -7,6 +7,7 @@
 //   node ios/scripts/copy-web.mjs --list                只把要打包的文件名打出来（每行一个），不复制
 //   node ios/scripts/copy-web.mjs --out <目录>          复制到别处
 // 也可以用环境变量 ECHO_EDITION=sales|family。
+// 复制完把隐私政策、安全说明里的 {{ADDRESS}} 这些填上（tools/legal/pages.mjs）：带 --release、ECHO_BETA 不是 1 的公开版填真的，少一样就停下。
 // 课程包模式（环境变量 ECHO_PACKS_URL 有值，或者 --packs <地址>；tools/pack/SPEC.md §6）：配音放在网上、要学哪门语言再下载，
 // 所以不复制 assets/voice/f/**、assets/voice/m/**、assets/voice/index.json（必备文件也不要它们，改成要 packs.js）。安卓这一步不变。
 // 销售版：撞脸待重画的保留怪兽（tools/mon3d/lookalike.txt，和 dex.js 的 RESERVED 一致）连美术带记录都不打包——
@@ -16,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fillPages, isRelease, values } from '../../tools/legal/pages.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..', '..');
@@ -139,6 +141,7 @@ function main(argv) {
   if (edition !== 'sales' && edition !== 'family') throw new Error('ECHO_EDITION must be family or sales (got: ' + edition + ')');
   const out = path.resolve(arg('out') || path.join(IOS, 'www'));
   const packs = !!String(arg('packs') || process.env.ECHO_PACKS_URL || '').trim();
+  const legal = argv.includes('--list') ? null : values(isRelease(edition, argv.includes('--release')));   // 正式包少了地址、电话、日期：先停下，不用等复制完
   const salesDir = path.join(IOS, '.sales-web');
   if (edition === 'sales') buildSalesWeb(salesDir);
   const files = webFiles(edition, { salesDir, packs });
@@ -148,6 +151,7 @@ function main(argv) {
   }
   if (packs && files.some(f => packsExcluded(f.rel))) throw new Error('课程包模式下包里还有配音，停下');
   const r = sync(files, out);
+  fillPages(out, legal);
   fs.mkdirSync(path.join(IOS, 'Generated'), { recursive: true });
   fs.writeFileSync(path.join(IOS, 'Generated', 'web-manifest.json'), JSON.stringify({ edition, packs, count: r.count, bytes: r.bytes }) + '\n');
   console.log('copy-web: ' + edition + ' → ' + path.relative(ROOT, out).replace(/\\/g, '/') + '：' + r.count + ' 个文件，' +

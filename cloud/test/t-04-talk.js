@@ -4,8 +4,8 @@ import { ok, eq, sleep, until } from './lib.js';
 const npcQ = 'npc=' + encodeURIComponent('NPCID') + '&g=1&ui=en&name=Kai';
 export default async function (C) {
   const { A, B, F } = C;
-  const NPCS = (await import('../../talk-npcs.js')).default;
-  const nid = NPCS.list[0].id, q = npcQ.replace('NPCID', nid);
+  const NPCS = (await import('../../talk-npcs.js')).default, CORE = (await import('../../talk-core.js')).default;
+  const chef = NPCS.byId.chef, nid = chef.id, q = npcQ.replace('NPCID', nid);
   const adult = await C.signup(A, { age: 'adult' });
   const lastUp = () => F.ws[F.ws.length - 1];
 
@@ -17,7 +17,7 @@ export default async function (C) {
   const upc = F.ws[w0];
   ok(upc && upc.auth === 'Bearer sk-fake-cloud-key' && upc.model === 'qwen3.8-omni-flash-realtime', '连上游：密钥在服务器这边，模型按配置', upc && { model: upc.model });
   const su = upc && upc.msgs.find(m => m.type === 'session.update');
-  ok(su && su.session.instructions.startsWith(NPCS.list[0].persona) && su.session.voice === NPCS.list[0].voice && su.session.input_audio_transcription.model === 'qwen3-asr-flash-realtime', '人设、音色由服务器按 npc id 拼', su && su.session.voice);
+  ok(su && su.session.instructions.startsWith(CORE.asRole(chef.persona)) && su.session.voice === chef.voice && su.session.input_audio_transcription.model === 'qwen3-asr-flash-realtime', '人设、音色由服务器按 npc id 拼', su && su.session.voice);
   await c.next(m => m.type === 'npc_done');
   c.send({ type: 'audio', data: 'A'.repeat(16000) });
   c.send({ type: 'commit' });
@@ -34,7 +34,7 @@ export default async function (C) {
   const used = await until(async () => { const r = await A.one('SELECT talk_sec FROM usage WHERE user_id = ?1', adult.me.id); return r && r.talk_sec > 0 && r; }, 3000);
   const live = await A.one('SELECT COUNT(*) AS n FROM talk_live WHERE user_id = ?1', adult.me.id);
   ok(used && used.talk_sec > 0 && used.talk_sec < 30 && live.n === 0, '记账：用了几秒、正在聊的那一行删掉了', { used, live });
-  const evalReq = F.http.filter(h => h.body && /gentle, encouraging feedback/.test(String(h.body.messages && h.body.messages[0].content))).pop();
+  const evalReq = F.http.filter(h => h.body && /short, specific feedback/.test(String(h.body.messages && h.body.messages[0].content))).pop();
   ok(evalReq && evalReq.body.model === 'qwen-plus', '聊完的评价走配置的文字模型（英文界面 → 英文评语）');
 
   // 手机突然断开（没发 end）：照样记账、删掉「正在聊」
@@ -69,14 +69,14 @@ export default async function (C) {
   const e6 = await c6.next(m => m.type === 'error'); const d6 = await c6.done;
   ok(e6 && e6.code === 'too_large' && d6.code === 4413, '一条消息超过 256 KB：too_large、4413', e6);
   await sleep(300);
-  // 孩子 / 没设年龄段：没有家长同意不能聊
-  const kid = await C.signup(A, { age: 'child' }), none = await C.signup(A);
+  // 孩子 / 年龄段空着的老账号：聊不了（关着，不再是「请家长同意」；家长同意那一套在 t-06，用孩子那一栏打开的服务器测）
+  const kid = await C.signup(A, { age: 'child' }), none = await C.signup(A, { age: 'none' });
   const k1 = await A.ws('/v1/talk?' + q, { first: kid.token });
   const ek = await k1.next(m => m.type === 'error'); const dk = await k1.done;
-  ok(ek && ek.code === 'consent' && ek.need === 'parent' && dk.code === 4403, '孩子账号没有家长同意：consent need=parent、4403', ek);
-  const k2 = await A.ws('/v1/talk?' + q, { first: none.token });
+  ok(ek && ek.code === 'closed' && ek.why === 'closed' && ek.place === 'age' && dk.code === 4403 && ek.zh === 'Chat isn\'t open here yet. Everything else is ready to play!', '孩子账号：closed / age、4403，一句话按界面语言', ek);
+  const k2 = await A.ws('/v1/talk?' + q + '&who=adult', { first: none.token });
   const en = await k2.next(m => m.type === 'error');
-  ok(en && en.code === 'consent' && en.need === 'age', '还没设年龄段：consent need=age', en);
+  ok(en && en.code === 'closed' && en.place === 'age', '年龄段空着的账号（手机说自己是成年人）：也是 closed / age', en);
   // 上游连不上：provider、4503，不记账
   const P = await C.signup(A, { age: 'adult' });
   F.refuseWs = true;
@@ -132,7 +132,7 @@ export default async function (C) {
   await cm.done;
 
   // ---------- /v1/asr-rt ----------
-  const R = await C.signup(A);   // 年龄段没设也能用：读句子的识别不算「自由对话」
+  const R = await C.signup(A);
   const n0 = F.ws.length;
   const ra = await A.ws('/v1/asr-rt', { first: R.token });
   ra.send({ type: 'session.update', session: { turn_detection: { silence_duration_ms: 50 }, instructions: 'EVIL', modalities: ['audio'] } });

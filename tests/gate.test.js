@@ -29,7 +29,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
 (async () => {
   const b = await launch();
   const p = await (await b.newContext({ viewport: { width: 412, height: 915 } })).newPage();
-  p.setDefaultTimeout(5000);
+  p.setDefaultTimeout(5000); p.setDefaultNavigationTimeout(90000);
   const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   const W = ms => p.waitForTimeout(ms);
@@ -39,7 +39,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
   const setL = o => E(o => Object.assign(window.EchoGame.dayLog(), o), o);
   const delL = ks => E(ks => { const x = window.EchoGame.dayLog(); ks.forEach(k => delete x[k]); }, ks);
   const load = async (s, talk) => {
-    await E(([s, t]) => { if (t) localStorage.setItem('echo-talk-url', 'ws://127.0.0.1:9'); else localStorage.removeItem('echo-talk-url'); localStorage.setItem('echo-island-v1', JSON.stringify(s)); }, [s, talk !== false]);
+    await E(([s, t]) => { if (t) localStorage.setItem('echo-talk-url', 'ws://127.0.0.1:9'); else localStorage.removeItem('echo-talk-url'); ['echo-play', 'echo-limit'].forEach(k => localStorage.removeItem(k)); localStorage.setItem('echo-island-v1', JSON.stringify(s)); }, [s, talk !== false]);   // 几门语言合着算的冒险时间不跟着存档走：换一份存档要另外清掉
     await p.reload(); await p.waitForFunction(() => window.EchoGame && !document.querySelector('#home').hidden); await W(300);
   };
   const home = () => E(() => { window.EchoGame.closeModal(); window.EchoGame.goHome('mon'); });
@@ -221,7 +221,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
   await E(t => window.EchoGame.T.setNow(t), at(10, 0, 6));   // 周六上午
   pi = await E(() => window.EchoGame.T.playInfo());
   check(pi.base === 90 && !pi.over, '周末 90 分钟', pi);
-  await setL({ play: 0 });
+  await E(() => localStorage.removeItem('echo-play')); await setL({ play: 0 });
   await E(t => window.EchoGame.T.setNow(t), at(21, 45, 3));
   await home(); await p.click('.world-go'); await W(300);
   check(/该睡觉啦/.test(await sheet()) && await p.isHidden('#world'), '21:30 以后不能冒险');
@@ -356,7 +356,7 @@ const base = o => Object.assign({ seenIntro: true, homeTab: 'mon', player: { gen
   const ctx = await b.newContext({ viewport: { width: 412, height: 915 } });
   await ctx.addInitScript(FN.install, { pin: null });
   const q = await ctx.newPage();
-  q.setDefaultTimeout(5000);
+  q.setDefaultTimeout(5000); q.setDefaultNavigationTimeout(90000);
   q.on('pageerror', e => errs2.push(e.message));
   const QE = (f, a) => q.evaluate(f, a);
   await q.goto(PAGE);

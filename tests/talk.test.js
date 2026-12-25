@@ -431,7 +431,8 @@ const FAKE = () => {
       if (m.type === 'input_audio_buffer.commit') {
         const it = 'it' + (++fk.n);
         cb(id, 'message', JSON.stringify({ type: 'input_audio_buffer.committed', item_id: it }));
-        cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: it, transcript: fk.said.shift() || 'hello' }));
+        if (fk.lost) fk.lostId = [id, it];   // 实时听写自己出错：这一句的字一个都没来
+        else cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: it, transcript: fk.said.shift() || 'hello' }));
       }
       if (m.type === 'response.create') {
         const rid = 'r' + (++fk.n), pcm = btoa(String.fromCharCode.apply(null, new Uint8Array(4800)));
@@ -443,6 +444,7 @@ const FAKE = () => {
     wsClose() {},
     post(id, url, body) {
       let b = {}; try { b = JSON.parse(body); } catch (e) {}
+      if (b.model === 'qwen3-asr-flash') { fk.wholes = (fk.wholes || 0) + 1; return cb(id, 'ok', JSON.stringify(chat(fk.whole || '')), 15); }   // 整段再认一遍
       const sys = (b.messages && b.messages[0] && b.messages[0].content) || '';
       // 评价：中文界面的提示词带「打分」，别的界面语言的是英文的（要 "praise in English"）
       const isEval = /打分|praise in /.test(sys);
@@ -627,6 +629,40 @@ async function uiTests() {
   await W(1300);
   t = await T();
   check(t.log.length === n1 + 1 && t.log[0].npc === 'kai', '评价在后台存好', t.log[0] && t.log[0].npc);
+
+  // ---------- 实时听写自己出错，这一句一个字都没来：出过声的不删、不当成他没说，整段自动再认一遍 ----------
+  await E(() => {   // 假麦克风只会嘀一声，不像人声：换成一直出声的
+    const md = navigator.mediaDevices; window.__gum = md.getUserMedia.bind(md);
+    md.getUserMedia = async () => { const ac = new AudioContext(), d = ac.createMediaStreamDestination(), o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 220; g.gain.value = 0.2; o.connect(g); g.connect(d); o.start(); (window.__oscs = window.__oscs || []).push(o); return d.stream; };
+    window.__fk.evalMode = 'ok'; window.__fk.evalResp = { steps: [false, false, false], done: false, stars: 0, praise: '', tips: [], memory: [], concern: false, concernWhy: '' };
+  });
+  await openChat('gale');
+  const hold = async ms => { await p.locator('#tk-mic').dispatchEvent('pointerdown'); await W(ms); await p.locator('#tk-mic').dispatchEvent('pointerup'); };
+  const mine = () => E(() => ({ b: [...document.querySelectorAll('#tk-log .tk-b.you')].map(x => ({ t: x.textContent, wait: x.classList.contains('wait') })), st: (document.querySelector('#tk-status') || {}).textContent || '', n: window.EchoGame.dayLog().voiceLines || 0, wholes: window.__fk.wholes || 0 }));
+  const m0 = await mine();
+  await E(() => { window.__fk.lost = true; window.__fk.whole = 'We sailed around the big lighthouse.'; });
+  await hold(1100);
+  await p.waitForFunction(() => [...document.querySelectorAll('#tk-log .tk-b.you')].some(x => /lighthouse/.test(x.textContent)), null, { timeout: 9000 }).catch(() => {});
+  const m1 = await mine();
+  check(m1.b.length === 1 && /We sailed around the big lighthouse/.test(m1.b[0].t) && !m1.b[0].wait && m1.n === m0.n + 1 && m1.wholes === m0.wholes + 1, '听写没给结果：整段自动再认一遍，字补上、照常算一句', { m0, m1 });
+  await E(() => { window.__fk.whole = ''; });
+  await hold(1100);
+  await p.waitForFunction(() => [...document.querySelectorAll('#tk-log .tk-b.you')].some(x => /没认出来/.test(x.textContent)), null, { timeout: 9000 }).catch(() => {});
+  const m2 = await mine();
+  check(m2.b.length === 2 && /不怪你/.test(m2.b[1].t) && m2.n === m1.n && !/没听清|没有声音|久一点/.test(m2.st), '再认一遍还是不行：气泡留着、写明不怪他、不算句数，接着能聊', { m2 });
+  await p.screenshot({ path: path.join(out, 'talk-lost.png') });
+  await E(() => { window.__fk.lost = false; });
+  await speak('I like the sea and the wind.');
+  const m3 = await mine();
+  check(m3.b.length === 3 && /sea and the wind/.test(m3.b[2].t) && /没认出来/.test(m3.b[1].t) && m3.n === m2.n + 1, '下一句照常，不会填到没认出来的那个气泡里', { m3 });
+  // 刚才那句的结果晚到了：填回那一个气泡，照常算句数
+  await E(() => { const [id, it] = window.__fk.lostId; window.__echoNative(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: it, transcript: 'The boat is very fast today.' })); });
+  await W(200);
+  const m4 = await mine();
+  check(m4.b.length === 3 && /boat is very fast/.test(m4.b[1].t) && m4.n === m3.n + 1, '晚到的结果填回原来那个气泡', { m4 });
+  await E(() => { EchoTalk.endIfOpen(); });
+  await p.waitForSelector('.tk-eval', { timeout: 6000 }).catch(() => {});
+  await E(() => { EchoTalk.endIfOpen(); navigator.mediaDevices.getUserMedia = window.__gum; (window.__oscs || []).forEach(o => { try { o.stop(); } catch (e) { /* 停过了 */ } }); });
 
   // ---------- 切后台：结束并评价 ----------
   await E(() => { window.__fk.evalMode = 'ok'; EchoTalk.cfg.evalWait = 3000; window.__fk.evalResp = { steps: [true, true, true], done: true, stars: 3, praise: '很好', tips: [], memory: [], concern: false, concernWhy: '' }; });

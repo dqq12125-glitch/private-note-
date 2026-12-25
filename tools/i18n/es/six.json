@@ -1,0 +1,8 @@
+{
+ "g.bak.sheet.o": "Las copias que dicen otro idioma vuelven solo a ese idioma. Tu {lang} no cambia.",
+ "g.bak.oth.p": "Esta copia es de {lang} y vuelve solo a {lang}. Tu {cur} no cambia.",
+ "g.bak.oth.was": "Tu progreso anterior de {lang} ({sum}) se reemplazará, pero antes se guarda.",
+ "g.bak.oth.h": "Copia restaurada",
+ "g.bak.oth.ok": "Tu progreso de {lang} ahora es el de esta copia. Sigues aprendiendo {cur}, y ahí no cambió nada.",
+ "g.bak.oth.go": "Aprender {lang}"
+}

@@ -18,6 +18,7 @@
 // 截图 tests/screenshots/teach-opening/（每种语言：贝壳打开那一下 reward-*、练三下第一道题 drill-*、收尾那一页 end-*），--out 另抄一份。
 'use strict';
 const path = require('path'), fs = require('fs');
+const WHO = require('./who-kit.js');
 const L = require('../tools/look/lib');
 const arg = k => (process.argv.find(a => a.startsWith('--' + k + '=')) || '').slice(k.length + 3);
 const REAL = process.argv.includes('--real');
@@ -127,6 +128,16 @@ function REWARD() {
   const bar = er && er.querySelector('.te-bar'), top = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;
   return { talk, got: got ? got.innerText.trim() : '', pane: r ? { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom) } : null, pal: pl.slice(1).join(':'), box, face, fol: !!(pr && pr.fol), top, vw: innerWidth, vh: innerHeight, gift: lg.includes('give:partner') };
 }
+// 贝壳打开的画面只亮一秒半多一点（1670 ms），从外面隔一会儿看一次，机器一忙就看晚了、量到后面的对战。
+// 改成在页面里守着：一亮就每 0.1 秒量一次、字也当场记下，收掉以前的最后一次算数（伙伴已经走到位、转过身来）；看不见了就记 done
+function WATCH([snap, reward]) {
+  const S = (0, eval)('(' + snap + ')'), R = (0, eval)('(' + reward + ')'), w = window.__rw = { n: 0, last: null, texts: [], done: false };
+  const tm = setInterval(() => {
+    const g = document.querySelector('#teach-errand .te-er-got'), on = !!(g && g.getClientRects().length && !g.closest('[hidden]'));
+    if (on) { const r = R(); if (r.gift) { w.last = r; w.n++; } S().texts.forEach(x => { if (!w.texts.includes(x)) w.texts.push(x); }); }
+    else if (w.n) { w.done = true; clearInterval(tm); }
+  }, 100);
+}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); if (OUTX) fs.mkdirSync(OUTX, { recursive: true });
@@ -148,13 +159,13 @@ function REWARD() {
       const shot = async name => { const f = name + '-' + ui + '-' + view + '.jpg'; await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 86, timeout: 90000 }).catch(e => console.log('  （没拍成 ' + f + '：' + e.message + '）')); if (OUTX) try { fs.copyFileSync(path.join(OUT, f), path.join(OUTX, f)); } catch (e) { /* 没拍成 */ } return f; };
       // 存档：第 1 节上完了、还没有伙伴（teach-errand 的 open(…, { fresh: true, lessons: 1 })）
       const sv = L.SAVE('high', {});
-      sv.settings.learner = 'open'; sv.settings.ui = ui;
+      sv.settings.ui = ui;
       sv.mon.box = []; sv.mon.team = []; sv.mon.dex = {};
       sv.world.flags = {}; sv.world.map = 't0'; sv.world.x = 9; sv.world.y = 18;
       delete sv.player.gender; delete sv.player.name;
-      sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+      sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'adult');
       await p.goto(base + '/tools/perf/blank.html');
-      await E(([x, c]) => { localStorage.clear(); localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); if (c !== 'en') localStorage.setItem('echo-course', c); }, [sv, course]);
+      await E(([x, c, w]) => { localStorage.clear(); localStorage.setItem('echo-who', w); localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on'); if (c !== 'en') localStorage.setItem('echo-course', c); }, [sv, course, WHO.box('adult')]);
       await p.goto(base + '/index.html?teach=1&look=new&live=1');
       await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && EchoTeach.E && EchoTeach.E.teach && EchoTeach.E.teach.talkTo && window.TeachErrand, null, { timeout: 90000 });
       ok(await E(() => EchoTeach.ui) === ui, tag + '界面语言是 ' + ui, await E(() => EchoTeach.ui));
@@ -168,9 +179,10 @@ function REWARD() {
         TeachLesson.T.hear((exp, st) => { if (exp) return fill(exp); if (st && st.show) { const e = Cc.view(st.show, S.teach.own.form); if (e && e.t) return fill(e.t); } return 'hello'; });
         TeachLesson.T.fast(!real);   // --real：课里的话也按真的速度（一闪就没的字也有机会量到）
         TeachErrand.T.fast = false;
-        EchoTeach.errand('0.1');
       }, REAL);
-      const seen = [], screens = [], tasks = new Set(); let words = 0, last = '', same = 0, rw = null, endOk = false, drill = false;
+      await E(WATCH, [SNAP.toString(), REWARD.toString()]);
+      await E(() => { EchoTeach.errand('0.1'); });
+      const seen = [], screens = [], tasks = new Set(); let words = 0, last = '', same = 0, rw = null, rwSeen = false, endOk = false, drill = false;
       // 同一段字只算一次；比的时候不看空白和换行（贝壳打开那一句一句一行，收尾那一页是一整行：是同一句）
       const keys = new Set(), key = x => x.replace(/\s+/g, '');
       const look = sn => { sn.texts.forEach(x => { if (!keys.has(key(x))) { keys.add(key(x)); seen.push(x); words += size(x, ui); } }); if (sn.page && !screens.includes(sn.page)) screens.push(sn.page); };
@@ -182,10 +194,14 @@ function REWARD() {
         if (/^task:/.test(sn.sig)) tasks.add(sn.sig);
         // 练三下的第一道题拍一张（顶上那一条、名牌、题目）
         if (sn.page === 'b-task' && !drill) { drill = true; await W(500); await shot('drill'); look(await E(SNAP)); continue; }
-        // 贝壳打开那一下：等 0.9 秒（伙伴站好、转过身来），量、拍
-        if (!rw && sn.lg.includes('give:partner')) {
-          await W(900); rw = await E(REWARD); await shot('reward');
-          look(await E(SNAP));
+        // 贝壳打开那一下：页面里量到五次以上（伙伴走过去了）就拍一张，等这一幕收掉，拿最后量到的那一次（WATCH）
+        if (!rwSeen && sn.lg.includes('give:partner')) {
+          rwSeen = true;
+          await p.waitForFunction(() => __rw.n >= 5 || __rw.done, null, { timeout: 60000, polling: 50 }).catch(() => {});
+          if (await E(() => !__rw.done)) await shot('reward'); else console.log('  （贝壳打开的画面已经收掉了，没拍）');
+          await p.waitForFunction(() => __rw.done, null, { timeout: 60000, polling: 100 }).catch(() => {});
+          const g = await E(() => __rw); rw = g.last; look({ texts: g.texts, page: g.n ? 'reward' : '' });
+          console.log('    贝壳打开的画面里量了 ' + g.n + ' 次');
           continue;
         }
         if (sn.sig === 'end') { await W(600); look(await E(SNAP)); await shot('end'); endOk = true; break; }

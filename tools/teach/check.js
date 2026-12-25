@@ -347,9 +347,19 @@ if (V[0] && U.look.some(x => x.lesson === i) && !out.some(q => q.lv === 'error' 
       X.units[z].talks.forEach(t => Z.says(t).forEach(({ s }) => { const id = t.id + '.' + s.id, n = need[id], v = F[id] || F[n.like]; if (typeof v === 'string' && v.trim() && HINT.test(n.g || '') && !HINT.test(v)) add('warn', 'mean', id, lessonOf(id), `the English meaning has a hint in brackets, the ${m} one has none: "${short(n.g, 90)}"`, `add it to tools/teach/mean/${m}/${lang}/u${Z.pad2(z)}.json`); }));
     });
     sameMean(x => (M.units[x.z] || {})[x.id], m);
-    if (M.glue) { const no = Object.keys(X.glue).filter(id => !M.glue[id]); if (no.length) add('error', 'mean', m, '', `${no.length} small words have no meaning in ${m}: ${short(no.join(' '), 200)}`, `add them to tools/teach/mean/${m}/${lang}/glue.json`); }
+    if (M.glue) small(M.glue, m);
     if (M.own && M.spine) { const miss = packMean(X, M, { units: live }).miss.filter(id => !/^[a-z]+\.\d/.test(id) || /^(title|can)\./.test(id)).filter(id => !X.glue[id] && (/^(want|title|can)\./.test(id) || X.ownId[id])); if (miss.length) add('error', 'mean', m, '', `${miss.length} shared meanings lack ${m}: ${short(miss.join(' '), 240)}`, `want. title. can. go into tools/teach/mean/${m}/spine.json, words into own.json`); }
   });
+  // 小词的意思：一条不缺、没有多出来的、不长（中文日语 30 个字、别的 45 个字母）。英语界面没有这个文件时给 glue.json 里的 g
+  if (lang !== 'en' && opt.mean === undefined) { const E = Z.mean('en', lang, { src: opt.src }); E.errs.filter(e => /glue/.test(e.id || e.msg)).forEach(e => add('error', 'json', e.id, '', e.msg, e.fix)); if (E.glue) small(E.glue, 'en'); }
+  function small(G, m) {
+    const f = `tools/teach/mean/${m}/${lang}/glue.json`, most = /^(zh|ja)/.test(m) ? 30 : 45, text = id => typeof G[id] === 'string' ? G[id].trim() : '';
+    const no = Object.keys(X.glue).filter(id => !text(id)), old = Object.keys(G).filter(id => !X.glue[id]), long = Object.keys(X.glue).filter(id => [...text(id)].length > most);
+    if (no.length) add('error', 'mean', m, '', `${no.length} small words have no meaning in ${m}: ${short(no.join(' '), 200)}`, `add them to ${f}`);
+    if (old.length) add('warn', 'mean', m, '', `${f} has ${old.length} small words that do not exist: ${short(old.join(' '), 200)}`, 'delete those lines');
+    if (long.length) add('warn', 'mean', m, '', `${long.length} meanings of small words are longer than ${most} letters in ${m}: ${short(long.join(' '), 200)}`, 'one short meaning, the rest can go');
+    Object.keys(X.glue).forEach(id => { if (text(id)) banned(text(id), id, ''); if (/\{|\}|undefined/.test(text(id))) add('error', 'mean', id, '', `the ${m} meaning has a blank in it: "${short(text(id))}"`, 'write it out'); });
+  }
   function lessonOf(id) { const x = X.items[id] || X.lines[id]; if (x) return L2(x); const m = /^[a-z]+\.(\d+)\.(\d)/.exec(id); return m ? m[1] + '.' + m[2] : ''; }
   if (open.length) add('warn', 'mean', '', '', `meanings not finished yet: ${open.join(' ')} (the English text is shown until then)`, '');
 

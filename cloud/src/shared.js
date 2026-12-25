@@ -7,9 +7,10 @@ import NPCS from '../../talk-npcs.js';
 import COURSES from '../../talk-courses.js';
 import QUESTS from '../../quests.js';
 import PLACE from '../../placement-data.js';
+import SCENES from '../../talk-scenes.js';   // 13 岁以上的生活情景（tools/scenes/build.js 生成）：人设、数、步骤都从这份拼，手机只发编号
 
-export { CORE, NPCS, COURSES, QUESTS, PLACE };
-const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+export { CORE, NPCS, COURSES, QUESTS, PLACE, SCENES };
+export const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 // 岛民：按 id 查（只认自己的键，'constructor' 之类不算）。先查英语的表，再查别的语言的课的角色（id 形如 es1-u1，和英语的不会重）
 export const npcById = id => (own(NPCS.byId, id) ? NPCS.byId[id] : own(COURSES.byId, id) ? COURSES.byId[id] : null);
 // 支线委托：只认 quests.js 里有的 id（和中转服务的 questNpc 一样）。

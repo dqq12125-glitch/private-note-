@@ -126,7 +126,7 @@ function serve() {
       setInterval(() => { try { localStorage.setItem('__iapKeep', JSON.stringify({ unfinished: F.iap.unfinished, entitlements: F.iap.entitlements, finished: F.iap.finished, buy: F.iap.buy })); } catch (e) { /* 忽略 */ } }, 200);
     });
     const p = await ctx.newPage();
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(30000); p.setDefaultNavigationTimeout(90000);   // 机器忙的时候打开一页要半分钟
     const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|404/.test(m.text())) errs.push('console: ' + m.text()); });
@@ -219,8 +219,9 @@ function serve() {
     check(await T.E(() => { const m = document.querySelector('#modal'); return !m.hidden && +getComputedStyle(m).zIndex > +getComputedStyle(document.querySelector('#setup')).zIndex; }), '登录页弹在向导上面（看得见、点得到）');
     const email = uniq('wiz');
     check(!!(await emailIn(T, email)), '在向导里用邮箱登录成功');
-    await T.until(() => T.sheetId().then(id => id === 'ac-age'));
-    await T.p.click('#sheet [data-act=ac_age][data-v=adult]');
+    // 公开版：手机上还没答过是谁，先问四个选项，再一句话问对不对（who-ui.js）；老的三个按钮只有别的版本才有
+    // 向导走的是家长那条路，所以选孩子
+    await T.p.click('#who-ask [data-b=kid]'); await T.p.click('#who-acc [data-w=yes]'); await T.p.click('#who-acc-done [data-w=ok]');
     await T.until(() => T.E(() => document.querySelector('#modal').hidden && /已登录/.test(document.querySelector('#su-box').innerText)));
     check(await T.E(() => document.querySelector('#modal').hidden && /已登录：/.test(document.querySelector('#su-box').innerText)), '登录好、选了年龄段：回到向导这一页，显示「已登录」',
       await T.E(() => ({ modal: document.querySelector('#modal').hidden, sheet: document.querySelector('#sheet').innerText.slice(0, 200), box: document.querySelector('#su-box').innerText.slice(-200) })));
@@ -498,6 +499,28 @@ function serve() {
     await T.p.click('#sheet .ac-prod[data-kind=monthly] [data-act=ac_buy]'); await T.W(800);
     check(posts === n0, '在苹果的确认框里点了取消：不交服务器、不 finish');
     await T.close();
+    // App 一直没关、会员到期了、苹果那声续费通知没来：回到前台自己核对（iapCurrent）；10 分钟最多一次；退了款的不查
+    const V = await signup(A, 'adult');
+    const T2 = await open({ token: V.token });
+    await T2.until(async () => (await T2.fake()).iap.log.indexOf('iapCurrent') >= 0, 8000); await T2.W(500);
+    await T2.E(async o => {
+      const F = window.__fakeNative, old = await F.newTx(o.p, { token: o.tok, expires: Date.now() + 2500 });
+      F.iap.entitlements = [old]; await EchoAccount.reconcile(); F.iap.entitlements = []; window.__old = old;
+    }, { p: MONTHLY, tok: V.me.iapToken });
+    check((await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', '先是月度会员（两秒半后到期）');
+    await T2.W(3000);
+    const curN = async () => (await T2.fake()).iap.log.filter(m => m === 'iapCurrent').length;
+    const front = () => T2.E(() => document.dispatchEvent(new Event('visibilitychange')));
+    await T2.E(async o => { const F = window.__fakeNative; F.iap.entitlements = [await F.newTx(o.p, { kind: 'renewal', original: window.__old.originalId, token: o.tok })]; }, { p: MONTHLY, tok: V.me.iapToken });
+    const c0 = await curN(); await front();
+    await T2.until(async () => (await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', 6000);
+    const back = (await A.api('GET', '/v1/me', { token: V.token })).json;
+    check(back.plan === 'monthly' && Date.parse(back.subscription.expiresAt) > Date.now() + 20 * 864e5 && (await curN()) === c0 + 1, '续费通知没来：回到前台核对一次，会员接上了', { sub: back.subscription, n: (await curN()) - c0 });
+    await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '没到期：再回到前台不查');
+    await T2.E(() => { EchoAccount.me().subscription = { state: 'expired', expiresAt: new Date(Date.now() - 1000).toISOString() }; }); await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '到期了，可是 10 分钟以内查过：不再查');
+    await T2.close();
   }
 
   // =====================================================================================================
@@ -664,7 +687,7 @@ function serve() {
     // 2026-12-08 按「App Store 上一个陌生人」把设置页整页看了一遍：下面这些是家庭版 / 上门安装 / 安卓的说法，公开版的 iPhone 上不该有
     check(!ps.push && !/微信|WeChat|PushPlus/.test(ps.txt), '云端模式：没有「学习日报发到微信」那一行，整页不提微信', (ps.txt.match(/.{0,30}(微信|WeChat|PushPlus).{0,30}/) || [''])[0]);
     check(!/帮你装游戏|密钥/.test(ps.txt), '云端模式：设置页不提「帮你装游戏的人」「密钥」（出错记录、撤回同意那两处）', (ps.txt.match(/.{0,40}(帮你装游戏|密钥).{0,30}/) || [''])[0]);
-    check(/「文件」App 的「回声岛」文件夹里留 7 份（删掉 App 会一起删掉）/.test(ps.txt) && !/下载\/EchoIsland|卸载 App 也不会删|清除这个 App 的数据/.test(ps.txt), 'iPhone：备份写的是「文件」App（删 App 会一起删），没有「下载/EchoIsland」「清除这个 App 的数据」', (ps.txt.match(/每天第一次打开.{0,160}/) || [''])[0]);
+    check(/「文件」App 的「回声岛」文件夹里留 7 份英语的（删掉 App 会一起删掉）/.test(ps.txt) && !/下载\/EchoIsland|卸载 App 也不会删|清除这个 App 的数据/.test(ps.txt), 'iPhone：备份写的是「文件」App（删 App 会一起删），没有「下载/EchoIsland」「清除这个 App 的数据」', (ps.txt.match(/每天第一次打开.{0,160}/) || [''])[0]);
     check(ps.mix.length === 3 && ps.mix[2] === '只用岛上话题', '「冒险里的英语题」第三个选项是「只用岛上话题」（以前和别的课的标题撞了键，显示成「冒险里的{lang}题」）', ps.mix);
     // 2026-12-21 家长页最上面「这一周」（任务单 B4）：云端模式下面有「⏱️ 加时」「会员」两个按钮（家长那一关后面）
     const wk = await T.E(() => { const e = document.querySelector('#sheet #set-week'); return e ? { t: e.innerText, packs: !!e.querySelector('[data-act=ac_packs]'), member: !!e.querySelector('[data-act=ac_member]'), inParent: !!e.closest('#set-parent') } : null; });
@@ -762,7 +785,63 @@ function serve() {
     await T.E(() => EchoAccount.reconcile());
     await T.until(async () => (await T.fake()).iap.finished.length > f0, 6000);
     check((await bankOf(B, O)) === 12000 && (await T.fake()).iap.finished.length > f0 && !(await T.fake()).iap.unfinished.length, '别的账号买的加时包：记给那个账号（200 分钟），这边 409 iap_owned 也 finish');
+    // 自己那 60 分钟退了款（原生补查到、发来的事件）：服务器整包扣回（聊掉的几秒变成欠着的）→ 当天又不能聊了 → 提示 → 才 finish；同一笔再来一次不重复扣
+    const mine = (await T.fake()).iap.finished[0].id, f1 = (await T.fake()).iap.finished.length, bk = await bankOf(B, U);
+    const back = () => T.E(async o => { const F = window.__fakeNative; F.fireIap(await F.newTx(o.p, { id: o.id, kind: 'revoked', revoked: true, token: o.tok })); }, { p: TIME60, id: mine, tok: U.me.iapToken });
+    await back();
+    await T.until(async () => (await T.fake()).iap.finished.length > f1, 6000);
+    const b2 = await bankOf(B, U);
+    check(Math.abs(bk - b2 - 3600) < 1 && (await T.fake()).iap.finished.length > f1, '加时包退款事件：服务器扣回 60 分钟（余额 ' + Math.round(b2) + ' 秒）、存好再 finish', [bk, b2]);
+    check(await T.E(() => EchoAccount.bankLeft() === 0 && EchoAccount.need('talk') === 'quota'), '扣回以后手机上马上没有加时包了');
+    await T.until(() => T.E(() => /退/.test(document.querySelector('.toasts').innerText)), 4000);
+    check(/退/.test(await T.E(() => document.querySelector('.toasts').innerText)), '提示加时包退款了');
+    await back(); await T.W(1500);
+    check((await bankOf(B, U)) === b2, '同一笔退款再来一次：不重复扣');
     await T.close();
+
+    // ---- 退款没交成的：下次补查再交；没登录时先不交，登录以后才交 ----
+    const Q = await signup(B, 'adult'), QT = await open({ X: B, token: Q.token });
+    let posts = 0;
+    QT.p.on('request', q => { if (/\/v1\/iap\/apple$/.test(q.url())) posts++; });
+    const fk = () => QT.fake().then(f => f.iap), left = async () => (await fk()).unfinished.length;
+    const give = async () => {      // 买好、交好的一包，回它的编号
+      const n = (await fk()).finished.length;
+      await QT.E(async o => { const F = window.__fakeNative; F.iap.unfinished.push(await F.newTx(o.p, { token: o.tok })); }, { p: TIME60, tok: Q.me.iapToken });
+      await QT.E(() => EchoAccount.reconcile());
+      await QT.until(async () => (await fk()).finished.length > n, 6000);
+      return (await fk()).finished[n].id;
+    };
+    const refundOf = id => QT.E(async o => { const F = window.__fakeNative; F.fireIap(await F.newTx(o.p, { id: o.id, kind: 'revoked', revoked: true, token: o.tok })); }, { p: TIME60, id, tok: Q.me.iapToken });
+    const sweep = () => QT.E(() => window.__fakeNative.sweepIap());
+    const ASK = (fs.readFileSync(path.join(ROOT, 'ios/App/Sources/GameViewController.swift'), 'utf8').match(/static let signedJS = "(.+)"/) || [])[1];   // 原生补查以前问网页的那一句
+    const asked = () => QT.p.evaluate(ASK);
+    check(!!ASK && (await asked()) === true, '原生问「登没登录」：登录着回 true', ASK);
+    const p1 = await give();
+    check((await bankOf(B, Q)) === 3600, '（准备）加时包 60 分钟记好了');
+    await QT.p.route('**/v1/iap/apple', r => r.abort());
+    posts = 0; await refundOf(p1); await QT.until(() => posts > 0, 4000); await QT.W(800);
+    check(posts > 0 && (await left()) === 1 && (await bankOf(B, Q)) === 3600, '没网：退款交不上去，不 iapFinish', { posts, left: await left() });
+    await QT.p.unroute('**/v1/iap/apple');
+    await QT.p.route('**/v1/iap/apple', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' }));
+    posts = 0; await sweep(); await QT.until(() => posts > 0, 4000); await QT.W(800);
+    check(posts > 0 && (await left()) === 1, '再查到：又交了一次；服务器出错，还是不 iapFinish', { posts, left: await left() });
+    await QT.p.unroute('**/v1/iap/apple');
+    posts = 0; await sweep(); await QT.until(async () => !(await left()), 6000);
+    check(posts === 1 && !(await left()) && (await bankOf(B, Q)) === 0, '网好了、下次再查到：交上去、扣回 60 分钟、才 iapFinish', { posts, left: await left(), bank: await bankOf(B, Q) });
+    posts = 0; await sweep(); await QT.W(800);
+    check(posts === 0, '交好了的：再查也不再交', posts);
+    const p2 = await give();
+    check((await bankOf(B, Q)) === 3600, '（准备）又买了一包');
+    await QT.E(() => EchoAccount.accountSheet()); await QT.W(300);
+    await QT.p.click('#sheet [data-act=ac_signout]'); await QT.until(async () => !(await QT.tok()), 6000);
+    posts = 0; await refundOf(p2); await sweep(); await QT.W(1000);
+    check((await asked()) === false, '原生问「登没登录」：退出以后回 false（不去查）');
+    check(posts === 0 && (await left()) === 1 && (await bankOf(B, Q)) === 3600, '没登录：退款来了也不交、不 iapFinish', { posts, left: await left() });
+    await QT.E(() => EchoAccount.signInSheet()); await QT.W(300);
+    check(!!(await emailIn(QT, Q.email)), '再登录');
+    await QT.until(async () => !(await left()), 8000);
+    check(posts === 1 && !(await left()) && (await bankOf(B, Q)) === 0, '登录以后：马上交上去、扣回、iapFinish', { posts, left: await left(), bank: await bankOf(B, Q) });
+    await QT.close();
 
     // ---- 会员页整页（中文、英语）：截图给老板看 ----
     for (const ui of ['zh', 'en']) {
