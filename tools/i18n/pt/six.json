@@ -1,0 +1,8 @@
+{
+ "g.bak.sheet.o": "Um backup marcado com outro idioma volta só para aquele idioma. Seu {lang} não muda.",
+ "g.bak.oth.p": "Este backup é de {lang} e volta só para {lang}. Seu {cur} não muda.",
+ "g.bak.oth.was": "Seu progresso antigo de {lang} ({sum}) será substituído, mas ele é guardado antes.",
+ "g.bak.oth.h": "Backup restaurado",
+ "g.bak.oth.ok": "Seu progresso de {lang} agora é o deste backup. Você continua aprendendo {cur}, e ali nada mudou.",
+ "g.bak.oth.go": "Aprender {lang}"
+}

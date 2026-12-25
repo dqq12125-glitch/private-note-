@@ -1,4 +1,4 @@
-# 回声岛 iPhone 版：在 GitHub 的云上 Mac 里编译、跑测试（这台 Windows 电脑编不了 Swift，这里就是编译器）。
+# 回声岛 iPhone / iPad 版：在 GitHub 的云上 Mac 里编译、跑测试（这台 Windows 电脑编不了 Swift，这里就是编译器）。
 # 只用 iOS 模拟器，不签名、不上传、不连 AI：打的是销售版（公开发的版本，没有密钥和家长密码）。
 # 每一步分开写，哪一步红了一眼看得出来；不管成没成，完整的编译日志、.xcresult 和截图都上传（Actions 页面最下面的 ios-simulator-results）。
 # 编译过了，单元测试、StoreKit 测试、UI 测试、正式包每一步都跑（一步红了不挡后面的），最后一步「Result」按各步结果收尾：有一步没过整个就是红的。
@@ -26,12 +26,15 @@ jobs:
   simulator:
     name: Build and test on the iOS Simulator
     # macos-26（Apple 芯片）：2026-11 上默认 Xcode 26.6，装着 iOS 26.2 / 26.4 / 26.5 的模拟器（runner-images 的 macos-26-arm64-Readme.md）
-    runs-on: macos-26
-    timeout-minutes: 75
+    # 标签名里带 -intel 就换成 Intel 的机器（排不到 Apple 芯片的时候用，和 ios-testflight.yml 一样）
+    runs-on: ${{ contains(github.ref_name, '-intel') && 'macos-26-intel' || 'macos-26' }}
+    timeout-minutes: 120
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       SIM_DEST: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
       ECHO_EDITION: sales
+      # 和要上架的那一版一样（ios-testflight.yml）：带公开服务器的地址，第一次打开是「你想学哪门语言？」。测试里只问一次 GET /v1/health，不登录、不聊天
+      ECHO_CLOUD_URL: https://echo-api.restaurantweb.com.au
       # 课程包的地址（tools/pack/SPEC.md §6）：仓库变量 ECHO_PACKS_URL；空 = 配音照旧打进包里（老模式）。给了：配音不进包、App 里要学哪门语言再下载
       ECHO_PACKS_URL: ${{ vars.ECHO_PACKS_URL }}
       OUT: ${{ github.workspace }}/ios-ci
@@ -110,7 +113,11 @@ jobs:
           IFS=$'\t' read -r udid os name < <(node ios/scripts/pick-simulator.mjs --prefer 26.2,26.1 --name "iPhone 17")
           echo "StoreKit tests on $name, iOS $os ($udid)" | tee "$OUT/storekit-simulator.txt"
           case "$os" in 26.2*|26.1*) ;; *) echo "::warning::No iOS 26.2 / 26.1 simulator on this runner: the StoreKit tests run on iOS $os, where SKTestSession is known to fail (FB22237318)";; esac
+          # 先把模拟器开好再测：让 xcodebuild 自己冷启动时，买东西会弹「Sign in to Apple Account」，「请求购买」就卡住（2026-12-22 在 Mac 上量的）
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b || true
           xcodebuild test-without-building \
+            -parallel-testing-enabled NO \
             -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
             -destination "id=$udid" -destination-timeout 180 \
             -derivedDataPath "$DERIVED" \
@@ -125,14 +132,59 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           set -o pipefail
-          rm -rf "$OUT/ui-tests.xcresult"
-          xcodebuild test-without-building \
-            -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
-            -destination "$SIM_DEST" -destination-timeout 180 \
-            -derivedDataPath "$DERIVED" \
-            -only-testing:EchoIslandUITests \
-            -resultBundlePath "$OUT/ui-tests.xcresult" \
-            2>&1 | tee "$OUT/ui-tests.log" | xcbeautify --renderer github-actions
+          ui() {
+            rm -rf "$OUT/ui-tests.xcresult"
+            xcodebuild test-without-building \
+              -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
+              -destination "$SIM_DEST" -destination-timeout 180 \
+              -derivedDataPath "$DERIVED" \
+              -collect-test-diagnostics never \
+              -only-testing:EchoIslandUITests \
+              -resultBundlePath "$OUT/ui-tests.xcresult" \
+              2>&1 | tee "$OUT/ui-tests.log" | xcbeautify --renderer github-actions
+          }
+          ui && exit 0
+          # 云上的模拟器有时候起不来（2026-12-25：Timed out while loading Accessibility），一项都没开始测：关掉模拟器再来一次。
+          # 真的有测试没过的不重来
+          grep -q "failed to initialize for UI testing" "$OUT/ui-tests.log" || exit 1
+          echo "::warning::The simulator did not start the UI tests; trying once more"
+          cp "$OUT/ui-tests.log" "$OUT/ui-tests-first.log"
+          xcrun simctl shutdown all || true
+          sleep 10
+          ui
+
+      # iPad（只有横屏，ipad.js 把整页放大）：同一份编好的包、同样的冒烟测试，在 iPad 模拟器上跑一遍、截图。先要 13 寸的（画面最大）；没有就用最新系统里的第一台
+      - name: UI smoke test on an iPad simulator (landscape only)
+        id: ipad
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set -o pipefail
+          rm -rf "$OUT/ipad-tests.xcresult"
+          IFS=$'\t' read -r udid os name < <(node ios/scripts/pick-simulator.mjs --family iPad --name "iPad Pro 13-inch (M5)")
+          echo "iPad UI tests on $name, iOS $os ($udid)" | tee "$OUT/ipad-simulator.txt"
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b || true
+          ipad() {
+            rm -rf "$OUT/ipad-tests.xcresult"
+            xcodebuild test-without-building \
+              -parallel-testing-enabled NO \
+              -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
+              -destination "id=$udid" -destination-timeout 180 \
+              -derivedDataPath "$DERIVED" \
+              -collect-test-diagnostics never \
+              -only-testing:EchoIslandUITests \
+              -resultBundlePath "$OUT/ipad-tests.xcresult" \
+              2>&1 | tee "$OUT/ipad-tests.log" | xcbeautify --renderer github-actions
+          }
+          ipad && exit 0
+          grep -q "failed to initialize for UI testing" "$OUT/ipad-tests.log" || exit 1
+          echo "::warning::The iPad simulator did not start the UI tests; trying once more"
+          cp "$OUT/ipad-tests.log" "$OUT/ipad-tests-first.log"
+          xcrun simctl shutdown all || true
+          sleep 10
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b || true
+          ipad
 
       # 正式包的设置（没有 DEBUG、不带自测页）也要编得过：给模拟器、完全不签名
       - name: Build Release for the iOS Simulator (unsigned)
@@ -158,7 +210,7 @@ jobs:
       - name: Export screenshots and attachments
         if: always()
         run: |
-          for r in unit-tests storekit-tests ui-tests; do
+          for r in unit-tests storekit-tests ui-tests ipad-tests; do
             if [ -d "$OUT/$r.xcresult" ]; then
               mkdir -p "$OUT/attachments/$r"
               xcrun xcresulttool export attachments --path "$OUT/$r.xcresult" --output-path "$OUT/attachments/$r" || echo "could not export attachments from $r"
@@ -187,17 +239,18 @@ jobs:
           R_UNIT: ${{ steps.unit.outcome }}
           R_STOREKIT: ${{ steps.storekit.outcome }}
           R_UI: ${{ steps.ui.outcome }}
+          R_IPAD: ${{ steps.ipad.outcome }}
           R_RELEASE: ${{ steps.release.outcome }}
         run: |
           bad=0
           {
             echo "| step | result |"
             echo "| --- | --- |"
-            for s in "Debug build:$R_BUILD" "Unit tests:$R_UNIT" "StoreKit tests:$R_STOREKIT" "UI smoke test:$R_UI" "Release build:$R_RELEASE"; do
+            for s in "Debug build:$R_BUILD" "Unit tests:$R_UNIT" "StoreKit tests:$R_STOREKIT" "UI smoke test:$R_UI" "iPad UI smoke test:$R_IPAD" "Release build:$R_RELEASE"; do
               echo "| ${s%%:*} | ${s#*:} |"
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          for r in "$R_BUILD" "$R_UNIT" "$R_STOREKIT" "$R_UI" "$R_RELEASE"; do
+          for r in "$R_BUILD" "$R_UNIT" "$R_STOREKIT" "$R_UI" "$R_IPAD" "$R_RELEASE"; do
             if [ "$r" != "success" ]; then bad=1; fi
           done
           if [ "$bad" = 1 ]; then echo "::error::Not every build and test step passed (table above)"; exit 1; fi

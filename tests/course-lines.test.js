@@ -239,7 +239,7 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       for (let i = 0; i < 12 && !(await p.isVisible('#battle')); i++) { if (await p.evaluate(() => !!EchoWorld._debug().dlg)) await A(p); else await W(p, 300); }
       await W(p, 3000);
       const k1 = await keys(p);
-      check(k1.includes(key(T(L, "Let's battle! Nibbler, your turn!") || 'x')) || k1.includes(key(T(L, 'Bubbly, your turn!'))), '对战喊话念的是译文（' + T(L, 'Bubbly, your turn!') + '）');
+      check(k1.includes(key(T(L, "Let's battle! Crunchlet, your turn!") || 'x')) || k1.includes(key(T(L, 'Bubbly, your turn!'))), '对战喊话念的是译文（' + T(L, 'Bubbly, your turn!') + '）');
       await p.evaluate(() => { if (window.MonsterGame && MonsterGame.stop) MonsterGame.stop(); });
 
       // ---------- 3 大地图 ----------

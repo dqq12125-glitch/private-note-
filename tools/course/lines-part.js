@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path');
 const SRC = JSON.parse(fs.readFileSync(path.join(__dirname, 'lines-src.json'), 'utf8'));
 const BATCH = {
   g: { terms: true, templates: true, files: [] },
-  a: { files: ['story.js', 'world.js', 'monsters.js', 'game.js', 'setup.js'] },
+  a: { files: ['story.js', 'world.js', 'monsters.js', 'game.js', 'setup.js', 'isles/w-who.js'] },
   b: { files: ['isles/a-hello-crayon.js', 'isles/b-farm-school-lab.js'] },
   c: { files: ['isles/c-circus-clock-party.js', 'isles/d-jungle-city-sports.js'] },
   // 日语、中文每句都要带词块和读音，一批太大写不完：b、c 再各分两半

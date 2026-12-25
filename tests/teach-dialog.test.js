@@ -186,8 +186,8 @@ LANGS.forEach(l => {
   // 单个的词、一串数里的一个：记进空格，岛民接得上
   const CL = { N: 'n', THING: 'thing', COLOUR: 'colour' }, lost = []; let m = 0;
   steps(l).forEach(({ id, k, n: N, T }) => {
-    const need = new Set(); (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => need.add(w.slice(1))); Object.keys(Object.assign({}, x.if, x.ifnot)).forEach(w => need.add(w)); });
-    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
+    const need = new Map(), put = (w, v) => { if (!need.has(w)) need.set(w, new Set()); [].concat(v).forEach(y => need.get(w).add(y)); }; (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => put(w.slice(1), '*')); [x.if, x.ifnot].forEach(o => Object.keys(o || {}).forEach(w => put(w, o[w]))); });   // 句子里要填的：说了什么都得记下；只当条件用的（说的是水吗）：只查条件里写的那几样，前一步说「外套」不算漏
+    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).filter(([v]) => need.get(c).has('*') || need.get(c).has(v)).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
   });
   check(m > 20 && !lost.length, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
 
@@ -198,6 +198,11 @@ LANGS.forEach(l => {
   // 另写的愿望
   const w = Object.keys(D.wish || {}); (D.wish ? [].concat(D.wish) : []).forEach(c => { const x = steps(l).find(({ n: N }) => N.want === c && N.say !== undefined); if (!x) return; const t = start(l, x.id, x.k).turn(); check(t.wish === 'want.' + c + '@' + l, l + '：「' + c + '」用这门语言另写的那一句（' + t.wish + '）', t); });
   if (l === 'ja') check([].concat(D.wish || []).includes('feel.good'), 'ja：feel.good 另有一句「你想说什么」', w);
+});
+LANGS.forEach(l => {
+  // 打电话先报自己的名字：示范句、三选一都用他自己的（以前是课本里的 Ana）；没起过名字才拿样子那一句
+  const nd = { talk: 'a', use: 'b' }, ph = Object.keys(nd).map(q => { const x = G.create(l + '.11.5.' + q, { course: real(l), rng: dice(7), own: { name: 'João' }, nodes: [nd[q]] }), y = G.create(l + '.11.5.' + q, { course: real(l), rng: dice(7), own: {}, nodes: [nd[q]] }); return { show: x.show()[0].t, cards: x.cards().map(z => z.t), none: y.show()[0].t }; });
+  check(ph.every(x => /João/.test(x.show) && x.cards.filter(z => /João/.test(z)).length === 1 && !x.cards.some(z => /\bAna\b|アナ|安娜/.test(z) && /João/.test(x.show) && z.replace(/Ana|アナ|安娜/, '') === x.show.replace('João', '')) && !/[{}]|undefined/.test(x.none)), l + '：打电话说的是自己的名字（' + ph[0].show + '）；没起过名字用样子那一句（' + ph[0].none + '）', ph);
 });
 if (LANGS.includes('zh')) { const a = start('zh', 'zh.1.2.use', 'd'); a.turn(); const y = real('zh').get(real('zh').get('zh.1.2.use').nodes.d.you).t, num = /([一二三四五六七八九十]+)块/.exec(y), S = a.show(); check(num && S[0].t === y && S.every(c => !/块/.test(c.t) || c.t.includes(num[1] + '块')), '摊子上写的是' + (num || [])[0] + '，亮的是「' + S.map(c => c.t).join(' / ') + '」，不是别的价钱', [y, S]); }
 // 句首的空格：英语、西语大写（拿一段真的对话，把岛民那句换成一开头就是颜色的）

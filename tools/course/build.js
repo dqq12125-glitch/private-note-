@@ -11,7 +11,8 @@
 //   委托的 ask / note / thanks / bye 和每一句线索并进 LINES（键是英语原文：quests.js 的那一句、sight-src.json 的那一句）和配音名单 VOICE
 //   （委托人按 TA 的性别、旁白男女声都配、线索是女声旁白；排在课本后面）；和 LINES 里已有的键撞了：译文一样就算了，不一样报错。
 //   course.json 多一项 QUESTS：{ 委托 id: { opener, steps: [示范句…], words: [[这门语言的词, 中文, 英文]…] } }——开场白 / 示范句和 LINES 的整句一个写法
-//   （西语字符串，日语 / 中文 { t, seg, r }），词是字符串（西语）或 { t, r }；词的中文 / 英文意思照 quests.js 的 words（[英文, 中文]）。
+//   （西语字符串，日语 / 中文 { t, seg, r }），词是字符串（西语）或 { t, r }；词的中文 / 英文意思照 quests.js 的 words（[英文, 中文]），
+//   这门语言里那个词的意思和它不一样时，词自己写 zh / en（日语「一ぱい」：一碗 / one bowl）。
 //   每条另有 names（可以没有）：[[英语名, 这门语言的写法]…]——这条委托的英文原文里出现的、台词翻译表 terms 里定了写法的名字（见 questNames）。
 //   文件不存在就没有这几样（和以前一字不差）。--quests / --sight 换一份（测试的小样）；build(lang, { quests, sight })：文件 / false 不带；
 //   给了 lines（小样或 false）又没给这两样时不带正式的（见 extraFile）。
@@ -289,7 +290,7 @@ function buildExtra(lang, o) {
       q.thanks.forEach((a, i) => line(a[0], x.thanks[i], g, w));
       line(q.bye[0], x.bye, g, w);
       const word = v => (kana && typeof v === 'object' ? (v.r != null ? { t: v.t, r: v.r } : { t: v.t }) : textOf(v));
-      QUESTS[q.id] = { opener: lineOut(x.opener, kana), steps: q.steps.map((s, i) => lineOut(x.steps[i], kana)), words: q.words.map((s, i) => [word(x.words[i]), s[1], s[0]]) };
+      QUESTS[q.id] = { opener: lineOut(x.opener, kana), steps: q.steps.map((s, i) => lineOut(x.steps[i], kana)), words: q.words.map((s, i) => { const v = x.words[i]; return [word(v), (v && v.zh) || s[1], (v && v.en) || s[0]]; }) };
       plain[q.id] = { opener: textOf(x.opener), steps: q.steps.map((s, i) => textOf(x.steps[i])), words: q.words.map((s, i) => textOf(x.words[i])) };
       // 名字表：有才写（两处一样——手机用课程包里的 QUESTS 拼出来的人设要和服务器拼的一样）
       const names = questNames(q, terms);
@@ -528,12 +529,13 @@ function build(lang, o) {
 }
 
 // ---------- 聊天角色表 talk-courses.js（tools/course/TALK.md §1） ----------
-// 三门语言的 TALK 合成一份（先西语、再日语、再中文，各按单元的先后）。每条 = course.json 里 TALK 的那一条原样，id 后面多一个 lang
+// 三门语言的 TALK 合成一份（先西语、再日语、再中文，各按单元的先后）。每条 = course.json 里 TALK 的那一条原样，id 后面多一个 lang，
+// 还有 for（给谁聊，who.js 的 ok()）：对面是小孩的（kid: true）给 18 岁以下，别的大家都行
 const TALK_FILE = path.join(ROOT, 'talk-courses.js');
 function talkCourses() {
   const keep = READINGS, list = [];
   try {
-    for (const lang of LANGS) for (const t of buildCourse(lang, { lines: false }).TALK) list.push(Object.assign({ id: t.id, lang }, t));
+    for (const lang of LANGS) for (const t of buildCourse(lang, { lines: false }).TALK) list.push(Object.assign({ id: t.id, lang, for: t.kid ? 'young' : 'all' }, t));
   } finally { READINGS = keep; }   // buildCourse 会顺手改读音表：这里只要 TALK，改回去
   const ids = new Set();
   for (const n of list) { if (ids.has(n.id)) throw new Error('聊天角色的 id 重复了：' + n.id); ids.add(n.id); }
@@ -565,7 +567,7 @@ function emitTalk(list, quests) {
   return [
     '// 别的语言的课（西语 / 日语 / 中文）里能聊天的角色（AI 语音对话）。中转服务 server/relay.js 和公开版服务器 cloud/ 按 id 查这一份：',
     '// 手机只发角色的 id，人设、目标、小步骤由服务器从这里读（和英语的 talk-npcs.js 一个道理），手机发来的人设一概不用。',
-    '// 每个角色 = 课程包 course.json 里 TALK 的那一条原样，外加 lang（哪门语言）；音色由 talk-core.js 按语言挑（voiceFor）。',
+    '// 每个角色 = 课程包 course.json 里 TALK 的那一条原样，外加 lang（哪门语言）和 for（给谁聊）；音色由 talk-core.js 按语言挑（voiceFor）。',
     '// 游戏界面不加载这份文件（界面用课程包里的 TALK，两份是同一个源文件生成的）。',
     '// quests：别的语言的课里的支线委托 { 语言: { 委托 id: { opener 开场白, steps 每一步的示范句, words 有用的词, names 名字表（可以没有） } } }（纯文字；',
     '// 人设、事实、目标还是 quests.js 的英文原文，talk-core.js 的 questNpc(q, lang, 这一条) 拼）。哪门语言还没有委托的译文，这里就没有它。',

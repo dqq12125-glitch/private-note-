@@ -19,7 +19,7 @@ const check = (ok, what, more) => { console.log((ok ? '✓ ' : '✗ ') + what + 
 
 // 搬进字表的文件和它们的键前缀（第一批：world / monsters / setup / story / sighting；第二批：game、talk、talk-core、isles）
 const FILES = {
-  'world.js': ['w.'], 'monsters.js': ['b.'], 'setup.js': ['su.'], 'story.js': ['st.'], 'sighting.js': ['si.'], 'finds.js': ['fd.'], 'wardrobe.js': ['ft.'],
+  'world.js': ['w.'], 'monsters.js': ['b.'], 'setup.js': ['su.'], 'story.js': ['st.'], 'sighting.js': ['si.'], 'finds.js': ['fd.'], 'homes.js': ['w.mt.'], 'ride.js': ['w.rd.'], 'ride-learn.js': ['w.rd.', 'b.item.ride_run'], 'wardrobe.js': ['ft.'],
   'game.js': ['g.'], 'talk.js': ['tk.'], 'talk-core.js': ['tc.'],
   'guide-ui.js': ['gd.'],   // 指路（2026-12-17）
   'packs.js': ['pk.'],   // 课程包（2026-11-20，tools/pack/SPEC.md §5）

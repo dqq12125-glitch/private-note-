@@ -42,9 +42,25 @@
       for (const k of ['k', 'done', 'talks', 'own', 'ear', 'ch', 'ln', 'sets', 'got', 'rest']) if (!t[k] || typeof t[k] !== 'object') t[k] = {};
       if (!Array.isArray(t.owe)) t.owe = [];
       if (!t.v) t.v = 1;
+      if (t !== tidied) { tidied = t; tidy(t); }
       return t;
     }
+    // 老存档里有记到句子头上的（2026-12-22 以前，对战的大招答一整句话时记错了）：句子不是回声，留着会当成一个到期的来问，答了又不记给谁。
+    // 听、说到过第几格算给那句用到的回声（只升不降，没学过的不添），那一条拿掉。别的课的、认不出的不动
+    let tidied = null;
+    function tidy(t) {
+      if (!o.uses) return;
+      const of = id => { try { const u = o.uses(id) || []; return u.length && !u.includes(id) ? u : null; } catch (e) { return null; } };
+      Object.keys(t.k).forEach(id => {
+        const u = of(id); if (!u) return;
+        const r = t.k[id]; delete t.k[id];
+        if (Array.isArray(r)) u.map(x => t.k[x]).filter(Array.isArray).forEach(q => [E, ED, V, VD].forEach(i => { q[i] = Math.max(q[i] || 0, r[i] || 0); }));
+      });
+      Object.keys(t.rest).forEach(id => { if (of(id)) delete t.rest[id]; });
+      if (t.owe.some(of)) t.owe = t.owe.reduce((a, id) => a.concat(of(id) || [id]), []).filter((id, i, a) => t.k[id] && a.indexOf(id) === i);
+    }
     const rec = id => T().k[id] || null;
+    const inLesson = id => { const r = rec(id); return !!r && !!(r[X] & WHERE.lesson); };   // 上课的时候碰过（不是从老复习本抄来的、也不是找起点跳过的）
     const mins = () => Math.floor(now() / 60000);
     // 隔了几天：手机日子往回改过（上次答的那天在以后）就当到期了，不然永远轮不到
     function gapOf(r) {
@@ -224,7 +240,7 @@
 
     return {
       mark, line, member, state, rusty, help, due, pick, claim, stats, importOld,
-      data: T, rec, known, day, now, gap: id => { const r = rec(id); return r ? gapOf(r) : 0; }, over: id => { const r = rec(id); return r ? over(r) : 0; },
+      data: T, rec, inLesson, known, day, now, gap: id => { const r = rec(id); return r ? gapOf(r) : 0; }, over: id => { const r = rec(id); return r ? over(r) : 0; },
       owe, owed, draw, heardLine, lineDay, spread, touch, daysAway,
       fork: () => { const c = JSON.parse(JSON.stringify(T())); return create(() => c, Object.assign({}, o, { now, day })); },   // 一份抄本：试排一遍、不动存档
     };

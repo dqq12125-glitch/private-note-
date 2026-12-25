@@ -1,8 +1,9 @@
 // 回声岛 · 每座岛要录哪些话（tools/teach/voice.py 照它录，tests/teach-voice.test.js 照它查）。合同 tools/teach/TEACH.md §13。
 //
-//   node tools/teach/voice-list.js <en|es|ja|zh>          → JSON：{ lang, clips: [{ v 声音, k 文件名, t 念的字, r: [[字, 读音]…] | null, kind }], clash, unread }
+//   node tools/teach/voice-list.js <en|es|ja|zh>          → JSON：{ lang, clips: [{ v 声音, k 文件名, t 念的字, r: [[字, 读音]…] | null, kind, u, aud? }], clash, unread, early? }
+//                                                           aud: 'adult' = 只有成年人那一版的课要用的，都排在最后
 //   node tools/teach/voice-list.js <语言> --count         → 只数一数
-//   require('./voice-list.js').list(语言)                 → 同上
+//   require('./voice-list.js').list(语言)                 → 同上；list(语言, { noShow: 1 }) 不算对话里亮给人看的那几张卡（最慢的一段），ask-check.js 只查有没有录音用
 //
 // 声音：'f'、'm' = 教的两个声音（女、男）；别的 = 说话的人（sam、costa…，编号照 units[].cast），一个人一个声音。
 // 教的两个声音念：回声、句子、看一眼的例子、要听懂的话、自己的词（连形式）、数、人名、字母，空格填好的句子，拼句子的字块。
@@ -35,10 +36,19 @@ function readBy(text, pieces) {
   flush(); return out;
 }
 
-function list(lang) {
-  const Course = require(path.join(ROOT, 'teach/course.js')), Dialog = require(path.join(ROOT, 'teach/dialog.js'));
+// 课分两版（孩子和 13–17 岁、成年人）：先照孩子那一版列，一条不变；成年人那一版另列一遍，多出来的接在后面，标上 aud: 'adult'。
+// 两版都用、成年人用得更早的（那段录音分在后面岛的文件里），孩子那一条不动，另记在 early 里：[{ v, k, u 成年人第一次要用它的岛 }]
+function list(lang, o) {
+  const Course = require(path.join(ROOT, 'teach/course.js'));
   const file = path.join(ROOT, 'teach/data', lang + '.js'); delete require.cache[require.resolve(file)]; require(file);
-  const D = globalThis.TEACH_DATA[lang], C = Course.wrap(D), cj = lang === 'ja' || lang === 'zh';
+  const D = globalThis.TEACH_DATA[lang], kid = Course.wrap(D), young = one(lang, kid, o); if (!D.adult) return young;
+  const old = one(lang, Course.wrap(D, 'adult'), o, kid.data), have = new Map(young.clips.map(c => [c.v + '/' + c.k, c])), said = new Set(young.clash.concat(young.unread).map(x => x.join('|'))), more = xs => xs.filter(x => !said.has(x.join('|')));
+  const add = old.clips.filter(c => !have.has(c.v + '/' + c.k)).map(c => Object.assign(c, { aud: 'adult' })), early = old.clips.filter(c => { const h = have.get(c.v + '/' + c.k); return h && c.u < h.u; }).map(c => ({ v: c.v, k: c.k, u: c.u }));
+  return { lang, clips: young.clips.concat(add), clash: young.clash.concat(more(old.clash)), unread: young.unread.concat(more(old.unread)), early };
+}
+// was：只列和这一版不一样的（新句子、换了几样的对话）
+function one(lang, C, o, was) {
+  const Dialog = require(path.join(ROOT, 'teach/dialog.js')), D = C.data, cj = lang === 'ja' || lang === 'zh';
   const clips = new Map(), clash = [], unread = [];
   const flat = r => (r || []).map(x => x[1]).join('').replace(/\s+/g, '');
   let cur = 0;                                                                                  // 现在这一条是哪座岛的
@@ -66,15 +76,16 @@ function list(lang) {
 
   /* ---------- 教的两个声音 ---------- */
   const entry = (e, kind) => { cur = zOf(e); [e].concat(Object.values(e.alt || {})).forEach(x => { if (!/\{/.test(x.t)) both(x.t, pr(x.p), kind); }); };
-  Object.values(D.items).forEach(e => entry(e, 'item'));
-  Object.values(D.lines).forEach(e => entry(e, 'line'));
-  Object.values(D.hear || {}).forEach(e => entry(e, 'hear'));
-  Object.entries(D.own).forEach(([cls, c]) => Object.keys(c).forEach(id => {
+  const fresh = Object.keys(D.lines).filter(id => !was || !Object.prototype.propertyIsEnumerable.call(was.lines, id)).map(id => D.lines[id]), old = T => (was ? [] : Object.values(T)), tids = Object.keys(D.talks).filter(t => !was || D.talks[t] !== was.talks[t]);
+  old(D.items).forEach(e => entry(e, 'item'));
+  fresh.forEach(e => entry(e, 'line'));
+  old(D.hear || {}).forEach(e => entry(e, 'hear'));
+  if (!was) Object.entries(D.own).forEach(([cls, c]) => Object.keys(c).forEach(id => {
     const w = c[id], z0 = Math.min(last, wz(id)); cur = z0;
     both(w.t, [[bare(w.t), w.r || '']], 'own');
     Object.entries(w.f || {}).forEach(([k, f]) => { cur = Math.min(last, Math.max(z0, formZ[cls + ':' + k] || 0)); const t = Array.isArray(f) ? f[0] : f, r = Array.isArray(f) ? f[1] : ''; both(t, [[bare(t), r]], 'own'); });
   }));
-  cur = 0; (D.letters || []).forEach(x => both(x.t, [[x.t, x.r]], 'letter'));
+  cur = 0; if (!was) (D.letters || []).forEach(x => both(x.t, [[x.t, x.r]], 'letter'));
 
   // 空格填好的句子：真的让对话那一块去填（TeachDialog 的 show / cards）
   const fill = (t, p, own) => {                                                                // 借一句假的岛民的话，把空格填上
@@ -82,13 +93,15 @@ function list(lang) {
   };
   const ids = cls => Object.keys(C.own(cls)), slotOf = t => [...String(t).matchAll(/\{([A-Z]+)\d?(?::[A-Za-z]+)?\}/g)].map(m => m[1]);
   const ALL = { COUNTRY: ids('COUNTRY'), LANG: ids('LANG'), N: ids('N'), COLOUR: ids('COLOUR'), WORD: ids('WORD') };   // 这几类每个都录；东西（THING）只录用得到的
-  Object.values(D.items).concat(Object.values(D.lines)).forEach(e => {
+  old(D.items).concat(fresh).forEach(e => {
     const s = slotOf(e.t); if (s.length !== 1 || !ALL[s[0]]) return;
-    ALL[s[0]].forEach(v => { cur = Math.min(last, Math.max(zOf(e), wz(v))); const x = fill(e.t, e.p, { [s[0]]: v }); if (x) both(x.t, pr(x.p), 'fill'); });
+    // 中文的年纪是 {N:m}岁（两岁）：只有二有另一种样子，别的数照原样念（三岁）。块、个、点那几条也是这样写的，一直只列了「两」那一句，要不要全录另外定
+    const plain = e.c === 'tell.age' && /\{N:m\}/.test(e.t) ? x => String(x).replace('{N:m}', '{N}') : null;
+    ALL[s[0]].forEach(v => { cur = Math.min(last, Math.max(zOf(e), wz(v))); const x = fill(e.t, e.p, { [s[0]]: v }) || (plain && fill(plain(e.t), arr(e.p).map(q => [plain(q[0])].concat(q.slice(1))), { [s[0]]: v })); if (x) both(x.t, pr(x.p), 'fill'); });
   });
   const owns = [{}, { COUNTRY: 'country.brazil', LANG: 'lang.portuguese' }];
   let seed = 7; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  Object.keys(D.talks).forEach(tid => {
+  if (!(o && o.noShow)) tids.forEach(tid => {
     const T = D.talks[tid]; cur = tz(tid, T);
     Object.keys(T.nodes).forEach(k => owns.forEach(own => {
       const mk = () => Dialog.create(tid, { course: C, own, nodes: [k], rng }); let d = mk(); const t = d.turn(); if (!t || t.kind !== 'say') return;
@@ -115,7 +128,7 @@ function list(lang) {
   };
 
   /* ---------- 说话的人 ---------- */
-  Object.keys(D.talks).forEach(tid => {
+  tids.forEach(tid => {
     const T = D.talks[tid], z = tz(tid, T), vo = who => (z > 1 ? who + z : who);
     Object.keys(T.nodes).forEach(k => {
       const n = T.nodes[k];
@@ -134,9 +147,15 @@ function list(lang) {
     });
   });
 
+  // 「一分钟说说你自己」：回声博士问的几句（teach/minute.js）。头三句第 1 座岛就问，后三句到了那座岛才问
+  if (!was) {
+    const M = require(path.join(ROOT, 'teach/minute.js')), at = {}; M.AT.slice().reverse().forEach(z => M.asks(lang, z).forEach(q => { at[q.t] = z; }));
+    M.lines().filter(q => q.lang === lang).forEach(q => { cur = Math.min(last, at[q.text] || 0); add(q.speaker, q.text, look(q.text, []), 'minute'); });
+  }
+
   /* ---------- 拼句子的字块 ---------- */
   const tiles = new Map(), tileZ = new Map();
-  Object.values(D.lines).concat(Object.values(D.items), Object.values(D.hear || {})).forEach(e => [e].concat(Object.values(e.alt || {})).forEach(x => arr(x.seg).forEach((g, i) => {
+  fresh.concat(old(D.items), old(D.hear || {})).forEach(e => [e].concat(Object.values(e.alt || {})).forEach(x => arr(x.seg).forEach((g, i) => {
     if (/\{/.test(g)) return; const t = tile(g); if (!t) return; const r = String((x.r || [])[i] || '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}ー]+$/gu, ''), m = tiles.get(t) || {}; m[r] = (m[r] || 0) + 1; tiles.set(t, m); tileZ.set(t, Math.min(tileZ.has(t) ? tileZ.get(t) : 99, zOf(e)));
   })));
   tiles.forEach((m, t) => { cur = tileZ.get(t); both(t, [[bare(t), (ALONE[lang] || {})[t] || Object.keys(m).sort((a, b) => m[b] - m[a])[0]]], 'tile'); });

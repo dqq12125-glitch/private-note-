@@ -1,0 +1,61 @@
+{
+  "n:One Book, Two Classes": "Un libro, dos clases",
+  "n:Ask about Ivy's job and Monday class, then suggest a Friday class for the same book.": "Pregunta a Ivy en qué trabaja y qué enseña el lunes. Sugiere otra clase con el mismo libro para el viernes.",
+  "n:Hands Full!": "¡Manos llenas!",
+  "n:Ask Pip what he likes doing and if he can sing. Then offer to sing in his show.": "Pregunta a Pip qué le gusta hacer y si sabe cantar. Luego ofrécete a cantar en su número.",
+  "n:Too Late at Noon": "A mediodía ya es tarde",
+  "n:Ask what happens at noon. Set an earlier time and a meeting place with Hal.": "Pregunta qué pasa al mediodía. Acuerda con Hal una hora más temprana y un lugar.",
+  "n:A Song on the Boat": "Una canción en el barco",
+  "n:Play the host and invite Joe to the party on May fifth. After he declines, ask when he will be back and invite him to sing.": "Haz de anfitrión e invita a Joe a la fiesta del cinco de mayo. Cuando diga que no puede, pregúntale cuándo vuelve e invítalo a cantar.",
+  "n:The Dolphin That Stayed": "El delfín que se quedó",
+  "n:Call for help, explain what happened to the dolphin's tail and tell the team where to come.": "Pide ayuda, explica qué le pasó a la cola del delfín e indica al equipo adónde ir.",
+  "n:Two Blue Cards": "Dos tarjetas azules",
+  "n:Ask where Mr. Grey is going, tell him to use the bus card and stop him from crossing on red.": "Pregunta a Mr. Grey adónde va, dile que use la tarjeta del autobús y evita que cruce en rojo.",
+  "n:One Bowl, Two Spoons": "Un plato, dos cucharas",
+  "n:Order chicken and rice, ask to share the last bowl and get water for both players.": "Pide pollo con arroz, pregunta si se puede compartir el último plato y pide agua para los dos jugadores.",
+  "n:The Flying Picnic Blanket": "El mantel volador",
+  "n:Point out today's wind and tomorrow's rain. Move the picnic indoors.": "Explica que hoy hace viento y mañana lloverá. Propón hacer el pícnic adentro.",
+  "n:A Receipt from a Dream": "Un recibo de un sueño",
+  "n:Ask where Mei went and what she bought. Explain where she saw the dragon fly.": "Pregunta a Mei adónde fue y qué compró. Explica dónde vio volar al dragón.",
+  "ib.n4g.days": "📅 Pisa los días en el orden que oigas · {k} ({n}/4)<br><small>Presiona A junto al altavoz para oírlo otra vez</small>",
+  "id.note.colour": "🐾 Cruce {k}/3 · Escucha cómo es el animal y de qué color es la casilla. Elige un camino.",
+  "ie.note.match": "🃏 Pisa una carta para darle la vuelta. Une cada palabra con su significado o dibujo.",
+  "tk.err.quest": "Este encargo todavía no está listo. ¡Vuelve otro día!",
+  "tk.e.quest.h": "📋 Todavía no está listo",
+  "st.hall.listen": "¡Escucha bien! Toca el altavoz de arriba a la derecha para oírlo otra vez.",
+  "st.hall.pick": "Escucha, elige el color que oyes y dilo en voz alta.",
+  "st.hall.order": "Escucha y luego pisa las casillas en el mismo orden.",
+  "st.hall.next": "¿Qué día oíste después? Elígelo y dilo en voz alta.",
+  "st.hall.clock": "Escucha y pon el reloj en esa hora.",
+  "st.hall.path": "Escucha y elige un camino.",
+  "st.hall.right": "¡Muy bien! ¡La puerta está abierta!",
+  "ib.n2g.tree": "🌳 Árbol familiar: {list}<br><small>Presiona A junto a la foto familiar de la pared para oírlo otra vez</small>",
+  "ib.n2g.colour": "🌳 Escucha, busca a la persona que está en ese color y presiona A · {list}<br><small>Presiona A junto a la foto familiar de la pared para oírlo otra vez</small>",
+  "ib.n2g.done": "🐢 ¡Encontraste a toda la familia! Ve a ver a la Abuela Tortuga",
+  "ib.n3g.now": "🧑‍🏫 Presiona A frente al pizarrón y responde. Si aciertas, se abre la puerta ({n}/3)",
+  "ib.n3g.done": "🦉 ¡Pasaste los tres salones! Ve a ver al Director Búho",
+  "ib.n4g.done": "🐙 ¡Los dos horarios están bien! Ve a ver al doctor Octo",
+  "ic.note.notes": "🎵 Pisa en este orden: {seq} <small>Presiona A junto al altavoz de la izquierda para oírlo otra vez</small>",
+  "ic.note.clock": "🕰️ Pon los relojes en hora <b>{n}/3</b> <small>Presiona A junto al reloj grande de esta sala y escucha la hora</small>",
+  "ic.who.radio": "Altavoz",
+  "id.who.radio": "📢 Altavoz",
+  "id.note.slide": "🧊 Deslízate y detente en la comida sana: <b>{n} / 3</b> (si te detienes en la comida chatarra, vuelves al principio)",
+  "id.note.pawgo": "🐾 Sigue caminando y escucha el altavoz",
+  "id.light.go": {
+    "one": "🚦 <b>🟢 Green light — Walk!</b> Puedes cruzar la calle (queda {n} segundo)",
+    "other": "🚦 <b>🟢 Green light — Walk!</b> Puedes cruzar la calle (quedan {n} segundos)"
+  },
+  "id.light.stop": {
+    "one": "🚦 <b>🔴 Red light — Stop!</b> Espera en la acera (verde en {n} segundo)",
+    "other": "🚦 <b>🔴 Red light — Stop!</b> Espera en la acera (verde en {n} segundos)"
+  },
+  "id.light.go.c": {
+    "one": "🚦 <b>🟢 {w}</b> Puedes cruzar la calle (queda {n} segundo)",
+    "other": "🚦 <b>🟢 {w}</b> Puedes cruzar la calle (quedan {n} segundos)"
+  },
+  "id.light.stop.c": {
+    "one": "🚦 <b>🔴 {w}</b> Espera en la acera (verde en {n} segundo)",
+    "other": "🚦 <b>🔴 {w}</b> Espera en la acera (verde en {n} segundos)"
+  },
+  "st.hall.wrong": "¡Ese no es! Vuelve al principio."
+}

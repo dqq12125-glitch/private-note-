@@ -19,8 +19,8 @@ const load = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w
 ['vendor/three.min.js', 'maps.js', 'people.js', 'story.js', ...[...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/src="(isles\/[^"]+\.js)"/g)].map(m => m[1]), 'props3d.js'].forEach(load);
 const EM = w.EchoMaps, PE = w.EchoPeople, WALK = EM.WALK, PROPS = new Set([...Object.keys(w.EchoProps3D.KINDS), ...w.EchoProps3D.ITEMS]);
 const BAG = new Set(['coins', ...[...fs.readFileSync(path.join(ROOT, 'monsters.js'), 'utf8').matchAll(/^    (\w+): \{ zh: '[^']*', en: '[^']*', icon:/gm)].map(m => m[1])]);
-// 岛主在地图里不写名字和样子（world.js 的 npcLook 里有），这里抄一份；2、3、4 岛地图里自己写了
-const LEADER = ['Captain Polly/leader', 'Crabby/strong', '', '', '', 'Flo/tr2', 'Rooster Rex/farmer', 'Puffy/clown', 'Croc/hiker', 'Sharky/guard', 'Coach Seal/swimmer', 'Whaley/fisher', 'Memory Dragon/leader'];
+// 岛主在地图里不写名字和样子（world.js 的 npcLook 里有），这里抄一份（名字/样子/男女，没写的是男的）；2、3、4 岛地图里自己写了
+const LEADER = ['Captain Polly/polly/f', 'Crabby/strong', '', '', '', 'Flo/tr2', 'Rooster Rex/farmer', 'Puffy/clown', 'Croc/hiker', 'Sharky/guard', 'Coach Seal/swimmer', 'Whaley/fisher', 'Memory Dragon/leader'];
 // 刚开始玩的存档：什么都没做过
 const fresh = { map: null, flag: () => false, E: { S: { mon: { badges: [] }, world: { flags: {} } }, W: {} }, S: { flags: {} } };
 
@@ -146,7 +146,7 @@ SPINE.units.forEach((u, z) => {
     if (!ok(a, W + ' 地图上没有这个人')) return; ok(m.isle === z, W + ' 不在这座岛'); ok(c.is, W + ' 没写是谁');
     if (c.opening) { c.steps = 5; return; }   // 公开版的开场里才站出来的人（teach/opening.js），老剧情里一开始藏着
     const L = a.role === 'leader' && !a.name ? LEADER[z].split('/') : a.role === 'clerk' ? ['Clerk Tom', 'clerk'] : [a.name, a.look && typeof a.look === 'object' ? PE.modelOf(a.look) : a.look];
-    ok(c.name === L[0] && c.look === L[1] && c.g === (a.g || 'm'), `${W} 写的是 ${c.name}/${c.look}/${c.g}，地图上是 ${L[0]}/${L[1]}/${a.g || 'm'}`);
+    const g = a.g || L[2] || 'm'; ok(c.name === L[0] && c.look === L[1] && c.g === g, `${W} 写的是 ${c.name}/${c.look}/${c.g}，地图上是 ${L[0]}/${L[1]}/${g}`);
     ok(PE.LOOKS[c.look], W + ' 没有这种样子：' + c.look);
     ok(!a.showIf && !a.hideIf, W + ' 要等故事走到才出现 / 会走掉'); fresh.map = m;
     let hid = false; try { hid = w.EchoStory.hidden(fresh, a); } catch (e) { hid = true; } ok(!hid, W + ' 一开始看不见');

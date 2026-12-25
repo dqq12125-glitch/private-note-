@@ -4,6 +4,7 @@
 // 3. 用 JDK 编译 PinGuard.java / BackupNames.java 真跑一遍：密码对错、错 5 次锁 10 分钟、改手机时钟解不开、重启后按手机时钟；
 //    备份留最新 7 份、刚写的那份不删。哈希和 build.gradle 的算法（盐 + 密码的 SHA-256）一致。找不到 JDK 就跳过这一部分
 // 4. 假桥本身的行为（tests/apk.test.js 之类的浏览器测试用它模拟 APK）
+// 5. 假桥 iPhone 版的年龄和地方（ageRange / confirmOwner / storefront / appTransaction）：苹果会回的每一种情况、九格取最小、撤回
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -25,7 +26,7 @@ for (const m of java.matchAll(/@JavascriptInterface\s+public\s+[\w<>]+\s+(\w+)\s
 }
 const want = { hasKey: 0, setKey: 1, setOrientation: 1, wsOpen: 2, wsSend: 2, wsClose: 1, post: 3,
   version: 0, diag: 0, takeRecovered: 0, hasPin: 0, checkPin: 1, pinStatus: 0, setPin: 1, micPermission: 0, openAppSettings: 0,
-  backupWrite: 1, backupList: 0, backupRead: 1, backupPick: 0, shareText: 2, shareFile: 3, edition: 0, verUrl: 0, books: 0, storage: 0 };
+  backupWrite: 1, backupList: 0, backupWriteFor: 2, backupListAll: 0, backupRead: 1, backupPick: 0, shareText: 2, shareFile: 3, edition: 0, verUrl: 0, books: 0, storage: 0 };
 for (const [n, c] of Object.entries(want)) check(methods[n] === c, `原生桥有 EchoNative.${n}（${c} 个参数）`);
 check(Object.keys(methods).every(n => n in want), '原生桥没有没登记的方法：' + Object.keys(methods).filter(n => !(n in want)).join(', '));
 
@@ -200,6 +201,25 @@ public class Harness {
     dup.add(new BackupNames.Item(3, "echo-save-20261006.json", 30, 3000L));
     dup.add(new BackupNames.Item(4, "notes.json", 1, 1L));
     out("list", BackupNames.listJson(dup));
+    // 一门语言一套（2026-12-25）
+    out("lForDay", BackupNames.forDay("en", "20261007") + "," + BackupNames.forDay("es", "20261007") + "," + BackupNames.forDay("ja", "20261007"));
+    out("lLang", BackupNames.lang("echo-save-20261007.json") + "," + BackupNames.lang("echo-save-20261007 (1).json") + "," + BackupNames.lang("echo-save-es-20261007.json") + "," +
+        BackupNames.lang("echo-save-zh-20261007 (2).json") + "," + BackupNames.lang("echo-save-en-20261007.json") + "," + BackupNames.lang("notes.json") + "," + BackupNames.day("echo-save-ja-20261007.json"));
+    StringBuilder bad = new StringBuilder();
+    for (String n : new String[]{"echo-save-ES-20261007.json", "echo-save-e-20261007.json", "echo-save-espa-20261007.json", "echo-save--20261007.json", "echo-save-es20261007.json",
+        "echo-save-es-2026107.json", "../echo-save-es-20261007.json", "echo-save-es-20261007.json.tmp", "echo-save-es-es-20261007.json", "echo-save-es-20261007-1.json"}) bad.append(BackupNames.valid(n) ? "T" : "f");
+    out("lBad", bad.toString());
+    out("lOk", BackupNames.okLang("es") + "," + BackupNames.okLang("en") + "," + BackupNames.okLang("ES") + "," + BackupNames.okLang("../x") + "," + BackupNames.okLang("") + "," + BackupNames.okLang(null));
+    List<BackupNames.Item> mix = new ArrayList<>(ten);                    // 10 份英语、9 份西语、2 份日语混在一起
+    for (int d = 1; d <= 9; d++) mix.add(new BackupNames.Item(100 + d, String.format("echo-save-es-202610%02d.json", d), 5, d * 1000L));
+    for (int d = 1; d <= 2; d++) mix.add(new BackupNames.Item(200 + d, String.format("echo-save-ja-202610%02d.json", d), 5, d * 1000L));
+    for (String k : new String[]{"echo-save-es-20261009.json", "echo-save-20261010.json", "echo-save-ja-20261002.json", "notes.json"}) {
+      del = new StringBuilder();
+      for (BackupNames.Item it : BackupNames.toDelete(mix, k)) del.append(it.id).append(' ');
+      out("lDel." + k, del.toString().trim());
+    }
+    out("lOnly", BackupNames.only(mix, "en").size() + "," + BackupNames.only(mix, "es").size() + "," + BackupNames.only(mix, "ja").size() + "," + BackupNames.only(mix, "zh").size());
+    out("lList", BackupNames.listJson(BackupNames.only(mix, "ja")));
   }
 }
 `);
@@ -245,6 +265,58 @@ public class Harness {
   const list = J('list');
   check(Array.isArray(list) && list.length === 3 && list[0].name === 'echo-save-20261007 (1).json' && list[1].name === 'echo-save-20261007.json' &&
     list[2].date === '2026-10-06' && list[2].size === 30 && list[0].time === 2000, 'backupList：新的在前，{name, date, size, time}，别的文件不列');
+  check(list.every(b => b.lang === 'en'), '老名字的都算英语');
+  check(r.lForDay === 'echo-save-20261007.json,echo-save-es-20261007.json,echo-save-ja-20261007.json', '一门语言一套：英语还是老名字，别的带语言', r.lForDay);
+  check(r.lLang === 'en,en,es,zh,en,null,20261007', '从文件名认语言和日期', r.lLang);
+  check(r.lBad === 'ffffffffff' && r.lOk === 'true,true,false,false,false,false', '语言只认 2–3 个小写字母，路径和写歪的名字一律不认', [r.lBad, r.lOk]);
+  check(r['lDel.echo-save-es-20261009.json'] === '102 101' && r['lDel.echo-save-20261010.json'] === '3 2 1' && r['lDel.echo-save-ja-20261002.json'] === '' && r['lDel.notes.json'] === '',
+    '每门语言各留 7 份：写西语的只删最旧的西语，英语、日语的一份不碰', Object.keys(r).filter(k => /^lDel/.test(k)).map(k => k + '=' + r[k]));
+  const ll = J('lList');
+  check(r.lOnly === '10,9,2,0' && ll.length === 2 && ll.every(b => b.lang === 'ja') && ll[0].name === 'echo-save-ja-20261002.json' && ll[0].date === '2026-10-02', '列表里写着是哪门语言', ll);
+}
+
+// ---------- 5. 假桥 iPhone 版：年龄和地方 ----------
+async function ageBridge() {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const phone = opts => {
+    const c = { setTimeout, clearTimeout, TextEncoder, Date, JSON, Math, String, Object, Number, Promise, btoa: s => Buffer.from(s, 'binary').toString('base64'), CustomEvent: ctx.CustomEvent, dispatchEvent: () => {} };
+    c.window = c; vm.createContext(c);
+    const S = vm.runInContext('(' + FN.install.toString() + ')', c)(Object.assign({ platform: 'ios' }, opts)), wait = {};
+    let n = 0;
+    c.__echoNative = (id, type, data) => { const w = wait[id]; delete wait[id]; if (w) w({ type, data: JSON.parse(data), raw: data }); };
+    return { S, N: c.EchoNative, call: (m, ...a) => new Promise(r => { wait[++n] = r; c.EchoNative[m](n, ...a); }) };
+  };
+  const bad = [];
+  for (const k of FN.AGE_CASES) {
+    const p = phone(k.opts), look = await p.call('ageRange', 'look'), none = p.S.age.sheets, ask = await p.call('ageRange');
+    const ok = ask.type === 'ok' && same(ask.data, k.want) && look.type === 'ok' && same(look.data, { cls: 'none', checked: false, required: k.want.required }) && none === 0;
+    if (!ok) bad.push(k.name + ' ' + ask.raw + ' ' + look.raw);
+  }
+  check(!bad.length, '假桥：苹果会回的 ' + FN.AGE_CASES.length + ' 种情况都对，全是 ok 不是 fail；只看（look）不弹面板、只有 required' + (bad.length ? '：' + bad.join('；') : ''));
+  const g = FN.AGE_GRID, w = {}; g.forEach(x => { w[x.apple + x.own] = x.want; });
+  check(g.length === 9 && same(Object.keys(w).length, 9) && ['childchild', 'childteen', 'childadult', 'teenchild', 'adultchild'].every(k => w[k] === 'child') && ['teenteen', 'teenadult', 'adultteen'].every(k => w[k] === 'teen') && w.adultadult === 'adult' &&
+    FN.youngest('adult', 'teen', 'child') === 'child' && FN.youngest('none', 'teen') === 'teen',
+    '九格（苹果三种 × 自己选三种）都取最小');
+  const p = phone({ age: { cls: 'teen', ms: 15 } });
+  const [a, b] = await Promise.all([p.call('ageRange'), p.call('ageRange')]);
+  check(p.S.age.sheets === 1 && a.data.cls === 'teen' && same(a.data, b.data), '面板开着时再问：等同一个回答，只弹一次');
+  p.S.age.cls = 'child';
+  check((await p.call('ageRange')).data.cls === 'child' && p.S.age.log.length === 3 && p.S.age.log.every(x => x.how === 'ask'), '苹果那边改了岁数，下一次就是新的（每次重新问，没有存）');
+  check(JSON.parse(p.N.diag()).ageRange === true && JSON.parse(phone({ ios: '18.6' }).N.diag()).ageRange === false && JSON.parse(phone({ age: { on: false } }).N.diag()).ageRange === false,
+    'diag().ageRange：能不能用苹果确认年龄（老系统、没带权限的包是 false）');
+  const o1 = await p.call('confirmOwner'); p.S.owner.ok = false; const o2 = await p.call('confirmOwner');
+  check(o1.type === 'ok' && same(o1.data, { ok: true }) && o2.type === 'ok' && same(o2.data, { ok: false }) && p.S.owner.asked === 2, '手机主人：验过 / 取消都是 ok，{ok:true/false}');
+  const codes = [];
+  for (const c of ['USA', 'AUS', 'GBR', '']) codes.push((await phone({ storefront: c }).call('storefront')).data);
+  check(same(codes, [{ code: 'USA' }, { code: 'AUS' }, { code: 'GBR' }, { code: '' }]), '商店国家：三个字母；没登录 App Store 是空的');
+  // 撤回：手机上什么都不变，服务器收到的通知里有同一个编号
+  const pay = jws => JSON.parse(Buffer.from(jws.split('.')[1], 'base64').toString());
+  const t1 = await p.call('appTransaction'), n = await p.S.rescind(), t2 = await p.call('appTransaction');
+  check(t1.type === 'ok' && same(Object.keys(t1.data), ['jws']) && pay(t1.data.jws).appTransactionId === p.S.appTx.id && pay(t2.data.jws).appTransactionId === p.S.appTx.id && p.S.appTx.rescinded &&
+    n.notificationType === 'RESCIND_CONSENT' && pay(n.appData.signedAppTransactionInfo).appTransactionId === p.S.appTx.id && n.appData.bundleId === 'com.echoisland.app',
+    '撤回：苹果通知（RESCIND_CONSENT）里的编号和登录时交的一样');
+  p.S.appTx.fail = 'network'; const t3 = await p.call('appTransaction');
+  check(t3.type === 'fail' && t3.data.error === 'network', 'App 交易拿不到：fail，带代号');
 }
 
 // ---------- 4. 假桥的行为 ----------
@@ -263,6 +335,15 @@ public class Harness {
   for (let d = 1; d <= 9; d++) { FS.now = () => new Date(2026, 9, d, 12).getTime(); fake.backupWrite('{"day":' + d + '}'); }
   const bl = JSON.parse(fake.backupList());
   check(bl.length === 7 && bl[0].name === 'echo-save-20261009.json' && bl[0].date === '2026-10-09' && fake.backupRead(bl[0].name) === '{"day":9}', '假桥：备份留最新 7 份');
+  for (let d = 1; d <= 9; d++) { FS.now = () => new Date(2026, 9, d, 13).getTime(); fake.backupWriteFor('es', '{"es":' + d + '}'); }
+  const la = JSON.parse(fake.backupListAll());
+  check(fake.backupList() === JSON.stringify(bl) && la.filter(b => b.lang === 'es').length === 7 && la.filter(b => b.lang === 'en').length === 7 && fake.backupRead('echo-save-es-20261009.json') === '{"es":9}' && fake.backupRead('echo-save-20261009.json') === '{"day":9}',
+    '假桥：别的语言另有一套，backupList 还是只有英语的，同一天谁也不盖谁');
+  check(!fake.backupWriteFor('../x', '{}') && !fake.backupWriteFor('es', 'not json'), '假桥：语言不对、不是存档的不写');
+  // 原生那边：老的两个方法只管英语的，新的两个带语言；同一天认的是「这门语言今天的那份」
+  check(/boolean backupWrite\(String json\) \{ return backupWriteFor\("en", json\); \}/.test(java) && /String backupList\(\) \{\s*synchronized \(backupLock\) \{ return BackupNames\.listJson\(BackupNames\.only\(listBackups\(\), "en"\)\); \}/.test(java)
+    && /if \(!BackupNames\.okLang\(lang\)/.test(java) && /BackupNames\.only\(listQ\(\), BackupNames\.lang\(name\)\)/.test(java) && /pendingBackup = json; pendingLang = lang;/.test(java) && /writeBackup\(pl, p\)/.test(java),
+    'MainActivity：backupWrite / backupList 只管英语的（老网页照旧），补写的那份记得是哪门语言');
   check(!fake.backupWrite('not json') && fake.backupRead('../x') === '', '假桥：不是存档不写、乱名字不读');
   FS.mic = 'blocked'; FS.micAfterSettings = 'granted';
   check(fake.micPermission() === 'blocked' && fake.openAppSettings(), '假桥：麦克风永久拒绝 → 去设置');
@@ -276,6 +357,7 @@ public class Harness {
   check(got.some(g => g[0] === 5 && g[1] === 'fail' && /InvalidApiKey/.test(g[2])) && got.some(g => g[0] === 6 && g[1] === 'error' && /HTTP 401/.test(g[2])),
     '假桥：没密钥时和原生一样回 401 / InvalidApiKey');
   check(JSON.parse(fake.version()).code > 0 && fake.shareText('t', 'x'.repeat(9000)) && FS.shared[0].file, '假桥：版本号、太长的文字改成文件分享');
+  await ageBridge();
   console.log(fails ? `\n✗ ${fails} 项没过` : '\n全部通过');
   process.exit(fails ? 1 : 0);
 })();
