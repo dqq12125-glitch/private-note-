@@ -50,7 +50,8 @@
  "es.g.de": {
   "t": "de",
   "g": "from, of",
-  "from": "0.2"
+  "from": "0.2",
+  "as": ["del"]
  },
  "es.g.y": {
   "t": "Y",
@@ -159,7 +160,7 @@
   "t": "amigo",
   "g": "friend (amiga for a girl or a woman)",
   "from": "0.5",
-  "as": ["amiga"]
+  "as": ["amiga", "amigos"]
  },
  "es.g.yo": {
   "t": "Yo",
@@ -236,6 +237,7 @@
  },
  "es.g.quieres": {
   "t": "quieres",
+  "as": ["quieren"],
   "g": "you want",
   "from": "1.4"
  },
@@ -266,6 +268,7 @@
  },
  "es.g.todo": {
   "t": "todo",
+  "as": ["todos"],
   "g": "all, everything",
   "from": "1.5"
  },
@@ -381,6 +384,7 @@
  },
  "es.g.esta": {
   "t": "está",
+  "as": ["estar"],
   "g": "he is, she is (right now, or in a place)",
   "from": "2.5"
  },
@@ -397,6 +401,7 @@
  },
  "es.g.donde": {
   "t": "dónde",
+  "as": ["donde"],
   "g": "where",
   "from": "3.1"
  },
@@ -472,7 +477,8 @@
  },
  "es.g.llego": {
   "t": "llego",
-  "g": "I get there",
+  "as": ["llegas", "llega"],
+  "g": "I get there (llegas: you get there; llega: he gets there, she gets there)",
   "from": "3.3"
  },
  "es.g.lejos": {
@@ -551,5 +557,1045 @@
   "t": "puerta",
   "g": "door",
   "from": "3.5"
+ },
+ "es.g.a": {
+  "t": "a",
+  "g": "to (a la, al: to the)",
+  "from": "4.1",
+  "as": ["al"]
+ },
+ "es.g.te_dedicas": {
+  "t": "te dedicas",
+  "g": "you do (for a living)",
+  "from": "4.1"
+ },
+ "es.g.trabajo": {
+  "t": "trabajo",
+  "g": "work, a job",
+  "from": "4.1"
+ },
+ "es.g.busco": {
+  "t": "Busco",
+  "g": "I'm looking for",
+  "from": "4.1"
+ },
+ "es.g.trabajas": {
+  "t": "trabajas",
+  "g": "you work",
+  "from": "4.2"
+ },
+ "es.g.vives": {
+  "t": "vives",
+  "g": "you live",
+  "from": "4.2"
+ },
+ "es.g.vivo": {
+  "t": "Vivo",
+  "g": "I live",
+  "from": "4.2"
+ },
+ "es.g.dia": {
+  "t": "día",
+  "as": ["días"],
+  "g": "day",
+  "from": "4.3"
+ },
+ "es.g.hoy": {
+  "t": "Hoy",
+  "g": "today",
+  "from": "4.3"
+ },
+ "es.g.haces": {
+  "t": "haces",
+  "as": ["hago"],
+  "g": "you do (hago: I do)",
+  "from": "4.4"
+ },
+ "es.g.libre": {
+  "t": "libre",
+  "g": "free (with time)",
+  "from": "4.4"
+ },
+ "es.g.por_que": {
+  "t": "Por qué",
+  "g": "why",
+  "from": "4.5"
+ },
+ "es.g.estudias": {
+  "t": "estudias",
+  "g": "you study",
+  "from": "4.2"
+ },
+ "es.g.gente": {
+  "t": "gente",
+  "g": "people",
+  "from": "4.5"
+ },
+ "es.g.te_gusta": {
+  "t": "Te gusta",
+  "g": "you like (word for word: it pleases you)",
+  "from": "5.1"
+ },
+ "es.g.me_gusta": {
+  "t": "Me gusta",
+  "g": "I like (word for word: it pleases me)",
+  "from": "5.1"
+ },
+ "es.g.tiempo": {
+  "t": "tiempo",
+  "g": "time",
+  "from": "5.2"
+ },
+ "es.g.a_menudo": {
+  "t": "A menudo",
+  "g": "often",
+  "from": "5.2"
+ },
+ "es.g.a_veces": {
+  "t": "A veces",
+  "g": "sometimes",
+  "from": "5.2"
+ },
+ "es.g.siempre": {
+  "t": "Siempre",
+  "g": "always",
+  "from": "5.2"
+ },
+ "es.g.sabes": {
+  "t": "Sabes",
+  "as": ["sabe"],
+  "g": "you know how to, can you (a skill)",
+  "from": "5.3"
+ },
+ "es.g.se_saber": {
+  "t": "Sé",
+  "as": ["saber"],
+  "g": "I know how to, I can (a skill)",
+  "from": "5.3"
+ },
+ "es.g.menos": {
+  "t": "menos",
+  "g": "less",
+  "from": "5.3"
+ },
+ "es.g.buena": {
+  "t": "Buena",
+  "as": ["bueno", "buen"],
+  "g": "good",
+  "from": "5.4"
+ },
+ "es.g.idea": {
+  "t": "idea",
+  "g": "idea",
+  "from": "5.4"
+ },
+ "es.g.vamos": {
+  "t": "Vamos",
+  "g": "let's, let's go (word for word: we go)",
+  "from": "5.4"
+ },
+ "es.g.porque": {
+  "t": "Porque",
+  "g": "because",
+  "from": "5.5"
+ },
+ "es.g.me_gustaria": {
+  "t": "Me gustaría",
+  "g": "I would like",
+  "from": "5.5"
+ },
+ "es.g.entrar": {
+  "t": "entrar",
+  "g": "to go in, to join",
+  "from": "5.5"
+ },
+ "es.g.club": {
+  "t": "club",
+  "as": ["clubes"],
+  "g": "club",
+  "from": "5.5"
+ },
+ "es.g.creo_que": {
+  "t": "Creo que",
+  "g": "I think (that)",
+  "from": "5.5"
+ },
+ "es.g.barco": {
+  "t": "barco",
+  "g": "boat, ferry",
+  "from": "4.1"
+ },
+ "es.g.estudia": {
+  "t": "estudia",
+  "g": "he studies, she studies",
+  "from": "4.1"
+ },
+ "es.g.idiomas": {
+  "t": "idiomas",
+  "as": ["idioma"],
+  "g": "languages",
+  "from": "4.5"
+ },
+ "es.g.hora": {
+  "t": "hora",
+  "as": ["horas"],
+  "g": "hour, time (on the clock)",
+  "from": "6.1"
+ },
+ "es.g.son": {
+  "t": "Son",
+  "g": "they are; with the hours: it is (son las siete)",
+  "from": "6.1"
+ },
+ "es.g.media": {
+  "t": "media",
+  "g": "half (y media: half past)",
+  "from": "6.1"
+ },
+ "es.g.voy": {
+  "t": "Voy",
+  "as": ["vas", "va"],
+  "g": "I go, I'm going (vas: you go; va: he goes, she goes)",
+  "from": "6.2"
+ },
+ "es.g.despues": {
+  "t": "Después",
+  "g": "after, afterwards",
+  "from": "6.3"
+ },
+ "es.g.antes": {
+  "t": "Antes",
+  "g": "before",
+  "from": "6.3"
+ },
+ "es.g.hambre": {
+  "t": "hambre",
+  "g": "hunger",
+  "from": "6.3"
+ },
+ "es.g.nos_vemos": {
+  "t": "nos vemos",
+  "g": "we see each other, we meet",
+  "from": "6.4"
+ },
+ "es.g.me_parece": {
+  "t": "Me parece",
+  "g": "it seems to me, I find it",
+  "from": "6.4"
+ },
+ "es.g.te_parece": {
+  "t": "Te parece",
+  "g": "does it seem ... to you, do you find it",
+  "from": "6.4"
+ },
+ "es.g.temprano": {
+  "t": "temprano",
+  "g": "early",
+  "from": "6.4"
+ },
+ "es.g.ahi": {
+  "t": "Ahí",
+  "g": "there",
+  "from": "6.4"
+ },
+ "es.g.tarde": {
+  "t": "tarde",
+  "g": "late",
+  "from": "6.5"
+ },
+ "es.g.problema": {
+  "t": "problema",
+  "g": "problem",
+  "from": "6.5"
+ },
+ "es.g.minutos": {
+  "t": "minutos",
+  "as": ["minuto"],
+  "g": "minutes",
+  "from": "6.5"
+ },
+ "es.g.trafico": {
+  "t": "tráfico",
+  "g": "traffic",
+  "from": "6.5"
+ },
+ "es.g.le_gusta": {
+  "t": "le gusta",
+  "as": ["les gusta"],
+  "g": "he likes, she likes (les gusta: they like)",
+  "from": "5.1"
+ },
+ "es.g.a_ti": {
+  "t": "a ti",
+  "as": ["a mí"],
+  "g": "to you (¿y a ti?: and you?, after a word of liking); a mí: to me (¡a mí también!: me too)",
+  "from": "5.1"
+ },
+ "es.g.ajedrez": {
+  "t": "ajedrez",
+  "g": "chess",
+  "from": "5.2"
+ },
+ "es.g.juntos": {
+  "t": "juntos",
+  "as": ["juntas"],
+  "g": "together",
+  "from": "5.4"
+ },
+ "es.g.entonces": {
+  "t": "entonces",
+  "g": "then, so (in that case)",
+  "from": "5.4"
+ },
+ "es.g.cumpleanos": {
+  "t": "cumpleaños",
+  "g": "birthday",
+  "from": "7.1"
+ },
+ "es.g.hacer": {
+  "t": "hacer",
+  "g": "to do, to make (hacer una fiesta: to have a party)",
+  "from": "7.2"
+ },
+ "es.g.un": {
+  "t": "un",
+  "as": ["una", "unos", "unas"],
+  "g": "a, an (una for a fiesta, a bag)",
+  "from": "7.2"
+ },
+ "es.g.fiesta": {
+  "t": "fiesta",
+  "as": ["fiestas"],
+  "g": "party",
+  "from": "7.2"
+ },
+ "es.g.viene": {
+  "t": "viene",
+  "as": ["vienen", "vienes"],
+  "g": "comes, is coming (vienen: they come; vienes: you come)",
+  "from": "7.2"
+ },
+ "es.g.le_gustaria": {
+  "t": "Le gustaría",
+  "as": ["Les gustaría"],
+  "g": "would you like (polite, to somebody older); would he, would she like",
+  "from": "7.2"
+ },
+ "es.g.ir": {
+  "t": "ir",
+  "g": "to go",
+  "from": "7.3"
+ },
+ "es.g.ya": {
+  "t": "Ya",
+  "g": "already",
+  "from": "7.3"
+ },
+ "es.g.planes": {
+  "t": "planes",
+  "as": ["plan"],
+  "g": "plans",
+  "from": "7.3"
+ },
+ "es.g.lastima": {
+  "t": "lástima",
+  "g": "pity, shame",
+  "from": "7.3"
+ },
+ "es.g.proxima": {
+  "t": "próxima",
+  "as": ["próximo"],
+  "g": "next",
+  "from": "7.3"
+ },
+ "es.g.por": {
+  "t": "por",
+  "g": "for (gracias por: thanks for)",
+  "from": "7.3"
+ },
+ "es.g.invitarme": {
+  "t": "invitarme",
+  "as": ["invitar"],
+  "g": "to invite me",
+  "from": "7.3"
+ },
+ "es.g.llevo": {
+  "t": "llevo",
+  "as": ["llevar"],
+  "g": "I take along, I bring",
+  "from": "7.4"
+ },
+ "es.g.necesitamos": {
+  "t": "Necesitamos",
+  "as": ["Necesito"],
+  "g": "we need (necesito: I need)",
+  "from": "7.4"
+ },
+ "es.g.hace_falta": {
+  "t": "hace falta",
+  "g": "is needed",
+  "from": "7.4"
+ },
+ "es.g.nada": {
+  "t": "nada",
+  "g": "nothing, anything (after no)",
+  "from": "7.4"
+ },
+ "es.g.feliz": {
+  "t": "Feliz",
+  "g": "happy",
+  "from": "7.5"
+ },
+ "es.g.abrirlo": {
+  "t": "abrirlo",
+  "as": ["abrirla", "abrir"],
+  "g": "open it",
+  "from": "7.5"
+ },
+ "es.g.reloj": {
+  "t": "reloj",
+  "as": ["relojes"],
+  "g": "watch, clock",
+  "from": "6.1"
+ },
+ "es.g.ti": {
+  "t": "ti",
+  "g": "you (after para: para ti, for you)",
+  "from": "7.5"
+ },
+ "es.g.tal_vez": {
+  "t": "Tal vez",
+  "g": "perhaps, maybe",
+  "from": "8.2"
+ },
+ "es.g.perdi": {
+  "t": "Perdí",
+  "g": "I lost",
+  "from": "8.2"
+ },
+ "es.g.color": {
+  "t": "color",
+  "g": "colour",
+  "from": "8.2"
+ },
+ "es.g.lo": {
+  "t": "Lo",
+  "as": ["La", "Los", "Las"],
+  "g": "it (la for a key or a bag, los and las for several)",
+  "from": "8.2"
+ },
+ "es.g.encontre": {
+  "t": "encontré",
+  "g": "I found",
+  "from": "8.2"
+ },
+ "es.g.deje": {
+  "t": "dejé",
+  "g": "I left (something somewhere)",
+  "from": "8.2"
+ },
+ "es.g.te_pasa": {
+  "t": "te pasa",
+  "as": ["le pasa", "pasa", "me pasó", "me pasa"],
+  "g": "is wrong with you (le pasa: with him, with her; me pasó: happened to me)",
+  "from": "8.3"
+ },
+ "es.g.me_duele": {
+  "t": "Me duele",
+  "as": ["Te duele", "Le duele"],
+  "g": "it hurts me (te duele: it hurts you; le duele: it hurts him, her)",
+  "from": "8.3"
+ },
+ "es.g.me_siento": {
+  "t": "Me siento",
+  "as": ["Te sientes"],
+  "g": "I feel (te sientes: you feel)",
+  "from": "8.3"
+ },
+ "es.g.mal": {
+  "t": "mal",
+  "g": "badly, not well",
+  "from": "8.3"
+ },
+ "es.g.algo": {
+  "t": "algo",
+  "g": "something",
+  "from": "8.4"
+ },
+ "es.g.dolor": {
+  "t": "dolor",
+  "g": "pain",
+  "from": "8.4"
+ },
+ "es.g.se_toma": {
+  "t": "se toma",
+  "g": "one takes it (a medicine)",
+  "from": "8.4"
+ },
+ "es.g.veces": {
+  "t": "veces",
+  "as": ["vez"],
+  "g": "times (una vez: one time, once)",
+  "from": "8.4"
+ },
+ "es.g.cerrado": {
+  "t": "cerrado",
+  "as": ["cerrada"],
+  "g": "closed",
+  "from": "8.4"
+ },
+ "es.g.llama": {
+  "t": "Llama",
+  "as": ["Llame", "llamo", "llamar"],
+  "g": "call (on the phone; llamo: I call)",
+  "from": "8.5"
+ },
+ "es.g.boleto": {
+  "t": "boleto",
+  "as": ["boletos"],
+  "g": "ticket",
+  "from": "9.1"
+ },
+ "es.g.ida": {
+  "t": "Ida",
+  "g": "the way there",
+  "from": "9.1"
+ },
+ "es.g.vuelta": {
+  "t": "vuelta",
+  "g": "the way back",
+  "from": "9.1"
+ },
+ "es.g.sale": {
+  "t": "sale",
+  "g": "it leaves, it sets off",
+  "from": "9.1"
+ },
+ "es.g.efectivo": {
+  "t": "efectivo",
+  "g": "cash",
+  "from": "9.1"
+ },
+ "es.g.autobus": {
+  "t": "autobús",
+  "as": ["autobuses"],
+  "g": "bus",
+  "from": "9.2"
+ },
+ "es.g.toma": {
+  "t": "Toma",
+  "as": ["tomo", "tomar"],
+  "g": "take (a bus, a train; tomo: I take)",
+  "from": "9.2"
+ },
+ "es.g.tarda": {
+  "t": "tarda",
+  "as": ["se tarda"],
+  "g": "it takes (minutes, hours)",
+  "from": "9.2"
+ },
+ "es.g.cambia": {
+  "t": "Cambia",
+  "as": ["cambiar"],
+  "g": "change (to another bus or train)",
+  "from": "9.2"
+ },
+ "es.g.bajate": {
+  "t": "Bájate",
+  "as": ["te bajas", "me bajo"],
+  "g": "get off (te bajas: you get off; me bajo: I get off)",
+  "from": "9.2"
+ },
+ "es.g.asiento": {
+  "t": "asiento",
+  "as": ["asientos"],
+  "g": "seat",
+  "from": "9.3"
+ },
+ "es.g.tienes_que": {
+  "t": "Tienes que",
+  "as": ["Tengo que", "Tenemos que", "Tiene que"],
+  "g": "you have to (tengo que: I have to; tenemos que: we have to; tiene que: he has to, she has to)",
+  "from": "9.4"
+ },
+ "es.g.haz": {
+  "t": "Haz",
+  "as": ["Haga"],
+  "g": "do!, make! (haz la fila: stand in line)",
+  "from": "9.4"
+ },
+ "es.g.fila": {
+  "t": "fila",
+  "g": "line (of people waiting)",
+  "from": "9.4"
+ },
+ "es.g.reservacion": {
+  "t": "reservación",
+  "as": ["reserva"],
+  "g": "booking",
+  "from": "9.5"
+ },
+ "es.g.noches": {
+  "t": "noches",
+  "as": ["noche"],
+  "g": "nights",
+  "from": "9.5"
+ },
+ "es.g.habitacion": {
+  "t": "Habitación",
+  "g": "room (to sleep in)",
+  "from": "9.5"
+ },
+ "es.g.funciona": {
+  "t": "funciona",
+  "g": "it works (a machine, a key)",
+  "from": "9.5"
+ },
+ "es.g.clave": {
+  "t": "clave",
+  "as": ["contraseña"],
+  "g": "password",
+  "from": "9.5"
+ },
+ "es.g.wifi": {
+  "t": "wifi",
+  "g": "wifi",
+  "from": "9.5"
+ },
+ "es.g.premio": {
+  "t": "premio",
+  "g": "prize",
+  "from": "7.5"
+ },
+ "es.g.personas": {
+  "t": "personas",
+  "as": ["persona"],
+  "g": "people (counted: dos personas)",
+  "from": "10.1"
+ },
+ "es.g.mesa": {
+  "t": "mesa",
+  "as": ["mesas"],
+  "g": "table",
+  "from": "10.1"
+ },
+ "es.g.menu": {
+  "t": "menú",
+  "g": "menu (the list of food)",
+  "from": "10.1"
+ },
+ "es.g.tomar": {
+  "t": "tomar",
+  "g": "to drink",
+  "from": "10.1"
+ },
+ "es.g.cuando_puedas": {
+  "t": "cuando puedas",
+  "as": ["cuando pueda"],
+  "g": "when you can, when you have a moment (cuando pueda: to an older person)",
+  "from": "10.1"
+ },
+ "es.g.recomiendas": {
+  "t": "recomiendas",
+  "as": ["recomienda", "recomiendo", "te recomiendo"],
+  "g": "you recommend (recomiendo: I recommend)",
+  "from": "10.2"
+ },
+ "es.g.mi_para": {
+  "t": "mí",
+  "g": "me (after para: para mí, for me)",
+  "from": "10.2"
+ },
+ "es.g.sin": {
+  "t": "Sin",
+  "g": "without",
+  "from": "10.2"
+ },
+ "es.g.porcion": {
+  "t": "porción",
+  "as": ["porciones"],
+  "g": "portion, as much as one person eats",
+  "from": "10.2"
+ },
+ "es.g.solo": {
+  "t": "solo",
+  "g": "only, just",
+  "from": "10.2"
+ },
+ "es.g.lleva": {
+  "t": "lleva",
+  "as": ["llevan"],
+  "g": "it has ... in it, it is made with ... (food)",
+  "from": "10.3"
+ },
+ "es.g.alergia": {
+  "t": "alergia",
+  "g": "allergy (tengo alergia a: I am allergic to)",
+  "from": "10.3"
+ },
+ "es.g.vegetariano": {
+  "t": "vegetariano",
+  "as": ["vegetariana"],
+  "g": "vegetarian",
+  "from": "10.3"
+ },
+ "es.g.que_tal": {
+  "t": "Qué tal",
+  "g": "how, what ... is like (you ask what somebody thinks)",
+  "from": "10.4"
+ },
+ "es.g.rico": {
+  "t": "rico",
+  "as": ["rica", "ricos", "ricas"],
+  "g": "delicious, tasty",
+  "from": "10.4"
+ },
+ "es.g.demasiado": {
+  "t": "demasiado",
+  "g": "too, more than is good",
+  "from": "10.4"
+ },
+ "es.g.lleno": {
+  "t": "lleno",
+  "as": ["llena"],
+  "g": "full",
+  "from": "10.4"
+ },
+ "es.g.cuenta": {
+  "t": "cuenta",
+  "g": "bill (the paper that says what to pay)",
+  "from": "10.5"
+ },
+ "es.g.podemos": {
+  "t": "Podemos",
+  "g": "we can, can we",
+  "from": "10.5"
+ },
+ "es.g.por_separado": {
+  "t": "por separado",
+  "g": "separately, each one for himself or herself",
+  "from": "10.5"
+ },
+ "es.g.invito": {
+  "t": "invito",
+  "g": "I invite: I pay for everybody",
+  "from": "10.5"
+ },
+ "es.g.pedimos": {
+  "t": "pedimos",
+  "as": ["pedí", "pedir"],
+  "g": "we ordered, we asked for (pedí: I ordered)",
+  "from": "10.5"
+ },
+ "es.g.estuvo": {
+  "t": "estuvo",
+  "g": "it was",
+  "from": "10.5"
+ },
+ "es.g.clima": {
+  "t": "clima",
+  "g": "weather",
+  "from": "11.1"
+ },
+ "es.g.hace": {
+  "t": "Hace",
+  "g": "it is (about the weather: hace sol, hace frío, hace viento)",
+  "from": "11.1"
+ },
+ "es.g.sol": {
+  "t": "sol",
+  "g": "sun",
+  "from": "11.1"
+ },
+ "es.g.lloviendo": {
+  "t": "lloviendo",
+  "as": ["llueve", "llover"],
+  "g": "raining (llueve: it rains; va a llover: it is going to rain)",
+  "from": "11.1"
+ },
+ "es.g.nevando": {
+  "t": "nevando",
+  "as": ["nieva", "nevar"],
+  "g": "snowing (nieva: it snows; va a nevar: it is going to snow)",
+  "from": "11.1"
+ },
+ "es.g.viento": {
+  "t": "viento",
+  "g": "wind",
+  "from": "11.1"
+ },
+ "es.g.me_pongo": {
+  "t": "me pongo",
+  "as": ["te pones", "ponerme", "ponerte"],
+  "g": "I put on (clothes; te pones: you put on)",
+  "from": "11.2"
+ },
+ "es.g.ponte": {
+  "t": "Ponte",
+  "as": ["Póngase", "te pongas"],
+  "g": "put on! (clothes; póngase: to an older person)",
+  "from": "11.2"
+ },
+ "es.g.llevate": {
+  "t": "Llévate",
+  "as": ["Lleva", "Llévese", "lleves", "te lleves"],
+  "g": "take ... with you (llévese: to an older person; no lleves: don't take)",
+  "from": "11.2"
+ },
+ "es.g.semana": {
+  "t": "semana",
+  "as": ["semanas"],
+  "g": "week",
+  "from": "11.3"
+ },
+ "es.g.si_if": {
+  "t": "Si",
+  "g": "if",
+  "from": "11.3"
+ },
+ "es.g.abre": {
+  "t": "abre",
+  "as": ["abren"],
+  "g": "it opens (abren: they open)",
+  "from": "11.4"
+ },
+ "es.g.hagamos": {
+  "t": "Hagamos",
+  "as": ["hacemos"],
+  "g": "let's do",
+  "from": "11.4"
+ },
+ "es.g.cosa": {
+  "t": "cosa",
+  "as": ["cosas"],
+  "g": "thing (otra cosa: something else)",
+  "from": "11.4"
+ },
+ "es.g.mejor": {
+  "t": "Mejor",
+  "g": "better",
+  "from": "11.4"
+ },
+ "es.g.dejamos": {
+  "t": "dejamos",
+  "as": ["dejémoslo"],
+  "g": "we leave (lo dejamos para el domingo: we leave it for Sunday)",
+  "from": "11.4"
+ },
+ "es.g.cualquiera": {
+  "t": "Cualquiera",
+  "g": "either one, any one",
+  "from": "11.4"
+ },
+ "es.g.habla": {
+  "t": "habla",
+  "g": "is speaking (on the phone: habla Ana, this is Ana)",
+  "from": "11.5"
+ },
+ "es.g.reservar": {
+  "t": "reservar",
+  "g": "to book",
+  "from": "11.5"
+ },
+ "es.g.te_escucho": {
+  "t": "te escucho",
+  "as": ["te oigo", "lo escucho", "la escucho"],
+  "g": "I hear you (lo escucho, la escucho: to an older person)",
+  "from": "11.5"
+ },
+ "es.g.mandar": {
+  "t": "mandar",
+  "as": ["mandas", "manda"],
+  "g": "to send",
+  "from": "11.5"
+ },
+ "es.g.mensaje": {
+  "t": "mensaje",
+  "as": ["mensajes"],
+  "g": "message",
+  "from": "11.5"
+ },
+ "es.g.te_llamo": {
+  "t": "Te llamo",
+  "as": ["Llámame"],
+  "g": "I'll call you (on the phone; llámame: call me)",
+  "from": "11.5"
+ },
+ "es.g.hiciste": {
+  "t": "hiciste",
+  "as": ["hice", "hizo"],
+  "g": "you did (hice: I did; hizo: he did, she did)",
+  "from": "12.1"
+ },
+ "es.g.estuve": {
+  "t": "Estuve",
+  "as": ["estuviste", "estuvimos"],
+  "g": "I was (in a place; estuviste: you were; estuvimos: we were)",
+  "from": "12.1"
+ },
+ "es.g.me_encontre": {
+  "t": "Me encontré",
+  "as": ["te encontraste", "nos encontramos"],
+  "g": "I met up, I ran into (te encontraste: you met)",
+  "from": "12.1"
+ },
+ "es.g.pasada": {
+  "t": "pasada",
+  "as": ["pasado"],
+  "g": "last, the one before this one",
+  "from": "12.1"
+ },
+ "es.g.especial": {
+  "t": "especial",
+  "g": "special",
+  "from": "12.1"
+ },
+ "es.g.fui": {
+  "t": "Fui",
+  "as": ["fuiste", "fuimos"],
+  "g": "I went (fuiste: you went; fuimos: we went)",
+  "from": "12.2"
+ },
+ "es.g.comi": {
+  "t": "Comí",
+  "as": ["comiste", "comimos"],
+  "g": "I ate (comiste: you ate; comimos: we ate)",
+  "from": "12.2"
+ },
+ "es.g.vi": {
+  "t": "Vi",
+  "as": ["viste", "vimos"],
+  "g": "I saw (viste: you saw; vimos: we saw)",
+  "from": "12.2"
+ },
+ "es.g.compre": {
+  "t": "Compré",
+  "as": ["compraste", "compramos"],
+  "g": "I bought (compraste: you bought; compramos: we bought)",
+  "from": "12.2"
+ },
+ "es.g.primera": {
+  "t": "primera",
+  "g": "first (la primera vez: the first time)",
+  "from": "12.3"
+ },
+ "es.g.volver": {
+  "t": "volver",
+  "as": ["vuelves"],
+  "g": "to go back, to come back (vuelves: you come back)",
+  "from": "9.1"
+ },
+ "es.g.verdad": {
+  "t": "verdad",
+  "g": "truth (la verdad: to be honest; ¿de verdad?: really?)",
+  "from": "12.3"
+ },
+ "es.g.me_gusto": {
+  "t": "me gustó",
+  "as": ["te gustó"],
+  "g": "I liked it (te gustó: you liked it)",
+  "from": "12.3"
+ },
+ "es.g.final": {
+  "t": "final",
+  "g": "end",
+  "from": "12.4"
+ },
+ "es.g.me_senti": {
+  "t": "Me sentí",
+  "as": ["te sentiste"],
+  "g": "I felt (te sentiste: you felt)",
+  "from": "12.4"
+ },
+ "es.g.asi_que": {
+  "t": "Así que",
+  "g": "so, and that is why",
+  "from": "12.4"
+ },
+ "es.g.cuentame": {
+  "t": "Cuéntame",
+  "g": "tell me (a story, what happened)",
+  "from": "12.5"
+ },
+ "es.g.lo_mejor": {
+  "t": "Lo mejor",
+  "g": "the best part, the best thing",
+  "from": "12.5"
+ },
+ "es.g.fue": {
+  "t": "fue",
+  "g": "it was",
+  "from": "12.5"
+ },
+ "es.g.todavia": {
+  "t": "Todavía",
+  "g": "still",
+  "from": "12.5"
+ },
+ "es.g.recuerdo": {
+  "t": "recuerdo",
+  "as": ["recuerdas"],
+  "g": "I remember (recuerdas: you remember)",
+  "from": "12.5"
+ },
+ "es.g.te_extranar": {
+  "t": "Te",
+  "g": "you (before the action: te voy a extrañar, I will miss you)",
+  "from": "12.5"
+ },
+ "es.g.extranar": {
+  "t": "extrañar",
+  "g": "to miss somebody",
+  "from": "12.5"
+ },
+ "es.g.vernos": {
+  "t": "vernos",
+  "g": "to see each other",
+  "from": "12.5"
+ },
+ "es.g.has_estado": {
+  "t": "Has estado",
+  "as": ["he estado"],
+  "g": "you have been (in a place; he estado: I have been)",
+  "from": "12.5"
+ },
+ "es.g.alguna_vez": {
+  "t": "alguna vez",
+  "g": "ever, at any time",
+  "from": "12.5"
+ },
+ "es.g.isla": {
+  "t": "isla",
+  "as": ["islas"],
+  "g": "island",
+  "from": "12.2"
+ },
+ "es.g.viaje": {
+  "t": "viaje",
+  "as": ["viajes"],
+  "g": "trip, journey",
+  "from": "12.2"
+ },
+ "es.g.historia": {
+  "t": "historia",
+  "as": ["historias"],
+  "g": "story",
+  "from": "12.3"
+ },
+ "es.g.habia": {
+  "t": "había",
+  "g": "there was, there were",
+  "from": "12.4"
+ },
+ "es.g.estaba": {
+  "t": "estaba",
+  "g": "it was (at that moment: a door, the weather, a thing in its place)",
+  "from": "12.4"
+ },
+ "es.g.te_a_ti": {
+  "t": "te",
+  "g": "you, to you (before the action)",
+  "from": "9.1",
+  "only": "islander"
  }
 }

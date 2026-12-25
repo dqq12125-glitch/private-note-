@@ -15,6 +15,7 @@
   const uiW = en => (window.EchoGame && EchoGame.termOf ? EchoGame.termOf('ui', en) : en);
   if (I18N) I18N.add({
     zh: {
+      'ie.note.match': '🃏 踩牌翻面，把词和对应的意思或图片配成一对',
       'ie.note.weather': '📻 按天气预报的顺序打开天气开关 · 已打开 <b>{n}/3</b>（听不清就去问收音机）',
       // 别的课（.c）：按钮上的英语词换成这门语言的（{w}，台词翻译表的 terms.ui）
       'ie.opt.on.c': ' {w} 打开', 'ie.opt.notnow.c': '{w} 先不', 'ie.note.cards.c': '🃏 踩在牌上翻开它：一张{lang}、一张中文，配成一对',
@@ -22,6 +23,7 @@
       'ie.toast.thanks': '💠 金回声球 +3（默先生还回来的谢礼）', 'ie.note.cards': '🃏 踩在牌上翻开它：一张英文、一张中文，配成一对',
     },
     en: {
+      'ie.note.match': '🃏 Step on a card to flip it. Match each word with its meaning or picture',
       'ie.note.weather': '📻 Turn on the weather switches in the order of the forecast · On: <b>{n}/3</b> (If you cannot hear it, ask the radio)',
       'ie.opt.on.c': ' {w}', 'ie.opt.notnow.c': '{w}', 'ie.note.cards.c': '🃏 Step on a card to flip it. Match each {lang} word with its picture',
       'ie.opt.on': ' Turn it on!', 'ie.opt.notnow': 'Not now',
@@ -102,6 +104,9 @@
         say: [['I love the ice lake! When you slide, you only stop at a rock or at the shore.', '我最爱冰湖了！在冰上滑的时候，只有撞到石头或者到了岸边才会停。'], ['There is something shiny on the far side. Can you get it?', '湖的另一边有个亮晶晶的东西，你拿得到吗？']], speak: 'Stop at the rock!', speakZh: '在石头那儿停下！' },
       { id: 'man11', role: 'talk', x: 31, y: 32, look: 'fisher', name: 'Mr. Frost', g: 'm', face: 'left',
         say: [["I'm reading the newspaper. It says: 'It's raining in Beijing.'", '我在看报纸。上面说：“北京正在下雨。”'], ["And here? It's snowing, of course!", '那这里呢？当然是在下雪啦！']], speak: "It's raining in Beijing.", speakZh: '北京正在下雨。' },
+      // 在大路边上扫雪的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'sweep11', role: 'talk', x: 20, y: 22, look: 'skier2', name: 'Snow Sweeper Rufus', g: 'm', face: 'left',
+        say: [['When it snows, I get up early and clear the road.', '下雪的日子，我一大早就起床，把路上的雪扫干净。'], ["When it's sunny, I stay in bed until ten!", '出太阳的日子，我就睡到十点！'], ['What do you do when it snows?', '下雪的时候，你做什么？']], speak: 'When it snows, I stay at home and read.', speakZh: '下雪的时候，我待在家里看书。' },
     ],
   });
 
@@ -403,6 +408,9 @@
         say: [['Last night I had a dream. I saw a big dragon in the sky!', '昨晚我做了个梦，梦见天上有一条大龙！'], ['Did you see it, too?', '你也看见了吗？']], speak: 'I saw a dragon in the sky.', speakZh: '我看见天上有一条龙。' },
       { id: 'old12', role: 'talk', x: 21, y: 29, look: 'grandpa', name: 'Grandpa Tang', g: 'm', face: 'left',
         say: [['When I was young, I climbed the waterfall with my monster.', '我年轻的时候，和我的怪兽一起爬过那道瀑布。'], ['We took a lot of photos. It was great!', '我们拍了好多照片，棒极了！']], speak: 'We took a lot of photos.', speakZh: '我们拍了好多照片。' },
+      // 在石头堆旁边挖古物的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'dig12', role: 'talk', x: 15, y: 28, look: 'minerF', name: 'Digger Selma', g: 'f', face: 'down',
+        say: [['I look for old things in the ground. Yesterday I found a very old cup!', '我在土里找古老的东西。昨天我找到了一个很老很老的杯子！'], ['It was broken, but I was so happy.', '杯子已经破了，可我还是特别高兴。'], ['What did you do yesterday?', '你昨天做了什么？']], speak: 'I went to the beach and took a lot of photos.', speakZh: '我去了海边，拍了好多照片。' },
     ],
   });
 
@@ -519,6 +527,19 @@
   // @i18n-content 单词牌的中文面 / 天气词的中文意思：内容（词的中文意思），英语界面不显示
   const MEM_PAIRS = [['went', '去了', '🚶'], ['saw', '看见了', '👀'], ['ate', '吃了', '🍽️'], ['bought', '买了', '🛍️'], ['trip', '旅行', '🧳'], ['beach', '海滩', '🏖️']];
   // @i18n-content-end
+  // @i18n-content 公开课的最后两对换成学过的地点，仍用原来的配对编号和开门旗标。
+  const places12 = [
+    ['school', '学校', '🏫', 'escuela', '学校'],
+    ['shop', '商店', '🏪', 'tienda', '店'],
+  ];
+  // 两块词牌的读音（写法见 story.js 的 reads）
+  const READ_E = { ja: ['学校[がっこう]', '店[みせ]'], zh: ['学校[xué xiào]', '商店[shāng diàn]'] };
+  // @i18n-content-end
+  function pair12(i, E) {
+    if (!E?.teach || i < 4) return MEM_PAIRS[i];
+    const place = places12[i - 4];
+    return [place[({ es: 3, ja: 4, zh: 1 })[E.course] || 0], place[1], place[2]];
+  }
   const MEM_SECTIONS = [
     { y: 14, gate: 2, cards: [[0, 'en'], [1, 'zh'], [0, 'zh'], [1, 'en']] },
     { y: 10, gate: 1, cards: [[3, 'zh'], [2, 'en'], [3, 'en'], [2, 'zh']] },
@@ -528,11 +549,16 @@
   const MEM_CARDS = [];
   MEM_SECTIONS.forEach((s, si) => s.cards.forEach(([pair, side], k) => MEM_CARDS.push({ x: MEM_X[k], y: s.y, pair, side, sec: si, i: MEM_CARDS.length })));
   const G12_PAINT = { '?': { c: '#6a5acd', t: '?', tc: '#ffe082' } };
-  // 意思牌的牌面：界面语言里有这个词的意思就写意思（中文界面 = 中文），没有（英语界面）就画图——和闯关「选意思」换成别的题是同一条规矩
-  const memMean = p => (I18N ? I18N.gloss({ zh: p[1] }) : p[1]);
+  // 意思牌的牌面：界面语言里有这个词的意思就写意思（中文界面 = 中文），没有（英语界面学英语）就画图——和闯关「选意思」换成别的题是同一条规矩
+  const memMean = (p, E) => (I18N ? I18N.gloss({ en: p[0], zh: p[1] }, (E && E.course) || 'en') : p[1]);
+  const zhUi = () => !I18N || /^zh/.test(I18N.lang());
   // 别的课（台词翻译表，tools/course/SPEC.md §8）：词牌写这门语言的那个词（went → fue / 行った / 去了）；英语课、没翻的照旧是英文
   const memWord = p => { const ln = window.EchoGame && EchoGame.lineOf ? EchoGame.lineOf(p[0], { zh: p[1] }) : null; return ln ? ln.t : p[0]; };
-  const memFace = c => { const p = MEM_PAIRS[c.pair]; return c.side === 'en' ? memWord(p) : memMean(p) || p[2]; };
+  const memFace = c => {
+    const E = window.EchoTeach?.E, p = pair12(c.pair, E);
+    if (E?.teach && c.pair >= 4) return c.side === 'en' ? p[0] : p[2];
+    return c.side === 'en' ? memWord(p) : memMean(p, E) || p[2];
+  };
   // 牌面写成 getter：world.js 每次重画都读 paint[字].t，换了界面语言也跟着变
   MEM_CARDS.forEach(c => {
     G12_PAINT['abcdefghijkl'[c.i]] = { c: '#fff8e1', get t() { return memFace(c); }, tc: '#4e342e' };
@@ -934,7 +960,7 @@
     if (!C.flag('w11wh')) {
       if (wh) await C.alert(wh);
       await C.talk([
-        W('Shh... Welcome to the top of the tower, little trainer.', '嘘……欢迎来到塔顶，小训练师。'),
+        W('Shh... Welcome to the top of the tower, trainer.', '嘘……欢迎来到塔顶，训练师。'),
         W('Our weather machine uses the Weather Crystal. Snow, snow, all day long.', '我们的天气机用的是天气水晶。雪呀雪，下一整天。'),
         W('Nobody goes out. Nobody talks. Lovely, right?', '谁也不出门，谁也不说话。很美妙吧？'),
         Rb('Hah! Everyone is hiding at home!', '哈！大家都躲在家里啦！'),
@@ -956,11 +982,21 @@
   }
 
   const MACHINE = ['snowy', 'sunny', 'cloudy', 'rainy', 'windy'];
+  // 天气机按钮上的词按在学的语言写（和机器念的一样）；日语、中文带读音（写法见 story.js 的 reads）
+  // @i18n-content 三门课的天气词
+  const WX_IN = {
+    es: { sunny: 'Sol', rainy: 'Lluvia', windy: 'Viento', snowy: 'Nieve', cloudy: 'Nubes' },
+    ja: { sunny: '晴れ', rainy: '雨', windy: '風', snowy: '雪', cloudy: 'くもり' },
+    zh: { sunny: '晴天', rainy: '下雨', windy: '刮风', snowy: '下雪', cloudy: '多云' },
+  };
+  const WX_READ = { ja: ['晴れ[はれ]', '雨[あめ]', '風[かぜ]', '雪[ゆき]', 'くもり'], zh: ['晴天[qíng tiān]', '下雨[xià yǔ]', '刮风[guā fēng]', '下雪[xià xuě]', '多云[duō yún]'] };
+  // @i18n-content-end
+  const wxHTML = (C, w) => { const t = WX_IN[C.E.course]; if (!t) return WX[w][1]; L.reads(C, WX_READ); return window.EchoGame && EchoGame.rubyLine ? EchoGame.rubyLine(t[w]) : t[w]; };
   async function weatherMachine(C) {
     const MA = (en, zh, x) => Object.assign({ who: 'Weather Machine', emo: '🎛️', en, zh }, x || {});
     let done = false;
     const btn = k => MA('Button ' + (k + 1) + ' of 3. Which weather?', '第 ' + (k + 1) + ' 个按钮：按天气预报的顺序，该按哪一个？', {
-      kind: 'choice', opts: MACHINE.map(w => ({ html: WX[w][0] + ' ' + WX[w][1] })),
+      kind: 'choice', opts: MACHINE.map(w => ({ html: WX[w][0] + ' ' + wxHTML(C, w) })),
       pick: i => {
         const w = MACHINE[i];
         if (w === SEQ[k]) { C.E.SFX.ok(k + 1); if (k === 2) { done = true; return [MA(WX[w][1] + '! Beep!', WX[w][2] + '！哔！')]; } return [MA(WX[w][1] + '! Beep!', WX[w][2] + '！哔！'), btn(k + 1)]; }
@@ -1042,8 +1078,8 @@
     }
     // granny11
     await C.talk(sun
-      ? [S("Thank you, dear! It's sunny now. I'm going for a walk.", '谢谢你，孩子！现在出太阳了，我要出去散散步。'), L.speak(C, "It's sunny and warm.", '跟奶奶说一遍')]
-      : [S('Oh, what a cold day! Come here, dear.', '哎呀，今天真冷！过来呀，孩子。'),
+      ? [S("Thank you, dear! It's sunny now. I'm going for a walk.", '谢谢你！现在出太阳了，我要出去散散步。'), L.speak(C, "It's sunny and warm.", '跟奶奶说一遍')]
+      : [S('Oh, what a cold day! Come here, dear.', '哎呀，今天真冷！过来呀。'),
         L.ask(S, 'Is it cold outside?', '奶奶问你外面冷不冷。', "Yes, it's snowing.", ['Yes, I am.', "It's my coat."]),
         S("Yes. Take an umbrella with you, and wear a warm coat!", '是呀。带上雨伞，穿件暖和的外套！')]);
   }
@@ -1229,11 +1265,13 @@
     return () => flipCard(C, c);
   }
   async function flipCard(C, c) {
-    const p = MEM_PAIRS[c.pair], CARD = (en, zh, x) => Object.assign({ who: 'Memory Card', emo: '🃏', en, zh }, x || {});
+    const place = !!C.E.teach && c.pair >= 4;
+    if (place) L.reads(C, READ_E);
+    const p = pair12(c.pair, C.E), CARD = (en, zh, x) => Object.assign({ who: 'Memory Card', emo: '🃏', en, zh }, x || {});
     C.setOver(c.x, c.y, memChar(c)); C.refresh(); C.E.SFX.tap();
     // 没有意思可显示（英语界面）：意思牌就是一张图，翻开时只亮出这张图
-    const mean = memMean(p);
-    await C.talk([c.side === 'en' ? CARD(p[0], p[2] + '（英文牌）') : mean ? CARD('', p[1] + ' ' + p[2] + '（中文牌）') : CARD('', '', { emo: p[2] })]);
+    const mean = !place && memMean(p, C.E);
+    await C.talk([c.side === 'en' ? CARD(p[0], place ? '' : p[2] + '（英文牌）', { lang: place, own: place, ui: place ? '' : undefined }) : !mean ? CARD('', '', { emo: p[2] }) : zhUi() ? CARD('', p[1] + ' ' + p[2] + '（中文牌）') : CARD('', '', { ui: mean + ' ' + p[2] })]);
     if (!memFirst) { memFirst = c; return; }
     const a = memFirst;
     memFirst = null;
@@ -1243,9 +1281,10 @@
       C.E.SFX.ok(3);
       // 别的课：配好的这一页正文就是这个词（world.js 换成这门语言的那个词，标读音、念它），下面一行是意思（中文界面「配对成功！fue 就是“去了”。」，
       // 英语界面是英文原词）；不走「went = 去了」那个模板（第二个空是中文意思，翻不成这门语言）
-      const pairPg = C.E.lang ? CARD(p[0], '配对成功！' + p[0] + ' 就是“' + p[1] + '”。', mean ? {} : { emo: p[2] })
-        : mean ? CARD(p[0] + ' = ' + p[1] + '. It\'s a pair!', '配对成功！' + p[0] + ' 就是“' + p[1] + '”。') : CARD('It\'s a pair: ' + p[0] + '!', '', { emo: p[2] });
-      await C.talk([pairPg, L.speak(C, p[0], '把这个词大声读一遍')]);
+      const placeOwn = place && L.own(C, places12[c.pair - 4][0], p[1], { emo: p[2] });
+      const pairPg = place ? CARD(p[0], p[1], placeOwn) : C.E.lang ? CARD(p[0], '配对成功！' + p[0] + ' 就是“' + p[1] + '”。', mean && zhUi() ? {} : { emo: p[2] })
+        : mean && zhUi() ? CARD(p[0] + ' = ' + p[1] + '. It\'s a pair!', '配对成功！' + p[0] + ' 就是“' + p[1] + '”。') : CARD('It\'s a pair: ' + p[0] + '!', '', { emo: p[2] });
+      await C.talk([pairPg, L.speak(C, p[0], '把这个词大声读一遍', place ? L.own(C, places12[c.pair - 4][0], p[1]) : {})]);
       const sec = MEM_SECTIONS[c.sec];
       if (sec.cards.every(([pi]) => C.flag('mem12:' + pi)) && !C.gateOpen(sec.gate)) {
         C.openGate(sec.gate, true);
@@ -1321,10 +1360,10 @@
       if (id === 't12' && !C.flag('rival5')) return () => rivalScene(C);
       if (id === 'd12b') {
         if (!C.flag('ch12')) return () => sanctum(C);
-        if (!C.flag('leg:echodrake') && !C.npc(n => n.mon === 'echodrake')) return () => { C.spawn({ mon: 'echodrake', role: 'legend', x: 10, y: 6, face: 'down' }); };
+        if (!ST.legGone(C, 'echodrake') && !C.npc(n => n.mon === 'echodrake')) return () => { C.spawn({ mon: 'echodrake', role: 'legend', x: 10, y: 6, face: 'down' }); };
       }
-      if (id === 'v2' && !C.flag('leg:irongiant') && !C.npc(n => n.mon === 'irongiant')) return () => { C.spawn({ mon: 'irongiant', role: 'legend', x: 3, y: 3, face: 'down' }); };
-      if (id === 'i12G') return () => { memSync(C); C.refresh(); if (!C.gateOpen(0)) C.note(tx('ie.note.cards')); };
+      if (id === 'v2' && !ST.legGone(C, 'irongiant') && !C.npc(n => n.mon === 'irongiant')) return () => { C.spawn({ mon: 'irongiant', role: 'legend', x: 3, y: 3, face: 'down' }); };
+      if (id === 'i12G') return () => { memSync(C); C.refresh(); if (!C.gateOpen(0)) C.note(tx(C.E.teach ? 'ie.note.match' : 'ie.note.cards')); };
       return null;
     },
     step(C) {

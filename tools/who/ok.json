@@ -1,0 +1,16 @@
+{
+  "_": "写着这些词、但是给 13 岁以上的人看没问题的（tools/who/check.js 第 1 项）。words：这几个键里只放过这几个词（正则），别的词照样算；不写 = 都放过。for：只对这一种人放过。",
+  "list": [
+    { "why": "西语、葡语里 Profesora / Professora 是回声博士的称呼，Maestro / Maestra 是岛主、擂主的称呼，不是学校的老师", "words": ["profesora", "professora", "maestr[oa]"], "keys": ["b.hab.*", "w.mt.egg.has", "b.home.new.p*", "b.rule.*", "si.*", "st.step.0.prof", "st.master.*", "w.room.*", "te.e.prac"] },
+    { "why": "印尼语：anak kucing 是小猫、anak ayam 是小鸡（动物的幼崽）；ibu jari 是大拇指；wali kota 是镇长", "words": ["anak", "ibu", "wali"], "keys": ["g.pet.*", "g.set.ctl.joy.d", "st.step.6.ask*"] },
+    { "why": "说的是 13 岁以下的孩子要家长同意，是规定，谁都可以看到；B 包把它挪到选完并存好以后", "keys": ["ac.age.note"] },
+    { "why": "能力检测里「谁在学」的一个选项；公开版不再出这一页（B 包）", "keys": ["place.who.child"] },
+    { "why": "青少年自己同意的那一页：不满 13 岁请家长来看，不能不写", "for": "teen", "keys": ["te.ad.age"] },
+    { "why": "青少年走孩子那版剧情（妈妈、跑船的爸爸都在）；成年人有 @adult 版", "for": "teen", "keys": ["st.go.8.get", "w.sk.surf.who", "st.step.0.mom"] },
+    { "why": "剧情里说的是别人家的孩子、别人的家人：帮蒂姆找爸妈、家族树迷宫", "keys": ["ib.n2.tim", "st.gym.2*", "st.step.2.*"] },
+    { "why": "剧情里校园岛的学生、面包师旁边的学生，说的是岛上的人", "words": ["同学", "同學", "classmates?", "students?", "compañer[oa]s?", "estudiantes?", "estudantes?", "alun[oa]s?", "alumn[oa]s?", "colegas?", "生徒", "同級生", "siswa", "murid", "wali"], "keys": ["ib.n3.c5", "st.step.6.ask*"] },
+    { "why": "话题「小时候住的地方」：说的是自己小时候", "keys": ["topic.childhood-home"] },
+    { "why": "神兽岛的谜题里问那个小男孩，说的是岛上的人", "words": ["niñ[oa]", "anak"], "keys": ["leg.t.askhim"] },
+    { "why": "13–17 岁遇到难过、危险的事：学校的辅导老师也是可以找的大人", "for": "teen", "keys": ["leg.t.care.2"] }
+  ]
+}

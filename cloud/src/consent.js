@@ -5,11 +5,13 @@ import { hitD1 } from './ratelimit.js';
 import { send, consentMail, consentDoneMail, esc } from './email.js';
 import { consentView, features } from './me.js';
 import { provOf } from './upstream.js';
+import { gate } from './region.js';
 
 const DAY = 86400000;
 const base = R => R.cfg.publicUrl || R.url.origin;
 
 export async function consentRequest(R, U, body) {
+  gate(R, U, 'talk');   // 孩子的 AI 在这里整个关着：不收家长的邮箱
   if (U.age_group !== 'child') throw new HttpError(409, 'conflict', 'Only child accounts need parent consent', { reason: 'not_child' });
   if (U.c_state === 'granted') throw new HttpError(409, 'conflict', 'Consent already granted', { reason: 'granted' });
   const parent = normEmail(body.parentEmail);
@@ -18,7 +20,7 @@ export async function consentRequest(R, U, body) {
   await hitD1(R, 'consent', U.id, R.cfg.rate.consentPerUserDay, 86400);
   const token = b64url(rand(32)), exp = R.now + R.cfg.consentLinkDays * DAY;
   await R.env.DB.prepare('INSERT INTO consents (user_id, parent_email, state, token_hash, requested_at, expires_at) VALUES (?1, ?2, \'pending\', ?3, ?4, ?5) ' +
-    'ON CONFLICT(user_id) DO UPDATE SET parent_email = excluded.parent_email, state = \'pending\', token_hash = excluded.token_hash, revoke_hash = NULL, requested_at = excluded.requested_at, expires_at = excluded.expires_at, granted_at = NULL, revoked_at = NULL')
+    'ON CONFLICT(user_id) DO UPDATE SET parent_email = excluded.parent_email, state = \'pending\', token_hash = excluded.token_hash, revoke_hash = NULL, notice_hash = NULL, requested_at = excluded.requested_at, expires_at = excluded.expires_at, granted_at = NULL, revoked_at = NULL')
     .bind(U.id, parent, await sha256hex(token), R.now, exp).run();
   await send(R, Object.assign({ to: parent, tag: 'consent' }, consentMail(R.cfg.company, base(R) + '/v1/consent/c/' + token)));
   Object.assign(U, { c_state: 'pending', c_parent: parent, c_req: R.now, c_exp: exp, c_granted: null });
@@ -74,15 +76,36 @@ export async function consentPage(R, token) {
   return page('Echo Island', '<section><h1>Thank you — permission is recorded<br>谢谢，已经记录了您的同意</h1><p>We sent you a confirmation email with a link to withdraw it at any time.</p><p>我们给您发了一封确认邮件，里面有随时撤回的链接。</p></section>');
 }
 
+// 家长说不行（撤回，或者点了「改回来」）：同意作废，账号同时变回 13 岁以下——只撤同意不够，13 岁以上的账号不查家长同意，聊天不会停。
+// 正在聊的那一段，下一次心跳就收掉（talk.js 的 beat）
+const backToChild = (R, id) => R.env.DB.batch([
+  R.env.DB.prepare('UPDATE consents SET state = \'revoked\', revoked_at = ?2 WHERE user_id = ?1').bind(id, R.now),
+  R.env.DB.prepare('UPDATE users SET age_group = \'child\' WHERE id = ?1').bind(id),
+]);
+
+// /v1/consent/n/<token>：「账号改成了 13 岁以上」那封信里的链接。GET 问一下，POST 改回 13 岁以下
+export async function noticePage(R, token) {
+  const c = await findBy(R, 'notice_hash', token);
+  if (!c) return gone();
+  const done = () => page('Echo Island', '<section><h1>The account is back to under 13 and voice chat is off. / 已经改回 13 岁以下，语音聊天停了。</h1></section>');
+  if (c.state === 'revoked') return done();
+  if (R.req.method === 'GET') {
+    return page('Echo Island — account age', '<section><h1>Set the account back to under 13 and stop voice chat? / 改回 13 岁以下，并停掉语音聊天？</h1>' +
+      '<form method="post"><button class="no" type="submit">Set it back / 改回来</button></form><p class="t">If the change was right, just close this page. / 如果改得对，直接关掉这个页面。</p></section>');
+  }
+  await backToChild(R, c.user_id);
+  return done();
+}
+
 // /v1/consent/r/<token>：GET 问一下，POST 撤回
 export async function revokePage(R, token) {
   const c = await findBy(R, 'revoke_hash', token);
   if (!c) return gone();
   if (c.state === 'revoked') return page('Echo Island', '<section><h1>Permission withdrawn / 已经撤回</h1></section>');
   if (R.req.method === 'GET') {
-    return page('Echo Island — withdraw permission', '<section><h1>Withdraw permission? / 撤回同意？</h1><p>Your child will no longer be able to use voice chat with the AI characters. The account stays; it can be deleted in the app.</p><p>孩子将不能再用语音和 AI 角色对话。账号还在，可以在 App 里删除。</p>' +
+    return page('Echo Island — withdraw permission', '<section><h1>Withdraw permission? / 撤回同意？</h1><p>Your child will no longer be able to use voice chat with the AI characters. If the account was set to 13 or older, it goes back to under 13. The account stays; it can be deleted in the app.</p><p>孩子将不能再用语音和 AI 角色对话。账号要是改成过 13 岁以上，会改回 13 岁以下。账号还在，可以在 App 里删除。</p>' +
       '<form method="post"><button class="no" type="submit">Withdraw / 撤回</button></form></section>');
   }
-  await R.env.DB.prepare('UPDATE consents SET state = \'revoked\', revoked_at = ?2 WHERE user_id = ?1').bind(c.user_id, R.now).run();
+  await backToChild(R, c.user_id);
   return page('Echo Island', '<section><h1>Permission withdrawn / 已经撤回</h1><p>Voice chat with the AI characters is now blocked for this account.</p><p>这个账号已经不能再用语音和 AI 角色对话。</p></section>');
 }

@@ -86,6 +86,8 @@ jobs:
       SIM_DEST: 'platform=iOS Simulator,name=iPhone 17,OS=latest'
       EDITION: ${{ inputs.edition || 'sales' }}
       WANT_APPLE_SIGNIN: ${{ inputs.apple_signin || github.event_name == 'push' }}
+      # 苹果的年龄范围（ios/README.md「年龄范围的权限」）：仓库变量 ECHO_AGE_RANGE=1 才要。苹果后台的 App ID 勾上以后再开
+      WANT_AGE_RANGE: ${{ vars.ECHO_AGE_RANGE == '1' && '1' || '0' }}
       # 公开版服务器（cloud/，2026-11-20 部署在老板的 Cloudflare 账号上）：给了这个地址，App 就是「云端模式」——不问密钥，登录后 AI 走服务器。
       # 地址不是秘密。只有销售版用；家庭版照旧用打进包里的密钥。以后换成自己的域名改这里
       ECHO_CLOUD_URL: ${{ (inputs.edition || 'sales') == 'sales' && 'https://echo-api.restaurantweb.com.au' || '' }}
@@ -134,6 +136,8 @@ jobs:
           # 只有家庭版才拿这两个（销售版给了 make-config.mjs 会停下）
           ECHO_PARENT_PIN: ${{ inputs.edition == 'family' && secrets.ECHO_PARENT_PIN || '' }}
           ECHO_DASHSCOPE_KEY: ${{ inputs.edition == 'family' && secrets.ECHO_DASHSCOPE_KEY || '' }}
+          # 隐私政策里的地址、电话、生效日期（整个 JSON，tools/legal/pages.mjs）。只有提交审核的那一版用；没有就停下。不打出来
+          ECHO_CONTACT: ${{ secrets.ECHO_CONTACT }}
         run: |
           if [ "$WANT_APPLE_SIGNIN" = true ]; then export ECHO_APPLE_SIGNIN=1; else export ECHO_APPLE_SIGNIN=0; fi
           node ios/scripts/prepare.mjs --edition "$EDITION" --release
@@ -173,7 +177,8 @@ jobs:
           echo "the app opened and is still running"
 
       # 签名：archive 只做临时签名（带上权限文件），export 时苹果的云签名签成上架用的（API 密钥，Admin 角色）。
-      # 要「通过 Apple 登录」时：苹果不肯给这个权限（App ID 上没勾、密钥权限不够……）就不带它再来一次，并提示老板去后台勾上
+      # 要「年龄范围」「通过 Apple 登录」时：苹果不肯给权限（App ID 上没勾、密钥权限不够……）就先去掉年龄范围再来一次，
+      # 还不行再去掉登录，并提示老板去后台勾上
       - name: Archive and sign for the App Store
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -193,7 +198,7 @@ jobs:
           # xcodebuild 不带这些环境变量跑（它会把环境变量写进日志）
           clean=(env -u ASC_KEY_P8 -u ASC_KEY_ID -u ASC_ISSUER_ID -u ECHO_DASHSCOPE_KEY -u ECHO_PARENT_PIN)
           archive() {
-            ECHO_APPLE_SIGNIN=$1 node ios/scripts/make-config.mjs --edition "$EDITION" --release || return 1
+            ECHO_APPLE_SIGNIN=$1 ECHO_AGE_RANGE=$2 node ios/scripts/make-config.mjs --edition "$EDITION" --release || return 1
             rm -rf "$RUNNER_TEMP/EchoIsland.xcarchive"
             "${clean[@]}" xcodebuild archive \
               -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Release \
@@ -224,18 +229,28 @@ jobs:
               -exportPath "$RUNNER_TEMP/export-$1" \
               "${auth[@]}" 2>&1 | tee -a "$OUT/export.log" || return 1
           }
-          siwa=0
+          siwa=0; age=0
           if [ "$WANT_APPLE_SIGNIN" = true ]; then
-            if archive 1 && export_to export; then
-              siwa=1
-            else
-              echo "::warning::Apple did not sign the build with Sign in with Apple. Building again without it. To turn it on: developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → the app's bundle id → tick Sign In with Apple (Enable as a primary App ID) → Save, then run this workflow again."
+            if [ "$WANT_AGE_RANGE" = 1 ]; then
+              if archive 1 1 && export_to export; then
+                siwa=1; age=1
+              else
+                echo "::warning::Apple did not sign the build with Declared Age Range. Building again without it. To turn it on: developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → the app's bundle id → tick Declared Age Range"
+              fi
+            fi
+            if [ "$siwa" = 0 ]; then
+              if archive 1 0 && export_to export; then
+                siwa=1
+              else
+                echo "::warning::Apple did not sign the build with Sign in with Apple. Building again without it. To turn it on: developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → the app's bundle id → tick Sign In with Apple (Enable as a primary App ID) → Save, then run this workflow again."
+              fi
             fi
           fi
           if [ "$siwa" = 0 ]; then
-            archive 0
+            archive 0 0
             export_to export
           fi
+          echo "AGE_RANGE_BUILT=$age" >> "$GITHUB_ENV"
           echo "APPLE_SIGNIN_BUILT=$siwa" >> "$GITHUB_ENV"
           ls -la "$RUNNER_TEMP/export-export"
 
@@ -266,6 +281,9 @@ jobs:
           has=0
           if /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.applesignin' "$RUNNER_TEMP/entitlements.plist" > /dev/null 2>&1; then has=1; fi
           if [ "$has" != "$APPLE_SIGNIN_BUILT" ]; then echo "::error::Sign in with Apple entitlement is $has but the build config says $APPLE_SIGNIN_BUILT"; exit 1; fi
+          aged=0
+          if /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.declared-age-range' "$RUNNER_TEMP/entitlements.plist" > /dev/null 2>&1; then aged=1; fi
+          if [ "$aged" != "$AGE_RANGE_BUILT" ]; then echo "::error::the Declared Age Range entitlement is $aged but the build config says $AGE_RANGE_BUILT"; exit 1; fi
           [ "$(/usr/libexec/PlistBuddy -c 'Print :get-task-allow' "$RUNNER_TEMP/entitlements.plist" 2>/dev/null || echo false)" = "false" ] || { echo "::error::the app is signed for debugging, not for the App Store"; exit 1; }
           echo "Sign in with Apple in this build: $([ "$has" = 1 ] && echo yes || echo no)" | tee -a "$OUT/signed-app.txt"
           rm -rf "$RUNNER_TEMP/ipa"

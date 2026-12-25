@@ -18,6 +18,9 @@
 //   ECHO_IAP_PACKS                      AI 加时包（消耗型）的商品编号，逗号隔开；不给就是「App 标识 + .time60, .time200」（和 cloud/ 的 APPLE_PACKS 对得上）
 //   ECHO_APPLE_SIGNIN=1 / 0             这个包带不带「通过 Apple 登录」的权限（App/EchoIsland.entitlements，要签名）。
 //                                       不写：给了 ECHO_TEAM_ID（要签名的包）就带，没给（云上的模拟器包）就不带
+//   ECHO_AGE_RANGE=1 / 0                带不带苹果年龄范围的权限（App/EchoIslandAge.entitlements）。**默认不带**：
+//                                       先去苹果后台给 App ID 勾上「Declared Age Range」再打开，不然签不了名（ios/README.md「苹果的年龄范围」）。
+//                                       要和「通过 Apple 登录」一起带；这个包不带登录权限时，它也不带
 //   ECHO_CLOUD_URL=https://…            公开版服务器（cloud/）的地址（只到域名，不带 /v1）。给了 = 「云端模式」：网页不问密钥，
 //                                       登录账号、每天免费几分钟 AI、买会员（account.js）；不给 = 和以前一样（家长粘贴密钥 / 家庭版打包的密钥）。
 //                                       网址不是秘密，销售版也能给；只认 https://（本机试的 http://localhost、127.0.0.1 也认）
@@ -175,6 +178,12 @@ export function compute(o) {
   if (siwaRaw && !['1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'].includes(siwaRaw)) throw new Error('ECHO_APPLE_SIGNIN 写 1 或 0');
   const appleSignIn = siwaRaw ? ['1', 'true', 'yes', 'on'].includes(siwaRaw) : !!team;
   if (appleSignIn && !team) warn.push('ECHO_APPLE_SIGNIN 开着但没有 ECHO_TEAM_ID：这个权限要签名，不签名的包装不上 / 编不过');
+  // 苹果年龄范围的权限（AgeRange.swift）：默认不带。只有明白写了 1、并且这个包带着登录权限（要签名）才带；
+  // TestFlight 工作流里苹果不肯给权限、用 ECHO_APPLE_SIGNIN=0 再签一次时，它跟着一起不带，那一次照样签得过
+  const ageRaw = String(env.ECHO_AGE_RANGE || '').trim().toLowerCase();
+  if (ageRaw && !['1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'].includes(ageRaw)) throw new Error('ECHO_AGE_RANGE 写 1 或 0');
+  const wantAge = ['1', 'true', 'yes', 'on'].includes(ageRaw), ageRange = wantAge && appleSignIn;
+  if (wantAge && !ageRange) warn.push('ECHO_AGE_RANGE 开着，但这个包不带「通过 Apple 登录」的权限（没签名，或者正在退一步重签）：年龄范围也不带');
   // 云端模式：两个版本都能给（销售版就是公开发、走服务器的那个）；家庭版的配置文件里也可以写 CLOUD_URL
   const cloudUrl = cloudUrlOf(env.ECHO_CLOUD_URL || (sales ? '' : props.CLOUD_URL) || '');
   // 课程包模式：两个版本都能给（只认环境变量；copy-web.mjs 看同一个 ECHO_PACKS_URL 决定配音进不进包）
@@ -200,6 +209,8 @@ export function compute(o) {
     // AI 加时包的商品编号（逗号隔开；Store.swift 拆开用）
     iapPacks,
     appleSignIn,
+    // 苹果的年龄范围（AgeRange.swift）：false = 不碰系统，ageRange() 一律回「没确认」
+    ageRange,
     // 公开版服务器（cloud/API.md）：GameViewController 的启动对象里交给网页（account.js 的 EchoCloud）；空 = 不是云端模式
     cloudUrl,
     // 课程包放在网上的地址（tools/pack/SPEC.md）：GameViewController 的启动对象里交给网页（packs.js 的 EchoPacks）；空 = 配音在包里（老模式）
@@ -223,12 +234,12 @@ export function compute(o) {
     bundleId ? 'ECHO_BUNDLE_ID = ' + bundleId : '',
     team ? 'DEVELOPMENT_TEAM = ' + team : '',
     marketing ? 'MARKETING_VERSION = ' + marketing : '',
-    // 只有签名的包带「通过 Apple 登录」的权限（路径相对 ios/）
-    appleSignIn ? 'CODE_SIGN_ENTITLEMENTS = App/EchoIsland.entitlements' : '',
+    // 只有签名的包带「通过 Apple 登录」的权限（路径相对 ios/）；ECHO_AGE_RANGE=1 换成多一项年龄范围的那一份
+    appleSignIn ? 'CODE_SIGN_ENTITLEMENTS = App/' + (ageRange ? 'EchoIslandAge' : 'EchoIsland') + '.entitlements' : '',
   ].filter(Boolean).join('\n') + '\n';
   return { cfg, swift, xcconfig: xc, warn, summary: 'edition ' + edition + '，版本 ' + name + '（' + code + '）' +
     '，密钥：' + (key ? '有' : '没有') + '，家长密码：' + (hash ? '有（只存哈希）' : '没有') + (sales ? '，课本 ' + cfg.books : '') +
-    '，订阅 ' + iapMonthly + ' / ' + iapYearly + '，加时包 ' + (iapPacks || '没有') + '，通过 Apple 登录：' + (appleSignIn ? '带' : '不带') + '，服务器：' + (cloudUrl || '没有（不是云端模式）') + '，课程包：' + (packsUrl || '没有（配音打进包里）') };
+    '，订阅 ' + iapMonthly + ' / ' + iapYearly + '，加时包 ' + (iapPacks || '没有') + '，通过 Apple 登录：' + (appleSignIn ? '带' : '不带') + '，苹果年龄范围：' + (ageRange ? '带' : '不带') + '，服务器：' + (cloudUrl || '没有（不是云端模式）') + '，课程包：' + (packsUrl || '没有（配音打进包里）') };
 }
 
 function main(argv) {

@@ -4,7 +4,7 @@
 英语课的聊天**一个字都不能变**（提示词、音色、判分、界面、测试）。别的课原来是关着的（`tools/course/ENGINE.md` §5「先关掉的」），这一轮打开：
 
 - **做**：聊天页里这门课的单元角色（每门语言现在 8 个，`tools/course/<语言>/units/*.json` 的 `talk`）；大地图上和面前的人自由聊天（`npc=dyn`）；点气泡看意思、💡 帮帮我、小步骤打勾、评语和「更好的说法」、学习锁里聊天那一项、每日任务。
-- **这一轮不做**：支线委托（17 条的内容还只有英语）、今日目击、AI 发音点评（`/tip`）。它们照旧关着。
+- **这一轮不做**：支线委托（当时内容还只有英语；现在 26 条都有了，见 A1）、今日目击、AI 发音点评（`/tip`）。它们照旧关着。
 
 ## 0. 已经实测过的（2026-11-21，真的阿里云，`qwen3.8-omni-flash-realtime`）
 
@@ -131,7 +131,7 @@ TalkCore.worried(turns)                       加西语、日语、中文的明�
 
 ## A. 内容（三个翻译，各管一门语言，互不相干）
 
-**A1. 委托** `tools/course/<语言>/quests.json`（新文件）。英语原文在 `quests.js`（17 条，格式看它开头的注释）。每条委托按 id 写：
+**A1. 委托** `tools/course/<语言>/quests.json`（新文件）。英语原文在 `quests.js`（26 条，13 座岛各 2 条，格式看它开头的注释）。每条委托按 id 写：
 
 ```json
 { "lang": "ja", "quests": {
@@ -143,10 +143,10 @@ TalkCore.worried(turns)                       加西语、日语、中文的明�
     "words":  [ 条目, … ],               // 和 words 一个对一个：这门语言里对应的词 / 短语
     "thanks": [ 条目, … ],               // 和 thanks 一句对一句
     "bye":    条目
-  }, … 17 条都要有 } }
+  }, … 26 条都要有 } }
 ```
 
-「条目」和 `lines.json` 的整句一样写：西语是字符串；日语、中文是 `{ "t", "seg", "r" }`（`words` 里的单个词只要 `{ "t", "r" }`）。意思（中文 / 英文）不用写，游戏用 quests.js 里原来的那两份。
+「条目」和 `lines.json` 的整句一样写：西语是字符串；日语、中文是 `{ "t", "seg", "r" }`（`words` 里的单个词只要 `{ "t", "r" }`）。意思（中文 / 英文）不用写，游戏用 quests.js 里原来的那两份；词的意思和 quests.js 那个词不一样时，在词上写 `zh`、`en`（日语 `一ぱい`：一碗 / one bowl）。
 - 委托的**事实不能改**：人名、东西、数量、地点、颜色、先后都照原文（服务器上的人设是英文的，岛民按人设里的事实回答；示范句问的、说的要和人设对得上）。人名、地名、怪兽名、道具名照这门课 `lines.json` 的 `terms` 里已经定的写法（`person` / `place` / `monster` / `item`）；没有的照 `lines-glossary.md` 的规矩新定，并且记进 glossary。
 - 示范句要是学的人说得出口的 1 级句子：短、用这门课教过的词和句型为主（`towns.json`、`units/`）。原文里用英语才成立的东西（拼写、英语的读音）换成这门语言里说得通的做法，并在 `review.md` 末尾记一笔。
 - 语体、地区用词、读音写法照这门课 `review.md`、`syllabus.json` 的约定，和已经翻好的 `lines.json` 一致。
@@ -192,7 +192,7 @@ TalkCore.worried(turns)                       加西语、日语、中文的明�
 - **2026-11-21 · 工具 / 核心 / 服务器这一边（B）**（做出来的样子，界面那边照这个用；和上面写的不完全一样的地方标了「改」）：
   1. **`TalkCore.questNpc(q, lang, loc)`**：`loc` 可以直接给 course.json 的 `QUESTS[id]`（条目是字符串或 `{ t, … }`、词是 `[词, 中文, 英文]` 都认），也可以给 talk-courses.js 那种纯文字的。返回的角色带 `lang`、`quest`，`goals[0].steps` 是 `[中文说明, 这门语言的示范句]`（委托没有英文的步骤说明，`goalOf` 给出来没有 `task`），`words` / `wordsZh` / `wordsEn` 一个对一个（中文、英文意思照 quests.js）。`lang` 认得、可是 `loc` 没有或者不全（开场白、哪一步的示范句是空的）→ `null`。`lang` 是 `''` / `'en'` / 认不得的 → 英语的那一份（不看 `loc`）。
   2. **`TalkCore.tipBody(target, heard, ui, lang)`**：`ui` 没给 = 中文写点评。`parseTip(j, ui)` 没变。
-  3. **course.json**：`QUESTS[id] = { opener, steps: [示范句…], words: [[词, 中文, 英文]…] }`——开场白 / 示范句是字符串（西语）或 `{ t, seg, r }`（日语、中文），词是字符串或 `{ t, r }`。**只有翻了的委托才有键**（正式的内容 17 条都有；小样只有一两条，界面按条看）。委托的 `ask` / `note` / `thanks` / `bye` 和每句线索在 `LINES` 里，键是英语原文（`lineOf(quests.js 的那一句)`）。没有 lines.json 只有这两样时，course.json 只有 `LINES`、没有 `LINES_T` / `TERMS`。
+  3. **course.json**：`QUESTS[id] = { opener, steps: [示范句…], words: [[词, 中文, 英文]…] }`——开场白 / 示范句是字符串（西语）或 `{ t, seg, r }`（日语、中文），词是字符串或 `{ t, r }`。**只有翻了的委托才有键**（正式的内容 26 条都有；小样只有一两条，界面按条看）。委托的 `ask` / `note` / `thanks` / `bye` 和每句线索在 `LINES` 里，键是英语原文（`lineOf(quests.js 的那一句)`）。没有 lines.json 只有这两样时，course.json 只有 `LINES`、没有 `LINES_T` / `TERMS`。
   4. **小样怎么喂**（「改」：合同没写）：`CB.build(lang, { quests: 文件, sight: 文件 })`（`false` = 不带）。**给了 `lines`（小样或 `false`）又没给这两样时，不带正式的 `quests.json` / `sight.json`**——现有那些 `lines: false` / 小样的测试不会因为翻译交了稿就变样；只有什么都不给（正式生成）才带正式的。现成的小样在 `cloud/test/quests-sample.cjs`（`require` 它：`QUESTS[语言]`、`SIGHT[语言]`、`write(语言, 目录)` → `{ quests, sight }` 两个文件、`testQuests()`）：西语 `q0-cap`、`q1-stock`（有旁白），日语、中文 `q0-cap`，线索各两三句。`check.js <语言> --quests 文件 --sight 文件` 只查这两张；另给文件 = 小样，缺的只提醒（正式的那份缺了算错）。
   5. **服务器**：`/v1/talk?quest=<id>&lang=<语言>`（中转服务 `/talk?quest=&lang=`）；`/v1/steps` 的 `{ q, lang }`；`/v1/tip` 的 `{ lang }`。不带 `lang` / `lang=en` = 英语，一字不差。`questLangs` / `tipLangs` 在 `GET /v1/me`、`GET /v1/health`、中转服务的 `/health` 里。**「改」：`questLangs` 只列服务器上真有委托译文的语言**（talk-courses.js 的 `quests` 里有它，还要 `talkLangs` 里开着）——译文没生成进去的服务器不会说自己会。出错：这门语言不在 `questLangs` / `tipLangs` 里、或者这条委托没有这门语言的译文 → cloud `400 bad_request`、`field: "lang"`、`reason: "unsupported_lang"`、`supported: [那张表]`（和聊天一个样）；中转服务 `/talk` 是 `{"type":"error","code":"lang"}`、`/steps` `/tip` 是 400 `{"error":"lang"}`。没有这条委托照旧是「没有这个岛民」。
   6. **测试里给服务器喂小样**（「改」：合同没写）：两个服务器都认环境变量 `TEST_HOOKS=1` + `TEST_QUESTS='<JSON>'`（`{ 语言: { 委托 id: { opener, steps, words } } }`，纯文字；`JSON.stringify(require('../cloud/test/quests-sample.cjs').testQuests())` 就是），并到 talk-courses.js 的 `quests` 上（同一个 id 以它为准），`questLangs` 跟着有。cloud 只在不是正式环境时认。自己的小样要这个形状：`CB.questsPlain(语言, quests 文件)`。

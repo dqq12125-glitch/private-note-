@@ -1313,9 +1313,12 @@
             g.strokeStyle = A.shade(c, .72); g.lineWidth = 4.5; A.rr(g, 7, 7, 86, 86, 13); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 1.6; A.rr(g, 10.5, 10.5, 79, 79, 11); g.stroke();
             const tx = window.EchoGame && EchoGame.termOf ? EchoGame.termOf('sign', d.t) : d.t, n = [...tx].length, emo = /\p{Extended_Pictographic}/u.test(tx);
             let fs = emo ? 56 : n > 6 ? 22 : n > 3 ? 30 : n > 1 ? 40 : 52; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + fs + 'px "Baloo 2", Nunito, sans-serif';
-            const w = g.measureText(tx).width; if (w > 78) { fs = Math.max(11, fs * 78 / w); g.font = '800 ' + fs + 'px "Baloo 2", Nunito, sans-serif'; }
-            const tc = d.tc || '#2b2b3a'; if (!emo) { g.lineJoin = 'round'; g.lineWidth = fs * .13; g.strokeStyle = /^#f/i.test(tc) ? A.shade(c, .55) : 'rgba(255,255,255,.75)'; g.strokeText(tx, 50, 53); }
-            g.fillStyle = tc; g.fillText(tx, 50, 53);
+            // 放不下：两个词的先分两行（「sudah melihat」），还不行再缩小
+            const ws = tx.split(' '), hf = Math.ceil(ws.length / 2), rows = ws.length > 1 && g.measureText(tx).width > 78 ? [ws.slice(0, hf).join(' '), ws.slice(hf).join(' ')] : [tx];
+            const w = Math.max(...rows.map(x => g.measureText(x).width)); if (w > 78) { fs = Math.max(11, fs * 78 / w); g.font = '800 ' + fs + 'px "Baloo 2", Nunito, sans-serif'; }
+            const each = f => rows.forEach((x, k) => f(x, 53 + (k - (rows.length - 1) / 2) * fs * 1.05));
+            const tc = d.tc || '#2b2b3a'; if (!emo) { g.lineJoin = 'round'; g.lineWidth = fs * .13; g.strokeStyle = /^#f/i.test(tc) ? A.shade(c, .55) : 'rgba(255,255,255,.75)'; each((x, y) => g.strokeText(x, 50, y)); }
+            g.fillStyle = tc; each((x, y) => g.fillText(x, 50, y));
           } else if (/^#f[a-f0-9]f[a-f0-9]f[a-f0-9]$/i.test(c)) { g.fillStyle = '#58636f'; g.fillRect(0, 0, 100, 100); g.fillStyle = '#f7f7f2'; for (let j = 0; j < 2; j++) g.fillRect(0, 8 + j * 50, 100, 34); }   // 斑马线
           else { for (let j = 0; j < 40; j++) { g.globalAlpha = .12; g.fillStyle = j % 2 ? '#ffffff' : '#000000'; g.fillRect(hash2(j, i) * 100, hash2(j, i + 7) * 100, 3, 3); } g.globalAlpha = 1; }
           g.restore();
@@ -1509,6 +1512,7 @@
     const personMat = (kind, p) => kind === 'line' ? personLine(p.base) : paint(p && p.map ? new T3.MeshToonMaterial({ gradientMap: personTex, map: p.map }) : new T3.MeshToonMaterial({ gradientMap: personTex, vertexColors: true }), { key: 'person-' + kind, sprite: true, prim: .3 });   // 这两个材质归 people3d.js 管（它来放掉），不进 keep
     const headTop = s => (s.inst ? s.inst.height * P3S : s.R ? s.tall : 1.2);   // 头顶多高（头上的牌子放在它上面）
     const atlasCache = {}, spriteMats = {}, PERSON = 1.5;   // 人物纸片多大（一格 = 1）
+    let fineN = null; const ONE_FINE = tier !== 'high';   // 同一时刻换成细模型的那个人（见 draw 里那一段）
     const sprites = new Map();   // 地图上的人 n → 纸片
     function spriteMat(key, tex) {
       if (spriteMats[key]) return spriteMats[key];
@@ -1545,7 +1549,7 @@
       dropMesh(s);
       const P3 = window.EchoPeople3D;
       let inst = null;
-      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high', lod: s === player ? 'hd' : 'lo' }); } catch (e) { inst = null; } }
+      if (P3 && P3.has && P3.has(look)) { try { inst = P3.create(look, { mat: personMat, detail: tier === 'low' ? 'low' : 'high', lod: s === player ? 'hd' : 'lo', shell: tier === 'mid' ? 'lo' : '' }); } catch (e) { inst = null; } }   // shell：标准档里细的人，描边那层外壳借粗的那份网格画（people3d.js 的 thin），一个人省两万多个三角形
       if (inst) {
         inst.root.scale.setScalar(P3S);
         const recv = () => [inst.body, inst.face].forEach(o => { if (o) { o.receiveShadow = !!Q.shadow; o.castShadow = false; } });   // 影子还是脚下那块圆的
@@ -1626,6 +1630,7 @@
       return mt;
     }
     const hintMat = bubbleMat('A', '#e53935'), alertMat = bubbleMat('!', '#e53935'), questMat = bubbleMat('?', '#6d4300', '#ffc233');
+    const wantMat = e => { const mt = new T3.MeshBasicMaterial({ map: canvasTex(64, 64, g => A.drawWant(g, 32, 27, 21, e)), transparent: true, depthTest: false }); keep.push(mt.map, mt); return mt; };
     const bubble = mt => { const o = new T3.Mesh(bubGeo, mt); o.renderOrder = 10; return o; };
     const hintS = bubble(hintMat);
     const gfx = window.EchoGuideUI ? EchoGuideUI.fx3d(T3, { at: (x, z) => LAND.at(x, z), tall: (x, y) => '~Dw'.includes(tIn(x, y) || '#') }) : null;   // 指路（guide-ui.js）：地上的脚印、目标上面的牌子
@@ -2289,12 +2294,17 @@
       const kN = 1 - Math.exp(-dt * 14), cpx = camera.position.x, cpz = camera.position.z;
       // 正在和谁说话：主角站着不动、面前一格有人、按 A 的提示收起来了（对话框开着）——那个人说话时点头、比划
       const dvT = DIRV[V.pdir] || DIRV.down, talkX = Math.round(V.px) + dvT[0], talkY = Math.round(V.py) + dvT[1], talking = !V.pmoving && !V.hint;
+      // 走到跟前的人换成细的模型：精美档谁走近都换；标准档、省电档同一时刻最多一个——正在说话的那个，不然是最近的（两个人差不多远的时候不来回换）
+      if (ONE_FINE) {
+        let bn = null, bd = 9, hd = 9; for (let i = 0; i < V.npcs.length; i++) { const q = V.npcs[i]; if (q.mon || q.bare) continue; const d = Math.hypot(q.x - V.px, q.y - V.py) - (q.x === talkX && q.y === talkY ? .6 : 0); if (q.n === fineN) hd = d; if (d < bd) { bd = d; bn = q.n; } }
+        if (hd > 3.2 || bd < hd - .5) fineN = bd < 2.6 ? bn : null;
+      }
       for (let i = 0; i < V.npcs.length; i++) {
         const q = V.npcs[i], s = sprites.get(q.n) || addPerson(q.n);   // 剧情里临时出现的人现加
         s.seen = seenTick;
         // 在原地打：正在打的训练师由战斗自己画；镜头背后的人不画；旁边的人转过来看，远一点的三帧动一次
         const foeB = bt && arena.isFoe(q.x, q.y); if (foeB && arena.hidden('foe')) { s.root.visible = false; doze(s.root, true); continue; }
-        if (q.mon) monSet(s, q.mon); else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (dP < 2.6) s.inst.near(true); else if (dP > 3.2) s.inst.near(false); }   // （12-21：换回粗的从 4.5 格收紧到 3.2 格——刚说完话往前走，细的一直挂着，镇上三角形超预算、手机烫）走到跟前的人换成细的模型
+        if (q.mon) monSet(s, q.mon); else if (q.bare) { if (s.key) { dropMesh(s); s.key = ''; } } else setLook(s, q.look); if (s.inst && s.inst.near) { const dP = Math.hypot(q.x - V.px, q.y - V.py); if (ONE_FINE ? q.n === fineN : dP < 2.6) s.inst.near(true); else if (ONE_FINE || dP > 3.2) s.inst.near(false); }   // （12-21：换回粗的从 4.5 格收紧到 3.2 格——刚说完话往前走，细的一直挂着，镇上三角形超预算、手机烫）走到跟前的人换成细的模型
         s.rx += (q.x - s.rx) * kN; s.ry += (q.y - s.ry) * kN;
         let sx = s.rx + .5, sz = s.ry + .5;
         if (bt && !foeB) {
@@ -2307,17 +2317,20 @@
         const watch = bk > .2 && !foeB && !q.mon && Math.hypot(sx - arena.c.cx, sz - arena.c.cz) < 11 ? Math.atan2(arena.c.cx - sx, arena.c.cz - sz) : null;
         const sy = L.at(sx, sz), walking = nB ? true : Math.abs(q.x - s.rx) + Math.abs(q.y - s.ry) > .05;
         if (s.nap) { /* 这一帧不动 */ }
-        else if (q.mon && s.R) monStep(s, dt, t, q.yaw != null ? q.yaw : DIRYAW[q.face] || 0, walking);
-        else if (q.mon) { if (s.mesh) s.mesh.position.y = Math.abs(Math.sin(now / 110)) * .12; }
+        else if (q.mon && s.R) {   // 怪兽的家（homes.js）：走近了看着主角，高兴了播 happy（没有这个动作的就只跳）
+          monStep(s, dt, t, q.home && !bt && Math.hypot(px - sx, pz - sz) < 6 ? Math.atan2(px - sx, pz - sz) : q.yaw != null ? q.yaw : DIRYAW[q.face] || 0, walking);
+          if (s.joy !== q.joy) { s.joy = q.joy; if (q.joy) Mon3D.play(s.R, 'happy', 1); }
+        } else if (q.mon) { if (s.mesh) { s.mesh.position.y = q.home ? 0 : Math.abs(Math.sin(now / 110)) * .12; s.mesh.scale.y = q.home ? 1 + Math.sin(now / 600) * .02 : 1; } }
+        else if (q.bare) { /* 藏着的：只有头上的泡泡 */ }
         else if (s.inst && (nB || watch != null)) animate3(s, dtN, sx, sz, q.face, nB ? true : null, '', null, nB ? nB.yaw : watch, nB ? nB.v : undefined);
         else if (s.inst) animate3(s, dtN, sx, sz, q.face, null, talking && q.x === talkX && q.y === talkY ? 'talk' : '', null, q.yaw != null ? q.yaw : q.n && q.n.yaw != null ? q.n.yaw : null);
         else setFrame(s, scrDir(watch != null ? ['down', 'right', 'up', 'left'][((Math.round(watch / (Math.PI / 2)) % 4) + 4) % 4] : q.face), walking ? 1 + (Math.floor(now / 90) % 2) : 0);
-        s.root.position.set(sx, sy, sz);
+        s.root.position.set(sx, sy + (q.lift || 0), sz);
         s.root.rotation.y = s.inst || s.R ? 0 : CAM.orb;   // 纸片（人、怪兽的图标）正对镜头；3D 小人不转，只转 TA 头上的牌子
         const mY = s.inst || s.R ? CAM.orb : 0;
         s.root.visible = true;
         if (bk > .5 && (arena.seg(sx, sz) < 2.7 || arena.blk(sx, sy + 1, sz))) { /* 站在场地里、挡着镜头的：人淡掉了，影子也不画 */ }
-        else if (s.R) blobAt(sx, sy, sz, s.tall * .95, s.tall * .6); else blobAt(sx, sy, sz, .76, .44);
+        else if (s.R) blobAt(sx, sy, sz, s.tall * .95, s.tall * .6); else if (!q.bare) blobAt(sx, sy, sz, .76, .44);
         // 离镜头远的牌子放大一点，不然看不清
         const bs = clamp(((cpx - sx) * so + (cpz - sz) * co) / 8, 1, 1.9);
         if (q.alert && !bt) { if (!s.alert) { s.alert = bubble(alertMat); s.root.add(s.alert); } s.alert.visible = true; s.alert.position.set(0, headTop(s) + .3 + .2 * bs, 0); s.alert.scale.setScalar(bs); s.alert.rotation.y = mY; }
@@ -2325,6 +2338,9 @@
         // 这个人有委托：头上一个金色的「?」，轻轻上下浮（「!」出来时先让开）
         if (q.quest && !q.alert && !bt) { if (!s.quest) { s.quest = bubble(questMat); s.root.add(s.quest); } s.quest.visible = true; s.quest.position.set(0, headTop(s) + .32 + .22 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.quest.scale.setScalar(bs); s.quest.rotation.y = mY; }
         else if (s.quest) s.quest.visible = false;
+        // 藏着的怪兽（homes.js）：头上一个白泡泡
+        if (q.want && !bt) { if (!s.wantB) { s.wantB = bubble(wantMat(q.want)); s.root.add(s.wantB); } s.wantB.visible = true; s.wantB.position.set(0, .9 + .2 * bs + Math.sin(now / 260 + q.x) * .05, 0); s.wantB.scale.setScalar(bs * 1.15); s.wantB.rotation.y = mY; }
+        else if (s.wantB) s.wantB.visible = false;
       }
       for (let i = 0; i < spriteList.length; i++) { const s = spriteList[i]; if (s.seen !== seenTick) { s.root.visible = false; if ((s.inst || s.R) && seenTick - (s.seen || 0) > 600) { dropMesh(s); s.key = ''; } } }   // 很久没露面的（剧情里走掉的、被藏起来的）：把 3D 小人收掉，回来再建
       // 地上的道具
@@ -2486,8 +2502,18 @@
       const r = canvas.getBoundingClientRect();
       return { x: r.left + (_sp.x + 1) / 2 * r.width, y: r.top + (1 - _sp.y) / 2 * r.height };
     }
+    // 头顶在画面上哪儿（页面像素），照它真正画在的地方和真身高（伙伴会往旁边让开大半格，不在 V.fx 那儿）：n = 地图上站着的，不写 = 跟着走的那只
+    // → { x, y, mid 身子中间, box }；没在画 / 在镜头后面 → null。说话的气泡（mon-talk.js）和「点伙伴」用
+    const _hp = new T3.Vector3();
+    function headPt(n) {
+      const s = n ? sprites.get(n) : null, o = n ? s && s.root : fol.root; if (!o || !o.visible || !canvas) return null;
+      const h = n ? headTop(s) : fol.R ? fol.tall : .8, r = canvas.getBoundingClientRect();
+      const at = y => { _hp.set(o.position.x, o.position.y + y, o.position.z).project(camera); return _hp.z > 1 || _hp.z < -1 ? null : { x: r.left + (_hp.x + 1) / 2 * r.width, y: r.top + (1 - _hp.y) / 2 * r.height }; };
+      const a = at(h), b = at(h / 2), c = at(0); if (!a || !b || !c) return null;
+      const w = Math.max(8, (c.y - a.y) * .45); return { x: a.x, y: a.y, mid: b, box: [a.x - w, a.y, a.x + w, c.y] };
+    }
     return {
-      kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb, screenAt,
+      kind: '3d', look: 'new', canvas, load, resize, draw, rest, destroy, glState, glCheck, info: () => renderer.info, orbit, quarter, camState, heading: () => CAM.orb, screenAt, headPt,
       // 在原地打：o = { x, y, dir, foe, kind, hab }（或 { same: true }：画面丢了重建以后接着打）→ H（给战斗用的那一份，见 tools/battle/BATTLE.md §3.1）；没有能打的地方 → null
       battle(o) {
         if (!AR || gl.lost || !m || !lastV && !(o && o.same)) return null;

@@ -425,8 +425,9 @@ const CJK = /[぀-ヿ㐀-鿿]/;
       await p.evaluate(() => EchoWorld._debug().talk([{ who: 'Prof', emo: '🧑‍🔬', en: 'Now, can you say this to me?', zh: '现在，你能对我说这句话吗？', kind: 'speak', target: 'Nice to meet you, Professor!' }]));
       await W(p, 200);
       const tgt = await p.evaluate(() => { const d = EchoWorld._debug().dlg; return d.pages[d.i].target; });
-      await say(p, tgt); await p.click('#w-mic'); await W(p, 1200);
-      const done = await p.evaluate(() => !EchoWorld._debug().dlg);
+      await say(p, tgt); await p.click('#w-mic');
+      // 等它自己翻过去：说对了先亮 1.3 秒再翻（world.js 的 BEAT），写死 1.2 秒一定看早了
+      const done = await p.waitForFunction(() => !EchoWorld._debug().dlg, null, { timeout: 20000 }).then(() => true, () => false);
       check(done, '大地图的说话任务：念对了这句' + NAME + '就过了');
       // 选回答的页：写死的英语选项 → 课程里的一段对话
       await p.evaluate(() => { EchoGame.S.settings.mode = 'self'; EchoWorld._debug().talk([{ who: 'Kid', emo: '🧒', en: 'Do you like apples?', zh: '你喜欢苹果吗？', kind: 'answer', opts: [{ c: true, t: 'Yes, I do.' }, { t: 'No, it is a pen.' }, { t: 'I am twelve.' }] }]); });

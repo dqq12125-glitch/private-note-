@@ -859,7 +859,7 @@ async function browserTests() {
     await T.shot('11-wizard-kid');
     await p.click('#su-who [data-act=suWho][data-m=open]'); await W(200);
     st = await EV(() => ({ tabs: [...document.querySelectorAll('.su-tabs li span')].map(x => x.textContent).join('/'), txt: document.querySelector('#su-box').textContent, head: document.querySelector('.su-head').textContent, dis: document.querySelector('#su-next').disabled, f: window.EchoGame.S.settings.family }));
-    check(st.tabs === '欢迎/设备检查/AI 密钥/完成' && /人工智能/.test(st.txt) && !/通义千问/.test(st.txt) && /只存在这台手机里/.test(st.txt) && /已年满 14 周岁/.test(st.txt) && !/监护人|孩子的父母/.test(st.txt.replace(/给孩子用/g, '')) && /首次设置/.test(st.head) && st.dis && st.f.who === 'open' && !/游戏/.test(st.txt),
+    check(st.tabs === '欢迎/设备检查/AI 密钥/完成' && /人工智能/.test(st.txt) && !/通义千问/.test(st.txt) && /只存在这台手机里/.test(st.txt) && /已年满 14 周岁/.test(st.txt) && !/监护人|孩子的父母/.test(st.txt.replace(/给孩子用/g, '')) && /首次设置/.test(st.head) && st.dis && st.f.path === 'open' && !/游戏/.test(st.txt),
       '选「我自己学」：四步（欢迎、设备检查、AI 密钥、完成），AI 说明和隐私要点都在，同意的是本人；没有家长密码和家庭定制', { tabs: st.tabs, head: st.head });
     await T.shot('11-wizard-self');
     await p.click('#su-who [data-act=suUi][data-l=en]'); await W(200);
@@ -877,7 +877,7 @@ async function browserTests() {
     check(st.step === 'done' && /能力检测/.test(st.txt) && !/家长密码|昵称|伙伴|家里的人|孩子/.test(st.txt) && /开始/.test(st.btn), '密钥 → 完成（跳过家庭定制）：汇总里只有密钥和设备，没有孩子、家长的事', st);
     await p.click('[data-act=suFinish]'); await W(700);
     let s = await T.S();
-    check(!(await EV(() => !!document.querySelector('#setup'))) && await T.step() === 'lang' && s.settings.learner === 'open' && s.settings.family.done && s.settings.family.who === 'open' && !(await EV(() => window.EchoNative.hasPin())) && !s.player.name && !s.player.gender && await EV(() => window.EchoSetup.members().length === 0 && !window.EchoSetup.needed()),
+    check(!(await EV(() => !!document.querySelector('#setup'))) && await T.step() === 'lang' && s.settings.learner === 'open' && s.settings.family.done && s.settings.family.path === 'open' && !(await EV(() => window.EchoNative.hasPin())) && !s.player.name && !s.player.gender && await EV(() => window.EchoSetup.members().length === 0 && !window.EchoSetup.needed()),
       '点「开始」：向导关掉，是「自己学」，没设家长密码、没有预设的名字和样子；接着是选语言和能力检测', { l: s.settings.learner, step: await T.step(), player: s.player });
     await p.click('[data-act=plGo]'); await W(150);
     await p.click('[data-act=plWho][data-v=adult]'); await p.click('[data-act=plKnow][data-v="2"]'); await p.click('#pl-next'); await W(250);
@@ -912,7 +912,7 @@ async function browserTests() {
     check(await sstep() === 'done', '给孩子用：还是原来的六步走到完成');
     await p.click('[data-act=suFinish]'); await W(600);
     s = await T.S();
-    check(!(await EV(() => !!document.querySelector('#place'))) && await EV(() => /欢迎来到回声岛/.test(document.querySelector('#sheet').textContent)) && s.settings.learner === 'kid' && s.player.name === 'Kevin' && (s.settings.family.who || 'kid') === 'kid' && await EV(() => window.EchoNative.hasPin()),
+    check(!(await EV(() => !!document.querySelector('#place'))) && await EV(() => /欢迎来到回声岛/.test(document.querySelector('#sheet').textContent)) && s.settings.learner === 'kid' && s.player.name === 'Kevin' && (s.settings.family.path || 'kid') !== 'open' && await EV(() => window.EchoNative.hasPin()),
       '给孩子用：走完向导是游戏说明（没有被拉进检测），是「孩子」，家长密码设了，昵称写进存档');
     await p.click('[data-act=introGo]'); await W(300);
     check(!!(await p.$('#place-card')) && !(await EV(() => !!document.querySelector('#place'))), '孩子的首页：有检测卡片（想测就测），不强拉');

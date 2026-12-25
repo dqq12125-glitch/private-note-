@@ -63,10 +63,14 @@
     if (!Array.isArray(F.members)) F.members = [];
     return F;
   }
-  // 2026-11-19（给所有人用）：向导第一页先问「谁来用」——F.who = 'kid'（默认：给孩子用，家长来设置，就是原来的六步）/
-  // 'open'（青少年 / 成人自己学：只留 AI 说明和隐私、设备检查、AI 密钥，不设家长密码、不做家庭定制，开场和家庭版一样自己选照片起名字）
+  // 2026-11-19（给所有人用）：向导第一页先问「谁来用」——F.path = 'kid'（默认：给孩子用，家长来设置，就是原来的六步）/
+  // 'open'（青少年 / 成人自己学：只留 AI 说明和隐私、设备检查、AI 密钥，不设家长密码、不做家庭定制，开场和家庭版一样自己选照片起名字）。
+  // F.path 只说这份设置是照哪条路填的；「现在是谁在用」问 who.js，做完时也告诉它。2026-12-23 以前的存档没有这一格：
+  // 做完了的看有没有起名字（家长那条起了名字才能往下走，自己学那条没有这一页）；没做完的问 who.js 那份存档里说的是谁
+  const W = () => window.EchoWho || null;
+  const pathOf = F => F.path || (F.done ? (F.nick ? 'kid' : 'open') : W() && G && !['', 'kid', 'small'].includes(W().claim(G.S)) ? 'open' : 'kid');
   const doneF = () => { if (!sales() || !G) return null; const F = prof(); return F && F.done ? F : null; };
-  const selfPath = F => !!(F && F.who === 'open');
+  const selfPath = F => !!F && pathOf(F) === 'open';
   const famOn = () => { const F = doneF(); return F && !selfPath(F) ? F : null; };   // 家庭定制只在「给孩子用」时生效
   const needed = () => sales() && !doneF() && !(window.EchoTeach && EchoTeach.on);   // 公开版新的教学自己管第一次打开（teach/start.js），不走这个向导
   // 云端模式（公开版，account.js）：没有「粘贴您的 AI 密钥」和百炼开通指南；那一步（id 还叫 'key'，老存档的 F.step 接得上）换成
@@ -307,10 +311,63 @@
   const avatarId = a => { const g = a && a.g === 'girl' ? 'girl' : 'boy'; return a && AV[g].includes(a.m) && AV_BASE[a.m] ? a.m : g; };
   const avatarLook = a => Object.assign({}, AV_BASE[avatarId(a)] || BASE_LOOK[a && a.g === 'girl' ? 'girl' : 'boy']);
   // 主角的造型就是 LOOKS.boy / girl（world.js 的 playerLook）：先还原，再套上家长挑的
+  // 成年人：两个都换成大人（tr2 / tr3，自己选的那个最后套），哪里拿错了也不会是男孩女孩
   function applyLook(F) {
     if (!P) return;
-    ['boy', 'girl'].forEach(g => { const L = P.LOOKS[g]; Object.keys(L).forEach(k => delete L[k]); Object.assign(L, BASE_LOOK[g]); });
-    if (F && F.avatar) { const g = F.avatar.g === 'girl' ? 'girl' : 'boy'; const L = P.LOOKS[g]; Object.keys(L).forEach(k => delete L[k]); Object.assign(L, avatarLook(F.avatar)); }
+    const put = (g, look) => { const L = P.LOOKS[g]; Object.keys(L).forEach(k => delete L[k]); Object.assign(L, look); };
+    ['boy', 'girl'].forEach(g => put(g, BASE_LOOK[g]));
+    if (P.hero.grown()) P.hero.ids().slice().reverse().concat(P.hero.id(G && G.S)).forEach(id => put(P.hero.gender(id), AV_BASE[id]));
+    else if (F && F.avatar) put(F.avatar.g === 'girl' ? 'girl' : 'boy', avatarLook(F.avatar));
+  }
+
+  // ---------- 成年人的样子（people.js 的 hero）：打开、换了人、选好了都叫一次。别的人不动 ----------
+  let grownOn = false;   // 现在套着的是大人的样子
+  function look() {
+    if (!P || !G) return;
+    const on = P.hero.grown(); if (!on && !grownOn) return;
+    // 别的课里选过：接着用，不再问（换一门课是另一份存档）
+    if (on && !P.hero.asked(G.S)) { const id = figBefore(); if (id) { G.S.player = G.S.player || {}; G.S.player.fig = id; G.S.player.gender = P.hero.gender(id); } }
+    grownOn = on; applyLook(famOn());
+  }
+  function figBefore() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i); if (!/^echo-island-v1(@[a-z]{2,3})?$/.test(k)) continue;
+        const s = JSON.parse(localStorage.getItem(k)); if (P.hero.asked(s)) return s.player.fig;
+      }
+    } catch (e) { /* 读不了就再问一次 */ }
+    return '';
+  }
+
+  // 成年人选样子：一页，两张图，一句「哪一个是你？」（第一次打开那几页里不写这一句）。只问一次；左上角 × = 不选，照现在这个（没选过是 tr2），以后也不再问，想换去衣柜。
+  // askLook(done)：要问就开这一页，选好、关掉以后叫 done；不用问（孩子、青少年、家庭版、选过了、新教学没开着）马上叫 done。返回开没开。
+  // 正要去「去用一下」的也不在这里问：那边只等 6 秒，到了大地图上自己问（teach/errand.js 的 play）。
+  // 会叫的地方：第一次打开那几页答完「18 岁以上」以后；以前就在用的人进大地图以前（game.js 的 wEnter）
+  let asking = null;
+  function askLook(done) {
+    look();
+    const T = window.EchoTeach;
+    if (asking) { if (done) asking.done = done; return true; }
+    if (!P || !G || !P.hero.grown() || P.hero.asked(G.S) || !(T && T.on && window.TeachKite && window.TeachErrand) || TeachErrand.due()) { if (done) done(); return false; }
+    const el = document.createElement('div'); el.id = 'look-ask'; el.className = 'te-er-pick'; el.style.cssText = 'position:fixed;inset:0;z-index:62';
+    ($('#app') || document.body).appendChild(el);
+    const a = asking = { done, end: null }; let K = null, st = null;
+    a.end = () => {
+      if (asking !== a) return; asking = null;
+      if (P.hero.grown() && !P.hero.asked(G.S)) { P.hero.set(G.S, P.hero.id(G.S)); G.save(); }   // 开着的时候换成了孩子：什么都不写，照旧在开场问他
+      try { if (st) st.destroy(); if (K) K.destroy(); } catch (e) { /* 忽略 */ }
+      el.remove(); if (a.done) a.done();
+    };
+    try {
+      K = TeachKite.mount(el, { lang: T.lang, mean: T.ui });
+      const scr = K.screen({ sand: true, grass: true, onClose: a.end, closeLabel: t('su.close') });
+      st = T.mountStage(el, K, { place: 'beach', light: 'day' });
+      scr.dune.append(...TeachErrand.lookCards(K, a.end, !!(window.TeachStart && TeachStart.isOpen())));
+      el.querySelectorAll('.te-tag .pic').forEach(p => { p.style.width = p.style.height = '120px'; });
+      requestAnimationFrame(() => { if (asking === a) st.sync(); });
+      if (T.countWords) T.countWords(el);
+    } catch (e) { console.error('[setup] askLook: ' + e.message); a.end(); return false; }   // 这一页画不出来也要让他往下走
+    return true;
   }
 
   // ---------- 英文昵称：只能用英文字母；像中文真名的拼音（Zhang Wei、Liming）要家长确认「这不是真名」 ----------
@@ -770,7 +827,13 @@
     if (!self && !pinHas()) { G.toast(t('su.need.pin')); go('pin'); return; }
     if (!(F.consent && F.consent.v === docV())) { go('welcome'); return; }
     F.done = G.dayStr(); F.step = 'done';
-    if (self) G.S.settings.learner = 'open';   // 我自己学：没有学习锁、不限时、不要家长密码（game.js 的 kidMode）
+    // 我自己学：没有学习锁、不限时、不要家长密码（game.js 的 kidMode）。向导只分「给孩子用 / 自己学」，分不清多大，先按 13 岁以上记，问了年龄再改；勾过的同意跟着记
+    const con = F.consent;
+    if (W() && (self || W().pub())) {
+      const to = self ? 'teen' : 'kid';
+      if (!W().set(to) && !W().pub()) { W().use(() => G.S, () => G.save()); W().set(to); }   // game.js 还没把存档接给 who.js：先接上
+      W().agree(con.v, { of: self ? 'self' : 'parent' }); F.consent = con;
+    }
     apply(true);
     // 家长这边测试过密钥、麦克风也能用：孩子不用再做「说一句 Hello」的小检查
     const mic = F.device && (F.device.rows || []).find(r => r.k === 'mic');
@@ -790,7 +853,9 @@
   // ---------- 家庭定制在 App 里生效 ----------
   // setName：把昵称、性别写进存档（向导做完、改了家庭定制时）；平时打开 App 只在存档里还没有名字时补上
   function apply(setName) {
-    if (!sales() || !G) return;
+    if (!G) return;
+    look();
+    if (!sales()) return;
     const F = prof(); if (!F) return;
     if (!F.done && !setName) return;
     // 我自己学：没有家庭定制——主角造型、博士的包都是默认的，名字和样子在开场自己选
@@ -921,13 +986,15 @@
   function init(api) {
     G = api;
     if (sales()) hookStory();
+    // 换了人：样子马上跟着换。正开着第一次打开那几页：刚答完「18 岁以上」，紧接着选样子（那边自己先叫了 askLook 就是同一页）
+    if (W()) W().on('change', now => { look(); if (asking && now.aud !== 'adult') asking.end(); if (now.aud === 'adult' && window.TeachStart && TeachStart.isOpen()) setTimeout(() => { if (TeachStart.isOpen()) askLook(); }, 0); });
     return {
       suNext: () => next(),
       suBack: () => back(),
       suCancel: () => close(),
       suConsent: t => { const F = draft(); F.consent = t.checked ? { at: Date.now(), v: docV() } : null; G.save(); const b = $('#su-next'); if (b) b.disabled = !t.checked; },
       // 第一页：谁来用（换了就要重新勾同意：两条路的同意书说的不是一回事）、界面语言
-      suWho: el => { if (WZ.edit || WZ.step !== 'welcome') return; const F = draft(), m = el.dataset.m === 'open' ? 'open' : 'kid'; if ((F.who || 'kid') === m) return; F.who = m; F.consent = null; G.save(); render(); },
+      suWho: el => { if (WZ.edit || WZ.step !== 'welcome') return; const F = draft(), m = el.dataset.m === 'open' ? 'open' : 'kid'; if (pathOf(F) === m) return; F.path = m; F.consent = null; G.save(); render(); },
       suUi: el => { if (G.setUi) G.setUi(el.dataset.l, () => { if ($('#su-who')) render(); }); },
       suDoc: t => openDoc(t.dataset.doc),
       suDocClose: () => closeDoc(),
@@ -957,12 +1024,13 @@
   // 安卓返回键：先关文书，再在向导里退一页（第一页不退出：向导必须做完）
   function onBack() {
     if (closeDoc()) return true;
+    if (asking) { asking.end(); return true; }   // 选样子那一页：返回 = 不选
     if (!isOpen()) return false;
     back();
     return true;
   }
   window.EchoSetup = {
     init, open, close, needed, apply, sales, back: onBack, isOpen, openDoc, closeDoc, library, checkNick, avatarLook, members: () => { const F = famOn(); return F ? members(F) : []; },
-    RELS, DOCS, DOC_V, docV,
+    RELS, DOCS, DOC_V, docV, look, askLook, asking: () => !!asking,
   };
 })();

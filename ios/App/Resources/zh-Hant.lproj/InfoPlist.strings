@@ -1,4 +1,5 @@
-/* 回声岛：图标下面的名字和两句权限说明，繁体中文（台湾、香港）。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
+/* 回声岛：图标下面的名字和三句权限说明，繁体中文（台湾、香港）。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
 "CFBundleDisplayName" = "回聲島";
 "NSMicrophoneUsageDescription" = "回聲島聽你開口說話，用來打分和聊天。";
-"NSSpeechRecognitionUsageDescription" = "在這支手機上把你說的話轉成文字來打分數，這段聲音不會上傳。";
+"NSSpeechRecognitionUsageDescription" = "在這支手機上把話轉成文字來打分數。沒聽清的，登入並同意後才連網聽。";
+"NSFaceIDUsageDescription" = "改「誰在學」以前，確認是手機的主人。";

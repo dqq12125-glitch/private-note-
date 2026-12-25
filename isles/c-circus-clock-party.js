@@ -4,7 +4,7 @@
 // 剧情：第 5 岛才艺表演（集社团贴纸、清唱）/ 第 6 岛钟楼停了（问起床时间、拨钟）+ 钟山山顶闷雷、醒狮 / 第 7 岛对手的生日派对（生日日历、闷雷抢蛋糕、对手第 3 战、爸爸送踏浪）
 // 挑战馆：i5G 音符地板 / i6G 时钟转门 / i7G 礼物盒
 // 界面语言：这些函数的第几个参数是台词的中文意思（内容，不进字表；英语界面用 gloss() 不显示）
-// @i18n-content-calls nar:1 RV:1 K:1 B:1 X:1 speak:2 O:1 D:1 radio:1 ask:2 mom:1 T:1 R:1 RB:1 PF:1 PC:1 G1:1 G2:1 G:1
+// @i18n-content-calls play5:2 nar:1 RV:1 K:1 B:1 X:1 speak:2 O:1 D:1 radio:1 ask:2 mom:1 T:1 R:1 RB:1 PF:1 PC:1 G1:1 G2:1 G:1
 (function () {
   'use strict';
   const EM = window.EchoMaps, ST = window.EchoStory, L = ST.lib, P = window.EchoPeople, LK = P.LOOKS;
@@ -48,7 +48,7 @@
   const S = L.sayer;
   const nar = (en, zh, emo) => ({ who: NAR(), emo: emo || '📣', en, zh });
   // 广播：只听不看英文
-  const radio = (en, zh) => ({ who: tx('ic.who.radio'), emo: '📢', en, zh: zh || '（仔细听！点右上角的喇叭可以再听一遍）', hideEn: true });
+  const radio = (en, zh, x) => ({ who: tx('ic.who.radio'), emo: '📢', en, zh: zh || '（仔细听！点右上角的喇叭可以再听一遍）', hideEn: true, ...x });
   const openRow = (C, y, keep) => C.map.gates.filter(g => g.y === y).forEach(g => C.openGate(g.i, keep));
   const rowOpen = (C, y) => C.map.gates.some(g => g.y === y && C.gateOpen(g.i));
 
@@ -107,6 +107,11 @@
         say: [['Strong body, strong voice!', '身体棒，声音也要响亮！'], ['Push the rock into a little hole. If it gets stuck, leave the road and come back!', '把石头推进小凹洞里。要是推错卡住了，离开这条路再回来，石头就会回到原位！']], speak: 'I can push big rocks!', speakZh: '我推得动大石头！' },
       8: { role: 'talk', name: 'Chess Club Amy', look: 'studentF2', g: 'f', face: 'down', say: [['Join our chess club! We play every Tuesday.', '加入我们的国际象棋社吧！我们每周二下棋。'], ["I can play chess, but I can't dance.", '我会下国际象棋，可是不会跳舞。']], speak: 'Join our chess club!', speakZh: '加入我们的国际象棋社吧！' },
     },
+    people: [
+      // 烹饪社的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'cook', role: 'talk', x: 22, y: 16, look: 'chefmei', name: 'Cooking Club Magda', g: 'f', face: 'down',
+        say: [["I'm in the cooking club. I can make noodles, but I can't make a cake!", '我是烹饪社的。我会做面条，可是不会做蛋糕！'], ['Can you cook?', '你会做饭吗？']], speak: 'Yes, I can cook eggs.', speakZh: '会，我会煎鸡蛋。' },
+    ],
     signs: [['Welcome to Club Island! Join a club and have fun!', '欢迎来到社团岛！加入一个社团，玩得开心！'], ['Ferry to Subject Island. Captain Gale is on the pier.', '开往学科岛的渡轮。盖尔船长在栈桥上。']],
     marks: [['Colorful balloons! Everyone can fly a balloon here.', '五颜六色的气球！'], ['A balloon for the Talent Show.', '才艺表演的气球。'],
       ['The Open-Air Stage. "We can sing and dance!"', '露天舞台。“我们会唱歌跳舞！”'], ['Balloons on the stage.', '舞台上的气球。'], ['A big red balloon.', '一个大红气球。'], ['Balloons for the clubs.', '社团的气球。']],
@@ -219,6 +224,11 @@
       6: { role: 'talk', name: 'Mrs. Hands', look: 'granny', g: 'f', face: 'right', say: [['I always get up at six and have a cup of tea.', '我总是六点起床，先喝一杯茶。'], ['What time do you usually get up?', '你通常几点起床？']], speak: 'I usually get up at seven.', speakZh: '我通常七点起床。' },
       7: { role: 'talk', name: 'Hiker Hal', look: 'hiker', g: 'm', face: 'down', say: [['Clock Mountain smokes every day at noon.', '钟山每天中午都会冒烟。'], ['Inside, there is lava. Do not swim in it!', '山里面有岩浆，可千万别下去游泳！']], speak: 'Clock Mountain is a volcano.', speakZh: '钟山是一座火山。' },
     },
+    people: [
+      // 每天早上送牛奶的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'milk', role: 'talk', x: 28, y: 19, look: 'farmerF', name: 'Milk Lady Nell', g: 'f', face: 'down',
+        say: [['Every morning at half past five, I bring milk to every house.', '每天早上五点半，我给每一家送牛奶。'], ['What do you usually have for breakfast?', '你早饭通常吃什么？']], speak: 'I have milk and eggs for breakfast.', speakZh: '我早饭喝牛奶、吃鸡蛋。' },
+    ],
     signs: [['Welcome to Clock Island! Be on time!', '欢迎来到作息岛！要守时哦！'], ['Clock Mountain. Seven badges only.', '钟山登山口。只有 7 枚徽章的训练师可以上山。']],
     marks: [['A street clock. It stopped at three o\'clock.', '街边的钟。它停在了三点。'], ['A street clock with a bird on top.', '顶上站着一只小鸟的街钟。'], ['A street clock. "Time is money!"', '街钟。上面写着：“时间就是金钱！”'], ['A street clock with big numbers.', '数字很大的街钟。']],
     items: ['superball', 'superpotion', 'revive'], hiddenItems: ['thunderstone', 'fullheal'],
@@ -432,6 +442,11 @@
       5: { role: 'story', tag: 'dad', name: 'Dad', look: 'dad', g: 'm', face: 'left', showIf: 'rival3' },
       6: { role: 'talk', name: 'Fisher Joe', look: 'fisher', g: 'm', face: 'up', say: [['Animal Island is far to the east.', '动物岛在东边很远的地方。'], ['You need to surf across the sea.', '要踏浪才能过海。']], speak: 'Animal Island is to the east.', speakZh: '动物岛在东边。' },
     },
+    people: [
+      // 画生日贺卡的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'card', role: 'talk', x: 22, y: 22, look: 'painterF', name: 'Card Maker Greta', g: 'f', face: 'down',
+        say: [['I make birthday cards. There is a different cake on every card!', '我做生日贺卡，每一张上画的蛋糕都不一样！'], ['What do you want for your birthday?', '你生日想要什么？']], speak: 'I want a new bike for my birthday!', speakZh: '我生日想要一辆新自行车！' },
+    ],
     signs: [['Welcome to Party Island! Every day is somebody\'s birthday!', '欢迎来到生日派对岛！每天都是某个人的生日！'], ['The harbor. East: Sea Route 8.', '港口。往东是 8 号水路。']],
     marks: [['A big balloon. "Happy Birthday!"', '一个大气球，上面写着“生日快乐！”'], ['Balloons for the party!', '派对的气球！'], ['A giant gift box. What is inside?', '一个巨大的礼物盒。里面是什么呢？'], ["Dad's ship, the Sea Star.", '爸爸的船：海星号。']],
     markKinds: ['balloon', 'balloon', 'gift', 'boat'],
@@ -486,7 +501,7 @@
       2: { role: 'trainer', name: 'Swimmer Sally', look: 'swimmerF', g: 'f', face: 'down', sight: 1, under: '~', types: ['water', 'ice'], n: 2,
         lines: [["It's my birthday today! Let's battle!", '今天是我的生日！来对战吧！']], win: ['What a birthday present!', '真是一份特别的生日礼物！'], after: [['I got a new swimsuit for my birthday.', '我生日收到了一件新泳衣。']] },
       3: { role: 'trainer', name: 'Swimmer Ben', look: 'swimmer', g: 'm', face: 'left', sight: 1, under: '~', types: ['water', 'spark'], n: 2,
-        lines: [['I am thirteen. How old are you?', '我十三岁了。你几岁了？']], win: ['You are strong for your age!', '你这个年纪就这么厉害！'], after: [['Animal Island is just to the east!', '往东就是动物岛了！']] },
+        lines: [['I am thirteen. How old are you?', '我十三岁了。你几岁了？']], win: ['You are strong!', '你好厉害！'], after: [['Animal Island is just to the east!', '往东就是动物岛了！']] },
       4: { role: 'trainer', name: 'Swimmer Joy', look: 'swimmerF2', g: 'f', face: 'up', sight: 1, under: '~', types: ['water', 'poison'], n: 2,
         lines: [['The water is very deep over there. Can you dive?', '那边的水很深。你会潜海吗？']], win: ['You swim like a fish!', '你游得像条鱼！'], after: [['People say there is a garden under the sea.', '听说海底有一座花园。']] },
       5: { role: 'trainer', name: 'Fisher Sam', look: 'fisher', g: 'm', face: 'up', sight: 2, under: ',', types: ['water', 'bug'], n: 3,
@@ -900,22 +915,49 @@
     { row: 7, band: [4, 6], gate: 3, seq: ['D', 'M', 'S', 'D'], en: 'Do, mi, sol, do!' },
   ];
   const NOTE5 = { d: ['Drum', '🥁'], p: ['Piano', '🎹'], g: ['Guitar', '🎸'], D: ['Do', 'Do'], M: ['Mi', 'Mi'], S: ['Sol', 'Sol'] };
+  // @i18n-content 公开课的四个动作。两种格码共用一个动作时，所在的段不同。
+  const activities5 = {
+    d: ['🎤', 'Sing', 'Cantar', '歌う', '唱歌'], p: ['🏊', 'Swim', 'Nadar', '泳ぐ', '游泳'],
+    g: ['💃', 'Dance', 'Bailar', 'おどる', '跳舞'], D: ['♟️', 'Play chess', 'Jugar al ajedrez', 'チェスをする', '下棋'],
+  };
+  // 第 5、6 岛门厅里日语、中文每一句的读音（写法见 story.js 的 reads）
+  const READ_C = {
+    ja: ['歌う[うたう]', '泳ぐ[およぐ]', 'おどる', 'チェスを|する', '三時です。[さんじです]', '六時半です。[ろくじはんです]', '四時半です。[よじはんです]'],
+    zh: ['唱歌[chàng gē]', '游泳[yóu yǒng]', '跳舞[tiào wǔ]', '下棋[xià qí]', '三点。[sān diǎn]', '六点[liù diǎn]|半。[bàn]', '四点[sì diǎn]|半。[bàn]'],
+  };
+  const hallText = (C, list) => list[({ es: 2, ja: 3, zh: 4 })[C.E.course] || 1];
+  const actOf = ch => activities5[{ M: 'd', S: 'g' }[ch] || ch];
+  const noteAt = (C, ch) => {
+    if (!C.E.teach) return NOTE5[ch];
+    const act = actOf(ch);
+    return [hallText(C, act), act[0]];
+  };
+  // 一串动作连着念：日语、中文用顿号；英语、西语从第二个起小写
+  const song5 = (C, s) => {
+    const cjk = C.E.course === 'ja' || C.E.course === 'zh';
+    L.reads(C, READ_C);
+    return L.readRow(C, G5[s].seq.map((ch, i) => { const w = noteAt(C, ch)[0]; return i && !cjk ? w[0].toLowerCase() + w.slice(1) : w; }), cjk ? '、' : ', ');
+  };
+  // @i18n-content-end
+  const play5 = (C, s, hint) => C.E.teach
+    ? radio(song5(C, s), hint, L.ownHear('st.hall.order'))
+    : radio(G5[s].en, hint);
   const g5 = { stage: -1, k: 0, heard: -1 };
-  const note5 = (C, s) => C.note(tx('ic.note.notes', { seq: G5[s].seq.map((c, i) => i < g5.k ? '<b>' + NOTE5[c][1] + '</b>' : '❓').join(' → ') }));
+  const note5 = (C, s) => C.note(tx('ic.note.notes', { seq: G5[s].seq.map((c, i) => i < g5.k ? '<b>' + noteAt(C, c)[1] + '</b>' : '❓').join(' → ') }));
   async function cast5(C, s) {
     g5.heard = s; g5.stage = s; g5.k = 0;
-    await C.talk([
+    await C.talk((C.E.teach ? [] : [
       nar(s === 0 ? 'Welcome to the Music Hall! Listen to the speaker, then step on the notes in order.' : 'Here comes the next song!', s === 0 ? '欢迎来到音乐挑战馆！仔细听广播，再按顺序踩地上的格子。踩错了就回到起点。' : '下一首歌来了！这一首更长。', '🎵'),
-      radio(G5[s].en, '（仔细听！一共 ' + G5[s].seq.length + ' 个，按顺序踩）'),
-    ]);
+    ]).concat(play5(C, s, '（仔细听！一共 ' + G5[s].seq.length + ' 个，按顺序踩）')));
     note5(C, s);
   }
   async function wrong5(C, s, ch) {
     C.E.SFX.bad();
     g5.k = 0;
-    await C.talk([nar('Oops! That is the ' + NOTE5[ch][0] + '. Back to the start!', '哎呀，那是 ' + NOTE5[ch][0] + '，踩错了！回到起点重新来。', '🎵')]);
+    if (C.E.teach) L.reads(C, READ_C);
+    await C.talk(C.E.teach ? [{ ...radio(noteAt(C, ch)[0], actOf(ch)[4]), ...L.own(C, actOf(ch)[1], actOf(ch)[4]), hideEn: false, emo: noteAt(C, ch)[1] }, L.ownWrong()] : [nar('Oops! That is the ' + NOTE5[ch][0] + '. Back to the start!', '哎呀，那是 ' + NOTE5[ch][0] + '，踩错了！回到起点重新来。', '🎵')]);
     C.teleport(7, G5[s].row, 'up');
-    await C.talk([radio(G5[s].en, '（再听一遍！按顺序踩）')]);
+    await C.talk([play5(C, s, '（再听一遍！按顺序踩）')]);
     note5(C, s);
   }
   async function done5(C, s) {
@@ -936,7 +978,7 @@
     const q = G5[b];
     if (ch !== q.seq[g5.k]) return () => wrong5(C, b, ch);
     g5.k++;
-    C.E.say(NOTE5[ch][0]);
+    C.E.say(noteAt(C, ch)[0], undefined, undefined, !!C.E.teach);
     C.E.SFX.ok(1);
     note5(C, b);
     return g5.k >= q.seq.length ? () => done5(C, b) : null;
@@ -945,7 +987,7 @@
     const s = f.x === 2 ? G5.findIndex(q => q.row === f.y) : -1;
     if (s < 0) return () => C.talk([nar('A golden music note statue.', '一座金色的音符雕像。', '🎵')]);
     if (rowOpen(C, G5[s].gate)) return () => C.talk([nar('The song is over. The gate is open.', '这一首已经唱完了，门开着。', '🔊')]);
-    return () => C.talk([radio(G5[s].en, '（再听一遍！按顺序踩）')]).then(() => { g5.heard = s; note5(C, s); });
+    return () => C.talk([play5(C, s, '（再听一遍！按顺序踩）')]).then(() => { g5.heard = s; note5(C, s); });
   }
 
   ST.isle(5, {
@@ -954,7 +996,12 @@
       const id = C.map.id;
       if (id === 't5') { if (!C.flag('c5intro')) return () => intro5(C); if (!C.flag('ch5') && clubN(C) < 3) return () => clubNote(C); return null; }
       if (id === 'i5A' && C.flag('c5intro') && clubN(C) >= 3 && !C.flag('ch5')) return () => show5(C);
-      if (id === 'i5G') { g5.stage = -1; g5.k = 0; g5.heard = -1; }
+      if (id === 'i5G') { g5.stage = -1; g5.k = 0; g5.heard = -1;
+        if (C.E.teach) {
+          for (const [ch, tile] of Object.entries(C.map.def.paint)) tile.t = noteAt(C, ch)[1];
+          return () => C.refresh();
+        }
+      }
       return null;
     },
     step(C) { return C.map.id === 'i5G' ? step5(C) : null; },
@@ -1042,7 +1089,7 @@
     C.set('c6grunt');
     if (k) C.faceEach(k);
     await C.talk([
-      K('Thank you, young trainer! I am Tock, the clock keeper.', '谢谢你，小训练师！我叫托克，是钟楼的管理员。'),
+      K('Thank you, trainer! I am Tock, the clock keeper.', '谢谢你，训练师！我叫托克，是钟楼的管理员。'),
       K('Every morning, the tower rings a bell to wake people up.', '每天早上，钟楼都会敲钟叫大家起床。'),
       K('The baker, the students and the mayor all get up at different times.', '面包师、学生和镇长起床的时间都不一样。'),
       K('But that grunt mixed up my bells, and I forgot the times!', '可是那个团员把钟声弄乱了，我连时间都忘了！'),
@@ -1199,11 +1246,20 @@
   const g6 = { r: 0 };
   const note6 = C => C.note(tx('ic.note.clock', { n: g6.r }));
   async function round6(C, i) {
-    const q = R6[i];
+    // @i18n-content 只考整点和半点，候选钟面也一样。
+    const times = [
+      ['3:00', "It's three o'clock.", 'Son las tres.', '三時です。', '三点。'],
+      ['6:30', "It's half past six.", 'Son las seis y media.', '六時半です。', '六点半。'],
+      ['4:30', "It's half past four.", 'Son las cuatro y media.', '四時半です。', '四点半。'],
+    ];
+    // @i18n-content-end
+    if (C.E.teach) L.reads(C, READ_C);
+    const q = C.E.teach ? { en: hallText(C, times[i]), v: times[i][0],
+      opts: [['9:00', '3:00', '12:00'], R6[1].opts, ['4:00', '5:30', '4:30']][i] } : R6[i];
     let ok = false;
     await C.talk([
       { who: 'Rooster Rex', emo: '🐓', en: 'Cock-a-doodle-doo! Listen to the time!', zh: '喔喔喔！听好时间！' },
-      Object.assign(radio(q.en, '（仔细听！把钟拨到这个时间）'), { kind: 'choice', opts: q.opts.map(v => ({ html: clockCard(v) })), pick: k => { ok = q.opts[k] === q.v; return []; } }),
+      Object.assign(radio(q.en, '（仔细听！把钟拨到这个时间）'), C.E.teach ? L.ownHear('st.hall.clock') : {}, { kind: 'choice', opts: q.opts.map(v => ({ html: clockCard(v) })), pick: k => { ok = q.opts[k] === q.v; return []; } }),
     ]);
     if (!ok) {
       C.E.SFX.bad();
@@ -1243,7 +1299,7 @@
       if (id === 'd6b') {
         C.filter('sepia(.28) saturate(1.2)');
         if (!C.flag('c6rumble') && !C.npc(n => n.id === 'rumble6')) return () => { C.spawn({ look: LK.rumble, name: 'Admin Rumble', g: 'm', x: 16, y: 15, face: 'up', id: 'rumble6' }); };
-        if (C.flag('c6rumble') && !C.flag('leg:flamelion') && !C.npc(n => n.mon === 'flamelion')) return () => { C.spawn({ mon: 'flamelion', role: 'legend', x: 18, y: 14, face: 'down' }); };
+        if (C.flag('c6rumble') && !ST.legGone(C, 'flamelion') && !C.npc(n => n.mon === 'flamelion')) return () => { C.spawn({ mon: 'flamelion', role: 'legend', x: 18, y: 14, face: 'down' }); };
       }
       return null;
     },
@@ -1269,7 +1325,7 @@
   // ---------- 第 7 岛：对手的生日派对 ----------
   const BDAY = {
     granny: { who: ['Granny Rose', 'granny', 'f'], zh: '罗丝奶奶', nm: 'Granny Rose', en: 'My birthday is on October 1st.', v: '10-1', opts: ['10-1', '10-11', '1-10'],
-      hi: [['Oh, hello, dear! Are you going to the party?', '哎呀，你好呀，孩子！你也去参加派对吗？']], more: ['I am eighty years old this year!', '我今年八十岁啦！'] },
+      hi: [['Oh, hello, dear! Are you going to the party?', '哎呀，你好呀！你也去参加派对吗？']], more: ['I am eighty years old this year!', '我今年八十岁啦！'] },
     amy: { who: ['Amy', 'kidF', 'f'], zh: '艾米', nm: 'Amy', en: 'My birthday is on May 2nd.', v: '5-2', opts: ['5-12', '5-2', '3-2'],
       hi: [['Hi! I made a card for the party!', '嗨！我给派对做了一张贺卡！']], more: ['I want a new bike for my birthday!', '我生日想要一辆新自行车！'] },
     baker7: { who: ['Baker Sugar', 'chef', 'm'], zh: '蛋糕师', nm: 'Baker Sugar', en: "It's on June 12th. I make my own cake!", v: '6-12', opts: ['6-20', '7-12', '6-12'],

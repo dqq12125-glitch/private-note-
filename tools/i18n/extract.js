@@ -91,13 +91,15 @@ for (const [file, what] of [['finds.js', '路上捡的东西'], ['wardrobe.js', 
 SRC['b.boss'].en.forEach((en, i) => name(SRC['b.boss'].zh[i], en, '岛主的名字（和 b.boss 一样）', true));
 // 支线委托的名字、目标（第 0、1 座岛的进第一批）
 QL.forEach(q => { name(q.zh, q.en, '支线委托的名字', q.z <= 1); name(q.goalZh, q.goal, '支线委托的目标', q.z <= 1); });
-// 中文、英文挨着写的 { zh: '…', en: '…' }
-function pairs(f) {
+// 岛上提示条里一个个列出来的名字：温馨家庭岛要找的家人、社团岛的三个社团（写在各岛自己的表里，课程词表里没有）
+for (const [f, re, what] of [['isles/b-farm-school-lab.js', /^(mom|dad|grandma|little sister)$/, '要找的家人（提示条里列着，前面有 ✅ ⬜）'], ['isles/c-circus-clock-party.js', / club$/, '社团的名字（提示条里列着，后面有 ✅ ⬜）']]) pairs(f, 'nm').forEach(p => { if (re.test(p.en) && !NAMES.some(n => n.en === p.en)) name(p.zh, p.en, what, false); });
+// 中文、英文挨着写的 { zh: '…', en: '…' }；alt：英文有的写在别的字段里（社团的 nm）
+function pairs(f, alt) {
   const { toks } = L.lex(L.read(f)), st = [], out = [];
   for (let k = 0; k < toks.length; k++) {
     const t = toks[k];
     if (t.type === 'p' && (t.v === '(' || t.v === '[' || t.v === '{' || t.v === '${')) { st.push({ o: t.v, p: {} }); continue; }
-    if (t.type === 'p' && (t.v === ')' || t.v === ']' || t.v === '}' || t.v === '}$')) { const x = st.pop(); if (x && x.o === '{' && x.p.zh != null && x.p.en != null) out.push(x.p); continue; }
+    if (t.type === 'p' && (t.v === ')' || t.v === ']' || t.v === '}' || t.v === '}$')) { const x = st.pop(); if (x && x.o === '{' && x.p.zh != null && (x.p.en != null || (alt && x.p[alt] != null))) out.push(x.p.en != null ? x.p : { zh: x.p.zh, en: x.p[alt] }); continue; }
     const top = st[st.length - 1];
     if (top && top.o === '{' && t.type === 'str' && toks[k - 1] && toks[k - 1].v === ':' && toks[k - 2] && toks[k + 1] && /^[,}]$/.test(toks[k + 1].v)) top.p[toks[k - 2].v] = L.unq(t.v);
   }

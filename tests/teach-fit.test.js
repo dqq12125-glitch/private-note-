@@ -6,6 +6,7 @@
 //   3. 以前玩过的人点「先聊一段试试」：真的聊起来（不直接跳到收尾），聊下来了接着给下一座岛
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const MT = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
 let fails = 0; const check = (c, m, x) => { console.log((c ? '✓ ' : '✗ ') + m + (c || x === undefined ? '' : '\n    ' + JSON.stringify(x).slice(0, 900))); if (!c) fails++; };
@@ -50,12 +51,12 @@ const FIT = () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, r)); const base = 'http://127.0.0.1:' + srv.address().port;
   const br = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-  const open = async (ui, w, h, save, course) => {
+  const open = async (ui, w, h, save, course, who) => {
     const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, locale: LOC[ui], permissions: ['microphone'] }), p = await ctx.newPage(), errs = [];
     p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.message.slice(0, 200)));
     const cdp = await ctx.newCDPSession(p), notch = Math.min(w, h) > 380;
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: !notch ? { top: w > h ? 0 : 20, left: 0, right: 0, bottom: 0 } : w > h ? { top: 0, left: 62, right: 62, bottom: 21 } : { top: 59, left: 0, right: 0, bottom: 34 } }).catch(() => { /* 老的浏览器没有这一条：没有安全区也照样量 */ });
-    await p.goto(base + '/tools/perf/blank.html'); await p.evaluate(([s, c]) => { if (s) localStorage.setItem('echo-island-v1', JSON.stringify(s)); if (c) localStorage.setItem('echo-course', c); }, [save, course]);
+    await p.goto(base + '/tools/perf/blank.html'); await p.evaluate(([s, c, b]) => { if (s) localStorage.setItem('echo-island-v1', JSON.stringify(s)); if (c) localStorage.setItem('echo-course', c); if (b) localStorage.setItem('echo-who', b); }, [save, course, who]);
     await p.goto(base + '/index.html?teach=1&edition=sales&gfx=2d&cloud=' + encodeURIComponent('http://127.0.0.1:9'));
     await p.waitForFunction(() => window.EchoTeach && window.TeachLesson && TeachLesson.T && EchoTeach.S && EchoTeach.S.teach);
     return { ctx, p, errs };
@@ -105,7 +106,7 @@ const FIT = () => {
     }
     if (process.env.ONLY) return;
     const save = { seenIntro: true, xp: 900, coins: 321, settings: { tts: 'online', mode: 'self', gfx: '2d', sfx: false, gate: false, cards: false, learner: 'open', ui: 'zh' }, player: { gender: 'girl', name: 'Coco' }, stars: { '0-1': 3 }, mon: { v: 2, box: [{ uid: 'u0', sp: 'emberpup', lv: 9, xp: 0, mv: [] }], party: ['u0'], badges: { 0: 1 }, seen: {}, bag: {} } };
-    const t = await open('zh', 874, 402, save), p = t.p;
+    WHO.save(save, 'adult'); const t = await open('zh', 874, 402, save, '', WHO.box('adult')), p = t.p;
     await p.waitForSelector('#teach-start .te-go'); await p.evaluate(() => EchoTeach.ready()); await hear(p); await p.locator('#teach-start .te-go').click();
     await p.waitForFunction(() => TeachLesson.busy && TeachLesson.T.state().kind); const s = await state(p);
     check(s.k === 'talk', '以前玩过的人点「先聊一段试试」：真的聊起来，不直接跳到收尾', s);

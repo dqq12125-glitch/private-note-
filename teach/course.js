@@ -156,6 +156,7 @@
       set: id => ((D.items[id] || {}).set || []).slice(), need: id => (D.items[id] || {}).say || ((D.items[id] || {}).set || []).length, runs: v => runs[v] || [], tiny: id => !!(D.items[id] || {}).tiny,
       slots: id => { const e = get(id); return e ? [...new Set(slotsIn(e.t))] : []; },
       linesOf, cards, taughtBy: w => teaches[w] || [], paths, turnUses, replies,
+      yi: D.lang === 'zh' ? yi : (ts, rs) => rs,
       letters: () => D.letters || [], pairs: first => (D.pairs || {})[first] || [],
     };
   }
@@ -178,8 +179,10 @@
     if (typeof module !== 'undefined' && typeof require === 'function') { try { require('./data/' + name); } catch (e) { /* 没有这份就算没有 */ } }
     return Promise.resolve(have());
   }
+  // 「一」后面的空格填好以后，拼音跟着变：后面是四声、轻声念 yí（一份、一个），别的念 yì（一瓶、一只）。单念的 yī 不动
+  const yi = (ts, rs) => { for (let i = 0; i + 1 < ts.length; i++) if (/一$/.test(ts[i]) && /^y[íì]$/.test(rs[i] || '') && rs[i + 1]) { const s = String(rs[i + 1]).trim().split(/[\s']+/)[0]; rs[i] = /[àèìòùǜ]/.test(s) || !/[āēīōūǖáéíóúǘǎěǐǒǔǚ]/.test(s) ? 'yí' : 'yì'; } return rs; };
   const M = {
-    base: 'teach/data/', wrap, slotsIn,
+    base: 'teach/data/', wrap, slotsIn, yi,
     get: lang => { const d = tables().data[lang]; if (!d) return null; if (!made[lang] || made[lang].data !== d) made[lang] = wrap(d); return made[lang]; },
     load: lang => fetchJs(lang + '.js', () => !!tables().data[lang]).then(ok => (ok ? M.get(lang) : null)),
     loadMean: (lang, mean) => fetchJs('mean-' + lang + '-' + mean + '.js', () => !!(tables().mean[lang] || {})[mean]),

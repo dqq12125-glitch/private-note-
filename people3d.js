@@ -45,7 +45,7 @@
   const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
 
   // 能画的状态：'' / idle / walk 平常（走不走看 moving）、bike 骑车、surf 踏浪（站在怪兽背上）、hop 跳台阶、talk 说话时点头、wave 挥手
-  const STATES = { '': 1, idle: 1, walk: 1, bike: 1, surf: 1, hop: 1, talk: 1, wave: 1 };
+  const STATES = { '': 1, idle: 1, walk: 1, bike: 1, surf: 1, hop: 1, talk: 1, wave: 1, ride: 1 };
   const GIRL = { long: 1, bob: 1, pigtails: 1, ponytail: 1, bun: 1 };
   const STYLE = { spiky: 1, short: 1, bald: 1, long: 1, bob: 1, pigtails: 1, ponytail: 1, bun: 1 };
   const DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -719,8 +719,9 @@
     m.onBeforeCompile = sh => {
       sh.uniforms.uPLine = LINE_U;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nvarying float vPLine;\nvarying vec3 vPInk;\nuniform vec3 uPLine;')
-        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vPLine = color.g;\n  vPInk = color.r < .002 && color.b > .998 ? vec3(-1.0) : pow(color.rba, vec3(2.2));\n  { vec4 mvL = modelViewMatrix * vec4(transformed, 1.0); float scL = max(length(modelViewMatrix[0].xyz), 1e-4);\n    float pxL = uPLine.x * mix(1.0, max(-mvL.z, 0.05), uPLine.y) / scL;\n    transformed += normalize(objectNormal) * (color.g * max(' + LINE_W.toFixed(4) + ', uPLine.z * pxL)); }');
+        .replace('#include <common>', '#include <common>\n#if !defined(USE_COLOR) && !defined(USE_COLOR_ALPHA)\nattribute vec4 color;\n#endif\nattribute float shBack;\nvarying float vPLine;\nvarying vec3 vPInk;\nuniform vec3 uPLine;')
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vPLine = color.g;\n  vPInk = color.r < .002 && color.b > .998 ? vec3(-1.0) : pow(color.rba, vec3(2.2));\n  { vec4 mvL = modelViewMatrix * vec4(transformed, 1.0); float scL = max(length(modelViewMatrix[0].xyz), 1e-4);\n    float pxL = uPLine.x * mix(1.0, max(-mvL.z, 0.05), uPLine.y) / scL;\n    transformed += normalize(objectNormal) * (color.g * max(' + LINE_W.toFixed(4) + ', uPLine.z * pxL)); }')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n  if (shBack > 0.0 && uPLine.y > .5) { float zB = max(-mvPosition.z, .02) + shBack; gl_Position.z = (projectionMatrix[3][2] / zB - projectionMatrix[2][2]) * gl_Position.w; }');   // shBack：粗的那份网格当外壳时（thin）整层往后退一点，见那里
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPLine;\nvarying vec3 vPInk;').replace('void main() {', 'void main() {\n  if (vPLine < 0.02) discard;').replace('#include <color_fragment>', '#include <color_fragment>\n  if (vPInk.r >= 0.0) diffuseColor.rgb = vPInk;');
     };
     m.customProgramCacheKey = () => 'people-line';
@@ -805,7 +806,9 @@
     const spring = (i, target, dt, om, ze) => { S.tail[i + 1] += (om * om * (target - S.tail[i]) - 2 * ze * om * S.tail[i + 1]) * dt; S.tail[i] += S.tail[i + 1] * dt; };
     const P = (i, x, y, z) => bones[i].position.set(rp[i].x + x * U, rp[i].y + y * U, rp[i].z + z * U);
 
+    let RD = null;   // 骑在怪兽背上（见 createModel 的 ride）
     const inst = {
+      ride(o) { RD = o || null; if (!RD) pivot.position.set(0, 0, 0); return inst; },
       root, pivot, body, face, look: L, bones: bn, height: ge.height, tris: ge.tris, detail: hi ? 'high' : 'low',
       // speed：在地上走多快——世界单位每秒，按 root 的大小是 1 算（root 放大了几倍就除以几；没给过就按 2.4）。迈步的快慢和步子大小都按它来，给对了脚就不滑
       // state: 'hop' 时的 phase：0（起跳）到 1（落地）；不给就自己用 0.3 秒走完
@@ -871,6 +874,11 @@
         bn.legL.rotation.set(-thA, 0, .3 * W.surf); bn.legR.rotation.set(-thB, 0, -.3 * W.surf);
         P(B.legL, 0, upA * w + (1 + cc) * .7 * pb + hopUp, 0);
         P(B.legR, 0, upB * w + (1 - cc) * .7 * pb + hopUp, 0);
+        if (RD) {   // 骑着：整个人抬到座位上，两条腿往两边叉开、往前搭，手往前扶
+          const w = clamp(RD.w, 0, 1), sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), up = RD.seat[1] - (ANK + LG) * U + .06; pivot.position.set((RD.seat[0] * cy + RD.seat[2] * sy) * w, up * w, (-RD.seat[0] * sy + RD.seat[2] * cy) * w);
+          bn.legL.rotation.set(lerp(bn.legL.rotation.x, -.75, w), 0, lerp(bn.legL.rotation.z, .75, w)); bn.legR.rotation.set(lerp(bn.legR.rotation.x, -.75, w), 0, lerp(bn.legR.rotation.z, -.75, w));
+          bn.armL.rotation.set(lerp(bn.armL.rotation.x, -1.05, w), 0, lerp(bn.armL.rotation.z, .1, w)); bn.armR.rotation.set(lerp(bn.armR.rotation.x, -1.05, w), 0, lerp(bn.armR.rotation.z, -.1, w)); bn.chest.rotation.x += RD.chest * .6 * w;
+        }
         const toe = (.5 * tuck + .35 * reach) * hw - .1 * W.bike;
         bn.footL.rotation.set(thA + (LA.on ? 0 : .4 * Math.sin(TAU * LA.u)) * w + toe, 0, -.3 * W.surf);
         bn.footR.rotation.set(thB + (LB.on ? 0 : .4 * Math.sin(TAU * LB.u)) * w + toe, 0, .3 * W.surf);
@@ -910,12 +918,12 @@
   //   跑是「蹬离 → 脚跟收到屁股后面 → 膝盖带着往前提 → 小腿放下去」，走是贴着地往前送。腿短的人步子小、步子密（按 √腿长 换算，和真人一样）。
   // ==================================================================================================
   const { createModel, preload, cycle, bike, BIKE, modelOK, index, create, freeSrc, SRC } = (() => {
-  const MODEL_KEEP = 14, HD_KEEP = 3, SRC = new Map(), LEGM = .75;   // LEGM：动作是按「胯到脚踝 0.75 米」的人写的，别的身高按比例换算
+  const MODEL_KEEP = 14, HD_KEEP = 3, SHELL_W = 1.35, SHELL_B = .035, SRC = new Map(), LEGM = .75;   // LEGM：动作是按「胯到脚踝 0.75 米」的人写的，别的身高按比例换算
   const modelOK = () => { const T = window.THREE; return !!(T && T.GLTFLoader && T.cloneSkinned && T.MeshoptDecoder && window.EchoPeople && EchoPeople.modelOf && location.protocol !== 'file:'); };
   const url = u => (window.ECHO_BASE || '') + 'assets/people3d/' + u;
   let IDX = null, idxP = null, gltf = null, useM = 0;
   const index = () => idxP || (idxP = fetch(url('index.json'), { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).catch(() => null).then(j => { IDX = j && j.people ? j : null; if (!IDX) idxP = null; return IDX; }));
-  const freeSrc = (id, e) => { if (e.geo) e.geo.dispose(); if (e.map) { const im = e.map.source && e.map.source.data; e.map.dispose(); if (im && im.close) { try { im.close(); } catch (x) { /* 忽略 */ } } } MATS.forEach(m => { const mt = m.model && m.model.get(id); if (mt) { mt.dispose(); m.model.delete(id); } }); SRC.delete(id); };
+  const freeSrc = (id, e) => { if (e.geo) e.geo.dispose(); if (e.shell) e.shell.dispose(); if (e.map) { const im = e.map.source && e.map.source.data; e.map.dispose(); if (im && im.close) { try { im.close(); } catch (x) { /* 忽略 */ } } } MATS.forEach(m => { const mt = m.model && m.model.get(id); if (mt) { mt.dispose(); m.model.delete(id); } }); SRC.delete(id); };
   function trimSrc() { const idle = [...SRC].filter(([, e]) => e.scene && !e.refs); idle.sort((a, b) => a[1].used - b[1].used); const big = idle.filter(([id]) => hasLo(id)); big.slice(0, Math.max(0, big.length - HD_KEEP)).concat(idle.slice(0, Math.max(0, idle.length - MODEL_KEEP))).forEach(([id, e]) => { if (SRC.get(id) === e) freeSrc(id, e); }); }
   const loadGlb = u => new Promise(res => { const T = window.THREE; if (!gltf) { gltf = new T.GLTFLoader(); gltf.setMeshoptDecoder(T.MeshoptDecoder); } gltf.load(url(u), res, undefined, () => res(null)); });
   const skinned = g => { let m = null; if (g) g.scene.traverse(o => { if (o.isSkinnedMesh) m = o; }); return m; };
@@ -1017,7 +1025,9 @@
     const seed = opts.seed != null ? +opts.seed : (++seedN * .618) % 1;
     const S = { yaw: 0, yawT: 0, fine: false, moving: false, speed: 2.4, state: '', phase: null, hopT: 0, t: seed * 20, p: seed, run: 0, mv: 0, v: 0, acc: 0, lean: 0, ticked: false, W: { bike: 0, surf: 0, hop: 0, talk: 0, wave: 0 }, look: 0, lookT: 0, lookN: 2 + seed * 4 };
     const P0 = new Float64Array(N_POSE), P1 = new Float64Array(N_POSE), a0 = [0, 0, 0], a1 = [0, 0, 0], q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
-    let src = null, built = null, dead = false, lo = opts.lod === 'lo' || opts.detail === 'low', G = null, H = (IDX && IDX.people[who] && IDX.people[who].h) || 1.3, id = who;
+    const [sA, sB, sC, sD, sX, sY, sZ] = [0, 0, 0, 0, 0, 0, 0].map(() => new T.Vector3()), [sKa, sKb, sKc, sQh, sQhi, sQci] = [0, 0, 0, 0, 0, 0].map(() => new T.Quaternion()), sM = new T.Matrix4(), sE = new T.Euler();
+    let RD = null;   // 骑在怪兽背上：这一帧坐哪、手脚放哪（ride3d.js 给的，见 sitOn）
+    let src = null, built = null, dead = false, shF = null, lo = opts.lod === 'lo' || opts.detail === 'low', G = null, H = (IDX && IDX.people[who] && IDX.people[who].h) || 1.3, id = who;
     const E3 = (q, x, y, z) => q.setFromEuler(e1.set(x, y, z));
 
     const inst = {
@@ -1046,6 +1056,9 @@
         (inst.ready || index()).then(() => { const k = keyOf(look, lo); return dead || built || !src || k === id ? null : source(k).then(e => { if (!e || dead || built || lo !== want || e === src) return; detach(); id = inst.id = k; attach(e); if (inst.onready) inst.onready(inst); trimSrc(); }); }); return inst;
       },
       get lod() { return src ? (id.endsWith('~') ? 'lo' : 'hd') : ''; },
+      // 骑着怪兽（ride3d.js）：o = { w 坐着这个姿势占几成, seat [x, y, z] 屁股挨着的那一点（跟着人转、原点在脚下，世界单位）, pitch, chest, head, roll, look 胯、胸、头各弯多少,
+      //   feet / knee / hands / elbow 左右各一个 [x, y, z]（手脚离座位多远、膝盖和胳膊肘朝哪拐）, toe 脚尖朝下多少, toeOut 脚尖朝外多少 }；null = 不骑了。同一个 o 一直用，不用每帧给
+      ride(o) { RD = o || null; if (built && built.ride) built.ride(o); return inst; },
       dispose() {
         if (dead) return; dead = true; LIVE.delete(inst); if (root.parent) root.parent.remove(root);
         if (built) built.dispose(); detach(); trimSrc();
@@ -1129,7 +1142,35 @@
         E3(q1, A[u], A[u + 1], A[u + 2]); bn[r.u].quaternion.copy(q1).multiply(r.Du); E3(q2, A[f], A[f + 1], A[f + 2]); bn[r.f].quaternion.copy(r.Ui).multiply(q2).multiply(r.Df);
       }
       if (W.bike > .01) grip(W.bike);
+      if (RD && RD.w > .001) sitOn(RD, Math.min(1, RD.w));
     }
+    // 坐在怪兽背上：胯放到座位上，腿从左右两边搭下去、手往前扶着，胳膊和腿按「两段骨头」反算；w < 1 是正在骑上去、正在下来。每帧不新建东西
+    function sitOn(r, w) {
+      const R0 = G.R, hp = bn.hips, ch = bn.chest;
+      holder.position.z *= 1 - w; holder.rotation.z *= 1 - w;
+      v1.set(r.seat[0] / H, (r.seat[1] + .114) / H, r.seat[2] / H); hp.position.lerp(v1, w);   // .114：胯那根骨头比屁股底下高多少
+      hp.quaternion.slerp(E3(q1, r.pitch, 0, r.roll), w); ch.quaternion.slerp(E3(q1, r.chest, 0, -r.roll * .6), w); bn.head.quaternion.slerp(E3(q1, r.head, r.look, -r.roll * .3), w);
+      sQh.copy(hp.quaternion); sQhi.copy(sQh).invert(); sQci.copy(sQh).multiply(ch.quaternion).invert();
+      for (let i = 0; i < 2; i++) {
+        const l = G.legs[i], a = G.arms[i], F = r.feet[i], A = r.hands[i];
+        // 腿：从胯的左右两边到脚踝
+        sA.set((r.seat[0] + F[0]) / H, (r.seat[1] + F[1]) / H, (r.seat[2] + F[2]) / H).sub(hp.position).applyQuaternion(sQhi).sub(l.off);
+        two(sA, l.L1, l.L2, sB.fromArray(r.knee[i]).applyQuaternion(sQhi), 1);
+        bn[l.u].quaternion.slerp(q1.copy(sKa).multiply(l.Du), w); bn[l.f].quaternion.slerp(q1.copy(l.Ui).multiply(sKc.copy(sKa).invert()).multiply(sKb).multiply(l.Df), w);
+        q2.copy(sKb).multiply(l.Df).invert(); q3.setFromEuler(sE.set(r.toe, l.s * r.toeOut, 0, 'YXZ')); bn[l.t].quaternion.slerp(q2.multiply(sKc.copy(sQhi).multiply(q3)), w);
+        // 胳膊：从肩膀到手腕
+        sA.set((r.seat[0] + A[0]) / H, (r.seat[1] + A[1]) / H, (r.seat[2] + A[2]) / H).sub(hp.position).applyQuaternion(sQhi).sub(ch.position).applyQuaternion(sKc.copy(ch.quaternion).invert()).sub(bn[a.u].position);
+        two(sA, a.La, a.Lb, sB.fromArray(r.elbow[i]).applyQuaternion(sQci), -1);
+        bn[a.u].quaternion.slerp(q1.copy(sKa).multiply(a.Du), w); bn[a.f].quaternion.slerp(q1.copy(a.Ui).multiply(sKc.copy(sKa).invert()).multiply(sKb).multiply(a.Df), w);
+      }
+    }
+    // 两段骨头（长 a、b）从原点够到 t，中间那个弯朝 pole：上面那段转成 sKa、下面那段转成 sKb（没转的时候两段都朝下、弯朝 +z；sgn −1 = 胳膊，弯朝 −z）
+    function two(t, a, b, pole, sgn) {
+      const L = clamp(t.length(), Math.abs(a - b) + .01, a + b - .002); t.normalize(); pole.addScaledVector(t, -pole.dot(t)).normalize();
+      const ca = clamp((a * a + L * L - b * b) / (2 * a * L), -1, 1), sa = Math.sqrt(1 - ca * ca);
+      sC.copy(t).multiplyScalar(a * ca).addScaledVector(pole, a * sa); sD.copy(t).multiplyScalar(L).sub(sC).normalize(); sC.normalize(); face(sC, pole, sgn, sKa); face(sD, pole, sgn, sKb);
+    }
+    function face(dir, pole, sgn, out) { sY.copy(dir).negate(); sZ.copy(pole).multiplyScalar(sgn).addScaledVector(sY, -pole.dot(sY) * sgn).normalize(); sX.crossVectors(sY, sZ).normalize(); return out.setFromRotationMatrix(sM.makeBasis(sX, sY, sZ)); }
     // 骑车：两只手真的握在车把上（两段骨头反算：肩膀 → 胳膊肘 → 手腕）。w：骑车这个姿势占几成
     function grip(w) {
       const R = G.R, qh = bn.hips.quaternion, qc = bn.chest.quaternion;
@@ -1145,7 +1186,7 @@
       }
     }
 
-    function detach() { if (inst.body && inst.body.skeleton) inst.body.skeleton.dispose(); holder.clear(); inst.body = inst.line = null; if (src) { src.refs--; src.used = ++useM; } src = null; }
+    function detach() { if (inst.body && inst.body.skeleton) inst.body.skeleton.dispose(); if (shF) { inst.line.skeleton.dispose(); shF.refs--; shF.used = ++useM; shF = null; } holder.clear(); inst.body = inst.line = null; if (src) { src.refs--; src.used = ++useM; } src = null; }
     function attach(e) {
       src = e; e.refs++; e.used = ++useM; G = e.rig; inst.height = H = e.h; inst.tris = e.tris; holder.scale.setScalar(H);
       const g = T.cloneSkinned(e.scene); let mesh = null; g.traverse(o => { if (o.isSkinnedMesh) mesh = o; if (o.isBone) bn[o.name] = o; });
@@ -1154,13 +1195,27 @@
       if (e.geo.attributes.color && inst.detail !== 'low') {   // 新模型：描边（见 lineMat）；省电档不描（省一半三角形，省电档本来就没有后期的描边）
         const ol = new T.SkinnedMesh(e.geo, lineOf(fn)); ol.bind(mesh.skeleton, mesh.bindMatrix); ol.position.copy(mesh.position); ol.quaternion.copy(mesh.quaternion); ol.scale.copy(mesh.scale);
         ol.boundingSphere = mesh.boundingSphere; ol.frustumCulled = true; ol.castShadow = ol.receiveShadow = false; ol.onBeforeRender = lineRB; ol.name = 'line'; mesh.parent.add(ol); inst.line = ol;
+        if (opts.shell === 'lo' && hasLo(id)) source(id + '~').then(f => { if (f && !dead && src === e && inst.line === ol) thin(f, mesh, ol); });
       }
       pose(1 / 60, 0);
+    }
+    // 细的人，描边外壳换成粗的那份网格（opts.shell = 'lo'，标准档；2026-12-23）：外壳只露出边上那一圈，用 4500 个三角形的画和用 2.6 万个的几乎一样，主角和跟前的人各省两万多个。
+    // 骨头还是身子那 15 根（按名字对），粗的那份只借它的网格和它自己的「骨头原来在哪」；描边宽一点（SHELL_W）补上两份网格差的那一点，不然有的地方外壳缩在身子里、线断掉
+    function thin(f, mesh, ol) {
+      const far = skinned({ scene: f.scene }); if (!far || !f.geo.attributes.color) return;
+      if (!f.shell) {
+        const g = f.shell = new T.BufferGeometry(), c = f.geo.attributes.color, k = c.array instanceof Float32Array ? 1 : c.array instanceof Uint16Array ? 65535 : 255, n = c.isInterleavedBufferAttribute ? 0 : c.itemSize, a = n ? c.array.slice() : null; g.setIndex(f.geo.index);
+        for (const at in f.geo.attributes) g.setAttribute(at, f.geo.attributes[at]);
+        if (n) { for (let i = 1; i < a.length; i += n) a[i] = Math.min(k, a[i] * SHELL_W); g.setAttribute('color', new T.BufferAttribute(a, n, c.normalized)); }
+        g.setAttribute('shBack', new T.BufferAttribute(new Float32Array(c.count).fill(SHELL_B), 1)); g.boundingSphere = f.geo.boundingSphere;
+      }
+      shF = f; f.refs++; f.used = ++useM; const bs = mesh.skeleton.bones, sk = new T.Skeleton(far.skeleton.bones.map(b => bs.find(q => q.name === b.name)), far.skeleton.boneInverses);
+      ol.geometry = f.shell; ol.bind(sk, far.bindMatrix); inst.shellTris = f.tris;
     }
     inst.ready = index().then(() => { id = inst.id = keyOf(look, lo); return source(id); }).then(e => e || (id !== who ? source(id = inst.id = who) : null)).then(e => {   // 衣服读不到就穿原来的
       if (dead) return inst;
       if (e) attach(e);
-      else { built = createBuilt(look, opts); if (built) { pivot.add(built.root); built.root.scale.setScalar(1.08); inst.body = built.body; inst.face = built.face; inst.height = built.height * 1.08; inst.tris = built.tris; inst.model = false; } }
+      else { built = createBuilt(look, opts); if (built) { if (RD) built.ride(RD); pivot.add(built.root); built.root.scale.setScalar(1.08); inst.body = built.body; inst.face = built.face; inst.height = built.height * 1.08; inst.tris = built.tris; inst.model = false; } }
       if (inst.onready) inst.onready(inst); return inst;
     });
     LIVE.add(inst); return inst;

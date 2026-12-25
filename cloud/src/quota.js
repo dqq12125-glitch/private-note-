@@ -117,16 +117,17 @@ export function foldStaleDb(DB, cutoff, now, userId) {
 export const foldStale = (R, cutoff, userId) => foldStaleDb(R.env.DB, cutoff, R.now, userId);
 // 开一段聊天：结算这个人断掉的老聊天 → 没超过同时段数就登记一行（记下当天的额度）→ 读今天用了多少、加时包还剩多少。都在一个批次里（D1 的批次是一个事务）
 // 返回 daily 当天额度还剩几秒、bank 加时包还剩几秒（负数当 0）、left 两样加起来（这一段最多能聊多久）
-export async function talkOpen(R, U, id) {
-  const DB = R.env.DB, day = dayOf(R.now, U.tz_min), t = R.cfg.talk, cap = caps(R.cfg, U.plan).talk;
+// grown：证明了是成年人的才能接着用加时包。别的人只有当天的额度，余额放着不动（chargeCap 很大 = 永远轮不到扣加时包）
+export async function talkOpen(R, U, id, grown) {
+  const DB = R.env.DB, day = dayOf(R.now, U.tz_min), t = R.cfg.talk, cap = caps(R.cfg, U.plan).talk, chargeCap = grown ? cap : 1e9;
   const res = await DB.batch(foldStale(R, R.now - t.staleSec * 1000, U.id).concat([
     DB.prepare('INSERT INTO talk_live (id, user_id, day, started_at, beat_at, sec, cap_sec) SELECT ?1, ?2, ?3, ?4, ?4, 0, ?6 WHERE (SELECT COUNT(*) FROM talk_live WHERE user_id = ?2) < ?5')
-      .bind(id, U.id, day, R.now, t.maxPerUser, cap),
+      .bind(id, U.id, day, R.now, t.maxPerUser, chargeCap),
     DB.prepare('SELECT (SELECT COUNT(*) FROM talk_live WHERE id = ?1) AS mine, (SELECT talk_sec FROM usage WHERE user_id = ?2 AND day = ?3) AS used, (SELECT sec FROM talk_bank WHERE user_id = ?2) AS bank').bind(id, U.id, day),
   ]));
   const row = res[res.length - 1].results[0] || {};
-  const used = row.used || 0, daily = Math.max(0, cap - used), bank = Math.max(0, +row.bank || 0);
-  return { ok: !!row.mine, day, cap, used, daily, bank, left: daily + bank };
+  const used = row.used || 0, daily = Math.max(0, cap - used), bank = grown ? Math.max(0, +row.bank || 0) : 0;
+  return { ok: !!row.mine, day, cap, chargeCap, used, daily, bank, left: daily + bank };
 }
 export const talkBeat = (R, id, sec, now) => R.env.DB.prepare('UPDATE talk_live SET beat_at = ?2, sec = ?3 WHERE id = ?1').bind(id, now, sec).run();
 // 结束：记账（这一行还在就记全部秒数；已经被当成断掉结算过了就只补上最后一次心跳之后的那一截）再删行。

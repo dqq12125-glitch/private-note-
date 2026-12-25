@@ -46,7 +46,16 @@
   "isle.0": {"t": "你好岛", "r": "nǐ hǎo dǎo", "no": "learner"},
   "isle.1": {"t": "彩色文具岛", "r": "cǎi sè wén jù dǎo", "no": "learner"},
   "isle.2": {"t": "温馨家庭岛", "r": "wēn xīn jiā tíng dǎo", "no": "learner"},
-  "isle.3": {"t": "校园岛", "r": "xiào yuán dǎo", "no": "learner"}
+  "isle.3": {"t": "校园岛", "r": "xiào yuán dǎo", "no": "learner"},
+  "isle.4": {"t": "学科岛", "r": "xué kē dǎo", "no": "learner"},
+  "isle.5": {"t": "社团岛", "r": "shè tuán dǎo", "no": "learner"},
+  "isle.6": {"t": "时钟岛", "r": "shí zhōng dǎo", "no": "learner"},
+  "isle.7": {"t": "生日派对岛", "r": "shēng rì pài duì dǎo", "no": "learner"},
+  "isle.8": {"t": "动物岛", "r": "dòng wù dǎo", "no": "learner"},
+  "isle.9": {"t": "规则城", "r": "guī zé chéng", "no": "learner"},
+  "isle.10": {"t": "运动美食岛", "r": "yùn dòng měi shí dǎo", "no": "learner"},
+  "isle.11": {"t": "天气岛", "r": "tiān qì dǎo", "no": "learner"},
+  "isle.12": {"t": "回忆岛", "r": "huí yì dǎo", "no": "learner"}
  },
  "lang": {
   "lang.english": {"t": "英语", "r": "yīng yǔ", "ok": ["英文"]},
@@ -78,7 +87,15 @@
   "thing.charger": {"t": "充电器", "r": "chōng diàn qì", "f": {"m": ["个充电器", "gè chōng diàn qì"]}},
   "thing.toy": {"t": "玩具", "r": "wán jù", "f": {"m": ["个玩具", "gè wán jù"]}},
   "thing.pen": {"t": "笔", "r": "bǐ", "ok": ["圆珠笔", "钢笔"], "f": {"m": ["支笔", "zhī bǐ"]}},
-  "thing.bag": {"t": "包", "r": "bāo", "ok": ["书包", "背包"], "f": {"m": ["个包", "gè bāo"]}}
+  "thing.bag": {"t": "包", "r": "bāo", "ok": ["书包", "背包"], "f": {"m": ["个包", "gè bāo"]}},
+  "thing.gift": {"t": "礼物", "r": "lǐ wù", "f": {"m": ["份礼物", "fèn lǐ wù"]}},
+  "thing.animal": {"t": "动物", "r": "dòng wù", "f": {"m": ["只动物", "zhī dòng wù"]}},
+  "thing.phone": {"t": "手机", "r": "shǒu jī", "ok": ["电话"], "f": {"m": ["部手机", "bù shǒu jī"]}},
+  "thing.key": {"t": "钥匙", "r": "yào shi", "f": {"m": ["把钥匙", "bǎ yào shi"]}},
+  "thing.medicine": {"t": "药", "r": "yào", "f": {"m": ["盒药", "hé yào"]}},
+  "thing.passport": {"t": "护照", "r": "hù zhào", "ok": [["身份证", "shēn fèn zhèng"]], "f": {"m": ["本护照", "běn hù zhào"]}},
+  "cloth.coat": {"t": "外套", "r": "wài tào", "ok": [["大衣", "dà yī"], ["羽绒服", "yǔ róng fú"]], "f": {"m": ["件外套", "jiàn wài tào"]}},
+  "thing.umbrella": {"t": "雨伞", "r": "yǔ sǎn", "ok": [["把伞", "bǎ sǎn"]], "f": {"m": ["把雨伞", "bǎ yǔ sǎn"]}}
  },
  "drink": {
   "drink.tea": {"t": "茶", "r": "chá", "f": {"m": ["杯茶", "bēi chá"]}},
@@ -115,7 +132,12 @@
   "food.sandwich": {"t": "三明治", "r": "sān míng zhì", "f": {"m": ["个三明治", "gè sān míng zhì"]}},
   "food.pizza": {"t": "披萨", "r": "pī sà", "ok": ["比萨"], "f": {"m": ["个披萨", "gè pī sà"]}},
   "food.ice-cream": {"t": "冰淇淋", "r": "bīng qí lín", "ok": ["冰激凌"], "f": {"m": ["个冰淇淋", "gè bīng qí lín"]}},
-  "food.chocolate": {"t": "巧克力", "r": "qiǎo kè lì", "f": {"m": ["块巧克力", "kuài qiǎo kè lì"]}}
+  "food.chocolate": {"t": "巧克力", "r": "qiǎo kè lì", "f": {"m": ["块巧克力", "kuài qiǎo kè lì"]}},
+  "food.cake": {"t": "蛋糕", "r": "dàn gāo", "f": {"m": ["块蛋糕", "kuài dàn gāo"]}},
+  "food.chicken": {"t": "鸡肉", "r": "jī ròu", "f": {"m": ["份鸡肉", "fèn jī ròu"]}},
+  "food.rice": {"t": "米饭", "r": "mǐ fàn", "ok": [["白饭", "bái fàn"], ["白米饭", "bái mǐ fàn"]], "f": {"m": ["碗米饭", "wǎn mǐ fàn"]}},
+  "food.meat": {"t": "肉", "r": "ròu", "f": {"m": ["份肉", "fèn ròu"]}},
+  "food.nuts": {"t": "坚果", "r": "jiān guǒ", "ok": [["花生", "huā shēng"]], "f": {"m": ["包坚果", "bāo jiān guǒ"]}}
  },
  "colour": {
   "colour.red": {"t": "红色", "r": "hóng sè", "ok": ["红"]},
@@ -161,7 +183,49 @@
   "who.coach": {"t": "李教练", "r": "lǐ jiào liàn"},
   "who.lily": {"t": "莉莉", "r": "lì li", "ok": ["学生莉莉"]},
   "who.cook": {"t": "厨师丹", "r": "chú shī dān"},
-  "who.joy": {"t": "乔伊", "r": "qiáo yī", "ok": ["学生乔伊"]}
+  "who.joy": {"t": "乔伊", "r": "qiáo yī", "ok": ["学生乔伊"]},
+  "who.max": {"t": "马克斯", "r": "mǎ kè sī", "ok": ["学生马克斯"]},
+  "who.ivy": {"t": "艾薇", "r": "ài wēi", "ok": ["科学家艾薇", "艾薇博士"]},
+  "who.stim": {"t": "水手蒂姆", "r": "shuǐ shǒu dì mǔ"},
+  "who.gale": {"t": "盖尔船长", "r": "gài ěr chuán zhǎng", "ok": ["盖尔"]},
+  "who.orion": {"t": "奥瑞恩", "r": "ào ruì ēn"},
+  "who.amy": {"t": "艾米", "r": "ài mǐ", "ok": [["棋社艾米", "qí shè ài mǐ"]]},
+  "who.pip": {"t": "皮普", "r": "pí pǔ", "ok": [["杂耍皮普", "zá shuǎ pí pǔ"]]},
+  "who.swim": {"t": "游泳教练", "r": "yóu yǒng jiào liàn"},
+  "who.ken": {"t": "阿健", "r": "ā jiàn", "ok": [["美术社阿健", "měi shù shè ā jiàn"]]},
+  "who.mlily": {"t": "音乐社莉莉", "r": "yīn yuè shè lì li"},
+  "who.bun": {"t": "包师傅", "r": "bāo shī fu", "ok": [["面包师傅", "miàn bāo shī fu"]]},
+  "who.slucy": {"t": "学生露西", "r": "xué sheng lù xī", "ok": [["露西", "lù xī"]]},
+  "who.tick": {"t": "钟镇长", "r": "zhōng zhèn zhǎng", "ok": [["镇长", "zhèn zhǎng"]]},
+  "who.hal": {"t": "哈尔", "r": "hā ěr", "ok": [["背包客哈尔", "bēi bāo kè hā ěr"]]},
+  "who.hands": {"t": "指针奶奶", "r": "zhǐ zhēn nǎi nai"},
+  "who.keeper": {"t": "滴答爷爷", "r": "dī dā yé ye", "ok": [["守钟爷爷", "shǒu zhōng yé ye"]]},
+  "who.rose": {"t": "罗丝奶奶", "r": "luó sī nǎi nai", "ok": [["罗丝", "luó sī"]]},
+  "who.kamy": {"t": "艾米", "r": "ài mǐ"},
+  "who.sugar": {"t": "小糖", "r": "xiǎo táng", "ok": [["蛋糕师小糖", "dàn gāo shī xiǎo táng"]]},
+  "who.clown": {"t": "气球小丑", "r": "qì qiú xiǎo chǒu", "ok": [["小丑", "xiǎo chǒu"]]},
+  "who.ann": {"t": "安妮", "r": "ān nī", "ok": [["客人安妮", "kè rén ān nī"]]},
+  "who.zootom": {"t": "饲养员汤姆", "r": "sì yǎng yuán tāng mǔ", "ok": [["汤姆", "tāng mǔ"]]},
+  "who.lamy": {"t": "小艾米", "r": "xiǎo ài mǐ", "ok": [["艾米", "ài mǐ"]]},
+  "who.emax": {"t": "探险家麦克斯", "r": "tàn xiǎn jiā mài kè sī", "ok": [["麦克斯", "mài kè sī"]]},
+  "who.wu": {"t": "吴奶奶", "r": "wú nǎi nai"},
+  "who.ranger": {"t": "巡林员罗莎", "r": "xún lín yuán luó shā", "ok": [["罗莎", "luó shā"]]},
+  "who.kim": {"t": "金警官", "r": "jīn jǐng guān"},
+  "who.grey": {"t": "格雷先生", "r": "gé léi xiān sheng", "ok": [["格雷", "gé léi"]]},
+  "who.park": {"t": "朴太太", "r": "piáo tài tai", "ok": [["朴阿姨", "piáo ā yí"]]},
+  "who.jay": {"t": "杰伊警官", "r": "jié yī jǐng guān", "ok": [["杰伊", "jié yī"]]},
+  "who.mei": {"t": "厨师小梅", "r": "chú shī xiǎo méi", "ok": [["小梅", "xiǎo méi"]]},
+  "who.ctom": {"t": "汤姆教练", "r": "tāng mǔ jiào liàn", "ok": [["汤姆", "tāng mǔ"]]},
+  "who.gjoe": {"t": "乔爷爷", "r": "qiáo yé ye"},
+  "who.lilsam": {"t": "小山姆", "r": "xiǎo shān mǔ", "ok": [["山姆", "shān mǔ"]]},
+  "who.snow": {"t": "雪奶奶", "r": "xuě nǎi nai"},
+  "who.skier": {"t": "滑雪者莉莉", "r": "huá xuě zhě lì li", "ok": [["莉莉", "lì li"]]},
+  "who.frost": {"t": "弗罗斯特先生", "r": "fú luó sī tè xiān sheng", "ok": [["弗罗斯特", "fú luó sī tè"]]},
+  "who.skye": {"t": "斯凯博士", "r": "sī kǎi bó shì", "ok": [["斯凯", "sī kǎi"]]},
+  "who.wken": {"t": "气象员肯", "r": "qì xiàng yuán kěn", "ok": [["肯", "kěn"]]},
+  "who.kmei": {"t": "小梅", "r": "xiǎo méi"},
+  "who.tang": {"t": "唐爷爷", "r": "táng yé ye"},
+  "who.monk": {"t": "守护人阿任", "r": "shǒu hù rén ā rèn", "ok": [["阿任", "ā rèn"]]}
  },
  "n": {
   "n.1": {"t": "一", "r": "yī"},
@@ -263,7 +327,29 @@
   "n.97": {"t": "九十七", "r": "jiǔ shí qī"},
   "n.98": {"t": "九十八", "r": "jiǔ shí bā"},
   "n.99": {"t": "九十九", "r": "jiǔ shí jiǔ"},
-  "n.100": {"t": "一百", "r": "yì bǎi", "ok": ["百"]}
+  "n.100": {"t": "一百", "r": "yì bǎi", "ok": ["百"]},
+  "n.108": {"t": "一零八", "r": "yī líng bā", "ok": ["108", "幺零八"]},
+  "n.200": {"t": "两百", "r": "liǎng bǎi", "ok": [["二百", "èr bǎi"]]},
+  "n.205": {"t": "二零五", "r": "èr líng wǔ", "ok": ["205"]},
+  "n.300": {"t": "三百", "r": "sān bǎi"},
+  "n.305": {"t": "三零五", "r": "sān líng wǔ", "ok": ["305"]},
+  "n.350": {"t": "三五零", "r": "sān wǔ líng", "ok": ["350"]},
+  "n.400": {"t": "四百", "r": "sì bǎi"},
+  "n.500": {"t": "五百", "r": "wǔ bǎi"},
+  "n.600": {"t": "六百", "r": "liù bǎi"},
+  "n.700": {"t": "七百", "r": "qī bǎi"},
+  "n.800": {"t": "八百", "r": "bā bǎi"},
+  "n.1000": {"t": "一千", "r": "yì qiān", "ok": ["千"]},
+  "n.2000": {"t": "两千", "r": "liǎng qiān", "ok": [["二千", "èr qiān"]]},
+  "n.3000": {"t": "三千", "r": "sān qiān"},
+  "n.4000": {"t": "四千", "r": "sì qiān"},
+  "n.5000": {"t": "五千", "r": "wǔ qiān"},
+  "n.6000": {"t": "六千", "r": "liù qiān"},
+  "n.7000": {"t": "七千", "r": "qī qiān"},
+  "n.8000": {"t": "八千", "r": "bā qiān"},
+  "n.9000": {"t": "九千", "r": "jiǔ qiān"},
+  "n.10000": {"t": "一万", "r": "yí wàn"},
+  "n.900": {"t": "九百", "r": "jiǔ bǎi"}
  },
  "word": {
   "word.shell": {"t": "贝壳", "r": "bèi ké"},
@@ -293,7 +379,8 @@
  "trait": {
   "trait.tall": {"t": "高", "r": "gāo"},
   "trait.kind": {"t": "好", "r": "hǎo", "ok": ["善良", "热情", "亲切", "和气", "友好"]},
-  "state.busy": {"t": "忙", "r": "máng"}
+  "state.busy": {"t": "忙", "r": "máng"},
+  "adj.difficult": {"t": "难", "r": "nán"}
  },
  "job": {
   "job.teacher": {"t": "老师", "r": "lǎo shī", "ok": ["教师"]},
@@ -343,6 +430,157 @@
   "place.cafe": {"t": "咖啡馆", "r": "kā fēi guǎn", "ok": ["咖啡店", "咖啡厅"], "f": {"m": ["家咖啡馆", "jiā kā fēi guǎn"], "one": ["一家咖啡馆", "yì jiā kā fēi guǎn"]}},
   "place.hotel": {"t": "酒店", "r": "jiǔ diàn", "ok": ["宾馆", "旅馆"], "f": {"m": ["家酒店", "jiā jiǔ diàn"], "one": ["一家酒店", "yì jiā jiǔ diàn"]}},
   "place.park": {"t": "公园", "r": "gōng yuán", "f": {"m": ["个公园", "gè gōng yuán"], "one": ["一个公园", "yí gè gōng yuán"]}},
-  "place.local": {"t": "便利店", "r": "biàn lì diàn", "f": {"m": ["家便利店", "jiā biàn lì diàn"], "one": ["一家便利店", "yì jiā biàn lì diàn"]}}
+  "place.local": {"t": "便利店", "r": "biàn lì diàn", "f": {"m": ["家便利店", "jiā biàn lì diàn"], "one": ["一家便利店", "yì jiā biàn lì diàn"]}},
+  "place.home": {"t": "家", "r": "jiā", "ok": ["家里"], "f": {"m": ["个家", "gè jiā"], "one": ["一个家", "yí gè jiā"]}},
+  "place.office": {"t": "公司", "r": "gōng sī", "ok": ["办公室"], "f": {"m": ["家公司", "jiā gōng sī"], "one": ["一家公司", "yì jiā gōng sī"]}},
+  "place.pharmacy": {"t": "药店", "r": "yào diàn", "ok": ["药房"], "f": {"m": ["家药店", "jiā yào diàn"], "one": ["一家药店", "yì jiā yào diàn"]}},
+  "loc.outside": {"t": "外面", "r": "wài miàn", "ok": [["外边", "wài biān"]]},
+  "place.mountain": {"t": "山上", "r": "shān shang", "ok": [["山", "shān"], ["山里", "shān li"], ["大山", "dà shān"]], "f": {"m": ["座山", "zuò shān"], "one": ["一座山", "yí zuò shān"]}}
+ },
+ "subject": {
+   "subject.maths": {"t": "数学", "r": "shù xué"},
+   "subject.science": {"t": "科学", "r": "kē xué"},
+   "subject.history": {"t": "历史", "r": "lì shǐ"},
+   "subject.geography": {"t": "地理", "r": "dì lǐ"},
+   "subject.art": {"t": "美术", "r": "měi shù", "ok": ["画画", "艺术"]},
+   "subject.music": {"t": "音乐", "r": "yīn yuè"},
+   "subject.sport": {"t": "体育", "r": "tǐ yù"},
+   "subject.computing": {"t": "电脑", "r": "diàn nǎo", "ok": ["计算机", "信息技术", "编程"]}
+ },
+ "act": {
+   "do.work": {"t": "上班", "r": "shàng bān", "ok": ["工作"], "f": {"after": ["下班", "xià bān"]}},
+   "do.study": {"t": "上学", "r": "shàng xué", "ok": ["读书", "学习"], "f": {"after": ["放学", "fàng xué"]}},
+   "do.rest": {"t": "休息", "r": "xiū xi", "f": {"after": ["休息", "xiū xi"]}},
+   "act.play": {"t": "下棋", "r": "xià qí", "ok": [["下象棋", "xià xiàng qí"], ["下国际象棋", "xià guó jì xiàng qí"]], "f": {"after": ["下棋", "xià qí"]}},
+   "act.friends": {"t": "见朋友", "r": "jiàn péng you", "ok": [["跟朋友见面", "gēn péng you jiàn miàn"], ["和朋友见面", "hé péng you jiàn miàn"], ["跟朋友出去玩", "gēn péng you chū qu wán"], ["和朋友出去玩", "hé péng you chū qu wán"]], "f": {"after": ["见朋友", "jiàn péng you"]}},
+   "act.dance": {"t": "跳舞", "r": "tiào wǔ", "f": {"after": ["跳舞", "tiào wǔ"]}},
+   "act.swim": {"t": "游泳", "r": "yóu yǒng", "f": {"after": ["游泳", "yóu yǒng"]}},
+   "act.sing": {"t": "唱歌", "r": "chàng gē", "f": {"after": ["唱歌", "chàng gē"]}},
+   "daily.getup": {"t": "起床", "r": "qǐ chuáng", "ok": [["起来", "qǐ lai"]], "f": {"after": ["起床", "qǐ chuáng"]}},
+   "daily.bed": {"t": "睡觉", "r": "shuì jiào", "ok": [["去睡觉", "qù shuì jiào"], ["上床睡觉", "shàng chuáng shuì jiào"], ["睡", "shuì"]], "f": {"after": ["睡觉", "shuì jiào"]}},
+   "daily.dinner": {"t": "吃晚饭", "r": "chī wǎn fàn", "ok": [["吃饭", "chī fàn"], ["吃完晚饭", "chī wán wǎn fàn"], ["吃完饭", "chī wán fàn"], ["晚饭", "wǎn fàn"], ["吃晚餐", "chī wǎn cān"]], "f": {"after": ["吃晚饭", "chī wǎn fàn"]}},
+   "act.sit": {"t": "坐", "r": "zuò", "ok": [["坐一下", "zuò yí xià"], ["坐这里", "zuò zhè lǐ"], ["坐这儿", "zuò zhèr"], ["坐在这里", "zuò zài zhè lǐ"]], "f": {"after": ["坐下", "zuò xià"]}},
+   "act.photo": {"t": "拍照", "r": "pāi zhào", "ok": [["拍照片", "pāi zhào piàn"], ["照相", "zhào xiàng"], ["拍张照", "pāi zhāng zhào"], ["拍个照", "pāi gè zhào"]], "f": {"after": ["拍照", "pāi zhào"]}},
+   "act.eat": {"t": "吃东西", "r": "chī dōng xi", "ok": [["吃点东西", "chī diǎn dōng xi"]], "f": {"after": ["吃东西", "chī dōng xi"]}},
+   "act.wait": {"t": "等", "r": "děng", "ok": [["等等", "děng deng"], ["等一会儿", "děng yí huìr"]], "f": {"after": ["等一下", "děng yí xià"]}},
+   "act.cross": {"t": "过马路", "r": "guò mǎ lù", "ok": [["过街", "guò jiē"]], "f": {"after": ["过马路", "guò mǎ lù"]}}
+ },
+ "reason": {
+   "reason.travel": {"t": "旅游", "r": "lǚ yóu", "ok": ["旅行", "去旅游"]},
+   "reason.work": {"t": "工作", "r": "gōng zuò", "ok": ["工作需要"]},
+   "reason.talk": {"t": "跟家人聊天", "r": "gēn jiā rén liáo tiān", "ok": ["和家人聊天", "跟家人说话", "和家人说话"]}
+ },
+ "hobby": {
+   "hobby.reading": {"t": "看书", "r": "kàn shū", "ok": [["读书", "dú shū"], ["阅读", "yuè dú"], ["看小说", "kàn xiǎo shuō"]], "f": {"club": ["读书社", "dú shū shè"]}},
+   "hobby.films": {"t": "看电影", "r": "kàn diàn yǐng", "ok": [["电影", "diàn yǐng"]], "f": {"club": ["电影社", "diàn yǐng shè"]}},
+   "hobby.series": {"t": "看电视剧", "r": "kàn diàn shì jù", "ok": [["追剧", "zhuī jù"], ["电视剧", "diàn shì jù"]], "f": {"club": ["影视社", "yǐng shì shè"]}},
+   "hobby.video-games": {"t": "玩游戏", "r": "wán yóu xì", "ok": [["打游戏", "dǎ yóu xì"], ["游戏", "yóu xì"], ["玩电脑游戏", "wán diàn nǎo yóu xì"]], "f": {"club": ["游戏社", "yóu xì shè"]}},
+   "hobby.cooking": {"t": "做饭", "r": "zuò fàn", "ok": [["做菜", "zuò cài"], ["烹饪", "pēng rèn"]], "f": {"club": ["烹饪社", "pēng rèn shè"]}},
+   "hobby.baking": {"t": "烘焙", "r": "hōng bèi", "ok": [["做蛋糕", "zuò dàn gāo"], ["烤蛋糕", "kǎo dàn gāo"], ["烤面包", "kǎo miàn bāo"]], "f": {"club": ["烘焙社", "hōng bèi shè"]}},
+   "hobby.football": {"t": "踢足球", "r": "tī zú qiú", "ok": [["足球", "zú qiú"]], "f": {"club": ["足球社", "zú qiú shè"]}},
+   "hobby.basketball": {"t": "打篮球", "r": "dǎ lán qiú", "ok": [["篮球", "lán qiú"]], "f": {"club": ["篮球社", "lán qiú shè"]}},
+   "hobby.badminton": {"t": "打羽毛球", "r": "dǎ yǔ máo qiú", "ok": [["羽毛球", "yǔ máo qiú"]], "f": {"club": ["羽毛球社", "yǔ máo qiú shè"]}},
+   "hobby.running": {"t": "跑步", "r": "pǎo bù", "f": {"club": ["跑步社", "pǎo bù shè"]}},
+   "hobby.cycling": {"t": "骑车", "r": "qí chē", "ok": [["骑自行车", "qí zì xíng chē"], ["骑行", "qí xíng"]], "f": {"club": ["骑行社", "qí xíng shè"]}},
+   "hobby.hiking": {"t": "爬山", "r": "pá shān", "ok": [["徒步", "tú bù"], ["登山", "dēng shān"]], "f": {"club": ["登山社", "dēng shān shè"]}},
+   "hobby.swimming": {"t": "游泳", "r": "yóu yǒng", "f": {"club": ["游泳社", "yóu yǒng shè"]}},
+   "hobby.yoga": {"t": "练瑜伽", "r": "liàn yú jiā", "ok": [["瑜伽", "yú jiā"], ["做瑜伽", "zuò yú jiā"]], "f": {"club": ["瑜伽社", "yú jiā shè"]}},
+   "hobby.dancing": {"t": "跳舞", "r": "tiào wǔ", "f": {"club": ["舞蹈社", "wǔ dǎo shè"]}},
+   "hobby.singing": {"t": "唱歌", "r": "chàng gē", "f": {"club": ["合唱团", "hé chàng tuán"]}},
+   "hobby.drawing": {"t": "画画", "r": "huà huà", "ok": [["画画儿", "huà huàr"]], "f": {"club": ["美术社", "měi shù shè"]}},
+   "hobby.photography": {"t": "拍照", "r": "pāi zhào", "ok": [["摄影", "shè yǐng"], ["拍照片", "pāi zhào piàn"]], "f": {"club": ["摄影社", "shè yǐng shè"]}},
+   "hobby.gardening": {"t": "种花", "r": "zhòng huā", "ok": [["养花", "yǎng huā"], ["园艺", "yuán yì"], ["种菜", "zhòng cài"]], "f": {"club": ["园艺社", "yuán yì shè"]}},
+   "hobby.travelling": {"t": "旅游", "r": "lǚ yóu", "ok": [["旅行", "lǚ xíng"], ["去旅游", "qù lǚ yóu"]], "f": {"club": ["旅行俱乐部", "lǚ xíng jù lè bù"]}},
+   "hobby.fishing": {"t": "钓鱼", "r": "diào yú", "f": {"club": ["钓鱼社", "diào yú shè"]}},
+   "hobby.board-games": {"t": "下棋", "r": "xià qí", "ok": [["玩桌游", "wán zhuō yóu"], ["桌游", "zhuō yóu"]], "f": {"club": ["棋社", "qí shè"]}},
+   "hobby.music": {"t": "音乐", "r": "yīn yuè", "ok": [["听音乐", "tīng yīn yuè"]], "f": {"club": ["音乐社", "yīn yuè shè"]}},
+   "hobby.sport": {"t": "运动", "r": "yùn dòng", "ok": [["体育", "tǐ yù"], ["做运动", "zuò yùn dòng"]], "f": {"club": ["体育社", "tǐ yù shè"]}}
+ },
+ "adj": {
+   "adj.fun": {"t": "好玩", "r": "hǎo wán", "ok": [["有意思", "yǒu yì si"], ["好玩儿", "hǎo wánr"]]},
+   "adj.difficult": {"t": "难", "r": "nán"},
+   "adj.beautiful": {"t": "漂亮", "r": "piào liang", "ok": [["好看", "hǎo kàn"], ["美", "měi"]]},
+   "adj.big": {"t": "大", "r": "dà"},
+   "adj.small": {"t": "小", "r": "xiǎo"},
+   "temp.cold": {"t": "冷", "r": "lěng", "ok": [["热", "rè"]]},
+   "adj.interesting": {"t": "有意思", "r": "yǒu yì si", "ok": [["有趣", "yǒu qù"]]}
+ },
+ "day": {
+   "day.mon": {"t": "星期一", "r": "xīng qī yī", "ok": [["礼拜一", "lǐ bài yī"], ["周一", "zhōu yī"]]},
+   "day.tue": {"t": "星期二", "r": "xīng qī èr", "ok": [["礼拜二", "lǐ bài èr"], ["周二", "zhōu èr"]]},
+   "day.wed": {"t": "星期三", "r": "xīng qī sān", "ok": [["礼拜三", "lǐ bài sān"], ["周三", "zhōu sān"]]},
+   "day.thu": {"t": "星期四", "r": "xīng qī sì", "ok": [["礼拜四", "lǐ bài sì"], ["周四", "zhōu sì"]]},
+   "day.fri": {"t": "星期五", "r": "xīng qī wǔ", "ok": [["礼拜五", "lǐ bài wǔ"], ["周五", "zhōu wǔ"]]},
+   "day.sat": {"t": "星期六", "r": "xīng qī liù", "ok": [["礼拜六", "lǐ bài liù"], ["周六", "zhōu liù"]]},
+   "day.sun": {"t": "星期天", "r": "xīng qī tiān", "ok": [["星期日", "xīng qī rì"], ["礼拜天", "lǐ bài tiān"], ["周日", "zhōu rì"]]},
+   "day.weekend": {"t": "周末", "r": "zhōu mò"}
+ },
+ "size": {
+   "adj.long": {"t": "长", "r": "cháng"},
+   "adj.big": {"t": "大", "r": "dà"},
+   "adj.small": {"t": "小", "r": "xiǎo"}
+ },
+ "body": {
+   "part.tail": {"t": "尾巴", "r": "wěi ba"},
+   "body.head": {"t": "头", "r": "tóu", "ok": ["脑袋"]},
+   "body.stomach": {"t": "肚子", "r": "dù zi", "ok": ["胃"]}
+ },
+ "helper": {
+   "helper.ambulance": {"t": "救护车", "r": "jiù hù chē", "ok": ["急救车"]},
+   "job.doctor": {"t": "医生", "r": "yī shēng", "ok": ["大夫"]}
+ },
+ "vehicle": {
+   "vehicle.bus": {"t": "公交车", "r": "gōng jiāo chē", "ok": [["公共汽车", "gōng gòng qì chē"], ["巴士", "bā shì"]], "f": {"by": ["坐公交车", "zuò gōng jiāo chē"]}},
+   "vehicle.train": {"t": "火车", "r": "huǒ chē", "f": {"by": ["坐火车", "zuò huǒ chē"]}},
+   "vehicle.metro": {"t": "地铁", "r": "dì tiě", "f": {"by": ["坐地铁", "zuò dì tiě"]}},
+   "vehicle.taxi": {"t": "出租车", "r": "chū zū chē", "ok": [["的士", "dī shì"], ["打车", "dǎ chē"]], "f": {"by": ["坐出租车", "zuò chū zū chē"]}},
+   "vehicle.car": {"t": "汽车", "r": "qì chē", "ok": [["小汽车", "xiǎo qì chē"], ["坐汽车", "zuò qì chē"]], "f": {"by": ["开车", "kāi chē"]}},
+   "vehicle.plane": {"t": "飞机", "r": "fēi jī", "f": {"by": ["坐飞机", "zuò fēi jī"]}},
+   "vehicle.ferry": {"t": "船", "r": "chuán", "ok": [["轮船", "lún chuán"], ["渡船", "dù chuán"]], "f": {"by": ["坐船", "zuò chuán"]}},
+   "vehicle.bike": {"t": "自行车", "r": "zì xíng chē", "ok": [["单车", "dān chē"], ["骑车", "qí chē"]], "f": {"by": ["骑自行车", "qí zì xíng chē"]}},
+   "vehicle.on-foot": {"t": "走路", "r": "zǒu lù", "f": {"by": ["走路", "zǒu lù"]}}
+ },
+ "taste": {
+   "taste.good": {"t": "好吃", "r": "hǎo chī", "ok": [["好喝", "hǎo hē"]]},
+   "taste.spicy": {"t": "辣", "r": "là"},
+   "taste.sweet": {"t": "甜", "r": "tián"}
+ },
+ "month": {
+  "month.jan": {"t": "一月", "r": "yī yuè"},
+  "month.feb": {"t": "二月", "r": "èr yuè"},
+  "month.mar": {"t": "三月", "r": "sān yuè"},
+  "month.apr": {"t": "四月", "r": "sì yuè"},
+  "month.may": {"t": "五月", "r": "wǔ yuè"},
+  "month.jun": {"t": "六月", "r": "liù yuè"},
+  "month.jul": {"t": "七月", "r": "qī yuè"},
+  "month.aug": {"t": "八月", "r": "bā yuè"},
+  "month.sep": {"t": "九月", "r": "jiǔ yuè"},
+  "month.oct": {"t": "十月", "r": "shí yuè"},
+  "month.nov": {"t": "十一月", "r": "shí yī yuè"},
+  "month.dec": {"t": "十二月", "r": "shí èr yuè"}
+ },
+ "clothes": {
+   "cloth.coat": {"t": "外套", "r": "wài tào", "ok": [["大衣", "dà yī"], ["羽绒服", "yǔ róng fú"], ["穿件外套", "chuān jiàn wài tào"], ["穿一件外套", "chuān yí jiàn wài tào"], ["穿上外套", "chuān shang wài tào"], ["穿大衣", "chuān dà yī"]], "f": {"m": ["件外套", "jiàn wài tào"], "on": ["穿外套", "chuān wài tào"]}},
+   "clothes.hat": {"t": "帽子", "r": "mào zi", "ok": [["戴上帽子", "dài shang mào zi"]], "f": {"m": ["顶帽子", "dǐng mào zi"], "on": ["戴帽子", "dài mào zi"]}},
+   "clothes.gloves": {"t": "手套", "r": "shǒu tào", "ok": [["戴上手套", "dài shang shǒu tào"]], "f": {"m": ["副手套", "fù shǒu tào"], "on": ["戴手套", "dài shǒu tào"]}},
+   "clothes.scarf": {"t": "围巾", "r": "wéi jīn", "ok": [["围围巾", "wéi wéi jīn"]], "f": {"m": ["条围巾", "tiáo wéi jīn"], "on": ["戴围巾", "dài wéi jīn"]}},
+   "clothes.boots": {"t": "靴子", "r": "xuē zi", "f": {"m": ["双靴子", "shuāng xuē zi"], "on": ["穿靴子", "chuān xuē zi"]}},
+   "clothes.shoes": {"t": "鞋子", "r": "xié zi", "ok": [["鞋", "xié"], ["穿鞋", "chuān xié"]], "f": {"m": ["双鞋子", "shuāng xié zi"], "on": ["穿鞋子", "chuān xié zi"]}},
+   "clothes.sweater": {"t": "毛衣", "r": "máo yī", "ok": [["穿件毛衣", "chuān jiàn máo yī"]], "f": {"m": ["件毛衣", "jiàn máo yī"], "on": ["穿毛衣", "chuān máo yī"]}},
+   "clothes.shirt": {"t": "衬衫", "r": "chèn shān", "ok": [["衬衣", "chèn yī"]], "f": {"m": ["件衬衫", "jiàn chèn shān"], "on": ["穿衬衫", "chuān chèn shān"]}},
+   "clothes.trousers": {"t": "裤子", "r": "kù zi", "ok": [["长裤", "cháng kù"]], "f": {"m": ["条裤子", "tiáo kù zi"], "on": ["穿裤子", "chuān kù zi"]}}
+ },
+ "when": {
+   "time.tomorrow": {"t": "明天", "r": "míng tiān"},
+   "part.evening": {"t": "晚上", "r": "wǎn shang", "ok": [["今天晚上", "jīn tiān wǎn shang"], ["今晚", "jīn wǎn"]]},
+   "time.nextweek": {"t": "下周", "r": "xià zhōu", "ok": [["下个星期", "xià ge xīng qī"], ["下星期", "xià xīng qī"], ["下个礼拜", "xià ge lǐ bài"]]},
+   "time.thisweekend": {"t": "这个周末", "r": "zhè ge zhōu mò", "ok": [["这周末", "zhè zhōu mò"]]},
+   "time.yesterday": {"t": "昨天", "r": "zuó tiān"},
+   "time.lastweek": {"t": "上周", "r": "shàng zhōu", "ok": [["上个星期", "shàng ge xīng qī"], ["上星期", "shàng xīng qī"], ["上个礼拜", "shàng ge lǐ bài"]]}
+ },
+ "book": {
+   "table.for": {"t": "一张桌子", "r": "yì zhāng zhuō zi", "ok": [["一个位子", "yí gè wèi zi"], ["一个位置", "yí gè wèi zhi"], ["桌子", "zhuō zi"], ["位子", "wèi zi"], ["位置", "wèi zhi"], ["一张桌", "yì zhāng zhuō"]]},
+   "for.nights": {"t": "一个房间", "r": "yí gè fáng jiān", "ok": [["房间", "fáng jiān"], ["一间房", "yì jiān fáng"], ["酒店", "jiǔ diàn"]]},
+   "ticket.to": {"t": "一张票", "r": "yì zhāng piào", "ok": [["票", "piào"], ["火车票", "huǒ chē piào"], ["两张票", "liǎng zhāng piào"]]}
  }
 }

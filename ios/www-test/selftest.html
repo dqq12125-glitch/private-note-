@@ -15,8 +15,9 @@
   run=share ：shareFile 弹分享面板；run=pick：backupPick 弹文件选择器。弹没弹出来由原生的状态行（UI 测试读）判断。
   run=store ：订阅：问一次商品（iapProducts）；有商品就开始买第一个（弹购买面板，UI 测试看它弹没弹出来，不点）。
               云上的模拟器没有本地 App Store（xcodebuild test 不把 Store.storekit 交给模拟器），多半一个商品都没有，只记下来。
-  iPhone 才有的 13 个（订阅、通过 Apple 登录、口语题的本机识别）在 run=all 里只测「当场回」的几样（参数不对、这个包没有登录权限）和不弹界面的几样；
-  iapRestore（可能要输 Apple 账户密码）、iapManage、真的 appleSignIn 只有按钮。
+  iPhone 才有的 17 个（订阅、通过 Apple 登录、口语题的本机识别、年龄和地方）在 run=all 里只测「当场回」的几样（参数不对、这个包没有登录权限）和不弹界面的几样；
+  iapRestore（可能要输 Apple 账户密码）、iapManage、真的 appleSignIn、真的 ageRange（可能弹苹果的面板）、confirmOwner（弹面容 / 密码）、
+  appTransaction（没登录 App Store 时可能要等很久）只有按钮。
   本机识别：speechState 一定要回、形状对；speechStart 带 ask:false（不弹权限框），模拟器多半回 unavailable（没有本机识别）/ not-asked（还没问过权限），
   也算过——要证明的只是桥通、这几种情况网页认得；speechFeed 对着没在听的编号送一段（原生不管、不回话、不崩）；
   万一真的开起来了，送 3 段静音（speechFeed），马上 speechStop，要收到事件 echo-speech 的 end，fed 是 3。
@@ -52,6 +53,9 @@
   <button id="b-restore" aria-label="selftest-restore">♻️ 恢复购买</button>
   <button id="b-manage" aria-label="selftest-manage">🧾 管理订阅</button>
   <button id="b-apple" aria-label="selftest-apple">🔑 通过 Apple 登录</button>
+  <button id="b-age" aria-label="selftest-age">🎂 问苹果多大</button>
+  <button id="b-owner" aria-label="selftest-owner">🙂 手机主人</button>
+  <button id="b-apptx" aria-label="selftest-apptx">📄 App 交易</button>
 </div>
 <ol id="list"></ol>
 <script>
@@ -67,15 +71,17 @@
     hasKey: ['sync', 0], setKey: ['sync', 1], wsOpen: ['async', 2], wsSend: ['async', 2], wsClose: ['async', 1], post: ['async', 3],
     setOrientation: ['sync', 1], version: ['sync', 0], diag: ['sync', 0], takeRecovered: ['sync', 0], edition: ['sync', 0], books: ['sync', 0],
     verUrl: ['sync', 0], storage: ['sync', 0], hasPin: ['sync', 0], checkPin: ['sync', 1], pinStatus: ['sync', 0], setPin: ['sync', 1],
-    micPermission: ['sync', 0], openAppSettings: ['sync', 0], backupWrite: ['sync', 1], backupList: ['sync', 0], backupRead: ['sync', 1],
+    micPermission: ['sync', 0], openAppSettings: ['sync', 0], backupWrite: ['sync', 1], backupList: ['sync', 0], backupWriteFor: ['sync', 2], backupListAll: ['sync', 0], backupRead: ['sync', 1],
     backupPick: ['sync', 0], shareText: ['sync', 2], shareFile: ['sync', 3],
     // iPhone 才有的（tests/ios.test.js 的 IOS_ONLY）：订阅、通过 Apple 登录
     iapProducts: ['async', 2], iapBuy: ['async', 3], iapRestore: ['async', 1], iapCurrent: ['async', 1], iapPending: ['async', 1],
     iapFinish: ['async', 2], iapManage: ['async', 1], appleSignIn: ['async', 2], appleCredentialState: ['async', 2],
     // 口语题的本机识别（LocalSpeech.swift；声音由网页 speechFeed 送过去）
-    speechState: ['async', 1], speechStart: ['async', 2], speechFeed: ['async', 2], speechStop: ['async', 1]
+    speechState: ['async', 1], speechStart: ['async', 2], speechFeed: ['async', 2], speechStop: ['async', 1],
+    // 年龄和地方（AgeRange.swift、Owner.swift、Store.swift）
+    ageRange: ['async', 2], confirmOwner: ['async', 1], storefront: ['async', 1], appTransaction: ['async', 1]
   };
-  var IOS_ONLY = ['iapProducts', 'iapBuy', 'iapRestore', 'iapCurrent', 'iapPending', 'iapFinish', 'iapManage', 'appleSignIn', 'appleCredentialState', 'speechState', 'speechStart', 'speechFeed', 'speechStop'];
+  var IOS_ONLY = ['iapProducts', 'iapBuy', 'iapRestore', 'iapCurrent', 'iapPending', 'iapFinish', 'iapManage', 'appleSignIn', 'appleCredentialState', 'speechState', 'speechStart', 'speechFeed', 'speechStop', 'ageRange', 'confirmOwner', 'storefront', 'appTransaction'];
 
   function show(t) { try { return typeof t === 'string' ? t.slice(0, 140) : JSON.stringify(t).slice(0, 140); } catch (e) { return String(t); } }
   function add(name, ok, got, note) {
@@ -395,6 +401,17 @@
         return { ok: w === true && !!it && /^\d{4}-\d{2}-\d{2}$/.test(it.date) && it.size === 14 && it.time > 0 && back === '{"selftest":1}', got: { write: w, item: it, read: back } };
       });
     } else add('backupWrite', 'skip', '', '今天已经有备份了：不盖掉');
+    // 别的语言另有一套：今天还没有西语的才测写
+    var ba = J(N.backupListAll()), esName = 'echo-save-es-' + today() + '.json';
+    check('backupListAll', function () { return { ok: Array.isArray(ba) && ba.every(function (b) { return /^[a-z]{2,3}$/.test(b.lang); }), got: ba ? ba.length + ' 份' : ba }; });
+    check('backupWriteFor(语言不对、不是存档)', function () { var a = N.backupWriteFor('../x', '{}'), b = N.backupWriteFor('es', 'not json'); return { ok: a === false && b === false, got: [a, b] }; });
+    if (ba && !ba.some(function (b) { return b.name.indexOf('echo-save-es-' + today()) === 0; })) {
+      check('backupWriteFor', function () {
+        var w = N.backupWriteFor('es', '{"selftest":2}'), it = (J(N.backupListAll()) || []).filter(function (b) { return b.name === esName; })[0];
+        var en = (J(N.backupList()) || []).some(function (b) { return b.name === esName; }), back = N.backupRead(esName);
+        return { ok: w === true && !!it && it.lang === 'es' && !en && back === '{"selftest":2}', got: { write: w, item: it, inEnglishList: en, read: back } };
+      });
+    } else add('backupWriteFor', 'skip', '', '今天已经有西语的备份了：不盖掉');
     check('shareText(空)', function () { var r = N.shareText('t', ''); return { ok: r === false, got: r }; });
     check('shareFile(坏名字)', function () { var a = N.shareFile('t', '../x.json', '{}'), b = N.shareFile('t', 'x.exe', '{}'); return { ok: a === false && b === false, got: [a, b] }; });
   }
@@ -476,6 +493,26 @@
       add('appleSignIn(这个包没有权限)', 'skip', '', '这个包带了登录权限：按「通过 Apple 登录」试');
     }
     check('iapRestore / iapManage', function () { return { ok: typeof N.iapRestore === 'function' && typeof N.iapManage === 'function', got: '在', note: '会弹系统界面：按按钮试' }; });
+  }
+
+  // ---------- 五之二、年龄和地方（只测不弹界面的）：苹果的年龄范围只看不问、商店国家 ----------
+  // 正好三样、种类对；多出一样（比如苹果给的岁数）就算没过
+  function ageShape(j) {
+    return !!j && Object.keys(j).sort().join() === 'checked,cls,required' && ['child', 'teen', 'adult', 'none'].indexOf(j.cls) >= 0 && typeof j.checked === 'boolean' && typeof j.required === 'boolean';
+  }
+  async function age() {
+    var d = J(N.diag()) || {};
+    check('diag.ageRange', function () { return { ok: typeof d.ageRange === 'boolean', got: d.ageRange, note: '带了年龄范围权限的包、系统 26.0 起才是 true' }; });
+    var r = await nativeCall(function (id) { return N.ageRange(id, 'look'); }, 10000), j = J(r.data);
+    if (r.type === 'timeout') add('ageRange(只看)', 'warn', r, '10 秒没回：系统在问苹果');
+    else add('ageRange(只看)', r.type === 'ok' && ageShape(j) && j.cls === 'none' && j.checked === false, j || r, '不弹面板：只有 required 有用');
+    if (d.ageRange === false) {
+      r = await nativeCall(function (id) { return N.ageRange(id); }); j = J(r.data);
+      add('ageRange(这个包没有权限)', r.type === 'ok' && ageShape(j) && j.cls === 'none' && !j.checked && !j.required, j || r, '当场回「没确认」，不算出错');
+    } else add('ageRange(这个包没有权限)', 'skip', '', '这个包带了权限：按「问苹果多大」试');
+    r = await nativeCall(function (id) { return N.storefront(id); }, 10000);
+    storeAnswer('storefront', r, function (x) { return typeof x.code === 'string' && /^([A-Z]{3})?$/.test(x.code) && Object.keys(x).length === 1; }, '没登录 App Store 时是空的');
+    check('confirmOwner / appTransaction', function () { return { ok: typeof N.confirmOwner === 'function' && typeof N.appTransaction === 'function', got: '在', note: '会弹系统界面 / 可能很慢：按按钮试' }; });
   }
 
   // ---------- 六、口语题的本机识别（LocalSpeech.swift）：不弹权限框，只看桥通不通、回的话网页认不认得 ----------
@@ -564,13 +601,16 @@
   document.getElementById('b-restore').addEventListener('click', manual('iapRestore(按钮)', function (id) { return N.iapRestore(id); }));
   document.getElementById('b-manage').addEventListener('click', manual('iapManage(按钮)', function (id) { return N.iapManage(id); }));
   document.getElementById('b-apple').addEventListener('click', manual('appleSignIn(按钮)', function (id) { return N.appleSignIn(id, nonce()); }));
+  document.getElementById('b-age').addEventListener('click', manual('ageRange(按钮)', function (id) { return N.ageRange(id); }));
+  document.getElementById('b-owner').addEventListener('click', manual('confirmOwner(按钮)', function (id) { return N.confirmOwner(id); }));
+  document.getElementById('b-apptx').addEventListener('click', manual('appTransaction(按钮)', function (id) { return N.appTransaction(id); }));
   // 原生发来的订阅事件（续费、退款、家长批准）：记下来
   window.addEventListener('echo-iap', function (e) { R.ui.iap = (R.ui.iap || []).concat([e.detail && { kind: e.detail.kind, productId: e.detail.productId }]); });
 
   (async function () {
     if (!N) { add('env.native', false, '没有 window.EchoNative'); finish(); return; }
     try {
-      if (run === 'all') { await env(); await syncMethods(); await asyncMethods(); await account(); await speech(); await media(); }
+      if (run === 'all') { await env(); await syncMethods(); await asyncMethods(); await account(); await age(); await speech(); await media(); }
       else if (run === 'store') await store();
       else if (run === 'packs') await packs();
       else if (run === 'packs2') await packs2();

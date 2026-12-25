@@ -1,8 +1,8 @@
 // 篮子：捡到的东西真的有用处（finds.js）：node tests/basket.test.js [--data 只查数据，不开浏览器] [--gpu 真显卡] [--shots 目录 另存几张截图]
-// 数据：吃的 18 样、17 种属性各最爱吃 2 样、四门课的台词（日语带读音、念假名）、每天想要东西的人（只挑平常的岛民、同一天算得一样、想要的那样当天镇上一定有）、经验怎么算；
+// 数据：吃的 18 样、17 种属性各最爱吃 2 样、四门课的台词（日语带读音、念假名）、每天想要东西的人（只挑平常的岛民、同一天算得一样、想要的那样当天镇上一定有；一年 366 天、13 座小镇，天天每座至少一个人）、经验怎么算；
 // 浏览器（Playwright Chromium）：老存档补篮子（最多 3 个、只补一次）、捡到放进篮子、卡片上那一行小字、篮子那一页（个数、按钮、心、在哪儿常见）、
 // 喂伙伴（经验、跳一下冒心、每天 5 次、吃饱了不扣东西、第二天又能喂）、岛民头上的泡泡、按 A 问要东西（没有 → 在哪儿找；有 → 跟读 / 不说直接给，
-// 识别只听写、说错了不算、给了 10 金币一天一次、之后说平常的话、「以后再说」接着说平常的话）、委托本里那一块、英文界面没有中文、别的语言的课、三维两种画面都画泡泡和心
+// 识别只听写、说错了不算、给了 10 金币一天一次、之后说平常的话、「以后再说」接着说平常的话）、委托本里那一块、委托一条没做 / 做了一半 / 全做完时一年里每天每座小镇都有人想要东西、英文界面没有中文、别的语言的课、三维两种画面都画泡泡和心
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), ROOT = path.join(__dirname, '..');
 let fails = 0, n = 0; const ok = (c, s, more) => { n++; if (!c) { fails++; console.log('✗ ' + s + (more === undefined ? '' : '\n    ' + JSON.stringify(more).slice(0, 700))); } return c; }, say = s => console.log('· ' + s);
@@ -16,6 +16,7 @@ const load = f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), w
 ['vendor/three.min.js', 'maps.js', 'people.js', 'story.js', ...[...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/src="(isles\/[^"]+\.js)"/g)].map(m => m[1]), 'props3d.js', 'finds.js', 'quests.js', 'dex.js'].forEach(load);
 const F = w.EchoFinds, EM = w.EchoMaps, Q = w.QUESTS, DEX = w.DEX;
 const DAYS = [...Array(60)].map((_, i) => new Date(Date.UTC(2026, 11, 1 + i * 2)).toISOString().slice(0, 10));
+const YEAR = [...Array(366)].map((_, i) => new Date(Date.UTC(2028, 0, 1 + i)).toISOString().slice(0, 10));   // 2028 是闰年：366 个日期都有
 function data() {
   // ---- 吃的、最爱吃 ----
   ok(F.FOOD.length === 18 && F.FOOD.every(k => F.WORDS[k]), '吃的 18 样，都在 32 样里', F.FOOD);
@@ -56,6 +57,12 @@ function data() {
       W.forEach(x => { const nn = m.npcs.find(p => String(p.id) === x.npc); ok(nn && F.ordinary(m, nn), `${m.id} ${d} #${x.npc} 是平常的岛民`); ok(pool.has(x.name), `${m.id} ${d} 要的 ${x.name} 是这座岛常见的`); per[x.name] = (per[x.name] || 0) + 1; ppl[m.id].add(x.npc); });
       const P = F.plan(m, d, s).map(q => q.name); ok(W.every(x => P.includes(x.name)), `${m.id} ${d} 要的东西今天镇上一定放了`, [W, P]);
     });
+  });
+  // 每座小镇天天至少一个人（12-23：两个平常的人后来都当了委托人，t6 / t7 / t11 / t12 就再也没有人想要东西了）
+  ok(YEAR.length === 366 && YEAR[59] === '2028-02-29' && YEAR[365] === '2028-12-31', '一年 366 个日期', [YEAR[0], YEAR[59], YEAR[365]]);
+  towns.forEach(m => {
+    const bad = []; YEAR.forEach(d => [0, 5, 99990].forEach(s => { const W = F.wants(m, d, s); if (!W.length || !W.every(x => { const p = m.npcs.find(q => String(q.id) === x.npc); return p && F.ordinary(m, p); })) bad.push(d + '/' + s); }));
+    ok(!bad.length, m.id + ' 一年里每一天都有人想要东西', [bad.length, bad.slice(0, 5)]);
   });
   ok(two > all * .3 && two < all * .7, '大约一半的日子是两个人', [two, all]);
   ok(towns.every(m => ppl[m.id].size >= Math.min(2, m.npcs.filter(n => F.ordinary(m, n)).length)), '不是天天同一个人要', Object.fromEntries(Object.entries(ppl).map(([k, v]) => [k, [...v]])));
@@ -198,6 +205,22 @@ async function browser() {
   await t.face(two.W[0].npc); await t.A(); await t.pick(0); await t.E(() => document.querySelector('#w-skip').click()); await t.W(300); await t.typed(); d = await t.dlg(); f = await t.f();
   r = await t.E(() => ({ coins: EchoWorld._debug().E.S.coins, spoken: EchoWorld._debug().E.S.stats.spoken, wrong: JSON.stringify(EchoWorld._debug().E.S.rev || {}).includes('here you are') }));
   ok(d && /Thank you/.test(d.en) && r.coins === c0 + 10 && r.spoken === s0 && f.has[two.W[0].name] === 0 && !r.wrong, '「现在不方便说，直接给」：照样给 10 金币，不算开口、不进复习', [d, r]); await t.end();
+  await t.ctx.close();
+
+  // ---- 委托一条没做 / 做了一半 / 全做完：一年里每一天，去过的 13 座小镇都有人想要东西 ----
+  t = await open({}, { day: DAY, finds: { s: 5, d: DAY, got: [], c: 0, n: {}, g: [] } }); await t.go('t0'); await t.W(300); await t.closeDlg();
+  for (const [k, name] of [[0, '一条没做'], [1, '做了一半'], [2, '全做完']]) {
+    r = await t.E(([k, YEAR]) => {
+      const E = EchoWorld._debug().E, WS = E.S.world, day0 = E.dayStr, s0 = WS.finds.s, vis0 = WS.visited, flags0 = WS.flags, bad = []; let rows = 0;
+      WS.flags = Object.assign({}, flags0); QUESTS.list.forEach((q, i) => { delete WS.flags['q:' + q.id]; if (k === 2 || (k === 1 && i % 2)) WS.flags['q:' + q.id] = 3; });
+      WS.visited = Object.fromEntries([...Array(13).keys()].map(i => [i, 1])); WS.finds.s = 100 + k;   // 换一个数：当天算过的不拿来用
+      const done = EchoWorld.quests().filter(q => q.state === 'done').length, all = QUESTS.list.length;
+      YEAR.forEach(d => { E.dayStr = x => (x ? day0(x) : d); const L = EchoFinds.wantsToday(); rows += L.length; for (let z = 0; z < 13; z++) if (!L.some(x => x.z === z && x.name && x.who)) bad.push(d + ' t' + z); });
+      E.dayStr = day0; WS.finds.s = s0; WS.visited = vis0; WS.flags = flags0;
+      return { done, all, rows, bad: bad.length, eg: bad.slice(0, 5) };
+    }, [k, YEAR]);
+    ok(r.done === [0, Math.floor(r.all / 2), r.all][k] && !r.bad && r.rows >= 366 * 13, '委托' + name + '：一年里每天每座小镇都有人想要东西', r);
+  }
   await t.ctx.close();
 
   // ---- 英文界面：没有中文 ----

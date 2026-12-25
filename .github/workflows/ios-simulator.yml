@@ -26,7 +26,8 @@ jobs:
   simulator:
     name: Build and test on the iOS Simulator
     # macos-26（Apple 芯片）：2026-11 上默认 Xcode 26.6，装着 iOS 26.2 / 26.4 / 26.5 的模拟器（runner-images 的 macos-26-arm64-Readme.md）
-    runs-on: macos-26
+    # 标签名里带 -intel 就换成 Intel 的机器（排不到 Apple 芯片的时候用，和 ios-testflight.yml 一样）
+    runs-on: ${{ contains(github.ref_name, '-intel') && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -110,7 +111,11 @@ jobs:
           IFS=$'\t' read -r udid os name < <(node ios/scripts/pick-simulator.mjs --prefer 26.2,26.1 --name "iPhone 17")
           echo "StoreKit tests on $name, iOS $os ($udid)" | tee "$OUT/storekit-simulator.txt"
           case "$os" in 26.2*|26.1*) ;; *) echo "::warning::No iOS 26.2 / 26.1 simulator on this runner: the StoreKit tests run on iOS $os, where SKTestSession is known to fail (FB22237318)";; esac
+          # 先把模拟器开好再测：让 xcodebuild 自己冷启动时，买东西会弹「Sign in to Apple Account」，「请求购买」就卡住（2026-12-22 在 Mac 上量的）
+          xcrun simctl boot "$udid" 2>/dev/null || true
+          xcrun simctl bootstatus "$udid" -b || true
           xcodebuild test-without-building \
+            -parallel-testing-enabled NO \
             -project ios/EchoIsland.xcodeproj -scheme EchoIsland -configuration Debug \
             -destination "id=$udid" -destination-timeout 180 \
             -derivedDataPath "$DERIVED" \

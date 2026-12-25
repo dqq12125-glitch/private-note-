@@ -19,11 +19,17 @@
 | `wrangler.toml` | Worker 的配置：D1 绑定、每天的定时任务、每分钟限流绑定、不保密的配置（`[vars]`） |
 | `migrations/0001_init.sql` | D1 表结构（每张表在文件里有说明） |
 | `migrations/0002_talk_bank.sql` | AI 加时包：余额 `talk_bank`、买过的每一笔 `bank_tx`、正在聊的记下当天额度 |
+| `migrations/0003_refund_order.sql` | 退款分得清先后：订阅记下是哪一期（`bought_at`）、撤销退款的时间（`reversed_at`）。**先跑它再部署**，不然买东西会报错 |
+| `migrations/0004_notice.sql` | 家长同意过的账号改大年龄时，信里那个「改回来」的链接（`consents.notice_hash`）。**先跑它再部署**，不然家长同意、改年龄会报错 |
+| `migrations/0005_us.sql` | 美国上架（2026-12-25）：账号停住（`users` 的 `app_tx`、`paused_at`、`paused_why`、`delete_at`）、只记次数的 `counts`（哪天、哪里、哪一类、几次）。只加列、加表。**先跑它再部署**：老的程序照样能在新表上跑，新的程序在老表上连登录都会报错 |
+| `src/region.js` | 哪里、几岁、能用哪样：查 `CLOSED` 那张表（API.md §8「在哪、几岁、能用哪样」），`/v1/health` 的 `here` / `us` / `away` |
+| `src/pause.js` | 停住账号、到日子删、恢复、删号（API.md §4「停住的账号」） |
 | `src/index.js` | 入口和路由、CORS、定时任务 |
 | `src/config.js` | 读配置（全部的默认值都在这里），正式环境的主机白名单 |
 | `src/auth.js` | 邮箱验证码、Sign in with Apple、会话、退出、撤销 Apple 授权 |
 | `src/me.js` | `/v1/me`：看、改、删号；家长同意挡哪些功能 |
-| `src/consent.js` | 家长同意：发邮件、家长看的网页（中英文）、同意 / 撤回 |
+| `src/consent.js` | 家长同意：发邮件、家长看的网页（中英文）、同意 / 撤回 / 「改回 13 岁以下」 |
+| `src/who.js` | 是谁：账号上的年龄和手机带来的 `who` 取小；成年人不和小孩角色聊；生活情景能不能开 |
 | `src/iap.js` / `src/jws.js` / `src/x509.js` | 订阅：验 App Store 的签名数据（证书链到 Apple Root CA – G3）、服务器通知 V2；Apple 身份令牌；client_secret |
 | `src/quota.js` | 三种计量、按用户时区过日子、实时聊天的开始 / 心跳 / 结算（超出当天额度的从加时包扣） |
 | `src/bank.js` | AI 加时包（消耗型内购）：加、退款扣回、同一笔只动一次余额 |
@@ -49,7 +55,7 @@
 
 **额度几点重置：** 按用户设备报的时区（登录时报 `tzOffsetMin`，`PATCH /v1/me` 也能改）的本地零点。时区夹在 −12:00…+14:00、按 15 分钟取整；**第一次报的直接用，以后离上次改不到 7 天的不认**（不然来回换时区就能每天多拿一份额度；夏令时一年只改两次，不受影响）。从没报过就按 UTC。
 
-**孩子：** 只存年龄段（`child` 13 岁以下、`teen` 13–17、`adult`），不存生日。年龄段没设、或者是 `child` 又没有家长同意时，**实时聊天、检测的自由回答判分、聊天打勾**（会把孩子自由说的话发给 AI 的三样，配置 `CONSENT_GATED`）回 403。读句子的识别、点评、合成、翻译不挡（识别结果只拿来和目标句子比，什么都不存）。孩子不能自己把年龄段改大（家长同意过的除外）。家长同意用「email plus」：家长邮件 → 网页（打开不算，按按钮才算，因为邮箱的安全扫描会自动打开链接）→ 记下同意时间 → 再发一封确认信，里面有随时撤回的链接。
+**孩子：** 只存年龄段（`child` 13 岁以下、`teen` 13–17、`adult`），不存生日。年龄段没设、或者是 `child` 又没有家长同意时，**实时聊天、检测的自由回答判分、聊天打勾**（会把孩子自由说的话发给 AI 的三样，配置 `CONSENT_GATED`）回 403。读句子的识别、点评、合成、翻译不挡（识别结果只拿来和目标句子比，什么都不存）。孩子不能自己把年龄段改大（家长同意过的除外；那时先给家长发信，信发不出去就不改）。手机每次带上是谁（`who`），和账号上的取小：孩子拿着登了大人账号的手机，那三样也回 403（`need: "who"`）。家长撤回、或者点信里的「改回来」，账号同时变回 13 岁以下，正在聊的那一段最多 20 秒内停。家长同意用「email plus」：家长邮件 → 网页（打开不算，按按钮才算，因为邮箱的安全扫描会自动打开链接）→ 记下同意时间 → 再发一封确认信，里面有随时撤回的链接。
 
 **存什么：** 不存聊天记录、录音；只有孩子在某句 AI 的话上按了「举报」，那段的最后几句（最多 8 句）存 90 天。登录码、会话、同意链接只存哈希；限流表里的 IP、邮箱也只存带密钥的哈希。Apple 的 refresh token（删号时撤销用）用 `DATA_KEY` 加密存。删号马上删光这个人的所有行。
 
@@ -106,10 +112,13 @@
 | --- | --- | --- |
 | `ENVIRONMENT` | `production`（toml 里） | `production` 时：测试钩子不认、上游只许 `*.aliyuncs.com` / `generativelanguage.googleapis.com` / `appleid.apple.com` / `api.resend.com`、邮件不许只打印 |
 | `COMPANY_NAME` | Echo of Forest Pty Ltd | 邮件和同意页上 |
+| `COMPANY_CONTACT` | 空 | 停号那封信的落款：公司地址、电话。**不要写进 `wrangler.toml`**（仓库是公开的），上架那天用 `npx wrangler secret put COMPANY_CONTACT` 放；没设就只写公司名 |
 | `PUBLIC_URL` | 空（用请求的地址） | 家长同意链接的前缀，填真的 `https://` 域名 |
 | `PRIVACY_URL` | 空 | 同意页上的隐私政策链接 |
-| `PLANS` | 免费 5 分钟 / 400 / 300，月付 15 / 1500 / 1500（2026-12-21 起，原来 30），年付 20 / 1500 / 1500 | 每天的额度：`talkMin` 聊天分钟、`asrN` 识别次数、`auxN` 别的 AI 调用次数 |
-| `CONSENT_GATED` | `talk,place,steps` | 孩子没有家长同意时不能用的功能 |
+| `PLANS` | 免费 5 分钟 / 600 / 600，月付 15（2026-12-21 起，原来 30）/ 600 / 600，年付 20 / 600 / 600（2026-12-25 起，识别和别的调用大家一样多；原来免费 400 / 300、会员 1500 / 1500） | 每天的额度：`talkMin` 聊天分钟、`asrN` 识别次数、`auxN` 别的 AI 调用次数 |
+| `CLOSED` | 见 `wrangler.toml` | **哪里、几岁、关掉哪样**（2026-12-25，来由在 `handoff/legal/us/plan.md` 第 3 节，说明在 API.md §8「在哪、几岁、能用哪样」）。JSON：键是 `out`（美国以外）、`us`（美国其他）、两个字母的州、`state`（在美国看不出州）；里面 `child` / `teen` / `adult` 写关掉哪几样（`talk steps place tip gen asr tts zh report`，`*` = 全部），`need` 是成年人要什么证明（`self` / `apple` / `checked`），`ask` 打开 App 就问年龄段，`why` 用哪句话（`age` / `ny` / `state`）。只写要改的那几格，别的照默认。**州法变了就改这里、重新部署，不用发新包**。写错了整台 503 `config`，不会悄悄全开 |
+| `CONSENT_GATED` | `talk,place,steps` | 孩子没有家长同意时不能用的功能（孩子那一栏现在全关着，暂时走不到） |
+| `SCENES_OFF` | 空 | 关掉哪几件生活情景（`talk-scenes.js` 的编号，逗号隔开；`all` = 全关）。只能关，不能打开 App 里没有的；`GET /v1/me` 的 `scenes` 跟着变，App 就不出那张卡 |
 | `RATE` | 见 `src/config.js` 的 `DEF_RATE` | 登录码（每邮箱每小时 5、每 IP 20）、登录尝试（每 IP 每小时 60）、举报（每天 20）、同意邮件（每天 5）；没有限流绑定时的每分钟上限 |
 | `[[ratelimits]]` `RL_AI_USER` / `RL_AI_IP` / `RL_WS_USER` | 60 / 240 / 12 每分钟 | 每个账号 / 每个 IP 的 AI 调用、每个账号开 WebSocket |
 | `DS_HTTP_BASE` / `DS_WS_BASE` | `https://` / `wss://dashscope-intl.aliyuncs.com` | 阿里云地址（工作空间专属域名见上） |
@@ -126,12 +135,15 @@
 | `TEST_QUESTS` | 空 | **只给测试用**（`TEST_HOOKS=1` 而且不是正式环境才认）：委托译文的小样，JSON，形状和 `talk-courses.js` 的 `quests` 一样，并到它上面（同一个 id 以小样为准）。`test/quests-sample.cjs` 是现成的小样 |
 | `SPEECH_LANGS` | `en,es,ja,zh` | 口语题识别（`/v1/asr`、`/v1/asr-rt`）和现场合成（`/v1/tts`）认哪些语言（API.md §8 的 `lang`）。只认这四种，写别的会被忽略，英语一直在；`GET /v1/me` 的 `speechLangs` 就是它——App 看这个决定别的语言的课走不走服务器。某门语言的识别 / 合成上线后发现不行，从这里去掉即可（改 `[vars]`，不用改 App） |
 | `TTS_VOICES` | `{"es":{"f":"Sonrisa","m":"Bodega"},"ja":{"f":"Ono Anna","m":"Ryan"},"zh":{"f":"Serena","m":"Ryan"}}` | 别的语言现场合成用的音色（女 `f` / 男 `m`；只写要改的那几个就行，英语照旧 `TTS_VOICE_F` / `TTS_VOICE_M`）。默认是说这门语言地道的那几个，和实时聊天用的同名；**2026-11-21 对着真的阿里云（北京区）实测过**：合成模型认这些名字，合成出来的西语 / 日语 / 中文识别一字不差。换国际版时再对着它的音色表核对一遍 |
-| `AI_PROVIDER` / `AI_PROVIDER_UNDER18` | `dashscope` / 空 | 用哪家 AI：`dashscope` / `gemini`；第二个是儿童 / 青少年账号另走哪家（空 = 一样）。写错了 503 `config`（见「Gemini」一节） |
-| `GM_TALK_MODEL` / `GM_ASR_MODEL` / `GM_ASR_RT_MODEL` / `GM_EVAL_MODEL` / `GM_TTS_MODEL` | `gemini-4-live` / `gemini-3.5-transcribe` / `gemini-3.5-transcribe-live` / `gemini-3.5-flash-lite` / `gemini-3.8-flash-lite-tts` | 谷歌那边各用哪个模型 |
+| `AI_PROVIDER` / `AI_PROVIDER_UNDER18` | 程序里的默认是 `dashscope`，`wrangler.toml` 里写着 `gemini`（线上 2026-12-25 切过去的）/ 空 | 用哪家 AI：`dashscope` / `gemini`；第二个是儿童 / 青少年账号另走哪家（空 = 一样）。写错了 503 `config`（见「Gemini」一节） |
+| `GM_TALK_MODEL` / `GM_ASR_MODEL` / `GM_ASR_RT_MODEL` / `GM_EVAL_MODEL` / `GM_TTS_MODEL` | `gemini-4-live` / `gemini-transcribe-1` / `gemini-transcribe-live-1` / `gemini-3.5-flash-lite` / `gemini-3.8-flash-lite-tts` | 谷歌那边各用哪个模型 |
 | `GM_VOICES` / `GM_LANGS` | 见 `src/config.js` 的 `DEF_GM_VOICES` / `DEF_GM_LANGS` | 阿里云音色名 → 谷歌音色 + 口音；课程语言 → 谷歌的语言代码（JSON，只写要改的） |
 | `GM_THINKING` / `GM_THINK_ROOM` / `GM_TX_MODE` / `GM_TTS_LANG` | `MINIMAL` / 512 / `VERBATIM` / `1` | 文字模型想多少、给它想留多少 token；听写逐字；合成带不带 `languageCode`（`0` = 不带，谷歌不认时关掉） |
+| `GM_LIVE_SAFETY` | 空 | `1` = 实时语音的 setup 里也写安全档位。文字和合成的请求一直写着（`src/gemini.js` 的 `safetyOf`：孩子、青少年最严，成年人中间那档，聊完的评价都用中间那档）；实时语音这一项谷歌的文档没写能放，写错了会连不上，所以**拿真钥匙试过再开** |
 | `GM_HTTP_BASE` / `GM_WS_BASE` | `https://` / `wss://generativelanguage.googleapis.com` | 只给测试换成假谷歌 |
 | `TALK_SESSION_MAX_SEC` | 600 | 每段聊天最长几秒 |
+| `TALK_MINOR_MAX_SEC` | 600 | 13–17 岁、没确认成年的，每段聊天最长几秒（和上一行取小） |
+| `HELP_END_AT` | 2 | 一段聊天里第几次说到想死、伤害自己这类话就结束（以前每次都出求助卡） |
 | `TALK_WARN_SEC` | 60 | 还剩几秒时提醒 |
 | `TALK_MIN_START_SEC` | 20 | 今天剩下不到几秒就不让开新的一段 |
 | `TALK_BEAT_SEC` / `TALK_STALE_SEC` | 20 / 60 | 心跳间隔 / 多久没心跳算断了 |
@@ -141,6 +153,8 @@
 | `SESSION_DAYS` | 180 | 登录多少天不用就过期（每用一天往后推） |
 | `TZ_CHANGE_DAYS` | 7 | 时区多少天内只认一次改动 |
 | `REPORT_DAYS` / `USAGE_KEEP_DAYS` / `CONSENT_LINK_DAYS` | 90 / 40 / 7 | 举报、每日用量、家长链接留几天 |
+| `PAUSE_CHILD_DAYS` / `PAUSE_RESCIND_DAYS` | 7 / 30 | 停住的账号几天后删：苹果说是孩子的 / 家长在苹果那里撤回许可的（隐私政策里写着这两个数，改了要一起改） |
+| `COUNTS_KEEP_DAYS` | 1096 | `counts`（求助卡、看不出州的次数）留几天 |
 | `EMAIL_CODE_MIN` / `EMAIL_CODE_TRIES` | 10 / 5 | 登录码几分钟有效、能错几次 |
 | `MAX_JSON_BYTES` / `MAX_ASR_BYTES` / `MAX_WS_MSG_BYTES` | 65536 / 1500000 / 262144 | 请求体、`/v1/asr` 的录音、一条 WebSocket 消息的上限 |
 | `ALLOWED_ORIGINS` | `echoisland://localhost,https://appassets.androidplatform.net` | CORS：App 里网页的来源 |
@@ -152,7 +166,8 @@
 | `APPLE_TEAM_ID` / `APPLE_SIGNIN_KEY_ID` / `APPLE_CLIENT_ID` | 空 / 空 / = Bundle ID | 撤销 Apple 授权用 |
 | `APPLE_ROOT_SHA256` / `APPLE_ROOT_CERT_B64` | Apple Root CA – G3 的指纹 / 空 | 只给测试换根证书用；正式环境不用设 |
 | `EMAIL_PROVIDER` / `EMAIL_FROM` / `RESEND_API_URL` | `resend` / 空 / Resend 的地址 | 本机开发可以设 `console`（只打印到日志） |
-| `TEST_HOOKS` | 空 | 只有测试设 `1`（`x-test-now` 请求头改「现在」）；`ENVIRONMENT=production` 时无论如何不认 |
+| `TEST_HOOKS` | 空 | 只有测试设 `1`（`x-test-now` 请求头改「现在」，`x-test-region` 装成在哪里）；`ENVIRONMENT=production` 时无论如何不认 |
+| `FORCE_REGION` | 空 | **只给测试用**（和 `TEST_HOOKS=1` 一起、不是正式环境才认）：一直当成在这里，写 `AU`、`US-CA`、`US`（看不出州）、`XX`（看不出国家） |
 
 ## 部署（在 PowerShell 里，一行一行跑）
 
@@ -175,17 +190,30 @@ curl https://api.你的域名/v1/health                       # {"ok":true,...}
 ```
 
 以后改了表结构：在 `migrations/` 加 `0002_….sql`，`npx wrangler d1 migrations apply DB --remote`，再 `npx wrangler deploy`。
+
+**美国上架这一版（2026-12-25）的先后**：① `npm test`；② `npx wrangler d1 migrations apply DB --remote`（0005 只加列和表，线上的老程序照样跑）；③ `npx wrangler deploy`；④ 看 `/v1/health` 里有 `here`、`us`，`ai` 是 `gemini`；⑤ 下面「上线前清一次」。退回：`npx wrangler rollback` 到上一版就行，表不用退。**部署以后，手机上还是老包的人（不带 `who`）AI 和登录都会回 `403 closed`**，要先让新包能更新。
+
+### 上线前清一次
+
+以前的账号年龄可以空着、也可以是孩子，新规矩里这两种都登不进、什么 AI 都用不了，邮箱却还留在库里。部署以后**先数、再标**，每天一次的定时任务（UTC 3:17，悉尼下午两点左右）把它们删掉（一次最多 200 个），邮箱以后能重新建号：
+
+```powershell
+npx wrangler d1 execute echo-island --remote --config wrangler.toml --command "SELECT COALESCE(age_group,'empty') AS age, COUNT(*) AS n FROM users GROUP BY 1"
+npx wrangler d1 execute echo-island --remote --config wrangler.toml --command "UPDATE users SET paused_at = unixepoch() * 1000, paused_why = 'old', delete_at = unixepoch() * 1000 WHERE age_group IS NULL OR age_group = 'child'"
+```
+
+删了找不回来。标上到删掉之间，这些人登录会看到 `403 paused`（`reason: "old"`）。有付过钱的（`entitlements`、`talk_bank` 里有行的）先看一眼再标。
 看日志：`npx wrangler tail`。看举报：`curl -H "Authorization: Bearer <ADMIN_TOKEN>" https://api.你的域名/v1/admin/reports`。
 
 ## Gemini（谷歌，2026-12-08，老板：「发海外，用 Gemini 吧」）
 
-**一行切换：** `wrangler.toml` 的 `AI_PROVIDER = "gemini"`（默认 `dashscope`，和以前一模一样）。App 不用改、不用发新包：手机还是照 `API.md` 打这个服务器，服务器里 `src/gemini.js` 把阿里云那套消息翻成谷歌的、再翻回来——talk-core 和手机看到的还是阿里云的样子（`src/upstream.js` 按 `R.prov` 分两条路）。`AI_PROVIDER_UNDER18` 可以让儿童 / 青少年账号另走一家（看下面「谷歌的条款」）。
+**一行切换：** `wrangler.toml` 的 `AI_PROVIDER = "gemini"`（**2026-12-25 起就是它**；写 `dashscope` 切回阿里云）。App 不用改、不用发新包：手机还是照 `API.md` 打这个服务器，服务器里 `src/gemini.js` 把阿里云那套消息翻成谷歌的、再翻回来——talk-core 和手机看到的还是阿里云的样子（`src/upstream.js` 按 `R.prov` 分两条路）。`AI_PROVIDER_UNDER18` 可以让儿童 / 青少年账号另走一家（看下面「谷歌的条款」）。
 
 | App 的功能 | 阿里云 | Gemini（`GM_*`，都能在 `[vars]` 里改） |
 | --- | --- | --- |
 | 和岛民实时聊天 `/v1/talk` | `qwen3.8-omni-flash-realtime` | `gemini-4-live`（Live API 的 WebSocket。自动断句关掉，按住说话 = `activityStart` / `activityEnd`，不到 0.3 秒的一段不发；打字、开场、帮帮我 = `clientContent`；学习者说的话用 `inputAudioTranscription`（逐字），岛民说的话用 `outputAudioTranscription`；手机只收到声音和岛民的字，模型自己的文字 part 不交；学习者打断时这一段马上算说完，谷歌后来再发的那截不交） |
-| 口语题整段识别 `/v1/asr` | `qwen3-asr-flash` | `gemini-3.5-transcribe`（Interactions 接口；逐字是默认；只告诉它语言、不给答案） |
-| 口语题实时识别 `/v1/asr-rt` | `qwen3-asr-flash-realtime` | `gemini-3.5-transcribe-live`（Live API 只要文字、自动断句；中间结果 → `stash`，定下来的一截 → `completed`） |
+| 口语题整段识别 `/v1/asr` | `qwen3-asr-flash` | `gemini-transcribe-1`（Interactions 接口；逐字是默认；只告诉它语言、不给答案） |
+| 口语题实时识别 `/v1/asr-rt` | `qwen3-asr-flash-realtime` | `gemini-transcribe-live-1`（Live API 只要文字、自动断句；中间结果 → `stash`，定下来的一截 → `completed`） |
 | 评价、打勾、点评、翻译、出题、检测判分 | `qwen-plus` | `gemini-3.5-flash-lite`（`generateContent`。thinking 关不掉，用最低档 `GM_THINKING = MINIMAL`，`maxOutputTokens` 另多给 `GM_THINK_ROOM`（512）；要 JSON 的用 `responseMimeType`；「想」的那部分不交） |
 | 现场合成 `/v1/tts` | `qwen3-tts-flash` | `gemini-3.8-flash-lite-tts`（回来的是 24 kHz PCM，服务器包成 WAV：`url` 是 `data:audio/wav;base64,…`，App 照样 `new Audio(url)` 放，不用改） |
 
@@ -258,6 +286,8 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 
 **别的语言的聊天**（`/v1/talk` 的课程角色、`TALK_LANGS`）在本机只用假的阿里云测过（`test/t-13-talk-lang.js`：发给上游的 `session.update` 和 talk-core 拼的一字不差）；模型说这几门语言、这几个音色是 2026-11-21 对着真的阿里云单独试的（`tools/course/TALK.md` §0）。拼出来的整份提示词在真的模型上聊得怎么样，要部署以后在手机上试。
 
+**装成在别的地方**（`t-22-region.js`）：本机没有 Cloudflare 的地理位置，测试给请求加 `x-test-region: US-NY`（只有 `TEST_HOOKS=1` 又不是正式环境才认）。`npm run dev` 时地点是 workerd 给的样子，要看某个州就在 `.dev.vars` 里写 `ENVIRONMENT=dev`、`TEST_HOOKS=1`、`FORCE_REGION=US-CA`。
+
 `npm test`（`test/run.js`）：用 wrangler 打包（和部署的同一份 `dist/index.js`）→ 本机起假的阿里云（HTTP + WebSocket，记下服务器发了什么、回写好的事件）、假的 Resend（收邮件）、假的 Apple（JWKS、换 token、撤销）→ 自己造一套和 App Store 一样形状的证书链（用 Node 自带的 OpenSSL 核对过）→ 用 Miniflare（和线上一样的 workerd）起两个 Worker → 跑 `test/t-*.js`。仓库的全套测试里是 `tests/cloud.test.js`（照原样跑这个）。只跑几个：`node test/run.js talk iap`。
 
 测到的：两种登录、会话过期 / 往后推 / 退出、`/v1/me` 的修改规矩、计数和到上限、聊天额度快用完的提醒和到点收尾、免费 / 月付 / 年付的额度、本地零点重置、上游失败退回、孩子没同意被挡和整个同意流程、内购验签（正常、bundleId 不对、产品不对、环境不对、不认识的根、签名不对、叶子过期、内容被改、过期的交易、别人的订阅）和通知（宽限期、到期、退款、撤销退款、去重、按 appAccountToken 找主人）、删号删干净（含撤销 Apple 授权、没配钥匙时跳过）、举报和 90 天清理（定时任务）、和 `server/relay.js` 逐字比对 `session.update`（英语的岛民 / 课本角色 / 委托 / 地图上的人，和西语、日语、中文课的角色）、手机发的人设不用、限流、消息大小、正式环境的保护、cloud/ 里没有禁用词；别的语言的识别 / 合成（`t-12`）；别的语言的聊天（`t-13`：`talkLangs`、课程角色和 dyn 的 `lang`、音色、不支持的语言 400 不扣额度、评语和开口句数按这门语言、`/v1/steps`、`/v1/zh` 的 `lang` / `ui`、`TALK_LANGS`、`TALK_VOICE_MAP`）；别的语言的委托和发音点评（`t-14`：`questLangs` / `tipLangs`、`/v1/talk?quest=&lang=` 逐字比对、名字表和「原文是给英语课写的」那一段、没有译文 / 不支持的语言 400 不扣额度、`/v1/steps` 的 `q` + `lang`、`/v1/tip` 的 `lang`、`QUEST_LANGS` / `TIP_LANGS`、测试钩子在正式环境里不认；`t-05` 里和中转服务逐字比对了三门语言的委托和带 `lang` 的点评）。委托的译文在测试里用小样（`test/quests-sample.cjs`，经测试钩子 `TEST_QUESTS` 给两个服务器），正式的译文交没交结果都一样。
@@ -276,7 +306,7 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 
 **注意：年付的人如果每天都用满 20 分钟，聊天成本可能超过收入**；月付 2026-12-21 起每天 15 分钟（原来 30 分钟时天天用满几乎不赚）。大多数人用不满，但定价和额度最好等 TestFlight 上量到真实用量再定（额度都在 `PLANS` 里，改了不用发版）。免费用户每人每月最多约 1 美元。
 
-**AI（谷歌 Gemini，标价，2026-12-09 实测）**：实时聊天 `gemini-4-live` 每一轮把整段对话（人设的文字 + 前面双方的声音）再算一遍钱，没有缓存折扣（见上面「2026-12-09 实测」）；一分钟约 **0.02–0.03 美元**，一段聊得越久越贵；阿里云是 0.006–0.008。按 0.025 算天天用满：免费（5 分钟）每人每月约 3.75 美元，年付（20 分钟，600 分钟）约 15 美元 / 月、收入约 3.5–4.25，月付（15 分钟，450 分钟）约 11 美元 / 月、收入约 6.3–7.6——**用满的人都亏**；加时包 60 分钟约 1.5 美元、200 分钟约 5 美元（收入约 3.5–4.2 / 9.1–11，赚）；大多数人用不满，但 `PLANS` 的分钟数要按 TestFlight 上量到的真实用量再定。别的：识别 `gemini-3.5-transcribe` 每百万进 2 / 出 12 美元（一句口语题不到 0.0005 美元），文字 `gemini-3.5-flash-lite` 进 0.30 / 出 2.50，合成 `gemini-3.8-flash-lite-tts` 进 0.50 / 出 6（2027-01-01 起是 1 / 12）。
+**AI（谷歌 Gemini，标价，2026-12-09 实测）**：实时聊天 `gemini-4-live` 每一轮把整段对话（人设的文字 + 前面双方的声音）再算一遍钱，没有缓存折扣（见上面「2026-12-09 实测」）；一分钟约 **0.02–0.03 美元**，一段聊得越久越贵；阿里云是 0.006–0.008。按 0.025 算天天用满：免费（5 分钟）每人每月约 3.75 美元，年付（20 分钟，600 分钟）约 15 美元 / 月、收入约 3.5–4.25，月付（15 分钟，450 分钟）约 11 美元 / 月、收入约 6.3–7.6——**用满的人都亏**；加时包 60 分钟约 1.5 美元、200 分钟约 5 美元（收入约 3.5–4.2 / 9.1–11，赚）；大多数人用不满，但 `PLANS` 的分钟数要按 TestFlight 上量到的真实用量再定。别的：识别 `gemini-transcribe-1` 每百万进 2 / 出 12 美元（一句口语题不到 0.0005 美元），文字 `gemini-3.5-flash-lite` 进 0.30 / 出 2.50，合成 `gemini-3.8-flash-lite-tts` 进 0.50 / 出 6（2027-01-01 起是 1 / 12）。
 
 **Cloudflare**（Workers Paid：每月 5 美元，含 1000 万次请求、3000 万 CPU 毫秒、D1 每月 250 亿行读 / 5000 万行写 / 5 GB；超出部分：请求每百万 0.30 美元、CPU 每百万毫秒 0.02 美元、D1 写每百万行 1 美元）。估算每个日活每天：约 60 次请求、约 1 秒 CPU（实时聊天转发约 0.2 秒 + 每次 HTTP 调用几毫秒）、约 100 行 D1 写（每次调用 1 行用量、聊天的心跳每 20 秒 1 行）：
 
@@ -291,8 +321,11 @@ npm run dev            # 本机跑（wrangler dev --local）：先 npm run migra
 
 - 真的阿里云国际版：地址（公共域名还是工作空间域名）、模型名、岛民音色、限流和报错的样子。测试里是假的阿里云，只证明服务器发出去的东西和家庭版中转服务一样。
 - 真的 Gemini：2026-12-09 在本机连真的谷歌测过五样（上面「2026-12-09 实测」）。还没验证的：按住说话时 `activityStart` 会不会打断正在说的岛民、线上东京的 Worker 连谷歌的延迟、几分钟长的一段 Live 聊天、音色好不好听（老板听）、合成和别的接口在 Tier 1 每分钟到底能叫几次。
+- 真的 Gemini 的安全档位（2026-12-23，`safetyOf`）：只对着假的谷歌测过请求里写了什么。真钥匙要看两样：文字、合成的请求认不认；孩子那一档会不会把平常的打怪兽、受伤的句子也拦掉。
 - 真的 Apple：StoreKit 2 真交易的 JWS（测试用的是自己造的同样形状的证书链；正式的根证书指纹来自 Apple 公布的列表，但没拿真交易验过）、真的 Sign in with Apple 身份令牌和撤销接口、服务器通知 V2 真的送到。第一次在 TestFlight 上买沙盒订阅时看 `npx wrangler tail`。
 - 真的 Resend 发信和到达率（要先验证域名）。
+- **Cloudflare 说的地点准不准**（`request.cf.country` / `regionCode`）：本机只能装。上线后看 `/v1/health` 的 `here` 对不对（在澳洲应该是 `self`、什么都不关），`counts` 里 `state` 一天有多少（在美国却看不出州的，手机流量、VPN 会多）。
+- **苹果真的 `RESCIND_CONSENT` 通知和 App 收据**：样子照苹果文档写的（`appData.signedAppTransactionInfo`，没有 `data`），测试里是自己造的同样形状。沙盒里试一次要在 App Store Connect 建孩子的沙盒账号。
 - Cloudflare 线上：几分钟长的 WebSocket 转发（本机只跑过几秒到十几秒的）、CPU 上限、Rate Limiting 绑定在线上的行为、远离 D1 主库的用户的延迟、定时任务。
 - iPhone 的 WKWebView 从 `echoisland://localhost` 发 `fetch` 时 `Origin` 头是不是这个值（不是的话改 `ALLOWED_ORIGINS`；原生代码发的请求不受 CORS 影响）。
 - 证书吊销（OCSP）不查。

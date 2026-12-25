@@ -485,7 +485,7 @@
   }
   // 一份新的下载计划（manifest → meta 或 meta.next）。core 的文件排前面
   function plan(l, man) {
-    const list = man.files.map(f => ({ name: f.name, kind: f.kind === 'course' ? 'course' : 'voice', core: !!f.core || f.kind === 'course', bytes: f.bytes, crc: f.crc, n: f.n == null ? null : f.n }));
+    const list = man.files.map(f => ({ name: f.name, kind: f.kind === 'course' || f.kind === 'mon' ? f.kind : 'voice', core: !!f.core || f.kind === 'course', bytes: f.bytes, crc: f.crc, n: f.n == null ? null : f.n }));
     list.sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
     return { lang: l, ver: man.ver, state: 'part', list, files: {}, bytes: list.reduce((s, f) => s + f.bytes, 0), done: 0, keys: { f: [], m: [] }, at: Date.now(), paused: false, next: null };
   }
@@ -626,7 +626,7 @@
   }
   // 拆包、写进数据库（一批几百段一个事务），最后记下这个文件做完了
   async function ingest(l, m, T, nx, f, buf) {
-    const J = job(l), add = { f: [], m: [] };
+    const J = job(l), add = { f: [], m: [] }, mons = [];
     try {
       if (f.kind === 'course') {
         const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buf)));
@@ -641,6 +641,7 @@
               const it = items[j];
               st.put(buf.slice(at[j], at[j] + it[2]), l + '/' + it[0] + '/' + it[1]);   // 一段一个 ArrayBuffer（slice 是复制，不连着整个包）
               if (add[it[0]]) add[it[0]].push(it[1]);
+              else if (it[0] === 'mon' && !it[1].includes('/')) mons.push(it[1]);
             }
           });
         }
@@ -654,6 +655,7 @@
     if (M[l] !== m || J.removing) return;   // 半路被删掉了
     const was = stateOf(m);
     for (const g of ['f', 'm']) if (add[g].length) T.keys[g] = T.keys[g].concat(add[g]);
+    if (mons.length) { T.mon = [...new Set((T.mon || []).concat(mons))]; MONS.clear(); }   // 哪几只怪兽有台词：换新版本时删掉没有了的
     T.files[f.name] = 'done';
     T.done = T.list.reduce((s, x) => s + (isDone(T, x) ? x.bytes : 0), 0);
     T.at = Date.now();
@@ -677,6 +679,10 @@
     for (let i = 0; i < gone.length; i += BATCH) {
       await dbWrite('clip', st => gone.slice(i, i + BATCH).forEach(k => st.delete(k)));
     }
+    // 怪兽台词：新版本整个没有就全删；有就只删没有了的那几只（老版本 App 装的没记是哪几只，盖上新的就行）
+    MONS.clear();
+    if (!nm.list.some(f => f.kind === 'mon')) await dbDelPrefix('clip', l + '/mon/');
+    else for (const id of m.mon || []) if (!(nm.mon || []).includes(id)) { await dbDel('clip', l + '/mon/' + id); await dbDelPrefix('clip', l + '/mon/' + id + '/'); }
     emitState(l);
   }
   // 暂停：停掉正在下的，记下来（下次打开不自己接着下，等人点）
@@ -707,6 +713,7 @@
       await dbDel('doc', l + '/course@next');
       if (units()) await units().clear(l);   // 教学里后面几座岛的配音（teach/units.js）
     } finally {
+      MONS.clear();
       delete M[l];
       setKeys(l);
       if (l === course()) CONTENT = null;
@@ -726,6 +733,20 @@
       return lastUrl;
     }, () => null);
   }
+  // 怪兽台词（tools/pack/SPEC.md §8）：mon(怪兽) → { 台词: { ms, t: { 界面语言: 字 } } }，没下到 / 老课程包里没有 = null；
+  // monClip(怪兽, 台词) → 那句录音的 ArrayBuffer（直接解码用，不占放朗读的那个地址）
+  const MONS = new Map();   // 读过的（只记有的：没有的可能过一会儿就下好了）
+  function mon(id) {
+    if (!ON || STORE !== 'idb') return Promise.resolve(null);
+    if (MONS.has(id)) return Promise.resolve(MONS.get(id));
+    return dbGet('clip', course() + '/mon/' + id).then(ab => {
+      if (!ab) return null;
+      const j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab)));
+      MONS.set(id, j);
+      return j;
+    }).catch(() => null);
+  }
+  const monClip = (id, line) => (ON && STORE === 'idb' ? dbGet('clip', course() + '/mon/' + id + '/' + line).then(ab => ab || null, () => null) : Promise.resolve(null));
   // 能学的课（tools/course/ENGINE.md §1）：英语 + 目录里有、course: true、EchoLang 认得的（中文课在中文界面里不列，正在学的除外）；
   // 没网拿不到目录时，装了 course.json 的也算
   function learnable() {
@@ -1065,7 +1086,7 @@
   const LTAB = { c: null, t: null };   // line() 用的查表结构（course.json 换了重建）
   const api = {
     get on() { return ON; }, get base() { return BASE; }, get store() { return STORE; },
-    LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, setCourse, on_, learnable,
+    LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, mon, monClip, setCourse, on_, learnable,
     freeSpace,   // teach/units.js 下之前也看够不够
     wake: () => { if (ON && STORE === 'idb' && !held()) resumeOnce(); },
     content: () => (course() === 'en' ? null : CONTENT),

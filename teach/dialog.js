@@ -73,7 +73,7 @@
     const fills = t => { let ok = true; String(t).replace(SLOT, (m, c, k, f) => { if (!value(c, k, f)) ok = false; return m; }); return ok; };
     const HEAD = /(^|[.!?…]\s+)[¿¡"“«\s]*$/, big = (before, w) => (!cj && HEAD.test(before) ? w.charAt(0).toUpperCase() + w.slice(1) : w);   // 「¿{COLOUR}?」「Yes! {COLOUR}!」
     const put = t => { const s = String(t).replace(SLOT, (m, c, k, f, at, all) => big(all.slice(0, at), value(c, k, f).t)); return cj ? s : s.charAt(0).toUpperCase() + s.slice(1); };
-    const pieces = p => { let sofar = ''; return arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : [t, q[1]]; }); };
+    const pieces = p => { let sofar = ''; const L = arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : r && /\{/.test(q[0]) ? [t, q[1], r] : [t, q[1]]; }); if (course && course.yi && L.some(q => q[2])) course.yi(L.map(q => q[0]), L.map(q => q[2])).forEach((r, i) => { if (L[i].length > 2) L[i][2] = r; }); return L; };
     function line(s) {
       const full = id + '.' + s.id, nameless = NM.test(s.t) && !own.name, t = nameless ? String(s.v || '').replace(SLOT, (m, c, k, f) => (value(c, k, f) || { t: '' }).t) : put(s.t);
       const voice = []; let v = s.v != null ? put(s.v) : t;

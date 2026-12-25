@@ -342,7 +342,7 @@
    "t": "¿Cuánto es en total?",
    "p": [["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total?", "es.g.total"]],
    "g": "How much is it all together?",
-   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?"],
+   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?", "¿Cuánto es el total?"],
    "note": "the whole bill; ¿Cuánto cuesta? asks about one thing"
   },
   {
