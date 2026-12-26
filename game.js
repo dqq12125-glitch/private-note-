@@ -2746,6 +2746,8 @@
       else { RT.meter = false; $$('.mic').forEach(m => m.style.removeProperty('--lv')); }
     })(0);
   }
+  // 一句话大约几个词（日语的假名按六成、中文按字）。只用来定「等多久算说完」，不交给识别
+  const unitsOf = t => { const x = String(t || '').replace(/\{[^}]*\}/g, LANG && LANG.script ? String.fromCharCode(0x4e00) : 'x').trim(); return x ? Math.ceil((LANG ? LANG.countUnits(x) : x.split(/\s+/).length) * (LANG && LANG.script === 'kana' ? 0.6 : 1)) : 0; };
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();
     if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
@@ -2769,13 +2771,14 @@
       // units：这句话大约有几个词（几个答案里最短的那个）。只给 talk.js 定「等多久算说完」用（听到的比它少就多等一会儿，别把说到一半想词的人掐断），不交给识别。
       // 日语：识别结果爱把假名写成汉字，字数比课程里写的少，按六成算
       const nu = x => Math.ceil((LANG ? LANG.countUnits(x) : x.trim().split(/\s+/).length) * (LANG && LANG.script === 'kana' ? 0.6 : 1));
-      const units = tg.length ? Math.min.apply(null, tg.map(nu)) : 0, unitsMax = tg.length ? Math.max.apply(null, tg.map(nu)) : 0;
+      // 新教学不给答案，只给一个数（opts.units，teach/lesson.js 用 unitsOf 数好的）：六、七、八……数到一半停一下，别当成说完了（2026-12-26 老板）
+      const units = tg.length ? Math.min.apply(null, tg.map(nu)) : (opts && opts.units) || 0, unitsMax = tg.length ? Math.max.apply(null, tg.map(nu)) : units;
       // 几个答案长短不一样（Boss 战的三句回答）：说的是长的那句时，别拿最短那句的词数当「说够了」——看现在听到的最像哪一句
       const lackOf = tg.length > 1 && unitsMax > units ? { t: '', n: 0 } : null;
       const lack = lackOf ? t => {
         if (lackOf.t !== t) { let b = -1; lackOf.t = t; lackOf.n = units; tg.forEach(x => { const s = bestScore(x, [t]).score; if (s > b) { b = s; lackOf.n = nu(x); } }); }
         return lackOf.n;
-      } : null;
+      } : (!tg.length && opts && opts.lack) || null;
       // patient：零基础（朗读默认放慢的人）、按能力走的入门和初级两档——中间想词的时间更长，talk.js 再多等一半
       const patient = !!(opts && opts.patient) || slowOn() || (!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1);
       // 第二个参数是识别自己给的几种听法（talk.js 的 alts）：和第一种一样有把握的也算「说对了」，当场结束
@@ -7825,7 +7828,7 @@
       unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => (I18N ? I18N.server() : S.settings.ui || 'zh'),   // 发给服务器的：还只有 zh / en
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); nextSay(); },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
-      save, say, sayFile, orShow, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
+      save, say, sayFile, orShow, recognize, unitsOf, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
       qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, addSec, parentOk, pinInvite, pinState, pinCheck: pinAsk, music, jingle, sceneMusic,

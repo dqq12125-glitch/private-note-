@@ -3684,6 +3684,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       cam, scene, active: () => alive && active(),
     };
     function resize() {
+      OFF.t = -1e9;
       if (H) { const z = (H.size && H.size()) || { w: window.innerWidth, h: window.innerHeight, dpr: 1 }; view.w = Math.max(1, z.w); view.h = Math.max(1, z.h); view.dpr = z.dpr || renderer.getPixelRatio() || 1; hostH = view.h; }
       else {
         const w = host.clientWidth || 1, h = host.clientHeight || 1, pr = Math.min(window.devicePixelRatio || 1, window.EchoPad ? EchoPad.dpr(opts.dpr || 1.5) : opts.dpr || 1.5), key = w + 'x' + h + '@' + pr;
@@ -3705,14 +3706,17 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
     }
     // 怪兽现在在画面的哪里（给伤害数字、提示用），相对 host 左上角。按镜头现在看到的算（数字就冒在怪兽身上）；太靠边的往里收一点
     const SP = V(0, 0, 0);
+    // 世界的画布和战斗这一层错开多少：两张都铺满屏幕，几乎不变。量一次要先把整页版面排一遍，跟着怪兽走的数字、气泡每帧都来问，所以 250 毫秒才真的量一次
+    const OFF = { t: -1e9, x: 0, y: 0 };
+    function offNow() { const t = performance.now(); if (t - OFF.t > 250) { OFF.t = t; const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(); OFF.x = a.left - b.left; OFF.y = a.top - b.top; } return OFF; }
     // head = true：头顶外侧那一点（伤害数字用：不压在脸上）
     function screenPos(side, head) {
       const m = M[side]; if (!m) return [0, 0];
-      const w = host.clientWidth || view.w, h = host.clientHeight || view.h;
+      const w = H ? view.w : host.clientWidth || view.w, h = H ? view.h : host.clientHeight || view.h;
       cam.updateMatrixWorld(); SP.copy(m.R.root.position); SP.y += monH(side) * (head ? 1.02 : .62); if (head) SP.addScaledVector(BV.set(1, 0, 0).applyQuaternion(cam.quaternion), (side === 'foe' ? 1 : -1) * m.hw * .62); SP.project(cam);
       let x = (SP.x + 1) / 2 * view.w, y = (1 - SP.y) / 2 * view.h;
       if (SP.z > 1 || !(x === x)) { x = view.w * (side === 'me' ? .3 : .7); y = view.h * .4; }
-      if (H) { try { const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(); x += a.left - b.left; y += a.top - b.top; } catch (e) { /* 忽略 */ } }
+      if (H) { try { const q = offNow(); x += q.x; y += q.y; } catch (e) { /* 忽略 */ } }
       return [clamp(x, w * .07, w * .93), clamp(y, h * .10, h * .90)];
     }
     // 怪兽现在在画面上占的框 [左, 上, 右, 下]（相对 host，和 screenPos 一样）：伤害数字被挤进它身上时往旁边让（monsters.js 的 popAt）
@@ -3724,7 +3728,7 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
         SP.copy(m.R.root.position).addScaledVector(BV, i & 1 ? m.hw : -m.hw); SP.y += i & 2 ? monH(side) : 0; SP.project(cam); if (SP.z > 1) return null;
         const x = (SP.x + 1) / 2 * view.w, y = (1 - SP.y) / 2 * view.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
       }
-      if (H) { try { const a = renderer.domElement.getBoundingClientRect(), b = host.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; r[0] += dx; r[2] += dx; r[1] += dy; r[3] += dy; } catch (e) { /* 忽略 */ } }
+      if (H) { try { const q = offNow(), dx = q.x, dy = q.y; r[0] += dx; r[2] += dx; r[1] += dy; r[3] += dy; } catch (e) { /* 忽略 */ } }
       return r;
     }
     // 战场的大小自己盯着（变了就 resize；整个战斗画面被藏起来 / 再显示出来也是从这里知道的，见 shown）
@@ -4022,7 +4026,9 @@ void main() { float f = 1. - abs(dot(normalize(vN), normalize(vP))); gl_FragColo
       if (at && performance.now() - at > 2200) w.stop();
     };
     try {
-      rt = new T3.WebGLRenderTarget(8, 8);
+      // 画板要和真打的时候一模一样（颜色格式、抗锯齿几倍、深度图）：苹果的显卡按「着色器 × 画板格式」现编，格式不一样这一场就白预热了——
+      // 2026-12-26 老板的 iPhone「对战画面非常卡」：以前画进一块普通的 8×8，出场和第一次放招那 22 种全部在开打以后又编了一遍
+      rt = (H.target && H.target()) || new T3.WebGLRenderTarget(8, 8);
       b = create(document.createElement('div'), Object.assign({}, o, { world: H, sfx: () => loud && (!o.sfx || o.sfx() !== false) }));
       if (!b || !B) { w.stop(); return null; }
       b.setTrainer('me', o.look); (o.sps || []).slice(0, 2).forEach((sp, i) => b.setMon(i ? 'foe' : 'me', sp, true));

@@ -281,6 +281,9 @@
               (s.remic ? ' re' + s.remic : '') + (s.stale ? ' st' + s.stale : '') + (s.lack ? ' w' + s.lack : '') +
               (s.nalt ? ' a' + s.nalt + (s.pick ? ':' + s.pick : '') : '') + (s.fin != null ? ' f' + s.fin : '');
           }
+          // 2026-12-26 加：上一场对战画得动不动（world3d-battle.js 的 pace）——b58/320/3 .85h：动着的时候平均每秒 58 帧、最长一帧停了 320 毫秒、停过 0.1 秒以上的 3 次、画面缩到 .85、精美档；末尾有 s = 已经改成稳 30 帧
+          var b = W.EchoArena && W.EchoArena.last;
+          if (b && b.n > 30) t += ' · b' + Math.round(1000 * b.n / b.sum) + '/' + Math.round(b.max) + '/' + b.jank + ' ' + b.k + String(b.tier).charAt(0) + (b.slow ? 's' : '');
           if (d.textContent !== t) d.textContent = t;
         } catch (e) { /* 只是给人看的一行字 */ }
       }, 1000);
