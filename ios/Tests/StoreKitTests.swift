@@ -288,6 +288,38 @@ final class StoreKitTests: XCTestCase {
         XCTAssertTrue(ent.contains { $0["productId"] as? String == monthly && ($0["jws"] as? String ?? "").count > 100 }, cur.json)
     }
 
+    // 网页收到同一笔两次、或者同一个 iapFinish 回调了两次：StoreKit 只 finish 一次，两个请求都要有结果。
+    @MainActor
+    func testDuplicateFinishOnlyFinishesOnce() async throws {
+        let session = try makeSession()
+        defer { session.clearTransactions() }
+        let store = Store(monthly: monthly, yearly: yearly)
+        let bought = await buy(store, monthly)
+        XCTAssertEqual(bought.body["status"] as? String, "purchased", bought.json)
+        let tx = try XCTUnwrap(bought.body["transactionId"] as? String)
+        // 和上面 testBuyMonthly… 一样：刚买完那一下本地商店的名单可能还是空的，这时收尾会落空。先等它出现
+        // （App 里收尾以前要先等服务器存好，隔着一次网络；真落空了，下次打开 iapPending 会再列出来补）
+        await waitFor("iapPending 列出刚买的这一笔", seconds: 5) {
+            let now = await store.pending()
+            return (now.body["transactions"] as? [[String: Any]] ?? []).contains { $0["transactionId"] as? String == tx }
+        }
+
+        let first = Task { @MainActor in await store.finish(tx) }
+        let second = Task { @MainActor in await store.finish(tx) }
+        let replies = [await first.value, await second.value]
+        XCTAssertEqual(replies.filter { $0.body["finished"] as? Bool == true }.count, 1, "只有一个请求真正 finish")
+        XCTAssertEqual(replies.filter { $0.body["finished"] as? Bool == false }.count, 1, "重复的那个也要当场回话")
+        XCTAssertTrue(replies.contains {
+            let why = $0.body["reason"] as? String
+            return why == "already-finishing" || why == "not-unfinished"
+        })
+        // 收尾以后，StoreKit 的「没收尾」名单不一定当场就更新（模拟器上两遍里有一遍还在）：等它没了为止，一直在才算错
+        await waitFor("收尾的那一笔从「没收尾」的名单里去掉", seconds: 10) {
+            let left = await store.pending()
+            return !(left.body["transactions"] as? [[String: Any]] ?? []).contains { $0["transactionId"] as? String == tx }
+        }
+    }
+
     // ---------- 请求购买（家长批准）：先回 pending，批准以后从 Transaction.updates 来 ----------
 
     @MainActor

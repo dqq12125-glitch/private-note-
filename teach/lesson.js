@@ -998,6 +998,11 @@
       if ((!reduced || opts.onLevel) && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
 
       // 有些识别器停了也不回调。重复点停、切后台都不延长这三秒。
+      // 这句大概几个词：听到的还不够就多等（talk.js 的 lackWait：差得多 3 秒、差一点 2 秒）。只给一个数，不给字；
+      // full（TeachMatch.live）说已经说全了：不用多等。ways：几种都行的说法，按最短的那种算
+      const few = [].concat(opts.ways && opts.ways.length ? opts.ways : opts.expected || []).map(w => (E.unitsOf ? E.unitsOf(typeof w === 'string' ? w : w.t) : 0)).filter(Boolean);
+      const units = opts.free || !few.length ? 0 : Math.min(...few), full = opts.full;
+      const lack = units && full ? t => { full.hear(t, 0); return full.done(1e12) ? 1 : 0; } : null;
       let grace = 0, expire;
       const timeout = new Promise(resolve => { expire = () => resolve({ alts: [], fail: 'engine', timeout: true }); });
       const arm = () => { if (!grace) grace = setTimeout(expire, 3000); };
@@ -1031,7 +1036,7 @@
               }
             }, 640);
           }
-        }, null, Object.assign({ noCloud, patient: true }, opts.free && Object.assign({ long: true, keep: true }, opts.free)))]);
+        }, null, Object.assign({ noCloud, patient: true, units, lack }, opts.free && Object.assign({ long: true, keep: true }, opts.free)))]);
       } catch (e) {
         rec = { alts: [], fail: 'mute', err: 'error' };
       } finally {

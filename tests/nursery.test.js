@@ -27,7 +27,7 @@ const H = require('./helpers');
   });
   await p.reload();
   await E(() => MonsterGame.daycareSheet()); await take(0);
-  check(await E(() => EchoGame.S.mon.box.at(-1).lv === 5), '13 老档从读档起算');
+  check(await E(() => EchoGame.S.mon.box.at(-1).lv === 10), '13 老档里已经走出来的等级不丢（500 步 = 5 级）');
   await leave(2); await click('[data-act=mDayEgg]');
   check(await E(() => EchoGame.S.mon.box.at(-1).sp === 'bubbly' && EchoGame.S.mon.box.at(-1).egg), '6 老档先补蛋的家族，换家长不变');
   await E(() => {

@@ -29,6 +29,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private let assets = WebAssetHandler()
     private let bridge = Bridge()
     private var recovered = false                    // 网页进程挂了、刚重建过（takeRecovered() 告诉网页一次）
+    private var audioCut = false                     // 声音被来电 / Siri / 闹钟打断过、还没重新打开
     private var pendingReopen = false                // 在后台时网页进程没了：等回到前台再重建
     private var goneAt: [TimeInterval] = []
     private var crashLabel: UILabel?
@@ -243,6 +244,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
             pendingReopen = false
             reopen()
         }
+        // 打断结束的通知可能在后台就来了（那时声音会话打不开），也可能一直没来：回到前台再试一次。
+        // 没被打断过就不碰：每次回来都重新打开会话，界面要停一下，还会把别的 App 正在放的音乐停掉
+        if audioCut { reopenAudio() }
+        bridge.net.appActive()
         bridge.notifyMic()
         bridge.notifyPower()
         bridge.applyBackupPolicy()
@@ -256,6 +261,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func appWentBackground() {
+        bridge.net.appBackground()
         bridge.applyBackupPolicy()
         flushPage()
     }
@@ -308,9 +314,19 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     private func audioInterrupted(ended: Bool) {
-        if !ended { return }                         // 开始打断：WebKit 自己会停；等结束再接上
-        AppAudio.configure()
-        if UIApplication.shared.applicationState == .active { runJS(GameViewController.wakeJS) }
+        audioCut = true
+        if !GameViewController.resumeAudio(ended: ended, active: UIApplication.shared.applicationState == .active) { return }
+        reopenAudio()
+        runJS(GameViewController.wakeJS)
+    }
+
+    // 没打开成（电话还没挂）就留着记号，下次回前台再试
+    private func reopenAudio() {
+        audioCut = !AppAudio.configure()
+    }
+
+    nonisolated static func resumeAudio(ended: Bool, active: Bool) -> Bool {
+        return ended && active
     }
 
     // ---------- 网页进程没了 ----------

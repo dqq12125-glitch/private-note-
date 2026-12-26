@@ -601,7 +601,57 @@
     if (B || B3 || !H || !window.Battle3D || !Battle3D.warmUp) return null;
     const sps = teamSps(); if (!sps.length) return null;   // 还没有伙伴（刚开场）：过一会儿再来
     const tier = window.EchoWorld && EchoWorld.gfxTier ? EchoWorld.gfxTier() : 'mid';
-    return Battle3D.warmUp(H, { quality: tier, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, look: heroLook(), sps: [sps[0], sps[1] || sps[0]], sfx: () => E.S.settings.sfx !== false });
+    const w = Battle3D.warmUp(H, { quality: tier, shadows: tier !== 'low', dpr: tier === 'high' ? 2 : 1.5, look: heroLook(), sps: [sps[0], sps[1] || sps[0]], sfx: () => E.S.settings.sfx !== false });
+    if (w) setTimeout(warmText, 700);
+    return w;
+  }
+  // 对战要用的字先排一遍。同样的面板，第一次弹出来排版要几十毫秒（系统现找这些字号的中文、日文、小图标），第二次只要几毫秒——
+  // 以前这笔钱花在「招式面板弹出来」「点开一道题」的那一下，画面会顿一顿。趁还在大地图上，分几小步、藏着排好就拆掉（同一下里放进去、量一次、拿走，不会画出来）。
+  // 每种界面语言 + 课程 + 横竖屏只做一回。只拿现成课文排版，真的抽题会动复习队列。
+  const TEXTED = new Set(), TEXTLOG = [], WARMSTEPS = [];   // TEXTLOG：每一步花了几毫秒、哪一步没成（测试用，MonsterGame._warmText）
+  function warmText() {
+    const el = $('battle'), key = [document.documentElement.lang, E.lang || 'en', LANDQ.matches].join(); if (!el || TEXTED.has(key)) return;
+    TEXTED.add(key);
+    const free = () => !B && E.RT.scr === 'world' && !document.hidden, team = teamSps().slice(0, 3).map(x => x.id), got = { word: null, sent: null };
+    const mvs = team.length ? movesOf({ sp: team[0], lv: 60 }) : [], mv0 = mvs[0] ? mvName(mvs[0]) : ['', ''], z = Math.max(0, parseInt(String((E.S.world || {}).map || '').slice(1), 10) || 0);
+    const rb = t => (E.lang ? E.ruby(t) : E.esc(t)), mean = it => (it && it[3] && it[3].m) || (it && it[1]) || '';
+    const draw = (h, look, cls, kind) => {   // 放进去、量、拿走
+      const d = document.createElement('div'), was = el.hidden, st = el.style.cssText, dp = el.dataset.p; d.setAttribute('aria-hidden', 'true'); d.innerHTML = h;
+      el.style.cssText = st + ';display:block;visibility:hidden;position:fixed;inset:0;pointer-events:none'; el.hidden = false; if (cls) el.classList.add(cls); if (kind) el.dataset.p = kind; el.appendChild(d);
+      try { void d.offsetHeight; return look && look(); } finally { d.remove(); if (cls) el.classList.remove(cls); if (kind) { if (dp === undefined) delete el.dataset.p; else el.dataset.p = dp; } el.hidden = was; el.style.cssText = st; }
+    };
+    const ctl = '<div class="task-foot"><div class="t-ctl">' + capBtn('back', '', UICO.back, hx('b.back.move')) + '<button class="spk">' + E.SPK + '</button>' + capBtn('hint', '', '\u{1F4A1}', hx('b.hint.s') + '<small>' + hx('b.nocrit') + '</small>') + '</div><div class="mic-hint">' + hx('b.g.fb.foot') + '</div></div>';
+    const steps = [
+      () => { const d = E.W[z] || E.W[0]; got.word = d?.words?.[0]; got.sent = d?.sents?.[0]; },
+      // 长名字和招式放不下时会缩字，另一份顺带排一次最小字号（见 fitPlates 和出招面板）。
+      ...['me', 'foe'].map((c, i) => f => draw('<div class="b-hud"><div class="hpcard ' + c + '"><div class="hp-in"><div class="hp-top"><b' + (i ? ' style="font-size:10.5px"' : '') + '>' + spH(SPECIES[team[i] || team[0]]) + '</b><span class="hp-lv"><small>Lv</small>1234567890</span></div><div class="hp-foot"><div class="chips">' + chips(team[i] || team[0]) + '</div><span class="hp-n">1234567890 / 110</span></div></div></div></div>', f)),
+      f => draw('<div class="p-top"><div class="th-title"><b>' + hx('b.title.wild') + '</b></div></div><div class="b-msg"><span class="bm">' + hx('b.menu.say', { name: spN(SPECIES[team[0]]), lang: tx('pk.name.' + (E.lang || 'en')) }) + '<br>' + hx('b.def.ok') + hx('b.def.okHit') + '</span></div>', f),
+      ...[0, 2].filter(o => mvs[o]).map(o => f => draw('<div class="b-panel"><div class="moves">' + mvs.slice(o, o + 2).map((mv, i) => { const nm = mvName(mv); return '<button class="move' + (mv.tier === 2 ? ' ult lock' : '') + '"><span class="mv-tx"><span class="mv-top"><b' + (i === 1 ? ' style="font-size:11px"' : '') + '>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + E.esc((zhL({ zh: nm[1], en: nm[0], c: 'move' }) || '') + ' \u00b7 ' + (mv.sup ? mv.sup.desc : label(TYPES[mv.type]))) + '</small><small class="mv-do">' + (mv.tier === 2 ? '<span>' + hx('b.mv.lock') + '</span>' : doHTML(TASK(mv.sup ? 1 : mv.tier))) + '</small></span><em class="mv-eff up">' + hx(i % 2 ? 'b.mv.low' : 'b.mv.strong') + '</em></button>'; }).join('') + '</div></div>', f)),
+      f => draw('<div class="b-panel"><div class="b-items">' + ['b.catch', 'b.switch', 'b.bag'].map(k => '<button class="bi"><span>' + noEmo(hx(k)) + '<small>' + hx('b.catch.weak') + '</small></span></button>').join('') + '</div></div>', f),
+      ...['word', 'sent'].map(k => f => { const it = got[k], t = it ? it[0] : 'Hello'; return draw('<div class="b-panel"><div class="task t-' + k + ' cols"><div class="task-h">' + (E.teach ? E.esc(E.teach.t('br.t.say', { mv: E.lang ? mvN(mv0) : mv0[0] })) : hx('b.t.word', { mv: mvN(mv0) })) + '</div><div class="t-main"><div class="say-emoji">\u{1F34E}</div><div class="say-text">' + rb(t) + '</div><div class="say-text mask">' + E.esc(E.cueText ? E.cueText(t, 1) : t) + '</div><div class="say-zh">' + E.esc(mean(it)) + '</div></div>' + ctl + '</div></div>', f, '', 'task'); }),
+      // 防守：对手说它要出什么招、「它念的咒语是什么意思」、三个选项（2026-12-26 在 iPhone 模拟器上量：开打以后只剩这一块没排过，第一次出来要顿 0.24–0.34 秒）
+      f => draw('<div class="b-panel"><div class="task def"><div class="b-timer"><i></i></div><div class="task-h"><button class="spk mini">' + E.SPK + '</button><span>' + hx(gloss({ zh: '-' }) == null ? 'b.def.hEn' : 'b.def.h') + '</span></div><div class="t-main"><div class="def-word"><div class="say-text">' + rb(got.word ? got.word[0] : 'Hello') + '</div></div></div></div></div>', f, '', 'def'),
+      ...['word', 'sent'].map(k => f => { const it = got[k], t = it ? it[0] : 'Hello', m = mean(it); return draw('<div class="b-panel"><div class="task def' + (k === 'word' ? ' d-word' : '') + '"><div class="t-main"><div class="opts' + (k === 'word' ? '' : ' list') + '">' + [m || t, t].map(x => '<button class="opt"><span class="o-e">\u{1F34E}</span><span class="o-t">' + (E.lang && x === t ? E.ruby(x) : E.esc(x)) + '</span></button>').join('') + '</div></div></div></div>', f, '', 'def'); }),
+      f => draw('<div class="b-panel"><div class="task t-listen cols"><div class="task-h">' + (E.teach ? E.esc(E.teach.t('br.l', { mv: E.lang ? mvN(mv0) : mv0[0] })) : hx('b.pick.byEar')) + '</div><div class="t-main"><div class="opts list b-listen">' + ['word', 'sent'].map(k => '<button class="opt"><span class="o-e">\u{1F34E}</span><span class="o-t">' + E.esc(mean(got[k])) + '</span></button><button class="opt en"><span class="o-t">' + rb(got[k] ? got[k][0] : 'Hello') + '</span></button>').join('') + '</div></div>' + ctl + '</div></div>', f),
+      f => draw('<div class="b-msg"><span class="bm">' + hx('b.go', { name: spN(SPECIES[team[0]]) }) + hx('b.def.ok') + hx('b.def.okHit') + '<b>' + E.esc(mv0[0]) + '</b></span></div>', f, 'b-away'),   // 出招时面板收走，说明条的字大一号
+      // 跳出来的数字和牌子、「说得好」、招式横幅、近景字条
+      f => draw('<div class="arena">' + ['', ' crit', ' weak', ' block', ' low'].map(c => '<span class="b-pop dmg' + c + ' num"><u>-1234567890</u></span>').join('') + ['b.crit', 'b.eff.weak', 'b.lbl.block', 'b.lbl.mem'].map((k, n) => '<span class="b-pop ' + ['crit', 'weak', 'block', 'mem'][n] + ' tag lbl"><u>' + hx(k) + '</u></span>').join('') +
+        '<div class="b3d-ban"><b>' + E.esc(mv0[0]) + '</b><small>' + E.esc(mvN(mv0)) + '</small></div><div class="b3d-cut"><div class="bc-band"><div class="bc-name"><b>' + E.esc(mv0[0]) + '</b><small>' + E.esc(mvN(mv0)) + '</small></div></div></div></div>' +
+        ['perfect', 'good'].map(k => '<div class="b-shout ' + k + '"><b>' + hx('b.fx.' + k) + '</b><em>' + hx('b.fx.combo', { n: 2 }) + '</em></div>').join(''), f),
+      // 自己打分的三个按钮、一句话逐字亮、收场
+      f => draw('<div class="b-panel"><div class="task t-sent cols"><div class="t-main"><div class="say-text">' + E.wordsHTML(got.sent ? got.sent[0] : 'Hello') + '</div></div><div class="rate"><button class="btn coral">' + hx('b.rate.0') + '</button><button class="btn sun">' + hx('b.rate.1') + '</button><button class="btn leaf">' + hx('b.rate.2') + '</button></div></div>' +
+        '<div class="b-result r-win"><div class="res-top"><b>' + hx('b.win') + '</b></div><div class="res-mid"><ul class="res-rows"><li><span>1234567890</span></li></ul><div class="res-exps"><div class="res-exp"><div><span>' + spH(SPECIES[team[0]]) + ' <small>Lv 1234567890</small></span></div></div></div></div></div></div>', f),
+    ];
+    WARMSTEPS.splice(0, WARMSTEPS.length, ...steps); let i = 0, wait = 0;
+    const next = () => {
+      if (i >= steps.length) return;
+      if (!free()) { if (++wait > 40) return; setTimeout(next, 1500); return; }   // 开打了、切出去了：等回到大地图再接着
+      const t0 = performance.now(); let err = '';
+      try { steps[i++](); } catch (e) { err = e.message || 'err'; }   // 没排成也能打，只是第一次弹出来慢一点
+      TEXTLOG.push([i - 1, Math.round(performance.now() - t0), err]);
+      setTimeout(next, 140);
+    };
+    next();
   }
   function preloadTeam() { if (window.Mon3D && Mon3D.preload) Mon3D.preload(teamSps()); }
   // 3D 战斗里换上刚下载好的模型（出场前调用，这时候怪兽还藏着）。
@@ -1076,7 +1126,10 @@
     el.style.fontSize = el.style.letterSpacing = '';
     let s = parseFloat(getComputedStyle(el).fontSize) || 16;
     const over = () => el.scrollWidth > el.clientWidth + .5;
-    for (let i = 0; i < 16 && s > min && over(); i++) { s -= .5; el.style.fontSize = s + 'px'; }
+    if (s > min && over()) {   // 先按比例估一步，再半号半号地找（以前从头试，每试一次整页排一次版，长名字要试十几次）
+      const guess = Math.floor(s * el.clientWidth / Math.max(1, el.scrollWidth) * 2) / 2 + .5; if (guess < s) { s = Math.max(min, guess); el.style.fontSize = s + 'px'; }
+      for (let i = 0; i < 16 && s > min && over(); i++) { s = Math.max(min, s - .5); el.style.fontSize = s + 'px'; }
+    }
     if (over()) el.style.letterSpacing = '-.06em';   // 最小了还差一点（日语名字七八个假名）：字距收紧
     return !over();
   }
@@ -1132,13 +1185,14 @@
   function frameSync(force) {
     const n = B && frameNow(); if (!n) return;
     const s = $('battle').style, { f, W, H, land } = n, m = $('b-msg');
-    s.setProperty('--ft', f.top + 'px'); s.setProperty('--fr', f.right + 'px'); s.setProperty('--fb', f.bottom + 'px');
+    const put = (k, v) => { if (s.getPropertyValue(k) !== v) s.setProperty(k, v); };   // 没变就不写：写一次，整个对战界面的样式要重算一遍
+    put('--ft', f.top + 'px'); put('--fr', f.right + 'px'); put('--fb', f.bottom + 'px');
     // 竖屏面板开着时，说明条在面板上面：也算盖住的
     const rib = !land && f.bottom && m && m.offsetHeight ? m.offsetHeight + 8 : 0, bot = f.bottom + rib;
     const free = Math.max(120, H - f.top - bot), hz = f.top + free * (land ? .5 : .44), gr = H - bot - hz;   // 2D：地平线、脚踩在哪
-    s.setProperty('--hz', hz.toFixed(0) + 'px');
-    s.setProperty('--ym', (hz + gr * (land ? .74 : .86)).toFixed(0) + 'px'); s.setProperty('--yf', (hz + gr * (land ? .66 : .34)).toFixed(0) + 'px');
-    s.setProperty('--ms', Math.min((W - f.right) * (land ? .34 : .46), free * (land ? .74 : .56), 320).toFixed(0) + 'px');
+    put('--hz', hz.toFixed(0) + 'px');
+    put('--ym', (hz + gr * (land ? .74 : .86)).toFixed(0) + 'px'); put('--yf', (hz + gr * (land ? .66 : .34)).toFixed(0) + 'px');
+    put('--ms', Math.min((W - f.right) * (land ? .34 : .46), free * (land ? .74 : .56), 320).toFixed(0) + 'px');
     if (!B3 || !B3.frame || B.away) { if (B.away) FRAME = null; return; }
     const g = { top: f.top, right: f.right, bottom: bot, left: f.left }, q = FRAME;
     if (!force && q && ['top', 'right', 'bottom', 'left'].every(k => Math.abs(q[k] - g[k]) < 3)) return;
@@ -1693,8 +1747,8 @@
       head = E.teach && !ult && t.lopts.some(o => o.m) ? esc(E.teach.t('br.l', { mv: E.lang ? mvN(mv) : mv[0] }))   // 新教学：听一听，点出意思（招式名和招式按钮上一样，用这门课的写法）
         : E.teach ? hx(ult ? 'b.pick.reply' : 'b.pick.byEar')
         : t.fb ? hx(ult ? 'b.g.fb.ult' : 'b.g.fb')   // 新手照顾：两次没念准，这一招改成听
-        : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
-        : hx(t.eng ? 'b.l.eng' : 'b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
+        : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mvN(mv) })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
+        : hx(t.eng ? 'b.l.eng' : 'b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mvN(mv) }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
         '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt' + (o.m ? '' : ' en') + '" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + (o.m ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div>';
       panel('<div class="task t-listen cols"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
@@ -1718,23 +1772,23 @@
     if (t.kind === 'word' && t.fade < 2) {
       const lv = B.hinted ? 0 : t.fade;
       teach = !lv;
-      head = E.teach && lv ? esc(E.teach.t('br.t.cue', { mv: E.lang ? mvN(mv) : mv[0] })) : hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mv[0] });
+      head = E.teach && lv ? esc(E.teach.t('br.t.cue', { mv: E.lang ? mvN(mv) : mv[0] })) : hx(lv ? 'b.g.cue' : t.nw ? 'b.n.word' : 'b.g.word', { mv: mvN(mv) });
       body = pic + (lv ? zhLine() + mask(E.cueText(t.target, 1)) : full() + zhLine());
       side = lv ? hint('b.hint.hear') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'word') {
-      head = E.teach ? esc(E.teach.t(t.em ? 'br.t.pic' : 'br.t.say', { mv: E.lang ? mvN(mv) : mv[0] })) : hx('b.t.word', { mv: mv[0] });   // 新教学：没有图的词写「说出来」；招式名和「X 使用了 Y」一样用这门课的写法
+      head = E.teach ? esc(E.teach.t(t.em ? 'br.t.pic' : 'br.t.say', { mv: E.lang ? mvN(mv) : mv[0] })) : hx('b.t.word', { mv: mvN(mv) });   // 新教学：没有图的词写「说出来」；招式名和「X 使用了 Y」一样用这门课的写法
       body = pic + zhLine() + mask(E.lang ? E.cueText(t.target, 2) : t.target.replace(/[a-z]/gi, '_'));
       side = hint('b.hint.hear');
     } else if (t.kind === 'sent') {
       const lv = B.hinted ? 0 : B.blind ? 2 : t.fade || 0;
       const blindBtn = canBlind() && !B.blind && !B.hinted ? '<button class="t-chip" data-act="bBlind">' + hx('b.blind') + '</button>' : '';
       teach = (!!t.g || !!t.nw) && !lv;
-      head = hx(lv >= 2 ? 'b.t.mem' : lv === 1 ? 'b.t.cue' : t.nw && teach ? 'b.n.sent' : 'b.t.sent', { mv: mv[0] }) + (B.blind ? hx('b.t.blindOn') : '');
+      head = hx(lv >= 2 ? 'b.t.mem' : lv === 1 ? 'b.t.cue' : t.nw && teach ? 'b.n.sent' : 'b.t.sent', { mv: mvN(mv) }) + (B.blind ? hx('b.t.blindOn') : '');
       body = (lv ? zhLine() + mask(E.cueText(t.target, lv)) : full() + zhLine()) + blindBtn;
       side = lv ? hint('b.hint.see') : hear('bHear', 'b.hearModel');
     } else if (t.kind === 'ult') {
       const hid = t.hid && sr && !t.shown;   // 自评模式要点选项：不藏
-      head = hx(hid ? 'b.t.ult.mem' : sr ? 'b.t.ult.sr' : 'b.t.ult.self', { mv: mv[0] });
+      head = hx(hid ? 'b.t.ult.mem' : sr ? 'b.t.ult.sr' : 'b.t.ult.self', { mv: mvN(mv) });
       body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line' + (heard(t.prompt) ? ' blur' : '') + '" id="b-q">' + rb(t.prompt) + '</span></div>' +
         '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
       cols = hid ? '' : ' cols';
@@ -2215,10 +2269,10 @@
     msg(hx('b.used', { name: nm(m), mv: mvN(mv) }));
     E.say(nm(m) + ', use ' + mv[0] + '!');
     if (mvo.sup) {
-      if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mv[0] })); await rest(1000); return; }
+      if (score < 55) { msg(hx('b.supFail', { why: why || tx('b.why.unclear'), mv: mvN(mv) })); await rest(1000); return; }
       addEnergy(1);
       cue('me', 'command');
-      if (B3) await B3.attack('me', mvo.type, 0, true, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
+      if (B3) await B3.attack('me', mvo.type, 0, true, { name: mvN(mv), zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
       if (!live(b)) return;
       await supEffect('me', 'foe', mvo.sup);
       return;
@@ -2232,7 +2286,7 @@
     if (crit && dmg) labels.push(tx('b.crit'));
     if ((blind || pw >= 1.5) && dmg) labels.push(tx('b.lbl.mem'));
     if (dmg && effLabel(e)) labels.push(effLabel(e));
-    await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mv[0], zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
+    await strike('b-me', 'b-foe', mvo.type, dmg, labels, mvo.tier, { name: mvN(mv), zh: gloss({ zh: mv[1], en: mv[0] }) || '', sp: spOf(m) });
     if (!live(b)) return;
     addHp('foe', -dmg);
     if (B.turns) B.foeHp = Math.max(1, B.foeHp);
@@ -3424,7 +3478,7 @@
     healAll,
     anyAlive,
     leadSpecies: () => { const L = lead(); return L ? spOf(L) : null; },
-    preloadTeam, warmBattle,
+    preloadTeam, warmBattle, _warmText: (k, f) => (k === 'n' ? WARMSTEPS.length : k === 'spec' ? WARMSTEPS.slice(1).reduce((a, g) => Object.assign(a, g(f)), {}) : TEXTLOG.slice()),
     lead: () => lead(),
     nm, spOf, hearts, befriend, talkSheet, nickSheet, daycareSheet, stepHook, hatch, giveEgg, makeEgg,
     monXp: (mon, xp) => gainMonXp(mon, xp),   // 大地图上给怪兽经验（finds.js 喂伙伴）：升级、学新招、进化排队都照对战里的规矩

@@ -215,6 +215,30 @@ final class SpeechLogicTests: XCTestCase {
         XCTAssertEqual(eng.ended, 2)
     }
 
+    // 网页进程重建以后编号会从头开始：新旧两次可能恰好同一个 sid，旧任务迟到的字和错误也不能串进新题
+    @MainActor
+    func testLateEventsWithReusedSid() {
+        let got = Got()
+        let eng = FakeEngine()
+        eng.listens = true
+        let s = LocalSpeech(engine: eng) { got.events.append($0) }
+        s.start(sid: 1, opts: "{}") { _, _ in }
+        let oldText = eng.text
+        let oldError = eng.error
+        s.start(sid: 1, opts: "{}") { _, _ in }
+        let newText = eng.text
+
+        oldText?("旧网页的答案", true, [])
+        oldError?("late", "旧任务迟到的错误")
+        XCTAssertTrue(s.listening, "旧任务不能停掉复用同一 sid 的新任务")
+        XCTAssertEqual(got.events.map { $0["kind"] as? String ?? "" }, ["end"], "只有替换旧任务时发的一次 end")
+
+        newText?("new answer", false, [])
+        XCTAssertEqual(got.events.last?["kind"] as? String, "partial")
+        XCTAssertEqual(got.events.last?["text"] as? String, "new answer")
+        XCTAssertTrue(s.stop(reason: "stop"))
+    }
+
     // 几种听法的把握：只比不一样的那几个词（长句子里错一个词，整句平均几乎看不出来）；不知道的是 0
     func testAlternatives() {
         XCTAssertEqual(SpeechAlts.bits([("I went ", 0.9), ("home", 0.5)]).map { $0.t }, ["i", "went", "home"])

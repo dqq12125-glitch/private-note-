@@ -28,7 +28,7 @@ const NAME = { adult: '成年人', teen: '13–17 岁', kid: '9–12 岁', small
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 const TOWNS = [...new Set(Q.map(q => q.map))];
 
-// 十三座岛都到过、徽章拿齐、剧情都看过的存档：地图上只剩委托
+// 十三座岛都到过、徽章拿齐、剧情都看过的存档：地图上只剩委托。冒险时间关着：不然晚上 21:30 以后跑，孩子那几段会被「该睡觉啦」拦在外面
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), TODAY = ymd(new Date());
 const Z = [...Array(13).keys()], FLAGS = {};
 ['intro', 'mom', 'starter', 'expshare', 'z1intro'].forEach(k => { FLAGS['s:' + k] = 1; });
@@ -36,7 +36,7 @@ Z.forEach(i => ['ch' + i, 'c' + i + 'intro', 'f' + i + 'in', 'w' + i + 'in', 'a'
 const HEARD = Object.fromEntries(Object.keys(HOMES.CLUE).concat(Object.values(HOMES.STAND).flat().map(r => r[0])).map(id => [id, TODAY]));
 const save = who => WHO.save({
   v: 1, seenIntro: true, micCheck: TODAY, coins: 100, player: { gender: 'girl', name: 'Coco' },
-  settings: { track: 'level', tts: 'online', mode: 'self', sfx: false, music: 'off', gfx: '2d', gate: false, pin: '1234', ui: 'zh', guide: false },
+  settings: { track: 'level', tts: 'online', mode: 'self', sfx: false, music: 'off', gfx: '2d', gate: false, limit: { on: false }, pin: '1234', ui: 'zh', guide: false },
   place: { lang: 'en', lv: 0, talk: 0 }, teach: { v: 1, own: {}, k: {}, done: { '1.1': { a: 1, b: 1, u: 1 } }, talks: {}, step: 'done', know: 'none' },
   mon: { v: 2, box: [{ uid: 'a', sp: 'emberpup', lv: 60, xp: 0 }], team: ['a'], dex: { emberpup: 'caught' }, balls: 5, potions: 3, bag: {}, badges: Object.fromEntries(Z.map(i => [i, 1])) },
   world: { v: 3, started: true, map: 't0', x: 10, y: 17, dir: 'up', arrive: null, visited: Object.fromEntries(Z.map(i => [i, 1])), flags: FLAGS, daily: {}, homes: { clue: HEARD }, repel: 99999 },

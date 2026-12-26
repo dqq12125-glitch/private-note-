@@ -63,6 +63,7 @@ final class Store {
     // 听 Transaction.updates 的那个任务已经跑起来了（马上就在等下一笔）。测试等它再买，和 App 里一样（一打开就听，买的时候早就在听了）
     private(set) var listening = false
     private var waiting: [UInt64: Transaction] = [:]      // 还没 finish 的（等网页说服务器存好了）
+    private var finishing = Set<UInt64>()                  // 同一笔的重复回调不让 StoreKit finish 两次
     private(set) var buying = false
     // 补查退款
     var sweepEvery: TimeInterval = 600                    // 在前台多久查一次（秒）；测试里改小
@@ -122,12 +123,23 @@ final class Store {
             case .networkError: return "network"
             case .notAvailableInStorefront: return "storefront"
             case .notEntitled: return "not-entitled"
-            case .systemError: return "system"
+            case .systemError(let underlying): return urlErrorCode(underlying) ?? "system"
             default: return "store"
             }
         }
+        if let code = urlErrorCode(error) { return code }
         if error is Product.PurchaseError { return "purchase" }
         return "store"
+    }
+
+    // StoreKit 有时直接抛 URLError，有时包在 systemError 里；断网不能落到笼统的「商店出错」。
+    nonisolated private static func urlErrorCode(_ error: Error) -> String? {
+        let e = error as NSError
+        guard e.domain == NSURLErrorDomain else {
+            if let under = e.userInfo[NSUnderlyingErrorKey] as? Error { return urlErrorCode(under) }
+            return nil
+        }
+        return e.code == NSURLErrorCancelled ? "cancelled" : "network"
     }
 
     // 商店国家：正好三个字母（ISO 3166-1 alpha-3）才认，别的一律当不知道
@@ -525,6 +537,9 @@ final class Store {
     // 服务器存好了这一笔：finish。已经 finish 过的、没有这一笔的回 finished:false（网页不用当错）
     func finish(_ transactionId: String) async -> StoreReply {
         guard let id = UInt64(transactionId.trimmingCharacters(in: .whitespaces)) else { return .fail("bad-id", "transactionId is a number in a string") }
+        guard !finishing.contains(id) else {
+            return .ok(["finished": false, "transactionId": transactionId, "reason": "already-finishing"])
+        }
         var t = waiting[id]
         if t == nil {
             for await r in Transaction.unfinished {
@@ -533,6 +548,11 @@ final class Store {
             }
         }
         guard let tx = t else { return .ok(["finished": false, "transactionId": transactionId, "reason": "not-unfinished"]) }
+        // 上面查 Transaction.unfinished 会暂停：这一会儿另一个同 id 的请求可能已经抢先开始了。
+        guard finishing.insert(id).inserted else {
+            return .ok(["finished": false, "transactionId": transactionId, "reason": "already-finishing"])
+        }
+        defer { finishing.remove(id) }
         await tx.finish()
         waiting[id] = nil
         if let at = tx.revocationDate { tell(Store.toldKey(id, at)) }      // 退款交到服务器了：以后补查不再发

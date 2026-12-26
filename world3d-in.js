@@ -1561,12 +1561,21 @@
       }
       s.key = key; s.lookRef = look; s.frame = -1; s.dir = ''; s.lx = null; s.spd = 0;
     }
-    // 3D 小人这一帧的动作。真的走了多快按位置算（每秒几格 ÷ 放大倍数），给对了踩着地的脚才不滑
+    // 普通脚步直接用相邻两帧的位移，急停不再多滑一步。特殊动作沿用原来的速度。
+    const _st = { dir: 'down', yaw: undefined, moving: false, speed: 0, state: '', phase: null, dx: 0, dz: 0 };
     function animate3(s, dt, x, z, dir, moving, state, phase, yaw, spd) {
-      const v = spd != null ? spd / P3S : s.lx == null || dt <= 0 ? 0 : Math.min(14, Math.hypot(x - s.lx, z - s.lz) / dt / P3S);
+      const dx = s.lx == null ? 0 : (x - s.lx) / P3S, dz = s.lx == null ? 0 : (z - s.lz) / P3S;
+      const paceNow = dt > 0 ? Math.sqrt(dx * dx + dz * dz) / dt : 0;
+      const v = spd != null ? spd / P3S : Math.min(14, paceNow);
       s.lx = x; s.lz = z;
       s.spd += (v - s.spd) * (1 - Math.exp(-dt * 12));
-      s.inst.set({ dir: dir || 'down', yaw: yaw == null ? null : yaw, moving: moving == null ? s.spd > .45 : moving, speed: Math.max(s.spd, v), state: state || '', phase: phase == null ? null : phase });
+      const foot = !state && s.inst.model && dt > 0 && paceNow <= 14;
+      _st.dx = foot ? dx : null; _st.dz = foot ? dz : null;
+      _st.speed = foot ? paceNow : Math.max(s.spd, v);
+      _st.moving = moving == null ? _st.speed > .45 : moving;
+      _st.dir = dir || 'down'; _st.yaw = yaw == null ? undefined : yaw;
+      _st.state = state || ''; _st.phase = phase == null ? null : phase;
+      s.inst.set(_st);
       s.inst.tick(dt);
     }
     function setFrame(s, dir, frame) {
@@ -1720,6 +1729,8 @@
 
     // ---------- 后期：描边（按深度图找轮廓）＋ 亮处的柔光 ＋ 一点点调色。没有移轴虚化 ----------
     let rt = null, post = null;
+    // 预热用的小画板（world3d-battle.js 的 lend → battle3d.js 的 warmUp）：格式和 rt 一样，只有 8×8
+    const warmTarget = () => { if (!rt) return null; const t = new T3.WebGLRenderTarget(8, 8, { samples: rt.samples, colorSpace: rt.texture.colorSpace, depthBuffer: true, depthTexture: rt.depthTexture ? new T3.DepthTexture(8, 8) : null }), d = t.depthTexture; if (d) t.addEventListener('dispose', () => d.dispose()); return t; };
     if (Q.post) {
       const dtex = T3.DepthTexture ? new T3.DepthTexture(4, 4) : null;
       rt = new T3.WebGLRenderTarget(4, 4, { samples: (window.devicePixelRatio || 1) >= 2.5 && Q.dpr >= 2.5 ? Math.min(2, Q.msaa) : Q.msaa, colorSpace: T3.SRGBColorSpace, depthBuffer: true, depthTexture: dtex });
@@ -1845,6 +1856,7 @@
     const camT = new T3.Vector3(-999, 0, 0), look = new T3.Vector2(), _v = new T3.Vector3();
     const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
     let VW = 1, VH = 1, bufW = 1, bufH = 1, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1], baseFov = 58, lastV = null;
+    let rk = 1;   // 打架时画进去的那张图缩成几成（world3d-battle.js 的 pace）；画布本身不动
     function resize() {
       VW = Math.max(1, view.clientWidth); VH = Math.max(1, view.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr), a = VW / VH;
@@ -1855,12 +1867,16 @@
       // py：主角在画面上从上往下的位置。下面那一截要留给对话框、摇杆和 A / B 键
       const k = sstep(.75, 1.6, a), fov = lerp(58, 42, k), py = lerp(.55, .62, k), frac = lerp(.136, .215, k), tH = Math.tan(fov / 2 * Math.PI / 180);
       CAM.phi = Math.atan((2 * py - 1) * tH); CAM.dl = lerp(.65, .57, k) + CAM.phi; CAM.D = PERSON / (2 * tH * frac); CAM.frac = frac; CAM.hw = CAM.D * tH * a; CAM.hd = CAM.D * tH / Math.sin(CAM.dl) * .8;
-      bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
       camera.aspect = a; camera.fov = baseFov = fov; camera.near = AR ? AR.NEARW : .5; camera.far = FAR;
       camera.updateProjectionMatrix();
+      rtSize();
       if (arena.on()) arena.base();
+    }
+    function rtSize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr) * (rt ? rk : 1);
+      bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
       if (rt) {
-        const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
+        const w = bufW, h = bufH;
         rt.setSize(w, h);
         post.comp.uniforms.uPx.value.set(1 / w, 1 / h); post.comp.uniforms.uNF.value.set(camera.near, camera.far); post.bright.uniforms.uPx.value.set(1 / w, 1 / h);
         if (post.a) { const bw = Math.max(8, Math.round(w / Q.bloom)), bh = Math.max(8, Math.round(h / Q.bloom)); post.a.setSize(bw, bh); post.b.setSize(bw, bh); bloomPx = [1 / bw, 1 / bh]; }
@@ -2167,7 +2183,7 @@
     }
     const hexC = c => '#' + c.getHexString();
     const actx = {
-      T3, renderer, camera, tier, U, far: 70, sun: [KEY_DIR.x, KEY_DIR.z],
+      T3, renderer, camera, tier, U, target: warmTarget, far: 70, sun: [KEY_DIR.x, KEY_DIR.z],
       map: () => m && m.id, size: () => ({ w: VW, h: VH, dpr: bufW / VW }), base: () => baseFov, orb: () => CAM.orb,
       hero: () => ({ x: player.root.position.x, y: player.root.position.y, z: player.root.position.z, h: player.inst ? player.inst.height * P3S || 1.24 : 1.24, yaw: lastV && lastV.pyaw != null ? lastV.pyaw : DIRYAW[lastV ? lastV.pdir : 'down'] || 0, pal: fol.root.visible ? { x: fol.root.position.x, z: fol.root.position.z, yaw: fol.yaw } : null }),
       wantWater: o => (onWet(Math.round(o.x), Math.round(o.y)) ? true : o.hab === 'water' && KIND !== 'sea' ? 'any' : false),
@@ -2217,6 +2233,7 @@
       renderer.info.reset();
       nBlob = 0; lastV = V;
       const tF = performance.now();
+      { const k = rt && arena.on() ? arena.scale() : 1; if (k !== rk) { rk = k; rtSize(); } }
       if (arena.on()) arena.step(now, dt);   // 在原地打：战斗自己先走一步（动作、特效、它的镜头），下面的镜头、灯、墙都跟着它
       const bt = arena.on(), bk = bt ? arena.k : 0;
       slide((V.side || 0) * (1 - bk), dt);
@@ -2425,7 +2442,7 @@
         const q = post.quad, cu = post.comp.uniforms;
         if (AR) { arena.fx(cu); cu.uBloom.value = (Q.bloom ? .32 : 0) * (bt ? cu.bloomK : 1); }
         renderer.setRenderTarget(rt);
-        renderer.render(scene, camera);
+        if (bt) arena.keep(() => renderer.render(scene, camera)); else renderer.render(scene, camera);
         if (bt) arena.paintB(rt);   // 战斗：画到同一个缓冲、同一份深度上
         if (post.a) {
           q.material = post.bright; renderer.setRenderTarget(post.a); renderer.render(post.scene, post.cam);

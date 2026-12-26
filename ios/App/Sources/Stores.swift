@@ -33,15 +33,37 @@ enum KeyStore {
     // 存（空字符串 = 清掉）。返回存没存上
     @discardableResult
     static func write(_ value: String) -> Bool {
-        SecItemDelete(base() as CFDictionary)
-        #if DEBUG
-        UserDefaults.standard.removeObject(forKey: debugFallback)
+        if value.isEmpty {
+            SecItemDelete(base() as CFDictionary)
+            #if DEBUG
+            UserDefaults.standard.removeObject(forKey: debugFallback)
+            #endif
+            return true
+        }
+        let attrs: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        // 换密钥先原位更新；钥匙串暂时写不进去时，旧密钥仍然能用，不能先删掉。
+        let changed = SecItemUpdate(base() as CFDictionary, attrs as CFDictionary)
+        if changed == errSecSuccess {
+            #if DEBUG
+            UserDefaults.standard.removeObject(forKey: debugFallback)
+            #endif
+            return true
+        }
+        // 正式包：钥匙串里有旧的、这次改不动，就留着旧的。调试包没签名时钥匙串一律用不了（不是「没有这一条」），要往下走到备用的那一份
+        #if !DEBUG
+        if changed != errSecItemNotFound { return false }
         #endif
-        if value.isEmpty { return true }
         var q = base()
-        q[kSecValueData as String] = Data(value.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return true }
+        for (k, v) in attrs { q[k] = v }
+        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess {
+            #if DEBUG
+            UserDefaults.standard.removeObject(forKey: debugFallback)
+            #endif
+            return true
+        }
         #if DEBUG
         UserDefaults.standard.set(value, forKey: debugFallback)
         return true

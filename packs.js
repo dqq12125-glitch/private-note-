@@ -346,13 +346,20 @@
   // ---------- IndexedDB ----------
   function idbOpen() {
     return new Promise((res, rej) => {
-      let r;
+      let r, done = false;
       try { r = root.indexedDB.open('echo-packs', 1); } catch (e) { rej(e); return; }
       if (!r) { rej(new Error('no indexedDB')); return; }
-      const to = setTimeout(() => rej(new Error('indexedDB open timed out')), 6000);
+      const fail = e => { if (done) return; done = true; clearTimeout(to); rej(e); };
+      const to = setTimeout(() => fail(new Error('indexedDB open timed out')), 6000);
       r.onupgradeneeded = () => { const d = r.result; for (const s of ['meta', 'clip', 'doc']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s); };
-      r.onsuccess = () => { clearTimeout(to); const d = r.result; d.onclose = () => lost(d); d.onversionchange = () => { try { d.close(); } catch (e) { /* 忽略 */ } lost(d); }; res(d); };
-      r.onerror = () => { clearTimeout(to); rej(r.error || new Error('indexedDB open failed')); };
+      r.onsuccess = () => {
+        const d = r.result;
+        // WebKit 可能在上面的 6 秒保护已经放行游戏以后才回成功；这个连接没人接，必须当场关掉。
+        if (done) { try { d.close(); } catch (e) { /* 忽略 */ } return; }
+        done = true; clearTimeout(to);
+        d.onclose = () => lost(d); d.onversionchange = () => { try { d.close(); } catch (e) { /* 忽略 */ } lost(d); }; res(d);
+      };
+      r.onerror = () => fail(r.error || new Error('indexedDB open failed'));
     });
   }
   // 连接断了（iPhone 退到后台，系统会把它关掉）：这一个不要了，下次用的时候重新连。
@@ -450,7 +457,7 @@
     ready();
     return bootP || Promise.resolve();
   }
-  async function boot() {
+  async function openStore() {
     try { await conn(); STORE = 'idb'; } catch (e) { STORE = 'none'; emitState(course()); return; }
     try {
       for (const m of await dbMetas()) if (m && m.lang && Array.isArray(m.list) && m.keys) {
@@ -465,8 +472,13 @@
       if (course() !== 'en' && M[course()] && !M[course()].mixed) CONTENT = (await dbGet('doc', docKey(course(), M[course()]))) || null;
     } catch (e) { /* 读坏了：当作没装 */ }
     emitState(course());
+    return true;
+  }
+  async function boot() {
+    if (!await openStore()) return false;
     // 点过下载、没下完、没暂停：接着下（后台，不等它）
     setTimeout(() => { if (!held()) resumeOnce(); }, 0);
+    return true;
   }
   // 加载时（boot）和同意以后 / 存档读进来以后（wake）谁先到算谁的，一次打开只接着下一次
   let resumed = false;
@@ -475,6 +487,25 @@
     for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && !job(l).paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
     catalog().then(() => emitState(course()), () => {});
   }
+  // 第一次打开超时以后不轮询；只在玩家再点下载、或页面明确回到前台时重试一次。并发的机会共用同一次打开。
+  let storeRetryP = null;
+  function retryStore() {
+    if (!ON || STORE === 'idb') return Promise.resolve(STORE === 'idb');
+    if (storeRetryP) return storeRetryP;
+    // ready() 可能 4 秒先放行，而最初那次打开还在等 6 秒上限；先等它定案，免得同时开两个连接。
+    const first = STORE === '' && bootP ? bootP.catch(() => false) : Promise.resolve(false);
+    const p = storeRetryP = first.then(ok => ok || openStore()).then(ok => {
+      storeRetryP = null;
+      if (ok && !held()) resumeOnce();
+      return !!ok;
+    }, () => { storeRetryP = null; return false; });
+    return p;
+  }
+  try {
+    if (ON && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && STORE === 'none') retryStore();
+    });
+  } catch (e) { /* 没有页面 */ }
 
   // ---------- 目录（catalog.json） ----------
   // 内存里缓存；取不到时用上次存的（localStorage['echo-packs-cat']，只有几百字）。force：重新取
@@ -577,7 +608,8 @@
   async function runInstall(l, o) {
     const J = job(l);
     J.busy = true;
-    if (STORE !== 'idb') throw errOf('store');
+    // 自动续下不反复探测；玩家亲自再点一次，才给启动时超时的 IndexedDB 一个新机会。
+    if (STORE !== 'idb' && (o.auto || !await retryStore())) throw errOf('store');
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 浏览器不给也没关系 */ }
     let m = M[l], replaced = null;
     if (!m || !o.auto) {
@@ -947,7 +979,10 @@
   function rowHTML(l) {
     const i = info(l), btn = (act, k, p, cls) => '<button class="btn small' + (cls ? ' ' + cls : '') + '" data-act="' + act + '" data-l="' + esc(l) + '">' + h(k, p) + '</button>';
     const b = [], uu = unitUsed(l);
-    if (STORE === 'idb') {
+    if (STORE === 'none') {
+      // WebKit 第一次打开数据库超时不等于永远坏了：给玩家一个明确的重试入口。
+      b.push(btn('pkGet', 'pk.btn.retry'));
+    } else if (STORE === 'idb') {
       if (i.busy) b.push(btn('pkPause', 'pk.btn.pause', null, 'ghost'));
       else if (i.state === 'none') b.push(i.bytes ? btn('pkGet', 'pk.btn.get', { mb: mbOf(i.bytes) }) : btn('pkGet', 'pk.bar.go'));   // 不知道多大：目录取不到，点了会说清楚
       else if (i.state !== 'full' || i.next) b.push(btn('pkGet', i.err ? 'pk.btn.retry' : 'pk.btn.resume'));
@@ -1031,7 +1066,7 @@
     let nav;
     if (err) {
       body += '<p class="pk-warn">' + esc(errText(err)) + '</p><p class="pl-note">' + h('pk.first.later') + '</p>';
-      nav = '<button class="btn ghost" data-act="pkFirstSkip">' + h('pk.first.skip') + '</button>' + (STORE === 'idb' ? '<button class="btn" data-act="pkFirstGet" data-focus>' + h('pk.btn.retry') + '</button>' : '');
+      nav = '<button class="btn ghost" data-act="pkFirstSkip">' + h('pk.first.skip') + '</button><button class="btn" data-act="pkFirstGet" data-focus>' + h('pk.btn.retry') + '</button>';
     } else if (ok) {
       body += '<div class="pk-prog"><i id="pk-first-p" style="width:100%"></i></div><p class="pk-ok" id="pk-first-t">' + h('pk.first.ok') + '</p>';
       nav = '<button class="btn ghost" data-act="plGo" data-to="lang">' + h('pk.first.back') + '</button><button class="btn sun" data-act="pkFirstGo" data-focus>' + h('pk.first.next') + '</button>';
@@ -1079,11 +1114,13 @@
   function paintMiss() {
     const l = MISS; if (!l || !G) return;
     const i = info(l), nm = langName(l), pct = pctOf(i.coreDone, i.core), ok = i.state === 'core' || i.state === 'full';
-    if (ok && MISS_RUN) { MISS = ''; try { location.reload(); } catch (e) { /* 测试里没有页面 */ } return; }   // 其余的重新打开以后在后台接着下
+    // 切回前台重连成功，原来装好的课已经读到了。直接进去，别让「下载」把好包先删掉。
+    const recovered = l === course() && CONTENT && Array.isArray(CONTENT.WORLDS) && CONTENT.WORLDS.length;
+    if (recovered || (ok && MISS_RUN)) { MISS = ''; try { location.reload(); } catch (e) { /* 测试里没有页面 */ } return; }   // 其余的重新打开以后在后台接着下
     const err = STORE === 'none' ? { code: 'store' } : i.err;
     let body = '<p>' + h('pk.miss.p', { lang: nm }) + '</p>' + (i.core ? '<p>' + h('pk.first.core', { mb: mbOf(i.core) }) + '</p>' : '');
     let main;
-    if (err) { body += '<p class="pk-warn">' + esc(errText(err)) + '</p>'; main = STORE === 'idb' ? '<button class="btn sun" data-act="pkMissGet" data-focus>' + h('pk.btn.retry') + '</button>' : ''; }
+    if (err) { body += '<p class="pk-warn">' + esc(errText(err)) + '</p>'; main = '<button class="btn sun" data-act="pkMissGet" data-focus>' + h('pk.btn.retry') + '</button>'; }
     else if (i.busy || MISS_RUN) { body += '<div class="pk-prog"><i id="pk-first-p" style="width:' + pct + '%"></i></div><p id="pk-first-t">' + h('pk.first.wait', { pct }) + '</p>'; main = '<button class="btn" disabled>' + h('pk.first.next') + '</button>'; }
     else main = '<button class="btn sun" data-act="pkMissGet" data-focus' + (STORE === 'idb' ? '' : ' disabled') + '>' + (i.bytes ? h('pk.first.go', { mb: mbOf(i.bytes) }) : h('pk.bar.go')) + '</button>';
     G.openModal('<div id="pk-miss"><div class="big">📦</div><h2>' + h('pk.first.h', { lang: nm }) + '</h2>' + body +

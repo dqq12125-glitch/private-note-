@@ -273,6 +273,19 @@
   //   size() → { w, h, dpr }, base() → 平常镜头的 fov, hero() → { x, y, z, h, yaw, pal: { x, z, yaw } | null }, orb(),
   //   desc(water) → findSpot 用的地图样子 + ground(x, z)（地图外面也有）, light() → { hemi, sun, rim, amb }（太阳方向按世界坐标）, surface(x, z, water), sun, rect(spot) | null, home | null }
   let LAST = null;   // 上一场在哪打的：画面丢了重建以后接着在原地打（R.battle({ same: true })）
+  // 打架时画进去的那张图缩成几成（每一档画质从左往右试，见 create 里的 pace）；PACE：这次打开游戏记着的，换一场、换渲染器都接着用。数是我定的
+  const SCALES = { high: [.85, .7, .55], mid: [1, .85, .7], low: [1] };
+  const PACE = { i: 0, was: 0, from: 0, slow: false, at: 0 };
+  // 自动化测试的浏览器里不自己调（那里快慢没有意义），要测的写 window.__echoPace = true
+  const paceOn = () => root.__echoPace === true || !(root.navigator && navigator.webdriver);
+  // 量了 1.5 秒，平均一帧 avg 毫秒，接下来怎么办：够快（50 帧以上）就不动；慢了先把画面缩小一档；缩了没用（快不到 7%，那就不是像素的事）退回去、改成稳稳的 30 帧
+  function decide(P, avg, n, t) {
+    if (P.slow) { if (avg > 42 && P.i < n - 1) P.i++; return P; }
+    if (avg <= 20) { P.was = 0; return P; }
+    if (P.was && avg > P.was * .93) { P.i = P.from; P.was = 0; P.slow = true; P.at = t; return P; }
+    if (P.i < n - 1) { P.was = avg; P.from = P.i++; } else { P.was = 0; P.slow = true; P.at = t; }
+    return P;
+  }
   function create(ctx) {
     const { T3, renderer, camera, U } = ctx, C = { U };
     const V = () => new T3.Vector3(), Qn = () => new T3.Quaternion();
@@ -326,6 +339,7 @@
       const same = !!(o && o.same);
       if (same && (!LAST || LAST.map !== ctx.map())) return null;
       if (S) reset();
+      if (PACE.slow && now() - PACE.at > 300000) PACE.slow = false;
       const req = same ? LAST.o : o, hero = ctx.hero(), water = same ? LAST.spot.water : ctx.wantWater(req);
       if (req.x != null) { hero.x = req.x + .5; hero.z = req.y + .5; }   // 主角站在哪听 world.js 的（画面可能晚一帧）
       const foe = req.foe ? { x: req.foe.x + .5, z: req.foe.y + .5 } : null;
@@ -342,6 +356,9 @@
       else { let h = 0, w = 0; [[-STAND, 2], [0, 2], [STAND, 2], [-.9, 1], [.9, 1]].forEach(([a, k]) => { const p = toWorld(a, 0, 0); h += D.ground(p.x, p.z) * k; w += k; }); S.cy = h / w; }
       level(D);
       U.uArX.value.set(c, -n, STAND * S.s, S.s);
+      S.auto = req.auto !== false; S.win = { n: 0, sum: 0 };
+      // 角标只留数值，别让取值函数在销毁后还抓着整个渲染器。
+      S.stat = API.last = { n: 0, sum: 0, max: 0, jank: 0, tier: ctx.tier, k: scale(), slow: slow() };
       copyBase(); readPose(last);
       const H = S.H = makeH(req, hero, foe);
       U.uArC.value.set(S.cx, S.cy, S.cz, 0);
@@ -349,6 +366,23 @@
       return H;
     }
     const now = () => (root.performance && performance.now ? performance.now() : Date.now());
+
+    // 0) 打着的时候自己看画不画得动（2026-12-26 老板的 iPhone：「对战画面非常卡」）。大地图的自动画质（world.js 的 autoTune）打架时不量——换档要重建画面，正打着不能停。
+    // 这里只把画进去的那张图缩小一点（画布、界面、字都不变，SCALES）；缩了也没快，说明慢的不是像素，放回去，改成稳稳的每秒 30 帧（忽快忽慢比一直 30 帧难看）。
+    // 记在 PACE 里：下一场从上次的大小开始，5 分钟以后再试一次 60 帧。玩的人自己选了画质（req.auto === false）就不动它
+    const steps = SCALES[ctx.tier] || [1];
+    const scale = () => (S && S.auto ? steps[Math.min(PACE.i, steps.length - 1)] : 1), slow = () => !!(S && S.auto && PACE.slow);
+    function pace(t) {
+      const act = !!(S.H && !S.H.powerSave && S.H.active()), was = S.pAct, gap = S.pT ? t - S.pT : 0, st = S.stat; S.pT = t; S.pAct = act;
+      if (!(gap > 0) || gap > 3000) return;
+      if (gap > st.max) st.max = gap; if (gap > 100) st.jank++;   // 面板弹出来、点开题那几下的停顿也要记到
+      if (!act || !was) return;   // 发热、低电量或放着没动时会主动限到 30 帧，不拿来算快慢
+      st.n++; st.sum += gap;
+      if (gap > 250 || S.t < 1.2 || !S.auto || !paceOn()) return;
+      const w = S.win; w.n++; w.sum += gap; if (w.sum < 1500) return;
+      const avg = w.sum / w.n; w.n = w.sum = 0;
+      decide(PACE, avg, steps.length, t); st.k = scale(); st.slow = slow();
+    }
 
     function makeH(req, hero, foe) {
       const s = S.s, me = S, li = ctx.light(), sd = li.sun[2];
@@ -361,7 +395,7 @@
         renderer, tier: ctx.tier, s, yaw: me.yaw, center: { x: me.cx, y: me.cy, z: me.cz }, water: me.water, spot: me.spot,
         toLocal: (x, y, h) => toLocal(x + .5, h == null ? groundW(x + .5, y + .5) : h, y + .5),
         toWorld: v => toWorld(v.x, v.y || 0, v.z),
-        size: () => ctx.size(),
+        size: () => ctx.size(), slow,
         light: { hemi: li.hemi, sun: [li.sun[0], li.sun[1], rot(sd)], rim: li.rim, amb: li.amb },
         surface: ctx.surface(me.cx, me.cz, me.water),
         y: (x, z) => (S === me ? (groundW(me.cx + (x * me.c + z * me.n) * s, me.cz + (z * me.c - x * me.n) * s) - me.cy) / s : 0),
@@ -482,6 +516,7 @@
     function step(t, dt) {
       if (!S) return false;
       S.t += dt; S.now = t;
+      if (S.phase !== 'out') pace(t);
       S.kT = S.phase === 'out' ? 0 : 1;
       if (S.phase === 'out') {
         S.endT += dt * 1000;
@@ -574,6 +609,13 @@
     // 满屏淡色：浅颜色最多盖住 55%（闪屏的规矩，tools/FX_SPEC.md §6；多久一次由战斗管）
     function veil(u, f) { const k = f.veil ? f.veil.k || 0 : 0; if (!(k > .004)) { u.w = 0; return false; } col(f.veil.col, '#ffffff'); const l = _c.r * .3 + _c.g * .59 + _c.b * .11; u.set(_c.r, _c.g, _c.b, Math.min(k, l > .12 ? .55 : .92)); return true; }
 
+    // 世界这一遍画完先不急着把抗锯齿的那份压成普通图（three 每次 render 完都压一遍，颜色和深度一起）：战斗马上接着往同一张上画，画完再压一次就够。
+    // 省一遍满屏的搬运，手机的显卡最怕这个。没有战斗要画（S.B 还没来）的那几帧照常压
+    function keep(draw) {
+      if (!S || !S.B) { draw(); return; }
+      const gl = renderer.getContext(); gl.blitFramebuffer = () => {};
+      try { draw(); } finally { delete gl.blitFramebuffer; }
+    }
     // 4) 世界画完了：画战斗。同一张画布、同一份深度；画完把借来的东西都还回去
     let vq = null;
     function paintB(target) {
@@ -606,7 +648,7 @@
       if (S || !ctx.map()) return null;
       const li = ctx.light(), hero = ctx.hero(), no = () => {};
       return {
-        renderer, tier: ctx.tier, s: 1, yaw: 0, center: { x: 0, y: 0, z: 0 }, water: false, warm: true,
+        renderer, tier: ctx.tier, s: 1, yaw: 0, center: { x: 0, y: 0, z: 0 }, water: false, warm: true, target: ctx.target,
         size: () => ctx.size(), light: { hemi: li.hemi, sun: li.sun, rim: li.rim, amb: li.amb }, surface: ctx.surface(hero.x, hero.z, false), y: () => 0,
         at: {}, hide: {}, out: null, cam0: { pos: { x: 0, y: 1.6, z: 5 }, look: { x: 0, y: .75, z: 0 }, fov: 50 }, rect: { x0: -30, x1: 30, z0: -30, z1: 30 }, lowCam: .04, highCam: 1.2,
         attach: no, detach: no, shock: no, wind: no, clear: () => 1, info: () => ({}), active: () => false, end: () => Promise.resolve(),
@@ -616,8 +658,8 @@
 
     Object.defineProperty(C, 'c', { get: () => S });   // 这一场（没在打 = null）
     return Object.assign(C, {
-      k: 0, begin, lend, probe, reset, step, aim, fx, paintB, flat, blk, seg, back, base: copyBase,
-      on: () => !!S,
+      k: 0, begin, lend, probe, reset, step, aim, fx, keep, paintB, flat, blk, seg, back, base: copyBase,
+      on: () => !!S, scale,
       live: () => !!(S && S.phase !== 'out'),
       // 世界里现在藏不藏这个人
       hidden: who => !!(S && S.B && S.phase !== 'out' && S.H.hide[who] !== false),
@@ -637,7 +679,7 @@
     } catch (e) { return true; }
   }
 
-  const API = { on: true, NAMES, uniforms, bind, GLSL, postUniforms, findSpot, create, enabled, STAND, NEARW };
+  const API = { on: true, NAMES, uniforms, bind, GLSL, postUniforms, findSpot, create, enabled, STAND, NEARW, PACE, SCALES, decide, last: null };
   root.EchoArena = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
