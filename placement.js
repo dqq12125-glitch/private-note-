@@ -341,6 +341,12 @@
     if (S.place.run === undefined) S.place.run = null;
     return S.place;
   }
+  // 谁在学（who.js）。公开版别处问过了，这里不再问：手机上答过的就只问「学过多少」；还没答过的（没有新教学的那几个版本）在这里问一次。
+  // 家庭版照旧在这里问，那一格（place 里的 who）只有家庭版还读
+  const WHOJ = root.EchoWho || null, pubWho = () => !!(WHOJ && WHOJ.pub()), known = () => pubWho() && WHOJ.phone() !== null;
+  const whoSaid = () => (known() ? { kid: 'child', small: 'child' }[WHOJ.phone()] || WHOJ.phone() : pubWho() ? '' : st().who || '');
+  // 写不写课程单元、「按课本」那几样：公开版 13 岁以上的人没有课本（和冒险里的课本题同一条规矩），别的人照旧
+  const books = () => !WHOJ || WHOJ.can('bookMix');
   const placed = () => !!G && st().lv >= 0;
   const onLevel = () => placed() && G.S.settings.track === 'level';
   // 现在按第几级安排内容（没做过检测、或者选了「按课本」= null，一切照旧）
@@ -452,26 +458,27 @@
   // ---------- 谁在学、学过多少（只用来定从哪儿开始测；只存年龄段） ----------
   const WHO = [['child', '🧒'], ['teen', '🧑‍🎓'], ['adult', '🧑']];
   function pWho() {
-    const P0 = st(), w = U.who != null ? U.who : P0.who, k = U.know != null ? U.know : P0.know;
+    const P0 = st(), w = U.who != null ? U.who : whoSaid(), k = U.know != null ? U.know : P0.know;
     paint('<div class="pl-step">' +
       '<h2>' + h('place.who.title') + '</h2>' +
-      '<p class="pl-lbl">' + h('place.who.q') + '</p>' +
-      '<div class="pl-choices three">' + WHO.map(([id, em]) => '<button class="pl-choice' + (w === id ? ' on' : '') + '" data-act="plWho" data-v="' + id + '"><i>' + em + '</i><b>' + h('place.who.' + id) + '</b><small>' + h('place.who.' + id + '.s') + '</small></button>').join('') + '</div>' +
+      (known() ? '' : '<p class="pl-lbl">' + h('place.who.q') + '</p>' +
+      '<div class="pl-choices three" id="pl-who">' + WHO.map(([id, em]) => '<button class="pl-choice' + (w === id ? ' on' : '') + '" data-act="plWho" data-v="' + id + '"><i>' + em + '</i><b>' + h('place.who.' + id) + '</b><small>' + h('place.who.' + id + '.s') + '</small></button>').join('') + '</div>') +
       '<p class="pl-lbl">' + h('place.know.q', { lang: langName(P0.lang) }) + '</p>' +
       '<div class="pl-choices one">' + [0, 1, 2, 3].map(i => '<button class="pl-choice row' + (k === i ? ' on' : '') + '" data-act="plKnow" data-v="' + i + '"><i>' + '🌱📗📘📙'.match(/./gu)[i] + '</i><b>' + h('place.know.' + i) + '</b></button>').join('') + '</div>' +
-      '<p class="pl-note">' + h('place.who.privacy') + '</p>' +
+      (known() ? '' : '<p class="pl-note">' + h('place.who.privacy') + '</p>') +
       '</div><div class="pl-nav">' + (U.first ? '<button class="btn ghost" data-act="plGo" data-to="lang">' + h('place.back') + '</button>' : '<button class="btn ghost" data-act="plLater">' + h('place.later') + '</button>') +
       '<button class="btn" data-act="plWhoNext" id="pl-next"' + (w && k >= 0 ? '' : ' disabled') + '>' + h('place.next') + '</button></div>', 'who');
   }
   function whoNext() {
     const P0 = st();
-    if (!U.who && P0.who) U.who = P0.who;
+    if (!U.who) U.who = whoSaid();
     if (U.know == null && P0.know >= 0) U.know = P0.know;
     if (!U.who || U.know == null || U.know < 0) return;
-    P0.who = U.who; P0.know = U.know; G.save();
+    if (!pubWho()) Object.assign(P0, { who: U.who });   // 公开版由 who.js 写（下面的 learnerPick）
+    P0.know = U.know; G.save();
     // 谁在学 → 孩子 / 自己学（game.js 管：老存档不在这里换；有家长密码的地方换成「自己学」要输密码）
     const go = () => { if (U) pReady(); };
-    if (U.first && G.learnerPick) G.learnerPick(U.who, go); else go();
+    if ((U.first || (pubWho() && !known())) && G.learnerPick) G.learnerPick(U.who, go); else go();
   }
 
   // ---------- 开始之前 ----------
@@ -659,7 +666,7 @@
     if (!alts.length) {
       const f = res.fail || (res.err === 'not-allowed' || res.err === 'audio-capture' ? 'mic' : '');
       if (f === 'mic') { speakOff('mic'); return; }
-      if (f === 'net' || f === 'key' || f === 'nokey' || f === 'mute') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : f === 'mute' ? 'mic' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
+      if (f === 'net' || f === 'key' || f === 'nokey' || f === 'mute' || f === 'engine') { U.spFail = (U.spFail || 0) + 1; if (U.spFail >= 2) { speakOff(f === 'net' ? 'net' : f === 'mute' ? 'mic' : 'ai'); return; } if (hint) hint.textContent = t('place.s.retry'); return; }
       if (f === 'stop') { if (hint) hint.textContent = t('place.s.mic'); return; }
       U.unheard++;
       if (U.unheard >= 2) { mark(0, { unheard: 1 }); return; }
@@ -748,7 +755,8 @@
   // 「接下来这样安排」：按现在的级别（调过的话按调过的）问 game.js 会排到哪个单元
   function planHTML(P0) {
     const lv = P0.lv, a = G.placePlan ? G.placePlan(lv) : null, talk = clamp(P0.talk + P0.adj, 0, LV.TOP), li = [];
-    if (G.S.settings.track !== 'level') li.push(h('place.plan.book'));
+    if (!books()) { if (!(G && G.lang)) li.push(h('place.plan.chat', { name: LV.name(talk), how: t('place.chat.' + talk) })); }
+    else if (G.S.settings.track !== 'level') li.push(h('place.plan.book'));
     else {
       if (a && a.unit) li.push(h('place.plan.unit', { unit: a.unit }) + (a.free > 0 ? ' ' + h('place.plan.free', { n: a.free }) : ''));
       if (a && a.fit === 'below') li.push(h('place.plan.below'));
@@ -759,6 +767,7 @@
       if (G.talkFirst && G.talkFirst(lv)) li.push(h('place.plan.talk'));   // 中高级第一次定完级：首页先打开聊天（game.js 的 talkFirst）   // 别的语言的课：AI 聊天还没有，不说岛民怎么聊
     }
     if (P0.cap && !P0.adj) li.push(h('place.plan.cap'));
+    if (!li.length) return '';
     return '<ul class="pl-plan">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
   }
   function adjustHTML(P0) {
@@ -775,7 +784,7 @@
     return levelCard(P0.lv) + '<p class="pl-note">' + h('place.res.note') + '</p>' +
       '<h3>' + h('place.res.skills') + '</h3>' + skillsHTML(P0) +
       (sp.skip === 'quick' ? '<p class="pl-note" id="pl-quick">' + h('place.res.quick') + '</p>' : sp.skip ? '<p class="pl-note warn" id="pl-nospeak">' + h('place.res.nospeak', { why: t('place.why.' + sp.skip) }) + '</p>' : '') +
-      '<h3>' + h('place.res.plan') + '</h3>' + planHTML(P0) + adjustHTML(P0);
+      (books() || planHTML(P0) ? '<h3>' + h('place.res.plan') + '</h3>' : '') + planHTML(P0) + adjustHTML(P0);
   }
   function pResult() {
     const P0 = st();
@@ -785,6 +794,7 @@
   function adjust(d) {
     const P0 = st(); if (!placed()) return;
     const lv = clamp(P0.lv + d, 0, LV.TOP); if (lv === P0.lv) return;
+    if (!(P0.auto >= 0)) P0.auto = P0.lv;   // 新教学第一次打开时直接写的级别没有这一格：不补上，调低一级会变成调高
     P0.lv = lv; P0.adj = lv - P0.auto;
     if (P0.hist[0] && P0.hist[0].d === P0.at) P0.hist[0].adj = P0.adj;
     if (G.placeApply) G.placeApply('adjust');
@@ -810,12 +820,12 @@
     if (!G || !hasPlace()) return '';
     const P0 = st();
     return '<div class="set" id="set-place"><label>' + h('place.set.row') + '</label><div class="say-row"><span class="set-v">' + (placed() ? esc(LV.tag(P0.lv)) + ' · ' + h('lv.cefr', { c: LV.cefr(P0.lv) }) : h('place.set.none')) + '</span>' +
-      '<button class="btn small ghost" data-act="plSheet">' + h(placed() ? 'place.set.open' : 'place.set.start') + '</button></div><small>' + h('place.set.note') + '</small></div>';
+      '<button class="btn small ghost" data-act="plSheet">' + h(placed() ? 'place.set.open' : 'place.set.start') + '</button></div><small>' + h(books() ? 'place.set.note' : 'te.place.note') + '</small></div>';
   }
   function sheet() {
     const P0 = st();
     if (!placed()) {
-      G.openModal('<div class="big">🧭</div><h2>' + h('place.sheet.title') + '</h2><p>' + h('place.sheet.none') + '</p><p class="pl-note">' + h('place.res.note') + '</p>' +
+      G.openModal('<div class="big">🧭</div><h2>' + h('place.sheet.title') + '</h2><p>' + h(books() ? 'place.sheet.none' : 'te.place.note') + '</p><p class="pl-note">' + h('place.res.note') + '</p>' +
         '<div class="row"><button class="btn ghost" data-act="setBack">' + h('place.back') + '</button><button class="btn" data-act="plOpen" data-focus>' + h('place.set.start') + '</button></div>');
       return;
     }
@@ -825,8 +835,8 @@
       '<h3>' + h('place.sheet.lv') + '</h3>' + levelCard(P0.lv) + (data(P0.lang) ? skillsHTML(P0) : '<p class="pl-note">' + h('place.res.self', { lang: langName(P0.lang) }) + '</p>') +
       ((P0.sk.speak || {}).skip ? '<p class="pl-note warn">' + h('place.res.nospeak', { why: t('place.why.' + P0.sk.speak.skip) }) + '</p>' : '') +
       '<p class="pl-note">' + h('place.res.note') + '</p>' +
-      '<div class="set"><label>' + h('place.sheet.track') + '</label><div class="seg">' +
-      [['level', 'place.track.level'], ['book', 'place.track.book']].map(([m, k]) => '<button class="' + (tr === m ? 'on' : '') + '" data-act="plTrack" data-m="' + m + '">' + h(k) + '</button>').join('') + '</div></div>' +
+      (books() ? '<div class="set"><label>' + h('place.sheet.track') + '</label><div class="seg">' +
+      [['level', 'place.track.level'], ['book', 'place.track.book']].map(([m, k]) => '<button class="' + (tr === m ? 'on' : '') + '" data-act="plTrack" data-m="' + m + '">' + h(k) + '</button>').join('') + '</div></div>' : '') +
       planHTML(P0) + adjustHTML(P0) +
       (hist ? '<h3>' + h('place.sheet.hist') + '</h3><ul class="pl-hist">' + hist + '</ul>' : '') + '</div>' +
       '<div class="row"><button class="btn ghost" data-act="plRetest">' + h('place.sheet.retest') + '</button><button class="btn" data-act="setBack" data-focus>' + h('place.done') + '</button></div>');
@@ -863,7 +873,7 @@
       // 选好语言往下走：课程包模式先下这门课（pPack）；选的不是现在这门课就换课（重新打开页面）；不然到「谁在学」
       plGo: el => { if (!U) return; if (el.dataset.to === 'lang') pLang(); else if (U.first && U.step === 'lang' && pPack()) return; else if (U.first && U.step === 'lang' && switchCourse()) return; else pWho(); },
       plWho: el => { if (!U) return; U.who = el.dataset.v; if (U.know == null && st().know >= 0) U.know = st().know; pWho(); },
-      plKnow: el => { if (!U) return; U.know = +el.dataset.v; if (!U.who && st().who) U.who = st().who; pWho(); },
+      plKnow: el => { if (!U) return; U.know = +el.dataset.v; if (!U.who) U.who = whoSaid() || null; pWho(); },
       plWhoNext: () => whoNext(),
       plLater: () => later(),
       plStart: () => startRun(),

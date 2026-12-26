@@ -1,5 +1,90 @@
 # 雷蜂：毛茸茸的黄团子，奶白的大脸盘，屁股上两道深棕条纹和一颗金色小尾针，头上一对亮球触角、三个铜齿轮、背上两对薄翅
 from kit import *
+from kit.anim import _ClipWriter
+from kit.bird import swap_lr
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+AIR = ('fly', 'glide', 'swim')
+
+
+# ---------- 飞行动作的小工具（这一批另外几只也从这里拿） ----------
+def split_wing(p, t, outer, wrist=.5, soft=.16):
+    """翅膀分两节：t 是每个顶点从根到尖走了几成，过了 wrist 归外节骨头 outer"""
+    f = smoothstep(wrist - soft, wrist + soft, t).astype(F32)
+    p.w = {'wing.L': (1 - f).astype(F32), outer: f}
+    return p
+
+
+def both_wings(p):
+    """+X 那片和镜像那片（权重也换边）"""
+    q = p.mirrored()
+    q.w = {swap_lr(b): np.asarray(a).copy() for b, a in p.w.items()}
+    return [p, q]
+
+
+def tip_bone(m, name, head, tail):
+    """外节骨头（挂在 wing.L 下面）和它的另一边"""
+    m.bone(name, 'wing.L', head, tail)
+    m.bone(swap_lr(name), 'wing.R', mirror(head), mirror(tail))
+
+
+def air_hooks(m, clips, new=()):
+    """clips = {动作名: (帧数, fn(turn, set, 相位, 第几帧))}。new 是这次新加的骨头：
+    老动作里把它们的轨道删掉，让它们跟着父骨头走，原来的八个动作就和以前一模一样"""
+    def hook(cw):
+        if cw.name not in AIR:
+            for b in new:
+                cw._data.pop(b, None)
+                cw._data.pop(swap_lr(b), None)
+        if cw.name != 'happy':
+            return
+        for name, (span, fn) in clips.items():
+            a = _ClipWriter(cw.info, name, span, loop=True)
+            for f in range(1, span + 2):
+                def turn(bone, *rots, loc=None, scale=None, f=f):
+                    a.set(f, bone, rot=[(ax, float(v)) for ax, v in rots], loc=loc, scale=scale)
+                fn(turn, 2 * math.pi * (f - 1) / span)
+            a.commit()
+    return clip_tweak(m, hook)
+
+
+def follow(hip, pivot, pitch):
+    """身子绕 pivot 往前倾 pitch（弧度）时，挂在根上的腿要挪多少才跟得上胯"""
+    v = np.asarray(hip, float) - np.asarray(pivot, float)
+    c, s = math.cos(pitch), math.sin(pitch)
+    r = np.array([v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c])
+    return tuple(float(x) for x in r - v)
+
+
+def spread(d0, n0, d1, n1):
+    """把翅膀从收着的朝向（长轴 d0、羽面法线 n0）转到张开的朝向（d1、n1），返回 (转轴, 角度)"""
+    from mathutils import Matrix, Vector
+    def basis(d, n):
+        d = Vector(d).normalized()
+        n = Vector(n)
+        n = (n - d * n.dot(d)).normalized()
+        return Matrix((d, n, d.cross(n))).transposed()
+    axis, ang = (basis(d1, n1) @ basis(d0, n0).transposed()).to_quaternion().to_axis_angle()
+    return tuple(axis), float(ang)
+
+
+def fly_bee(turn, t):
+    """雷蜂扇翅：一圈三下，前翅后翅都分两节，翅尖慢半拍；六成力气给前翅"""
+    b = 3 * t
+    turn('root', loc=(0, 0, .22 + .032 * math.sin(t) + .008 * math.sin(b + 1.9)))
+    turn('body', (X, .06 + .035 * math.sin(t - .7)))
+    turn('head', (X, -.05 - .03 * math.sin(t - 1.2)))
+    turn('tail1', (X, -.10 + .12 * math.sin(t - 1.3)), (Z, .05 * math.sin(t)))
+    for side, s in (('L', 1), ('R', -1)):
+        axis, ang = spread((s * .55, .55, .66), (s, -.3, .5), (s, .22, .10), (s * .08, -.22, 1))   # 翅面放平、往两边张开
+        # 往下扇只到略低于水平，翅根再往外、往后、往上挪一点：不然后翅每次往下都扎进头里、蹭到齿轮
+        turn('wing.' + side, (axis, ang), (Z, s * .10 * math.cos(b)), (Y, -s * (.30 + .40 * math.sin(b))),
+             loc=(s * .06, .02, .01), scale=(1.22, 1.22, 1.22))
+        turn('wing.tip' + side, (Y, -s * .38 * math.sin(b - 1.05)))
+        turn('wing.hindtip' + side, (Y, -s * .34 * math.sin(b - 1.6)))
+        turn('ear.' + side, (X, -.22 + .09 * math.sin(t * 2 - 1)), (Y, s * .05 * math.sin(t - .8)))
+        turn('leg.f' + side.lower(), (X, .80 + .09 * math.sin(t - .9)))
+        turn('leg.b' + side.lower(), (X, 1.05 + .11 * math.sin(t - 1.4)))
 
 YEL, FUR_D, FUR_L, CREAM, CHIN = '#f8d256', '#dfa533', '#ffe48a', '#fef1cd', '#e8cfa4'
 BROWN, INK, BRASS, GOLD = '#66473b', '#38251a', '#cb9244', '#d9a440'
@@ -105,11 +190,15 @@ def build():
     wf, pf = bug_wing(fw, at=(.15, .10, .82), dir=(.55, .55, .66), face=(1, -.3, .5), veins=fv, col=WING, vein=VEIN,
                       edge='#e4dccb', thick=.024, rim=.008, cup=.02, bend=-12, bone='wing.L', name='wing_f', tris=96, size=1.3)
     m.bone('wing.L', 'body', (.15, .10, .82), pf.at(0, .30), both=True)
-    m.add(pair_parts([wf, wf.mirrored()]))                                         # 左右共用一张图
+    split_wing(wf, pf.local(wf.v)[1] / pf.len, 'wing.tipL', wrist=.52, soft=.18)
+    tip_bone(m, 'wing.tipL', pf.at(0, pf.len * .52), pf.at(0, pf.len * .98))
+    m.add(pair_parts(both_wings(wf)))                                              # 左右共用一张图
     hw = [(0, 0, 1), (.05, .04), (.085, .11), (.09, .19), (.065, .26), (.02, .285), (-.03, .26), (-.055, .19),
           (-.05, .11), (-.025, .04)]
     hv = [[(0, .02), (.01, .12), (.0, .22)], [(.01, .12), (.05, .17), (.055, .22)]]
     wh, ph = bug_wing(hw, at=(.16, .18, .76), dir=(.5, .80, .32), face=(1, .1, .6), veins=hv, col=WING, vein=VEIN,
                       edge='#e4dccb', thick=.022, rim=.008, cup=.02, bend=-8, bone='wing.L', name='wing_h', tris=72, size=1.25)
-    m.add(pair_parts([wh, wh.mirrored()]))
-    return m
+    split_wing(wh, ph.local(wh.v)[1] / ph.len, 'wing.hindtipL', wrist=.55, soft=.2)
+    tip_bone(m, 'wing.hindtipL', ph.at(0, ph.len * .55), ph.at(0, ph.len * .98))
+    m.add(pair_parts(both_wings(wh)))
+    return air_hooks(m, {'fly': (24, fly_bee)}, new=('wing.tipL', 'wing.hindtipL'))

@@ -3,7 +3,7 @@ import AuthenticationServices
 import CryptoKit
 
 // 「通过 Apple 登录」（Sign in with Apple）。iPhone 才有，给网页两个异步方法：
-//   appleSignIn(id, nonce)           弹苹果的登录面板 → {identityToken, authorizationCode, user, email?, fullName?}，
+//   appleSignIn(id, nonce)           弹苹果的登录面板 → {identityToken, authorizationCode, user, email?}，
 //                                    自己点了取消 → {cancelled:true}（都是 'ok'）；出错 → 'fail' {error, message}
 //   appleCredentialState(id, user)   这个 Apple ID 还授权着没有（在「设置」里停用了「通过 Apple 登录」就是 revoked）
 // nonce：网页自己生成的随机串（至少 16 个字），这里把它的 SHA-256（小写十六进制）放进请求，
@@ -46,7 +46,7 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
         return (false, Bridge.json(o))
     }
 
-    // 登录成功：苹果给的凭证 → 给网页的 JSON。email、fullName 只有**第一次**授权时苹果才给（之后要从服务器拿）
+    // 登录成功：苹果给的凭证 → 给网页的 JSON。email 只有**第一次**授权时苹果才给（之后要从服务器拿）
     nonisolated static func result(_ authorization: ASAuthorization) -> (Bool, String) {
         guard let c = authorization.credential as? ASAuthorizationAppleIDCredential else {
             return fail("unexpected-credential", "the credential is not an Apple ID credential")
@@ -55,14 +55,6 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
         if let d = c.identityToken, let s = String(data: d, encoding: .utf8) { o["identityToken"] = s }
         if let d = c.authorizationCode, let s = String(data: d, encoding: .utf8) { o["authorizationCode"] = s }
         if let e = c.email, !e.isEmpty { o["email"] = e }
-        if let n = c.fullName {
-            var f: [String: Any] = [:]
-            if let v = n.givenName, !v.isEmpty { f["givenName"] = v }
-            if let v = n.middleName, !v.isEmpty { f["middleName"] = v }
-            if let v = n.familyName, !v.isEmpty { f["familyName"] = v }
-            if let v = n.nickname, !v.isEmpty { f["nickname"] = v }
-            if !f.isEmpty { o["fullName"] = f }
-        }
         switch c.realUserStatus {
         case .likelyReal: o["realUserStatus"] = "likelyReal"
         case .unknown: o["realUserStatus"] = "unknown"
@@ -133,7 +125,7 @@ final class AppleSignIn: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
             return
         }
         let req = ASAuthorizationAppleIDProvider().createRequest()
-        req.requestedScopes = [.fullName, .email]
+        req.requestedScopes = [.email]
         req.nonce = AppleSignIn.sha256Hex(n)
         let c = ASAuthorizationController(authorizationRequests: [req])
         c.delegate = self

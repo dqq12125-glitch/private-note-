@@ -99,11 +99,11 @@ function build(years, opt) {
   const weekly = [], mon0 = addDays(today, -((today.getDay() + 6) % 7));
   for (let k = Math.round(days / 7); k >= 1; k--) weekly.push({ w: dayStr(addDays(mon0, -7 * k)), d: 5 + rnd(3), l: 150 + rnd(60), p: 200 + rnd(120), lv: 12 + rnd(9), s: 180 + rnd(90), r: 100 + rnd(40), rc: 20 + rnd(30), a: 15 + rnd(20), v: 50 + rnd(30), g: 4 + rnd(4), wpl: 5 + rnd(30) / 10, f1: 60 + rnd(30), wk: 60 + rnd(35), pass: rnd(2), off: 0, y: +(1 + R() * 2).toFixed(2), fin: 1, m: 20 * (Math.round(days / 7) - k) });
 
-  // ---- 怪兽：队伍 6 只 + 箱子（三年：10 个箱子 × 24 只全满，都起了名字）----
-  const species = D.DEX.list.filter(s => !s.legend), nBox = big ? 240 : 110, box = [], team = [];
+  // ---- 怪兽：队伍 6 只 + 箱子（三年：10 个箱子 × 48 只全放满，都起了名字）----
+  const species = D.DEX.list.filter(s => !s.legend), nBox = big ? 480 : 110, box = [], team = [];
   for (let n = 0; n < 6 + nBox; n++) {
     const sp = species[(n * 7) % species.length], m = { uid: 'm' + (1e9 + n * 7919).toString(36) + rnd(46656).toString(36), sp: sp.id, lv: n < 6 ? 60 + rnd(30) : 5 + rnd(60), xp: rnd(900), hp: null, st: null, fr: 70 + rnd(180) };
-    if (n < 6) team.push(m.uid); else m.bx = Math.floor((n - 6) / 24);
+    if (n < 6) team.push(m.uid); else m.bx = Math.floor((n - 6) / 48);
     if (big || n % 2 === 0) m.nick = NICKS[n % NICKS.length];
     if (n % 37 === 5) m.shiny = true;
     box.push(m);

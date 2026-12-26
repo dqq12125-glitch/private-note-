@@ -11,9 +11,10 @@
 //     all    第 0、1 座岛剩下的 7 节一节一节走：包里的东西、钓竿、金币、人旁边多一样东西（屋里那节在上课的画面里演）
 //     not    [今天不去]：一直在；点了今天首页不再催，下次见到那个人照样能说
 //   zh→en（中文界面学英语）和 en→es（英语界面学西语），竖屏、横屏
-//   截图 tests/screenshots/teach-errand/，同时抄一份到 C:/Claude/handoff/accept/teach/show/（e1-… 起名）
+//   截图 tests/screenshots/teach-errand/，e1-… 起名；同时抄一份到系统的临时文件夹（开头打印在哪）
 'use strict';
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), os = require('os');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
 const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean), want = n => !ONLY.length || ONLY.includes(n);
 // --combo=en-port,es-land：只跑这几种（课-屏幕）
@@ -84,7 +85,8 @@ if (!ONLY.length || want('node')) {
     t = e.turn(); const pw = e.pick(0), pr = e.pick(1);
     e.turn(); e.hear(['three bags please']);
     t = e.turn(); const two = t.say.t, rn = e.hear(['two']);
-    ok(!pw.ok && pw.did === 'n.2' && pr.ok && /Two/.test(two) && rn.ok && /No, no! Three!/.test(rn.react.map(x => x.t).join()), '1.3：Rick 小声说「三个」，挑成两个他照两个；她拿成两个、你说错数，旁边的人马上纠正（内容里的意外）', [pw.did, two, rn.react]);
+    const retry = e.turn()?.node, three = e.hear(['no three please']);
+    ok(!pw.ok && pw.did === 'n.2' && pr.ok && /Two/.test(two) && !rn.ok && rn.band === 'near' && rn.diff[0].said === 'two' && rn.diff[0].t === 'three' && retry === 'b' && three.ok && /Three! Okay!/.test(three.react.map(x => x.t).join()) && e.turn()?.node === 'c', '1.3：挑成两个他照两个，说错数量要留在原轮，改成三个才继续', [pw.did, two, rn.diff, retry, three.react]);
   }
   // 欠着的「去用一下」：上完了才欠；今天不去也不锁死，下次见到那个人照样能说
   {
@@ -108,6 +110,15 @@ if (!ONLY.length || want('node')) {
     const r = {}; ['en', 'es', 'ja', 'zh'].forEach(l => { r[l] = ER.shellSteps(Course.get(l), l + '.0.1.use'); });
     ok(r.en.pick === 'c' && r.en.open === 'c' && r.es.pick === 'd' && r.es.open === 'e' && r.ja.pick === 'c' && r.ja.open === 'd' && r.zh.pick === 'd' && r.zh.open === 'f', '开场：四门语言各在对着贝壳说话以前挑贝壳、最后一步说完打开', r);
   }
+  // 北口的守卫 Hugo：新教学以前就有徽章的老存档，0.2 没做也不许把人挡在镇子里；做过了、有徽章了就走开（他只会说「要有你好徽章」）
+  {
+    const gate = (badges, err) => {
+      const E = { S: { mon: { badges }, teach: { err } }, teach: {} }, n = { id: '2', role: 'guard', x: 9, y: 1, ox: 9, oy: 1, face: 'down', home: 'down' };
+      ER.install(E); E.teach.mapFix({ id: 't0', npcs: [n] });
+      return E.teach.guard(n, { id: 't0' }) === null ? 'gone' : n.x === 10 && n.y === 3 ? 'aside' : 'block';
+    }, road = { '0.2': { in: 'road', to: 'r0' } }, r = [gate({}, {}), gate({}, road), gate({ 0: 1 }, {}), gate({ 0: 1 }, road)];
+    ok(r.join() === 'block,aside,aside,gone', 'Hugo：都没有 → 挡着；做过 0.2 → 站路边；老存档只有徽章 → 站路边等他；两样都有 → 走开', r);
+  }
   // 浏览器那边的样子：关着的时候老游戏一个字不变（只有 E.teach 在才走）
   {
     const src = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -121,11 +132,11 @@ if (!ONLY.length || want('node')) {
 if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')) { console.log(fails ? '\n✗ ' + fails + ' 项没过' : '\n✓ 全部通过'); process.exit(fails ? 1 : 0); }
 (async () => {
   const L = require('../tools/look/lib'), { s, base } = await L.serve(), br = await L.launch({ gpu: process.argv.includes('--gpu') });
-  const OUT = path.join(__dirname, 'screenshots', 'teach-errand'), SHOW = 'C:/Claude/handoff/accept/teach/show';
-  fs.mkdirSync(OUT, { recursive: true }); try { fs.mkdirSync(SHOW, { recursive: true }); } catch (e) { /* 别的机器上没有这个目录 */ }
+  const OUT = path.join(__dirname, 'screenshots', 'teach-errand'), SHOW = fs.mkdtempSync(path.join(os.tmpdir(), 'echo-teach-show-'));
+  fs.mkdirSync(OUT, { recursive: true }); console.log('（截图另抄一份在 ' + SHOW + '）');
   let shotN = 0;
   const VIEWS = { port: { width: 390, height: 844 }, land: { width: 844, height: 390 } };
-  // o = { course 'en'|'es', ui 'zh'|'en', fresh 还没有伙伴, lessons 上过几节, gfx, visited, extra(sv) }
+  // o = { course 'en'|'es', ui 'zh'|'en', fresh 还没有伙伴, ask 以前就在用、没选过大人的样子, lessons 上过几节, gfx, visited, extra(sv) }
   async function open(view, o) {
     o = o || {};
     const course = o.course || 'en', ui = o.ui || 'zh';
@@ -133,20 +144,20 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
     p.setDefaultTimeout(60000);
     p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message.slice(0, 240)); });
     const sv = L.SAVE(o.gfx || 'high', {});
-    sv.settings.learner = 'open'; sv.settings.ui = ui;
+    sv.settings.ui = ui;
     if (o.fresh) {
       sv.mon.box = []; sv.mon.team = []; sv.mon.dex = {};
       sv.world.flags = {}; sv.world.map = 't0'; sv.world.x = 9; sv.world.y = 18;
       delete sv.player.gender; delete sv.player.name;
     }
     if (o.visited) Object.assign(sv.world.visited, o.visited);
-    sv.teach = { v: 1, who: 'adult', know: 'none', step: 'done', own: { name: 'Leo' }, done: {} };
+    sv.teach = { v: 1, know: 'none', step: 'done', own: { name: 'Leo' }, done: {} }; WHO.save(sv, 'adult', { look: !o.ask });   // 选过样子的大人；没选过的去之前会问一次（见第 2 节 port）
     if (o.extra) o.extra(sv);
     await p.goto(base + '/tools/perf/blank.html');
-    await p.evaluate(([x, c]) => {
-      localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on');
+    await p.evaluate(([x, c, w]) => {
+      localStorage.setItem('echo-who', w); localStorage.setItem('echo-island-v1' + (c === 'en' ? '' : '@' + c), JSON.stringify(x)); localStorage.setItem('echo-teach', 'on');
       if (c !== 'en') localStorage.setItem('echo-course', c); else localStorage.removeItem('echo-course');
-    }, [sv, course]);
+    }, [sv, course, WHO.box('adult')]);
     await p.goto(base + '/index.html?teach=1&look=new&live=1');
     await p.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.know && EchoTeach.plan && EchoTeach.E && EchoTeach.E.teach && EchoTeach.E.teach.talkTo && window.TeachErrand, null, { timeout: 90000 });
     // 上过几节（整节，那一节的回声都说过）
@@ -170,7 +181,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       async shot(name) {
         const f = 'e' + (++shotN) + '-' + name + '-' + course + '-' + view + '.png';
         try { await p.screenshot({ path: path.join(OUT, f), timeout: 90000 }); } catch (e) { console.log('  （截图没拍成：' + f + '）'); return f; }
-        try { fs.copyFileSync(path.join(OUT, f), path.join(SHOW, f)); } catch (e) { /* 没有那个目录 */ }
+        fs.copyFileSync(path.join(OUT, f), path.join(SHOW, f));
         return f;
       },
       until: (f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 60000, polling: 120 }).then(() => true, () => false),
@@ -237,10 +248,10 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       if (pick) { await t.shot('look'); await t.E(() => document.querySelectorAll('#teach-errand .te-er-pick .te-tag')[1].click()); }
       ok(await t.E(() => EchoGame.S.player.gender === 'girl'), tag + '选了第二张：女孩的样子');
       // 跑过去：只有脚印，没有字
-      const feet = await t.until(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return f && !f.hidden; }, null, 20000);
+      const feet = await t.until(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return f && !f.hidden; }, null, 60000);   // 要等新地图画出来才亮脚印：机器忙时 20 秒不够
       if (feet) await t.shot('run');
       const w0 = await t.world();
-      ok(feet && w0 && w0.map === 't0' && await t.E(() => { const f = document.querySelector('#teach-errand .te-er-feet'); return !f.innerText.trim(); }), tag + '换到大地图（小镇的沙滩），只有脚印、没有字', w0);
+      ok(feet && w0 && w0.map === 't0' && await t.E(() => { const f = document.querySelector('#teach-errand .te-er-feet'), k = f.querySelectorAll('.te-er-task'); return k.length === 1 && k[0].textContent.trim() && f.innerText.trim() === k[0].innerText.trim(); }), tag + '换到大地图（小镇的沙滩），脚印旁边只写一句要去做什么', w0);
       ok(await t.E(() => !!document.querySelector('#teach-errand .te-er-not') && document.querySelector('#world').classList.contains('w-teach')), tag + '[今天不去] 一直在；HUD、摇杆收起来');
       // 回声博士先开口
       const talk = await t.until(() => TeachLesson.T.state().kind === 'talk', null, 30000);
@@ -295,7 +306,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       ok(end && w1 && w1.map === 't0' && w1.y <= 8, tag + '走到岛的门口（看得见北口的守卫）', w1);
       const page = await t.E(() => { const el = document.querySelector('#teach-errand .te-er-les'); return { txt: el ? el.innerText : '', kites: el ? el.querySelectorAll('.te-sky .te-kite').length : 0, btns: [...(el ? el.querySelectorAll('.te-go, .te-plain, .te-dune button') : [])].map(b => b.innerText.trim()).filter(Boolean) }; });
       const T = await t.E(() => ({ enough: EchoTeach.t('home.enough'), now: EchoTeach.t('e.now'), next: EchoTeach.t('end.next') }));
- ok(page.txt.includes(ui === 'zh' ? '明天教你答' : 'Learn the answer tomorrow') && page.kites >= 1, tag + '守卫问的那句挂在天上：「明天教你答」', page);
+ ok(page.txt.includes(ui === 'zh' ? '现在或明天都能学怎么回答' : 'Learn the answer now or tomorrow') && page.kites >= 1, tag + '守卫问的那句挂在天上：「现在或明天都能学怎么回答」', page);
       ok(page.btns.includes(T.enough) && page.btns.includes(T.now), tag + '两个按钮：[今天够了] [现在就学]', page.btns);
       if (end) await t.shot('gate');
       const flags = await t.E(() => { const f = EchoGame.S.world.flags; return { intro: !!f['s:intro'], mom: !!f['s:mom'], starter: !!f['s:starter'], name: EchoGame.S.player.name, u: EchoTeach.S.teach.done['0.1'].u != null }; });
@@ -313,12 +324,17 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
     // ---------- 第 2 节：守卫让开，1 号路开了（听了再选，先挑错一张）----------
     if (want('road')) for (const [course, ui, view] of [['en', 'zh', 'port'], ['es', 'en', 'land']]) {
       console.log('\n—— 第 2 节：守卫 Hugo（' + ui + '→' + course + '，' + view + '）——');
-      const t = await open(view, { course, ui, lessons: 2, extra: sv => { sv.teach.err = { '0.1': { in: 'partner', thing: 'starter' } }; sv.teach.done = {}; } });
+      const t = await open(view, { course, ui, lessons: 2, ask: view === 'port', extra: sv => { sv.teach.err = { '0.1': { in: 'partner', thing: 'starter' } }; sv.teach.done = {}; } });
       const tag = ui + '→' + course + ' ' + view + '：';
       await t.E(() => { const S = EchoTeach.S.teach; S.done['0.1'].u = S.done['0.1'].b; EchoTeach.save(); });
       ok(await t.E(() => EchoTeach.plan.owes('0.2') && !EchoTeach.plan.owes('0.1')), tag + '欠着第 2 节的「去用一下」');
       await t.E(() => { TeachErrand.T.fast = false; EchoTeach.errand('0.2'); });
-      ok(await t.until(() => TeachLesson.T.state().kind === 'talk', null, 40000) && (await t.log()).includes('met:hugo'), tag + '跑到北口的守卫跟前', await t.log());
+      if (view === 'port') {   // 以前就在用的大人：去之前问一次，两个都是大人
+        const pk = await t.until(() => document.querySelectorAll('#teach-errand .te-er-pick .te-tag img').length === 2, null, 40000), who = await t.E(() => [...document.querySelectorAll('#teach-errand .te-er-pick .te-tag img')].map(i => i.src.replace(/^.*people2d\//, '')).join());
+        ok(pk && who === 'tr2_p.webp,tr3_p.webp', tag + '没选过样子的大人：先问一次，两个大人', who); await t.E(() => { const b = document.querySelector('#teach-errand .te-er-pick .te-tag'); if (b) b.click(); });
+      }
+      ok(await t.until(() => TeachLesson.T.state().kind === 'talk', null, 90000) && (await t.log()).includes('met:hugo'), tag + '跑到北口的守卫跟前', await t.log());
+      if (view === 'land') ok(!(await t.log()).some(x => /^look:/.test(x)), tag + '选过样子的：不再问');
       let wrongDone = false, wrongShot = false;
       await drive(t, {
         onWait: async st => {
@@ -341,6 +357,27 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       // [去 1 号路玩]：留在大地图，往北走得出去
       await t.E(() => { const b = [...document.querySelectorAll('#teach-errand .te-er-les button, #teach-errand .te-er-les .te-plain')].find(x => x.innerText.trim() === EchoTeach.t('e.play', { place: EchoWorld.teach.place('r0') })); if (b) b.click(); });
       ok(await t.until(() => !document.getElementById('teach-errand') && !EchoWorld._debug().busy, null, 20000), tag + '[去 1 号路玩]：留在大地图上，能自己走');
+      // 逐格检查北口，直接 goMap 会漏掉被房子困住的情况。
+      const road = await t.E(() => {
+        const d = EchoWorld._debug(), { x, y } = d.PL, seen = new Set(), q = [[x, y]];
+        for (const [i, j] of q) {
+          const k = i + ',' + j;
+          if (seen.has(k) || !d.walkable(i, j)) continue;
+          seen.add(k);
+          const w = d.warpAt(i, j);
+          if (w && w.to === 'r0') return { x, y, out: true };
+          if (!w) q.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+        }
+        return { x, y, out: false };
+      });
+      ok(road.out, tag + '守卫让路后能走到北口', road);
+      const old = await t.E(() => {
+        const d = EchoWorld._debug();
+        d.loadMap('t0', { x: 14, y: 5, dir: 'up' });
+        const { x, y } = d.PL, ws = EchoGame.S.world;
+        return { x, y, valid: d.walkable(x, y) && !d.warpAt(x, y) && ws.x === x && ws.y === y };
+      });
+      ok(old.valid && old.x === 14 && old.y === 3, tag + '旧档卡在房子里，进图挪到最近的路面并存好', old);
       await t.E(() => EchoWorld._debug().goMap('r0', 'from:t0')); await t.until(() => EchoWorld._debug().M.id === 'r0', null, 20000); await t.W(800);
       const gg = await t.E(() => EchoWorld._debug().M.npcs.filter(n => /^te-g/.test(n.id)).map(n => ({ x: n.x, y: n.y, vis: !!EchoWorld.teach.npc(n.id) })));
       ok(gg.length === 2 && gg.every(x => x.y === 1 && x.vis), tag + '「要有徽章」挪到 1 号路最北头：两个守卫挡着出口', gg);
@@ -349,6 +386,10 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       await t.E(() => EchoWorld._debug().goMap('t0', 'from:r0')); await t.until(() => EchoWorld._debug().M.id === 't0', null, 20000); await t.W(500);
       const g2 = await t.E(() => { const n = EchoWorld._debug().M.npcs.find(q => q.id === '2'); return n && { x: n.x, y: n.y }; });
       ok(g2 && g2.x === 10 && g2.y === 3, tag + '再进小镇：Hugo 还在路边', g2);
+      await t.E(() => { EchoTeach.E.S.mon.badges[0] = 1; EchoWorld._debug().goMap('r0', 'from:t0'); }); await t.until(() => EchoWorld._debug().M.id === 'r0', null, 20000); await t.W(500);
+      await t.E(() => EchoWorld._debug().goMap('t0', 'from:r0')); await t.until(() => EchoWorld._debug().M.id === 't0', null, 20000); await t.W(500);
+      const g3 = await t.E(() => !!EchoWorld.teach.npc('2'));
+      ok(!g3, tag + '拿到第一枚徽章：Hugo 走开了（不再说「要有你好徽章」）', g3);
       ok(!t.errs.length, tag + '没有出错', t.errs.slice(0, 3));
       await t.ctx.close();
     }
@@ -395,7 +436,7 @@ if (process.argv.includes('--node') || (ONLY.length === 1 && ONLY[0] === 'node')
       const end = await t.until(() => { const s = TeachLesson.T.state(); return s.kind === 'end' && !!s.waiting; }, null, 30000);
       ok(end && !(await t.log()).includes('practice'), tag + '收尾那一页（练习赛只在大地图上打）');
       const txt = await t.E(() => document.getElementById('teach').innerText);
-      ok(txt.includes(ui === 'zh' ? '明天教你答' : 'Learn the answer tomorrow') && txt.includes(await t.E(() => EchoTeach.t('e.now'))), tag + '守卫那句「明天教你答」、[今天够了] [现在就学]');
+      ok(txt.includes(ui === 'zh' ? '现在或明天都能学怎么回答' : 'Learn the answer now or tomorrow') && txt.includes(await t.E(() => EchoTeach.t('e.now'))), tag + '守卫那句「现在或明天都能学怎么回答」、[今天够了] [现在就学]');
       await t.shot('lesson-end');
       await t.tap('go');
       ok(await t.until(() => (() => { const h = document.querySelector('#teach-home'); return !!(h && h.offsetHeight > 0); })(), null, 20000), tag + '[今天够了] 回首页');

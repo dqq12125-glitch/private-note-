@@ -1,5 +1,32 @@
 # 冰晶鸟：圆滚滚的冰蓝猫头鹰，奶白心形脸，头顶一排冰晶冠，后脑和背上往后斜着冒冰晶，身后往 -X 那边竖起一把带紫斑的长尾羽扇
 from kit import *
+from mons.buzzbee import X, Y, Z, air_hooks, follow, spread, split_wing, tip_bone
+
+WING = {}           # 建模时记下收着的翅膀朝哪（长轴、羽面法线），飞的时候按它张开
+
+
+def airborne(turn, t, flap):
+    """身子放平往前飞：翅膀从身侧翻出来张开（放大到 1.3 倍），翅尖慢半拍；尾羽扇往后放平"""
+    pitch = .80 + (.05 if flap else .015) * math.sin(t - .6)
+    turn('root', loc=(0, .22, .30 - (.04 * math.cos(t) if flap else -.016 * math.sin(t))))
+    turn('body', (X, pitch))
+    turn('head', (X, -pitch * .55), loc=(0, -.036, .008))     # 脖子那圈一半跟身子，头转太多眼睛会陷进脸里
+    turn('tail1', (X, -1.78 + (.11 if flap else .03) * math.sin(t - .9)))
+    hip = (.085, -.01, .14)
+    off = follow(hip, (0, 0, .12), pitch)
+    for side, s in (('L', 1), ('R', -1)):
+        d0, n0 = WING['d'], WING['n']
+        axis, ang = spread((s * d0[0], d0[1], d0[2]), (s * n0[0], n0[1], n0[2]), (s, .16, .06), (s * .05, -.22, 1))
+        up = .14 + .55 * math.sin(t) if flap else .16 + .025 * math.sin(t)
+        turn('wing.' + side, (axis, ang), (Z, s * (.10 * math.cos(t) if flap else .06)), (Y, -s * up), (X, -pitch),
+             scale=(1.3, 1.3, 1.3))
+        # 外节绕翅膀自己的横轴弯：正角度是往羽面背后（下面）弯
+        from mathutils import Vector
+        d = Vector((s * d0[0], d0[1], d0[2])).normalized()
+        cross = tuple(Vector((s * n0[0], n0[1], n0[2])).cross(d).normalized())
+        turn('wing.tip' + side, (cross, -.42 * math.sin(t - 1.05) if flap else -.10 - .02 * math.sin(t - .8)))
+        turn('leg.' + side, (X, pitch + .55 + .06 * math.sin(t - 1)), loc=off)
+        turn('toe.' + side, (X, .5))
 
 BLUE, BLUE_D, INK, CREAM, GRAY = '#aae2f6', '#84b7d7', '#1c4a64', '#f2f3e3', '#ced2d6'
 PURPLE, GRAY_B, ICE, ICE_D, ICE_L = '#8576cb', '#a3abbd', '#9fd6f2', '#4f8fc4', '#f0fbff'
@@ -76,7 +103,11 @@ def build():
                  w.fill(PURPLE, [(-.02, .11), (.0, .125), (-.01, .145), (-.035, .13)], alpha=.9),
                  w.edge(INK, .006, alpha=.5))
     wing = w.part('wing.L', wskin, bone='wing.L', tris=240)
-    m.add(wing, both=True)
+    # 两节：过了中段归 wing.tipL（收着的样子一点没动）
+    WING['d'], WING['n'] = tuple(w.M[:, 1]), tuple(w.M[:, 2])
+    split_wing(wing, w.local(wing.v)[1] / w.len, 'wing.tipL', wrist=.52, soft=.2)
+    tip_bone(m, 'wing.tipL', w.at(0, w.len * .52), w.at(0, w.len * .95))
+    add_lr(m, wing)
 
     # 尾羽扇：从屁股后面竖起来、往 -X 那边歪（扇面朝左前方，原画那个角度看是整把张开的），张开 ±32°，一前一后错开、各自转一点，蓝灰两色相间，尖上一颗紫斑
     def fskin(k, f, L):
@@ -94,4 +125,5 @@ def build():
     m.add(bird_foot((.09, -.03, 0), size=.08, r=.022, knee=(.09, -.01, .15), toes=3, spread=30, yaw=8, back=True,
                      col=BLUE_D, skin=Skin(BLUE_D, tip('#6f9fc2', start=.7, by='axis', axis=(0, -1, 0), lo=-.04, hi=.06)),
                      bone='leg.L', toe_bone='toe.L', tris=130, island=True, name='foot.L'), both=True)
-    return m
+    return air_hooks(m, {'fly': (24, lambda turn, t: airborne(turn, t, True)),
+                         'glide': (36, lambda turn, t: airborne(turn, t, False))}, new=('wing.tipL',))

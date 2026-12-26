@@ -2,7 +2,7 @@
 // 聊天另有 AI 加时包（bank.js）：当天的额度用完以后接着从加时包按秒扣——usage.talk_sec 记当天一共聊了多少秒（可以超过额度），
 // 超出额度的那一截同时从 talk_bank 扣掉
 import { HttpError, isoOrNull } from './util.js';
-import { bankView } from './bank.js';
+import { bankView, balanceCol } from './bank.js';
 
 const DAY = 86400000;
 export const METERS = { talk: 'talk_sec', asr: 'asr_n', aux: 'aux_n' };
@@ -51,7 +51,7 @@ export function isTester(cfg, U) {
 // 几份订阅里挑一份：正在生效的里面每天聊天分钟最多的；都没生效就挑最近更新的那份（让 App 看到「已过期 / 已退款」）
 // U 给了、又是测试账号：档位是 tester（订阅照样显示它自己的那份）
 export function planOf(cfg, ents, now, U) {
-  const rows = (ents || []).filter(Boolean);
+  const rows = (ents || []).filter(e => e && (e.env !== 'Sandbox' || (U && (U.sandbox || U.review))));
   let best = null, bestMin = -1;
   for (const e of rows) {
     if (!entNow(e, now).premium || !cfg.plans[e.plan]) continue;
@@ -98,7 +98,8 @@ export async function take(R, U, meter) {
 export async function refund(R, U, t) {
   if (!t) return;
   const col = METERS[t.meter];
-  await R.env.DB.prepare('UPDATE usage SET ' + col + ' = MAX(0, ' + col + ' - 1) WHERE user_id = ?1 AND day = ?2').bind(U.id, t.day).run();
+  const stmt = R.env.DB.prepare('UPDATE usage SET ' + col + ' = MAX(0, ' + col + ' - 1) WHERE user_id = ?1 AND day = ?2').bind(U.id, t.day);
+  try { await stmt.run(); } catch (e) { await stmt.run(); }
 }
 
 // ---------- 实时聊天按秒计 ----------
@@ -108,8 +109,11 @@ export function foldStaleDb(DB, cutoff, now, userId) {
   const w = userId ? ' AND user_id = ?2' : '', a = [cutoff].concat(userId ? [userId] : []);
   const over = 'MAX(0, l.sec - MAX(0, l.cap_sec - COALESCE((SELECT u.talk_sec FROM usage u WHERE u.user_id = l.user_id AND u.day = l.day), 0)))';
   return [
-    DB.prepare('UPDATE talk_bank SET sec = sec - (SELECT COALESCE(SUM(' + over + '), 0) FROM talk_live l WHERE l.user_id = talk_bank.user_id AND l.beat_at < ?1), updated_at = ?' + (a.length + 1) + ' ' +
-      'WHERE user_id IN (SELECT user_id FROM talk_live WHERE beat_at < ?1' + w + ')').bind(...a, now),
+    ...[0, 1].map(sandbox => {
+      const col = balanceCol(sandbox);
+      return DB.prepare('UPDATE talk_bank SET ' + col + ' = ' + col + ' - (SELECT COALESCE(SUM(' + over + '), 0) FROM talk_live l WHERE l.user_id = talk_bank.user_id AND l.sandbox = ' + sandbox + ' AND l.beat_at < ?1), updated_at = ?' + (a.length + 1) + ' ' +
+        'WHERE user_id IN (SELECT user_id FROM talk_live WHERE sandbox = ' + sandbox + ' AND beat_at < ?1' + w + ')').bind(...a, now);
+    }),
     DB.prepare('INSERT INTO usage (user_id, day, talk_sec) SELECT user_id, day, sec FROM talk_live WHERE beat_at < ?1' + w + ' ON CONFLICT(user_id, day) DO UPDATE SET talk_sec = talk_sec + excluded.talk_sec').bind(...a),
     DB.prepare('DELETE FROM talk_live WHERE beat_at < ?1' + w).bind(...a),
   ];
@@ -117,28 +121,35 @@ export function foldStaleDb(DB, cutoff, now, userId) {
 export const foldStale = (R, cutoff, userId) => foldStaleDb(R.env.DB, cutoff, R.now, userId);
 // 开一段聊天：结算这个人断掉的老聊天 → 没超过同时段数就登记一行（记下当天的额度）→ 读今天用了多少、加时包还剩多少。都在一个批次里（D1 的批次是一个事务）
 // 返回 daily 当天额度还剩几秒、bank 加时包还剩几秒（负数当 0）、left 两样加起来（这一段最多能聊多久）
-export async function talkOpen(R, U, id) {
-  const DB = R.env.DB, day = dayOf(R.now, U.tz_min), t = R.cfg.talk, cap = caps(R.cfg, U.plan).talk;
+// grown：证明了是成年人的才能接着用加时包。别的人只有当天的额度，余额放着不动（chargeCap 很大 = 永远轮不到扣加时包）
+export async function talkOpen(R, U, id, grown) {
+  const DB = R.env.DB, day = dayOf(R.now, U.tz_min), t = R.cfg.talk, cap = caps(R.cfg, U.plan).talk, chargeCap = grown ? cap : 1e9;
   const res = await DB.batch(foldStale(R, R.now - t.staleSec * 1000, U.id).concat([
-    DB.prepare('INSERT INTO talk_live (id, user_id, day, started_at, beat_at, sec, cap_sec) SELECT ?1, ?2, ?3, ?4, ?4, 0, ?6 WHERE (SELECT COUNT(*) FROM talk_live WHERE user_id = ?2) < ?5')
-      .bind(id, U.id, day, R.now, t.maxPerUser, cap),
-    DB.prepare('SELECT (SELECT COUNT(*) FROM talk_live WHERE id = ?1) AS mine, (SELECT talk_sec FROM usage WHERE user_id = ?2 AND day = ?3) AS used, (SELECT sec FROM talk_bank WHERE user_id = ?2) AS bank').bind(id, U.id, day),
+    DB.prepare('INSERT INTO talk_live (id, user_id, day, started_at, beat_at, sec, cap_sec, sandbox) SELECT ?1, ?2, ?3, ?4, ?4, 0, ?6, ?7 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?2) AND (SELECT COUNT(*) FROM talk_live WHERE user_id = ?2) < ?5')
+      .bind(id, U.id, day, R.now, t.maxPerUser, chargeCap, U.sandbox),
+    DB.prepare('SELECT (SELECT COUNT(*) FROM talk_live WHERE id = ?1) AS mine, (SELECT talk_sec FROM usage WHERE user_id = ?2 AND day = ?3) AS used, (SELECT ' + balanceCol(U.sandbox) + ' FROM talk_bank WHERE user_id = ?2) AS bank').bind(id, U.id, day),
   ]));
   const row = res[res.length - 1].results[0] || {};
-  const used = row.used || 0, daily = Math.max(0, cap - used), bank = Math.max(0, +row.bank || 0);
-  return { ok: !!row.mine, day, cap, used, daily, bank, left: daily + bank };
+  const used = row.used || 0, daily = Math.max(0, cap - used), bank = grown ? Math.max(0, +row.bank || 0) : 0;
+  return { ok: !!row.mine, day, cap, chargeCap, used, daily, bank, left: daily + bank };
 }
 export const talkBeat = (R, id, sec, now) => R.env.DB.prepare('UPDATE talk_live SET beat_at = ?2, sec = ?3 WHERE id = ?1').bind(id, now, sec).run();
-// 结束：记账（这一行还在就记全部秒数；已经被当成断掉结算过了就只补上最后一次心跳之后的那一截）再删行。
-// 记账以前先从加时包扣掉超出当天额度（cap：开聊时当天的额度）的那一截，按记进去之前的用量算
-export function talkClose(R, U, id, day, sec, beatSec, cap) {
-  const DB = R.env.DB, add = '(CASE WHEN EXISTS (SELECT 1 FROM talk_live WHERE id = ?3) THEN ?4 ELSE MAX(0, ?4 - ?5) END)';
-  return DB.batch([
-    DB.prepare('UPDATE talk_bank SET sec = sec - MAX(0, ' + add + ' - MAX(0, ?6 - COALESCE((SELECT talk_sec FROM usage WHERE user_id = ?1 AND day = ?2), 0))), updated_at = ?7 WHERE user_id = ?1')
-      .bind(U.id, day, id, sec, beatSec, cap == null ? 1e9 : cap, R.now),
-    DB.prepare('INSERT INTO usage (user_id, day, talk_sec) VALUES (?1, ?2, ' + add + ') ON CONFLICT(user_id, day) DO UPDATE SET talk_sec = talk_sec + excluded.talk_sec')
-      .bind(U.id, day, id, sec, beatSec),
+// 只结算自己仍持有的在线行。重试时上一批可能已经提交，删号也可能先删掉这行。
+export async function talkClose(R, U, id, day, sec, cap) {
+  const DB = R.env.DB, col = balanceCol(U.sandbox);
+  const close = () => DB.batch([
+    DB.prepare('UPDATE talk_bank SET ' + col + ' = ' + col + ' - MAX(0, ?4 - MAX(0, ?5 - COALESCE((SELECT talk_sec FROM usage WHERE user_id = ?1 AND day = ?2), 0))), updated_at = ?6 WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM talk_live WHERE id = ?3)')
+      .bind(U.id, day, id, sec, cap, R.now),
+    DB.prepare('INSERT INTO usage (user_id, day, talk_sec) SELECT user_id, day, ?2 FROM talk_live WHERE id = ?1 AND EXISTS (SELECT 1 FROM users WHERE id = talk_live.user_id) ON CONFLICT(user_id, day) DO UPDATE SET talk_sec = talk_sec + excluded.talk_sec')
+      .bind(id, sec),
     DB.prepare('DELETE FROM talk_live WHERE id = ?1').bind(id),
   ]);
+  try { await close(); } catch (e) {
+    try { await close(); } catch (again) {
+      // 结账失败，留下最后秒数，让下一段开聊前先补记。
+      await talkBeat(R, id, sec, 0);
+      console.log('talk charge deferred');
+    }
+  }
 }
 export const talkDrop = (R, id) => R.env.DB.prepare('DELETE FROM talk_live WHERE id = ?1').bind(id).run();

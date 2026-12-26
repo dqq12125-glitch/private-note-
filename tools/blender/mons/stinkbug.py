@@ -1,6 +1,8 @@
-# 臭臭虫，乳白色的额纹分出两道弯眉，背上两对紫翅
+﻿# 臭臭虫，乳白色的额纹分出两道弯眉，背上两对紫翅
 from kit import *
 from kit.face import VectorCanvas
+from kit.bird import add_lr
+from mons._fly43 import *
 
 GREEN, MILK, INK, DEEP = '#a4c866', '#eff8dd', '#364022', '#698840'
 WING, RIM, PURPLE = '#d79cd3', '#74326f', '#ac49a6'
@@ -91,6 +93,13 @@ def build():
                skin=Skin(PURPLE, gradient(RIM, axis=(0, 0, -1), lo=-.978, hi=-.881),
                          spots('#e997d8', [(.08, -.285, .975, .013)], both=False)),
                tris=193, reach=.015), both=True)
+    # 上翅分两节、下翅自己一根小骨头（只在飞的时候单独动，静止姿势和原来一样）
+    a0, d0 = np.array([.156, .143, .473]), unit((.89, .23, .733))
+    m.bone('wing.tipL', 'wing.L', a0 + d0 * .21, a0 + d0 * .43)
+    m.bone('wing.tipR', 'wing.R', mirx(a0 + d0 * .21), mirx(a0 + d0 * .43))
+    low, low_d = np.array([.15, .148, .441]), unit((.97, .24, -.29))
+    m.bone('wing.lowL', 'wing.L', low, low + low_d * .25)
+    m.bone('wing.lowR', 'wing.R', mirx(low), mirx(low + low_d * .25))
     for name, outline, base, axis, veins, tris in [
             ('upper.L', BIG, (.156, .143, .473), (.89, .23, .733), VEINS, 286),
             ('lower.L', SMALL, (.15, .148, .441), (.97, .24, -.29),
@@ -99,11 +108,41 @@ def build():
         wing, _ = bug_wing(outline, at=base, dir=axis, face=(.24, -1, .07), col=WING, vein=RIM,
                            edge=PURPLE, edge_w=.016, veins=veins, vein_w=.007, thick=.035, cup=.08,
                            bend=5, size=1.19 if name == 'upper.L' else 1.08, bone='wing.L', name=name, tris=tris)
-        m.add(wing, both=True)
+        if name == 'upper.L':
+            f = smoothstep(.13, .29, (np.asarray(wing.v, float) - a0) @ d0).astype(np.float32)
+            wing.w = {'wing.L': 1 - f, 'wing.tipL': f}
+            add_lr(m, wing)
+        else:
+            wing.bone, wing.w = 'wing.lowL', None
+            q = wing.mirrored(name='lower.R')
+            q.bone = 'wing.lowR'
+            m.parts += [wing, q]
     # 扇翅发力时让视线留在前方
     def fan(cw):
         if cw.name == 'attack':
             for f in range(1, cw.span+2):
                 add_turn(cw, 'head', f, (1, 0, 0), -24*np.sin((f-1)*np.pi/cw.span)**5)
-    return clip_tweak(m, fan)
+    clip_tweak(m, fan)
+    # 虫翅：放平往两边张开，拍得快，下翅慢半拍
+    W = Wing(a0, a0 + d0 * .43, (0, 0, -1))
+    B, HIP = np.array([0, 0, .145]), np.array([0, 0, .19])
+    TAU = 2 * math.pi
+
+    def fly(P, u):
+        t = TAU * u
+        th = 28
+        P('root', loc=(0, .15, .26 + .028 * math.sin(t)))
+        P('body', R(X, th), loc=pitched(B, HIP, th) - B)
+        P('head', R(X, -th * .8 + 2 * math.sin(t - .8)))
+        for s, k in ((1, 'L'), (-1, 'R')):
+            a = 2 * t                                       # 身子起伏一下，翅膀扇两下
+            P('wing.' + k, W.aim(s, (1, .12, .12), (0, .84, -.54)), sweep(s, 7 * math.cos(a)), raise_(s, 6 + 34 * math.sin(a)),
+              R(X, -th))
+            P('wing.tip' + k, W.bend(s, 22 * math.sin(a - 1.1)))
+            P('wing.low' + k, raise_(s, 14 * math.sin(a - 1.6)))
+            P('arm.' + k, R(X, th * .5 + 5 * math.sin(t - .6)))
+            P('leg.' + k, R(X, 38 + 7 * math.sin(t - 1)))
+
+    return clips(m, {'fly': (20, True, fly)},
+                 fix=lambda cw: still(cw, ('wing.tipL', 'wing.tipR', 'wing.lowL', 'wing.lowR')))
 

@@ -113,10 +113,13 @@ function fakeCloud() {
   const b = await chromium.launch(Object.assign({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--disable-audio-output'] },
     process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
   let cloudHits = 0;
+  const OPEN = { shut: { child: ['*'], teen: [], adult: [] }, why: { teen: '', adult: '' }, adult: 'self', ask: false };
   async function newPage(native) {
     const ctx = await b.newContext({ viewport: { width: 412, height: 915 } });
     // 外面的网址一律挡掉；云端模式的服务器（假地址）数一下有没有人去连
-    await ctx.route(u => !/^http:\/\/echo\.localhost:/.test(u.href), r => { if (/cloud\.example\.com/.test(r.request().url())) cloudHits++; return r.abort(); });
+    await ctx.route(u => !/^http:\/\/echo\.localhost:/.test(u.href), r => {
+      if (/cloud\.example\.com\/v1\/health/.test(r.request().url())) return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ ok: true, here: OPEN, us: Object.assign({}, OPEN, { adult: 'apple' }) }) });   // 打开时问的那一次「这里开了什么」：都开着。没问到的在 who-gate.test.js 的 late
+      if (/cloud\.example\.com/.test(r.request().url())) cloudHits++; return r.abort(); });
     const p = await ctx.newPage();
     p.setDefaultTimeout(6000);
     const errs = [];
@@ -397,6 +400,21 @@ function fakeCloud() {
   check(c <= 0, '每次结束都叫原生停下（speechStop）', c);
   check(await E(() => window.EchoTalk.speechLog().length >= 8 && window.EchoTalk.speechLog().every(r => r.eng === 'device')), '最近几次的计时都留着（EchoTalk.speechLog()，只在内存里）');
 
+  // 英语听写夹了汉字，不能靠删掉它或另一种候选自动得分。
+  await fake({ speech: { script: [[120, 'final', 'I 不 like tea', [{ text: 'I 不 like tea', conf: 1 }, { text: 'I like tea', conf: .99 }]]] } });
+  a = await E(() => window.EchoGame.speech.recognize(null, ['I like tea']));
+  check(!a.alts.length && a.fail === 'unheard', '英语夹汉字，提示没听清', a);
+  await fake({ speech: { script: [[120, 'final', "I'm 小明"]] } });
+  a = await E(() => window.EchoGame.speech.recognize(null, ["I'm 小明."]));
+  check(a.alts[0] === "I'm 小明", '英语目标本身带中文姓名，保留听写', a);
+  // 没有目标的说话（教学、聊天）：名字、地名写成汉字是正常的，要原样交出来，不能当成没听清
+  for (const s of ["Hi, I'm 小明.", 'This is 小红.', "I'm 小明", 'My name is 李明 and I am ten', 'I live in 上海 with my family', "I'm from 中国"]) {
+    await fake({ speech: { script: [[120, 'final', s]] } });
+    a = await E(() => window.EchoGame.speech.recognize(null, null));
+    check(a.alts[0] === s && !a.fail, '没有目标，夹汉字的名字和地名保留：' + s, a);
+  }
+  x = await listen([[100, 'end', 'background']], {});
+  check(!x.r.text && x.r.err === 'aborted' && !x.s.fell && x.s.eng === 'device', '切后台没出字，不算没说好，结束本机识别，不再发起云端听写', x);
   // ---------- 4. 本机开不起来：同一次里改走云端，不用再点 ----------
   for (const why of ['unavailable', 'denied', 'busy']) {
     await load(BASE(), { fake: { net: 'ok', speech: { state: ON, start: 'fail:' + why, script: [] } } });
@@ -497,7 +515,7 @@ function fakeCloud() {
   check(s && s.fell === 'unavailable' && s.err === 'nokey', '记着：本机 unavailable、云端没有密钥', s);
 
   // ---------- 5. 云端模式：不登录、没网也能做口语题（本机）；本机用不了照旧请他登录 ----------
-  await load(BASE(), { ls: { 'echo-cloud-url': 'https://cloud.example.com' }, fake: { speech: { state: ON, start: 'ok', script: [] } } });
+  await load(BASE({ settings: Object.assign({}, BASE().settings, { learner: 'open' }), place: { v: 1, who: 'adult' } }), { ls: { 'echo-cloud-url': 'https://cloud.example.com' }, fake: { speech: { state: ON, start: 'ok', script: [] } } });
   check(await E(() => window.EchoCloud.on && !window.EchoAccount.signed() && window.EchoTalk.localSR() && !window.EchoGame.A.down()), '云端模式、没登录、本机识别能用：口语题不算「AI 用不了」');
   target = await question(0);
   await fake({ speech: { script: [[100, 'partial', target]] } });
@@ -528,7 +546,7 @@ function fakeCloud() {
   await fake({ speech: { start: 'fail:unavailable' } });
   await question(1);
   await p.click('#mic');
-  check(await until(() => E(() => !document.querySelector('#modal').hidden && !!document.querySelector('#sheet [data-act=ac_send], #sheet #ac-email')), 40), '本机用不了、没登录：照旧弹「登录，每天免费用 AI」');
+  check(await until(() => E(() => !document.querySelector('#modal').hidden && !!document.querySelector('#sheet [data-act=ac_send], #sheet #ac-email')), 40), '本机用不了、没登录：照旧弹「登录」（大人、这里开着的；孩子和没开的地方不弹，见 who-gate.test.js）');
   check(await E(() => !window.EchoTalk.localSR() && window.EchoGame.A.down()), '之后照旧算「AI 用不了」（先跳过）');
   await p.screenshot({ path: out + '/speech-cloud-signin.png' });
 
@@ -541,7 +559,7 @@ function fakeCloud() {
   check(!!a.S && /麦克风 ✅/.test(a.rows), '小检查过了（S.micCheck），麦克风一行打勾', a);
   await p.screenshot({ path: out + '/speech-check.png' });
   await E(() => { window.EchoGame.closeModal(); window.EchoGame.A.settings(); }); await W(300);
-  check(/口语自动打分：本机识别/.test(await p.textContent('#sheet')), '设置页写着「口语自动打分：本机识别」');
+  check(/口语打分优先用本机识别。本机用不了或没听清时，可能会把这句的声音发去联网识别/.test(await p.textContent('#sheet')), '设置页写着：口语打分优先用本机识别，用不了时可能联网');
   await E(() => { window.EchoGame.closeModal(); window.EchoGame.reportSheet(); }); await W(300);
   check(/口语识别：本机 1 次、云端 0 次/.test(await p.textContent('#sheet')), '周报诊断一行：口语识别本机几次、云端几次、本机说完约几秒出分', (await p.textContent('#sheet')).slice(-260));
   // 家长须知（聊天页底下「ℹ️」）多一句：iPhone 上口语题在手机上识别、声音不上传
@@ -550,7 +568,7 @@ function fakeCloud() {
   // 英语界面：设置页那一行是英文
   await E(() => { window.EchoGame.closeModal(); window.EchoGame.S.settings.ui = 'en'; window.EchoGame.A.settings(); }); await W(300);
   const enSet = await p.textContent('#sheet');
-  check(/on-device recognition/.test(enSet) && !/本机/.test(enSet), '英语界面：设置页写 on-device recognition', enSet.slice(0, 300));
+  check(/Speaking scores use this device when possible/.test(enSet) && !/本机/.test(enSet), '英语界面：同一句是英文', enSet.slice(0, 300));
   await E(() => { const G = window.EchoGame; G.S.settings.ui = 'zh'; G.closeModal(); });
 
   check(!errs.length, 'iPhone 那几段没有报错', errs.slice(0, 3));
@@ -769,6 +787,57 @@ function fakeCloud() {
   check(y.r.text === 'I like', '安卓 / 云端：不知道这句话多长（没给 units）：和以前一样', y);
   await E(() => { window.EchoGame.closeModal(); window.EchoGame.reportSheet(); }); await W(300);
   check(!/口语识别：本机/.test(await p.textContent('#sheet')), '安卓的周报诊断一行和以前一样（没有本机识别那一截）');
+  // 云端刚出半句就点停。比较实发包与网页保存的 WAV，确认结尾没留在缓冲里。
+  a = await E(async () => {
+    const T = window.EchoTalk, F = window.__fakeNative, prev = F.onWsSend;
+    const parts = []; let once = false;
+    F.onWsSend = (id, text, cb) => {
+      const msg = JSON.parse(text);
+      if (!msg.audio) return;
+      parts.push(atob(msg.audio));
+      if (once || parts.length < 4) return;
+      once = true;
+      cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: 'test' }));
+      setTimeout(() => T.stopListen(false), 70);
+      setTimeout(() => cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', transcript: 'test ending' })), 180);
+    };
+    try {
+      const r = await T.listenOnce({ keep: true });
+      return { text: r.text, sent: parts.join('').length, kept: r.wav && r.wav.length - 44 };
+    } finally { F.onWsSend = prev; }
+  });
+  check(a.sent > 0 && a.sent === a.kept && a.text === 'test ending', '手动停，实时云端收到完整尾包，等最终文字', a);
+  // 教学没有 .mic，只有中间结果。定时停直接交字，退出教学丢弃，不等服务器也不整段重传。
+  for (const cancel of [false, true]) {
+    a = await E(async cancel => {
+      const S = window.EchoGame.speech, F = window.__fakeNative, prev = F.onWsSend;
+      let stopped = 0, packets = 0;
+      F.onWsSend = (id, text, cb) => {
+        if (!JSON.parse(text).audio || ++packets !== 4) return;
+        cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: "I'm 小明", stash: '' }));
+        setTimeout(() => { stopped = performance.now(); S.stopListening(cancel ? 'cancel' : undefined); }, 640);
+      };
+      try {
+        const result = await S.recognize(null, null, { patient: true });
+        return { result, wait: performance.now() - stopped, how: window.EchoTalk.lastSpeech().how };
+      } finally { F.onWsSend = prev; }
+    }, cancel);
+    check(a.how === 'user' && a.wait < 500 && (cancel ? a.result.err === 'aborted' && !a.result.alts.length : a.result.alts[0] === "I'm 小明"),
+      cancel ? '云端换页取消，清掉文字' : '教学定时停，姓名空立即拿到已有文字', a);
+  }
+  // 点了停、还在等最后几个字的时候换页：马上收，不交字
+  a = await E(async () => {
+    const T = window.EchoTalk, F = window.__fakeNative, prev = F.onWsSend;
+    let cut = 0, packets = 0;
+    F.onWsSend = (id, text, cb) => {
+      if (!JSON.parse(text).audio || ++packets !== 4) return;
+      cb(id, 'message', JSON.stringify({ type: 'conversation.item.input_audio_transcription.text', text: 'I like', stash: '' }));
+      setTimeout(() => T.stopListen(false), 60);
+      setTimeout(() => { cut = performance.now(); T.stopListen(true, true); }, 160);
+    };
+    try { const r = await T.listenOnce({}); return { r, wait: performance.now() - cut }; } finally { F.onWsSend = prev; }
+  });
+  check(a.r.err === 'aborted' && !a.r.text && a.wait < 400, '点停以后等尾字时换页，马上取消', a);
   // iPhone 的假桥、但不是 App（没有 ECHO_IOS）：也不用本机识别
   await ctx.close();
   ({ ctx, p, errs } = await newPage({ platform: 'ios', edition: 'family', key: 'sk-fake', net: 'ok', mic: 'granted', pin: '1234', speech: { state: ON, start: 'ok' } }));

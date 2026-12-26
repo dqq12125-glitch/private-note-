@@ -1,0 +1,17 @@
+{
+  "b.menu.say": "Ucapkan dalam {lang} agar <b>{name}</b> menyerang!",
+  "b.menu.hear": "Dengarkan kalimat dalam {lang} dan pilih artinya agar <b>{name}</b> menyerang!",
+  "b.menu.move": "Pilih jurus untuk <b>{name}</b>!",
+  "b.read.mean": "Baca dan pilih artinya",
+  "b.read.same": "Baca dan pilih yang sama",
+  "b.read.answer": "Baca dan pilih jawabannya",
+  "b.read.block": "Pilih jawaban yang tepat untuk bertahan!",
+  "b.read.ok": "Benar!",
+  "b.read.wrong": "Hampir! Lihat jawaban yang benar.",
+  "b.pick.byEar": "Pilih yang kamu dengar",
+  "b.pick.reply": "Dengarkan dan pilih jawabannya",
+  "b.read.say": "Baca pertanyaannya dan jawab dengan suara lantang",
+  "b.read.retry": "Baca dan coba ucapkan lagi",
+  "b.pick.short": "Dengar dan pilih",
+  "b.pick.read": "Baca dan pilih"
+}

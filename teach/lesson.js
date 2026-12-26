@@ -67,7 +67,7 @@
         const tx = db.transaction(STORE, 'readwrite');
         tx.objectStore(STORE).put(val, key);
         tx.oncomplete = () => { db.close(); res(true); };
-        tx.onerror = () => { db.close(); rej(tx.error); };
+        tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };   // 空间不够时只有 abort，没有 error
       } catch (e) { db.close(); rej(e); }
     })).catch(() => false);
   }
@@ -82,6 +82,20 @@
       } catch (e) { db.close(); rej(e); }
     })).catch(() => false);
   }
+
+  // 键是这几个字开头的都删（「一分钟说说你自己」：一门语言、或者全部）
+  function idbWipe(head) {
+    return openDB().then(db => new Promise((res, rej) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(IDBKeyRange.bound(head, head + '\uffff'));
+        tx.oncomplete = () => { db.close(); res(true); };
+        tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); };
+      } catch (e) { db.close(); rej(e); }
+    })).catch(() => false);
+  }
+  // 这个库只在手机里：不进存档（S）、不进备份文件、不上传。「一分钟说说你自己」的录音也放这里（teach/minute.js，键 min.语言.岛号）
+  const clips = { get: idbGet, put: idbPut, del: idbDel, wipe: idbWipe };
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 存不了就算了 */ } }
@@ -145,7 +159,7 @@
     const vw = K ? K.view() : { w: 402, h: 874, dune: { h: 260 } };
     if (!real && root.TeachStage && typeof root.TeachStage.create === 'function') {
       try {
-        real = root.TeachStage.create(el, { sand: false, dune: vw.dune.h, reduced: K ? K.reduced : false, look });
+        real = root.TeachStage.create(el, { sand: false, dune: vw.dune.h, reduced: K ? K.reduced : false, look, onPose: () => { if (K && K.redraw) K.redraw(); } });
       } catch (e) {
         real = null;
       }
@@ -172,6 +186,7 @@
       mouthPoint: call('mouthPoint', null),
       handPoint: call('handPoint', null),
       faceBox: call('faceBox', null),
+      figures: call('figures', []),
       sky: call('sky', null),
       dune: call('dune', 0),
       avoid: call('avoid', null),
@@ -341,6 +356,7 @@
     const zoom = (E && E.S && E.S.settings && E.S.settings.zoom) || 1;
     const K = root.TeachKite.mount(el, { lang: C.lang, mean: mean.lang, reduced, zoom });
     const st = createStage(el, K, o.stage, who => { const c = castInfo(who); return c && c.look; });
+    if (K.figures) K.figures(st.figures);
     // 在大地图上演（teach/errand.js）：上面是透明的，看得见 3D 里的人
     if (o.world) el.classList.add('te-world');
 
@@ -398,7 +414,7 @@
     };
     const faceOf = who => {
       if (!who) return '';
-      if (who === 'boy' || who === 'girl') return 'assets/people2d/' + who + '_p.webp';
+      if (hero() && hero().is(who)) return 'assets/people2d/' + who + '_p.webp';
       const ci = castInfo(who);
       return ci && ci.look ? 'assets/people2d/' + ci.look + '_p.webp' : '';
     };
@@ -425,15 +441,17 @@
       // 还没有伙伴（第 1 节在开场的贝壳以前）：台上不放怪兽（null = stage 收掉它），不拿一只火狗当「你的怪兽」，几分钟后贝壳里却是别的
       return null;
     };
-    const playerLook = () => {
-      try { return (E && E.S && E.S.player && E.S.player.gender === 'girl') ? 'girl' : 'boy'; } catch (e) { return 'boy'; }
-    };
-    const signedIn = () => !!(root.EchoAccount && typeof root.EchoAccount.signed === 'function' && root.EchoAccount.signed());
+    // 玩家自己的样子（people.js 的 hero：成年人是大人的样子，别的人男孩女孩）。问不出来给 null：台上不画玩家
+    const hero = () => (root.EchoPeople && root.EchoPeople.hero) || null;
+    const playerLook = () => { try { return hero().id(E && E.S); } catch (e) { return null; } };
+    // 登录好了、或者这里没有登录的门（孩子、联网听写没开、还没问到）：收尾不摆「登录后手机能听懂」那张卡
+    const signedIn = () => { const A = root.EchoAccount; return !!(A && ((typeof A.signed === 'function' && A.signed()) || (typeof A.shut === 'function' && A.shut('asr')))); };
 
     // 填空工具（把 {NAME} / {COUNTRY} 填成学习者自己的）
     const slotValue = (cls, form) => {
       const o0 = own();
       if (cls === 'NAME') return o0.name ? { t: String(o0.name), r: '' } : null;
+      if (cls === 'N') return null;   // 老档的 N 不知道是哪一种数，不能拿来填空
       const vid = o0[cls];
       if (!vid || vid === '?') return null;
       const w = C.word(vid);
@@ -443,18 +461,45 @@
       const got = Array.isArray(v) ? { t: v[0], r: v[1] || '' } : typeof v === 'string' ? { t: v, r: '' } : { t: v.t || '', r: v.r || '' };
       return got.t ? got : null;
     };
-    const canFillOwn = text => {
+    // 同一句里的日期、钟点和分钟要配套，缺数或缺量词读音用原例句，不能拿旧档的 N 猜。
+    const numberLine = id => {
+      const e = id && C.get(id);
+      if (!e || !/\{N[:}]/.test(e.t)) return null;
+      const key = C.numberKey(e.c), vid = (own().numbers || {})[key], n = /^n\.(\d+)$/.test(vid) ? +vid.slice(2) : 0;
+      const cj = C.lang === 'zh' || C.lang === 'ja', ex = C.get(e.ex);
+      const max = key === 'hour' ? (cj ? (e.c === 'time.half' ? 23 : 24) : 12)
+        : key === 'in.min' ? 59 : key === 'date.daynum' ? 31 : /^(family\.n|want\.n|order\.unit|table\.for|times\.day|for\.nights)$/.test(key) ? 10 : 99;
+      const form = (/\{N:(\w+)\}/.exec(e.t) || [])[1];
+      let idN = vid, w = C.word(vid);
+      if (!w || n < (key === 'family.n' ? 2 : 1) || n > max || C.slots(id).length !== 1 || (form && C.lang === 'ja' && !(w.f && w.f[form]))) {
+        // “一天三次”的例句还带着“这个药”，跟读时只取次数。
+        if (key !== 'times.day') return ex;
+        idN = ex.p.find(p => /^n\./.test(p[1]))[1]; w = C.word(idN);
+      }
+      const one = C.lang === 'es' && key === 'hour' && n === 1, f = w.f && w.f[form];
+      const word = one ? 'una' : Array.isArray(f) ? f[0] : f || w.t;
+      const put = s => s.replace(/\{N(?::\w+)?\}/, word);
+      const seg = single(e.seg.map(s => one && s === 'Son' ? 'Es' : one && s === 'las' ? 'la' : put(s)));
+      if (!cj && e.seg[0].startsWith('{N')) seg[0] = seg[0][0].toUpperCase() + seg[0].slice(1);
+      const r = !cj ? seg.slice() : (e.r || []).map(s => s.replace(/\{N(?::\w+)?\}/, Array.isArray(f) ? f[1] : w.r || ''));
+      return { t: seg.join(cj ? '' : ' '), seg, r: C.yi(seg, r), slot: { cls: 'N', id: idN, t: word } };
+    };
+    // 介绍别人、说别人名字的句子（This is {NAME}.）：放例句里那个人，不放他自己的（不然成了「这是我自己」，声音也没录过）
+    const slotFor = (id, cls, form) => (cls === 'NAME' && id && C.others(id) ? exampleWord(id) : slotValue(cls, form));
+    const canFillOwn = (text, id) => {
+      const line = numberLine(id); if (line) return line !== C.get(C.get(id).ex);
       let ok = true;
       String(text || '').replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (_, c, f) => {
-        if (!slotValue(c, f)) ok = false;
+        if (!slotValue(c, f) || (c === 'NAME' && id && C.others(id))) ok = false;
         return '';
       });
       return ok;
     };
-    const fillText = text => String(text || '').replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (m, c, f) => {
-      const v = slotValue(c, f);
+    const single = x => (match && match.one ? match.one(C.lang, x) : x);      // 数是一，后面写单数
+    const fillText = (text, id) => (numberLine(id) || {}).t || single(String(text || '').replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (m, c, f) => {
+      const v = slotFor(id, c, f);
       return v ? v.t : m;
-    });
+    }));
 
     // 句型里的空格他还没有自己的词（东西、颜色、数、语言不问他）：拿这一条的例句里那个词放进去。读音从那个词自己来
     // 照这一条的句型去例句里抠：What's {WORD}? → What's a shell? → a shell
@@ -466,29 +511,51 @@
       const own = Object.entries(C.own(cls) || {}), same = v => [v.t].concat(Object.values(v.f || {}).map(f => (Array.isArray(f) ? f[0] : f)));
       const at = own.filter(([, v]) => v && v.t && ex.t.includes(v.t)).sort((a, b) => b[1].t.length - a[1].t.length)[0];
       const got = hit && !/[,，、.。]/.test(hit[1]) ? hit[1] : '', is = got && own.find(([, v]) => same(v).includes(got));
+      if (C.lang === 'ja' || C.lang === 'zh') {
+        // 变形词的读音随例句取；有两处空格时用整句，不能把同一个词填两遍。
+        if (side.length > 2) return null;
+        if (got) {
+          const begin = hit.index + side[0].length, end = begin + got.length; let pos = 0;
+          const parts = (ex.p || []).filter(([s]) => { const i = pos; pos += s.length; return i >= begin && i < end; });
+          const r = parts.map(p => p[2]).join(C.lang === 'zh' ? ' ' : '');
+          if (r) return { t: got, r, id: is ? is[0] : at ? at[0] : '', cls };
+        }
+      }
       if (got) return { t: got, r: is && is[1].t === got ? is[1].r || '' : '', id: is ? is[0] : at ? at[0] : '', cls };
       return at ? { t: at[1].t, r: at[1].r || '', id: at[0], cls } : null;
     };
     // 给他看、念给他听的这一句：先填他自己的词，没有就填例句里的，绝不把 {THING} 露出来
     const textOf = id => {
-      const t = fillText((entry(id) || {}).t || ''); if (!/\{[A-Z]+/.test(t)) return t;
-      const w = exampleWord(id); return w ? t.replace(/\{[A-Z]+\d?(?::[A-Za-z]+)?\}/, w.t) : t;
+      const t = fillText((entry(id) || {}).t || '', id); if (!/\{[A-Z]+/.test(t)) return t;
+      const w = exampleWord(id);
+      if (!w && (C.lang === 'ja' || C.lang === 'zh')) return (C.get((entry(id) || {}).ex) || {}).t || t;
+      return w ? t.replace(/\{[A-Z]+\d?(?::[A-Za-z]+)?\}/, w.t) : t;
     };
 
     // 一块一块的也一样（拼词块、说完亮出来的整句）：空格先填好，词块上不许露出 {NAME}
     const segOf = id => {
+      const line = numberLine(id); if (line) return line;
       const e = entry(id) || {}, r = Array.isArray(e.r) ? e.r.slice() : e.r; if (!/\{[A-Z]+/.test(e.t || '') || !Array.isArray(e.seg)) return { t: e.t || '', seg: e.seg, r };
       const w = exampleWord(id), rd = [];
-      const seg = e.seg.map((sg, i) => { let y = (e.r || [])[i] || ''; const t = sg.replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (m, c, f) => { const v = slotValue(c, f) || w; y = v ? v.r || '' : y; return v ? v.t : m; }); rd.push(y); return t; });
-      return { t: textOf(id), seg, r: rd };
+      if (!w && e.ex && (C.lang === 'ja' || C.lang === 'zh') && !canFillOwn(e.t, id)) return C.get(e.ex);
+      const seg = e.seg.map((sg, i) => { let y = (e.r || [])[i] || ''; const t = sg.replace(/\{([A-Z]+)\d?(?::([A-Za-z]+))?\}/g, (m, c, f) => { const v = slotFor(id, c, f) || w; if (v) y = C.lang === 'ja' ? (y || sg).replace(m, v.r || v.t) : v.r || ''; return v ? v.t : m; }); rd.push(y); return t; });
+      return { t: textOf(id), seg: single(seg), r: C.yi ? C.yi(seg, rd) : rd };
     };
 
     // 意思也照着同一个词写（¿Hablas ___? → ¿Hablas vietnamita?），和风筝上的对得上
     const meanOf = id => {
-      const e = entry(id) || {}, w = /\{[A-Z]+/.test(fillText(e.t || '')) ? exampleWord(id) : null;
-      if (w && (C.get(e.ex) || {}).t === textOf(id)) return mean.show(e.ex, own()) || '';             // 例句就是这一句：用例句的意思
-      const s = w && w.cls === 'LANG' && mean.of(id), g = s && mean.of(w.id);                           // 例句前面还有别的话：语言的名字直接放得进去（别的词各门语言的冠词、量词不一样，留 ___）
-      return s && g ? s.replace(/\{LANG\d?\}/, g) : mean.show(id, own()) || '';
+      const line = numberLine(id);
+      if (line) {
+        if (!line.slot) return mean.show(C.get(id).ex, own());
+        // 不能用例句里的数翻译刚填的数。没有合适的译法就留空格。
+        if (C.numberKey(C.get(id).c) === 'hour' && +line.slot.id.slice(2) > 12 && /^(en|es)$/.test(mean.lang)) return mean.show(id, own());
+        return mean.fill && mean.fill(id, line.t, [line.slot], own()) || mean.show(id, own());
+      }
+      const e = entry(id) || {}, w = /\{[A-Z]+/.test(fillText(e.t || '')) || (C.others(id) && /\{NAME/.test(e.t || '')) ? exampleWord(id) : null;
+      if ((w || e.ex && (C.lang === 'ja' || C.lang === 'zh')) && (C.get(e.ex) || {}).t === textOf(id)) return mean.show(e.ex, own()) || '';             // 例句就是这一句：用例句的意思
+      const m = w && mean.fill && mean.fill(id, textOf(id), [{ cls: w.cls, id: w.id, t: w.t }], own()); if (m) return m;   // 葡语、西语：冠词、介词、动词跟着变（mean.js）
+      const s = w && (w.cls === 'LANG' || w.cls === 'NAME') && mean.of(id), g = s && mean.of(w.id);                           // 例句前面还有别的话：语言的名字、人名直接放得进去（别的词各门语言的冠词、量词不一样，留 ___）
+      return s && g ? s.replace(/\{(?:LANG|NAME)\d?\}/, g) : mean.show(id, own()) || '';
     };
 
     const entry = id => {
@@ -508,10 +575,12 @@
       extra = extra || {};
       const e = entry(id) || {};
       const lk = lookOf(id);
+      const line = extra.fillOwn && numberLine(id);
+      if (line) return Object.assign({ t: line.t, seg: line.seg, r: line.r, dye: lk.dye, pat: lk.pat }, extra);
       const rawT = e.t || '';
       const hasSlot = /\{[A-Z]+/.test(rawT);
       let out = {
-        t: extra.fillOwn ? fillText(rawT) : rawT,
+        t: extra.fillOwn ? fillText(rawT, id) : rawT,
         seg: hasSlot ? undefined : e.seg,
         r: hasSlot ? undefined : e.r,
         dye: lk.dye, pat: lk.pat,
@@ -522,9 +591,12 @@
         e.seg.forEach((sg, idx) => {
           const m = /^(.*?)\{([A-Z]+)\d?(?::([A-Za-z]+))?\}(.*)$/.exec(sg);
           if (m) {
-            const v = slotValue(m[2], m[3]);
+            const v = slotFor(id, m[2], m[3]);
             if (m[1]) parts.push({ t: m[1], r: '' });
-            if (v) parts.push({ t: v.t + (m[4] || ''), r: v.r || '', slot: true });
+            // 日语的助词也在这一块里，换词只替换空格，助词单独显示和注音。
+            if (v && C.lang === 'ja' && /[ぁ-ゖ]/.test(m[4])) {
+              parts.push({ t: v.t, r: v.r || '', slot: true }, { t: m[4], r: (rs[idx] || sg).split('}')[1] });
+            } else if (v) parts.push({ t: v.t + (m[4] || ''), r: v.r || '', slot: true });
             else { parts.push({ t: '', empty: true }); if (m[4]) parts.push({ t: m[4], r: '' }); }
           } else {
             parts.push({ t: sg, r: rs[idx] || '' });
@@ -699,9 +771,12 @@
 
     /* ---------- 听学的人说话（测试队列 / 只量音量 / 自听录音 / 真正识别） ---------- */
     let activeStopMic = null;
-    const stopListen = () => {
-      if (activeStopMic) { try { activeStopMic(); } catch (e) { /* 忽略 */ } }
-      if (E && typeof E.stopListening === 'function') { try { E.stopListening(); } catch (e) { /* 忽略 */ } }
+    // reason：'cancel' 不要了 | 'soft' 他自己点的「说完了」，等手机把最后几个词认完（一段话里末尾那几个词不能丢，teach/minute.js）
+    const stopListen = (reason) => {
+      if (reason === 'soft' && !activeStopMic) return;
+      if (reason === 'soft' && root.EchoTalk && root.EchoTalk.stopListen && !activeStopMic.rec) { activeStopMic(reason); root.EchoTalk.stopListen(false); return; }
+      if (activeStopMic) { try { activeStopMic(reason); } catch (e) { /* 忽略 */ } }
+      if (E && typeof E.stopListening === 'function') { try { E.stopListening(reason); } catch (e) { /* 忽略 */ } }
     };
 
     const micOff = () => { const A = root.EchoTalk; if (A && typeof A.micOff === 'function') { try { A.micOff(); } catch (e) { /* 忽略 */ } } };
@@ -716,7 +791,7 @@
         }
         return { alts: [], loud: false, fail: 'mic', why: 'nomedia' };
       }
-      let stream, ctx, rec = null, chunks = [], stopped = false, raf = 0, peak = 0, voicedAt = 0, quietMs = 0;
+      let stream, ctx, rec = null, chunks = [], stopped = false, raf = 0, peak = 0, voicedAt = 0, quietMs = 0, voiced = 0;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
@@ -737,6 +812,7 @@
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
             if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
+            if (E && E.addSec) E.addSec('saidS', voiced / 1000);
             resolve({ alts: [], loud: peak > 0.02, stopped: !!userStopped && peak <= 0.02 });
           };
           if (rec && rec.state === 'recording') {
@@ -775,7 +851,7 @@
             const lv = Math.max(0, Math.min(1, (rms - 0.01) / 0.08));
             K.level(lv, 'me');
             const dt = now - lastT; lastT = now;
-            if (rms > 0.022) { voicedAt = now; quietMs = 0; }
+            if (rms > 0.022) { voiced += voicedAt && now - voicedAt <= 300 ? now - voicedAt : Math.min(dt, 60); voicedAt = now; quietMs = 0; }
             else if (voicedAt) quietMs += dt;
             if ((voicedAt && quietMs >= 650) || now - t0 >= 4200) { finish(false); return; }
             raf = requestAnimationFrame(tick);
@@ -788,12 +864,14 @@
     }
 
     // 「听听自己」录音并生成回放对象（手机没有本机识别时用）
-    async function recordSelf() {
+    // o（teach/minute.js 给的）：maxMs 最长录多久、pause 停多久算说完、onLevel(响度)。回的 blob、ms 是录到的声音，voiced 是出声的毫秒数
+    async function recordSelf(o) {
+      o = o || {};
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
         await waitMs(testFast ? 0 : 700);
-        return { alts: [], loud: true, selfAudio: null };
+        return { alts: [], loud: true, selfAudio: null, norec: true };
       }
-      let stream, ctx, rec, chunks = [], raf = 0, peak = 0, voicedAt = 0, quietMs = 0;
+      let stream, ctx, rec, chunks = [], raf = 0, peak = 0, voicedAt = 0, quietMs = 0, voiced = 0, began = performance.now();
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
@@ -814,9 +892,9 @@
             try { stream.getTracks().forEach(tr => tr.stop()); } catch (e) { /* 忽略 */ }
             if (root.EchoMusic) root.EchoMusic.hold(false);
             try { if (ctx) ctx.close(); } catch (e) { /* 忽略 */ }
-            let selfAudio = null;
+            let selfAudio = null, keep = null;
             if (chunks.length && typeof URL !== 'undefined' && typeof Audio !== 'undefined') {
-              const blob = new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' });
+              const blob = keep = new Blob(chunks, { type: (rec && rec.mimeType) || 'audio/webm' });
               selfAudio = {
                 play: () => new Promise(res => {
                   const u = URL.createObjectURL(blob);
@@ -827,16 +905,17 @@
                 }),
               };
             }
-            resolve({ alts: [], loud: peak > 0.015 || chunks.length > 0, selfAudio });
+            if (E && E.addSec) E.addSec('saidS', voiced / 1000);   // 真正开口的时间（game.js）
+            resolve({ alts: [], loud: peak > 0.015 || chunks.length > 0, selfAudio, blob: keep, voiced: Math.round(voiced), ms: Math.round(performance.now() - began) });
           };
           if (rec && rec.state === 'recording') { rec.onstop = done; try { rec.stop(); } catch (e) { done(); } }
           else done();
         };
-        activeStopMic = () => finish();
+        activeStopMic = Object.assign(() => finish(), { rec: true });
         try {
           rec = new MediaRecorder(stream);
           rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
-          rec.start();
+          rec.start(); began = performance.now();
           const AC = root.AudioContext || root.webkitAudioContext;
           ctx = new AC();
           if (ctx.state !== 'running') ctx.resume().catch(() => {});
@@ -855,9 +934,10 @@
             peak = Math.max(peak, rms);
             K.level(Math.max(0, Math.min(1, (rms - 0.01) / 0.08)), 'me');
             const dt = now - lastT; lastT = now;
-            if (rms > 0.022) { voicedAt = now; quietMs = 0; }
+            if (rms > 0.022) { voiced += voicedAt && now - voicedAt <= 300 ? now - voicedAt : Math.min(dt, 60); voicedAt = now; quietMs = 0; }
             else if (voicedAt) quietMs += dt;
-            if ((voicedAt && quietMs >= 1100) || now - t0 >= 5000) { finish(); return; }
+            if (o.onLevel) o.onLevel(rms);
+            if ((voicedAt && quietMs >= (o.pause || 1100)) || now - t0 >= (o.maxMs || 5000) || (o.maxMs && !voicedAt && now - t0 >= 7000)) { finish(); return; }
             raf = requestAnimationFrame(tick);
           };
           raf = requestAnimationFrame(tick);
@@ -882,7 +962,7 @@
           res = {
             alts: Array.isArray(raw.alts) ? raw.alts : (raw.text ? [raw.text] : []),
             loud: raw.loud !== undefined ? !!raw.loud : !raw.fail,
-            fail: raw.fail || '', why: raw.why || '', stopped: !!raw.stopped, wait: raw.wait || 0,
+            fail: raw.fail || '', why: raw.why || '', stopped: !!raw.stopped, wait: raw.wait || 0, wav: raw.wav || null,
           };
         } else res = { alts: [], loud: false, fail: 'unheard', wait: 0 };
 
@@ -898,7 +978,7 @@
       }
 
       // 2) 自听模式（没有本机识别）
-      if (opts.self) return recordSelf();
+      if (opts.self) return recordSelf(opts.free && Object.assign({ onLevel: opts.onLevel }, opts.free));
 
       // 3) 只量声音（第一次开口 / 模型下载中）
       if (opts.loudOnly) return probeLoudness({ saveFirst: !sess.firstDone, expected: opts.expected });
@@ -910,20 +990,27 @@
       let raf = 0, meterOn = true, liveTm = 0, stoppedByUser = false;
       const pollLevel = () => {
         if (!meterOn || sess.dead) return;
-        const lv = (root.EchoTalk && typeof root.EchoTalk.level === 'function')
-          ? Math.max(0, Math.min(1, (root.EchoTalk.level() - 0.012) / 0.07))
-          : 0;
-        K.level(lv, 'me');
+        const v = root.EchoTalk && typeof root.EchoTalk.level === 'function' ? root.EchoTalk.level() : 0;
+        K.level(Math.max(0, Math.min(1, (v - 0.012) / 0.07)), 'me');
+        if (opts.onLevel) opts.onLevel(v);
         raf = requestAnimationFrame(pollLevel);
       };
-      if (!reduced && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
+      if ((!reduced || opts.onLevel) && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(pollLevel);
 
-      activeStopMic = () => { stoppedByUser = true; if (E.stopListening) E.stopListening(); };
+      // 有些识别器停了也不回调。重复点停、切后台都不延长这三秒。
+      let grace = 0, expire;
+      const timeout = new Promise(resolve => { expire = () => resolve({ alts: [], fail: 'engine', timeout: true }); });
+      const arm = () => { if (!grace) grace = setTimeout(expire, 3000); };
+      const stop = reason => { if (reason !== 'soft') stoppedByUser = true; arm(); };
+      activeStopMic = stop;
+      const limit = setTimeout(() => { arm(); if (E.stopListening) E.stopListening(); }, opts.free ? 24000 : 20000);   // 「说说你自己」自己最长 20 秒，多留一点
       const t0 = Date.now();
-      let rec;
+      let rec, wav = null;
+      // free（一段自由说的话，teach/minute.js）：录久一点、想词的时候别掐断、录到的声音留下来（E.RT.mtWav，拿走就清掉，不留在别处）
+      if (opts.free && E.RT) E.RT.mtWav = null;
       try {
-        rec = await E.recognize(interim => {
-          if (sess.dead || !interim) return;
+        rec = await Promise.race([timeout, E.recognize(interim => {
+          if (!meterOn || sess.dead || !interim) return;
           if (opts.onInterim) opts.onInterim(interim);
           // 听出一个词就填进铅笔虚线空里、颜色往上爬一格（DESIGN.md）
           if (opts.kite && opts.parts && opts.parts.length) {
@@ -940,16 +1027,18 @@
             clearTimeout(liveTm);
             liveTm = setTimeout(() => {
               if (!sess.dead && opts.live && opts.live.done(Date.now())) {
-                if (E.stopListening) E.stopListening();
+                arm(); if (E.stopListening) E.stopListening();
               }
             }, 640);
           }
-        }, null, { noCloud, patient: true });
+        }, null, Object.assign({ noCloud, patient: true }, opts.free && Object.assign({ long: true, keep: true }, opts.free)))]);
       } catch (e) {
         rec = { alts: [], fail: 'mute', err: 'error' };
       } finally {
         meterOn = false;
-        activeStopMic = null;
+        if (opts.free && E.RT) { wav = E.RT.mtWav || null; E.RT.mtWav = null; }
+        clearTimeout(limit); clearTimeout(grace);
+        if (activeStopMic === stop) activeStopMic = null;
         clearTimeout(liveTm);
         cancelAnimationFrame(raf);
         K.level(0, 'me');
@@ -959,11 +1048,11 @@
       const wait = Math.max(0, (Date.now() - t0) / 1000);
       return {
         alts: (rec && rec.alts) || [],
-        loud: !!(rec && rec.alts && rec.alts.length),
+        loud: !!(rec && ((rec.alts && rec.alts.length) || rec.loud)),
         fail: (rec && rec.fail) || '',
         why: (rec && rec.why) || '',
-        stopped: stoppedByUser || (rec && rec.fail === 'stop'),
-        wait,
+        stopped: (stoppedByUser && !(rec && rec.timeout)) || (rec && rec.fail === 'stop'),
+        wait, wav,
       };
     }
 
@@ -1012,12 +1101,12 @@
     const onVis = () => {
       if (sess.dead) return;
       if (document.hidden) {
-        stopListen();
+        stopListen('cancel');
         hush();
         save();
       }
     };
-    const onHide = () => { if (!sess.dead) { stopListen(); hush(); save(); } };
+    const onHide = () => { if (!sess.dead) { stopListen('cancel'); hush(); save(); } };
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
     if (typeof window !== 'undefined') window.addEventListener('pagehide', onHide);
 
@@ -1101,7 +1190,7 @@
       if (sess.dead) return;
       sess.dead = true;
       if (sess.waitCancel) sess.waitCancel();
-      stopListen();
+      stopListen('cancel');
       micOff();
       hush();
       if (sess.sheet) { try { sess.sheet.close(); } catch (e) { /* 忽略 */ } sess.sheet = null; }
@@ -1141,11 +1230,12 @@
       t, whoName, faceOf, placeOf, lessonWho, monId, playerLook, signedIn,
       canFillOwn, fillText, textOf, segOf, meanOf, exampleWord, entry, lookOf, kiteData, cardInfo, trainData, trainIndex,
       guessCountry, screen, syncDune, say, sayLine, voices, hush, listen, stopListen, micOff,
-      wait: waitMs, fx: runFx, beat, quiet: openQuiet, save, ears: readEars, onMicRefused,
+      wait: waitMs, fx: runFx, beat, quiet: openQuiet, setMode: m => applyMode(m), save, ears: readEars, engDown: () => !!(E && E.engDown && E.engDown()), onMicRefused,
       upTo: () => curJob.lesson ? (curJob.part === 'a' ? curJob.lesson + 'a' : curJob.lesson) : null,
       needFirstVoice: () => !sess.firstDone,
       doneFirstVoice: () => { sess.firstDone = true; if (ET) ET.firstVoice = false; },
-      markVoice: () => {
+      markVoice: rec => {
+        if (E && E.practiceLine && rec && !rec.norec && (rec.voiced == null ? rec.loud : rec.voiced > 0)) E.practiceLine();
         if (typeof ET.count === 'function') ET.count('voice');
         if (typeof ET.touch === 'function') ET.touch();
       },
@@ -1179,7 +1269,7 @@
         const stepCtx = Object.create(ctxBase, {
           dead: { get: () => sess.dead || stepDead },
         });
-        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen(); hush(); r('__RESTART__'); }; });
+        const abortP = new Promise(r => { restartResolve = () => { stepDead = true; stopListen('cancel'); hush(); r('__RESTART__'); }; });
 
         // 收尾前检查是否要展示「听听第一天的你？」（第 3 天 / 第 5 节 / 大聊天以后，§3.1）
         if (step.kind === 'end') {
@@ -1323,6 +1413,7 @@
     back,
     get busy() { return !!active; },
     first: firstClip,
+    clips,
     T,
   };
 });

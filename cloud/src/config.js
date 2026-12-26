@@ -10,10 +10,11 @@ export const APPLE_ROOT_G3_SHA256 = '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3
 
 const DEF_PLANS = {
   // talkMin：每天实时聊天几分钟；asrN：每天几段识别（口语题打分）；auxN：每天几次点评 / 合成 / 翻译 / 打勾 / 检测判分
-  free: { talkMin: 5, asrN: 400, auxN: 300 },
+  // 识别和别的调用三档一样多（2026-12-25）：会员页写的是「会员只多聊天时间」，数字要和那句话对得上
+  free: { talkMin: 5, asrN: 600, auxN: 600 },
   // 月付每天 15 分钟（2026-12-21 老板定：30 → 15；多聊的买 AI 加时包，见 apple.packs）
-  monthly: { talkMin: 15, asrN: 1500, auxN: 1500 },
-  yearly: { talkMin: 20, asrN: 1500, auxN: 1500 },
+  monthly: { talkMin: 15, asrN: 600, auxN: 600 },
+  yearly: { talkMin: 20, asrN: 600, auxN: 600 },
   // 测试账号（TESTERS 里列着的，2026-11-22 老板：「给我们开无限 AI，我们要做测试」，又说一遍「无限 AI」）：
   // 聊天每天 1440 分钟（一整天，用不完）、识别和别的各 100 万次 = 不限。用量照样记（每段聊天最长 10 分钟、每分钟限流照旧）
   tester: { talkMin: 1440, asrN: 1000000, auxN: 1000000 },
@@ -29,6 +30,41 @@ const DEF_RATE = {
   consentPerUserDay: 5,    // 每个账号每天最多发几次家长同意邮件
   reviewBadPerHour: 10,    // 审核员演示账号（REVIEW_LOGIN）：固定的码每小时最多错几次（不分 IP 一起数），到了以后这一小时对的码也不认
 };
+
+// ---------- 哪里、几岁、关掉哪样（region.js 查这张表；来由在 API.md §8「在哪、几岁、能用哪样」） ----------
+// 每个地方：child（13 岁以下、没带 who 的）、teen（13 岁以上、还没证明是成年人的）、adult 各关掉哪几样；没写的 = 开着，* = 全关。
+//   need：这里怎样才算成年：self 自己说就行 / apple 苹果说满 18 / checked 苹果说「核对过」
+//   ask：一打开 App 就要问苹果；why：关着的时候给人看哪句话（age 年龄 / ny 纽约州还没开 / state 看不出在哪个州）
+// 地方：out 美国以外、us 美国其他（和五块领地）、state 在美国但看不出哪个州；两个大写字母 = 那个州（没单独写的州用 us）。
+// 改表不用改代码：wrangler.toml 的 CLOSED 写同样的形状，只写要改的那几格；新加的州没写的格子跟着 us
+export const FEATURES = ['talk', 'steps', 'place', 'tip', 'gen', 'asr', 'tts', 'zh', 'report'];
+export const NEEDS = ['self', 'apple', 'checked'];
+const AI5 = ['talk', 'steps', 'place', 'tip', 'gen'];
+export const DEF_CLOSED = {
+  out: { child: ['*'], teen: [], adult: [], need: 'self', ask: false, why: 'age' },
+  us: { child: ['*'], teen: [], adult: [], need: 'apple', ask: false, why: 'age' },
+  CA: { teen: ['talk', 'steps'], ask: true },
+  CT: { teen: ['talk', 'steps'] },
+  CO: { teen: ['talk', 'steps'], need: 'checked' },
+  NY: { teen: AI5, adult: AI5, why: 'ny' },
+  state: { teen: AI5, adult: AI5, why: 'state' },
+};
+// 配置里的表并到默认的上面，变成 region.js 用的样子。写错了（不认识的地方、功能、词）503：宁可停着，也别悄悄开错
+function closedOf(v) {
+  const o = obj(v, {}), out = {}, oops = m => { throw new HttpError(503, 'unavailable', 'Bad CLOSED: ' + m, { what: 'config' }); };
+  if (!o || typeof o !== 'object' || Array.isArray(o)) oops('must be an object');
+  for (const k of ['out', 'us', ...new Set(Object.keys(DEF_CLOSED).concat(Object.keys(o)))]) {
+    if (out[k]) continue;
+    if (!DEF_CLOSED[k] && !/^[A-Z]{2}$/.test(k)) oops(k);
+    const r = Object.assign({}, DEF_CLOSED.us, k === 'out' || k === 'us' ? {} : flat(out.us), DEF_CLOSED[k], o[k]);
+    for (const x of Object.keys(r)) if (!['child', 'teen', 'adult', 'need', 'ask', 'why'].includes(x)) oops(k + '.' + x);
+    for (const g of ['child', 'teen', 'adult']) if (!Array.isArray(r[g]) || r[g].some(f => f !== '*' && !FEATURES.includes(f))) oops(k + '.' + g);
+    if (!NEEDS.includes(r.need) || !['age', 'ny', 'state'].includes(r.why)) oops(k);
+    out[k] = { shut: { child: r.child, teen: r.teen, adult: r.adult }, need: r.need, ask: !!r.ask, why: r.why };
+  }
+  return out;
+}
+const flat = r => ({ child: r.shut.child, teen: r.shut.teen, adult: r.shut.adult, need: r.need, ask: r.ask, why: r.why });
 
 // 识别 / 合成认的语言（API.md §8 的 lang）：代码 → 阿里云合成的 language_type。只认这几种；SPEECH_LANGS 能关掉其中几种（英语一直在）
 export const SPEECH_KNOWN = { en: 'English', es: 'Spanish', ja: 'Japanese', zh: 'Chinese' };
@@ -101,6 +137,7 @@ export function config(env) {
     testHooks,
     publicUrl: String(env.PUBLIC_URL || '').replace(/\/+$/, ''),
     company: String(env.COMPANY_NAME || 'Echo of Forest Pty Ltd'),
+    contact: String(env.COMPANY_CONTACT || ''),   // 公司地址、电话（停号那封信的落款）。不写进 wrangler.toml：仓库是公开的，用 wrangler secret put 放
     privacyUrl: String(env.PRIVACY_URL || ''),
     pepper: String(env.AUTH_PEPPER || ''),
     adminToken: String(env.ADMIN_TOKEN || ''),
@@ -111,7 +148,16 @@ export function config(env) {
     testers: list(env.TESTERS, ''),
     review: reviewOf(env.REVIEW_LOGIN),
     rate: Object.assign({}, DEF_RATE, obj(env.RATE, {})),
+    // 哪里、几岁、关掉哪样（上面的 DEF_CLOSED + CLOSED）；forceRegion：测试时假装在哪（US-CA / US / AU / XX），正式环境写了也不认
+    closed: closedOf(env.CLOSED),
+    forceRegion: testHooks ? String(env.FORCE_REGION || '') : '',
+    // 停住的账号几天后删：苹果说是孩子的 / 家长在苹果那里撤回许可的
+    pause: { childDays: num(env.PAUSE_CHILD_DAYS, 7), rescindDays: num(env.PAUSE_RESCIND_DAYS, 30) },
+    countsDays: num(env.COUNTS_KEEP_DAYS, 1096),   // 次数表（counts）留几天：三年
+    helpEndAt: num(env.HELP_END_AT, 2),            // 一段聊天里第几次说到想死、伤害自己这些就结束这段聊天（第一次只出求助卡）
     consentGated: list(env.CONSENT_GATED, 'talk,place,steps'),
+    // 关掉哪几件生活情景（talk-scenes.js 的编号，逗号隔开；all = 全关）。只能关，不能打开 App 里没有的
+    scenesOff: list(env.SCENES_OFF, ''),
     sessionDays: num(env.SESSION_DAYS, 180),
     tzChangeDays: num(env.TZ_CHANGE_DAYS, 7),
     reportDays: num(env.REPORT_DAYS, 90),
@@ -120,14 +166,18 @@ export function config(env) {
     codeMin: num(env.EMAIL_CODE_MIN, 10),
     codeTries: num(env.EMAIL_CODE_TRIES, 5),
     limits: {
+      translateMs: num(env.TRANSLATE_MS, 8000),
       jsonBytes: num(env.MAX_JSON_BYTES, 65536),
       asrBytes: num(env.MAX_ASR_BYTES, 1500000),
       wsMsgBytes: num(env.MAX_WS_MSG_BYTES, 262144),
     },
     talk: {
       sessionMaxSec: num(env.TALK_SESSION_MAX_SEC, 600),   // 每段对话最长几秒
+      minorSec: num(env.TALK_MINOR_MAX_SEC, 600),          // 还没证明是成年人的，每段最长几秒（和上面那个取小）
       warnSec: num(env.TALK_WARN_SEC, 60),                 // 还剩几秒时提醒
       minStartSec: num(env.TALK_MIN_START_SEC, 20),        // 今天剩下不到这么多秒就不让开新的一段（和中转服务一样）
+      setupSec: num(env.TALK_SETUP_SEC, 12),
+      beatFailures: num(env.TALK_BEAT_FAILURES, 2),
       beatSec: num(env.TALK_BEAT_SEC, 20),                 // 每几秒把进度写进 D1
       staleSec: num(env.TALK_STALE_SEC, 60),               // 进度多久没更新算这段已经断了
       maxPerUser: num(env.TALK_MAX_PER_USER, 1),           // 一个账号同时几段
@@ -148,21 +198,22 @@ export function config(env) {
     // 用哪家 AI：dashscope（阿里云，默认，和以前一字不差）/ gemini（谷歌，gemini.js）。AI_PROVIDER_UNDER18：child / teen 账号另用哪家（空 = 一样）
     provider: provOk(env.AI_PROVIDER, 'dashscope'),
     providerMinor: env.AI_PROVIDER_UNDER18 ? provOk(env.AI_PROVIDER_UNDER18, '') : '',
-    // Gemini：模型名、地址都是配置（谷歌换模型名不用改代码）。2026-12-08 按文档挑的：实时语音 gemini-4-live、听写 gemini-3.5-transcribe(-live)、
+    // Gemini：模型名、地址都是配置（谷歌换模型名不用改代码）。2026-12-08 按文档挑的：实时语音 gemini-4-live、听写 gemini-transcribe-1 / gemini-transcribe-live-1（12-25 换的：旧的 3.5 那两款已经列入停用，付费第 1 层每天只有 100 次、新的 1,500 次；26 段录音对比过，准确度一样、说错的照写）、
     // 文字 gemini-3.5-flash-lite（最便宜的那档，评语 / 打勾 / 出题够用）、合成 gemini-3.8-flash-lite-tts
     gm: {
       key: String(env.GEMINI_API_KEY || ''),
       httpBase: String(env.GM_HTTP_BASE || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),
       wsBase: String(env.GM_WS_BASE || 'wss://generativelanguage.googleapis.com').replace(/\/+$/, ''),
       talkModel: String(env.GM_TALK_MODEL || 'gemini-4-live'),
-      asrModel: String(env.GM_ASR_MODEL || 'gemini-3.5-transcribe'),
-      asrRtModel: String(env.GM_ASR_RT_MODEL || 'gemini-3.5-transcribe-live'),
+      asrModel: String(env.GM_ASR_MODEL || 'gemini-transcribe-1'),
+      asrRtModel: String(env.GM_ASR_RT_MODEL || 'gemini-transcribe-live-1'),
       evalModel: String(env.GM_EVAL_MODEL || 'gemini-3.5-flash-lite'),
       ttsModel: String(env.GM_TTS_MODEL || 'gemini-3.8-flash-lite-tts'),
       thinking: env.GM_THINKING === undefined ? 'MINIMAL' : String(env.GM_THINKING),   // 文字模型想多少（关不掉）；空 = 不写，用模型的默认
       thinkRoom: num(env.GM_THINK_ROOM, 512),                                            // 想的字数也算在 maxOutputTokens 里：多给这么多
       txMode: env.GM_TX_MODE === undefined ? 'VERBATIM' : String(env.GM_TX_MODE),       // 实时听写逐字（SMART 会整理说法）；空 = 不写
       ttsLang: String(env.GM_TTS_LANG == null ? '1' : env.GM_TTS_LANG) === '1',          // 合成时带口音代码（en-GB …）
+      liveSafety: String(env.GM_LIVE_SAFETY || '') === '1',                              // 实时语音的 setup 里也写安全档位（gemini.js 的 safetyOf）：谷歌的文档没写这一项能放在那里，拿真钥匙试过再开
       voices: Object.assign({}, DEF_GM_VOICES, obj(env.GM_VOICES, {})),
       langs: Object.assign({}, DEF_GM_LANGS, obj(env.GM_LANGS, {})),
     },

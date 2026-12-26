@@ -1,5 +1,7 @@
-# 激流精：水滴耳变成圆耳，水光沿两层翼瓣流向鱼尾
+﻿# 激流精：水滴耳变成圆耳，水光沿两层翼瓣流向鱼尾
 from kit import *
+from kit.bird import add_lr
+from mons._fly43 import *
 
 JADE, ICE, INK = '#39a9a1', '#b7e7de', '#164e56'
 SEA, SKY, FOAM = '#247f86', '#8cdaef', '#d6faff'
@@ -28,7 +30,14 @@ def fins(m, body):
                     ([(.098, .131), (.112, .157)], .006),
                     ([(.132, .028), (.172, .022)], .008)]])
     m.bone('wing.L', 'body', wing.at(0, 0), wing.at(0, .452), both=True)
-    m.add(wing.part('wing.L', skin, bone='wing.L', tris=408), both=True)
+    # 翅瓣分两节（外节只在飞的时候单独动，静止姿势和原来一样）
+    m.bone('wing.tipL', 'wing.L', wing.at(0, .27), wing.at(0, .54))
+    m.bone('wing.tipR', 'wing.R', mirx(wing.at(0, .27)), mirx(wing.at(0, .54)))
+    p = wing.part('wing.L', skin, bone='wing.L', tris=408)
+    _, y, _ = wing.local(p.v)
+    f = smoothstep(.17, .37, np.asarray(y))
+    p.w = {'wing.L': (1 - f).astype(np.float32), 'wing.tipL': f.astype(np.float32)}
+    add_lr(m, p)
     path = Path([(*p, r) for p, r in zip(TAIL, [.13, .122, .099, .074, .044])])
     sk = Skin(JADE, tube_belly(ICE, path, [(0, (0, 0, -1)), (1, (1, .15, -.4))], width=62),
               top_light(.51, col='#89dace', thresh=.89, soft=.06))
@@ -42,6 +51,35 @@ def fins(m, body):
         m.add(fin.part(f'fluke{j}', Skin(JADE, fin.edge(SEA, .012),
                    fin.line(SEA, [(0, 0), (.016, .106), (-.009, .175), (.01, .262)], .006),
                    fin.along('#65c9b5', .74, .98, alpha=.66)), bone='tail2', tris=175))
+    return wing
+
+
+def moves(m, wing):
+    """飞和滑翔：两片水翅放平张开，身子前倾，鱼尾上下摆"""
+    W = Wing(wing.at(0, 0), wing.at(0, .45), np.asarray(wing.at(.15, .15)) - wing.at(0, .15))
+    B, HIP = np.array([0, 0, .172]), np.array([0, 0, .26])
+    TAU = 2 * math.pi
+
+    def air(flap):
+        def fn(P, u):
+            t = TAU * u
+            th = 36 if flap else 44
+            P('root', loc=(0, (.5 - .26) * math.sin(math.radians(th)), .24 + (.032 if flap else .012) * math.cos(t)))
+            P('body', R(X, th), loc=pitched(B, HIP, th) - B)
+            P('head', R(X, -th * .72 + (2.5 * math.sin(t - .8) if flap else 0)))
+            P('tail1', R(X, -th * .75 + (13 if flap else 4) * math.sin(t - 1)))
+            P('tail2', R(X, (16 if flap else 5) * math.sin(t - 2)))
+            up = 8 + 36 * math.sin(t) if flap else 12 + 2 * math.sin(t)
+            for s, k in ((1, 'L'), (-1, 'R')):
+                P('wing.' + k, W.aim(s, (1, .12, .02), (0, 1, 0)), sweep(s, 4 * math.cos(t) if flap else 0), raise_(s, up),
+                  R(X, -th))
+                P('wing.tip' + k, W.bend(s, 24 * math.sin(t - .9) if flap else 6 + 2 * math.sin(t - .9)))
+                P('arm.' + k, R(X, th * .45 + (5 * math.sin(t - .5) if flap else 0)))
+                P('leg.' + k, R(X, 42 + (6 * math.sin(t - .8) if flap else 0)))
+        return fn
+
+    return clips(m, {'fly': (26, True, air(True)), 'glide': (40, True, air(False))},
+                 fix=lambda cw: still(cw, ('wing.tipL', 'wing.tipR')))
 
 
 def build():
@@ -89,7 +127,7 @@ def build():
 
     m.add(limb(body, pts, r=[.067, .075, .071, .056], skin=sk, name='arm.L',
                bone='arm.L', more=fingers, tris=305), both=True)
-    fins(m, body)
+    wing = fins(m, body)
     tex_dense(m, {'tail': .72, 'wing*': .86, 'arm*': .81})
     def dive(cw):
         if cw.name == 'attack':
@@ -97,4 +135,5 @@ def build():
                 k = np.sin(np.pi*(f-1)/cw.span)**4
                 add_turn(cw, 'head', f, (1, 0, 0), -19*k)
 
-    return clip_tweak(m, dive)
+    clip_tweak(m, dive)
+    return moves(m, wing)

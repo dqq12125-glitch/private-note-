@@ -10,8 +10,8 @@
   // 2026-11-19 搬进来：提示条、提示、说话的人的名字。台词（英文 + 中文意思）是内容，不在这里
   const I18N = window.EchoI18n;
   const tx = (k, p) => (I18N ? I18N.t(k, p) : k), hx = (k, p) => (I18N ? I18N.h(k, p) : k);
-  // 内容的中文意思：英语界面给 null（不显示）
-  const gl = zh => (I18N ? I18N.gloss({ zh }) : zh);
+  // 内容在界面语言里的意思；界面语言就是在学的语言给 null（不显示）
+  const gl = (C, en, zh) => (I18N ? I18N.gloss({ en, zh }, (C.E && C.E.course) || 'en') : zh);
   // 旁白：world.js 的 whoLabel 认这个中文，显示时换成界面语言
   const NAR = () => (I18N ? I18N.t('w.who.nar', null, 'zh') : '');
   if (I18N) I18N.add({
@@ -72,7 +72,7 @@
       1: { role: 'talk' },   // 回声博士（world.js / story.js 认 t0 的 1 号）
       2: { role: 'guard', badge: 1, name: 'Guard Hugo', look: 'guard', say: [['Hello! I am the island guard. You need the Hello Badge to go north.', '你好！我是岛上的守卫。要有「你好徽章」才能往北走。'], ['Visit the Challenge Hall and beat Captain Polly first!', '先去挑战馆打败鹦鹉船长吧！']] },
       3: { role: 'quiz' },
-      4: { role: 'talk', name: 'Ms Rosa', look: 'granny', g: 'f', say: [['Good morning, dear! Nice to meet you!', '早上好，孩子！很高兴认识你！'], ['On this island, we always say hello.', '在这座岛上，我们见面总要打招呼。']], speak: 'Nice to meet you, too!', speakZh: '我也很高兴认识你！' },
+      4: { role: 'talk', name: 'Ms Rosa', look: 'granny', g: 'f', say: [['Good morning, dear! Nice to meet you!', '早上好！很高兴认识你！'], ['On this island, we always say hello.', '在这座岛上，我们见面总要打招呼。']], speak: 'Nice to meet you, too!', speakZh: '我也很高兴认识你！' },
       5: { role: 'talk', name: 'Mr Costa', look: 'grandpa', say: [['Hello! How are you?', '你好！你好吗？'], ['I am fine, thank you. And you?', '我很好，谢谢。你呢？']], speak: "I'm fine, thank you.", speakZh: '我很好，谢谢。' },
       6: { role: 'talk', name: 'Sam', look: 'kid', say: [['Hi! My name is Sam. What is your name?', '嗨！我叫 Sam。你叫什么名字？'], ['Wow, {name}! That is a cool name!', '哇，{name}！好酷的名字！']], speak: 'My name is {name}.', speakZh: '我叫 {name}。' },
       7: { role: 'talk', name: 'Fisher Tom', look: 'fisher', under: '=', face: 'right',
@@ -287,7 +287,7 @@
     links: { e: 't0' },
     npc: {
       1: { role: 'leader', g: 'f' },
-      2: { role: 'trainer', name: 'Sailor Jack', look: 'dad', face: 'right', sight: 4, types: ['flying', 'water'], n: 1, lines: [['Good afternoon, young trainer! Ahoy!', '下午好，小训练师！啊嗬！']], win: ['Good job! The captain is waiting.', '干得好！船长在等你。'] },
+      2: { role: 'trainer', name: 'Sailor Jack', look: 'dad', face: 'right', sight: 4, types: ['flying', 'water'], n: 1, lines: [['Good afternoon, trainer! Ahoy!', '下午好，训练师！啊嗬！']], win: ['Good job! The captain is waiting.', '干得好！船长在等你。'] },
       3: { role: 'trainer', name: 'Sailor Nina', look: 'swimmerF', g: 'f', face: 'left', sight: 4, types: ['flying', 'normal'], n: 2, lines: [['Good evening! Do you know the right words?', '晚上好！你知道该说什么吗？']], win: ['You say hello very well!', '你打招呼打得真好！'] },
     },
   });
@@ -301,15 +301,32 @@
   ];
   const GREET_OPTS = ['Good morning!', 'Good afternoon!', 'Good evening!', 'Good night!'];
   const parrot = (en, zh, x) => Object.assign({ who: 'Parrot', emo: '🦜', en, zh }, x || {});
+  // 公开课：题目写成界面语言（几点了、说哪一句），要说的只有选项
+  const askUi = g => (window.EchoI18n ? window.EchoI18n.pick({ en: g.ask[0], zh: g.ask[1] }) : g.ask[1]);
   async function greetGate(C, g) {
     const E = C.E;
     if (C.gateOpen(g.gate)) return;
+    // 公开课只选学过的三句，每道门的第一句是对的。「你好」什么时候说都对：只放在它就是答案的那道门，别的门换成学过的「再见」。
+    // 西语下午和日落共用一句。日语的「こんにちは」早上、晚上都不说，三句照用。
+    // @i18n-content 三道门的课程问候语
+    const greetings = E.teach && ({
+      en: [['Good evening!', 'Good morning!', 'Bye!'], ['Hi!', 'Good evening!', 'Good morning!'], ['Good morning!', 'Good evening!', 'Bye!']],
+      es: [['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenas tardes.', 'Buenos días.', '¡Adiós!'], ['Buenos días.', 'Buenas tardes.', '¡Adiós!']],
+      ja: [['こんばんは。', 'こんにちは。', 'おはようございます。'], ['こんにちは。', 'こんばんは。', 'おはようございます。'], ['おはようございます。', 'こんにちは。', 'こんばんは。']],
+      zh: [['晚上好！', '早上好！', '再见！'], ['你好！', '晚上好！', '早上好！'], ['早上好！', '晚上好！', '再见！']],
+    }[E.course || 'en'])[g.gate];
+    if (greetings) L.reads(C, { zh: ['晚上[wǎn shang]|好！[hǎo]', '早上[zǎo shang]|好！[hǎo]', '你好！[nǐ hǎo]', '再见！[zài jiàn]'] });
+    // @i18n-content-end
+    const answer = greetings ? greetings[0] : g.en;
+    const choices = greetings || GREET_OPTS;
+    // 西语日落那道门说的也是「Buenas tardes.」：图上只有夕阳，没有月亮（天黑了要说 Buenas noches.，还没教）
+    const pic = greetings && g.gate === 0 && E.course === 'es' ? '🌇' : g.pic;
     let ok = false;
     await C.talk([
       parrot('Squawk! Look at the window. What time is it?', '嘎！看看窗外。现在是什么时候？'),
-      parrot(g.ask[0], g.ask[1], {
-        kind: 'answer', pic: g.pic, cap: g.time, opts: GREET_OPTS.map(t => ({ t, c: t === g.en })).sort(() => Math.random() - .5),
-        pass: () => { ok = true; return [parrot(g.en + ' Squawk!', '说对了！' + g.zh + '门开了！')]; },
+      parrot(greetings ? '' : g.ask[0], g.ask[1], {
+        kind: 'answer', lang: !!greetings, own: !!greetings, ui: greetings ? askUi(g) : undefined, pic, cap: g.time, opts: choices.map(t => ({ t, c: t === answer })).sort(() => Math.random() - .5),
+        pass: () => { ok = true; return [parrot(greetings ? answer : g.en + ' Squawk!', '说对了！' + g.zh + '门开了！', greetings ? { lang: true, own: true, ui: tx('st.hall.right') } : {})]; },
         fail: () => [parrot('Squawk! Wrong greeting! Back to the door!', '嘎！说错啦！回到门口重来！')],
       }),
     ]);
@@ -604,17 +621,28 @@
     },
   });
   // 三段彩色地板（从下往上）：要踩的颜色、这段的范围、走到哪一行开哪道门、踩错回哪里
-  const ZONES = [
+  const ZONES = [  // @i18n-content
     { c: 'r', en: 'Walk on red!', name: 'Red', zh: '红色', dot: '🔴', y0: 17, y1: 19, land: 16, gate: 2, start: [6, 20] },
     { c: 'b', en: 'Walk on blue!', name: 'Blue', zh: '蓝色', dot: '🔵', y0: 11, y1: 13, land: 10, gate: 1, start: [6, 14] },
     { c: 'y', en: 'Walk on yellow!', name: 'Yellow', zh: '黄色', dot: '🟡', y0: 5, y1: 7, land: 4, gate: 0, start: [6, 8] },
-  ];
+  ];  // @i18n-content-end
   const COLOR_OPTS = ['Red', 'Blue', 'Yellow', 'Green'];
+  // 选项和最上面那一行的颜色词，按在学的语言写；日语、中文带读音（写法见 story.js 的 reads）
+  // @i18n-content 三门课的颜色词
+  const COLOR_IN = { es: ['rojo', 'azul', 'amarillo', 'verde'], ja: ['赤', '青', '黄色', '緑'], zh: ['红色', '蓝色', '黄色', '绿色'] };
+  const COLOR_READ = { ja: ['赤[あか]', '青[あお]', '黄色[きいろ]', '緑[みどり]'], zh: ['红色[hóng sè]', '蓝色[lán sè]', '黄色[huáng sè]', '绿色[lǜ sè]'] };
+  // @i18n-content-end
+  const colorIn = (C, n) => (COLOR_IN[C.E.course] || COLOR_OPTS)[COLOR_OPTS.indexOf(n)];
   const crab = (en, zh, x) => Object.assign({ who: 'Rainbow Crab', emo: '🦀', en, zh }, x || {});
   const zoneNow = C => ZONES.find(z => !C.gateOpen(z.gate));
-  function showZone(C, z) { C.note(z ? hx('ia.zone.now', { dot: z.dot, name: z.name, zh: gl(z.zh) ? '（' + gl(z.zh) + '）' : '' }) : tx('ia.zone.boss')); }
+  function showZone(C, z) {
+    if (!z) { C.note(tx('ia.zone.boss')); return; }
+    const g = gl(C, z.name.toLowerCase(), z.zh), wide = !I18N || /^(zh|ja)/.test(I18N.lang());   // 中文、日语用全角括号
+    C.note(hx('ia.zone.now', { dot: z.dot, name: colorIn(C, z.name), zh: !g ? '' : wide ? '（' + g + '）' : ' (' + g + ')' }));
+  }
   async function announce(C, z) {
-    await C.talk([{ who: tx('ia.who.radio'), emo: '📢', en: z.en, zh: '仔细听广播：这一段要踩什么颜色？选出来再大声说一遍。', hideEn: true, kind: 'answer', opts: COLOR_OPTS.map(t => ({ t, c: t === z.name })).sort(() => Math.random() - .5), fail: () => [crab('Listen again: ' + z.en, '再听一遍：' + z.en + '（' + z.zh + '）')] }]);
+    L.reads(C, COLOR_READ);
+    await C.talk([{ who: tx('ia.who.radio'), emo: '📢', en: z.en, zh: '仔细听广播：这一段要踩什么颜色？选出来再大声说一遍。', hideEn: true, kind: 'answer', opts: COLOR_OPTS.map(n => ({ t: colorIn(C, n), c: n === z.name })).sort(() => Math.random() - .5), fail: () => [crab('Listen again: ' + z.en, '再听一遍：' + z.en + '（' + z.zh + '）')] }]);
     showZone(C, z);
   }
 
@@ -711,7 +739,7 @@
   async function woodsFight(C, n) {
     const lines = n.k === 0
       ? [["Shh! You followed me? This crystal is ours now!", '嘘！你跟过来了？这颗水晶现在是我们的了！'], ['Colours are too loud! Grey is quiet!', '颜色太吵了！灰色才安静！']]
-      : [['Be quiet, kid! No more colour words!', '安静点，小鬼！不许再说颜色了！']];
+      : [['Be quiet! No more colour words!', '安静点！不许再说颜色了！']];
     const res = await L.hushFight(C, n, n.key, { lines, types: ['poison', 'dark'], n: 2, lv: 1 });
     if (res !== 'win') return;
     C.set('z1h' + n.k);
@@ -729,9 +757,8 @@
         painter('Look! My house is pink again! The sky is blue! Thank you, {name}!', '你看！我的房子又是粉色的了！天空是蓝色的！谢谢你，{name}！'),
         painter('Can you say it with me? "Red, yellow, blue and green!"', '和我一起说：「红、黄、蓝、绿！」'),
         L.speak(C, 'Red, yellow, blue and green!', '一起大声说！'),
-        painter('Take these. Now go and see the Rainbow Crab at the Challenge Hall!', '这些送给你。现在去挑战馆找彩虹蟹吧！', { onShow: () => C.give('superpotion', 2) }),
+        painter('Take these. Now go and see the Rainbow Crab at the Challenge Hall!', '这些送给你。现在去挑战馆找彩虹蟹吧！', { onShow: () => C.give('superpotion', 2, 'z1thanks') }),
       ]);
-      C.set('z1thanks');
       return;
     }
     await C.talk([painter('Every colour is beautiful. Keep your world colourful!', '每种颜色都很美。让你的世界一直多彩吧！')]);
@@ -755,9 +782,8 @@
       await C.talk([
         U('So you are {name}! Kai told me about you.', '你就是 {name} 吧！小凯跟我说起过你。'),
         U('Kai is shy. But today he spoke loudly! Thank you.', '小凯很害羞，可今天他大声说话了！谢谢你。'),
-        U('Here, take these Gold Echo Balls.', '这些金回声球送给你。', { onShow: () => C.give('superball', 3) }),
+        U('Here, take these Gold Echo Balls.', '这些金回声球送给你。', { onShow: () => C.give('superball', 3, 'z1uncle') }),
       ]);
-      C.set('z1uncle');
       return;
     }
     await C.talk([U('This is my family photo. This is my sister, and this is Kai.', '这是我的全家福。这是我妹妹，这是小凯。')]);
@@ -771,11 +797,11 @@
     C.faceEach(n);
     const G = S('Granny Rose', 'granny', 'f');
     await C.talk([
-      G('Hello, dear! You look tired. Sit down and have a rest.', '你好呀，孩子！你看起来累了。坐下来歇一歇吧。'),
+      G('Hello, dear! You look tired. Sit down and have a rest.', '你好呀！你看起来累了。坐下来歇一歇吧。'),
       G('Your monsters are fine now.', '你的怪兽们都恢复精神了。', { onShow: () => { C.MG.healAll(); C.E.SFX.win(); C.E.toast(tx('ia.toast.heal'), 'gold'); } }),
       G('When you leave, what do you say?', '要走的时候，你会说什么？'),
       L.speak(C, 'Goodbye! See you next time!', '和奶奶道别：大声说出来'),
-      G('Goodbye, dear! Come back anytime.', '再见，孩子！随时回来。'),
+      G('Goodbye, dear! Come back anytime.', '再见！随时回来。'),
     ]);
   }
   // 回声洞里的导师欧瑞
@@ -790,9 +816,8 @@
         orion('Some people want a quiet world again. Be careful on your journey, {name}.', '有些人又想要一个安静的世界。旅途中要小心，{name}。'),
         orion('Can you read the stone for me? Read it loudly.', '你能帮我把石头上的字念出来吗？大声念。'),
         L.speak(C, 'Words have power.', '大声念出石头上的字'),
-        orion('Well done. Your voice is clear. We will meet again.', '很好。你的声音很清楚。我们还会再见的。', { onShow: () => C.give('superpotion', 1) }),
+        orion('Well done. Your voice is clear. We will meet again.', '很好。你的声音很清楚。我们还会再见的。', { onShow: () => C.give('superpotion', 1, 'z0orion') }),
       ]);
-      C.set('z0orion');
       return;
     }
     await C.talk([orion('The Hush King... I must learn more about it.', '寂静之王……我得再多了解一些。')]);
@@ -802,7 +827,7 @@
   ST.isle(0, {
     enter(C) {
       const id = C.map.id;
-      if (id === 'c0' && !C.flag('leg:rockgiant') && !C.npc(n => n.mon === 'rockgiant')) return () => { C.spawn({ mon: 'rockgiant', role: 'legend', x: 21, y: 3, face: 'down' }); };
+      if (id === 'c0' && !ST.legGone(C, 'rockgiant') && !C.npc(n => n.mon === 'rockgiant')) return () => { C.spawn({ mon: 'rockgiant', role: 'legend', x: 19, y: 1, face: 'down' }); };
       // 1 号路：对手站在小路上等你（从南边一进来就看得见）
       if (id === 'r0' && C.flag('starter') && !C.flag('rival1') && !C.npc(n => n.id === 'rival1')) return () => L.rivalStand(C, 'rival1', 12, 24);
       return null;

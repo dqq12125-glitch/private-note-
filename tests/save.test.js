@@ -156,6 +156,7 @@ const KEY = 'echo-island-v1';
   const BIG = BS.build(3, { gfx: '2d' });
   BIG.settings.pin = '1234';
   const mastered0 = Object.values(BIG.rev.items).filter(e => !e.due).length, free0 = Object.values(BIG.rev.items).filter(e => e.k === 'free' && !e.due).length;
+  const NBOX = BIG.mon.box.length;   // 队伍 6 只 + 十个箱子放满（2026-12-22 起一箱 48 只）
   const BIGTXT = JSON.stringify(BIG);
   const yesterday = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
   const t0 = Date.now();
@@ -163,7 +164,7 @@ const KEY = 'echo-island-v1';
   await boot(BIGTXT, { [KEY + '-bakmeta']: JSON.stringify({ day: yesterday, d1: '2026-11-01' }), [KEY + '-bak1']: BIGTXT });
   const bootMs = Date.now() - t0;
   a = await E(() => { const S = EchoGame.S, it = Object.values(S.rev.items); return { rev: it.length, open: it.filter(e => e.due).length, freeDone: it.filter(e => e.k === 'free' && !e.due).length, gone: S.rev.gone, box: S.mon.box.length, log: S.talk.log.length, weekly: S.weekly.length, home: !document.querySelector('#home').hidden }; });
-  check(a.home && a.box === 246 && a.open === 3000 && a.log === 40 && a.weekly > 150, '玩了 3 年的大存档（' + BIGTXT.length + ' 字）打得开：' + bootMs + 'ms', a);
+  check(a.home && a.box === NBOX && a.open === 3000 && a.log === 40 && a.weekly > 150, '玩了 3 年的大存档（' + BIGTXT.length + ' 字）打得开：' + bootMs + 'ms', a);
   check(free0 > 250 && a.freeDone === 200 && a.gone === free0 - 200, '掌握了的聊天句子只留最近 200 条（原来 ' + free0 + ' 条），删掉的记了数', a);
   await E(() => EchoGame.reportSheet()); await W(300);
   const rep = await p.textContent('#sheet');
@@ -206,7 +207,7 @@ const KEY = 'echo-island-v1';
   await p.reload(); await p.waitForFunction(() => window.EchoGame && !document.querySelector('#home').hidden);
   for (let i = 0; i < 20 && !(await p.$('#sheet .big')); i++) await W(150);
   a = await E(([k, b]) => ({ sheet: document.querySelector('#sheet').textContent, box: EchoGame.S.mon.box.length, bad: EchoGame.A.unpack(localStorage.getItem(k + '-bad')) === b, badn: localStorage.getItem(k + '-bad').length, main: (localStorage.getItem(k) || '').length, metaBad: EchoGame.A.bakMeta().bad }), [KEY, BROKEN]);
-  check(/存档读不出来了/.test(a.sheet) && a.box === 246 && a.main > 900000, '大存档坏了：用压过的备份恢复，接着玩', { sheet: a.sheet.slice(0, 80), box: a.box, main: a.main });
+  check(/存档读不出来了/.test(a.sheet) && a.box === NBOX && a.main > 900000, '大存档坏了：用压过的备份恢复，接着玩', { sheet: a.sheet.slice(0, 80), box: a.box, main: a.main });
   check(a.bad && a.badn < BROKEN.length / 4 && !!a.metaBad, '坏的那份另存着（压过，解开和坏档一字不差），记了是哪天坏的', { bad: a.bad, n: a.badn });
   await p.click('#sheet [data-act=restoredOk]'); await W(200);
 
@@ -216,12 +217,12 @@ const KEY = 'echo-island-v1';
   for (const d of '1234') await p.click('#sheet [data-act=pinKey][data-k="' + d + '"]');
   await W(400);
   a = await E(() => [...document.querySelectorAll('#sheet [data-act=bakUse]')].map(x => x.dataset.src + x.dataset.k + ':' + x.textContent));
-  check(a.filter(x => /^l/.test(x) && /🐾 246/.test(x)).length >= 2, '「从备份恢复」列出压过的备份（读得出是谁的、几只怪兽）', a);
+  check(a.filter(x => /^l/.test(x) && x.includes('🐾 ' + NBOX)).length >= 2, '「从备份恢复」列出压过的备份（读得出是谁的、几只怪兽）', a);
   await p.click('#sheet [data-act=bakUse][data-src=l][data-k="1"]'); await W(200);
   await p.click('#sheet [data-act=bakGo]');
   await W(600); await p.waitForFunction(() => window.EchoGame && !document.querySelector('#home').hidden); await W(600);
   a = await E(k => ({ coins: EchoGame.S.coins, box: EchoGame.S.mon.box.length, pre: (localStorage.getItem(k + '-pre') || '').slice(0, 4), preCoins: (JSON.parse(EchoGame.A.bakGet(k + '-pre') || '{}')).coins, restore: EchoGame.dayLog().restore, main: (localStorage.getItem(k) || '')[0] }), KEY);
-  check(a.coins === BIG.coins && a.box === 246 && a.restore === 1 && a.main === '{', '恢复好了：重新打开就是备份的进度，存档本身还是原样的 JSON', a);
+  check(a.coins === BIG.coins && a.box === NBOX && a.restore === 1 && a.main === '{', '恢复好了：重新打开就是备份的进度，存档本身还是原样的 JSON', a);
   check(a.pre === 'LZ1:' && a.preCoins === 77, '恢复前的进度另存着（压过，读得回来）', a);
 
   // ================= 4. 存档空间 =================

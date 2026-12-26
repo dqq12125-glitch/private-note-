@@ -1,5 +1,6 @@
 # 潮汐鳍，蓝宝石金冠、三道下弯的金纹和水蓝双叉尾
 from kit import *
+from mons._swim44 import *
 
 BLUE, DEEP, MILK = '#2f99df', '#186ab0', '#bfe5fb'
 SKY, SEA, INK, GOLD = '#64c1d7', '#328aab', '#102f47', '#ffda59'
@@ -31,8 +32,10 @@ def membranes(m):
         f = Puff([(-.129,-.052),(-.126,.046),(-.166,.139,1),(-.027,.124),
                   (.091,.053),(.127,-.038)],at=(0,y,z),dir=d,face=(1,0,0),
                   thick=.064,rim=.012,size=sz)
+        if j==1:
+            m.bone('prop.back','body',(0,y,z),(0,y+d[1]*.12,z+d[2]*.12))
         m.add(f.part('crest'+str(j),Skin(SKY,f.edge(DEEP,.017),f.line(INK,
-              [(-.122,.092),(-.041,.066),(.035,-.008)],.007)),bone='head' if j==0 else 'body',tris=162))
+              [(-.122,.092),(-.041,.066),(.035,-.008)],.007)),bone=('head','prop.back','body')[j],tris=162))
     for j,(at,axis) in enumerate([((.206,-.098,.452),(.65,.52,-1)),((.097,-.033,.201),(.44,.69,-1))]):
         p = Puff([(-.042,-.043),(-.081,.061),(-.069,.174),(-.021,.263,1),
                   (.048,.204),(.074,.106),(.049,-.017)],at=at,dir=axis,face=(.71,-1,-.07),
@@ -50,6 +53,18 @@ def membranes(m):
     sk = Skin('#49accb',t.edge(DEEP,.031),t.edge(INK,.01),
               *[t.line(INK,[(0,.005),(.6*x,.075),(x,.169)],.007) for x in (-.208,-.091,.091,.192)])
     m.add(t.part('tailfin',sk,bone='tail2',tris=374))
+
+
+def moves(m):
+    # 游 / 驮人 / 蹲下：整只趴平；背中间那片鳍往尾巴那边翻进身子里收起来，让出坐的地方
+    fins = paddle('fin', 18, hold=20)
+    def extra(p, q, ph):
+        fins(p, q, ph)
+        p('prop.back', (X, -190 * q), loc=(0, -.03 * q, -.026 * q))
+    t = upright(m, 56, (0, 0, .42), wag=(12, 24), bend=(-27, -18), extra=extra)
+    def fix(cw):
+        cw._data.pop('prop.back', None)                  # 原来的八个动作里这片鳍照旧不单独动
+    return clips(m, t(.09), fix=fix)
 
 
 def build():
@@ -89,4 +104,4 @@ def build():
         if cw.name=='attack':
             for f in range(1,cw.span+2):
                 add_turn(cw,'head',f,(1,0,0),-14*np.sin(np.pi*(f-1)/cw.span)**4)
-    return clip_tweak(m,charge)
+    return moves(clip_tweak(m,charge))

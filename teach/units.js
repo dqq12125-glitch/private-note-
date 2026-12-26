@@ -7,7 +7,7 @@
 // 能不能下由 EchoTeach.dlOk() 说了算（同意过 AI 条款，或者在「下载这座岛的声音？」那一页点了下载）；不能就一个请求都不发。
 // 先下哪座：正在上的那座 → 要到的那座 → 前面还缺的 → 有新版本的。每下完一座重新挑一次，后来的急事能插到前面。
 // 一座坏了（404、crc 对不上）记下来跳过，不挡别的；20 秒没有新的字节就停手（下次上课、连上网再来）；空间不够就停，不留半份。
-// 换新版本：新的先盖上去，最后一步才删多出来的——存不下也不会把能用的弄丢。
+// 换新版本：先按版本分开写，存好索引再一起切换；存不下照旧用旧的。
 //   want(语言, 到第几座, 正在上第几座) → Promise    ready(语言, 岛号, 最多等几毫秒) → Promise<有没有>（这一座好了就算，不等下一座）
 //   load(语言) → Promise<[{ z, dur, time }]>    ok(语言)：库读得出来吗    url(语言, 岛号, 声音, 键) → Promise<blob: 地址 | null>    have(语言, 岛号)
 //   used(语言) → 占了几个字节    all() → Promise<[有录音的语言]>    clear(语言)（正在下的先停）    on_(fn)：下好一座叫一次 fn({ lang, z })
@@ -41,7 +41,7 @@
   }
   // 要一个活着的连接：断了不一定有通知，先开一个空的只读事务试试，开不了就重连一次。用库的地方都从这儿拿
   const conn = () => { const p = open(); return p.then(db => { try { db.transaction('unit', 'readonly'); return db; } catch (e) { if (dbP === p) dbP = null; return open(); } }); };
-  const done = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error || new Error('tx')); });
+  const done = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = e => rej(e.target.error || tx.error || new Error('tx')); });
   const got = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const span = p => IDBKeyRange.bound(p, p + String.fromCharCode(0xffff));
 
@@ -110,30 +110,32 @@
     await put(l, z, f, buf, J, no);
   }
   async function put(l, z, f, buf, J, no) {
-    const { items, at } = PK._.readBundle(buf), db = await conn(), id = l + '/' + z, pre = id + '/', old = HAVE[l][z];
+    const { items, at } = PK._.readBundle(buf), db = await conn(), id = l + '/' + z, pre = id + '/', next = pre + '@' + f.crc + '/';
     const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, at[0], items[0][2])));
     try {
       const keep = new Set();
       for (let i = 1; i < items.length; i += BATCH) {
         live(J, no);
         const t = db.transaction('clip', 'readwrite'), s = t.objectStore('clip'), d = done(t);
-        for (let j = i; j < Math.min(items.length, i + BATCH); j++) { const k = pre + items[j][0] + '/' + items[j][1]; keep.add(k); s.put(buf.slice(at[j], at[j] + items[j][2]), k); }
+        for (let j = i; j < Math.min(items.length, i + BATCH); j++) { const k = next + items[j][0] + '/' + items[j][1]; keep.add(k); s.put(buf.slice(at[j], at[j] + items[j][2]), k); }
         await d;
       }
       live(J, no);
       // 最后一步一起做：记「有了」，删掉新的里没有的（旧版本的、上次存到一半的）
-      const v = { crc: f.crc, bytes: f.bytes, dur: meta.dur || {}, time: meta.time || {} };
+      const v = { staged: true, crc: f.crc, bytes: f.bytes, dur: meta.dur || {}, time: meta.time || {} };
       const t = db.transaction(['unit', 'clip'], 'readwrite'), s = t.objectStore('clip'), d = done(t); d.catch(() => {});
-      t.objectStore('unit').put(v, id);
-      (await got(s.getAllKeys(span(pre)))).forEach(k => { if (!keep.has(k)) s.delete(k); });
+      try {
+        t.objectStore('unit').put(v, id);
+        (await got(s.getAllKeys(span(pre)))).forEach(k => { if (!keep.has(k)) s.delete(k); });
+      } catch (e) { try { t.abort(); } catch (x) { /* 已中止 */ } throw e; }
       await d;
-      live(J, no);
       HAVE[l][z] = v;
     } catch (e) {
-      // 没存成：以前没有这一座的，半份不留；以前有的照旧能用
-      if (!old) try { const t = db.transaction('clip', 'readwrite'), d = done(t); t.objectStore('clip').delete(span(pre)); await d; } catch (x) { /* 下次存的时候再清 */ }
+      // 只清这次写的片段，保留上一版的声音。
+      try { const t = db.transaction('clip', 'readwrite'), d = done(t); t.objectStore('clip').delete(span(next)); await d; } catch (x) { /* 下次存的时候再清 */ }
       throw e;
     }
+    live(J, no);   // 提交后若正好点了删除，两张表交给 clear 一起清。
   }
   // 现在最该下的那一座（0 = 没有了）
   function pick(l, J, j) {
@@ -186,7 +188,10 @@
     });
   }
   function url(l, z, v, k) {
-    return conn().then(db => got(db.transaction('clip', 'readonly').objectStore('clip').get(l + '/' + z + '/' + v + '/' + k))).then(ab => {
+    const u = HAVE[l] && HAVE[l][z];
+    if (!u) return no();
+    const pre = l + '/' + z + '/' + (u.staged ? '@' + u.crc + '/' : '');
+    return conn().then(db => got(db.transaction('clip', 'readonly').objectStore('clip').get(pre + v + '/' + k))).then(ab => {
       if (last) { try { URL.revokeObjectURL(last); } catch (e) { /* 忽略 */ } last = ''; }
       return ab ? (last = URL.createObjectURL(new Blob([ab], { type: 'audio/ogg' }))) : null;
     }).catch(() => null);
@@ -201,6 +206,7 @@
       const db = await conn(), t = db.transaction(['unit', 'clip'], 'readwrite'), d = done(t);
       t.objectStore('unit').delete(span(l + '/')); t.objectStore('clip').delete(span(l + '/')); await d;
       HAVE[l] = {}; delete FULL[l];
+      LIS.forEach(fn => { try { fn({ lang: l, cleared: true }); } catch (e) { /* 播放器下次再读 */ } });
     } catch (e) { /* 库打不开：没什么可清的 */ } finally { J.wipe = false; }
   }
   // 连上网了：没下完的接着下

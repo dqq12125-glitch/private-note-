@@ -1,0 +1,8 @@
+{
+ "g.fail.engine": "📱 Pengenal suara ponsel bermasalah. Bukan salahmu, dan ini tidak dihitung",
+ "b.l.eng": "📱 Pengenal suara ponsel bermasalah, bukan salahmu: ",
+ "b.l.owe.eng": "Kalimat ini disimpan ke ulasan: ucapkan lagi sebentar lagi",
+ "w.ans.eng": "📱 Pengenal suara ponsel bermasalah, bukan salahmu: <b>cukup ketuk jawaban yang benar</b> (kalimat ini disimpan ke ulasan: ucapkan lagi nanti)",
+ "w.ear.tap": "📱 Pengenal suara ponsel bermasalah, bukan salahmu: <b>dengarkan, lalu ketuk kalimat yang kamu dengar</b> (disimpan ke ulasan: ucapkan lagi nanti)",
+ "tk.you.lost": "🎤 (Kata-kata kalimat ini tidak terbaca. Bukan salahmu, lanjutkan saja mengobrol)"
+}

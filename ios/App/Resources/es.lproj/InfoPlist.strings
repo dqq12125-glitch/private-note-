@@ -1,4 +1,5 @@
-/* 回声岛：图标下面的名字和两句权限说明，西班牙语。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
+/* 回声岛：图标下面的名字和三句权限说明，西班牙语。意思和 en.lproj 的一样，写得更短（15 个词以内，弹出来的框里一眼看完）。 */
 "CFBundleDisplayName" = "Echo Island";
-"NSMicrophoneUsageDescription" = "Echo Island te escucha para puntuarte y para charlar.";
-"NSSpeechRecognitionUsageDescription" = "El teléfono reconoce lo que dices para darte puntos. Este audio no se sube.";
+"NSMicrophoneUsageDescription" = "Escucha para puntuar y conversar. Graba y reproduce prácticas localmente.";
+"NSSpeechRecognitionUsageDescription" = "El dispositivo pasa tu voz a texto para puntuarte. En línea, solo con tu permiso.";
+"NSFaceIDUsageDescription" = "Comprueba que quien cambia el jugador es el dueño del dispositivo.";

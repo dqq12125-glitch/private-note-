@@ -134,7 +134,7 @@ const path = require('path');
   // 防守：只考学过的（就是刚学的那个词），20 秒
   pn = await panel();
   check(st.def && st.def.g && !st.def.teach && st.def.mv === 0 && st.def.q.i === 0 && st.def.spell === W0[0] && !pn.defw && !pn.timerHidden, '防守：考的是刚学的那个词（不是没学过的），不亮字', { def: st.def, pn });
-  check(await until(async () => /20s/.test((await panel()).trans), 60, 150), '防守的倒计时是 20 秒');
+  check(await until(async () => /20s|(19\d\d\d|20000)(\.\d+)?ms/.test((await panel()).trans), 60, 150), '防守的倒计时是 20 秒');
   await defPick(true);
   check(await myTurn(), '挡住了，又轮到自己');
   check(await EV(() => window.EchoGame.gentle.metN({ kind: 'word', w: 0, i: 0 })) === 2, '防守听对了也记一次（2 次）');

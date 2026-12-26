@@ -1,7 +1,7 @@
-// 回声岛 · App Store 截图（6.9 英寸 iPhone：竖屏 1320×2868 = CSS 440×956 @3；横屏 2868×1320）。
+// 回声岛 · App Store 截图（6.9 英寸 iPhone：竖屏 1320×2868 = CSS 440×956 @3；横屏 2868×1320）；--ipad 1 改拍 13 英寸 iPad（只有横屏：2752×2064 = 1376×1032 @2）。
 // 复用 tools/ui-audit 的 lib.js / screens.js（真显卡无头 Chromium、注入安全区、假原生桥、新画风），只拍真实界面，不跑检查、不画标记框。
-//   node tools/store/shots.js [--langs en,zh] [--only world,battle,...] [--land 0] [--frame 0] [--cand 1]
-//   输出 dist/appstore/screenshots/{raw,framed}/<en|zh>-<nn>-<名字>.png（横屏加 -land）；--cand 1 把 practice 候选各拍一张到 raw/cand/
+//   node tools/store/shots.js [--langs en,zh] [--only world,battle,...] [--land 0] [--frame 0] [--cand 1] [--ipad 1]
+//   输出 dist/appstore/screenshots/{raw,framed}/<en|zh>-<nn>-<名字>.png（横屏加 -land，iPad 加 -ipad、只有 raw）；--cand 1 把 practice 候选各拍一张到 raw/cand/
 // 只读游戏，不改任何游戏文件。
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -10,7 +10,9 @@ const L = require('../ui-audit/lib'), SC = require('../ui-audit/screens');
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] || ''); };
 const OUT = path.join(L.ROOT, 'dist', 'appstore', 'screenshots'), RAW = path.join(OUT, 'raw'), FRM = path.join(OUT, 'framed');
-const VIEW = { port: { w: 440, h: 956, ins: { top: 62, bottom: 34, left: 0, right: 0 }, ios: true }, land: { w: 956, h: 440, ins: { top: 0, bottom: 21, left: 62, right: 62 }, ios: true } };
+const VIEW = { port: { w: 440, h: 956, ins: { top: 62, bottom: 34, left: 0, right: 0 }, ios: true }, land: { w: 956, h: 440, ins: { top: 0, bottom: 21, left: 62, right: 62 }, ios: true },
+  ipad: { w: 1376, h: 1032, ins: { top: 24, bottom: 20, left: 0, right: 0 }, ios: true, pad: true } };
+const IPAD = arg('ipad', '') === '1';
 const LANGS = arg('langs', 'en,zh').split(',');
 const ONLY = arg('only', '').split(',').filter(Boolean);
 const NAMES = ['world', 'battle', 'chat', 'practice', 'dex', 'home', 'words', 'report'];
@@ -61,8 +63,21 @@ const TALKCFG = byId('chat').cfg;
 const pages = {};
 async function pageFor(browser, base, lang, orient, cfg) {
   const key = [lang, orient, JSON.stringify([cfg.bridge, (cfg.init || []).map(String)])].join('|');
-  if (!pages[key]) pages[key] = await L.open(browser, base, { view: 'store-' + orient, viewDef: VIEW[orient], dpr: 3, lang, look: 'new', bridge: cfg.bridge === undefined ? {} : cfg.bridge, init: cfg.init });
+  if (!pages[key]) pages[key] = await L.open(browser, base, { view: 'store-' + orient, viewDef: VIEW[orient], dpr: orient === 'ipad' ? 2 : 3, lang, look: 'new', bridge: cfg.bridge === undefined ? {} : cfg.bridge, init: cfg.init });
   return pages[key];
+}
+// 整页放大有零头（575.25 高算成 575），拍出来矮两行；商店只收 2752×2064、不带透明的：把最后一行接着往下补，再拍一次（浏览器截图存的是 RGB）
+async function exact(t, file, w, h) {
+  const ctx = await t.ctx.browser().newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  try {
+    const p = await ctx.newPage(); await p.setContent('<body style="margin:0;overflow:hidden"><canvas width="' + w + '" height="' + h + '" style="display:block"></canvas>');
+    await p.evaluate(async ([b, w, h]) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode();
+      if (Math.abs(im.width - w) > 4 || Math.abs(im.height - h) > 4) throw new Error('截图 ' + im.width + '×' + im.height + '，差得太多');
+      const g = document.querySelector('canvas').getContext('2d'); g.drawImage(im, 0, im.height - 1, im.width, 1, 0, 0, w, h); g.drawImage(im, 0, 0);
+    }, [fs.readFileSync(file).toString('base64'), w, h]);
+    await p.screenshot({ path: file });
+  } finally { await ctx.close(); }
 }
 async function closeAll() { for (const k of Object.keys(pages)) { await pages[k].ctx.close().catch(() => {}); delete pages[k]; } }
 
@@ -157,8 +172,8 @@ async function main() {
       return;
     }
     if (arg('frameonly', '') !== '1') for (const lang of LANGS) for (const name of names) {
-      for (const orient of ['port'].concat(LAND[name] && arg('land', '1') !== '0' ? ['land'] : [])) {
-        const tag = lang + '-' + NN[name] + '-' + name + (orient === 'land' ? '-land' : '');
+      for (const orient of IPAD ? ['ipad'] : ['port'].concat(LAND[name] && arg('land', '1') !== '0' ? ['land'] : [])) {
+        const tag = lang + '-' + NN[name] + '-' + name + (orient === 'port' ? '' : '-' + orient);
         const t = await pageFor(browser, srv.base, lang, orient, CFG[name] || BR);
         let ok = false, err = '';
         for (let tries = 0; tries < 2 && !ok; tries++) {
@@ -171,7 +186,7 @@ async function main() {
               try { const cv = document.querySelector('#b-arena canvas'); if (cv && cv.offsetParent) o.battle = { tier: EchoWorld.gfxTier && EchoWorld.gfxTier(), gfx: EchoGame.S.settings.gfx, cw: cv.width, ch: cv.height }; } catch (e) {}
               return o; });
             const file = path.join(RAW, tag + '.png');
-            await t.p.screenshot({ path: file });
+            await t.p.screenshot({ path: file }); if (orient === 'ipad') await exact(t, file, 2752, 2064);
             report.push({ tag, info, errs: t.errs.slice(-3) });
             console.log(tag, JSON.stringify(info));
             ok = true;
@@ -182,7 +197,7 @@ async function main() {
     }
   } finally { await closeAll(); }
   if (arg('frameonly', '') !== '1') fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 1));
-  if (arg('cand', '') !== '1' && arg('frame', '1') !== '0') await frame(browser, names);
+  if (!IPAD && arg('cand', '') !== '1' && arg('frame', '1') !== '0') await frame(browser, names);
   await browser.close(); srv.close();
 }
 
@@ -216,4 +231,5 @@ async function frame(browser, names) {
   await ctx.close();
 }
 
-main().catch(e => { console.log('FAIL', e.stack); process.exit(1); });
+module.exports = { exact };   // pub.js 也用
+if (require.main === module) main().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

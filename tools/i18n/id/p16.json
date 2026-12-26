@@ -109,7 +109,7 @@
 "w.lang.say": "Ucapkan dalam {lang}:",
 "w.lang.ans": "Dengarkan, pilih jawaban yang benar, dan ucapkan dalam {lang}.",
 "w.lang.pic": "Bagaimana mengatakan ini dalam {lang}? Pilih, lalu ucapkan.",
-"w.sk.intro.c": "Ada empat Kemampuan Echo. Pertama dapatkan Kerang Echo dari seseorang di cerita, lalu menangkan cukup lencana untuk memakainya. Kerang Echo berikutnya membuat kemampuan naik satu tingkat. Kamu butuh monster bertipe yang sesuai di timmu, dan kamu mengucapkan satu kalimat {lang} padanya dengan keras.",
+"w.sk.intro.c": "Kemampuan Echo membantumu pergi ke lebih banyak tempat. Pertama dapatkan Kerang Echo dari seseorang di cerita, lalu menangkan cukup lencana untuk memakainya. Kerang Echo berikutnya membuat kemampuan naik satu tingkat. Kamu butuh monster bertipe yang sesuai di timmu, dan kamu mengucapkan satu kalimat {lang} padanya dengan keras.",
 "w.hud.north": "Kompas: ujung merahnya menunjuk utara. Ketuk untuk menghadap utara lagi",
 "w.help.cam": "🧭 Di luar ruangan dengan tampilan baru: seret di separuh kanan layar untuk memutar pandangan (satu putaran penuh), dan ketuk dua kali untuk kembali ke belakangmu. Setelah memutar, kompas muncul di kanan atas: ketuk untuk menghadap utara lagi. Di komputer, seret dengan klik kanan atau tekan Q / E.",
 "w.goal.toast": "📍 Yang harus dilakukan: {t}",

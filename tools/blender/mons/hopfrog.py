@@ -1,9 +1,49 @@
 # 跳跳蛙：承接小蝌蚪的耳廓、眼圈和翘尾，前腿撑起白下巴，脚趾末端有吸盘
 from kit import *
+from mons._swim44 import *
 
 BLUE, ICE, GOLD, INK = '#45579c', '#c8cdec', '#ffdb57', '#1c284f'
 MASK = [(0, .184), (.136, .232), (.178, .362), (.184, .479), (.259, .584),
         (.266, .68), (.226, .737), (.151, .753), (.071, .744), (0, .726)]
+
+
+def moves(m):
+    # swim：整只往前趴平（站着时背是斜的），前腿从胸口底下往后划，后腿一起往后蹬（蛙泳），前腿小幅划，尾巴左右摆；kneel：肚子沉下去、四条腿弯下来
+    def swim(p, u):
+        t = 2 * math.pi * u
+        kick = ss(math.sin(t) * .5 + .5)
+        p.lean(16, (0, 0, .35))
+        p('body', (X, 2 * math.sin(t)))
+        p('head', (X, -17 - 2 * math.sin(t)))
+        for k, sg in (('l', 1), ('r', -1)):
+            p('leg.b' + k, (X, 18 + 46 * kick), (Y, -sg * (30 - 18 * kick)))
+            p('leg.f' + k, (X, 34 + 22 * math.sin(t + 2.2)), (Y, -sg * (18 + 8 * math.cos(t + 2.2))))
+        for i, b in enumerate(('tail1', 'tail2')):
+            p(b, (Z, (28 if i == 0 else 0) + (12 + 10 * i) * math.sin(t - 1.2 * i)), (X, -6 if i == 0 else 0))
+        for k in 'LR':
+            p('ear.' + k, (X, -8 - 5 * math.sin(t - .9)))
+
+    def kneel(p, u):
+        q = ss(u / .9)
+        p('body', (X, 2 * q), loc=(0, 0, -.17 * q))
+        for k, sg in (('l', 1), ('r', -1)):
+            for leg in ('leg.f', 'leg.b'):
+                p(leg + k, (Y, -sg * 20 * q), loc=(0, 0, -.17 * q), scale=(1 + .12 * q, 1 - .42 * q, 1 + .12 * q))
+        p('head', (X, -3 * q))
+        p('tail1', (X, -10 * q))
+
+    def ride(cw):
+        # 有人骑着跑：背上那块不许大起大落、不许左右翻
+        if cw.name not in ('walk', 'run'):
+            return
+        from mathutils import Quaternion
+        for b in ('body', 'spine2'):
+            for rec in cw._data.get(b, {}).values():
+                q = Quaternion().slerp(Quaternion(rec['q']), .35)
+                rec['q'] = (q.w, q.x, q.y, q.z)
+                rec['s'] = tuple(1 + (s - 1) * .3 for s in rec['s'])
+    return clips(m, {'swim': (36, True, 8, swim, lambda u: .06 + .016 * math.sin(2 * math.pi * u)),
+                     'kneel': (24, False, 6, kneel, 0.)}, fix=ride)
 
 
 def build():
@@ -76,4 +116,4 @@ def build():
                 [(.29, .046), (.431, .12)], [(.189, .012), (.357, -.041)], [(.104, .014), (.181, -.129)]]],
               f.line(INK, core, .008, taper=False), f.fill(BLUE, core))
     m.add(f.part('tail', sk, bones=['tail1', 'tail2'], tris=370))
-    return m
+    return moves(m)

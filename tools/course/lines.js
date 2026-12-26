@@ -349,7 +349,7 @@ function scan(file) {
       }
       // 剧情数据里要念的句子（水晶的 say / sayZh）、地图上村民教的句子（speak）、渡轮问的话（ask）、选项（t / right / wrong）
       for (const [key, zk, kd] of [['say', 'sayZh', 'speak'], ['speak', null, 'speak'], ['ask', null, 'say'], ['right', null, 'opt'], ['t', null, 'opt']]) {
-        if (!pr[key] || isMap) continue;
+        if (!pr[key] || isMap || (key === 'right' && 'left' in pr)) continue;   // { left: …, right: … } 是方向，不是选项
         const v = val(pr[key]);
         if (!v) continue;
         const zv = zk && pr[zk] ? val(pr[zk]) : null;
@@ -383,6 +383,8 @@ function scan(file) {
     let paired = -1;
     for (let a = 0; a < vals.length; a++) {
       const en = engOf(vals[a]);
+      // [英, 西, 日, 中]：四门课各一句的数据行（公开版挑战馆的读一读）：自己带着四种语言，不进这张表。以前把「西, 日」当成了「英语, 中文」
+      if (k.v === '[' && en.length && engOf(vals[a + 1]).length && zhOf(vals[a + 2]).length && zhOf(vals[a + 3]).length) { a += 3; continue; }
       if (!en.length) continue;
       const zhv = vals[a + 1], zh = zhOf(zhv);
       // 数据行里的键名、名字（['cut', '开路', 'Clear Way', '🌿']）不是台词：四项以上的数据行里，没有句子标点的小写键 / 大写开头的名字。
@@ -420,7 +422,7 @@ function scan(file) {
       if (k.v === '[' && /^[A-Z_]+$/.test(prop) && en.every(b => /[.!?]\s*$/.test(branchText(b)))) { for (const b of en) add(segs[a], { br: b, zh: null, kind: 'speak', who: null, g: null, params: vals[a].params }); continue; }
       if (k.v === '[' && prop === 'pool') { for (const b of en) add(segs[a], { br: b, zh: null, kind: 'opt', who: null, g: null, params: vals[a].params }); continue; }
       // 剧情自己的一问一答 q: ['问', '对的回答', ['错 1', '错 2']]（和课程的对话一个形状）
-      if (k.v === '[' && prop === 'q') { for (const b of en) add(segs[a], { br: b, zh: null, kind: a === 0 && T[k.up] && !isP(T[k.up], '[') ? 'ask' : 'opt', who: null, g: null }); continue; }
+      if (k.v === '[' && prop === 'q' && (vals.length > 2 || !isP(T[k.up], '{'))) { for (const b of en) add(segs[a], { br: b, zh: null, kind: a === 0 && T[k.up] && !isP(T[k.up], '[') ? 'ask' : 'opt', who: null, g: null }); continue; }
       if (k.v === '[' && T[k.up] && isP(T[k.up], '[') && T[T[k.up].up] && T[T[k.up].up - 1] && isP(T[T[k.up].up - 1], ':') && T[T[k.up].up - 2] && T[T[k.up].up - 2].v === 'q') { for (const b of en) add(segs[a], { br: b, zh: null, kind: 'opt', who: null, g: null }); continue; }
       for (const b of en) dropped.push(file + ':' + lineNo(src, T[segs[a][0]].s) + '\t' + (callee || prop || k.v) + '\t' + branchText(b).replace(/\u0000/g, '{…}'));
     }
@@ -492,7 +494,7 @@ const terms = { monster: [], move: [], item: [], place: [], skill: [], crystal: 
     if (s && !seen.has(s.en)) { seen.add(s.en); terms.move.push({ id: 's:' + k, en: s.en, zh: s.zh }); }
   }
   // 道具（回声贝、进化曲都在 ITEMS 里）
-  for (const [id, it] of Object.entries(MG.ITEMS)) terms.item.push({ id, en: it.en, zh: it.zh });
+  for (const [id, it] of Object.entries(MG.ITEMS)) if (!it.ride) terms.item.push({ id, en: it.en, zh: it.zh });
   // 地名：每张有英文名的地图（小镇、路、洞、屋子……）；同名的只留一个
   const pn = new Set();
   for (const m of EMAPS.all().map(id => EMAPS.get(id)).filter(Boolean)) {
@@ -535,7 +537,7 @@ const zhBefore = en => {
 };
 // 同一类词里 id 不重复：撞了的后面加 -2、-3（按英文名排好以后的先后，同一份源文件每次一样）
 const uniqIds = arr => { const seen = new Map(); for (const o of arr) { const n = (seen.get(o.id) || 0) + 1; seen.set(o.id, n); if (n > 1) o.id += '-' + n; } return arr; };
-const isName = s => typeof s === 'string' && /^[A-Z][A-Za-z.'’-]*( [A-Za-z.'’-]+){0,3}$/.test(s.trim()) && !CJK.test(s) && !/[!?]$/.test(s);
+const isName = s => s === 'Scarecrow?' || typeof s === 'string' && /^[A-Z][A-Za-z.'’-]*( [A-Za-z.'’-]+){0,3}$/.test(s.trim()) && !CJK.test(s) && !/[!?]$/.test(s);
 {
   terms.person = [];
   const P = new Map();   // en → { en, zh, note }
@@ -564,6 +566,8 @@ const isName = s => typeof s === 'string' && /^[A-Z][A-Za-z.'’-]*( [A-Za-z.'�
     // sayer('Kai', …) / L.sayer('Officer Lee', …)
     T.forEach((k, i) => { if (k.t === 'id' && k.v === 'sayer' && isP(T[i + 1], '(') && T[i + 2] && T[i + 2].t === 'str') addP(T[i + 2].v, 'speaker in ' + file); });
   }
+  // 成年人看到的名字牌（isles/w-who.js 换上的）：家里的是房东，港口的是水手杰克
+  { const s = fs.readFileSync(path.join(ROOT, 'isles', 'w-who.js'), 'utf8'); for (const [en, zh] of [['Landlady', '房东'], ['Sailor Jack', '水手杰克']]) { if (s.includes("'" + en + "'")) addP(en, 'speaker in isles/w-who.js', zh); else warn.push('isles/w-who.js 里没有名字牌 ' + en + '：tools/course/lines.js 跟着改'); } }
   // 名单：路上训练师的名字（world.js TRAINER_NAMES）、村民（people.js VILLAGERS）、各岛岛主的英文名（story.js LEADER_EN）
   const listOf = (file, name) => { const s = fs.readFileSync(path.join(ROOT, file), 'utf8'), m = new RegExp('const ' + name + ' = \\[([^\\]]*)\\]').exec(s); return m ? [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : []; };
   listOf('world.js', 'TRAINER_NAMES').forEach(n => addP(n, 'trainer on the roads (world.js)'));

@@ -19,8 +19,11 @@ module.exports = function inject() {
   const mc = new MessageChannel(); let wake = null; mc.port1.onmessage = () => { const w = wake; wake = null; if (w) w(); };
   const flush = () => new Promise(r => { wake = r; mc.port2.postMessage(0); });
   const safe = (f, a) => { try { f(a); } catch (e) { st0(() => { throw e; }, 0); } };   // 照样算「没接住的错误」
-  V.start = () => { if (!V.on) { V.t = now0(); V.on = true; } };
+  // 换成假时钟的那一刻，游戏的下一帧多半已经挂在真时钟上了。不等它响完就往前推，快的机器几毫秒推完几十帧，游戏一帧都没跑（2026-12-26：free 的第一次推摇杆偶尔不动）。
+  // 等两帧真的：第一帧里老的都响了、重新挂到假时钟上；页面藏着不出帧的，最多等 1 秒
+  V.start = () => { if (!V.on) { V.t = now0(); V.on = true; V.ready = new Promise(r => { raf0(() => raf0(r)); st0(r, 1000); }).then(() => { V.ready = null; }); } return V.ready; };
   V.frame = async () => {
+    if (V.ready) await V.ready;
     const end = V.t + 1000 / V.hz;
     for (;;) {
       let b = null; for (const q of V.tm) if (q.t <= end && (!b || q.t < b.t)) b = q;

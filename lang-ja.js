@@ -217,18 +217,29 @@
     }
     return total + sec + Math.max(cur, 0);
   }
-  // 位置 i 开始的数字（阿拉伯数字或汉字数字）+ 量词 → { len, alts }
-  const NUMRE = /^(\d{1,2}):(\d{2})|^(\d+(?:[,，]\d{3})*)|^([〇零一二三四五六七八九十百千万]+)/;
+  // 数字和 百 / 千 / 万 混着写的（1万、3千、1万2千）→ 数
+  function mixNum(s) {
+    let total = 0, sec = 0, cur = null;
+    for (const x of s.replace(/[,，]/g, '').match(/\d+|[百千万]/g)) {
+      if (/\d/.test(x)) cur = +x;
+      else if (x === '万') { total += (sec + (cur || 0) || 1) * 10000; sec = 0; cur = null; }
+      else { sec += (cur == null ? 1 : cur) * KU2[x]; cur = null; }
+    }
+    return total + sec + (cur || 0);
+  }
+  const KU2 = { '百': 100, '千': 1000 };
+  // 位置 i 开始的数字（阿拉伯数字、汉字数字，或者 1万 这样混着写）+ 量词 → { len, alts }
+  const NUMRE = /^(\d{1,2}):(\d{2})|^(\d[\d,，]*[百千万][\d,，百千万]*|\d+(?:[,，]\d{3})*)|^([〇零一二三四五六七八九十百千万]+)/;
   function numAt(s, i) {
     const m = NUMRE.exec(s.slice(i, i + 24));
     if (!m) return null;
     if (m[1]) return { len: m[0].length, alts: timeWays(+m[1], +m[2]) };
-    const n = m[3] ? +m[3].replace(/[,，]/g, '') : kanjiNum(m[4]);
+    const n = m[3] ? (/[百千万]/.test(m[3]) ? mixNum(m[3]) : +m[3].replace(/[,，]/g, '')) : kanjiNum(m[4]);
     let len = m[0].length;
     const rest = s.slice(i + len);
     const c = CNT.find(k => rest.startsWith(k));
     if (c) return { len: len + c.length, alts: countWays(n, c) };
-    if (m[4] && m[4].length === 1 && !(m[4] in KD)) return null;   // 单独一个 十 / 百 / 千 / 万 留给读音表
+    if (m[4] && /^[百千万]$/.test(m[4])) return null;   // 单独的百、千、万留给读音表
     return { len, alts: numAlts(n) };
   }
 
@@ -267,7 +278,7 @@
   // 自带的常用词（写法:读音，| 分开几种读法）。动词、形容词写原形，词干自动算出来
   const BUILTIN_SRC = `
 私:わたし|わたくし 僕:ぼく 俺:おれ 君:きみ 貴方:あなた 彼:かれ 彼女:かのじょ 彼ら:かれら 自分:じぶん 皆:みんな|みな 皆さん:みなさん
-誰:だれ 誰か:だれか 何:なに|なん 何か:なにか 何で:なんで|なにで 何時:なんじ 何人:なんにん 何歳:なんさい 何月:なんがつ 何日:なんにち 何曜日:なんようび 何回:なんかい 何色:なにいろ
+誰:だれ 誰か:だれか 何:なに|なん 何か:なにか 何で:なんで|なにで 何時:なんじ 何枚:なんまい 何匹:なんびき 疲れ:つかれ 何人:なんにん 何歳:なんさい 何月:なんがつ 何日:なんにち 何曜日:なんようび 何回:なんかい 何色:なにいろ
 人:ひと|じん|にん 日本人:にほんじん 外国人:がいこくじん 方:かた|ほう 友達:ともだち 達:たち 様:さま 君:きみ|くん 語:ご 屋:や 本屋:ほんや 花屋:はなや
 日:ひ|にち 年:とし|ねん 円:えん 中:なか|ちゅう 授業中:じゅぎょうちゅう 友だち:ともだち 先生:せんせい 学生:がくせい 生徒:せいと 子供:こども 子ども:こども 大人:おとな 男:おとこ 女:おんな
 男の子:おとこのこ 女の子:おんなのこ 男の人:おとこのひと 女の人:おんなのひと 家族:かぞく 父:ちち 母:はは 兄:あに 姉:あね 弟:おとうと 妹:いもうと 両親:りょうしん 兄弟:きょうだい
@@ -298,7 +309,7 @@
 電話:でんわ 時計:とけい 手紙:てがみ 新聞:しんぶん 傘:かさ 靴:くつ 帽子:ぼうし 服:ふく 窓:まど 鍵:かぎ 箱:はこ 物:もの 事:こと 花:はな 木:き 草:くさ 石:いし 火:ひ 金:かね|きん お金:おかね
 夢:ゆめ 心:こころ 声:こえ 音:おと 話:はなし 光:ひかり 力:ちから 気持ち:きもち 元気:げんき 静か:しずか 賑やか:にぎやか 綺麗:きれい 有名:ゆうめい 大切:たいせつ 大事:だいじ 大丈夫:だいじょうぶ
 本当:ほんとう 簡単:かんたん 便利:べんり 親切:しんせつ 暇:ひま 残念:ざんねん 本当に:ほんとうに 少し:すこし 沢山:たくさん 全部:ぜんぶ 全然:ぜんぜん 多分:たぶん 特に:とくに 必ず:かならず 色々:いろいろ
-大きい:おおきい 小さい:ちいさい 新しい:あたらしい 古い:ふるい 高い:たかい 安い:やすい 低い:ひくい 長い:ながい 短い:みじかい 良い:よい|いい 悪い:わるい 多い:おおい 少ない:すくない
+大きい:おおきい 小さい:ちいさい 新しい:あたらしい 古い:ふるい 高い:たかい 安い:やすい 低い:ひくい 長い:ながい 短い:みじかい 良い:よい|いい 悪い:わるい 多い:おおい 少ない:すくない 危ない:あぶない 内容:ないよう 案内:あんない 市内:しない
 早い:はやい 速い:はやい 遅い:おそい 楽しい:たのしい 嬉しい:うれしい 悲しい:かなしい 面白い:おもしろい 難しい:むずかしい 易しい:やさしい 優しい:やさしい 暑い:あつい 寒い:さむい
 熱い:あつい 冷たい:つめたい 暖かい:あたたかい 温かい:あたたかい 涼しい:すずしい 美味しい:おいしい 甘い:あまい 辛い:からい 可愛い:かわいい 強い:つよい 弱い:よわい 明るい:あかるい
 暗い:くらい 忙しい:いそがしい 眠い:ねむい 痛い:いたい 近い:ちかい 遠い:とおい 広い:ひろい 狭い:せまい 重い:おもい 軽い:かるい 若い:わかい 白い:しろい 黒い:くろい 赤い:あかい
@@ -351,6 +362,7 @@
       for (let len = Math.min(src.max, s.length - i); len >= 1; len--) {
         if (best && len <= best.len) break;
         const k = s.substr(i, len), p = src.map.get(k), c = src.ctx.get(k);
+        if (k === '何で' && next(k, len) === 'す') continue;   // 何ですか：是「何」+「です」，不是「何で」
         const alts = (p || []).concat(c && HIRA.test(next(k, len)) ? c : []);
         if (alts.length) { best = { len, alts: Array.from(new Set(alts)) }; break; }
       }
@@ -359,19 +371,19 @@
   }
 
   // ---------- 听到的话 → 读音的小单位 ----------
-  // 每个单位 { a: [读音…], raw 读不出来的汉字 / 字母, s0 / s1 在统一写法后的字符串里的位置, m 几拍 }；
+  // 每个单位 { a: [读音…], raw 读不出来的汉字 / 字母, s0 / s1 在统一写法后的字符串里的位置, m 几拍, num 是数字（量词也在里面） }；
   // 读音表里只有一种读法的词拆成一拍一拍（好和目标的块对齐），有几种读法的整个词一个单位
   function conv(s, look) {
     const out = [];
-    const push = (alts, s0, s1) => {
-      if (alts.length === 1) morae(alts[0]).forEach(mo => out.push({ a: [mo], raw: false, s0, s1, m: 1 }));
-      else out.push({ a: alts.slice(0, 4), raw: false, s0, s1, m: morae(alts[0]).length });
+    const push = (alts, s0, s1, num) => {
+      if (alts.length === 1) morae(alts[0]).forEach(mo => out.push({ a: [mo], raw: false, s0, s1, m: 1, num }));
+      else out.push({ a: alts.slice(0, 4), raw: false, s0, s1, m: morae(alts[0]).length, num });
     };
     let i = 0;
     while (i < s.length) {
       const lx = lexAt(s, i, look), nm = numAt(s, i);
-      const hit = nm && (!lx || nm.len > lx.len) ? nm : lx;
-      if (hit) { push(hit.alts, i, i + hit.len); i += hit.len; continue; }
+      const hit = nm && (!lx || nm.len > lx.len || (nm.len === lx.len && /^[\d〇一二三四五六七八九十百千万]+$/.test(s.substr(i, nm.len)))) ? nm : lx;
+      if (hit) { push(hit.alts, i, i + hit.len, hit === nm); i += hit.len; continue; }
       const c = s[i];
       if (c === ':' || c === '：') { i++; continue; }
       if (HIRA.test(c) || c === 'ー') {
@@ -410,15 +422,18 @@
     if (isEntry(entry) && typeof entry.r === 'string' && entry.t === t) return [t];
     return chars(t);
   }
+  // 整块都是数的读音（十三 / 23），或者写法就是数字收尾（ルート3）：没有「半对」，结尾的 さん 也不是「谁谁さん」
+  const NUMR = /^(?:ぜろ|れい|いち|に|さん|よん|ご|ろく|なな|しち|はち|きゅう|じゅう|[ひびぴ]ゃく|せん|ぜん|まん)+$/;
   // 目标 → 打分的块 items：{ rs 读音（几种）, sn 写法, m 拍数, wt, name, piece 显示的第几块（没有 seg 时一块可以盖住几个字：pcs） }
   function tgt(text, ctx) {
     const t = String(text || ''), e = ctx && ctx.entry, names = ((ctx && ctx.names) || []).map(nz).filter(Boolean);
     const mk = (surf, r, piece) => {
       const rr = nz(r), c = core(rr), hon = HONOR.exec(c), stem = hon ? c.slice(0, c.length - hon[0].length) : '';
       // 名字：ctx.names 里的，或者「X さん / くん / ちゃん / さま / 先生」（お父さん、皆さん这种不算）
-      const name = names.some(n => nz(surf).includes(n) || rr.includes(n)) || (!!hon && morae(stem).length >= 2 && !NOT_HON.has(stem));
+      const digit = NUMR.test(rr) || /[\d〇一二三四五六七八九十百千万]$/.test(nz(surf));
+      const name = !digit && (names.some(n => nz(surf).includes(n) || rr.includes(n)) || (!!hon && morae(stem).length >= 2 && !/[、。！？!?]./.test(String(surf)) && !NOT_HON.has(stem)));
       const wt = NEG.test(rr) ? 2 : (!c || JA_FUNC.has(c) || JA_FUNC.has(rr)) ? 1 : 2;
-      return { rs: [rr], sn: nz(surf), m: morae(rr).length, wt, name, piece };
+      return { rs: [rr], sn: nz(surf), m: morae(rr).length, wt, name, piece, digit };
     };
     if (isEntry(e) && Array.isArray(e.seg) && Array.isArray(e.r) && e.seg.length === e.r.length && e.seg.join('') === t) {
       return { items: e.seg.map((s, i) => mk(s, e.r[i], i)).filter(x => x.m), P: e.seg.length, pairs: lexPairs(e) };
@@ -445,10 +460,21 @@
   }
 
   // ---------- 打分 ----------
+  const NUM2 = /(^|[^\d〇一二三四五六七八九十百千万])([\d〇一二三四五六七八九十百千万]+[^\d〇一二三四五六七八九十百千万、。\s]{0,2})[、。\s]+(?=\2(?![\d〇一二三四五六七八九十百千万]))/;
+  const DIG = 'ぜろ いち に さん よん ご ろく なな はち きゅう'.split(' ');
+  // 开头的嗯啊。短的（あ、ん、はい）后面要断开或者接着汉字、片假名才算：「あめ」里的「あ」不是嗯啊，雨 也不能当成 め
+  const FILLER = /^(?:(?:えっとね|あの[ーう]|え[ーえ]?っとー?|え[ーえ]とー?|え[ーえ]+|じゃ[ーあ]*(?=[、。,.\s])|う[ーう]*んとー?|う[ーう]+ん|んー+と?|(?:その|なんか|そう)(?=[、。,.\s])|まあ[ー]?)[、。,.\s]*|あの(?=.{3})|(?:あの|えと|うん|あ[ーあ]*|ん[ーん]*|はい)(?:[、。,.\s]+|(?=[^ぁ-ゖー])))/;
+  const HMM = '^(?:え[ーえ]*(?:っ?とー?)?|あの.?|あ|う[ーう]*ん?|んー*と?|えっとね|その|なんか|そう|じゃ[ーあ]*|まあ?ー?)?', LEAD = new RegExp(HMM + '(はい|いいえ)'), LEAD_NO = new RegExp(HMM + 'いいえ');
+  // 一个词的卡片，说完这个词接着说的整句客气话
+  const THANKS = /^(?:どうも)?ありがとう(?:ございます|ございました)?$/;
+  const TAIL = (word, x) => THANKS.test(x) || /^を?ください$/.test(x) || (/^(?:はい|ええ|うん)$/.test(word) && x === 'そうです') || (word === 'いいえ' && x === 'ちがいます');
+  const NOT_O = /^(?:なか|はん|まえ|とこ|とな|なじ|かず|もて|ばけ|かん|もい|わり)$/, REDUP = /^(?:いろいろ|たまたま|なかなか|もともと|まだまだ|ごご)$/, REDUP2 = /いろいろ|たまたま|なかなか|もともと|まだまだ/;
   const nameTol = m => Math.max(1, Math.floor(m / 4));
   // 一块的读音 R 和听到的一段读音 A：4 对、3 只差助词 / 词尾、0 不对
   function cmp(it, R, A) {
     if (foldP(R) === foldP(A)) return 4;
+    // 十二 / ルート2 的「に」不是助词，十 / ルート 不能算半对
+    if (it.digit || NUMR.test(R)) return 0;
     // 第一个音都不一样：不可能只差词尾 / 助词（くる / きます 除外），省得一一去试（长句子快很多）
     if (!it.name && R[0] !== A[0] && !/^[くきこ]/.test(R)) return 0;
     if (it.name && L.lev(morae(fold(R)), morae(fold(A))) <= nameTol(it.m)) return 4;
@@ -460,16 +486,73 @@
     if (it.name) return 3;
     return partial(it.sn, surf) ? 3 : 0;
   }
+  // 目标用假名数数（いち、に、さん）：识别写成 1、2、3 / 123 / 一二三，正好是这一串才换回假名
+  const KANN = n => (n > 10 ? '十' : '') + (n % 10 ? '一二三四五六七八九'[n % 10 - 1] : '十'), NUMK = new Map();
+  for (let n = 1; n < 20; n++) numAlts(n).forEach(k => NUMK.set(k, n));
+  function countKana(target, heard) {
+    let h = String(heard), run = [];
+    const flush = () => {
+      if (run.length > 1) h = h.replace(new RegExp('(^|[^\\d〇一二三四五六七八九十百千万])' + run.map(k => '(?:' + NUMK.get(k) + '|' + KANN(NUMK.get(k)) + ')').join('[、，,.。\\s]*') + '(?![\\d〇一二三四五六七八九十百千万])'), (m, a) => a + run.join(''));
+      run = [];
+    };
+    String(target).split(/[、，,。.！!…\s]+/).forEach(p => (NUMK.has(p) ? run.push(p) : flush())); flush();
+    return h;
+  }
   function score(target, heard, ctx) {
+    let r = score1(target, heard, ctx);
+    if (r.score < 100) { const h0 = String(heard || '').normalize('NFKC'), h = countKana(target, h0); if (h !== h0) { const x = score1(target, h, ctx); if (x.score > r.score) r = x; } }
+    // 整句说了两遍（11、11）：按一遍打分
+    const parts = String(heard == null ? '' : heard).split(/[、。\s]+/).filter(p => p && !/^(?:え[ーっえ]*と?|あの[ーう]?|う?んー*と?|あ)$/.test(p));
+    if (r.score < 100 && parts.length > 1 && parts.every(p => p === parts[0])) { const x = score1(target, parts[0], ctx); if (x.score > r.score) r = x; }
+    // 中间夹着嗯啊的（六時半に、えーと、六時半に起きます）：去掉再打一遍，下面才看得出是重复
+    const h2 = String(heard || '').replace(/[、。\s]+(?:え[ーっえ]*と?|あの[ーう]?|う?んー*と?|あ)[、。\s]+/g, '、');
+    if (r.score < 100 && h2 !== String(heard || '')) { const x = score(target, h2, ctx); if (x.score > r.score) r = x; }
+    // 数说了两遍、中间写着停顿（十二、十二コイン / 3時、3時です）：留一份。没写停顿的 33 分不清是不是三十三，不动；十、十二 这种不是同一个数
+    if (r.score < 100 && NUM2.test(heard)) { const x = score(target, String(heard).replace(NUM2, '$1'), ctx); if (x.score > r.score) r = x; }
+    // 目标在数数（1、2、3）：识别会连着写成 123，按一个一个的数再念一遍。只拆目标里就是这么排的（1、12、3 里的 12 不拆，三十 也不拆）
+    if (r.score < 100 && /[\d一二三四五六七八九][、，,。\s]+[\d一二三四五六七八九]/.test(String(target))) {
+      const plain = s => s.replace(/[一二三四五六七八九]/g, c => '〇一二三四五六七八九'.indexOf(c)), seq = plain(String(target).replace(/[、，,。\s]/g, ''));
+      const x = score1(target, String(heard).replace(/([\d一二三四五六七八九])[、，,。\s]+(?=[\d一二三四五六七八九])/g, '$1').replace(/[\d一二三四五六七八九十百千万]{2,}/g, w => /[十百千万]/.test(w) || !seq.includes(plain(w)) ? w : Array.from(w, d => DIG[/\d/.test(d) ? +d : '〇一二三四五六七八九'.indexOf(d)]).join('')), ctx);
+      if (x.score > r.score) r = x;
+    }
+    // 钟点写成 8:30、8時30分 的，还可能念「八時半」
+    const half = r.score < 100 && hearNorm(heard).replace(/(\d)(?::30|時30分)/g, '$1時半');
+    if (half && half.includes('時半')) { const x = score1(target, half, ctx); if (x.score > r.score) r = x; }
+    // 说到一半从头再来、说了两遍（ねこが、ねこがいます）：紧挨着重复的那一截只算一份，再打一次分。色々 这种本来就是叠的不动
+    const hs = hearNorm(heard).slice(0, 400), look = lookOf(ctx, r.score < 100 && isEntry(ctx && ctx.entry) ? lexPairs(ctx.entry) : null), H = r.score >= 100 || !/(.+?)\1/.test(hs) ? [] : conv(hs, look), rd = a => a.map(u => u.a[0]).join('');
+    const h = H.length < 4 || REDUP2.test(rd(H)) ? null
+      : L.once(H, { key: u => u.a[0], num: u => u.num, T: conv(hearNorm(target), look), min: 2, cut: (u, p) => !u || !p || u.s0 !== p.s0 });
+    if (!h) return r;
+    const r2 = score1(target, h.map((u, i) => (i && h[i - 1].s0 === u.s0 ? '' : hs.slice(u.s0, u.s1))).join(''), ctx);
+    return r2.score > r.score ? r2 : r;
+  }
+  // 八時 / 八時半：「半」不在数里，单独数（目标写成假名的 じはん 也算；自販機 不是）
+  const HALF = /時半|時30分|じはん(?!き)/g;
+  function score1(target, heard, ctx) {
     ctx = ctx || {};
     const T = tgt(target, ctx), P = T.P;
     const zero = { score: 0, marks: new Array(P).fill(false), last: false, full: false };
-    const hs = hearNorm(heard).slice(0, 400);
+    const tn = nz(target);
+    let hs = hearNorm(heard).slice(0, 400);
+    // 同一个词的几种说法、写法，照目标的来：いえ / いーえ / いいえいいえ、はーい、すいません、無い
+    if (tn.startsWith('いいえ')) hs = hs.replace(/^(?:い(?=いいえ))?(?:いいえ|いーえ|いえ)+/, tn.match(/^(?:いいえ)+/)[0]);
+    else if (tn.startsWith('はい')) hs = hs.replace(/^(?:は[ーあ]*い)+/, 'はい');
+    if (tn.includes('すみません')) hs = hs.replace(/すいません/g, 'すみません');
+    if (!tn.includes('無')) hs = hs.replace(/無(?=い|かった|く)/g, 'な');
     if (!T.items.length || !hs) return zero;
     const look = lookOf(ctx, T.pairs);
     const H = conv(hs, look);
     if (!H.length) return zero;
+    // 没有课本分块的短假名词也要整词比。逐拍找子串会把「ビール」当成「ビル」，
+    // 也没法把「わたし」的三拍和「私」的一块多读音对齐。
+    const kana = nz(target);
+    const shortKana = /^[ぁ-ゖー]+$/.test(kana) && morae(kana).length <= 5;
+    if (T.chunked && shortKana) {
+      T.items = [{ rs: [kana], sn: kana, m: morae(kana).length, wt: 2, name: false, piece: 0, pcs: Array.from({ length: P }, (_, i) => i) }];
+    }
     const its = T.items, n = its.length, memo = new Map();
+    const soft = /ない|なかった|ません|ちがい|違い/.test(tn.replace(/^いいえ/, ''));
+    if (soft && n > 1 && its[0].rs[0] === 'いいえ') its[0].wt = 1;
     const val = (i, k, j) => {
       const key = i * 1048576 + k * 1024 + j;
       if (memo.has(key)) return memo.get(key);
@@ -478,6 +561,8 @@
       for (let x = k; x < j; x++) if (H[x].raw) { raw = true; break; }
       let said = '';
       if (raw || it.raw) { said = hs.slice(H[k].s0, H[j - 1].s1).replace(/:/g, ''); v = rawCmp(it, said); }
+      // 第一个音就对不上的（规矩同 cmp）：不用把读音一种种拼出来，长句子省一大半时间
+      else if (!it.name && !H[k].a.some(a => it.rs.some(r => /^[くきこ]/.test(r) || foldP(r[0]) === foldP(a[0])))) v = 0;
       else {
         let combos = [''];
         for (let x = k; x < j; x++) {
@@ -501,21 +586,68 @@
     const wt = its.map(x => x.wt);
     const { got, at } = L.alignSpans(n, H.length, wt, val, span, pref);
     const nH = H.reduce((a, x) => a + x.m, 0);
-    // 多说了一个否定（ない / ません，目标里没有、也没对上哪一块）：意思反了
-    const cov = L.covered(at, got, H.length), NEGG = /ない|なかった|ません/g;
-    const runs = []; let run = '';
-    H.forEach((x, k) => { if (cov[k]) { if (run) runs.push(run); run = ''; } else run += x.a[0]; });
-    if (run) runs.push(run);
-    const cnt = s => (s.match(NEGG) || []).length;
-    const extraNeg = cnt(H.map(x => x.a[0]).join('')) > cnt(its.map(x => x.rs[0]).join('')) && runs.some(s => cnt(s) > 0);
+    // 「ません」的「ま」可能已经对上「ます」，否定要跨块检查。「すみません」不是否定；连着说几个「いいえ」算一个
+    // 「いいえ、違います」「いいえ、ありません」：后面自己就是否定的意思，开头的「いいえ」说不说一样，也不数
+    const NEGG = /ない|なかった|ません|いいえ/g;
+    const cnt = s => (s.replace(/(^|[^や])すみません/g, '$1').replace(/(いいえ)+/g, 'いいえ').replace(soft ? LEAD_NO : /^$/, '').match(NEGG) || []).length;
+    const negH = cnt(H.map(x => x.a[0]).join('')), negT = cnt(its.map(x => x.rs[0]).join(''));
+    // 「はい」和「いいえ」说反了，后面说得再对也不行
+    const lead = s => (LEAD.exec(s) || [])[1] || '', leadT = lead(tn), leadH = lead(hs);
+    // いいえ 说成 うん / ええ、はい 说成 いや：一样是说反了。「ええ、いいえ」是先嗯了一声
+    const said0 = String(heard).normalize('NFKC').trim(), opp = (leadT === 'いいえ' && /^(?:うん|ええ)[、,。\s]+(?!いいえ|いえ|いーえ)/.test(said0)) || (leadT === 'はい' && /^(?:いや|ううん)/.test(said0));
+    const extraNeg = negH !== negT || (!!leadT && !!leadH && leadT !== leadH) || opp;
     let whole = null;
     if (n <= 2) {
       const a = fold(its.map(x => x.rs[0]).join('')), b = fold(H.map(x => x.a[0]).join(''));
       whole = { eq: L.contig(n, H.length, val, span, true), split: false, sim: (1 - L.lev(a, b) / Math.max(a.length, b.length, 1)) * 0.95 };
     }
+    // 数：目标里写成数字的一个不能少，听到的也不能多一个（最后对上的那一块后面接着说的不管），
+    // 更不能只对上半截（「二十円」里的「十円」、「13時」里的「三時」）。按对没对上看，不按写法看（ひとつ / 一つ / 1つ 一样）
+    const cov = L.covered(at, got, H.length), end = cov.lastIndexOf(true);
+    // 数字卡「5」听到「5、ありがとうございます」：对齐可能拿后面 ございます 的「ご」去对，前面那个 5 不是多出来的
+    const own = h => n === 1 && its[0].rs.includes(H.filter(g => g.s0 === h.s0).map(g => g.a[0]).join(''));
+    const wrongNumber = !(whole && whole.eq) && (its.some((x, i) => !got[i] && (x.num == null ? conv(x.sn, look).some(u => u.num) : x.num)) ||
+      (hs.match(HALF) || []).length > (tn.match(HALF) || []).length || H.some((h, k) => h.num && !cov[k] && !own(h) && (k < end || H.some((g, q) => cov[q] && g.num && g.s0 === h.s0))));
+    // 按读音看短词，课程里写「地図」和「ちず」一样不能只对上前几拍（はな / はなし、ちず / ちづら）。
+    // 整个词说对了、前后加的只是这些才算：嗯啊、助词、です、ございます、お / ご、これは…です、说了两遍。
+    // 数词末尾的「に」也可能是二，不能按助词略去。
+    const number = its[0].digit || /^(?:ぜろ|れい|いち|に|さん|よん|ご|ろく|なな|しち|はち|きゅう|じゅう|ひゃく|せん|まん)+$/.test(its[0].rs[0]);
+    let wrongWord = false;
+    if (n === 1 && !its[0].name && !whole.eq && (its[0].m <= 5 || number)) {
+      const read = a => { let w = ['']; a.forEach(x => { w = [].concat(...w.map(p => x.a.map(y => p + y))).slice(0, 8); }); return w; };
+      const ways = read(H), said = nzKeep(heard).trim(), all = ways.slice();
+      let rest = soft ? said.replace(/^いいえ[、。,.\s]*/, '') : said;
+      const add = () => { if (rest !== said && hearNorm(rest)) all.push(...read(conv(hearNorm(rest), look))); };
+      add();
+      // 去掉一个试一次：目标自己可能就长得像嗯啊（えっと、あの人 / えーと、ええと）
+      for (let k = 0; k < 4 && FILLER.test(rest); k++) { rest = rest.replace(FILLER, ''); add(); }
+      // 说了半截重新说（しゅ、宿題）：前面那半截正好是这个词的开头才去掉。数不行（じゅう、十二 是两个数）
+      const cutIn = /^([ぁ-ゖー]{1,4})[、。\s]+(?=.)/.exec(rest);
+      if (cutIn && !number && its[0].rs.some(r => r.length > cutIn[1].length && r.startsWith(cutIn[1]))) { rest = rest.slice(cutIn[0].length); add(); }
+      const twice = HAN.test(its[0].sn) && hs === its[0].sn + its[0].sn;   // 色、色 是说了两遍，色々 不是
+      const okWord = word => all.some(w => {
+        // 句尾的 よ / ね（知りませんよ、いいね）：词够长才算，短的加一拍常常是别的词（ふね、あね、おかね）
+        if ((morae(word).length > 2 || word === 'いい') && /^(?:よね|[よね])$/.test(w.startsWith(word) ? w.slice(word.length) : '')) return true;
+        // はい、そうです / いいえ、違います / 水をください / どうもありがとう：这个词先完整说了，后面是客气话。猫だ、猫、違います 不算
+        if (w.startsWith(word) && TAIL(word, w.slice(word.length))) return true;
+        if (word === 'まって' && /^ちょっとまって(?:ください)?$/.test(w)) return true;
+        const same = x => foldP(x) === foldP(word) || (x === word + word && (twice || !REDUP.test(x))), bare = x => x.replace(/です[ねよか]?$/, '');
+        if (same(w) || same(bare(w)) || (/です$/.test(word) && w === word + 'ね') || w === word + 'ございます' || (!number && w.length === word.length + 1 && w.startsWith(word) && /[はがをにでへとも]$/.test(w))) return true;
+        if (same(bare(w.replace(/^(?:これ|それ|あれ)は/, '')))) return true;
+        // お水、ご家族：去掉 お / ご 是同一个词。おなか（肚子）、ごはん（饭）、おまえ（你）这种本来就是另一个词
+        if (number || NOT_O.test(word)) return false;
+        if (HAN.test(tn) && /^[おご]/.test(hs) && hs.slice(1).replace(/です[ねよか]?$/, '') === tn) return true;
+        return morae(word).length >= 2 && /^[おご]/.test(w) && same(bare(w.slice(1)));
+      });
+      const word = its[0].rs[0], w0 = ways[0];
+      const particle = !number && core(word) !== word && core(w0) !== w0 && core(word) === core(w0) && val(0, 0, H.length) === 3;
+      // 汉字词卡：辞书形说成礼貌形（食べる / 食べます、行く / 行きます）是同一个词，算半对；别的词尾不行
+      const polite = HAN.test(tn) && /[うくぐすつぬぶむる]$/.test(word) && w0.endsWith('ます') && val(0, 0, H.length) === 3;
+      wrongWord = !(its[0].rs.some(okWord) || particle || polite);
+    }
     const contig = n <= 3 && L.contig(n, H.length, val, span);
     const items = its.map((x, i) => ({ wt: x.wt, n: x.m, piece: T.chunked ? i : x.piece, name: x.name }));
-    const r = L.negCap(L.finish({ items, got, pieces: T.chunked ? n : P, nH, whole, contig }), extraNeg);
+    const r = L.negCap(L.finish({ items, got, pieces: T.chunked ? n : P, nH, whole, contig }), extraNeg || wrongWord || wrongNumber);
     if (!T.chunked) return r;
     // 没有 seg：打分的块 → 每个字
     const marks = new Array(P).fill(true);
@@ -576,6 +708,7 @@
     let s = String(kana == null ? '' : kana).normalize('NFKC');
     s = s.replace(/[ァ-ヶ]/g, c => (c === 'ヵ' ? 'ゕ' : c === 'ヶ' ? 'ゖ' : String.fromCharCode(c.charCodeAt(0) - 0x60)));
     s = s.replace(/(んにち|んばん)は(?=$|[\s、。！？!?,.])/g, '$1わ');
+    if (o && o.block) s = s.replace(/へは$/, ' え わ').replace(/への$/, ' え の').replace(/ははは$/, 'はは わ');
     if (o && o.block && s.length > 1 && !/はは$/.test(s)) s = s.replace(/は$/, 'わ').replace(/へ$/, 'え');
     // 先切成音（一个或两个假名），再接起来
     const us = [];
@@ -615,6 +748,9 @@
     const s = toHira(String(kana == null ? '' : kana).normalize('NFKC')).replace(/[\s　]+/g, '');
     if (!s) return '';
     o = o || {};
+    if (s === 'はは' && /^[葉歯]は/.test(o.text)) return 'ha wa';   // 同样写作「はは」，母是一个词，葉は、歯は末尾是助词。
+    if (/ッ[」…！]+[ぁ-んァ-ヶ]/.test(o.text)) return romaji(s.replace('っ', ' '), o);   // 「ワッ！」と 里感叹词的收尾不和下一词连读。
+    if (s === 'あはは' || o.block && /へ[はの]$/.test(s)) return romaji(s, o);
     const kn = w => !RW_DENY.has(w) && ((known && known.has(w)) || RW_AUX.has(w) || RW_BASE.has(w));
     // 2 个假名的词（しま、ぼく）只在一块的开头、后面正好只剩一个常见助词 / ます です 时才切——はると（人名）不会切成 haru to
     const restOk = r => RW_P2.has(r) || RW_AUX.has(r);
@@ -645,8 +781,9 @@
       if (last && !last.part) { last.t += s[i]; last.glued = true; } else toks.push({ t: s[i] });
       i++;
     }
+    if (toks.slice(0, -1).some(t => /っ$/.test(t.t))) return romaji(s, o);   // 促音要和后面的辅音一起转写。
     if (o.whole && (!whole || toks.length < 2 || toks.some(t => t.glued || (!t.known && !t.part)))) return romaji(s);
-    return toks.map((t, k) => (t.part ? (t.t === 'は' ? 'wa' : t.t === 'へ' ? 'e' : romaji(t.t)) : romaji(t.t, { block: k === toks.length - 1 }))).join(' ');
+    return toks.map((t, k) => (t.part ? (t.t === 'は' ? 'wa' : t.t === 'へ' ? 'e' : romaji(t.t, { block: true })) : romaji(t.t, { block: k === toks.length - 1 }))).join(' ');
   }
 
   const mod = {

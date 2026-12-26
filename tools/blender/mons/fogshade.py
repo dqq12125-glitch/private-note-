@@ -1,5 +1,8 @@
 # 迷雾影：雾灵一族的圆耳和浅口鼻，紫色眼罩、弯角和露齿笑
+import math
+
 from kit import *
+from mons.songlet import moves, lean, X, Y, Z
 
 GREY, PALE, INK, PLUM = '#87999f', '#d5dbe1', '#413956', '#8763b6'
 MASK = [(0, .7), (.081, .668), (.164, .663), (.206, .724), (.201, .8, 1),
@@ -45,6 +48,23 @@ def mist(m, name, spheres, trail, bone, tris, pair=True):
     m.add(c.build(name, sk, tris=tris, voxel=.008, sym=False, face=False), both=pair)
 
 
+def fly(turn, u):
+    # 没有翅膀，像一团雾往前飘：身子前倾、一起一伏，尾巴一节节甩成波浪，领云错开半拍鼓缩
+    t = 2 * math.pi * u
+    pitch = .40 + .07 * math.sin(t - .9)
+    lean(turn, pitch, .20 + .060 * math.sin(t))
+    turn('head', (X, -pitch * .80 - .05 * math.sin(t - .7)), (Y, .07 * math.sin(t - .4)))
+    turn('tail1', (X, -.34 + .30 * math.sin(t - 1.4)), (Z, .20 * math.sin(t - .9)))
+    turn('tail2', (X, -.10 + .42 * math.sin(t - 2.6)), (Z, .28 * math.sin(t - 2.0)))
+    for side, s in (('L', 1), ('R', -1)):
+        # 两只手张开一点，慢慢划雾
+        turn('arm.' + side, (X, -.20 + .34 * math.sin(t - 1.1)), (Y, -s * (.46 + .20 * math.cos(t - 1.1))))
+        turn('ear.' + side, (X, -.20 + .14 * math.sin(t - 1.8)))
+        w = math.sin(t - 2.0 - (.9 if s < 0 else 0))
+        k = 1.07 + .10 * math.sin(t - .6 - (.9 if s < 0 else 0))
+        turn('prop.puff' + side, (X, .10 * w), loc=(s * .012 * w, .022, .030 * w), scale=(k, k, k))
+
+
 def build():
     m = Mon('fogshade', gait='float', hover=.115, tail_wag=.71, habit='look', ear_soft=.8, energy=.9)
     m.bone('body', None, (0, 0, .105), (0, -.065, .504))
@@ -53,6 +73,9 @@ def build():
     m.bone('arm.L', 'body', (.215, -.105, .456), (.274, -.277, .237), both=True)
     m.bone('tail1', 'body', (0, .121, .16), (.165, .305, .163))
     m.bone('tail2', 'tail1', (.165, .305, .163), (.326, .375, .313))
+    # 肩上两团领云各给一根骨头，飘的时候能自己起伏（老动作里跟着身子，和原来一样）
+    m.bone('prop.puffL', 'body', (.257, -.02, .565), (.257, -.02, .665))
+    m.bone('prop.puffR', 'body', (-.257, -.02, .565), (-.257, -.02, .665))
     c = Clay(k=.05)
     c.ell((0, -.126, .71), (.253, .235, .218), bone='head', name='head')
     c.ell((0, -.177, .639), (.259, .218, .151), bone='head', name='jowl')
@@ -82,11 +105,11 @@ def build():
     m.add(arm, both=True)
     mist(m, 'collar.L', [(.272, -.052, .557, .081), (.281, .032, .593, .094),
          (.233, -.125, .526, .061), (.197, -.189, .507, .051), (.217, .111, .572, .074)],
-         [(.19, -.189, .506, .045), (.155, -.234, .481, .03), (.132, -.251, .445, .006)], 'body', 328)
+         [(.19, -.189, .506, .045), (.155, -.234, .481, .03), (.132, -.251, .445, .006)], 'prop.puffL', 328)
     mist(m, 'cuff.L', [(.36, -.182, .359, .065), (.363, -.097, .375, .065)],
          [(.354, -.134, .371, .043), (.408, -.122, .391, .026), (.455, -.133, .461, .005)], 'arm.L', 159)
     mist(m, 'haze', [(.362, .377, .319, .072), (.405, .386, .38, .065), (.29, .375, .364, .061)],
          [(.397, .388, .381, .046), (.37, .38, .467, .025), (.424, .387, .531, .007)], 'tail2', 302, False)
     mist(m, 'hem', [(.197, .183, .072, .078), (.268, .195, .114, .062),
                     (.115, .171, .065, .062)], None, 'tail1', 157, False)
-    return m
+    return moves(m, {'fly': (36, True, fly)}, new=('prop.puffL', 'prop.puffR'), step=2)

@@ -11,8 +11,9 @@ const TAIL = `(typeof window !== 'undefined' ? window : globalThis);\n`;
 
 // 一条一行，改一句只动一行
 const rows = o => '{\n' + Object.entries(o).map(([k, v]) => JSON.stringify(k) + ': ' + JSON.stringify(v)).join(',\n') + '\n}';
+const adultText = A => '{\n' + Object.entries(A).map(([k, v]) => JSON.stringify(k) + ': ' + (k === 'lines' ? rows(v) : JSON.stringify(v))).join(',\n') + '\n}';
 function dataText(D) {
-  const parts = Object.entries(D).map(([k, v]) => JSON.stringify(k) + ': ' + (['items', 'lines', 'look', 'talks', 'hear', 'glue'].includes(k) && Object.keys(v).length ? rows(v) : JSON.stringify(v)));
+  const parts = Object.entries(D).map(([k, v]) => JSON.stringify(k) + ': ' + (k === 'adult' ? adultText(v) : ['items', 'lines', 'look', 'talks', 'hear', 'glue'].includes(k) && Object.keys(v).length ? rows(v) : JSON.stringify(v)));
   return `// 自动生成：node tools/teach/build.js ${D.lang}（源文件 tools/teach/lang/${D.lang}），别手改。样子写在 teach/course.js 开头\n(function (g) { (g.TEACH_DATA = g.TEACH_DATA || {})['${D.lang}'] = {\n${parts.join(',\n')}\n}; })` + TAIL;
 }
 const meanTextOf = (lang, m, map) => `// 自动生成：node tools/teach/build.js ${lang}（源文件 tools/teach/mean/${m}），别手改\n(function (g) { const m = g.TEACH_MEAN = g.TEACH_MEAN || {}; (m['${lang}'] = m['${lang}'] || {})['${m}'] = ${rows(map)}; })` + TAIL;
@@ -35,8 +36,10 @@ async function build(lang, opt) {
   const { X, left } = trim(Z.source(lang, { src: opt.src }), ready(Z.source(lang, { src: opt.src })));
   if (left.length) note.push(`not finished, left out: ${left.join(' ')}`); if (bad.errors.length) note.push(`${bad.errors.length} errors that do not stop the build: node tools/teach/check.js ${lang}`);
   if (!X.zs.length) return { lang, out, note, stop };
-  const clash = X.zs.length > 1 ? await require('./lib/judge.js').clash(lang, { src: opt.src, upTo: ready(Z.source(lang, { src: opt.src })), threads: opt.threads }) : {};
-  if (!opt.onlyMean) out.push([`${lang}.js`, dataText(pack(X, { clash }))]);
+  const clash = !opt.onlyMean && X.zs.length > 1 ? await require('./lib/judge.js').clash(lang, { src: opt.src, upTo: ready(Z.source(lang, { src: opt.src })), threads: opt.threads }) : {};
+  // 成年人那一份写错了编号就不打（怎么错的：node tools/teach/adult-check.js <语言> --list）
+  if (X.adult && !opt.src) { const AC = require('./adult-check.js'), errs = []; AC.merge(AC.raw(lang), X.adult, errs); if (errs.length) { stop.push({ id: 'adult.json', code: 'adult', msg: errs[0] }); return { lang, out, note, stop }; } }
+  if (!opt.onlyMean) out.push([`${lang}.js`, dataText(pack(X, { clash, adult: 1 }))]);
   Z.pairs(lang).forEach(m => { const M = Z.mean(m, lang, { src: opt.src }); M.errs.forEach(e => note.push(e.msg)); const R = packMean(X, M); if (R.miss.length) note.push(`${m}: ${R.miss.length} meanings missing, English is shown instead`); out.push([`mean-${lang}-${m}.js`, meanTextOf(lang, m, R.map)]); });
   return { lang, out, note, stop };
 }

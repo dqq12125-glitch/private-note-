@@ -1,4 +1,4 @@
-# 回声岛 iPhone 版的工程定义（XcodeGen）。不手写 .xcodeproj：
+# 回声岛 iPhone / iPad 版的工程定义（XcodeGen）。不手写 .xcodeproj：
 #   node ios/scripts/prepare.mjs      先生成 Generated/（打包设置）和 www/（游戏网页）
 #   cd ios && xcodegen generate       再生成 EchoIsland.xcodeproj（不进仓库）
 # 说明见 ios/README.md
@@ -28,7 +28,7 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
     GCC_TREAT_WARNINGS_AS_ERRORS: NO
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
     SWIFT_EMIT_LOC_STRINGS: NO
     ENABLE_USER_SCRIPT_SANDBOXING: NO
   configs:
@@ -52,6 +52,11 @@ targets:
       - path: www-test
         type: folder
         buildPhase: resources
+    dependencies:
+      # 苹果的年龄范围（AgeRange.swift）：这个框架 iOS 26 才有，我们从 18.4 起就能装。弱链接 = 老系统上没有它，App 照常打开
+      # （不弱链接的话，老系统一开就报 Library not loaded）。带不带权限是另一回事，见 make-config.mjs 的 ECHO_AGE_RANGE
+      - sdk: DeclaredAgeRange.framework
+        weak: true
     settings:
       base:
         INFOPLIST_FILE: App/Info.plist
@@ -61,11 +66,14 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(ECHO_BUNDLE_ID)$(ECHO_BUNDLE_SUFFIX)
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
-        # 只做 iPhone（1）。必须写在 target 这一层：XcodeGen 给 iOS 的 target 默认是 "1,2"（带 iPad），会盖掉上面工程级的那一行——
-        # 第一次传 TestFlight 就因为这个被退回（90474：支持 iPad 多任务要四个方向都支持）。iPad 版以后单独做（排版没在 iPad 上看过）
-        TARGETED_DEVICE_FAMILY: "1"
+        # iPhone + iPad（1,2）。写在 target 这一层：XcodeGen 给 target 的默认值会盖掉上面工程级的那一行。
+        # iPad 只有横屏（Info.plist 的 UISupportedInterfaceOrientations~ipad）。苹果要求能分屏的 iPad App 四个方向都支持，第一次传
+        # TestFlight 就因为这个被退回（90474）；Info.plist 里的 UIRequiresFullScreen = 只要全屏、不分屏，就不要求了（手机上这一项没有作用）。
+        # UIRequiresFullScreen 从 iPadOS 26 起算旧写法，用 iOS 27 的 SDK 打包以后不再管用（TN3192）：换 Xcode 27 以前要改成四个方向都行、窗口能变
+        TARGETED_DEVICE_FAMILY: "1,2"
         # CODE_SIGN_ENTITLEMENTS（「通过 Apple 登录」的权限 App/EchoIsland.entitlements）故意不写在这里：
-        # 只有签名的包才带，由 scripts/make-config.mjs 写进 Generated/Echo.xcconfig（ECHO_APPLE_SIGNIN）。这里写了会盖掉它
+        # 只有签名的包才带，由 scripts/make-config.mjs 写进 Generated/Echo.xcconfig（ECHO_APPLE_SIGNIN）。这里写了会盖掉它。
+        # 苹果年龄范围的权限也一样（App/EchoIslandAge.entitlements，默认不带，ECHO_AGE_RANGE=1 才换成那一份）
       configs:
         Release:
           EXCLUDED_SOURCE_FILE_NAMES: www-test

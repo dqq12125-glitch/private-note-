@@ -1,0 +1,74 @@
+import { eq } from './lib.js';
+import { signJws } from './pki.js';
+
+export default async function (C) {
+  const { A, P, base } = C, now = Date.now(), day = 86400000, bundleId = base.APPLE_BUNDLE_ID;
+  const sign = x => signJws(x, P.good);
+  const receipt = receiptType => sign({ receiptType, appTransactionId: 'app27' + receiptType, bundleId });
+  const tx = (u, id, extra) => ({ bundleId, appAccountToken: u.me.iapToken, environment: 'Production', productId: 'test.premium.monthly',
+    transactionId: id, originalTransactionId: id, purchaseDate: now - day, expiresDate: now + day, signedDate: now, ...extra });
+  const buy = (u, t) => A.api('POST', '/v1/iap/apple', { token: u.token, body: { signedTransaction: sign(t) } });
+  const me = async u => (await A.api('GET', '/v1/me', { token: u.token })).json;
+  const note = (t, notificationType, signedDate, data) => A.api('POST', '/v1/iap/apple/notifications', { body: { signedPayload: sign({
+    notificationType, signedDate, data: { bundleId, environment: t.environment, signedTransactionInfo: sign(t), ...data },
+  }) } });
+  const a = await C.signup(A), b = await C.signup(A), t = tx(a, 'owner27');
+  const wrong = await buy(b, t);
+  eq([wrong.status, wrong.json.reason, wrong.json.assigned, (await me(a)).plan, (await me(b)).plan], [409, 'iap_owned', true, 'monthly', 'free'], '02 首交按购买人入账、返回已归属');
+  await A.run('UPDATE entitlements SET user_id=? WHERE otid=?', b.me.id, t.originalTransactionId);
+  await note(t, 'SUBSCRIBED', now - 1);
+  eq([(await me(a)).plan, (await me(b)).plan], ['monthly', 'free'], '02 迟到的通知也纠正归属');
+  const s = await C.signup(A, { more: { appTx: receipt('Sandbox') } });
+  const p = await C.signup(A, { email: s.email, more: { appTx: receipt('Production') } });
+  const pack = { type: 'Consumable', productId: 'test.time60' };
+  const sub = tx(s, 'sandbox27', { environment: 'Sandbox' }), time = tx(s, 'minutes27', { ...pack, environment: 'Sandbox' });
+  eq([(await buy(p, sub)).status, (await buy(p, time)).status], [400, 400], '05 正式登录拒绝沙盒');
+  eq((await buy(s, sub)).json.me.updateRequired, false, '18 验单带了年龄，返回的账号不提示更新');
+  await buy(s, time);
+  const view = async u => { const m = await me(u); return [m.plan, m.quota.bank.leftSec]; };
+  eq([await view(s), await view(p)], [['monthly', 3600], ['free', 0]], '05 同账号分开看沙盒和正式权益');
+  await A.run('INSERT INTO usage(user_id,day,talk_sec) VALUES(?,?,300)', p.me.id, p.me.quota.day);
+  const ws = await A.ws('/v1/talk?npc=chef', { first: p.token });
+  eq((await ws.next(m => ['ready','error'].includes(m.type)))?.code, 'quota', '05 正式登录不能花沙盒余额'); ws.close();
+  const fake = await C.signup(A, { more: { appTx: sign(sub) } });
+  eq((await buy(fake, sub)).status, 400, '05 已签名的商品交易不能代替 App 收据');
+  const test = await C.signup(A), bonus = tx(test, 'notify27', { ...pack, environment: 'Sandbox' });
+  await note(bonus, 'ONE_TIME_CHARGE', now);
+  const patch = async type => (await A.api('PATCH', '/v1/me', { token: test.token, body: { appTx: receipt(type) } })).json;
+  eq((await patch('Sandbox')).quota.bank.leftSec, 0, '05 沙盒通知先到不能代替本次登录交单');
+  eq((await buy(test, bonus)).json.me.quota.bank.leftSec, 3600, '05 补交通过验签的沙盒收据后可以买');
+  await A.run('INSERT INTO usage(user_id,day,talk_sec) VALUES(?,?,300)', test.me.id, test.me.quota.day);
+  const talk = await A.ws('/v1/talk?npc=chef', { first: test.token });
+  eq((await talk.next(m => m.type === 'ready' || m.type === 'error'))?.bankSec, 3600, '05 沙盒可以使用加时包');
+  talk.send({ type: 'end' }); await talk.done;
+  eq((await patch('Production')).quota.bank.leftSec, 0, '05 切回正式收据就看不到沙盒余额');
+  const d = await C.signup(A), refund = tx(d, 'delete27');
+  await buy(d, refund); await note({ ...refund, revocationDate: now + 10 }, 'REFUND', now + 11);
+  await A.api('DELETE', '/v1/me', { token: d.token, body: {} });
+  const again = await C.signup(A, { email: d.email });
+  await buy(again, refund); await note(refund, 'REFUND_REVERSED', now + 9);
+  eq((await me(again)).plan, 'free', '06 删号后旧收据、早到的撤销都不能恢复退款');
+  await note(refund, 'REFUND_REVERSED', now + 15);
+  eq((await me(again)).plan, 'monthly', '06 更晚的撤销可恢复');
+  const late = await C.signup(A), newer = tx(late, 'signed27', { signedDate: now + 1000 });
+  await buy(late, newer);
+  await note({ ...newer, revocationDate: now }, 'REFUND', now);
+  eq((await me(late)).plan, 'free', '06 签得晚的同一期普通交易也不能抵销退款');
+  const g = await C.signup(A), old = tx(g, 'grace27', { expiresDate: now - 100 });
+  await buy(g, old);
+  const grace = { status: 4, signedRenewalInfo: sign({ gracePeriodExpiresDate: now + day }) };
+  await note(old, 'DID_FAIL_TO_RENEW', now - 1, grace);
+  eq((await me(g)).subscription.graceUntil, new Date(now + day).toISOString(), '20 迟到的宽限按截止时间算');
+  await note(old, 'GRACE_PERIOD_EXPIRED', now + 1); await note(old, 'DID_FAIL_TO_RENEW', now, grace);
+  eq((await me(g)).plan, 'free', '20 终止之后不恢复旧宽限');
+  const o = await C.signup(A), n = tx(o, 'legacy27');
+  await buy(o, { ...n, expiresDate: now - 1, revocationDate: now, signedDate: now + 1 });
+  await A.run('UPDATE entitlements SET bought_at=NULL WHERE otid=?', n.originalTransactionId);
+  await buy(o, { ...n, transactionId: 'renew27' });
+  eq((await me(o)).plan, 'monthly', '21 老记录按到期时间接续');
+  const k = await C.signup(A), h = tx(k, 'back27', pack);
+  await buy(k, h);
+  for (const at of [1, 3]) await note({ ...h, revocationDate: now + at }, 'REFUND', now + at);
+  await note(h, 'REFUND_REVERSED', now + 2);
+  eq((await me(k)).quota.bank.leftSec, 0, '22 早一次撤销不抵后一次退款');
+}

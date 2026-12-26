@@ -1,0 +1,17 @@
+{
+  "b.menu.say": "{lang}で言うと、<b>{name}</b>がわざを出すよ！",
+  "b.menu.hear": "{lang}を聞いて、意味を選ぶと、<b>{name}</b>がわざを出すよ！",
+  "b.menu.move": "<b>{name}</b>のわざを選ぼう！",
+  "b.read.mean": "読んで意味を選ぼう",
+  "b.read.same": "読んで同じものを選ぼう",
+  "b.read.answer": "読んで返事を選ぼう",
+  "b.read.block": "正解すると防げるよ！",
+  "b.read.ok": "正解！",
+  "b.read.wrong": "おしい！ 正解を見てね",
+  "b.pick.byEar": "聞こえたものを選ぼう",
+  "b.pick.reply": "聞いて返事を選ぼう",
+  "b.read.say": "読んで声に出して答えよう",
+  "b.read.retry": "読んでもう一度言ってみよう",
+  "b.pick.short": "聞いて選ぶ",
+  "b.pick.read": "読んで選ぶ"
+}

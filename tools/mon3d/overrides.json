@@ -21,5 +21,6 @@
   "bulbling": {"simplify": 1, "why": "小块 21"},
   "puddlenewt": {"simplify": 1, "why": "小块 21"},
   "harppup": {"simplify": 1, "why": "小块 21"},
-  "barnhoot": {"simplify": 1, "why": "小块 21"}
+  "barnhoot": {"simplify": 1, "why": "小块 21"},
+  "firstword": {"q": 28, "sharpYuv": false, "uv": 10, "wgt": 8, "animTol": 0, "maxBytes": 184320, "why": "传说大型怪：10978 面、六只翅膀、八段光环，按 180 KB 压，贴图留在 1024"}
 }

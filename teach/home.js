@@ -5,7 +5,8 @@
 // TeachHome.stop()         收掉（进上课 / 进大地图 / 切旧首页时）
 // TeachHome.back() → bool  处理返回键（先关「我的」「再聊一次」这类盖在上面的小页）
 // TeachHome.actions()      给 game.js 的 ACT 钩子
-// TeachHome.openMe()       打开「我的」小页；TeachHome.openTalk() 打开「再聊一次」小页
+// TeachHome.openMe()       打开「我的」小页；TeachHome.openTalk() 打开「再聊一次」小页；TeachHome.openList() 全部的课（课都跳过了的人）
+// TeachHome.next()         首页那个大按钮现在是什么：{ kind, t 去做什么, sub, go() }，「我的进度」最上面的「继续」照着它（me-progress.js）
 (function (global) {
   'use strict';
 
@@ -45,6 +46,7 @@
   const M = () => window.EchoTeach;
   const E = () => M() && M().E;
   const t = (k, v) => M().t(k, v);
+  const PG = (k, v) => (window.EchoI18n ? EchoI18n.t('pg.' + k, v) : '');   // 13 岁以上那几页的字（who-texts.js）
 
   function closeOverlay() {
     if (!overlay) return false;
@@ -116,8 +118,58 @@
   //   开一段 AI 聊天，目标就是用上这节的句子（talk.js 的 openUse）；没同意、没登录的点了先弹那几页（EchoTalk.open 走 ensureAdult('chat')）
   // 今天的话题：每天一个（talk.js 的 topicToday，按日期定、同一天不变），点了和一个岛民聊这个话题；这一天第一次聊完给固定的金币
   // 两样都只在这门语言能聊、开通了 AI 聊天（或者还没同意）的时候摆（EchoTalk.canTry）
-  function mountAi(dune, K, job) {
-    const TK = window.EchoTalk, I = window.EchoI18n;
+  // 13 岁以上：「今天办一件事」那张卡（talk-scenes-ui.js 的 EchoScenes.card()，给一段 HTML）；没有就还是今天的话题。孩子没有这张卡
+  function sceneCard() {
+    const W0 = window.EchoWho, X = window.EchoScenes;
+    if (!W0 || !W0.can('scenes') || !X || !X.card) return null;
+    let html = null;
+    try { html = X.card(); } catch (e) { html = null; }
+    if (!html) return null;
+    const box = document.createElement('div');
+    box.className = 'te-sh-scene'; box.dataset.home = 'scene'; box.innerHTML = html;
+    return box;
+  }
+  // 课全是跳过的（试说两段都过了，teach/start.js 的 claimAllDone 把 65 节都记成跳过），还没都补上：不能写「你都上完了」。只给 13 岁以上的换
+  function skippedAll(job) {
+    const W0 = window.EchoWho, m = M(), C = m.course, d = m.know ? m.know.data().done || {} : {};
+    return !!(job && job.kind === 'end' && W0 && W0.pub() && !W0.child() && C && C.lessons.every(l => d[l.id] && d[l.id].s) && C.lessons.some(l => d[l.id].b == null));
+  }
+  // 这里开没开聊天（EchoAccount.shut：'' 开着；关着、还没问到都算没开）。家庭版一直是 ''。没开的：和人聊的几样都不摆，孩子也是
+  function chatShut() { const A = window.EchoAccount; return A && A.shut ? A.shut('talk') : ''; }
+  // 今天的话题（没开通聊天、这门语言不能聊的时候没有）
+  function topicNow() {
+    const TK = window.EchoTalk;
+    if (chatShut()) return null;
+    try { return (TK && TK.canTry && TK.canTry() && TK.topicToday && TK.topicToday()) || null; } catch (e) { return null; }
+  }
+  function next() {
+    const m = M(), P = m.plan, W = m.mean;
+    if (!P || !W) return null;
+    let job = P.today();
+    const adv = { kind: 'adv', t: t('home.adv'), sub: '', go: () => { if (E() && E().play) E().play(); } };
+    if (skippedAll(job)) {
+      const tp = topicNow();
+      if (tp) return { kind: 'topic', t: t('home.topic', { t: tp.label }), sub: '', go: () => EchoTalk.openTopic() };
+      // 还没同意以前不去问服务器，英语以外的课不知道能不能聊，所以没有话题：上面写着「先找人聊聊」，给「随便聊」，同意、登录以后就知道了
+      return window.EchoTalk && EchoTalk.relayUrl && !EchoWho.agreed() && !chatShut() ? { kind: 'ai', t: t('home.ai'), sub: '', go: openAi } : adv;
+    }
+    if (job.kind === 'done' && job.more) job = job.more;
+    if (job.kind === 'done') return adv;
+    if (job.kind === 'end') {
+      const rev = job.also && job.also[0];
+      return rev ? { kind: 'old', t: t('home.old'), sub: t('home.min', { n: rev.min }), go: () => m.open(rev) } : adv;
+    }
+    const sub = job.min ? t('home.min', { n: job.min }) : '', go = () => m.open(job);
+    if (job.kind === 'use') return { kind: 'use', t: m.tell(job.lesson, job.who), sub, go: () => m.errand(job.lesson) };
+    if (job.kind === 'back') return { kind: 'back', t: t('home.pick'), sub, go };
+    if (job.kind === 'island' || job.kind === 'again') return { kind: job.kind, t: t('home.isl.go', { name: m.name(job.who) }), sub, go };
+    return { kind: 'lesson', lesson: job.lesson, t: W.title(job.lesson) || W.can(job.lesson) || t('home.start'), sub, go };
+  }
+
+  function mountAi(dune, K, job, noTopic) {
+    if (chatShut()) return;
+    const TK = window.EchoTalk, I = window.EchoI18n, sc = noTopic ? null : sceneCard();
+    if (sc) dune.appendChild(sc);
     if (!TK || !TK.canTry || !TK.canTry()) return;
     const ui = job.kind !== 'use' && TK.useInfo ? TK.useInfo() : null;
     if (ui) {
@@ -126,7 +178,7 @@
       dune.appendChild(b);
       dune.appendChild(K.note(t('home.use.ai.p')));
     }
-    const tp = TK.topicToday ? TK.topicToday() : null;
+    const tp = !sc && !noTopic && TK.topicToday ? TK.topicToday() : null;
     if (tp && I) {
       const b = K.plain({ icon: 'chat', t: t('home.topic', { t: tp.label }), onTap: () => TK.openTopic() });
       b.dataset.home = 'topic';
@@ -154,7 +206,7 @@
       } else if (brought.today > 0) {
         const line = document.createElement('p');
         line.className = 'te-sh-nums';
-        line.textContent = t('home.today', { n: brought.today });
+        line.textContent = t('home.today', { n: brought.today, lang: M().courseName() });
         dune.appendChild(line);
       } else if (stats.back > 0) {
         const line = document.createElement('p');
@@ -259,6 +311,9 @@
 
     K = TeachKite.mount(box, { lang: C.lang, mean: m.ui });
     const scr = K.screen({ sand: true, grass: true });
+    // 「一分钟说说你自己」（teach/minute.js）：第 1、3、6 座岛和最后一座岛的大聊天以后各摆一次，在大按钮下面、不挡着上课；说了「以后再说」就收走，「再聊一次」里一直找得到
+    const mine = window.TeachMinute && TeachMinute.card(K, () => { if (stage) stage.sync(); });
+    const rest = skip => { if (mine) scr.dune.appendChild(mine); mountAi(scr.dune, K, job, skip); if (!skip) mountNumbers(scr.dune, K, stats, brought); };   // skip：全部跳过、一节没上的大人，没有数字可写
     scr.el.classList.add('te-sh-home');
     scr.sky.classList.add('te-sh-home-sky');
     const placeName = window.TeachStage && TeachStage.placeOf ? TeachStage.placeOf(job.who || 'hugo', job.unit || 0) : 'gate';
@@ -276,6 +331,7 @@
     scr.bar.appendChild(meBtn);
 
     const threadsToTie = [];
+    let skip = false, noAdv = false;   // skip 课都跳过了的人（skippedAll）
 
     // ==================== 三种主状态 ====================
     if (job.kind === 'use') {
@@ -297,7 +353,7 @@
       const headTxt = (canTxt ? canTxt + '\n' : '') + t('home.wait', { name: m.name(job.who) });
       scr.dune.appendChild(K.title(headTxt));
       const goBtn = K.go({
-        t: t('home.tell', { name: m.name(job.who) }),
+        t: m.tell(job.lesson, job.who),
         onTap: () => { m.errand(job.lesson); },
       });
       goBtn.dataset.home = 'main';
@@ -306,6 +362,7 @@
         t: t('home.not'),
         onTap: () => { P.notToday(); m.save(); render(box); },
       }));
+      if (mine) scr.dune.appendChild(mine);
       mountAi(scr.dune, K, job);
     } else if (job.kind === 'done' || job.kind === 'end') {
       // 状态 3：今天够了 / 全部上完（傍晚光 + 飞起来的一串风筝 + 明天那一句）
@@ -314,9 +371,10 @@
       for (let i = 0; i < 6; i++) stringItems.push(Object.assign(K.look(i), { on: true }));
       const strFrom = v3.wide ? [0.06, 0.72] : [0.14, 0.56];
       const strTo = v3.wide ? [0.46, 0.54] : [0.86, 0.45];
-      const strEl = K.string(stringItems, { from: strFrom, to: strTo, size: v3.wide ? 28 : 34, back: true });
+      // low：沙丘太高就收起来，不然从沙子上的字和按钮后面露出一角。孩子的先不动
+      const strEl = K.string(stringItems, { from: strFrom, to: strTo, size: v3.wide ? 28 : 34, back: true, low: window.EchoWho && EchoWho.pub() && !EchoWho.child() ? Math.round(v3.h * 0.6) : 0 });
       strEl.style.zIndex = '5';
-      scr.el.appendChild(strEl);
+      if (!skippedAll(job)) scr.el.appendChild(strEl);   // 课都跳过了的人没有带回来的风筝
 
       if (job.kind === 'done' && hookObj) {
         const lk = K.look(4);
@@ -325,7 +383,7 @@
           onTap: () => speakObj(hookObj, hookWho),
         }));
         const tag = K.tag({
-          t: t('home.tomorrow', { name: m.name(hookWho) }),
+          t: t('home.tomorrow', { name: hookWho === 'rosa' ? t('home.rosa') : m.name(hookWho) }),
           say: () => speakObj(hookObj, hookWho),
         });
         scr.sky.appendChild(kEl);
@@ -333,7 +391,20 @@
         threadsToTie.push([kEl, tag]);
       }
 
-      if (job.kind === 'end') {
+      if (skippedAll(job)) {
+        // 课都跳过了的人（13 岁以上）：先找人说话。大按钮 = 今天办一件事，没有情景的语言是今天的话题，都没有就去冒险
+        const card = sceneCard(), nx = card ? null : next();
+        noAdv = !!nx && nx.kind === 'adv';   // 大按钮已经是「去冒险」，下面不再摆一个
+        scr.dune.appendChild(K.title(t('home.skip.h')));
+        scr.dune.appendChild(K.note(t('home.skip.p')));
+        if (card) { card.dataset.home = 'main'; scr.dune.appendChild(card); }
+        else {
+          const goBtn = K.go({ t: nx.t, sub: nx.sub, onTap: nx.go });
+          goBtn.dataset.home = 'main';
+          scr.dune.appendChild(goBtn);
+        }
+        skip = true;
+      } else if (job.kind === 'end') {
         scr.dune.appendChild(K.title(t('home.end')));
         scr.dune.appendChild(K.note(t('home.end.p')));
         const revJob = job.also && job.also[0];
@@ -359,8 +430,7 @@
           }));
         }
       }
-      mountAi(scr.dune, K, job);
-      mountNumbers(scr.dune, K, stats, brought);
+      rest(skip);
     } else {
       // 状态 1：还没上（lesson / back / island / again）
       let skyObj = hookObj, skyWho = hookWho, tagText = '';
@@ -445,21 +515,21 @@
         }));
       }
 
-      mountAi(scr.dune, K, job);
-      mountNumbers(scr.dune, K, stats, brought);
+      rest();
     }
 
     // 底部并排两个入口：[去冒险] [再聊一次]
     const advBtn = K.chip({ icon: 'walk', t: t('home.adv'), onTap: () => { if (E() && E().play) E().play(); } });
     advBtn.dataset.home = 'adv';
-    const talkBtn = K.chip({ icon: 'chat', t: t('home.talk'), onTap: () => openTalkSheet() });
-    talkBtn.dataset.home = 'talk';
-    const bottomRow = K.row([advBtn, talkBtn], { even: true });
+    // 课都跳过了的人：这里是「全部的课」（想补哪节点哪节），「再聊一次」的都没说过，不摆
+    const talkBtn = skip ? K.chip({ icon: 'play', t: PG('list'), onTap: () => openListSheet() }) : K.chip({ icon: 'chat', t: t('home.talk'), onTap: () => openTalkSheet() });
+    talkBtn.dataset.home = skip ? 'list' : 'talk';
+    const bottomRow = K.row(noAdv ? [talkBtn] : [advBtn, talkBtn], { even: true });
     scr.dune.appendChild(bottomRow);
     mountVoice(scr.dune, bottomRow, job.unit || (job.more && job.more.unit) || 0);
 
-    // 第 1 天录音的回听卡片（有且到了里程碑才插在底部按钮上面）
-    checkDay1Offer(ms => {
+    // 第 1 天录音的回听卡片（有且到了里程碑才插在底部按钮上面；上面那张在的时候先不摆，一次只问一件）
+    if (!mine) checkDay1Offer(ms => {
       if (!ms || !bottomRow.isConnected) return;
       const tmp = document.createElement('div');
       mountDay1Card(tmp, ms);
@@ -480,7 +550,7 @@
   }
 
   // ==================== 通用沙丘抽屉（和 DESIGN.md 的 .te-cover 同材质）====================
-  function openDrawer(title, buildBody) {
+  function openDrawer(title, buildBody, shut) {   // shut：最下面那个关掉的按钮写什么（不给就是「关闭」）
     if (!K || !boxEl) return;
     closeOverlay();
     const cover = document.createElement('div');
@@ -517,7 +587,7 @@
 
     buildBody(scroll, inner, close);
 
-    inner.appendChild(K.plain({ t: t('close'), onTap: close }));
+    inner.appendChild(K.plain({ t: shut || t('close'), onTap: close }));
     boxEl.appendChild(cover);
     overlay = { el: cover, close };
   }
@@ -558,6 +628,11 @@
 
     openDrawer(t('home.talk'), scroll => {
       scroll.appendChild(K.note(t('home.talk.p')));
+      // 「一分钟说说你自己」：还没说过的去说，说过的去听（放在最上面，说了「以后再说」的在这儿找）
+      if (window.TeachMinute) { const at = scroll.lastChild; TeachMinute.row(makeRow, closeOverlay).then(b => { if (b && scroll.isConnected) at.after(b); }).catch(() => {}); }
+      // 13 岁以上：随便聊放最上面（学完以后下面有几十行，放最底下找不到）
+      const top = window.EchoWho && EchoWho.pub() && !EchoWho.child();
+      if (top) aiRow(scroll, done);
       list.forEach(item => {
         scroll.appendChild(makeRow({
           icon: 'chat',
@@ -569,26 +644,68 @@
           },
         }));
       });
-      // AI 聊天：第 2 座岛的大聊天过了或跳过以后才开，在「再聊一次」里（§3、§9）
-      const big2 = done['2.big'];
-      const aiUnlocked = !!(big2 && (big2.p != null || big2.s));
-      if (aiUnlocked && window.EchoTalk && EchoTalk.relayUrl && EchoTalk.relayUrl()) {
-        scroll.appendChild(makeRow({
-          icon: 'chat',
-          t: t('home.ai'),
-          onTap: () => {
-            closeOverlay();
-            m.ensureAdult('chat', () => {
-              const e = E();
-              if (!e) return;
-              e.S.homeTab = 'talk';
-              e.RT.oldHome = true;
-              document.body.classList.remove('te-home');
-              e.renderHome();
-            });
-          },
-        }));
-      }
+      if (!top) aiRow(scroll, done);
+    });
+  }
+
+  // AI 聊天：第 2 座岛的大聊天过了或跳过以后才开，在「再聊一次」里（§3、§9）。
+  // 孩子是老首页的「聊天」那一页；13 岁以上是单独一页（game.js 的 freeTalk：没有老首页的页签、每日任务和页脚）
+  function aiRow(scroll, done) {
+    const m = M(), big2 = done['2.big'];
+    const aiUnlocked = !!(big2 && (big2.p != null || big2.s));
+    if (!aiUnlocked || !window.EchoTalk || !EchoTalk.relayUrl) return;
+    // 这里没开（EchoAccount.shut）：13 岁以上看到一句话，看不出哪个州的多一个「再查一次」；孩子、还没问到的什么都不摆
+    const A = window.EchoAccount, why = chatShut();
+    if (why) {
+      if (why === 'ask' || EchoWho.child()) return;
+      const n = K.note(A.shutText(why)); n.dataset.home = 'shut'; scroll.appendChild(n);
+      if (why === 'state') scroll.appendChild(makeRow({ icon: 'chat', t: window.EchoI18n ? EchoI18n.t('shut.again') : '', onTap: () => { closeOverlay(); A.askPub(true).then(openAi); } }));
+      return;
+    }
+    // 还没同意、没登录的 13 岁以上也看得到，点了再走那几步（首页的话题也是这样）
+    const big = !!(window.EchoWho && EchoWho.pub() && !EchoWho.child());
+    if (!(big && EchoTalk.canTry ? EchoTalk.canTry() : EchoTalk.relayUrl())) return;
+    const row = makeRow({
+      icon: 'chat',
+      t: t('home.ai'),
+      onTap: () => { closeOverlay(); openAi(); },
+    });
+    row.dataset.home = 'ai';
+    scroll.appendChild(row);
+  }
+  function openAi() {
+    M().ensureAdult('chat', () => {
+      const e = E();
+      if (!e) return;
+      e.S.homeTab = 'talk';
+      e.RT.oldHome = true;
+      document.body.classList.remove('te-home');
+      e.renderHome();
+    });
+  }
+
+  // ==================== 「全部的课」（只给课都跳过了的人）：一座岛一段，点哪节上哪节 ====================
+  function openListSheet() {
+    const m = M(), C = m.course, W = m.mean;
+    if (!C || !W || !m.know) return;
+    const done = m.know.data().done || {};
+    openDrawer(PG('list'), scroll => {
+      scroll.appendChild(K.note(PG('list.p')));
+      aiRow(scroll, done);
+      C.units.forEach(u => {
+        const h = document.createElement('p');
+        h.className = 'te-sh-sec';
+        h.textContent = t('home.isle', { n: u.z + 1 }) + ' · ' + (W.title(String(u.z)) || '');
+        scroll.appendChild(h);
+        u.lessons.forEach(l => {
+          const e = done[l.id], row = makeRow({
+            icon: e && e.b != null ? 'ok' : 'play', on: !!(e && e.b != null), t: W.title(l.id) || l.id, sub: W.can(l.id) || '',
+            onTap: () => { closeOverlay(); m.open(l.id); },
+          });
+          row.dataset.lesson = l.id; row.style.flex = 'none';   // 有的说明要两行：别被挤扁
+          scroll.appendChild(row);
+        });
+      });
     });
   }
 
@@ -605,16 +722,26 @@
     const slowOn = s.settings.slow === true;
 
     openDrawer(t('me'), scroll => {
-      // 诚实的三个数字：能说下来的对话 / 能说的 / 听得懂的（生疏了不减总数）
+      // 开口练习当天就能看到，能独立说的仍按跨天掌握数算。
       const stat = document.createElement('div');
       stat.className = 'te-sh-stat';
       const cols = [
-        [stats.talks, t('me.talks')],
-        [stats.say, t('me.say')],
-        [stats.hear, t('me.hear')],
+        [stats.talks, t('me.talks'), t('me.talks.how')],
+        [e.weekNow().lines, t('me.weekVoice'), t('me.voice.how')],
+        [stats.hear, t('me.hear'), t('me.hear.how')],
       ];
-      stat.innerHTML = cols.map(([n, lbl]) => '<div><b>' + n + '</b><span>' + m.esc(lbl) + '</span></div>').join('');
+      stat.innerHTML = cols.map(([n, lbl, note]) => '<div><b>' + n + '</b><span>' + m.esc(lbl) + '</span><small>' + m.esc(note) + '</small></div>').join('') +
+        '<span class="alone">' + m.esc(t('me.alone', { n: stats.say })) + '</span>';
       scroll.appendChild(stat);
+
+      // 13 岁以上：「我的进度」（me-progress.js），紧挨着上面三个数；没有「家长设置」和「以前的练习」
+      const mine = !!(window.EchoWho && EchoWho.can('myProgress'));
+      if (mine) {
+        scroll.appendChild(makeRow({
+          id: 'parent', icon: 'ok', t: t('me.parent'),
+          onTap: () => { closeOverlay(); if (e.report) e.report(); },
+        }));
+      }
 
       // 1. 在学哪门语言
       scroll.appendChild(makeRow({
@@ -667,8 +794,8 @@
           openMeSheet();
         },
       }));
-      // 8. 账号和会员（云端模式才有）
-      if (window.EchoCloud && EchoCloud.on && window.EchoAccount && EchoAccount.accountSheet) {
+      // 8. 账号和会员（云端模式才有）。13 岁以下没有登录的门；以前登录过、还登着的看得到（能退出、管订阅、删账号）
+      if (window.EchoCloud && EchoCloud.on && window.EchoAccount && EchoAccount.accountSheet && (!(window.EchoWho && EchoWho.child()) || EchoAccount.signed())) {
         scroll.appendChild(makeRow({
           id: 'acc', icon: 'me', t: t('me.acc'),
           onTap: () => {
@@ -678,7 +805,7 @@
         }));
       }
       // 9. 家长设置（孩子需密码）
-      scroll.appendChild(makeRow({
+      if (!mine) scroll.appendChild(makeRow({
         id: 'parent', icon: 'gear', t: t('me.parent'),
         onTap: () => {
           closeOverlay();
@@ -693,8 +820,8 @@
           if (e.settingsSheet) e.settingsSheet();
         },
       }));
-      // 11. 以前的练习（§1、§14：回到老的闯关首页）
-      scroll.appendChild(makeRow({
+      // 11. 以前的练习（§1、§14：回到老的闯关首页）；13 岁以上没有
+      if (!mine) scroll.appendChild(makeRow({
         id: 'old', icon: 'walk', t: t('me.old'),
         onTap: () => {
           closeOverlay();
@@ -703,6 +830,8 @@
           e.renderHome();
         },
       }));
+      // 「一分钟说说你自己」的录音（有才显示）：多大、点开能听、能删
+      if (window.TeachMinute) TeachMinute.row(makeRow, closeOverlay, true).then(b => { if (b && scroll.isConnected && !scroll.querySelector('[data-me="minute"]')) scroll.appendChild(b); }).catch(() => {});
       // 12. 删掉第一天的录音（有才显示）
       const F = window.TeachLesson && TeachLesson.first;
       if (F && F.has && F.drop) {
@@ -740,12 +869,20 @@
           on: item.id === m.lang,
           onTap: () => {
             closeOverlay();
-            if (item.id === m.lang) return;
-            if (e && e.courseGo) e.courseGo(item.id);
+            if (item.id !== m.lang && e && e.courseGo) switchAsk(item.id);
           },
         }));
       });
     });
+  }
+  // 换过去以前先说一声：那门语言有自己的一套怪兽，这边的都留着。不然一换过去，怪兽全不见了，会以为丢了
+  function switchAsk(id) {
+    const e = E(), name = window.EchoI18n ? EchoI18n.t('pk.name.' + id) : t('lang.' + id);
+    openDrawer(t('me.sw.h', { lang: name }), (scroll, inner) => {
+      scroll.appendChild(K.note(t('me.sw.p')));
+      const go = K.go({ t: t('me.sw.go'), onTap: () => { closeOverlay(); e.courseGo(id); } }); go.dataset.me = 'switch';
+      inner.appendChild(go);
+    }, t('me.sw.no'));
   }
 
   function openUiPicker() {
@@ -794,5 +931,5 @@
 
   function back() { return closeOverlay(); }
 
-  window.TeachHome = { render, stop, back, actions: () => ({}), openMe: openMeSheet, openTalk: openTalkSheet, pickSample, day1Milestone };
+  window.TeachHome = { render, stop, back, actions: () => ({}), openMe: openMeSheet, openTalk: openTalkSheet, openList: openListSheet, next, skippedAll, pickSample, day1Milestone };
 })(typeof window !== 'undefined' ? window : globalThis);

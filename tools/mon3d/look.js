@@ -226,12 +226,19 @@ const CLIP_BOUNDS = {
   faint: [0.60, 1.80],
   happy: [0.40, 1.40],
 };
+// 传说级怪兽：只有名单里的 id 按自己这一行的上限查，别的怪兽一个数都不放宽（dex.js 里标了神兽的也照旧）。
+// tris 三角形、bones 骨头、kb 发布后的文件、idle 待机最长几秒、names 准许的特殊骨名。加一只就加一行。
+const LEGENDS = {
+  firstword: { tris: 11000, bones: 48, kb: 180, idle: 4, names: ['halo'] },   // 万语龙（星空龙）：背后的八段环单独一根骨
+};
 const BONE_RE = /^(root|body|head|spine\d*|neck|jaw|tail\d+|(leg|arm|ear|wing|fin|lid|toe|hand|prop)\.[A-Za-z0-9_]+|ear|horn\d*|crest\d*)$/;
 
 function evaluateChecks(id, glb, res, meta, dexEntry, oldFlySet, isPublishedPath) {
   const checks = [];
   const add = (key, label, status, msg) => checks.push({ key, label, status, msg });
-  const legend = !!(dexEntry && dexEntry.legend);
+  const own = LEGENDS[id] || null;
+  const legend = !!own || !!(dexEntry && dexEntry.legend);
+  const lim = own || { tris: legend ? 11000 : 8000, bones: 40, kb: legend ? 180 : 110, idle: CLIP_BOUNDS.idle[1], names: [] };
   const g = res.geom;
   const gait = (meta && meta.gait) || '';
   const isFlyer = ['fly', 'float', 'swim'].includes(gait) ||
@@ -308,8 +315,8 @@ function evaluateChecks(id, glb, res, meta, dexEntry, oldFlySet, isPublishedPath
     add('no_back_face', '背面无脸', 'pass', '背 ' + (backR * 100).toFixed(2) + '% vs 侧 ' + (sideR * 100).toFixed(2) + '%（正 ' + (frontR * 100).toFixed(2) + '%，比值 ' + (backVsSide > 20 ? '>20' : backVsSide.toFixed(1)) + '）');
   }
 
-  // 6. 三角形数量（简单 ≤5000，复杂 ≤8000，神兽 ≤11000）
-  const triLim = legend ? 11000 : 8000;
+  // 6. 三角形数量（简单 ≤5000，复杂 ≤8000，神兽 ≤11000，传说名单按自己那一行）
+  const triLim = lim.tris;
   if (g.tris > triLim) {
     add('tris', '三角形数', 'fail', g.tris + ' > 上限 ' + triLim + (legend ? '（神兽）' : '（普通）'));
   } else {
@@ -317,19 +324,19 @@ function evaluateChecks(id, glb, res, meta, dexEntry, oldFlySet, isPublishedPath
     add('tris', '三角形数', 'pass', g.tris + ' 三角形（' + tier + '）');
   }
 
-  // 7. 骨骼数量与命名（≤ 40）
-  const badBones = glb.boneNames.filter(n => !BONE_RE.test(n));
-  if (g.bones === 0 || g.bones > 40) {
-    add('bones', '骨骼数', 'fail', g.bones + ' 根（要求 1..40 根）');
+  // 7. 骨骼数量与命名（≤ 40，传说名单按自己那一行）
+  const badBones = glb.boneNames.filter(n => !BONE_RE.test(n) && !lim.names.includes(n));
+  if (g.bones === 0 || g.bones > lim.bones) {
+    add('bones', '骨骼数', 'fail', g.bones + ' 根（要求 1..' + lim.bones + ' 根）');
   } else if (badBones.length && glb.hasColor) {
     add('bones', '骨骼数', 'warn', g.bones + ' 根，非标准骨名：' + badBones.slice(0, 4).join(','));
   } else {
-    add('bones', '骨骼数', 'pass', g.bones + ' 根（≤ 40）');
+    add('bones', '骨骼数', 'pass', g.bones + ' 根（≤ ' + lim.bones + '）');
   }
 
   // 8. 文件大小（发布版 ≤ 110 KB，神兽 ≤ 180 KB）
   const kb = +(glb.fileBytes / 1024).toFixed(1);
-  const kbLim = legend ? 180 : 110;
+  const kbLim = lim.kb;
   if (glb.compressed || isPublishedPath) {
     if (kb > kbLim) add('file_size', '文件大小', 'fail', kb + ' KB > 发布上限 ' + kbLim + ' KB');
     else add('file_size', '文件大小', 'pass', kb + ' KB（发布版 ≤ ' + kbLim + ' KB）');
@@ -357,7 +364,7 @@ function evaluateChecks(id, glb, res, meta, dexEntry, oldFlySet, isPublishedPath
   const missExtra = extraClips.filter(c => g.clips[c] == null);
   const badDur = [];
   for (const [k, d] of Object.entries(g.clips)) {
-    const b = CLIP_BOUNDS[k];
+    const b = k === 'idle' ? [CLIP_BOUNDS.idle[0], lim.idle] : CLIP_BOUNDS[k];
     if (b && (d < b[0] || d > b[1])) badDur.push(k + '=' + d + 's(限' + b[0] + '-' + b[1] + ')');
   }
   if (missCore.length || badDur.length || (glb.hasColor && missExtra.length)) {
@@ -619,7 +626,7 @@ async function main() {
         artUrl: tk.artUrl,
         meta: tk.meta,
         displayName: tk.displayName,
-        legend: !!(tk.dexEntry && tk.dexEntry.legend),
+        legend: !!LEGENDS[tk.id] || !!(tk.dexEntry && tk.dexEntry.legend),
       });
       if (r.err) { console.error('✗', tk.id, r.err); anyFail = true; continue; }
 

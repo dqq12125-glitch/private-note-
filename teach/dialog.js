@@ -68,14 +68,16 @@
       if (cls === 'NAME') return own.name ? { t: String(own.name), r: '', id: '' } : null;
       const vid = held(cls, k), w = vid && vid !== '?' ? word(cls, vid) : null; if (!w) return null;
       let f = form; if (f && /^[A-Z]+$/.test(f)) { const y = held(f, ''), x = y && word(f, y); if (!x) return null; f = x.cnt || ''; }
-      if (f && !(w.f && w.f[f])) return null; const v = f ? w.f[f] : w; return { t: txt(v), r: rdg(v), id: vid };
+      if (f && !(w.f && w.f[f])) { if (cj || cls !== 'N' || !/^(f|m|amt)$/.test(f)) return null; f = ''; }      // 西语、英语只有几个数要变（treinta y una），别的照原样
+      const v = f ? w.f[f] : w; return { t: txt(v), r: rdg(v), id: vid };
     }
     const fills = t => { let ok = true; String(t).replace(SLOT, (m, c, k, f) => { if (!value(c, k, f)) ok = false; return m; }); return ok; };
     const HEAD = /(^|[.!?…]\s+)[¿¡"“«\s]*$/, big = (before, w) => (!cj && HEAD.test(before) ? w.charAt(0).toUpperCase() + w.slice(1) : w);   // 「¿{COLOUR}?」「Yes! {COLOUR}!」
-    const put = t => { const s = String(t).replace(SLOT, (m, c, k, f, at, all) => big(all.slice(0, at), value(c, k, f).t)); return cj ? s : s.charAt(0).toUpperCase() + s.slice(1); };
-    const pieces = p => { let sofar = ''; return arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : [t, q[1]]; }); };
+    const single = x => { const m = match(); return m && m.one && course ? m.one(course.lang, x) : x; };      // 数是一，后面写单数
+    const put = t => { const s = String(t).replace(SLOT, (m, c, k, f, at, all) => big(all.slice(0, at), value(c, k, f).t)); return cj ? s : single(s.charAt(0).toUpperCase() + s.slice(1)); };
+    const pieces = p => { let sofar = ''; const L = arr(p).map(q => { let r = q[2]; const t = String(q[0]).replace(SLOT, (m, c, k, f, at, all) => { const v = value(c, k, f); r = v.r ? v.r : c === 'NAME' ? '' : r; return big(sofar + all.slice(0, at), v.t); }); sofar += t + ' '; return q.length > 2 ? [t, q[1], /\{/.test(q[0]) ? r || '' : q[2]] : r && /\{/.test(q[0]) ? [t, q[1], r] : [t, q[1]]; }); if (!cj) single(L.map(q => q[0])).forEach((t, i) => { L[i][0] = t; }); if (course && course.yi && L.some(q => q[2])) course.yi(L.map(q => q[0]), L.map(q => q[2])).forEach((r, i) => { if (L[i].length > 2) L[i][2] = r; }); return L; };
     function line(s) {
-      const full = id + '.' + s.id, nameless = NM.test(s.t) && !own.name, t = nameless ? String(s.v || '').replace(SLOT, (m, c, k, f) => (value(c, k, f) || { t: '' }).t) : put(s.t);
+      const full = s.item || id + '.' + s.id, nameless = NM.test(s.t) && !own.name, t = nameless ? String(s.v || '').replace(SLOT, (m, c, k, f) => (value(c, k, f) || { t: '' }).t) : put(s.t);
       const voice = []; let v = s.v != null ? put(s.v) : t;
       // {COUNTRY} 一个空格：那个词一段声音，别的字一段
       const m = /\{(?!NAME|WHO)([A-Z]+)(\d?)(?::([A-Za-z]+))?\}/.exec(s.t);
@@ -112,18 +114,24 @@
     const steps = () => turns.length + picks.filter(p => p.done).length;
 
     /* ---------- 收哪些说法 ---------- */
-    const acc = () => cur.acc || (cur.acc = M.accepts(need(cur.n), { course, upTo }));
+    // 课分两版（teach/course.js）：这一格的示范两版不一样的（孩子「我是学生」、成年人「我上班」），说哪一版的都算对
+    const twin = k => arr((D.also || {})[id + '/' + k]);
+    const acc = () => {
+      if (cur.acc) return cur.acc; const L = M.accepts(need(cur.n), { course, upTo }), got = new Set(L.map(a => a.t));
+      twin(key).forEach(i => M.accepts({ id: i }, { course, upTo }).forEach(a => { if (!got.has(a.t)) { got.add(a.t); L.push(a); } })); return (cur.acc = L);
+    };
     const opts = () => cur.opts || (cur.opts = M.options(course, { upTo, unit, who, me: { name: own.name || '' }, accepts: acc() }));
 
     /* ---------- 教过的说法写成一句能念的 ---------- */
     // {NAME} 只有「我叫…」才填他自己的名字；「这是…」拿样子那一句（别人的名字）。
     // 日语说自己、说别人是同一句（エマです）：这一步要的是别人的名字，就照别人的算
     const hers = () => { const A = cur ? arr(need(cur.n).take) : []; return !A.includes(SELF.NAME) && takes(A).has(SELF.NAME); };
-    const open = e => NM.test(e.t) && (e.c !== SELF.NAME || hers());
+    const PHONE = 'phone.this';   // 打电话先报的也是自己的名字（「Hello, this is …」「喂，你好，我是…」）
+    const open = e => NM.test(e.t) && e.c !== PHONE && (e.c !== SELF.NAME || hers());
     function card(i, scene) {
       const it = byId.get(i), ln = it ? null : lineOf(i), e0 = it || ln; if (!e0) return null;
       const e = own.form && e0.self && e0.self !== own.form && e0.alt && e0.alt[own.form] ? Object.assign({}, e0, e0.alt[own.form]) : e0;
-      sc = scene ? { v: scene, own: it ? Object.values(SELF).includes(it.c) : arr(ln.uses).some(u => byId.has(u) && Object.values(SELF).includes(byId.get(u).c)) } : null;
+      sc = scene ? { v: scene, own: it ? it.c === PHONE || Object.values(SELF).includes(it.c) : arr(ln.uses).some(u => byId.has(u) && Object.values(SELF).includes(byId.get(u).c)) } : null;
       try {
         if (!fills(e.t) || (it && open(e))) { if (!it) return null; const x = scene && named(it, scene) || (it.ex ? card(it.ex, scene) : null); return x ? Object.assign(x, { id: it.id, ex: it.ex }) : null; }   // 还不知道他的国家：拿样子那一句
         return { id: i, t: put(e.t), p: arr(e.p).length ? pieces(e.p) : null };
@@ -182,23 +190,123 @@
       }
       return out;
     }
+    // 旧课包不带 _expect，按源文件补齐。对话测试逐个核对，防止两边不同。
+    const EXPECT = {
+      en: {
+        "1.2.talk/e": 8, "1.2.use/b": {"n":3,"retry":"b8"}, "1.2.use/c": {"n":5,"retry":"c8"}, "1.3.use/a": 3, "1.3.use/b": 3, "1.5.talk/d": {"red":16,"blue":12}, "1.5.talk/d2": {"red":16,"blue":12}, "1.5.talk/d5": {"red":16,"blue":12}, "1.big/f": {"n":12,"retry":"f9"},
+        "2.2.talk/d": 72,
+        "6.1.talk/b": {"clock":"6:30","retry":"br1"}, "6.1.talk/c": {"clock":"6:30","pm":true}, "6.1.talk/d": "4:50", "6.1.use/a": {"clock":"7:00","retry":"ar8"}, "6.1.use/b": "8:30", "6.1.use/c": {"clock":"8:30","pm":true}, "6.big/c": "7:30", "6.big/c2": "7:30", "6.big/d": "7:30", "6.big/e": "7:30", "6.again/a": "7:30",
+        "8.4.talk/d": {"n":2,"after":true}, "8.4.use/c": {"n":3,"retry":"cr2"}, "8.5.talk/e": 10, "8.big/e": 3,
+        "9.1.use/a": 2, "9.2.talk/b": 12, "9.2.use/b": 4, "9.again/a": "10:30", "9.again/b": 9, "9.again/b2": 9,
+        "10.1.talk/a": 2, "10.2.talk/c": 2, "10.big/a": 2, "10.big/b": 2, "10.big/b2": 2, "10.again/a": 3,
+        "11.5.talk/d": 2, "11.5.use/c": {"n":2,"clock":"8:00"}, "11.again/d": 2
+      },
+      es: {
+        "1.2.use/b": {"n":4,"retry":"b8"}, "1.2.use/d": {"n":5,"retry":"d8"}, "1.3.use/b": 2, "1.3.use/c": 2, "1.3.use/c2": 2, "1.5.talk/f": {"red":16,"blue":12}, "1.5.talk/g": {"red":16,"blue":12}, "1.5.talk/g5": {"red":16,"blue":12},
+        "2.2.talk/d": 72,
+        "6.1.talk/b": {"clock":"6:30","retry":"br1"}, "6.1.talk/c": {"clock":"6:30","pm":true}, "6.1.use/a": "5:00", "6.1.use/b": {"clock":"5:00","pm":true}, "6.1.use/c": "8:30", "6.big/d": "6:30", "6.big/e": "6:30", "6.big/e2": "6:30", "6.again/a": "6:30",
+        "8.4.talk/d": 1, "8.4.use/c": {"n":2,"retry":"cr2"}, "8.big/e": 3,
+        "9.1.use/a": 2, "9.2.talk/b": 12, "9.2.use/a": 4, "9.again/a": "10:30", "9.again/b": 9, "9.again/b2": 9,
+        "10.1.talk/a": 2, "10.2.talk/c": 2, "10.big/a": 2, "10.big/b": 2, "10.big/b2": 2, "10.again/a": 3,
+        "11.5.talk/d": 2, "11.5.talk/e": 2, "11.5.use/d": {"n":2,"clock":"8:00"}, "11.again/d": 4
+      },
+      ja: {
+        "1.2.talk/d": {"n":8,"retry":"d9"}, "1.2.use/b": {"n":5,"retry":"b9"}, "1.2.use/d": 10, "1.2.use/e": 9, "1.3.use/c": 3, "1.5.talk/e": {"red":16,"blue":12}, "1.big/f": 12,
+        "2.2.talk/d": 92, "2.2.use/d": 8,
+        "6.1.talk/c": "6:30", "6.1.talk/d": {"clock":"6:30","pm":true}, "6.1.use/a": {"clock":"7:00","pm":true}, "6.1.use/b": {"clock":"7:00","pm":true}, "6.1.use/d": "6:30", "6.big/c": "7:30", "6.big/d": "7:30", "6.big/e": "7:30", "6.big/e2": "7:30", "6.again/a": "7:30",
+        "8.4.talk/d": 1, "8.4.use/c": {"n":2,"retry":"c8"}, "8.big/e": 3,
+        "9.1.use/a": 2, "9.2.talk/b": 12, "9.2.use/a": 8, "9.5.use/b": 3, "9.again/a": "10:30", "9.again/b": 8,
+        "10.1.talk/a": 2, "10.1.use/d": 4, "10.2.talk/c": 2, "10.2.use/c": 3, "10.big/a": 2, "10.big/b": 2, "10.again/a": 3,
+        "11.5.use/d": 2
+      },
+      zh: {
+        "1.2.talk/e": 10, "1.2.use/b": {"n":5,"retry":"b_1"}, "1.2.use/d": {"n":7,"retry":"d_1"}, "1.3.use/b": 3, "1.3.use/d": 3, "1.5.talk/h": {"red":16,"blue":12},
+        "2.2.talk/d": 92, "2.2.use/d": 8,
+        "6.1.talk/d": "6:30", "6.1.talk/e": {"clock":"6:30","pm":true}, "6.1.use/a": "7:00", "6.1.use/b": {"pm":true}, "6.1.use/c": "8:30", "6.big/c": "7:30", "6.big/c2": "7:30", "6.big/d": "7:30", "6.big/f": "7:30", "6.again/a": "7:30",
+        "8.4.talk/e": {"n":3,"after":false,"retry":"e8"}, "8.4.use/d": {"n":2,"after":true},
+        "9.1.use/a": 2, "9.2.talk/b": 12, "9.2.use/b": 4, "9.again/a": "10:30", "9.again/b": 4,
+        "10.1.talk/a": 2, "10.2.talk/c": 2, "10.2.use/c": 3, "10.big/a": 2, "10.big/b": 2, "10.again/a": 3,
+        "11.5.talk/d": 2, "11.5.use/d": 2, "11.again/d": 4
+      }
+    };
+    const expected = k => N[k]._expect || EXPECT[D.lang]?.[id.slice(3) + '/' + k];
+    // 先核对本轮的值，再写记忆和接话。只比较确实说了的部分，允许简答。
+    function correction(r, got, alt) {
+      const v = expected(key); if (!v) return null;
+      const e = typeof v === 'number' ? { n: v } : typeof v === 'string' ? { clock: v } : v;
+      const a = alt || acc()[r.i], s = fold(r.heard || ''), frame = fold(a && a.t), N = Object.assign({}, got, r.slots);
+      const num = x => /^n\.\d+$/.test(x) ? +x.slice(2) : null;
+      let n = num(N.N), m = num(N.N2), want = e.n, bad = '', said = '';
+      if (e.red) want = mem.COLOUR === 'colour.red' ? e.red : mem.COLOUR === 'colour.blue' ? e.blue : null;
+      if (n == null && !e.clock && /^(?:once|twice)\b/.test(s)) n = s.startsWith('once') ? 1 : 2;
+      if (n == null && D.lang === 'es' && /\b(la una|una vez)\b/.test(s)) n = 1;
+      if (e.clock && n != null) {
+        const [hour, minute] = e.clock.split(':').map(Number);
+        if (want && m != null) { if (want !== n) bad = want; n = m; m = null; }
+        else if (want && !/\bat\b|a las/.test(s)) { if (want !== n) bad = want; n = null; }
+        if (n != null) {
+          if (/\{n\} (to|past) \{n2\}/.test(frame) || /not .+half past/.test(frame)) [m, n] = [n, m];
+          if (/\b(half past|thirty|y media|treinta)\b|半|じはん/.test(s + ' ' + frame)) m = 30;
+          if (/\bquarter (past|to)\b|\b(y|menos) cuarto\b/.test(s)) m = 15;
+          if (/\bto\b|\bmenos\b/.test(frame) && m) { n = n === 1 ? 12 : n - 1; m = 60 - m; }
+          if (n !== hour) bad = hour;
+          else if ((m || 0) !== minute) { bad = minute || hour; n = m; }
+        }
+      } else if (want && n != null && n !== want) bad = want;
+      const y = lineOf(cur.n.you) || byId.get(cur.n.you), t = y && y.t || '', part = x => (t.match(x) || [])[0];
+      if (e.pm && /\bmorning\b|de la manana|朝|あさ|早上|上午/.test(s)) bad = part(/evening|tarde|夜|晚上/i) || (D.lang === 'ja' ? '夜' : t);
+      if (e.after != null) {
+        const before = /\bbefore\b|以前|之前|饭前|飯前|yi\s*qian/.test(s), after = /\bafter\b|以后|以後|之后|饭后|飯後|yi\s*hou/.test(s);
+        if (e.after ? before : after) bad = e.after ? (D.lang === 'zh' ? '以后' : 'after') : '以前';
+      }
+      if (!bad) return null;
+      if (typeof bad === 'number') {
+        const q = arr(y && y.p).find(p => p[1] === 'n.' + bad), w = word('N', 'n.' + bad);
+        bad = q ? q[0].replace(/[.,!?。！？，、]/g, '') : bad === 30 && part(/half past|y media|半/i) || (w && w.t) || String(bad);
+        said = n == null ? '' : (word('N', 'n.' + n) || {}).t || String(n);
+      }
+      const fix = arr(cur.n.react).find(x => x.id === e.retry);
+      cur.miss++; const retry = fix && !cur.shown && !later(fix) && line(fix);
+      // 重试只给本轮的示范，不能同时亮出同一小时的整点和半点。
+      let cards = show().slice(0, 1);
+      if (bad === '夜' && !t.includes(bad)) {
+        const c = card(T.nodes[cur.n.next[0]]?.you);
+        if (c && c.t.includes(bad) && fits(c)) cards = [c];
+      }
+      if (e.after && /^(after|以后)$/.test(bad)) {
+        const seq = items.find(i => i.c === 'seq.after' && known.has(i.id));
+        const c = seq && card(seq.id, { ACT: ['daily.dinner'] });
+        if (c && fits(c)) cards = [c];
+      }
+      if (e.red && want) {
+        // 价签随刚才选的颜色变，不能用示范句里另一只包的价钱。
+        const price = items.find(i => i.c === 'tell.price' && known.has(i.id) && /\{N/.test(i.t));
+        const c = price && (D.lang === 'zh' ? { id: price.id, t: price.t.replace(SLOT, word('N', 'n.' + want).t), p: null } : card(price.id, { N: ['n.' + want] }));
+        if (c && fits(c)) cards = [c];
+      }
+      cur.shown = cards; cur.offer = cards.map(c => Object.assign({ right: true }, c));
+      return R({ band: 'near', heard: r.heard, diff: [{ t: bad, at: Math.max(0, (cards[0]?.t || t).indexOf(bad)), n: bad.length, said }],
+        again: retry || null, slow: !!retry, show: retry ? null : cards });
+    }
     function settle(r, by, extra) {
       const n = cur.n, k = key, react = [], slots = {}, A = takes(arr(need(n).take)), asked = holds(cur.say && cur.say.p, {});
+      const got = extra.let ? {} : spoken(r);
+      if (!extra.let && (by === 'voice' || extra.typed)) { const retry = correction(r, got); if (retry) return retry; }
       Object.keys(r.slots || {}).forEach(q => {
         const c = q.replace(/\d/, ''); if (SELF[c] && c !== 'NAME' && denied(c, r.slots[q], r.heard, asked[c])) return;                // 「No, no soy de Perú」：不是秘鲁
         slots[q] = r.slots[q]; if (arr(r.ids).some(i => byId.has(i) && byId.get(i).c === SELF[c])) said[q] = r.slots[q]; if (q !== 'NAME') mem[q] = r.slots[q];
       });
-      const got = extra.let ? {} : spoken(r); Object.keys(got).forEach(c => { if (slots[c] === undefined) slots[c] = mem[c] = got[c]; });
+      Object.keys(got).forEach(c => { if (slots[c] === undefined) slots[c] = mem[c] = got[c]; });
       // 没答上来就往下走：他没说的那样东西，岛民的反应里不许冒出来（别拿他自己的国家当朋友的国家）
       const hide = {}; if (extra.let) { const all = new Set(acc().flatMap(a => (String(a.t).match(SLOT) || []).map(x => /[A-Z]+/.exec(x)[0]))), main = items.filter(x => x.c === n.want).flatMap(x => (String(x.t).match(SLOT) || []).map(q => /[A-Z]+/.exec(q)[0])); all.forEach(c => { if (c === 'NAME' || c === 'WHO' || c === 'WORD' || A.has(SELF[c]) || mem[c] === undefined) return; if (!main.includes(c)) hide[c] = mem[c]; delete mem[c]; }); }
-      const ids = arr(r.ids).filter(i => byId.has(i) && covers(k, [i]).length); if (r.id && byId.has(r.id) && !ids.includes(r.id)) ids.unshift(r.id);
-      const alone = by === 'voice' && !cur.shown && !extra.let, t = { node: k, want: n.want, ids: extra.let ? [] : ids, ok: true, alone, by, help: cur.shown || extra.let ? 0 : r.band === 'near' ? 1 : 2 };
+      const other = twin(k).flatMap(i => (byId.has(i) ? [i] : arr((lineOf(i) || {}).uses))), ids = arr(r.ids).filter(i => byId.has(i) && (covers(k, [i]).length || other.includes(i))); if (r.id && byId.has(r.id) && !ids.includes(r.id)) ids.unshift(r.id);
+      const alone = by === 'voice' && !cur.shown && !extra.let, t = { node: k, want: n.want, ids: extra.let ? [] : ids, ok: !extra.let, alone, by, help: cur.shown || extra.let ? 0 : r.band === 'near' ? 1 : 2 };
       if (r.band === 'near') t.near = true; const said1 = Object.keys(slots).filter(c => c !== 'NAME' && !SELF[c.replace(/\d/, '')] && slots[c] !== '?' && slots[c] !== true).map(c => slots[c]); if (said1.length && !extra.let) t.got = said1; if (cur.slow || cur.read) t.heard = []; if (extra.typed) t.typed = true; if (extra.let) t.let = true; if (!alone) short1[k] = cur.shown || model(); turns.push(t);
-      const a = first(n.react, true); if (a) react.push(a); Object.assign(mem, hide);
+      const a = !(extra.let && expected(k)) && first(n.react, true); if (a) react.push(a); Object.assign(mem, hide);
       let also = arr(r.also).filter(i => !ids.includes(i)); const rest = also.slice();
       let nx = nexts(k);
       for (;;) {                                                            // 一口气说了两件事：下一步已经答过了，直接听反应
-        const hit = also.length ? nx.find(x => covers(x, also).length) : ''; if (!hit) break;
+        const hit = also.length ? nx.find(x => !expected(x) && covers(x, also).length) : ''; if (!hit) break;
         const c = covers(hit, also); also = also.filter(i => !c.includes(i)); seen.add(hit); if (!alone) short1[hit] = null; turns.push({ node: hit, want: N[hit].want, ids: extra.let ? [] : c, ok: true, alone, by, help: t.help, also: true, heard: [] });
         const b = first(N[hit].react, true); if (b) react.push(b); if (N[hit].openq) openq = line(N[hit].openq); nx = nexts(hit);
       }
@@ -206,6 +314,14 @@
       return R({ ok: true, band: r.band, heard: r.heard || '', react, slots, also: rest, let: !!extra.let });
     }
     function missed(r) {
+      // 说成整点时原句型可能只收半点。另听一遍报时或饭前饭后，只用来提示，不靠它放行。
+      const v = expected(key);
+      if (v && r.heard && !r.rude && (typeof v === 'string' || v.clock || v.pm || v.after != null)) {
+        if (v.after != null && /^饭[前后後][。！]?$/.test(r.heard)) { const retry = correction(r, {}); if (retry) return retry; }
+        const take = v.after != null ? ['seq.before', 'seq.after'] : ['time.oclock', 'time.half', 'time.min', 'part.morning'];
+        const A = M.accepts({ take }, { course, upTo }), q = M.judge([r.heard], A, opts());
+        if (q.band === 'clear' || q.band === 'near') { const retry = correction(q, {}, A[q.i]); if (retry) return retry; }
+      }
       if (r.band === 'other' && !r.rude) cur.other++; else cur.miss++;
       const heard = r.rude ? '' : r.heard, base = { band: r.band, heard, rude: !!r.rude };
       if (cur.shown) { if (r.heard || r.rude) return settle({ slots: {}, ids: [], also: [], band: r.band, heard }, 'voice', { let: true }); return R(Object.assign(base, { show: cur.shown })); }
@@ -244,14 +360,17 @@
           pick: cur.kind === 'pick' ? { cards: arr(n.pick.cards).map(c => { const cls = String(c).split('.')[0].toUpperCase(), w = word(cls, c) || card(c) || {}; return { id: c, t: txt(w) || c, r: rdg(w) }; }) } : null };
       },
       hear: alts => hear(alts, false), type: s => hear([s], true), pick, show,
+      skip() { return cur && cur.kind === 'say' ? settle({ band: 'no' }, 'voice', { let: true }) : R({}); },
       cards() { if (!cur || cur.kind !== 'say') return null; if (!cur.three) cur.three = three(); cur.offer = cur.three; return cur.three.map(c => ({ id: c.id, t: c.t, p: c.p, ex: c.ex })); },
       again, read() { if (cur) cur.read = true; return cur && cur.say; },
       go() { if (!cur || cur.kind !== 'rest') return R({}); const a = first(cur.n.react, true), nx = nexts(key); enter(nx.length ? nx[Math.floor(rng() * nx.length) % nx.length] : ''); return R({ ok: true, react: a ? [a] : [] }); },
       ways: () => (cur ? acc() : []), opts: () => (cur ? opts() : null), live: () => (cur ? M.live(acc(), Object.assign({ talk: true }, opts())) : null),
-      result() {
-        const n = turns.length, alone = turns.filter(t => t.alone).length, tap = turns.some(t => t.by === 'tap'), ids = [...new Set([].concat(...turns.map(t => t.ids)))];
-        return { turns: turns.map(t => Object.assign({}, t)), n, alone, spoken: turns.filter(t => t.by === 'voice' && !t.let).length, pass: n > 0 && !cur && alone / n >= PASS, tap,
-          left: turns.filter(t => !t.alone).map(t => ({ node: t.node, want: t.want, you: N[t.node].you || '', show: short1[t.node] || arr(N[t.node].show).concat(N[t.node].you || []).map(card).filter(Boolean).slice(0, 1) })), ids, slots: Object.assign({}, said), picks: picks.map(p => ({ node: p.node, right: p.right, first: p.first })), done: !cur, openq: cur ? null : openq };
+      result(prior) {
+        const all = prior ? prior.concat(turns) : turns;
+        const n = all.length, alone = all.filter(t => t.alone).length, tap = all.some(t => t.by === 'tap'), ids = [...new Set([].concat(...all.map(t => t.ids)))];
+        const right = T.kind === 'island' && tap ? t => t.ok && !t.let : t => t.alone;
+        return { turns: all.map(t => Object.assign({}, t)), n, alone, spoken: all.filter(t => t.by === 'voice' && !t.let).length, pass: n > 0 && !cur && all.filter(right).length / n >= PASS, tap,
+          left: all.filter(t => !right(t)).map(t => ({ node: t.node, want: t.want, you: N[t.node].you || '', show: short1[t.node] || arr(N[t.node].show).concat(N[t.node].you || []).map(card).filter(Boolean).slice(0, 1) })), ids, slots: Object.assign({}, said), picks: picks.map(p => ({ node: p.node, right: p.right, first: p.first })), done: !cur, openq: cur ? null : openq };
       } };
     return D1;
   }

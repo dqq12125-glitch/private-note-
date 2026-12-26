@@ -6,9 +6,10 @@ import { ok, until } from './lib.js';
 const b64u = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 export default async function (C) {
-  const { A, F } = C;
+  // 没带 who 的提示词（和 server/relay.js 一字不差的那一份）：公开版平常不收没带 who 的，用孩子那一栏打开的服务器；成年人、13–17 岁那两份在 t-05、t-19 比
+  const { KID: A, F } = C;
   const CORE = (await import('../../talk-core.js')).default;
-  const U = await C.signup(A, { age: 'adult' });
+  const U = await C.signup(A, { age: 'adult', bare: true });
   const health = (await A.api('GET', '/v1/health')).json, me = (await A.api('GET', '/v1/me', { token: U.token })).json;
   ok(health.talkUse === true && me.talkUse === true, 'GET /v1/health、/v1/me：talkUse: true（认得「上完课去用一用」的聊天）', { h: health.talkUse, m: me.talkUse });
 

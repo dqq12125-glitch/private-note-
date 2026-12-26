@@ -24,83 +24,95 @@
 <main>
 <a class="lang" href="privacy-zh.html">中文</a>
 <h1>Echo Island · Privacy Policy</h1>
-<p class="meta">Echo Island: Language Journey (iPhone app) · Effective 21 December 2026</p>
+<!--release:<p class="meta">Echo Island: Language Journey (iPhone and iPad app) · Effective {{DATE}}</p>-->
 
-<div class="card"><b>In short:</b> your game progress and chat history are saved on your phone, not on our server. An account is only needed for the AI features (talking with islanders, speaking practice in the cloud). When you use them, your voice, the words in the conversation and your in-game nickname pass through our server to an AI provider to be processed; our server does not keep recordings or chat logs. We keep your account details, how many AI minutes you used and what you bought. No ads, no tracking, and we never sell your data.</div>
+<div class="card"><b>In short:</b> your game progress and chat history are saved on your phone, not on our server. Players under 13 play on the phone only: no account, and their voice is not sent to us. Players aged 13 and over can sign in to use online AI. Then your voice, the words and your in-game nickname pass through our server to Google to be processed; our server does not keep recordings or chats. We keep your account details, how much AI you used and what you bought. No ads, no tracking, and we never sell your data.</div>
 
 <h2>1. Who we are</h2>
-<p>Echo Island is made by <b>Echo of Forest Pty Ltd</b>, a company registered in Australia (“we”, “us”). This policy explains what information the app handles, where it goes and what you can do about it. Contact us at <a href="mailto:hello@restaurantweb.com.au">hello@restaurantweb.com.au</a>.</p>
+<p>Echo Island is made by <b>Echo of Forest Pty Ltd</b>, a company registered in Australia (“we”, “us”).<!--release: Address: {{ADDRESS}}. Phone: {{PHONE}}.--> Email: <a href="mailto:hello@restaurantweb.com.au">hello@restaurantweb.com.au</a>. We answer questions about this policy and about children’s information.</p>
 
-<h2>2. What is saved on your phone only</h2>
-<p>Our server keeps no copy of these. Your nickname and what islanders “remember” are sent along while you chat, as section 4 explains; the rest is not sent to us.</p>
+<h2>2. Children under 13</h2>
+<p class="card"><b>For young players:</b> You can play the lessons, the battles and the adventure. Your voice stays on this phone. Don’t tell anyone your full name, school or address in a game. If something feels wrong, tell a grown-up you trust.</p>
 <ul>
-  <li>Game and study progress: monsters, items, answers, review schedule, weekly report, settings.</li>
+  <li><b>Online AI is switched off</b> for players under 13, in every country. We do not ask them for an email address, and they cannot make an account or buy anything.</li>
+  <li>Lessons, scripted conversations, battles and progress stay on the phone. We do not receive the child’s voice, name, age or progress.</li>
+  <li>The phone downloads lesson files, and when the app opens it asks our server which features are open in this place. That question contains nothing about the player. As with any website, our server sees the network address when this happens. We use it only to answer, to stop abuse and to follow local rules.</li>
+  <li>A child cannot publish anything or contact other players.</li>
+  <li><b>Parents:</b> if you think your child has made an account with us, write to <a href="mailto:hello@restaurantweb.com.au">hello@restaurantweb.com.au</a>. You can ask what we hold, tell us to stop using it, and have it deleted. We do not ask for identity papers.</li>
+</ul>
+
+<h2>3. What is saved on your phone only</h2>
+<p>Our server keeps no copy of these. Your nickname and what islanders “remember” are sent along while you chat, as section 5 explains.</p>
+<ul>
+  <li>Game and study progress, answers, review schedule, weekly report, settings.</li>
   <li>Your in-game nickname and the look you picked for your character.</li>
-  <li>Chat history with islanders (the last 30 chats) and the small things islanders “remember” (names, schools, addresses and phone numbers are filtered out).</li>
+  <li>Chat history with islanders (the last 30 chats). For adults only: small things islanders “remember” (names, schools, addresses and phone numbers are filtered out).</li>
+  <li>You can record your first line on day one and your practice in “One minute about you”. The app saves the latter separately for each language and island on this device. These practice recordings are not uploaded or included in game progress backups. In “Talk again” you can play them back, or choose “Delete the recordings” to remove that language’s practice recordings. Clearing progress deletes the first line and the current language’s recordings. Recordings for other languages stay on this device.</li>
   <li>The parent PIN, stored only as a salted hash.</li>
   <li>An error log for troubleshooting. Backups go to the “Files” app on your iPhone; deleting the app deletes them.</li>
 </ul>
 
-<h2>3. What our server keeps (only if you sign in)</h2>
+<h2>4. What our server keeps (only if you sign in, 13 and over)</h2>
 <table>
-  <tr><th>Information</th><th>Why</th></tr>
-  <tr><td>Email address (if you sign in with email), or the user ID Apple gives us (if you use Sign in with Apple; this may be a private relay email)</td><td>To create your account and let you sign in on another phone</td></tr>
-  <tr><td>Age group (under 13 / 13–17 / adult), interface language, level (0–5), time zone offset</td><td>Parental consent rules, replies in your language and at your level, resetting the daily allowance at your midnight</td></tr>
-  <tr><td>Parent’s email address and the consent status (accounts under 13 only)</td><td>To ask a parent for consent and let them withdraw it</td></tr>
-  <tr><td>Daily AI usage (seconds of chat, number of speaking checks and other AI requests) and your AI time-pack balance</td><td>To apply the daily allowance and your purchases</td></tr>
-  <tr><td>Purchase records from Apple: transaction IDs, product, expiry and status. We never see card or payment details.</td><td>To unlock membership and add AI time packs</td></tr>
-  <tr><td>A reported conversation: the last few lines, the reason, your age group. Kept 90 days, then deleted.</td><td>Only when you tap “Report” on an AI line, so we can check it and improve safety</td></tr>
-  <tr><td>Sign-in sessions (stored as a hash), one-time login codes (expire in minutes), short-lived rate-limit counters (keyed hashes, not raw IP addresses or emails)</td><td>Security and abuse prevention</td></tr>
+  <tr><th>Information</th><th>Why we need it</th><th>When it is deleted</th></tr>
+  <tr><td>Email address, or the user ID Apple gives us (this may come with a private relay email)</td><td>To create your account and let you sign in on another phone</td><td>When you delete the account</td></tr>
+  <tr><td>Age group (13–17 or adult), app language, level (0–5), time zone</td><td>To apply the right safety rules, answer in your language and at your level, and reset the daily allowance at your midnight</td><td>When you delete the account</td></tr>
+  <tr><td>A number Apple gives your Apple account for this app</td><td>So that a message from Apple, for example that a parent took back permission, reaches the right account</td><td>When you delete the account</td></tr>
+  <tr><td>Daily AI use (seconds of chat, number of checks)</td><td>To count the daily allowance</td><td>After 40 days</td></tr>
+  <tr><td>Purchases reported by Apple (transaction number, product, expiry, status) and time pack balance. We never see card details.</td><td>To unlock what you bought</td><td>When you delete the account. The transaction number of a time pack stays, without your account, so that one purchase cannot count twice.</td></tr>
+  <tr><td>Apple’s messages about purchases (a message number and the time)</td><td>So that one message is not handled twice</td><td>After 60 days</td></tr>
+  <tr><td>Lines you report: the last few lines, the reason, your age group</td><td>To check and improve safety</td><td>After 90 days, or when you delete the account</td></tr>
+  <tr><td>Sign-ins (stored as a hash)</td><td>To keep you signed in</td><td>After 180 days without use</td></tr>
+  <tr><td>One-time login codes; scrambled counters made from the network address or email</td><td>Security, and stopping abuse</td><td>Codes expire after 10 minutes; both are cleared within 2 days</td></tr>
+  <tr><td>How many times the help card opened, per day and per country or state. No account, no words.</td><td>Some laws ask us to count and publish this</td><td>3 years</td></tr>
+  <tr><td>Backups of the database</td><td>To recover from faults</td><td>Within 30 days</td></tr>
 </table>
+<p>If Apple tells us that a signed-in player is under 13, we pause the account, write to its email address, and delete it after 7 days unless its adult owner signs in on a device where Apple confirms the age. If Apple tells us that a parent took back permission, we pause the account at once and delete it after 30 days.</p>
 
-<h2>4. AI features: what is sent for processing</h2>
+<h2>5. Online AI: what is sent, and to whom</h2>
 <ul>
-  <li><b>Talking with islanders:</b> your voice, the text of the conversation, your in-game nickname (up to 16 letters and numbers), the few small things that islander “remembers” from earlier chats, your level and interface language.</li>
-  <li><b>Speaking practice:</b> on iPhone, your answer is first recognised on the phone by Apple’s built-in speech recognition and the audio is not uploaded. Only if the phone can’t do it (or didn’t catch that answer) is that one answer sent to the AI provider to be transcribed.</li>
-  <li><b>Feedback, translation, read-aloud and “practice made for you”:</b> the sentences involved; for practice sentences, only the words to practise and a difficulty level.</li>
+  <li><b>Talking with islanders:</b> your voice, and the words you say or type; your in-game nickname (up to 16 letters and numbers), your level, your app language and the language you are learning; the islander, topic or everyday situation you chose; the sentences and words to practise in that talk (including anything you filled into a sentence yourself, such as a name); and game details the topic needs, such as your companion’s nickname or what is in your basket. For adults, also what that islander “remembers”.</li>
+  <li>During a talk, your last lines are sent once more to check which step you have finished. If a line was not heard clearly, its sound may be sent again.</li>
+  <li><b>Speaking practice:</b> your phone recognises your answer first, with Apple’s speech recognition, and that audio stays on the phone. A line the phone could not understand, or every line if this phone cannot use its own recognition, is sent to be transcribed, but only after you have signed in and agreed.</li>
+  <li><b>Feedback, translation, read-aloud and practice made for you:</b> the sentences or words involved.</li>
 </ul>
-<p>This goes from the app to our server, and from our server to the AI provider. Our server does not store the audio or the conversation (except a conversation you report). Our AI provider is one of:</p>
-<ul>
-  <li><b>Alibaba Cloud Model Studio</b> (Alibaba Cloud, servers in mainland China), or</li>
-  <li><b>Google Gemini API</b> (Google LLC, servers in the United States and other countries).</li>
-</ul>
-<p>The app tells you which one is in use before you agree, and asks again if we change it. The provider handles the data under its own terms and privacy policy. Replies are generated by AI and labelled “AI-generated” in the app.</p>
+<p>This goes from the app to our server, and from our server to <b>Google (Gemini API)</b>, which produces the answers. Our server does not store the audio or the conversation, except lines you report. Google caches this content for a short time, up to two days. It keeps it for 55 days to detect misuse, which includes improving its own misuse detection, and authorised Google staff may look at a piece of it when Google’s filters flag it. Google does not use it to train its other AI models. Google may process it in the United States and other countries.</p>
+<p>The app names the AI company before you agree, and asks you again if we change it. Islanders are computer characters run by AI. We make no voiceprint, and we do not use your voice to recognise who you are.</p>
 
-<h2>5. Other companies that help us</h2>
+<h2>6. Where AI chat is open, and how we work out age and place</h2>
 <ul>
-  <li><b>Cloudflare</b> hosts our server and database. Like any web host it processes your IP address to deliver requests.</li>
-  <li><b>Resend</b> sends sign-in codes and parental consent emails.</li>
-  <li><b>Apple</b> handles Sign in with Apple, in-app purchases and on-device speech recognition.</li>
-</ul>
-<p>These companies may store data outside Australia (for example in the United States). We share only what each one needs to do its job.</p>
-
-<h2>6. What we don’t collect</h2>
-<p>Real names, photos, contacts, precise or coarse location, advertising identifiers, or recordings kept on our server. The app has no ads and no third-party analytics or tracking. We do not sell or rent personal information.</p>
-
-<h2>7. Children</h2>
-<ul>
-  <li>Anyone can play without an account. The AI features need an account.</li>
-  <li>If the account is for a child under 13, a parent must agree by email before the child can use the AI features. The email must go to the parent’s own address, and the parent can withdraw consent at any time with the link in that email.</li>
-  <li>Islanders stay in their game role, talk only about the game and everyday topics, and do not ask for personal information. If a child says they are sad, scared or being bullied, the islander tells them to talk to a parent or teacher, and the chat is flagged for the parent (on the phone only).</li>
-  <li>In kids mode, buying anything needs the parent PIN.</li>
+  <li>AI chat is not available in New York State yet. In some other US states it is open only to adults for now. If we cannot tell which US state you are in, AI chat stays off.</li>
+  <li><b>Age:</b> the app asks who is playing. On newer iPhones it can also ask Apple for an age range. We use the lower of the two. On the phone we keep only the result (child, teen or adult), not Apple’s numbers. The result goes to our server with a request, only so that the right rules and suitable topics apply. We do not send your age to Google or anyone else.</li>
+  <li><b>Place:</b> we look at the country and state of the network address while a request is being answered, and at the country of your App Store. We save neither.</li>
 </ul>
 
-<h2>8. How long we keep it</h2>
-<p>Account information, usage and purchase records are kept while the account exists. Reported conversations are deleted after 90 days. Login codes expire within minutes; sessions expire after a period of no use.</p>
-
-<h2>9. Your choices and rights</h2>
+<h2>7. Other companies that help us</h2>
 <ul>
-  <li><b>Delete your account:</b> in the app, Settings → Account &amp; Membership → Delete account. Everything on our server tied to you is deleted immediately, including unused AI time-pack minutes, and your Sign in with Apple authorisation is revoked. If you have a membership, cancel the subscription in the App Store as well. We keep the record of an AI time-pack purchase, with your account removed, so the same purchase can’t be counted twice. Your progress on the phone stays until you delete the app.</li>
-  <li><b>Stop using AI:</b> sign out; nothing more is sent.</li>
-  <li><b>Access or correct your data, or ask a question:</b> email <a href="mailto:hello@restaurantweb.com.au">hello@restaurantweb.com.au</a>. We reply within 30 days.</li>
+  <li><b>Cloudflare</b> hosts our server and database. Like any web host it processes your network address to deliver requests.</li>
+  <li><b>Resend</b> sends sign-in codes and account emails.</li>
+  <li><b>Apple</b> handles Sign in with Apple, purchases, age range and on-device speech recognition.</li>
+</ul>
+<p>These companies may store data outside Australia, for example in the United States. Each gets only what it needs for its job.</p>
+
+<h2>8. What we don’t collect</h2>
+<p>Birthdays, photos, contacts, your exact location or advertising identifiers. The app has no ads and no third-party analytics. We do not follow you across other apps or websites, so a “Do Not Track” signal changes nothing. We do not sell, rent or share personal information for advertising.</p>
+
+<h2>9. Safety in AI chat</h2>
+<p>If a player writes or says something about suicide, self-harm, an eating disorder, violence or other serious distress (such as wanting to run away from home), the app shows a card with people to call. How this works, and how often it happened, is on the <a href="safety-en.html">safety page</a>.</p>
+
+<h2>10. Your choices and rights</h2>
+<ul>
+  <li><b>Delete your account:</b> Settings → Account &amp; Membership → Delete account. The data in section 4 is deleted right away, except the two items named there (time pack transaction numbers without your account, and backups). If you have a membership, cancel the subscription in the App Store too. Once the server confirms the deletion, the app also removes your first line and all “One minute about you” recordings in every language on this device.</li>
+  <li><b>Stop using AI:</b> sign out. After that your voice, words and nickname are not sent.</li>
+  <li><b>See or correct your data, or ask a question:</b> email <a href="mailto:hello@restaurantweb.com.au">hello@restaurantweb.com.au</a>. We reply within 30 days.</li>
   <li>If you are in Australia and not happy with our answer, you can complain to the Office of the Australian Information Commissioner (oaic.gov.au).</li>
 </ul>
 
-<h2>10. Security</h2>
-<p>All connections use HTTPS. Sign-in tokens are stored only as hashes, and the token Apple gives us for account deletion is encrypted. No system is perfectly secure, but we limit what we keep.</p>
+<h2>11. Security</h2>
+<p>All connections use HTTPS. Sign-in tokens are stored only as hashes. No system is perfectly secure, so we limit what we keep.</p>
 
-<h2>11. Changes</h2>
-<p>If we change this policy we will update the date above, and for important changes the app will ask you to agree again.</p>
+<h2>12. Changes</h2>
+<p>If we change this policy we update the date above. For important changes the app asks you to agree again.</p>
 </main>
 </body>
 </html>

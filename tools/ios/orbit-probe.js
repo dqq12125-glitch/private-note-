@@ -10,6 +10,7 @@ const ENGINES = arg('engines', 'webkit,chromium').split(',');
 
 (async () => {
   const srv = await L.serve();
+  let passed = 0;
   for (const engine of ENGINES) {
     const browser = await L.launch(engine);
     for (const orient of ['portrait', 'landscape']) for (const ctl of ['joy', 'pad']) {
@@ -47,11 +48,12 @@ const ENGINES = arg('engines', 'webkit,chromium').split(',');
         });
         console.log(engine, orient, ctl, JSON.stringify({ sw, on2, r }));
         await t.p.screenshot({ path: path.join(L.OUT, 'orbit-probe-' + engine + '-' + orient + '-' + ctl + '.png') });
+        passed++;
       } catch (e) { console.log(engine, orient, ctl, 'ERR', String(e.message).slice(0, 300)); }
       finally { if (t) await t.p.context().close().catch(() => {}); }
     }
     await browser.close();
   }
   srv.close && srv.close();
-  process.exit(0);
+  process.exit(passed ? 0 : 1);
 })();

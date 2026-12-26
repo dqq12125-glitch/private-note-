@@ -33,7 +33,7 @@ const want = s => !ONLY || ONLY.includes(s);
 // ---------- 小样：v1 = 前 30 句，v2 = 前 28 句（更新时少了两句，要删掉） ----------
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'echo-packs-web-'));
 const V1 = '20261120.1', V2 = '20261120.2';
-const bargs = (ver, only) => B.args(['--lang', 'en', '--ver', ver, '--only', String(only), '--bundle', '40000', '--core', '60000', '--out', TMP, '--quiet']);
+const bargs = (ver, only) => B.args(['--lang', 'en', '--ver', ver, '--only', String(only), '--bundle', '24000', '--core', '36000', '--out', TMP, '--quiet']);
 B.build(bargs(V1, 30));
 B.catalog(B.args(['--catalog', '--out', TMP]));
 const CAT1 = fs.readFileSync(path.join(TMP, 'catalog.json'), 'utf8');
@@ -117,7 +117,7 @@ const SAVE = learner => ({
   async function openPage(ctx, query, o) {
     o = o || {};
     const p = await ctx.newPage();
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(8000); p.setDefaultNavigationTimeout(90000);
     p.logs = [];
     p.on('console', m => p.logs.push(m.text()));
     p.on('pageerror', e => { errs.push(e.message); console.log('  [err]', e.message); });

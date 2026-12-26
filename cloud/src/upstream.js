@@ -18,7 +18,8 @@ export const TTS_PATH = '/api/v1/services/aigc/multimodal-generation/generation'
 
 // 这一次用哪家：登录以后 R.prov 已经按账号定好（aiCall / talkRun / asrRun 调 setProv）；没定就用总的配置
 export const provOf = (cfg, U) => (U && cfg.providerMinor && (U.age_group === 'child' || U.age_group === 'teen') ? cfg.providerMinor : cfg.provider);
-export function setProv(R, U) { R.prov = provOf(R.cfg, U); return R.prov; }
+// 按账号和手机两边取小以后的年龄算（who.js 的 setWho 先定好 R.provAge；没有就只看账号）
+export function setProv(R, U) { R.prov = provOf(R.cfg, 'provAge' in R ? { age_group: R.provAge } : U); return R.prov; }
 const gem = R => (R.prov || R.cfg.provider) === 'gemini';
 
 // HTTP：回 JSON；阿里云报错（密钥、欠费、限流……）时带着它的错误代码抛 ProviderError（和中转服务的 up 一样）
@@ -26,16 +27,16 @@ export async function dsPost(R, path, body, ms) {
   const url = base(R, 'http') + path;
   let r, o;
   try {
-    r = await fetchT(url, { method: 'POST', headers: { Authorization: 'Bearer ' + R.cfg.ds.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, ms || 12000);
-    o = await r.json();
+    [r, o] = await fetchT(url, { method: 'POST', headers: { Authorization: 'Bearer ' + R.cfg.ds.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, ms || 12000, res => res.json());
   } catch (e) { throw new ProviderError(e && e.name === 'AbortError' ? 'timeout' : 'network'); }
   if (!r.ok || o.error || (o.code && !o.choices && !o.output)) throw new ProviderError((o && o.error && (o.error.code || o.error.type)) || (o && o.code) || r.status);
   return o;
 }
 
 // 文字模型（评语、打勾、点评、出题、翻译、检测判分）：body 是 talk-core 拼好的 chat 请求（不带 model），回 { choices: [{ message: { content } }] }
-export function evalPost(R, body, ms) {
-  if (gem(R)) return gmText(R, body, ms);
+// judge：聊完的评价（要靠它看出「让人担心的话」，gemini.js 的 safetyOf）
+export function evalPost(R, body, ms, judge) {
+  if (gem(R)) return gmText(R, body, ms, judge);
   return dsPost(R, EVAL_PATH, Object.assign({}, body, { model: R.cfg.ds.evalModel }), ms);
 }
 

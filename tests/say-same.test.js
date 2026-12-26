@@ -5,7 +5,7 @@ const R = path.join(__dirname, '..') + '/', rd = f => fs.readFileSync(R + f, 'ut
 let bad = 0; const ok = (v, s, x) => { console.log((v ? '✓ ' : '✗ ') + s + (v || x === undefined ? '' : '\n    ' + JSON.stringify(x))); if (!v) bad++; };
 const UIS = ['zh', 'en', 'es', 'pt', 'ja', 'zh-Hant', 'id'];
 
-let D = null; const w = { EchoI18n: { add: d => { D = d; } } }; w.window = w;
+const D = {}, w = { EchoI18n: { add: d => { for (const l of Object.keys(d)) Object.assign(D[l] || (D[l] = {}), d[l]); } } }; w.window = w;
 vm.runInContext(rd('teach/strings.js'), vm.createContext(w), { filename: 'teach/strings.js' });
 const te = (l, k) => D[l]['te.' + k] || '', all = (k, f) => UIS.filter(l => !f(te(l, k), l)).map(l => l + '：' + te(l, k));
 
@@ -21,14 +21,17 @@ ok(!all('ad.age', s => /13/.test(s) && !/14/.test(s)).length, '同意那一页�
 
 // ③ 公开版家长设置的说明：写的是代码真的怎么算（一节课开锁；冒险时间照样算；一节课、一个委托换 10 分钟）
 const g = rd('game.js'), ta = rd('teach/app.js');
-ok(/L\.pract = \(L\.pract \|\| 0\) \+ 1/.test(ta) && /extra \* 10/.test(g) && /kidMode\(\) && \(TE \|\| S\.settings\.gate !== false\)/.test(g), '代码还是这么算的（改了的话，te.set.gate.d、te.set.lim.d、te.adv.more 也要改）');
+ok(/L\.pract = \(L\.pract \|\| 0\) \+ 1/.test(ta) && /bonusMin = \(n, c\) => Math\.min\(c\.max \|\| 0, n \* 10\)/.test(g) && /Math\.max\(L\.quests \|\| 0, \(L\.chatGoals \|\| 0\) - 1\) \+ \(L\.pract \|\| 0\)/.test(g) && /kidMode\(\) && \(TE \|\| S\.settings\.gate !== false\)/.test(g), '代码还是这么算的（改了的话，te.set.gate.d、te.set.lim.d、te.adv.more 也要改）');
+// 几门语言合着算（2026-12-25）：代码把几门的加起来，七种语言的说明也都这么写
+{ const W = { zh: /几门语言合着算/, 'zh-Hant': /合起來算/, en: /added up over all languages/, es: /sumando todos los idiomas/, pt: /somando tod[ao]s/, ja: /合わせて/, id: /semua bahasa/ }, bad = all('set.lim.d', (s, l) => !W[l] || W[l].test(s));
+  ok(/used: sum\(o\.p\), extra: sum\(o\.x\)/.test(g) && UIS.every(l => W[l]) && !bad.length, '冒险时间几门语言合着算：代码和说明都是', bad); }
 ok(['te.set.gate.d', 'te.set.lim.d', 'te.set.lim.s', 'te.adv.more', 'te.set.kid.d', 'te.set.kid.to'].every(k => g.includes("'" + k + "'")), '公开版的家长设置用的是这几句');
 const OLD = /每日复习|每日複習|6 句|周报|週報|Daily review|Weekly report|Repaso diario|Informe semanal|Revisão diária|Relatório semanal|おさらい|週のレポート|Ulasan harian|Laporan mingguan/;
 ['set.gate.d', 'set.lim.d', 'set.lim.s', 'adv.more', 'set.kid.d', 'set.kid.to'].forEach(k => ok(!all(k, s => s && !OLD.test(s)).length, 'te.' + k + '：没有以前的规矩（每日复习、说满 6 句、周报）', all(k, s => s && !OLD.test(s))));
 ok(!all('set.lim.d', s => /10/.test(s)).length && !all('adv.more', s => /10/.test(s) && s.includes('{n}')).length, '换多少分钟写着');
 
 // ④ 日语：「会員」都叫メンバーシップ
-{ const hit = []; Object.entries(D.ja).forEach(([k, s]) => { if (/会員/.test(s)) hit.push(k); }); if (/会員/.test(rd('i18n/ja.js'))) hit.push('i18n/ja.js'); ok(!hit.length && /メンバーシップ/.test(te('ja', 'ad.buy')), '日语的会员只有一个叫法：メンバーシップ', hit); }
+{ const hit = []; Object.entries(D.ja).forEach(([k, s]) => { if (/会員/.test(s)) hit.push(k); }); if (/会員/.test(rd('i18n/ja.js'))) hit.push('i18n/ja.js'); ok(!hit.length && /メンバーシップ/.test(te('ja', 'me.acc')), '日语的会员只有一个叫法：メンバーシップ', hit); }
 
 // ⑤ 西语：女船长
 ok(JSON.parse(rd('tools/course/es/lines.json')).terms ? JSON.stringify(JSON.parse(rd('tools/course/es/lines.json')).terms).includes('Capitana Polly') : rd('tools/course/es/lines.json').includes('Capitana Polly'), '西语课的船长牌子：Capitana Polly');

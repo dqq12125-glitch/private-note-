@@ -302,6 +302,8 @@
     // 商店店员：琥珀黄的帽子和围裙（和商店的屋顶一个颜色）
     clerk: { id: 'clerk', skin: '#ffdcc2', hair: '#1b1b1b', style: 'short', eye: '#3a2a20', hat: 'cap', hatC: '#f29b2b', shirt: '#fff8ec', apron: '#f29b2b', bottom: '#5d4037' },
     leader: { id: 'leader', skin: '#f1c7a0', hair: '#3e2723', style: 'spiky', eye: '#3a2a20', shirt: '#e53935', coat: '#263238', bottom: '#212121' },
+    // 第 1 座岛的岛主鹦鹉船长（2026-12-22 起是自己的模型，女船长；原来和最后一座岛的岛主共用 leader）
+    polly: { id: 'polly', skin: '#db915d', hair: '#3a2822', style: 'bun', eye: '#5a3018', hat: 'band', hatC: '#d8452f', shirt: '#9f503a', shirt2: '#f3e6cb', coat: '#1f5d4c', bottom: '#3f3f4b', shoes: '#76513b' },
     hiker: { id: 'hiker', skin: '#e8b88f', hair: '#5d4037', style: 'short', eye: '#3a2a20', hat: 'straw', shirt: '#8d6e63', bottom: '#4e342e', bag: '#ff8f00' },
     grunt: { id: 'grunt', skin: '#f1d0b8', hair: '#4a4a55', style: 'short', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', shoes: '#22252c' },
     gruntF: { id: 'gruntF', skin: '#f6d5c0', hair: '#5a4a6a', style: 'ponytail', eye: '#3a3a4a', hat: 'cap', hatC: '#5a5f6e', hatLogo: '#cfd4dc', shirt: '#cfd4dc', jacket: '#5a5f6e', bottom: '#3a3f4b', skirt: true, shoes: '#22252c' },
@@ -401,11 +403,12 @@
   // 写了 id 的就是它；没写的（剧情里临时写的造型）挑最像的：先看男女、老小、帽子，再看衣服和头发的颜色
   const MODELS = {}; Object.keys(LOOKS).forEach(k => { MODELS[LOOKS[k].id] = LOOKS[k]; }); VILLAGERS.forEach(v => { MODELS[v[2].id] = v[2]; }); TRAINERS.forEach(t => { if (!MODELS[t[1].id]) MODELS[t[1].id] = t[1]; });
   Object.keys(MODELS).forEach(id => { if (!LOOKS[id]) LOOKS[id] = MODELS[id]; });   // 村民和训练师也能按名字写：look: 'msli'、look: 'chefmei'
-  const HERO = { boy: 1, girl: 1, leo: 1, mia: 1, prof: 1, whisper: 1, rumble: 1, mute: 1, champion: 1 };   // 主角、对手、有名字的大角色：别人不许长成他们
+  const HERO = { boy: 1, girl: 1, leo: 1, mia: 1, prof: 1, whisper: 1, rumble: 1, mute: 1, champion: 1, polly: 1 };   // 主角、对手、有名字的大角色：别人不许长成他们
   const FEM = { long: 1, bob: 1, pigtails: 1, ponytail: 1, bun: 1 }, near = {};
   const hex3 = h => { const m = /^#([0-9a-f]{6})$/i.exec(h || ''), n = m ? parseInt(m[1], 16) : 0x888888; return [n >> 16, (n >> 8) & 255, n & 255]; }, cdist = (a, b) => { const p = hex3(a), q = hex3(b); return (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2])) / 765; };
   const grey = h => { const c = hex3(h), a = Math.max(...c), b = Math.min(...c); return a > 140 && a - b < 34; };
   function modelOf(look) {
+    if (typeof look === 'string') { if (MODELS[look]) return look; look = LOOKS[look] || {}; }   // 只写了名字（look: 'guard'）也认，不能拿去猜最像的：雨果说话时头像成了 Kai
     if (look && look.id && MODELS[look.id]) return look.id;
     const key = JSON.stringify(look); if (near[key]) return near[key];
     let best = 'student', bs = 1e9; const fem = l => !!(FEM[l.style] || l.skirt), top = l => l.coat || l.jacket || l.shirt;
@@ -419,5 +422,31 @@
   }
   const art = (look, face) => (look && look.fit && window.EchoFit && EchoFit.img && EchoFit.img(look, modelOf(look), face)) || (window.ECHO_BASE || '') + 'assets/people2d/' + modelOf(look) + (face ? '_p' : '') + '.webp';
 
-  window.EchoPeople = { modelOf, MODELS, drawPerson, atlas, portrait, standing, drawnPortrait, drawnStanding, LOOKS, VILLAGERS, TRAINERS, shade };
+  // ---------- 玩家长什么样（看是谁在用，who.js） ----------
+  // 成年人只有大人的样子：S.player.fig 记着选了哪个；没选过先当 tr2（以前选过女孩的 tr3），不会是男孩女孩。
+  // 别的人（孩子、青少年、家庭版、还不知道是谁）和以前一样，只看 S.player.gender。
+  // gender 一直都记：对手是谁、念台词用男声女声靠它；fig 和它对不上就听它的（大地图、对战也是看它拿 LOOKS.boy / girl，成年人的由 setup.js 的 applyLook 换好）
+  const GROWN = { tr2: 'boy', tr3: 'girl' };   // 大人的样子: 记成哪种 gender（每种第一个是默认的）
+  const BASE = { boy: Object.assign({}, LOOKS.boy), girl: Object.assign({}, LOOKS.girl) };
+  const hero = {
+    grown: () => { const W = window.EchoWho; return !!(W && W.can && W.can('adultLook')); },
+    ids: () => (hero.grown() ? Object.keys(GROWN) : ['boy', 'girl']),
+    is: id => id === 'boy' || id === 'girl' || Object.prototype.hasOwnProperty.call(GROWN, id),
+    gender: id => GROWN[id] || (id === 'girl' ? 'girl' : 'boy'),
+    id: S => {
+      const p = (S && S.player) || {}, g = p.gender === 'girl' ? 'girl' : 'boy'; if (!hero.grown()) return g;
+      return GROWN[p.fig] && (GROWN[p.fig] === g || !p.gender) ? p.fig : Object.keys(GROWN).find(k => GROWN[k] === g);
+    },
+    asked: S => { const p = (S && S.player) || {}; return hero.grown() ? !!GROWN[p.fig] : !!p.gender; },   // 自己选过没有
+    // 选好了：记进存档，大地图和对战马上跟着换
+    set: (S, id) => {
+      if (!S || !hero.ids().includes(id)) return false;
+      S.player = S.player || {}; S.player.gender = hero.gender(id); if (hero.grown()) S.player.fig = id;
+      if (window.EchoSetup && EchoSetup.look) EchoSetup.look(); return true;
+    },
+  };
+  // 岛民写的 look: 'boy' / 'girl'：成年人玩的时候 LOOKS.boy / girl 是他自己的样子，别人要用原来的
+  const lookOf = id => (BASE[id] && hero.grown() ? BASE[id] : LOOKS[id]);
+
+  window.EchoPeople = { modelOf, MODELS, drawPerson, atlas, portrait, standing, drawnPortrait, drawnStanding, LOOKS, VILLAGERS, TRAINERS, shade, hero, lookOf };
 })();

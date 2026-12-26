@@ -154,6 +154,8 @@
     if (!inf || cur || pend) return Promise.resolve(false);
     const l = C.lesson(id);
     const job = jobOf(inf, l.errand);
+    const teach = S() && S().teach;
+    inf.review = !!(inf.opening && teach && teach.err && teach.err[id] && teach.done && teach.done[id] && teach.done[id].b != null);
     note('run:' + id);
     if (where(envOf(inf)) === 'lesson') return inLesson(inf, job, o);
     return new Promise(res => {
@@ -176,12 +178,11 @@
       setTimeout(tick, 200);
     });
   }
-  // 0–6 秒换地图的时候：写一句去找谁，放今天那句话（第一个能直接念的回声）
+  // 0–6 秒换地图的时候放今天那句话（第一个能直接念的回声）
   function cue(inf) {
-    const E = ET().E, C = ET().course, l = C && C.lesson(inf.id);
-    if (E && E.toast) E.toast(t('home.tell', { name: ET().name ? ET().name(inf.who) : inf.who }));
+    const C = ET().course, l = C && C.lesson(inf.id);
     if (T_.fast || !ET().say) return;
-    for (const id of (l && l.items) || []) {
+    for (const id of (l && l.items.slice(inf.review ? 3 : 0)) || []) {
       let e = C.get(id); if (e && e.t && /\{/.test(e.t) && e.ex) e = C.get(e.ex);
       if (e && e.t && !/\{/.test(e.t)) { Promise.resolve(ET().say(e)).catch(() => {}); break; }
     }
@@ -226,7 +227,8 @@
     let go = 'play';
     const flow = async () => {
       w.calm(true);
-      if (inf.opening && !(S().player && S().player.gender)) await pickLook(box);
+      if (hero().grown() ? !hero().asked(S()) : inf.opening && !hero().asked(S())) await pickLook(box);   // 成年人：没选过的，进地图以前就问
+      if (root.EchoSetup && root.EchoSetup.look) root.EchoSetup.look();
       if (c.quit) return 'not';
       const sp = w.spot(inf.map, inf.opening ? ECHO_AT : inf.npc, 8, 12);
       if (!sp) throw new Error('no spot ' + inf.map + '/' + inf.npc);
@@ -236,7 +238,10 @@
       const n = inf.opening ? echoOnBeach(SC) : w.npc(inf.npc);
       if (!n) throw new Error('no npc ' + inf.npc);
       c.n = n;
-      // 跑过去：只有脚印，没有字
+      // 指令跟脚印一起收走，给右上角的退出键留出位置。
+      const task = doc().createElement('span');
+      task.className = 'te-er-task'; task.textContent = ET().tell(inf.id, inf.who);
+      box.querySelector('.te-er-feet').appendChild(task);
       feet(box, true);
       n.face = { up: 'down', down: 'up', left: 'right', right: 'left' }[sp.face] || 'down';
       for (const d of sp.path) { if (c.quit) break; await SC.walkPlayer(d, 1); }
@@ -266,9 +271,13 @@
     }
   }
   // 现在就学：今天这一节上完了，计划给的是「今天完了 + 下一节」，直接上下一节（和上课收尾页的「再学一节」一样）
-  function nextLesson() {
+  function nextJob() {
     const T = ET(), td = T.plan && T.plan.today ? T.plan.today() : null;
-    if (T.open) T.open(td && td.kind !== 'lesson' && td.more ? td.more : td || undefined);
+    return td && td.kind !== 'lesson' && td.more ? td.more : td || undefined;
+  }
+  function nextLesson() {
+    const T = ET();
+    if (T.open) T.open(nextJob());
   }
   // 演完以后去哪儿：今天够了 → 首页；现在就学 → 下一节；再玩一会儿 / 去 1 号路玩 → 留在大地图
   function afterGo(go) {
@@ -312,18 +321,23 @@
     return b;
   }
 
-  // 选样子：两张图，不写男孩女孩
+  // 选样子：两张图，不写男孩女孩。给哪两个看是谁在用（people.js 的 hero：成年人是两个大人）
+  const hero = () => root.EchoPeople.hero;
+  function lookCards(K, done) {
+    const one = (id, i) => K.tag({ pic: 'assets/people2d/' + id + '_p.webp', t: '', label: t('e.look') + ' ' + (i + 1), onTap: () => {
+      hero().set(S(), id); if (ET().save) ET().save();
+      note('look:' + id); done(id);
+    } });
+    const row = K.row(hero().ids().map(one), { even: true });
+    return [K.title(t('e.look')), row];
+  }
   function pickLook(box) {
     return new Promise(res => {
       const C = ET().course, Kt = root.TeachKite, d = doc();
       const el = d.createElement('div'); el.className = 'te-er-pick'; box.querySelector('.te-er-les').appendChild(el);
       const K = Kt.mount(el, { lang: C.lang, mean: ET().meanLang || 'en' });
       const scr = K.screen({ sand: true, grass: false });
-      const one = g => K.tag({ pic: 'assets/people2d/' + g + '_p.webp', t: '', label: t('e.look') + ' ' + (g === 'boy' ? 1 : 2), onTap: () => {
-        const s = S(); s.player = s.player || {}; s.player.gender = g; if (ET().save) ET().save();
-        note('look:' + g); K.destroy(); el.remove(); res(g);
-      } });
-      scr.dune.append(K.title(t('e.look')), K.row([one('boy'), one('girl')], { even: true }));
+      scr.dune.append(...lookCards(K, id => { K.destroy(); el.remove(); res(id); }));
     });
   }
 
@@ -366,19 +380,29 @@
     const open = order[order.length - 1] || '';
     return { pick: pick || open, open };
   }
+  // 第一次已经领过伙伴。博士说「很高兴认识你」，孩子请她重复，再接「我也很高兴」。
+  function reviewTalk(C, inf) {
+    const [hello, again, reply] = C.lesson(inf.id).items.slice(3), tk = C.get(inf.talk);
+    const say = [Object.assign({ item: hello }, C.get(hello))], last = Object.values(tk.nodes).find(n => n.openq);
+    return { id: inf.talk, lesson: inf.id, who: inf.who, kind: 'use', start: 'again', nodes: {
+      again: { say, want: C.get(again).c, you: again, next: ['reply'] },
+      reply: { say, want: C.get(reply).c, you: reply, next: [], openq: last && last.openq },
+    } };
+  }
   // 插进上课那套的几处（steps.js 的 talk / end）
   function hooks() {
-    const c = cur, inf = c.inf, sh = inf.opening ? shellSteps(ET().course, inf.talk) : null;
+    const c = cur, inf = c.inf, sh = inf.opening && !inf.review ? shellSteps(ET().course, inf.talk) : null;
     return {
+      chat: inf.review ? reviewTalk(ET().course, inf) : null,
       // 开场：岛民对着贝壳说话以前先挑一个贝壳；在上课的画面里演时，第一步以前先选样子
-      turn: async (turn, x) => {
-        if (!inf.opening) return;
-        if (c.mode === 'lesson' && !c.looked && !(S().player && S().player.gender)) { c.looked = true; await pickLookIn(x); }
-        if (turn && turn.node === sh.pick && c.shell == null) await pickShell(x);
+      turn: async (turn, x, pane) => {
+        if (!sh) return;
+        if (c.mode === 'lesson' && !c.looked && !hero().asked(S())) { c.looked = true; await pickLookIn(x); }
+        if (turn && turn.node === sh.pick && c.shell == null) { pane(); await pickShell(x); }
       },
       // 开场：对着贝壳说了，它打开 → 第一只怪兽。pane()（steps.js 的 clearPane）：说话那一块当场收掉、换成打开的东西自己的那一句
       react: async (turn, r, x, pane) => {
-        if (!inf.opening || !turn || turn.node !== sh.open || !r || !r.ok) return;
+        if (!sh || !turn || turn.node !== sh.open || !r || !r.ok) return;
         const E = ET().E, G = grant(S(), inf, hand(inf)), w = EW();
         const d = !c.paned && pane ? pane() : null;
         if (d) { c.paned = true; rewardPane(d, x, inf, G.rec); }
@@ -442,10 +466,11 @@
   async function end(c, pane, x) {
     const inf = c.inf, E = ET().E, w = EW(), world = c.mode === 'world';
     const G = grant(S(), inf, hand(inf)), rec = G.rec;
-    note('open:' + inf.thing);
+    if (G.fresh && rec.to === 'r0' && S().world && S().world.flags) S().world.flags.teRoute = 1;
+    if (!inf.review) note('open:' + inf.thing);
     // 东西已经打开、这一节记成用过了：右上角的 [今天不去] 收起来（收尾那一页只留 [今天够了] [现在就学 / 去玩]）
     doc().querySelectorAll('.te-er-not').forEach(b => { b.hidden = true; });
-    if (G.fresh || inf.opening) {
+    if (G.fresh || (inf.opening && !inf.review)) {
       // 打开的那一下：最后一句的「你想说」、话筒不再留在下面（开场在 react 里已经换过了）
       const d = !c.paned && pane ? pane() : null;
       if (d) { c.paned = true; rewardPane(d, x, inf, rec); }
@@ -459,10 +484,18 @@
     if (inf.opening && s.player && !s.player.name) { const own = ET().own || {}; if (own.NAME || own.name) s.player.name = String(own.NAME || own.name); }
     if (inf.opening) { const fl = (s.world && s.world.flags) || null; if (fl) ['intro', 'mom', 'starter'].forEach(k => { fl['s:' + k] = 1; }); }
     if (ET().save) ET().save();
-    if (inf.opening && world) await practice(c);
+    if (inf.opening && world && !inf.review) await practice(c);
     if (c.quit) return { skip: 'quit' };   // 练的时候回了首页（abort）：这一节已经记成用过了（plan 在收尾以前就记），上课那套已经停了，不画收尾那一页
-    const head = headText(inf, rec), more = inf.opening ? { t: t('e.now'), go: 'more' } : { t: inf.in === 'road' && rec.to ? t('e.play', { place: w ? w.place(rec.to) : rec.to }) : t('home.play'), go: 'play' };
-    return { head, primary: { t: t('home.enough'), go: 'home' }, more: [more], oq: c.oq };
+    const next = nextJob(), half = next && next.lesson === inf.id && next.part === 'b';
+    const head = inf.review ? t('br.win', { who: ET().name(inf.who) }) : headText(inf, rec);
+    const more = inf.opening ? { t: t(half ? 'e.continue' : 'e.now'), go: 'more' } : { t: inf.in === 'road' && rec.to ? t('e.play', { place: w ? w.place(rec.to) : rec.to }) : t('home.play'), go: 'play' };
+    // 还要上同一节的下半节，先预告下半节的第一句，不提前问下一节的问题。
+    let oq = c.oq;
+    if (half) {
+      const C = ET().course, id = C.lesson(inf.id).items[3], e = C.get(id);
+      oq = e && !/\{/.test(e.t) ? Object.assign({ id, who: inf.who, small: t('e.continue') }, e) : null;
+    }
+    return { head, primary: { t: t('home.enough'), go: 'home' }, more: [more], oq, review: inf.review };
   }
   function bagText(rec) {
     const G = MG(), it = rec.item && G && G.ITEMS ? G.ITEMS[rec.item] : null, I = root.EchoI18n;
@@ -470,9 +503,9 @@
     return (it ? it.icon + ' ' : '') + t('e.bag', { thing: it ? (I && I.label ? I.label(it) : it.en) : rec.item });
   }
   function headText(inf, rec) {
-    const G = MG(), I = root.EchoI18n, w = EW();
+    const w = EW();
     // 伙伴的名字和对战里叫的一样（这门课的写法：英语课 Sprouty、中文课 小芽芽）：不用界面语言的名字表（日语、葡语这些没有怪兽名，会退成英文——第三种语言）
-    if (inf.in === 'partner') { const sp = rec.sp && G ? G.species(rec.sp) : null, E = ET().E; return t('e.partner', { name: sp ? (E && E.lang && E.termOf ? E.termOf('monster', sp.en) : sp.en) : '' }); }
+    if (inf.in === 'partner') return t('e.partner', { name: partnerName(rec.sp) });
     if (inf.in === 'road') return t('e.road', { who: ET().name ? ET().name(inf.who) : inf.who, place: w && rec.to ? w.place(rec.to) : rec.to || '' });
     if (inf.in === 'bag' || inf.in === 'rod') return bagText(rec);
     return t('e.world', { who: ET().name ? ET().name(inf.who) : inf.who });
@@ -482,9 +515,19 @@
     const w = EW(), SC = c.SC, n = c.n, ms = T_.fast ? 0 : OPEN_MS;
     if (rec.in === 'world' && rec.prop) { pop[c.inf.id] = typeof performance !== 'undefined' ? performance.now() : Date.now(); await sleep(ms); return; }
     if (rec.in === 'road' && n) {
-      // 守卫让开：主角往后退两步，他走到路边，面朝路
-      const a = c.inf.gift.aside;
-      await SC.walkPlayer('down', 2); SC.facePlayer('up');
+      // 背后可能是房子，退不开就往旁边让。按守卫走开后的位置验到北口的路。
+      const a = c.inf.gift.aside, p = w.player();
+      const m = { ...SC.map, npcs: SC.map.npcs.map(q => q === n ? a : q) };
+      for (const [dir, dx, dy] of [['down', 0, 1], ['right', 1, 0], ['left', -1, 0]]) {
+        const ok = (x, y) => w.walkable(x, y) && !(x === a.x && y === a.y);
+        if (!ok(p.x + dx, p.y + dy)) continue;
+        const k = ok(p.x + dx * 2, p.y + dy * 2) ? 2 : 1;
+        const r = root.EchoGuide.reach({ vis: (_, q) => q === a || !!w.npc(q.id) }, m, p.x + dx * k, p.y + dy * k);
+        if (!m.warps.some(q => q.to === rec.to && r.has(q.x + ',' + q.y))) continue;
+        await SC.walkPlayer(dir, k);
+        break;
+      }
+      SC.facePlayer('up');
       if (n.y < a.y) await SC.walk(n, 'down', a.y - n.y, 260);
       if (n.x !== a.x) await SC.walk(n, n.x < a.x ? 'right' : 'left', Math.abs(a.x - n.x), 260);
       n.face = a.face; n.ox = n.x; n.oy = n.y;
@@ -518,11 +561,19 @@
     } finally { c.fight = false; if (box) box.hidden = false; }
   }
 
-  // 挑贝壳：三个，点一个（哪个里面是谁，打开才知道）
+  function partnerName(id) {
+    const G = MG(), sp = id && G ? G.species(id) : null, E = ET().E;
+    return sp ? (E && E.lang && E.termOf ? E.termOf('monster', sp.en) : sp.en) : '';
+  }
+  // 名字与领到的伙伴一致，读屏也能按名字挑。
   function pickShell(x) {
     return new Promise(res => {
       const lay = cover(x), sv = (root.Cartoon && root.Cartoon.shell) ? root.Cartoon.shell() : '';
-      const one = i => { const s = doc().createElement('span'); s.className = 'te-er-shell'; s.innerHTML = sv; return x.K.tag({ pic: s, t: '', label: t('e.shell') + ' ' + (i + 1), onTap: () => { cur.shell = i; note('shell:' + i); lay.remove(); res(i); } }); };
+      const one = i => {
+        const s = doc().createElement('span'), name = partnerName(MG().STARTERS[i]);
+        s.className = 'te-er-shell'; s.innerHTML = sv;
+        return x.K.tag({ pic: s, t: name, label: name, onTap: () => { cur.shell = i; note('shell:' + i); lay.remove(); res(i); } });
+      };
       lay.append(x.K.title(t('e.shell')), x.K.row([one(0), one(1), one(2)], { even: true }));
       if (T_.fast && T_.shell != null) { const b = lay.querySelectorAll('.te-tag')[T_.shell]; if (b) b.click(); }
     });
@@ -530,8 +581,7 @@
   function pickLookIn(x) {
     return new Promise(res => {
       const lay = cover(x);
-      const one = g => x.K.tag({ pic: 'assets/people2d/' + g + '_p.webp', t: '', label: t('e.look') + ' ' + (g === 'boy' ? 1 : 2), onTap: () => { const s = S(); s.player = s.player || {}; s.player.gender = g; if (ET().save) ET().save(); note('look:' + g); lay.remove(); res(g); } });
-      lay.append(x.K.title(t('e.look')), x.K.row([one('boy'), one('girl')], { even: true }));
+      lay.append(...lookCards(x.K, id => { lay.remove(); res(id); }));
     });
   }
   // 盖在这一屏上面的一小页（沙丘那块），挑完就收
@@ -569,13 +619,15 @@
   // ---------- 大地图要问的几样（挂到 E.teach 上）----------
   function install(E) {
     const api = E.teach || (E.teach = {});
-    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧
-    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' ? false : null);
+    // 小镇北口的守卫：新教学里不看徽章，0.2 的「去用一下」以后让到路边（还站着，不挡路）；别的守卫照旧。
+    // 有第一枚徽章的（新教学以前就在玩的老存档）：0.2 还没去也不挡路，站在路边等他来做；做过了就和别的守卫一样走开——他只会说「要有你好徽章」
+    const badged = () => { const mon = E.S && E.S.mon; return !!(mon && mon.badges && Object.keys(mon.badges).length); };
+    api.guard = (n, M) => (M && M.id === 't0' && n.id === '2' && !(badged() && roadOpen(E.S, 'r0') && !cur && !pend) ? false : null);
     api.mapFix = M => {
       const s = E.S;
       if (M.id === 't0') {
         const n = M.npcs.find(q => q.id === '2'); if (!n) return;
-        if (roadOpen(s, 'r0')) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
+        if (roadOpen(s, 'r0') || badged()) { const a = GIFT.r0.aside; n.x = n.ox = a.x; n.y = n.oy = a.y; n.face = n.home = a.face; n.teAside = true; }
       } else if (M.id === 'r0' && !M.npcs.some(q => q.id === 'te-g1')) {
         // 「要有徽章」挪到 1 号路的最北头（§6.1）：两个守卫站在出口前面，有了第一枚徽章就让开
         const t0 = root.EchoMaps && root.EchoMaps.get('t0'), g0 = t0 && t0.npcs.find(q => q.id === '2'), say = g0 && g0.say;
@@ -601,7 +653,7 @@
     return api;
   }
 
-  const busy = () => !!cur;
+  const busy = () => !!cur, due = () => !!pend;   // due：正等大地图打开
   // 返回键：大地图上演的时候 = 今天不去（上课的画面里由上课那边自己管）；
   // 和博士练三下的时候 = 对战左上角的 ×（问一句「要走吗」，走了照样往岛门口去，和练完一样）
   function back() {
@@ -623,5 +675,5 @@
     if (c.gone) c.gone('quit');
   }
 
-  return { GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, back, abort, T: T_ };
+  return { lookCards, GIFT, OPEN_MS, info, jobOf, where, beside, grant, gifts, roadOpen, owed, shellSteps, run, enter, install, busy, due, back, abort, T: T_ };
 });

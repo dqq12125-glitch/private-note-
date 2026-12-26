@@ -48,7 +48,7 @@ const H = require('./helpers');
   await t.save({ map: 'i12L', badges: all, team: [['bubbly', 5]] });
   await p.evaluate(() => MonsterGame.battle('trainer', 12, { foes: [MonsterGame.newMon('tidalfin', 90)], trainer: { name: 'Luna' }, rules: { kind: 'listen' }, onEnd: () => {} }));
   let dur = '';
-  for (let i = 0; i < 60 && !dur; i++) { await W(200); dur = await p.evaluate(() => { const b = document.getElementById('b-timer'); return b && /width 8s/.test(b.style.transition) ? b.style.transition : ''; }); if (!dur) { const mv = await p.$('[data-act=bMove]:not([disabled])'); if (mv) { try { await mv.click({ timeout: 1000 }); } catch (e) { /* 换掉了 */ } } const r = await p.$('#b-panel [data-act=bRate][data-v="2"]'); if (r && await r.isVisible()) { try { await r.click({ timeout: 1000 }); } catch (e) { /* 换掉了 */ } } } }
+  for (let i = 0; i < 60 && !dur; i++) { await W(200); dur = await p.evaluate(() => { const b = document.getElementById('b-timer'); return b && /width (8s|8000ms)/.test(b.style.transition) ? b.style.transition : ''; }); if (!dur) { const mv = await p.$('[data-act=bMove]:not([disabled])'); if (mv) { try { await mv.click({ timeout: 1000 }); } catch (e) { /* 换掉了 */ } } const r = await p.$('#b-panel [data-act=bRate][data-v="2"]'); if (r && await r.isVisible()) { try { await r.click({ timeout: 1000 }); } catch (e) { /* 换掉了 */ } } } }
   check(!!dur, '听力擂主的规则：防御计时条只有 8 秒（' + dur + '）');
   await t.done();
 })().catch(e => { console.log('FAIL', e.message.split('\n')[0]); process.exit(1); });

@@ -1,5 +1,7 @@
 ﻿# 夜光蛾，上翼的三角星群和下翼的星链都用同一套局部坐标，正反面完全对齐。
 from kit import *
+from kit.anim import _ClipWriter
+import numpy as np
 
 BLUE, SHADOW, PALE, INK, GOLD = '#6b74bb', '#4b5394', '#c9cee6', '#332952', '#ffe371'
 MASK = [(0, .56), (.069, .571), (.113, .6), (.125, .638), (.108, .66, 1),
@@ -50,6 +52,20 @@ def sky(w, upper):
                 for i, a in enumerate(np.arange(2*n)*np.pi/n) for k in [1 if i % 2 == 0 else .44]]
         layers.append(w.fill(GOLD, poly))
     return Skin('#534488', *layers)
+
+
+def two_joint(m, part, puff, a, b, lo, hi, axis=None):
+    """一整片翅膀分成两节：内节骨头不动，外节 wing.tip 从 a 到 b（剪影里的点），权重沿翅长平滑过渡。返回左右两块"""
+    r, t = np.array(puff.at(*a)), np.array(puff.at(*b))
+    m.bone('wing.tipL', 'wing.L', r, t)
+    m.bone('wing.tipR', 'wing.R', r * (-1, 1, 1), t * (-1, 1, 1))
+    x, y, _ = puff.local(part.v)
+    d = np.array(axis or (0., 1.)); d = d / np.linalg.norm(d)
+    f = smoothstep(lo, hi, x * d[0] + y * d[1]).astype(F32)
+    part.w = {'wing.L': 1 - f, 'wing.tipL': f}
+    other = part.mirrored()
+    other.w = {'wing.R': (1 - f).copy(), 'wing.tipR': f.copy()}
+    return part, other
 
 
 def build():
@@ -103,5 +119,41 @@ def build():
         m.bone(bn, 'body', pos, w.at(.304, .261) if upper else w.at(.218, -.133), both=True)
         wing = flat_decal(w.part(bn, sky(w, upper), bone=bn, tris=count), w, res=166 if upper else 112)
         wing.glow = .23
-        m.add(pair_parts([wing, wing.mirrored()]))
-    return m
+        if upper:      # 上翅分两节：沿翅根到翅尖的斜线分
+            pair = two_joint(m, wing, w, (.19, .165), (.43, .39), .22, .40, axis=(.76, .65))
+        else:
+            pair = wing, wing.mirrored()
+        m.add(pair_parts(list(pair)))
+    return clip_tweak(m, flight)
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+
+def turn(a, f, bone, *rots, **kw):
+    """第 f 帧把 bone 按几个（世界轴, 角度）依次转"""
+    a.set(f, bone, rot=[(ax, np.radians(d)) for ax, d in rots], **kw)
+
+def flight(cw):
+    # 走路、出招这些动作里外节不许自己转：样子跟原来一整片翅膀完全一样
+    if cw.name not in ('fly', 'glide'):
+        for f in range(1, cw.span+2):
+            for k in ('L', 'R'):
+                cw.set(f, 'wing.tip'+k, rot=[])
+    if cw.name != 'happy':
+        return
+    a = _ClipWriter(cw.info, 'fly', 24, loop=True)
+    for f in range(1, 26):
+        p = (f-1) * np.pi / 12
+        a.set(f, 'root', loc=(0, 0, .22 - .032*np.cos(p-.3)))
+        turn(a, f, 'body', (X, 36 + 3*np.sin(p-.8)))
+        turn(a, f, 'head', (X, -29 - 3*np.sin(p-1.1)))
+        for s, k in [(1, 'L'), (-1, 'R')]:
+            turn(a, f, 'wing.'+k, (Y, s*(16 + 32*np.sin(p))), (Z, s*(6 + 10*np.cos(p))), (X, -20))
+            turn(a, f, 'wing.tip'+k, (Y, s*(4 + 24*np.sin(p-1.05))), (Z, s*6*np.cos(p-1.05)))
+            turn(a, f, 'wing.b'+k.lower(), (Y, s*(-6 + 24*np.sin(p))), (Z, s*(10 + 8*np.cos(p))), (X, -8))
+            turn(a, f, 'leg.'+k, (X, 34 + 5*np.sin(p-1.2)))
+            turn(a, f, 'arm.'+k, (X, 12 + 5*np.sin(p-.7)), (Y, -s*8))
+            turn(a, f, 'arm.b'+k.lower(), (X, 18 + 5*np.sin(p-1.1)), (Y, -s*5))
+            turn(a, f, 'ear.'+k, (X, -20 + 7*np.sin(p-1.4)))
+    a.commit()

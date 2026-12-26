@@ -233,7 +233,7 @@ const H = require('./helpers');
   // 结算页那一行
   await patch('s.mon.dex = {}; s.mon.pendingSkin = []; s.mon.skinDry = 0;');
   const res1 = await battle({ roll: .99, hab: 'grass', z: info.z });
-  check(/📖 这一片：已收服 \d+\/\d+/.test(res1) && /还差 \d+ 种/.test(res1), '结算页：' + (res1.match(/📖[^🪙]*?种/) || [res1.slice(0, 80)])[0]);
+  check(/📖 (这一片|草丛)：已收服 \d+\/\d+/.test(res1) && /还差 \d+ 种/.test(res1), '结算页：' + (res1.match(/📖[^🪙]*?种/) || [res1.slice(0, 80)])[0]);
   await patch('s.mon.skinDry = 0; s.mon.dex = ' + JSON.stringify(allCaught) + '; s.world.flags = s.world.flags || {}; delete s.world.flags["md:' + info.z + ':grass"];');
   const res2 = await battle({ roll: .99, hab: 'grass', z: info.z });
   check(/收齐了！去领奖励/.test(res2), '收齐了还没领：写「收齐了！去领奖励」');
@@ -265,7 +265,7 @@ const H = require('./helpers');
   check(/dropped/.test(en) && !CJK.test(en), '英语界面：掉落窗口没有中文：' + en.replace(/\s+/g, ' ').slice(0, 90));
   await p.click('#sheet [data-act=mSkinOk]').catch(() => {}); await W(300);
   const resEn = await battle({ roll: .99, hab: 'grass', z: info.z });
-  check(/This area/.test(resEn) && !CJK.test(resEn.replace(/\s+/g, ' ')), '英语界面：结算页那一行是英文');
+  check(/This area|📖 (Tall g|G)rass/.test(resEn) && !CJK.test(resEn.replace(/\s+/g, ' ')), '英语界面：结算页那一行是英文：' + resEn.replace(/\s+/g, ' ').slice(0, 160));
 
   // ---------- 横屏截图 ----------
   await patch("s.settings.ui = 'zh'; s.mon.pendingSkin = []; s.coins = 1000; s.mon.skins = { " + JSON.stringify(fam) + ": ['jade','sakura'] }; s.mon.dex = " + JSON.stringify(dexSet) + ';', 'world');
