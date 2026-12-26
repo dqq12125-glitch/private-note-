@@ -891,18 +891,26 @@ final class LocalSpeech {
     // 正在听的那一次
     private final class Running {
         let sid: Int
+        let token: Int                                  // 同一个 sid 被新网页复用时，也能挡住旧任务迟到的结果
         let t0: Date
         let rate: Double
         let sink: SpeechSink
         var meter: VoiceMeter?
         var ended = false                                // 网页说没有声音了：等识别把听到的认完
         var fed = 0                                      // 收到几段声音（end 事件里带着，老板的截图上看得到）
-        init(sid: Int, t0: Date, rate: Double, sink: @escaping SpeechSink) { self.sid = sid; self.t0 = t0; self.rate = rate; self.sink = sink }
+        init(sid: Int, token: Int, t0: Date, rate: Double, sink: @escaping SpeechSink) {
+            self.sid = sid
+            self.token = token
+            self.t0 = t0
+            self.rate = rate
+            self.sink = sink
+        }
     }
 
     private let engine: SpeechEngine
     private let onEvent: @MainActor ([String: Any]) -> Void
     private var cur: Running?
+    private var nextToken = 0                            // 不能只认网页编号：网页重建以后编号会从头开始
     private var asking = 0                               // 正在弹权限框的那一次（网页给的编号），0 = 没有
     private var askStopped = false                       // 弹框的时候网页叫停了
     private var observers: [NSObjectProtocol] = []
@@ -1035,16 +1043,18 @@ final class LocalSpeech {
         engine.prefer(o.engine)
         engine.prearm(o.prearm)
         engine.wantAlts(o.alts)
+        nextToken &+= 1
+        let token = nextToken
         let r = engine.begin(locale: o.locale, short: o.short,
-                             onText: { [weak self] text, isFinal, alts in self?.heard(sid, text, isFinal, alts) },
-                             onError: { [weak self] code, message in self?.failed(sid, code, message) })
+                             onText: { [weak self] text, isFinal, alts in self?.heard(token, sid, text, isFinal, alts) },
+                             onError: { [weak self] code, message in self?.failed(token, sid, code, message) })
         guard let sink = r.sink else {
             reply(false, LocalSpeech.fail(r.error.isEmpty ? "unavailable" : r.error, r.message))
             return
         }
-        let run = Running(sid: sid, t0: t0, rate: o.rate, sink: sink)
+        let run = Running(sid: sid, token: token, t0: t0, rate: o.rate, sink: sink)
         let me = WeakSpeech(self)                        // 出声 / 不出声的回调只拿一个弱引用
-        run.meter = VoiceMeter { on in LocalSpeech.onMain { me.v?.voice(sid, on) } }
+        run.meter = VoiceMeter { on in LocalSpeech.onMain { me.v?.voice(token, sid, on) } }
         cur = run
         // 识别任务建好了就回 ok：网页把这之前录好、存着的声音一起补过来
         // pre：这一次用的是不是提前备好的分析器（角标上的 sa+）；fin：这个壳子认「没有声音了」（空的一段 speechFeed）
@@ -1068,22 +1078,22 @@ final class LocalSpeech {
         run.meter?.feed(buf)
     }
 
-    private func heard(_ sid: Int, _ text: String, _ isFinal: Bool, _ alts: [SpeechAlt]) {
-        guard let run = cur, run.sid == sid else { return }
+    private func heard(_ token: Int, _ sid: Int, _ text: String, _ isFinal: Bool, _ alts: [SpeechAlt]) {
+        guard let run = cur, run.sid == sid, run.token == token else { return }
         var o: [String: Any] = ["sid": sid, "kind": isFinal ? "final" : "partial", "text": text, "t": LocalSpeech.ms(run.t0)]
         if alts.count > 1 { o["alts"] = alts.map { ["text": $0.text, "conf": $0.conf] as [String: Any] } }
         emit(o)
         if isFinal { stop(sid: sid, reason: "final") }
     }
 
-    private func failed(_ sid: Int, _ code: String, _ message: String) {
-        guard let run = cur, run.sid == sid else { return }      // 自己叫停以后的「被取消」不算
+    private func failed(_ token: Int, _ sid: Int, _ code: String, _ message: String) {
+        guard let run = cur, run.sid == sid, run.token == token else { return }      // 自己叫停以后的「被取消」不算
         emit(["sid": sid, "kind": "error", "code": code, "message": message, "t": LocalSpeech.ms(run.t0), "fed": run.fed])
         stop(sid: sid, reason: "error")
     }
 
-    private func voice(_ sid: Int, _ on: Bool) {
-        guard let run = cur, run.sid == sid else { return }
+    private func voice(_ token: Int, _ sid: Int, _ on: Bool) {
+        guard let run = cur, run.sid == sid, run.token == token else { return }
         emit(["sid": sid, "kind": "voice", "on": on, "t": LocalSpeech.ms(run.t0)])
     }
 

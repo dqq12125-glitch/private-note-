@@ -222,10 +222,106 @@ const blank = async (ctx, base, errs, tag) => {
   const fmt = r => r.id + '@' + r.sp + ' 滑 ' + (r.driftRel * 100).toFixed(2) + '%身高';
   check(sw.length >= 8 && sw.every(r => r.steps >= 4 && r.planted > r.frames * .06), '走路时每只脚一个来回踩一下地（' + (sw.length / 4) + ' 个人 × 4 种速度 0.8 / 1.2 / 2.5 / 5.5，踩地的帧不少于 6%，最少 ' + Math.min(...sw.map(r => r.steps)) + ' 步）');
   check(sw.every(r => r.driftRel < .01), '踩在地上的脚不滑：最多滑 ' + (Math.max(...sw.map(r => r.driftRel)) * 100).toFixed(2) + '% 身高（' + sw.filter(r => r.driftRel >= .01).map(fmt).join('；') + '上限 1%）');
-  // 已知的毛病：速度低于约 0.7（世界单位每秒）时，走路姿势只混进了几成（people3d.js pose() 里 S.mv = clamp(v0 / .9)），踩地的脚会往后蹭一点；代码搭的小人没有这个问题。这里只拦「滑得离谱」
-  check(slow.every(r => r.driftRel < .12), '（已知）极慢的速度 0.6 下踩地的脚会滑：最多 ' + (Math.max(...slow.map(r => r.driftRel)) * 100).toFixed(1) + '% 身高，上限放宽到 12%');
+  // 新动作的极慢走也完整踩地，和正常走路用同一个上限。
+  check(slow.every(r => r.driftRel < .01), '极慢走 0.6：最多滑 ' + (Math.max(...slow.map(r => r.driftRel)) * 100).toFixed(1) + '% 身高，上限 1%');
   check(all5.every(r => r.lowRel > .005 && r.high - r.low > .003), '脚不陷进地里（脚踝最低 ' + (Math.min(...all5.map(r => r.lowRel)) * 100).toFixed(1) + '% 身高）、走起来脚踝有起伏');
   check(cy.every(r => r.cyc.every(isFinite) && r.cyc.every(c => c > .05 && c < 4) && r.cyc[0] > r.cyc[3]), 'cycle(id, speed)：走一圈的秒数合理、跑得越快一圈越短（' + cy.map(r => r.cyc.map(c => c.toFixed(2)).join('/')).slice(0, 2).join('，') + '…）');
+
+  // UAL1 重定向：量真正的骨头，覆盖轻推、变速区、推到底。前后、左右两个方向都算脚滑。
+  const data = fs.readFileSync(path.join(ROOT, 'people3d.js'), 'utf8').match(/const GAIT64 = '([^']+)'/);
+  check(data && data[1].length < 60 * 1024 && Buffer.from(data[1], 'base64').length === 4 * 33 * 32 * 2,
+    '待机、走、慢跑、快跑 4 段数据齐全，连同编码小于 60 KB（' + (data ? data[1].length : 0) + ' 字节）');
+  const motion = await E(async fits => {
+    const { T, run, lookOf, P3 } = TT, rows = [];
+    const names = ['boy', 'girl', 'grannyB', 'aunt', 'prof', 'tr1'];
+    for (const id of ['boy', 'girl']) for (const fit of fits) names.push(id + '+' + fit);
+    const V = () => new T.Vector3(), v = V(), elbow = V(), hand = V();
+    let halt = 0, turnSlip = 0, banks = true;
+    for (const name of names) {
+      const [id, fit] = name.split('+'), inst = P3.create({ ...lookOf(id), fit }, { seed: .3 });
+      await inst.ready;
+      if (!inst.model || inst.id !== name) throw Error('没装上模型 ' + name);
+      const B = inst.bones, H = inst.height;
+      for (const speed of [1.9, 2.5, 3.3, 5.2]) {
+        inst.set({ moving: true, speed, yaw: 0, snap: true }); run(inst, 1.2);
+        const dt = P3.cycle(name, speed) / 180, feet = [[], []];
+        let low = Infinity, high = -Infinity, near = 180, far = 0, slip = 0, planted = 0;
+        for (let i = 0; i < 360; i++) {
+          inst.tick(dt); inst.root.updateMatrixWorld(true);
+          const y = B.hips.getWorldPosition(v).y;
+          low = Math.min(low, y); high = Math.max(high, y);
+          for (let j = 0; j < 2; j++) {
+            const s = j ? 'R' : 'L';
+            B['farm' + s].getWorldPosition(elbow);
+            const angle = B['uarm' + s].getWorldPosition(v).sub(elbow).angleTo(B['hand' + s].getWorldPosition(hand).sub(elbow)) * 180 / Math.PI;
+            near = Math.min(near, angle); far = Math.max(far, angle);
+            B['foot' + s].getWorldPosition(v);
+            feet[j].push([v.x, v.y, v.z + i * dt * speed]);
+          }
+        }
+        for (const foot of feet) {
+          const floor = Math.min(...foot.map(f => f[1])) + .003 * H / 1.3;
+          let anchor = null;
+          for (const point of foot) {
+            if (point[1] >= floor) { anchor = null; continue; }
+            if (!anchor) anchor = point;
+            slip = Math.max(slip, Math.hypot(point[0] - anchor[0], point[2] - anchor[2]) / H);
+            planted++;
+          }
+        }
+        rows.push({ name, speed, bob: (high - low) / H, near, far, slip, planted });
+      }
+      // 同一轮跑步里的不同位置松杆，最后一帧到站定的第一帧不能把脚直接拽回身下。
+      if (!fit && (id === 'boy' || id === 'girl')) for (let n = 0; n < 16; n++) {
+        inst.set({ moving: true, speed: 5.2 }); run(inst, 1 + n * P3.cycle(name, 5.2) / 16);
+        const last = [V(), V()];
+        for (let i = 0; i < 25; i++) {
+          const speed = Math.max(0, 5.2 - i * 46 / 60);
+          inst.set({ moving: !!speed, speed, dx: 0, dz: speed / 60 }); inst.tick(1 / 60);
+          for (let j = 0; j < 2; j++) {
+            B[j ? 'footR' : 'footL'].getWorldPosition(v);
+            if (!speed) halt = Math.max(halt, last[j].distanceTo(v) / H);
+            last[j].copy(v);
+          }
+        }
+      }
+      // 连续转弯时从世界坐标量，包括刚好跨过第 0 帧的落点。
+      if (!fit && (id === 'boy' || id === 'girl')) {
+        let yaw = 0;
+        for (const sense of [-1, 1]) {
+          const anchor = [null, null], floor = P3._src().get(name).rig.R.footL.y * H;
+          let lean = 0, count = 0;
+          for (let i = 0; i < 240; i++) {
+            yaw += sense * 5.2 / 90;
+            const dx = Math.sin(yaw) * 5.2 / 60, dz = Math.cos(yaw) * 5.2 / 60;
+            inst.root.position.x += dx; inst.root.position.z += dz;
+            inst.set({ moving: true, speed: 5.2, yaw, dx, dz }); inst.tick(1 / 60);
+            if (i < 60) continue;
+            lean += B.hips.rotation.z + B.chest.rotation.z;
+            for (let j = 0; j < 2; j++) {
+              B[j ? 'footR' : 'footL'].getWorldPosition(v);
+              if (v.y > floor + .001) { anchor[j] = null; continue; }
+              if (anchor[j]) { count++; turnSlip = Math.max(turnSlip, v.distanceTo(anchor[j]) / H); }
+              else anchor[j] = v.clone();
+            }
+          }
+          banks = banks && count > 15 && lean * sense < -9;
+        }
+      }
+      inst.dispose();
+    }
+    return { rows, halt, turnSlip, banks };
+  }, Object.keys(idx.fits || {}));
+  const runs = motion.rows.filter(r => r.speed === 5.2);
+  check(motion.rows.filter(r => r.speed === 1.9).every(r => r.near > 125), '轻推摇杆 1.9 时小个子仍然放松手臂走路');
+  const peak = Math.max(...motion.rows.map(r => r.slip));
+  check(runs.length && motion.rows.every(r => r.planted > 36 && r.slip < .006),
+    '走到跑 4 档速度，含两位主角全部换装、老人和长衣，脚在地面最多滑 ' + (peak * 100).toFixed(3) + '% 身高');
+  check(runs.every(r => r.bob > .025 && r.bob < .085 && r.near > 65 && r.far < 115 && r.far - r.near > 6),
+    '快跑胯有起落、手肘在直角附近收放，男孩女孩起伏占身高 ' + runs.slice(0, 2).map(r => (r.bob * 100).toFixed(1) + '%').join(' / '));
+  check(motion.halt < .075, '松杆后分步收住，停下时单帧脚移动最多 ' + (motion.halt * 100).toFixed(1) + '% 身高');
+
+  check(motion.banks && motion.turnSlip < .006, '左右转弯往内倾，支撑脚在世界里最多滑 ' + (motion.turnSlip * 100).toFixed(3) + '% 身高');
 
   // ---------- 6. 材质工厂 ----------
   const mf = await E(async ({ id }) => {

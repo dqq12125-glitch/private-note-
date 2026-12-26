@@ -911,8 +911,8 @@
   }
 
   // ==================================================================================================
-  // 真正的人物模型（2026-12-17，老板：「人物你可以重新做一下，丑完了」）：assets/people3d/<id>.glb，正常身材（约五个半头高），一张贴图、15 根骨头、没有动作文件——
-  // 走、跑、骑车、踏浪、跳、说话、挥手都是下面算出来的。谁用哪个模型看造型的 id（people.js 的 modelOf：没写 id 的挑最像的）。
+  // 真正的人物模型（2026-12-17，老板：「人物你可以重新做一下，丑完了」）：assets/people3d/<id>.glb，正常身材（约五个半头高），一张贴图、15 根骨头。
+  // 待机、走、跑用烘焙的动作和脚底反算，骑车、踏浪、跳、说话、挥手按状态混合。谁用哪个模型看造型的 id（people.js 的 modelOf：没写 id 的挑最像的）。
   // 模型是下载的：create() 马上给一个空的小人，到了再装进去（inst.onready）；读不到（没网、file:// 打开）就用上面那套代码搭的。
   // 走和跑：先定脚在哪、再反过来算腿怎么弯。脚着地那一段跟着地面往后走，走多快退多快，所以不打滑；离地那一段走一条曲线：
   //   跑是「蹬离 → 脚跟收到屁股后面 → 膝盖带着往前提 → 小腿放下去」，走是贴着地往前送。腿短的人步子小、步子密（按 √腿长 换算，和真人一样）。
@@ -984,36 +984,33 @@
       G.arms.push({ u: 'uarm' + s, f: 'farm' + s, La: R['uarm' + s].distanceTo(R['farm' + s]), Lb: R['farm' + s].distanceTo(R['hand' + s]), Du: to('uarm' + s, 'farm' + s), Df: to('farm' + s, 'hand' + s), s: i ? -1 : 1 });
     });
     G.legs.concat(G.arms).forEach(q => { q.Ui = q.Du.clone().invert(); q.Fi = q.Df.clone().invert(); });
-    G.leg = (G.legs[0].L1 + G.legs[0].L2 + G.legs[1].L1 + G.legs[1].L2) / 2; G.k = G.leg / LEGM * (gf > .5 && gf < 1 ? gf : 1); G.FH = R.footL.y / G.k;   // k：动作里的一米 = 模型里多长；FH：脚踝离地多高（动作里的米）
+    G.leg = (G.legs[0].L1 + G.legs[0].L2 + G.legs[1].L1 + G.legs[1].L2) / 2; G.gait = gf > .5 && gf < 1 ? gf : 1; G.k = G.leg / LEGM * G.gait; G.FH = R.footL.y / G.k;   // k：动作里的一米 = 模型里多长；FH：脚踝离地多高（动作里的米）
     return G;
   }
 
-  // ---- 步子（动作里的米；v 是换算过的速度） ----
-  const FL = .16;   // 脚踝到前脚掌
-  const cad = v => (v > 2.5 ? 1.30 + .055 * v : lerp(.62, 1.12, clamp(v / 2.5, 0, 1)));   // 一秒几个循环（一个循环两步）
-  const dutyOf = (v, run) => (run ? clamp(.40 - .016 * v, .27, .36) : .62);
-  const herm = (K, x, o) => {
-    let n = 0; while (n < K.length - 2 && x > K[n + 1][0]) n++;
-    const a = K[n], b = K[n + 1], h = b[0] - a[0], t = (x - a[0]) / h, p = K[n - 1] || a, q = K[n + 2] || b, t2 = t * t, t3 = t2 * t;
-    for (let c = 1; c <= 3; c++) { const m0 = a[c + 3] != null ? a[c + 3] : (b[c] - p[c]) / (b[0] - p[0] || 1), m1 = b[c + 3] != null ? b[c + 3] : (q[c] - a[c]) / (q[0] - a[0] || 1); o[c - 1] = (2 * t3 - 3 * t2 + 1) * a[c] + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * b[c] + (t3 - t2) * h * m1; }
-    return o;
-  };
-  const stance = (t, D, zc, run, FH, o) => {
-    const toe = zc + FL - D * t, pit = run ? (t < .12 ? lerp(-.16, 0, t / .12) : 1.02 * Math.pow(sst(.42, 1.04, t), 1.2)) : (t < .16 ? lerp(-.34, 0, t / .16) : .72 * Math.pow(sst(.55, 1.06, t), 1.3));
-    if (pit < 0) { o[0] = toe - FL; o[1] = FH + .004; } else { const c = Math.cos(pit), n = Math.sin(pit); o[0] = toe - FL * c + FH * n * .4; o[1] = FH * c + FL * n; }
-    o[2] = pit; return o;
-  };
-  const _A = [0, 0, 0], _Z = [0, 0, 0];
-  // 一条腿在一个循环的第 q 处（0 = 刚着地）：[脚踝往前多远, 脚踝多高, 脚的俯仰（正 = 脚跟抬起来）]
-  function footAt(q, v, run, FH, o) {
-    const f = cad(v), duty = dutyOf(v, run), D = v * duty / f, zc = D * (run ? .40 : .50) + (run ? .02 : .01);
-    if (q < duty) return stance(q / duty, D, zc, run, FH, o);
-    const A = stance(1, D, zc, run, FH, _A), B = stance(0, D, zc, run, FH, _Z), k = (q - duty) / (1 - duty), g = -v / f * (1 - duty), a = clamp(v / 5.4, .55, 1.15), y = FH - .05;
-    return herm(run ? [[0, A[0], A[1], A[2], g * .9, .55, .6], [.26, -.43 * a, .36 + .10 * a + y, 1.35], [.52, -.02, .35 + .05 * a + y, .75], [.76, .36 * a, .27 + .02 * a + y, .10], [1, B[0], B[1], B[2], g * .55, -.55, -.1]]
-      : [[0, A[0], A[1], A[2], g * .7, .2, .4], [.34, -.12, .155 + y, .62], [.66, .16, .085 + y, .05], [1, B[0], B[1], B[2], g * .2, -.12, -.2]], k, o);
+  // Quaternius · Universal Animation Library [Standard] · CC0 1.0
+  // tools/people/bake-motion.js 生成。待机、走、慢跑、快跑各 32 帧 + 尾帧，32 列有符号小端定点数。
+  const GAIT64 = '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';
+  const motion = (() => {
+    const bin = atob(GAIT64), a = new Float32Array(bin.length / 2);
+    for (let i = 0; i < a.length; i++) a[i] = ((bin.charCodeAt(i * 2) | bin.charCodeAt(i * 2 + 1) << 8) << 16 >> 16) * .0001;
+    return a;
+  })();
+  const clipSize = 33 * 32;
+  // 同一只脚落地为第 0 帧。第 23–28 列的脚轨迹另按腾空进度采样。
+  function sample(out, first, end, clip, blend, p) {
+    const u = p * 32, frame = u | 0, a = clip * clipSize + frame * 32, f = u - frame;
+    if (blend === 0) {
+      for (let i = first; i < end; i++) out[i] = lerp(motion[a + i], motion[a + i + 32], f);
+    } else {
+      const b = a + clipSize;
+      for (let i = first; i < end; i++) out[i] = lerp(lerp(motion[a + i], motion[a + i + 32], f), lerp(motion[b + i], motion[b + i + 32], f), blend);
+    }
   }
-  // 一个姿势 = 一串数：胯（x, 高低, 俯仰, 左右拧, 歪）、胸（3）、头（3）、左上臂（3）、左小臂（3）、右上臂、右小臂、左脚踝（前后, 高低, 俯仰）、右脚踝、两条腿往外张多少
-  const N_POSE = 31, HX = 0, HY = 1, HR = 2, CH = 5, HD = 8, UL = 11, FLa = 14, UR = 17, FRa = 20, AL = 23, AR = 26, SP = 29;
+  // 每秒几个循环。按世界速度选动作，腿长只影响步频和步长，轻推摇杆小个子也走。
+  const cad = (speed, sq) => (.59 + Math.min(1.9, speed) * .28 + Math.min(1.4, Math.max(0, speed - 1.9)) * .108 + Math.max(0, speed - 3.3) * .077) / sq;
+  // 一个姿势 = 一串数：胯（x, 高低, 俯仰, 左右拧, 歪）、胸（3）、头（3）、左上臂（3）、左小臂（3）、右上臂、右小臂、左脚踝（前后, 高低, 俯仰）、右脚踝、最后三列先放手腕与跟随量，解腿时前两列改放两腿往外张多少
+  const N_POSE = 32, HX = 0, HY = 1, HR = 2, CH = 5, HD = 8, UL = 11, FLa = 14, UR = 17, FRa = 20, AL = 23, AR = 26, SP = 29;
   const mix = (a, b, w) => { for (let i = 0; i < N_POSE; i++) a[i] += (b[i] - a[i]) * w; };
   const put = (a, i, x, y, z) => { a[i] = x; a[i + 1] = y; a[i + 2] = z; };
   // 自行车的尺寸（世界单位，动作和画出来的车用同一份）：座子高、脚蹬中心高、脚蹬半径、车把高和往前多远
@@ -1024,7 +1021,9 @@
     root.add(pivot); pivot.add(holder);
     const seed = opts.seed != null ? +opts.seed : (++seedN * .618) % 1;
     const S = { yaw: 0, yawT: 0, fine: false, moving: false, speed: 2.4, state: '', phase: null, hopT: 0, t: seed * 20, p: seed, run: 0, mv: 0, v: 0, acc: 0, lean: 0, ticked: false, W: { bike: 0, surf: 0, hop: 0, talk: 0, wave: 0 }, look: 0, lookT: 0, lookN: 2 + seed * 4 };
-    const P0 = new Float64Array(N_POSE), P1 = new Float64Array(N_POSE), a0 = [0, 0, 0], a1 = [0, 0, 0], q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
+    const step = () => ({ on: false, q: 0, x: 0, z: 0, end: 0, height: 0, pitch: 0, side: 0, delay: 0, duty: 0 });
+    let stopped = 1;
+    const P0 = new Float64Array(N_POSE), P1 = new Float64Array(N_POSE), a0 = step(), a1 = step(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), e1 = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), DOWN = new T.Vector3(0, -1, 0);
     const [sA, sB, sC, sD, sX, sY, sZ] = [0, 0, 0, 0, 0, 0, 0].map(() => new T.Vector3()), [sKa, sKb, sKc, sQh, sQhi, sQci] = [0, 0, 0, 0, 0, 0].map(() => new T.Quaternion()), sM = new T.Matrix4(), sE = new T.Euler();
     let RD = null;   // 骑在怪兽背上：这一帧坐哪、手脚放哪（ride3d.js 给的，见 sitOn）
     let src = null, built = null, dead = false, shF = null, lo = opts.lod === 'lo' || opts.detail === 'low', G = null, H = (IDX && IDX.people[who] && IDX.people[who].h) || 1.3, id = who;
@@ -1036,6 +1035,7 @@
       // yaw：朝哪边（弧度，0 = +z、+π/2 = +x），给了就不看 dir；自由跑的时候调用的人自己会慢慢转，这里只跟紧
       set(o) {
         if (!o) return inst; if (built) { built.set(o.yaw != null ? Object.assign({}, o, { dir: undefined }) : o); if (o.yaw == null) { pivot.rotation.y = 0; return inst; } }
+        S.dx = o.dx; S.dz = o.dz;   // 地图可传两帧实际位移（和 speed 一样，已除 root 的放大倍数）
         const y = o.yaw != null && isFinite(o.yaw) ? +o.yaw : o.dir && DIRYAW[o.dir] != null ? DIRYAW[o.dir] : null;
         if (y != null) { S.yawT = y; S.fine = o.yaw != null; if (!S.ticked || o.snap) { S.yaw = y; pivot.rotation.y = y; } }
         if (o.moving != null) S.moving = !!o.moving;
@@ -1048,7 +1048,7 @@
         dt = clamp(+dt || 0, 0, .1); const first = !S.ticked; S.ticked = true; S.t += dt;
         const d = wrapPi(S.yawT - S.yaw), turn = first ? d : d * (1 - Math.exp(-dt * (S.fine ? 30 : 14))), om = dt > 0 && !first ? turn / dt : 0; S.yaw += turn; pivot.rotation.y = S.yaw;
         if (built) { built.tick(dt); return inst; }
-        if (src) pose(dt, om); return inst;
+        if (src) pose(dt, om, turn); return inst;
       },
       // 走到跟前换成细的、走远了换回粗的（省电档一直用粗的）。先下载，到了再换，中间还是原来那份；姿势接着走，不会跳
       near(on) {
@@ -1065,81 +1065,185 @@
       },
     };
 
-    // ---- 这一帧的姿势 ----
-    function pose(dt, om) {
-      const t = S.t, kW = G.k * H, sq = Math.sqrt(kW), W = S.W, ease = k => 1 - Math.exp(-dt * k);   // kW：动作里的一米 = 世界里多长
-      for (const n in W) W[n] += ((S.state === n ? 1 : 0) - W[n]) * ease(n === 'hop' ? 30 : 11);
-      const ride = Math.max(W.bike, W.surf), v0 = (S.moving ? S.speed : 0) / sq;   // 换算过的速度
-      S.acc += ((v0 - S.v) / Math.max(dt, .001) - S.acc) * ease(6); S.v = v0;
-      S.run += ((v0 > 2.6 ? 1 : 0) - S.run) * ease(12); S.mv += (clamp(v0 / .4, 0, 1) - S.mv) * ease(13); S.lean += (clamp(om * .05 * Math.min(1, v0 / 4), -.22, .22) - S.lean) * ease(8);
-      const R = S.run, m = S.mv * (1 - ride), v = Math.max(v0, .35), bikeF = S.state === 'bike' ? clamp(.45 + S.speed * .13, .6, 1.9) : 0;
-      S.p = (S.p + (bikeF && S.moving ? bikeF : S.mv > .02 ? cad(v) / sq : 0) * dt) % 1;
-      const p = S.p, A = P0, duty = lerp(.62, dutyOf(Math.max(v, 2.6), 1), R), br = Math.sin(t * 1.8 + seed * 6), bob = Math.cos(TAU * 2 * (p - duty / 2)), sp = clamp(v / 5.4, .6, 1.2), FH = G.FH, idle = (1 - S.mv) * (1 - ride);
-      // 站着：重心慢慢换、偶尔往旁边看一眼
-      S.lookN -= dt; if (S.lookN <= 0) { const r = Math.abs(Math.sin(t * 12.9898 + seed * 78.233) * 43758.5453) % 1; S.lookT = S.lookT ? 0 : (r - .5) * .9; S.lookN = S.lookT ? 1 + r * 1.6 : 2.5 + r * 4; } S.look += (S.lookT * idle - S.look) * ease(4);
-      const sway = Math.sin(t * .55 + seed * 9) * idle;
-      // 胯：跑的时候踩实那一下最低、腾空最高；走正好反过来
-      const lean = lerp(.02, lerp(.035, .13 + .055 * sp, R), m) + clamp(S.acc * .006, -.10, .10) * m, tw = Math.cos(TAU * (p + .02));   // tw = 1：左脚在最前面
-      A[HX] = Math.sin(TAU * (p - duty / 2) + Math.PI / 2) * lerp(.018, .010, R) * m + sway * .012; A[HY] = lerp(-.006 + br * .003, lerp(-.022 + .014 * bob, -.040 - .034 * sp * bob, R), m);
-      put(A, HR, lean * .42, -tw * lerp(.07, .13, R) * m, Math.cos(TAU * (p - duty / 2)) * lerp(.035, .05, R) * m + sway * .016);
-      put(A, CH, lean * .58 + br * .010, tw * lerp(.13, .30, R) * m, -A[HR + 2] * .9);
-      put(A, HD, -lean * .80 + br * .006, -(A[HR + 1] + A[CH + 1]) * .85 + S.look, sway * -.012);
-      // 脚
-      for (let i = 0; i < 2; i++) {
-        const s = i ? -1 : 1, q = (p + i * .5) % 1, j = i ? AR : AL, w = footAt(q, Math.min(v, 2.9), 0, FH, a0), n = R > .01 ? footAt(q, Math.max(v, 2.6), 1, FH, a1) : w, st = [s * .03, FH, 0];
-        for (let c = 0; c < 3; c++) A[j + c] = lerp(st[c], lerp(w[c], n[c], R), S.mv);
-        A[SP + i] = lerp(.05, .0, m) - R * m * .02;
+    // 这一帧的身体和脚。姿势跟着加速、刹车缓一下，踩实的脚直接跟实际位移。
+    function pose(dt, om, turn = 0) {
+      const t = S.t, kW = G.k * H, sq = Math.sqrt(kW), W = S.W, follow = 1 - Math.exp(-dt * 11);
+      W.hop += ((S.state === 'hop' ? 1 : 0) - W.hop) * (1 - Math.exp(-dt * 30));
+      W.bike += ((S.state === 'bike' ? 1 : 0) - W.bike) * follow;
+      W.surf += ((S.state === 'surf' ? 1 : 0) - W.surf) * follow;
+      W.wave += ((S.state === 'wave' ? 1 : 0) - W.wave) * follow;
+      W.talk += ((S.state === 'talk' ? 1 : 0) - W.talk) * follow;
+      const ride = Math.max(W.bike, W.surf), special = Math.max(ride, W.hop, RD ? RD.w : 0);
+      const speed = S.moving ? S.speed : 0, freq = cad(speed, sq), ground = 1 - special;
+      // 从重心脚蹬出去，避免起步恰好从半空中抽到一帧。
+      if (speed && S.mv < .015 && special < .01 && !S.state) S.p = S.p < .5 ? .14 : .64;
+      if (S.v && !speed && special < .01) {
+        stopped = 0;
+        a0.delay = a0.height > a1.height ? 0 : .085; a1.delay = .085 - a0.delay;
       }
-      // 手：和对面那条腿一起往前；跑的时候胳膊肘弯着，往前收到胸口、往后到腰
+      stopped += dt;
+      S.acc += ((speed - S.v) / Math.max(dt, .001) - S.acc) * (1 - Math.exp(-dt * 9));
+      S.v = speed;
+      S.run += (speed - S.run) * (1 - Math.exp(-dt * 18));
+      S.mv += (clamp(speed / .36, 0, 1) - S.mv) * (1 - Math.exp(-dt * (speed ? 22 : 9)));
+      S.lean += (clamp(om * .042 * Math.min(1, S.run / 3), -.30, .30) - S.lean) * follow;
+      const m = S.mv * (1 - ride), bikeF = S.state === 'bike' ? clamp(.45 + S.speed * .13, .6, 1.9) : 0;
+      S.p = (S.p + (bikeF && S.moving ? bikeF : S.mv > .02 ? freq : 0) * dt) % 1;
+      const A = P0, B = P1, p = S.p, FH = G.FH, idle = (1 - S.mv) * (1 - ride);
+      const jog = sst(1.9, 3.25, S.run), sprint = sst(3.25, 5.2, S.run), clip = sprint === 1 ? 3 : jog === 1 ? 2 : 1;
+      const fade = clip === 1 ? jog : clip === 2 ? sprint : 0;
+      const move = sst(0, 1, m), breath = (t / 2.5) % 1;
+      if (move > .0001) {
+        sample(A, 0, 32, clip, fade, p);
+        if (move < .9999) { sample(B, 0, 32, 0, 0, breath); mix(A, B, 1 - move); }
+      } else sample(A, 0, 32, 0, 0, breath);
+      S.lookN -= dt;
+      if (S.lookN <= 0) {
+        const r = Math.abs(Math.sin(t * 12.9898 + seed * 78.233) * 43758.5453) % 1;
+        S.lookT = S.lookT ? 0 : (r - .5) * .9; S.lookN = S.lookT ? 1 + r * 1.6 : 2.5 + r * 4;
+      }
+      S.look += (S.lookT * idle - S.look) * (1 - Math.exp(-dt * 4));
+      const push = clamp(S.acc / 26, -1, 1) * ground, bend = S.lean * ground;
+      A[HX] += bend * .35;
+      A[HY] -= .067 * Math.abs(push) + .08 * Math.abs(bend);
+      A[HR] += .05 * push; A[CH] += .13 * push; A[HD] -= .14 * push;
+      A[HR + 2] -= bend * .55; A[CH + 2] -= bend * .45; A[HD + 2] += bend * .68;
+      A[HD + 1] += S.look + .44 * bend;
+      const hands = jog * move * (1 - Math.max(special, W.talk, W.wave));
+      const wristL = A[29], wristR = A[30], lag = A[31] * ground;
+
+      // 从着地到离地恰好退过 stride × duty。换速度时锁住脚掌，转弯时先把上帧落点变回本帧局部坐标。
+      const stride = speed > 0 && speed < S.run ? S.run / (kW * cad(S.run, sq)) : speed / (kW * freq), duty = Math.min(lerp(.56, .28, jog), (1.17 - .22 * jog) / Math.max(.1, stride));
+      const span = stride * duty, front = (.324 - .008 * jog) * span;
+      const ct = Math.cos(turn), st = Math.sin(turn), onMap = S.dx != null && S.dz != null && !S.state;
+      const cy = onMap ? Math.cos(S.yaw) : 1, sy = onMap ? Math.sin(S.yaw) : 0;
+      const dx = onMap ? (cy * S.dx - sy * S.dz) / kW : 0, dz = onMap ? (sy * S.dx + cy * S.dz) / kW : dt * speed / kW;
+      const roll = (.77 + .18 * jog) * Math.min(1, span / .72), toeY = .144 * roll, toeZ = (.35 - .15 * jog) * roll;
       for (let i = 0; i < 2; i++) {
-        const s = i ? -1 : 1, u = i ? UR : UL, f = i ? FRa : FLa, c = Math.cos(TAU * (p + (i ? 0 : .5) + .03)), fw = .5 + .5 * c;   // fw = 1：甩到最前面
-        put(A, u, lerp(.02, lerp(-c * .34 + .05, lerp(.88, -.50, fw) + lean * .3, R), m), -s * .28 * fw * R * m, s * lerp(.17 + br * .010, lerp(.14, lerp(.26, .10, fw), R), m));
-        put(A, f, lerp(-.20, lerp(-(.16 + .20 * fw), -(1.30 + .42 * fw + .10 * Math.sin(TAU * (p + (i ? 0 : .5)))), R), m), 0, lerp(-s * .06, -s * .30 * fw * R, m));
+        const l = G.legs[i], a = i ? a1 : a0, j = i ? AR : AL, q = (p + i * .5) % 1;
+        if (!speed || ride > .9999) {
+          // 收步先落高的那只脚，再把支撑脚提一点点跟上。脚已并好就保持地面坐标。
+          a.on = false; a.duty = 0;
+          if (stopped < .26 && !S.state) {
+            const h = sst(a.delay, a.delay + .155, stopped), arc = h * (1 - h);
+            put(A, j, lerp(a.end, l.s * .065, h), FH + a.height * (1 - h) + arc * .15, a.pitch * (1 - h));
+            A[SP + i] = lerp(a.side, .048, h);
+          } else { put(A, j, l.s * .065, FH, 0); A[SP + i] = .048; }
+          continue;
+        }
+        // 刹车中速度下降，支撑期不能反而越拖越长。
+        const contact = q >= a.q && a.duty > 0 ? Math.min(a.duty, duty) : duty;
+        // 插值偶尔会恰好落在整圈前一瞬。已经落平的脚要跨过第 0 帧继续锁，转弯时才不会横移。
+        const landing = q > .995, stance = q < contact, phase = landing ? q - 1 : q;
+        const base = l.off.x / G.k, x = base + l.s * lerp(.048, -.027, m), z = front - phase * stride;
+        const locked = a.on && (stance || landing) && special < .01 && phase >= a.q;
+        if (locked) {
+          const ax = ct * a.x - st * a.z - dx, az = st * a.x + ct * a.z - dz;
+          a.x = clamp(ax, x - .15, x + .15); a.z = clamp(az, -.82, .46);
+        } else { a.x = x; a.z = z; }
+        a.q = phase; a.duty = contact; a.on = (stance || landing) && special < .01;
+        if (stance) {
+          const heel = sst(.46 + .07 * jog, 1, q / contact);
+          put(A, j, a.z + (.26 + .74 * heel) * heel * toeZ, FH + heel * toeY, heel * roll);
+        } else {
+          const u = (q - contact) / (1 - contact), h = u * u * (3 - 2 * u);
+          sample(A, j, j + 3, clip, fade, u);
+          // 脚要落下时把跟收回来。预留够不着地时的余量，不让悬空的脚把胯往下拽。
+          const land = sst(.79, .965, u), ahead = Math.min(.088, (1 - q) * stride);
+          // 长裙、大褂和小步幅的老人少提膝，蹬地、触地两端仍然接同一条曲线。
+          const lift = A[j + 1] * G.gait * (.55 + .45 * jog) + (1 - h) * toeY + land * Math.min(.086, 2.15 * (1 - u));
+          const reach = A[j] * .88 * G.gait + (toeZ - span) * (1 - h) + front;
+          const angle = A[j + 2] * G.gait * (.34 + .57 * jog) + (1 - h) * roll - (.27 - .21 * jog) * land;
+          put(A, j, landing ? a.z : lerp(reach, front + ahead, land), FH + Math.max(lift, .22 * u * (1 - u)), angle * sst(1, .925, u));
+        }
+        A[j] = lerp(l.s * .065, A[j], move); A[j + 1] = lerp(FH, A[j + 1], move); A[j + 2] *= move;
+        A[SP + i] = (a.x - base) * l.s;
+        // 混步、急变向时悬空脚仍要走过中间位置。
+        if (S.mv < .98 || Math.abs(speed - S.run) > .22 || Math.abs(bend) > .03) {
+          const limit = 7.9 * dt / sq;
+          A[j] = clamp(A[j], a.end - limit, a.end + limit);
+          A[j + 1] = FH + clamp(A[j + 1] - FH, a.height - limit * .6, a.height + limit * .6);
+          A[j + 2] = clamp(A[j + 2], a.pitch - dt * 18, a.pitch + dt * 18);
+        }
+        a.end = A[j]; a.height = A[j + 1] - FH; a.pitch = A[j + 2]; a.side = A[SP + i];
       }
       // ---- 别的姿势：从上面这个姿势混过去 ----
-      const B = P1, st = fn2 => { B.set(A); fn2(B); };
       if (W.talk > .01) {
-        st(b => { const g = Math.sin(t * 2.6 + seed * 5), h = Math.sin(t * 1.15 + seed * 3), on = .5 + .5 * h; b[HD] += .05 + .05 * Math.sin(t * 5.2); b[HD + 1] += .05 * h; b[CH] += .02; b[CH + 1] += .05 * h;
-          put(b, UR, -.30 - .28 * on - .06 * g, -.1, -.20 - .05 * g); put(b, FRa, -.75 - .55 * on + .16 * g, 0, .14); put(b, UL, -.10, 0, .18); put(b, FLa, -.42 - .12 * g, 0, -.10); });
+        B.set(A);
+        const g = Math.sin(t * 2.6 + seed * 5), h = Math.sin(t * 1.15 + seed * 3), on = .5 + .5 * h; B[HD] += .05 + .05 * Math.sin(t * 5.2); B[HD + 1] += .05 * h; B[CH] += .02; B[CH + 1] += .05 * h;
+        put(B, UR, -.30 - .28 * on - .06 * g, -.1, -.20 - .05 * g); put(B, FRa, -.75 - .55 * on + .16 * g, 0, .14); put(B, UL, -.10, 0, .18); put(B, FLa, -.42 - .12 * g, 0, -.10);
         mix(A, B, W.talk * (1 - S.mv));
       }
       if (W.hop > .01) {
         if (S.state === 'hop') { if (S.phase == null) S.hopT = Math.min(1, S.hopT + dt / .3); } else S.hopT = 0;
         const hu = S.phase != null ? S.phase : S.hopT, w = sst(-.75, .6, Math.cos(Math.PI * hu)), gnd = Math.max(1 - sst(0, .12, hu), sst(.9, 1, hu));   // w：1 = 往上、0 = 往下落；gnd：起跳和落地蹲一下
-        st(b => { b[HY] = -.02 - .16 * gnd; put(b, HR, lerp(.10, .02, w), 0, 0); put(b, CH, lerp(.16, .04, w) + .2 * gnd, 0, 0); put(b, HD, -.14, 0, 0);
-          put(b, AL, lerp(.16, .28, w), FH + lerp(.06, .34, w) * (1 - gnd), lerp(-.05, .25, w)); put(b, AR, lerp(-.10, -.38, w), FH + lerp(.12, .16, w) * (1 - gnd), lerp(.45, 1.2, w) * (1 - gnd)); b[SP] = .04; b[SP + 1] = .04;
-          put(b, UL, lerp(-.30, .55, w), 0, lerp(1.05, .30, w)); put(b, FLa, lerp(-.40, -.80, w), 0, 0); put(b, UR, lerp(-.30, -1.30, w), 0, -lerp(1.05, .28, w)); put(b, FRa, lerp(-.40, -1.10, w), 0, 0); });
+        B.set(A); B[HY] = -.02 - .16 * gnd; put(B, HR, lerp(.10, .02, w), 0, 0); put(B, CH, lerp(.16, .04, w) + .2 * gnd, 0, 0); put(B, HD, -.14, 0, 0);
+        put(B, AL, lerp(.16, .28, w), FH + lerp(.06, .34, w) * (1 - gnd), lerp(-.05, .25, w)); put(B, AR, lerp(-.10, -.38, w), FH + lerp(.12, .16, w) * (1 - gnd), lerp(.45, 1.2, w) * (1 - gnd)); B[SP] = .04; B[SP + 1] = .04;
+        put(B, UL, lerp(-.30, .55, w), 0, lerp(1.05, .30, w)); put(B, FLa, lerp(-.40, -.80, w), 0, 0); put(B, UR, lerp(-.30, -1.30, w), 0, -lerp(1.05, .28, w)); put(B, FRa, lerp(-.40, -1.10, w), 0, 0);
         mix(A, B, W.hop);
       }
       if (W.surf > .01) {   // 站在怪兽背上：膝盖弯着、两脚一前一后、手张开稳住
         const r1 = Math.sin(t * 2.1), r2 = Math.sin(t * 2.7 + 1);
-        st(b => { b[HX] = r1 * .012; b[HY] = -.085 + r2 * .012; put(b, HR, .06, .35, r1 * .04); put(b, CH, .10, -.12, -r1 * .05); put(b, HD, -.10, -.20, 0); put(b, AL, .20, FH, 0); put(b, AR, -.18, FH, 0); b[SP] = .10; b[SP + 1] = .10;
-          put(b, UL, -.35, 0, .95 + r1 * .10); put(b, FLa, -.35, 0, 0); put(b, UR, .10, 0, -.85 + r1 * .10); put(b, FRa, -.40, 0, 0); });
+        B.set(A); B[HX] = r1 * .012; B[HY] = -.085 + r2 * .012; put(B, HR, .06, .35, r1 * .04); put(B, CH, .10, -.12, -r1 * .05); put(B, HD, -.10, -.20, 0); put(B, AL, .20, FH, 0); put(B, AR, -.18, FH, 0); B[SP] = .10; B[SP + 1] = .10;
+        put(B, UL, -.35, 0, .95 + r1 * .10); put(B, FLa, -.35, 0, 0); put(B, UR, .10, 0, -.85 + r1 * .10); put(B, FRa, -.40, 0, 0);
         mix(A, B, W.surf);
       }
       let by = 0;   // 骑车时整个人往上抬多少
       if (W.bike > .01) {
         const bs = H / 1.24, hipW = BIKE.seat * bs + .02, c = p * TAU, sway2 = Math.sin(c) * (S.moving ? 1 : 0);
-        st(b => { b[HX] = sway2 * .006; b[HY] = hipW / kW - G.hipY / G.k; put(b, HR, .34, 0, sway2 * .02); put(b, CH, .30, 0, -sway2 * .02); put(b, HD, -.52, S.look, 0);
-          for (let i = 0; i < 2; i++) { const an = c + i * Math.PI, j = i ? AR : AL; b[j] = (-BIKE.back * bs + Math.sin(an) * BIKE.r * bs - .035 * bs) / kW; b[j + 1] = (BIKE.crank * bs + Math.cos(an) * BIKE.r * bs) / kW + FH * .85; b[j + 2] = .16 + .20 * Math.max(0, -Math.sin(an)); b[SP + i] = -.01; }
-          put(b, UL, -1.02, 0, .13); put(b, FLa, -.52, 0, -.05); put(b, UR, -1.02, 0, -.13); put(b, FRa, -.52, 0, .05); });
+        B.set(A); B[HX] = sway2 * .006; B[HY] = hipW / kW - G.hipY / G.k; put(B, HR, .34, 0, sway2 * .02); put(B, CH, .30, 0, -sway2 * .02); put(B, HD, -.52, S.look, 0);
+        for (let i = 0; i < 2; i++) { const an = c + i * Math.PI, j = i ? AR : AL; B[j] = (-BIKE.back * bs + Math.sin(an) * BIKE.r * bs - .035 * bs) / kW; B[j + 1] = (BIKE.crank * bs + Math.cos(an) * BIKE.r * bs) / kW + FH * .85; B[j + 2] = .16 + .20 * Math.max(0, -Math.sin(an)); B[SP + i] = -.01; }
+        put(B, UL, -1.02, 0, .13); put(B, FLa, -.52, 0, -.05); put(B, UR, -1.02, 0, -.13); put(B, FRa, -.52, 0, .05);
         mix(A, B, W.bike); by = BIKE.back * bs * W.bike;
       }
-      if (W.wave > .01) { st(b => { put(b, UR, -.25, 0, -2.45); put(b, FRa, -.35, 0, -.45 + .42 * Math.sin(t * 9)); b[HD + 2] += .05; b[CH + 2] += .03; }); mix(A, B, W.wave); }
+      if (W.wave > .01) { B.set(A); put(B, UR, -.25, 0, -2.45); put(B, FRa, -.35, 0, -.45 + .42 * Math.sin(t * 9)); B[HD + 2] += .05; B[CH + 2] += .03; mix(A, B, W.wave); }
 
       // ---- 放到骨头上 ----
-      const k = G.k; pivot.rotation.z = 0; holder.rotation.z = -S.lean * m; holder.position.z = by;
-      const R0 = G.R; bn.hips.position.set(R0.hips.x + A[HX] * k, R0.hips.y + A[HY] * k, R0.hips.z); E3(bn.hips.quaternion, A[HR], A[HR + 1], A[HR + 2]);
-      E3(bn.chest.quaternion, A[CH], A[CH + 1], A[CH + 2]); E3(bn.head.quaternion, A[HD], A[HD + 1], A[HD + 2]);
+      const k = G.k, R0 = G.R, hp = bn.hips, seat = .082 * Math.min(push, 0);
+      holder.position.z = by;
+      hp.rotation.set(A[HR], A[HR + 1], A[HR + 2]);
+      bn.chest.rotation.set(A[CH], A[CH + 1], A[CH + 2]);
+      bn.head.rotation.set(A[HD], A[HD + 1], A[HD + 2]);
+      bn.chest.position.y = R0.chest.y - R0.hips.y + lag * k * .45;
+      bn.head.position.y = R0.head.y - R0.chest.y + lag * k * .55;
+      // 下蹲量还要够两条腿着地。先取两边共同够得到的最高胯位，避免伸不够的脚在地上拖。
+      let y = R0.hips.y + A[HY] * k;
       for (let i = 0; i < 2; i++) {
-        const l = G.legs[i], j = i ? AR : AL; v1.copy(l.off).applyQuaternion(bn.hips.quaternion);   // 这条腿的根在哪
-        const hy = G.hipY + A[HY] * k + (v1.y - l.off.y), hz = v1.z - l.off.z, dz = A[j] * k - hz, dy = A[j + 1] * k - hy, d = clamp(Math.hypot(dz, dy), Math.abs(l.L1 - l.L2) + .02, l.L1 + l.L2 - .0015);
-        const kn = Math.acos(clamp((d * d - l.L1 * l.L1 - l.L2 * l.L2) / (2 * l.L1 * l.L2), -1, 1)), a = -Math.atan2(dz, -dy) - Math.atan2(l.L2 * Math.sin(kn), l.L1 + l.L2 * Math.cos(kn));
-        E3(q1, a - A[HR], -A[HR + 1] * .85, -A[HR + 2] + l.s * A[SP + i]); bn[l.u].quaternion.copy(q1).multiply(l.Du);
-        E3(q1, kn, 0, 0); bn[l.f].quaternion.copy(l.Ui).multiply(q1).multiply(l.Df);
-        E3(q1, A[j + 2] - (a + kn), 0, 0); bn[l.t].quaternion.copy(l.Fi).multiply(q1);
+        const l = G.legs[i], j = i ? AR : AL, v = i ? v2 : v1;
+        v.copy(l.off).applyQuaternion(hp.quaternion);
+        v.x = l.off.x + (l.s * A[SP + i] - A[HX]) * k - v.x;
+        v.y = A[j + 1] * k - v.y;
+        v.z = l.off.z + (A[j] - seat) * k - v.z;
+        if (special < .01) {
+          const len = l.L1 + l.L2 - .001, reach = len * len - v.x * v.x - v.z * v.z;
+          const limit = v.y + Math.sqrt(Math.max(.04, reach)) + .6 * Math.max(0, A[j + 1] - FH - .015) * k;
+          if (limit < y + .004) {
+            const dy = Math.max(0, .004 - Math.abs(y - limit));
+            y = Math.max(R0.hips.y - .225 * k, Math.min(y, limit) - dy * dy / .016);
+          }
+        }
+      }
+      hp.position.set(R0.hips.x + A[HX] * k, y, R0.hips.z + seat * k);
+      sQhi.copy(hp.quaternion).invert();
+      for (let i = 0; i < 2; i++) {
+        const l = G.legs[i], j = i ? AR : AL, v = i ? v2 : v1;
+        v.y -= y;
+        // 从正下方转向踝，再用余弦定理分到髋和膝。直接算半角，省掉每条腿的反三角函数。
+        const a = l.L1, b = l.L2, d = clamp(v.length(), Math.abs(a - b) + .01, a + b - .0001);
+        const ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), ck = clamp((d * d - a * a - b * b) / (2 * a * b), -1, 1);
+        q1.setFromUnitVectors(DOWN, v.normalize()).multiply(q2.set(-Math.sqrt(.5 - .5 * ca), 0, 0, Math.sqrt(.5 + .5 * ca)));
+        bn[l.u].quaternion.copy(q3.copy(sQhi).multiply(q1).multiply(l.Du));
+        q2.set(Math.sqrt(.5 - .5 * ck), 0, 0, Math.sqrt(.5 + .5 * ck));
+        bn[l.f].quaternion.copy(q3.copy(l.Ui).multiply(q2).multiply(l.Df));
+        q1.multiply(q2).multiply(l.Df).invert();
+        bn[l.t].quaternion.copy(q1.multiply(E3(q2, A[j + 2], bend * .5, 0)));
         const r = G.arms[i], u = i ? UR : UL, f = i ? FRa : FLa;
-        E3(q1, A[u], A[u + 1], A[u + 2]); bn[r.u].quaternion.copy(q1).multiply(r.Du); E3(q2, A[f], A[f + 1], A[f + 2]); bn[r.f].quaternion.copy(r.Ui).multiply(q2).multiply(r.Df);
+        bn[r.u].quaternion.copy(E3(q1, A[u], A[u + 1], A[u + 2]).multiply(r.Du));
+        bn[r.f].quaternion.copy(q1.copy(r.Ui).multiply(E3(q2, A[f], A[f + 1], A[f + 2])).multiply(r.Df));
+        // 没有指骨，跑时内扣手腕、缩短掌形，手背朝外。挥手、扶车把等完全松开。
+        const hand = i ? bn.handR : bn.handL;
+        hand.rotation.set((i ? wristR : wristL) * hands, r.s * .13 * hands, -r.s * .53 * hands);
+        hand.scale.set(1 + .12 * hands, 1 - .52 * hands, 1 - .12 * hands);
       }
       if (W.bike > .01) grip(W.bike);
       if (RD && RD.w > .001) sitOn(RD, Math.min(1, RD.w));
@@ -1221,7 +1325,7 @@
     LIVE.add(inst); return inst;
   }
   // 这个人按这个速度（世界单位每秒）走一圈（两步）多少秒：预览页和测试用
-  const cycle = (id, speed) => { const e = SRC.get(id), q = Math.sqrt(e && e.rig ? e.rig.k * e.h : 1), v = speed / q; return q / cad(Math.max(v, .35)); };
+  const cycle = (id, speed) => { const e = SRC.get(id), q = Math.sqrt(e && e.rig ? e.rig.k * e.h : 1); return 1 / cad(speed, q); };
   const preload = looks => (modelOK() ? Promise.all((looks || []).filter(Boolean).map(l => index().then(() => source(keyOf(l, l.lo))))) : Promise.resolve([]));
 
   // 自行车：给骑车的人画的（尺寸和动作用同一份 BIKE；面朝 +z，轮子踩在 y = 0）。mat(颜色) 由调用的人给

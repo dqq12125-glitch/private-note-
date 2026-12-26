@@ -23,10 +23,10 @@ if (!ONLY.length) {
   const src = fs.readFileSync(path.join(ROOT, 'teach', 'bridge.js'), 'utf8')
     .replace(/require\('\.\/(match|mean)\.js'\)/g, (_, name) => 'require(' + JSON.stringify(require.resolve('../teach/' + name)) + ')'), good = 'keep(q, Q.id, Q.uses, Q.f);', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mean-'));
   try {
-    fs.writeFileSync(path.join(dir, 'bridge.js'), src.replace(good, 'byText.delete(q); keep(q, a.you, uses, af);'));
+    fs.copyFileSync(path.join(ROOT, 'teach', 'match.js'), path.join(dir, 'match.js')); fs.writeFileSync(path.join(dir, 'bridge.js'), src.replace(good, 'byText.delete(q); keep(q, a.you, uses, af);'));
     const r = M.run('en', { quick: true, ui: 'zh', code: dir });
     ok(src.includes(good) && r.wrong > 0 && (r.by.mean || r.by.swap) > 0 && r.by.credit > 0, `放回那个毛病：查得出来（${r.tasks} 题里 ${r.wrong} 题）`, r.by);
-    const cut = 'const c = C(); if (lost(n)) return false;'; const two = path.join(dir, 'two'); fs.mkdirSync(two); fs.writeFileSync(path.join(two, 'bridge.js'), src.replace(cut, 'const c = C(); if (lost(n)) return true;'));
+    const cut = 'const c = C(); if (lost(n)) return false;'; const two = path.join(dir, 'two'); fs.mkdirSync(two); fs.copyFileSync(path.join(ROOT, 'teach', 'match.js'), path.join(two, 'match.js')); fs.writeFileSync(path.join(two, 'bridge.js'), src.replace(cut, 'const c = C(); if (lost(n)) return true;'));
     const r2 = M.run('zh', { quick: true, ui: 'en', code: two }); ok(src.includes(cut) && r2.by.ask > 0, `「你叫……」答「再说一遍」放回去：查得出来（${r2.tasks} 题里 ${r2.wrong} 题）`, r2.by);
     // 葡语：冠词拿掉（de Brasil）、阴阳换过来（no estação）
     const T = globalThis.TEACH_MEAN.en, was = T.pt, turn = f => { T.pt = Object.assign({}, was); Object.keys(was).filter(k => /#$/.test(k)).forEach(k => f(T.pt, k)); const n = M.fills('en', 'pt').filter(x => x.bad.length).length; T.pt = was; return n; };

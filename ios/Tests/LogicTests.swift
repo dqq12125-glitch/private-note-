@@ -353,6 +353,18 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertEqual(DashScope.describe(URLError(.timedOut)), "NSURLError -1001 timed out")
     }
 
+    func testBackgroundOnlyClosesSocketsStillConnecting() {
+        XCTAssertTrue(DashScope.closeAtBackground(opened: false, done: false), "真切到后台时，正在连接的不能悬着")
+        XCTAssertFalse(DashScope.closeAtBackground(opened: true, done: false), "已经连上的由网页结束，等评语的也要收完")
+        XCTAssertFalse(DashScope.closeAtBackground(opened: false, done: true), "已经收尾的不能再回调一次")
+    }
+
+    func testAudioInterruptionOnlyReactivatesInForeground() {
+        XCTAssertFalse(GameViewController.resumeAudio(ended: false, active: true), "打断刚开始时不抢声音会话")
+        XCTAssertFalse(GameViewController.resumeAudio(ended: true, active: false), "后台收到结束通知时先不激活，回前台再试")
+        XCTAssertTrue(GameViewController.resumeAudio(ended: true, active: true))
+    }
+
     func testJsStringAndNames() {
         XCTAssertEqual(Bridge.jsStr("a\"b\\c\n<\u{2028}"), "\"a\\\"b\\\\c\\u000a\\u003c\\u2028\"")
         XCTAssertEqual(Bridge.encode(true), "true"); XCTAssertEqual(Bridge.encode(nil), "null"); XCTAssertEqual(Bridge.encode("x"), "\"x\"")

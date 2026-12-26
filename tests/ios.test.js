@@ -167,6 +167,43 @@ async function refundInPage() {
   check(ctx.ECHO_DIAL === true && /scheme == "tel" && navigationAction\.navigationType == \.linkActivated && isPlainNumber\(url\)/.test(fs.readFileSync(path.join(__dirname, '..', 'ios/App/Sources/GameViewController.swift'), 'utf8')), '求助电话点了能拨：外壳只放行人点的、只有数字的 tel:');
   check(ctx.ECHO_APP === 1 && ctx.ECHO_IOS === 1 && ctx.ECHO_TALK_URL === '', 'echo-native.js 设了 ECHO_APP、ECHO_IOS、ECHO_TALK_URL（和安卓一样一开始就有）');
   check(ctx.document.documentElement.classList.list.includes('echo-ios'), '<html> 上加了 echo-ios（style.css 末尾的 iPhone 专用几条认它）');
+  // WebKit 可能把整个网站存储清掉；课程标记也没了时，要先从原生的最新有效备份找回课程，否则非英语存档会被当成英语而漏掉。
+  {
+    const run = (initial, files) => {
+      const store = Object.assign({}, initial), calls = [];
+      const ls = {
+        get length() { return Object.keys(store).length; },
+        key: i => Object.keys(store)[i] || null,
+        getItem: k => (k in store ? store[k] : null),
+        setItem: (k, v) => { store[k] = String(v); },
+        removeItem: k => { delete store[k]; },
+      };
+      const prompt = msg => {
+        const q = JSON.parse(msg.slice('__echo_native__:'.length)); calls.push(q.m);
+        if (q.m === 'backupListAll') return JSON.stringify(JSON.stringify(Object.keys(files).map((name, i) => ({ name, lang: name.includes('-ja-') ? 'ja' : 'en', date: '2026-12-' + (26 - i), time: 100 - i }))));
+        if (q.m === 'backupRead') return JSON.stringify(JSON.stringify(files[q.a[0]] || ''));
+        return null;
+      };
+      const c = {
+        console, JSON, Math, Number, String, Object, Array, isFinite, Proxy, Reflect, WeakRef,
+        __ECHO_BOOT: {}, prompt, webkit: { messageHandlers: { echo: { postMessage() {} } } }, navigator: {}, localStorage: ls,
+        document: { documentElement: { classList: { add() {} } }, getElementById: () => null, addEventListener() {}, querySelector: () => null, head: null },
+        MediaStreamTrack: function () {},
+      };
+      c.window = c; c.MediaStreamTrack.prototype.stop = function () {};
+      vm.createContext(c); vm.runInContext(shimSrc, c, { filename: 'echo-native.js' });
+      return { store, calls };
+    };
+    const files = {
+      'echo-save-ja-20261227.json': '写到一半的坏备份',
+      'echo-save-ja-20261226.json': { course: 'ja', xp: 99 },
+      'echo-save-20261225.json': { xp: 88 },
+    };
+    const lost = run({}, files), kept = run({ 'echo-course': 'es' }, files), byKey = run({ 'echo-island-v1@es': '{}' }, files);
+    check(lost.store['echo-course'] === 'ja' && lost.calls.includes('backupListAll') && lost.calls.filter(x => x === 'backupRead').length === 2, 'localStorage 全空时跳过坏的最新备份，从下一份有效原生备份找回课程标记', lost);
+    check(kept.store['echo-course'] === 'es' && !kept.calls.includes('backupListAll'), '已有课程标记时绝不拿备份改掉', kept);
+    check(byKey.store['echo-course'] === 'es' && !byKey.calls.includes('backupListAll'), '只剩一门课的主存档键时直接找回课程标记', byKey);
+  }
   check(same(Object.keys(N), ALL) && same(Object.keys(SPEC), ALL), 'echo-native.js 的方法 = README 的 28 个 + iPhone 才有的 ' + IOSN.length + ' 个', diff(Object.keys(N), ALL));
   check(names.every(n => typeof N[n] === 'function' && N[n].length === docMethods[n] && SPEC[n][1].length === docMethods[n]), '每个方法的参数个数（fn.length）和安卓一样',
     names.filter(n => !(N[n] && N[n].length === docMethods[n])));
@@ -359,6 +396,13 @@ async function refundInPage() {
   check(pv('ITSAppUsesNonExemptEncryption')[0] === 'false', '出口合规：ITSAppUsesNonExemptEncryption = false（只用系统的 HTTPS 和 SHA-256）');
   check(pv('CFBundleDisplayName')[1] === 'Echo Island' && pv('UIStatusBarHidden')[0] === 'true' && pv('UIFileSharingEnabled')[0] === 'true', 'App 名字（底）Echo Island、不显示状态栏、备份在「文件」App 里看得到');
   const gvcTxt = read('ios/App/Sources/GameViewController.swift');
+  {
+    const back = (/func appBecameActive\(\) \{[\s\S]*?\n    \}/.exec(gvcTxt.replace(/\r\n/g, '\n')) || [''])[0].replace(/\/\/.*$/gm, ''), store = read('ios/App/Sources/Stores.swift');
+    check(/if audioCut \{ reopenAudio\(\) \}/.test(back) && !/AppAudio\.configure/.test(back) && /audioCut = !AppAudio\.configure\(\)/.test(gvcTxt), '回到前台：真被来电之类打断过才重新打开声音会话（每次都打开会卡一下、停掉别的 App 的音乐）；没打开成就留到下次');
+    const w = store.slice(store.indexOf('static func write(_ value: String)'), store.indexOf('// 存档备份'));
+    check(/SecItemUpdate\(/.test(w) && w.indexOf('SecItemUpdate(') < w.indexOf('SecItemAdd('), '换 AI 密钥：先原位更新，存储失败时旧密钥还在');
+    check(/finishing\.insert\(id\)\.inserted/.test(read('ios/App/Sources/Store.swift')) && /run\.token == token/.test(read('ios/App/Sources/LocalSpeech.swift')) && /closeAtBackground\(opened: s\.opened/.test(read('ios/App/Sources/DashScope.swift')), '同一笔购买不收尾两次；网页重建后旧识别的字不串到新题；切后台收掉还没连上的连接');
+  }
   check(/func echoText\(_ zh: String, _ en: String\)/.test(gvcTxt) && !/(showCrashScreen|UIAlertAction\(title:)\s*\(?"[^"]*[一-鿿]/.test(gvcTxt), '原生自己写的几句话（出错画面、alert / confirm 的按钮）都有英文（echoText）');
   check(['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'].every(o => plist.includes('<string>' + o + '</string>')) && plist.includes('UILaunchScreen'),
     '竖屏 + 两个横屏、有启动画面');

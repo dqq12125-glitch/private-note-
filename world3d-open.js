@@ -2814,14 +2814,20 @@
     // 在原地打的时候省一点：藏起来的、这一帧不动的人，连骨头带动作都不算（three 每帧会把每根骨头走一遍，看不看得见都走）
     const NOOP = () => {};
     const doze = (root, on) => { if (on === !!root.userData.zz) return; root.userData.zz = on; if (on) root.updateMatrixWorld = NOOP; else delete root.updateMatrixWorld; };
-    const _st = { dir: 'down', yaw: undefined, moving: false, speed: 0, state: '', phase: null };   // 每帧都用同一个，不新建
-    // 3D 小人这一帧的动作。真的走了多快按位置算（每秒几格 ÷ 放大倍数），给对了踩着地的脚才不滑
+    // 普通脚步直接用相邻两帧的位移，急停不再多滑一步。特殊动作沿用原来的速度。
+    const _st = { dir: 'down', yaw: undefined, moving: false, speed: 0, state: '', phase: null, dx: 0, dz: 0 };
     function animate3(s, dt, x, z, dir, moving, state, phase, yaw, pace) {
-      // pace：world.js 直接给了走多快（自由跑的时候，V.pspeed）就用它；yaw：朝哪个方向（弧度），没有就按上下左右
-      const v = pace != null ? pace / P3S : s.lx == null || dt <= 0 ? 0 : Math.min(14, Math.hypot(x - s.lx, z - s.lz) / dt / P3S);
+      const dx = s.lx == null ? 0 : (x - s.lx) / P3S, dz = s.lx == null ? 0 : (z - s.lz) / P3S;
+      const paceNow = dt > 0 ? Math.sqrt(dx * dx + dz * dz) / dt : 0;
+      const v = pace != null ? pace / P3S : Math.min(14, paceNow);
       s.lx = x; s.lz = z;
       s.spd += (v - s.spd) * (1 - Math.exp(-dt * 12));
-      _st.dir = dir || 'down'; _st.moving = moving == null ? s.spd > .45 : moving; _st.speed = Math.max(s.spd, v); _st.state = state || ''; _st.phase = phase == null ? null : phase; _st.yaw = yaw == null ? undefined : yaw;
+      const foot = !state && s.inst.model && dt > 0 && paceNow <= 14;
+      _st.dx = foot ? dx : null; _st.dz = foot ? dz : null;
+      _st.speed = foot ? paceNow : Math.max(s.spd, v);
+      _st.moving = moving == null ? _st.speed > .45 : moving;
+      _st.dir = dir || 'down'; _st.yaw = yaw == null ? undefined : yaw;
+      _st.state = state || ''; _st.phase = phase == null ? null : phase;
       s.inst.set(_st);
       s.inst.tick(dt);
     }
@@ -3503,6 +3509,8 @@
 
     // ---------- 后期：描边（按深度图找轮廓）＋ 亮处的柔光 ＋ 一点点调色。没有移轴虚化 ----------
     let rt = null, post = null;
+    // 预热用的小画板（world3d-battle.js 的 lend → battle3d.js 的 warmUp）：格式和 rt 一样，只有 8×8
+    const warmTarget = () => { if (!rt) return null; const t = new T3.WebGLRenderTarget(8, 8, { samples: rt.samples, colorSpace: rt.texture.colorSpace, depthBuffer: true, depthTexture: rt.depthTexture ? new T3.DepthTexture(8, 8) : null }), d = t.depthTexture; if (d) t.addEventListener('dispose', () => d.dispose()); return t; };
     if (Q.post) {
       const dtex = T3.DepthTexture ? new T3.DepthTexture(4, 4) : null;
       rt = new T3.WebGLRenderTarget(4, 4, { samples: (window.devicePixelRatio || 1) >= 2.5 && Q.dpr >= 2.5 ? Math.min(2, Q.msaa) : Q.msaa, colorSpace: T3.SRGBColorSpace, depthBuffer: true, depthTexture: dtex });
@@ -3743,6 +3751,7 @@
     const camT = new T3.Vector3(-999, 0, 0), look = new T3.Vector2(), _v = new T3.Vector3();
     const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DIRYAW = { down: 0, up: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 };
     let VW = 1, VH = 1, bufW = 1, bufH = 1, baseFov = 58, lastV = null, lastT = 0, snapKey = '', camLift = 0, seenTick = 0, bloomPx = [1, 1];
+    let rk = 1;   // 打架时画进去的那张图缩成几成（world3d-battle.js 的 pace）；画布本身不动
     function resize() {
       VW = Math.max(1, view.clientWidth); VH = Math.max(1, view.clientHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr), a = VW / VH;
@@ -3753,16 +3762,21 @@
       // hy / py：地平线、主角的腰在画面上从上往下的位置；talkPy：和人说话时主角往上挪到哪（下面让给对话框）
       const k = sstep(.75, 1.6, a), fov = lerp(58, 46, k), hy = lerp(.27, .25, k), py = lerp(.6, .67, k), frac = lerp(.16, .25, k), tH = Math.tan(fov / 2 * Math.PI / 180);
       CAM.phi = Math.atan((2 * py - 1) * tH); CAM.phiT = Math.atan((2 * lerp(.5, .47, k) - 1) * tH); CAM.dl = Math.atan((1 - 2 * hy) * tH) + CAM.phi; CAM.D = HERO / (2 * tH * frac); CAM.frac = frac; CAM.d = 0;
-      bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
       baseFov = fov;
       camera.aspect = a; camera.fov = fov; camera.near = .25; camera.far = Q.far * 2.2;
       camera.updateProjectionMatrix();
+      rtSize();
       if (arena.on()) arena.base();
-      lifeMat.uniforms.uPx.value = VH * dpr / (2 * tH); steamMat.uniforms.uPx.value = VH * dpr / (2 * tH);
       const gD = tier === 'high' && INFO.heavy ? [8.5, 25] : GRASS_D;   // 树多的图（精美档）草收近一点，省下三角形
-      grassD[0] = gD[0] * lerp(1, .8, k); grassD[1] = gD[1] * lerp(1, .72, k); U.uGrassD.value.set(grassD[0] * grassK, grassD[1] * grassK, 1.5, 3.1);   // 横屏看到的地面宽得多，草收近一点
+      grassD[0] = gD[0] * lerp(1, .8, k); grassD[1] = gD[1] * lerp(1, .72, k); grassSet();   // 横屏看到的地面宽得多，草收近一点
+    }
+    const grassSet = () => U.uGrassD.value.set(grassD[0] * grassK * grassB, grassD[1] * grassK * grassB, 1.5, 3.1);
+    function rtSize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, Q.dpr) * (rt ? rk : 1), px = VH * dpr / (2 * Math.tan(baseFov / 2 * Math.PI / 180));
+      bufW = Math.round(VW * dpr); bufH = Math.round(VH * dpr);
+      lifeMat.uniforms.uPx.value = px; steamMat.uniforms.uPx.value = px;
       if (rt) {
-        const w = Math.round(VW * dpr), h = Math.round(VH * dpr);
+        const w = bufW, h = bufH;
         rt.setSize(w, h);
         post.comp.uniforms.uPx.value.set(1 / w, 1 / h); post.comp.uniforms.uNF.value.set(camera.near, camera.far); post.bright.uniforms.uPx.value.set(1 / w, 1 / h);
         if (post.a) { const bw = Math.max(8, Math.round(w / Q.bloom)), bh = Math.max(8, Math.round(h / Q.bloom)); post.a.setSize(bw, bh); post.b.setSize(bw, bh); bloomPx = [1 / bw, 1 / bh]; }
@@ -3817,7 +3831,7 @@
     }
     const hexC = c => '#' + c.getHexString();
     const arena = AR ? AR.create({
-      T3, renderer, camera, tier, U, far: Q.far * 2.2, sun: [SUN_DIR.x, SUN_DIR.z],
+      T3, renderer, camera, tier, U, target: warmTarget, far: Q.far * 2.2, sun: [SUN_DIR.x, SUN_DIR.z],
       map: () => m && m.id, size: () => ({ w: VW, h: VH, dpr: bufW / VW }), base: () => baseFov, orb: () => CAM.orb,
       hero: () => ({ x: player.root.position.x, y: player.root.position.y, z: player.root.position.z, h: player.inst ? player.inst.height * P3S || HERO : HERO, yaw: lastV && lastV.pyaw != null ? lastV.pyaw : DIRYAW[lastV ? lastV.pdir : 'down'] || 0, pal: fol.root.visible ? { x: fol.root.position.x, z: fol.root.position.z, yaw: fol.yaw } : null }),
       wantWater: o => { const x = Math.round(o.x), y = Math.round(o.y); return onWater(x, y) ? true : o.hab === 'water' ? 'any' : false; },
@@ -3860,6 +3874,7 @@
       renderer.info.reset();
       nBlob = 0; lastV = V;
       const tF = performance.now();
+      { const k = rt && arena.on() ? arena.scale() : 1; if (k !== rk) { rk = k; rtSize(); } }
       if (arena.on()) arena.step(now, dt);   // 在原地打：战斗自己先走一步（动作、特效、它的镜头），下面的镜头、草、树都跟着它
       const bt = arena.on(), bk = bt ? arena.k : 0;
       slide((V.side || 0) * (1 - bk), dt);
@@ -4184,11 +4199,14 @@
       if (bt) { if (bk > .25) U.uHole.value.w = -1; else U.uHole.value.z *= 1 - bk * 4 + .001; }   // 打起来：主角身上那扇「圆窗」收掉
       // 草：一块一块地算，离主角越远画的簇越少（每块里的簇按「能留到多远」排好了序，只画前面那些；着色器里用同一个数把它们缩回地里）
       const slack = tight > 1 ? .4 : 1.5;   // 紧到二级时余量也收小：刚到一处，草和树都是从「细」开始的，余量大了 2 格以内的草一直收不下去（j8 多 2.9 万个三角形）
+      // 打起来：眼睛都在场地上，草收到场地周围这一圈、细的树只留近处的（以前照走路时那么铺，一帧 75 万个三角形里 50 多万是背景；2026-12-26 对战卡）
+      const far0 = bk > .35, gb = 1 - .42 * bk; if (gb !== grassB) { grassB = gb; grassSet(); }
+      const gNear = tight > 1 ? GRASS_NEAR1 : far0 ? Math.min(GRASS_NEAR, .2) : GRASS_NEAR, tNear = far0 ? Math.min(TREE_NEAR, 7) : TREE_NEAR;
       const gd = U.uGrassD.value, gcx = vx - vso * lerp(5, 1.5, bk), gcz = vz - vco * lerp(5, 1.5, bk);   // 围着主角前面（镜头看过去的方向）5 格的那一点
       U.uCamT.value.set(gcx, vy, gcz);
       for (let i = 0; i < grassChunks.length; i++) {
         const ch = grassChunks[i], d = Math.hypot(Math.max(ch.x0 - gcx, gcx - ch.x1, 0), Math.max(ch.z0 - gcz, gcz - ch.z1, 0));
-        ch.near = !(ch.extra && tight > 1) && d < (tight > 1 ? GRASS_NEAR1 : GRASS_NEAR) + (ch.near ? slack : 0);   // 近处细、远处省；来回走的时候不在分界上反复换
+        ch.near = !(ch.extra && tight > 1) && d < gNear + (ch.near ? slack : 0);   // 近处细、远处省；来回走的时候不在分界上反复换
         for (let k = 0; k < ch.parts.length; k++) {
           const pt = ch.parts[k], f = pt.tall ? 1.55 : 1, q = (d - gd.x * f) / ((gd.y - gd.x) * f);
           let n = pt.n;
@@ -4199,7 +4217,7 @@
       // 树：离主角远了的那几条换成省的（来回走的时候在分界上留一点余量，不反复换）；换了要重画一次影子。
       // 按离主角南北方向多远算（南北两边都算），不看镜头朝哪边——转镜头的时候一条也不换；看不到的那几条（镜头身后、画面外面）three 按每条的范围自己裁掉
       for (let i = 0; i < treeBands.length; i++) {
-        const b = treeBands[i], dB = Math.max(b.z0 - vz, vz - b.z1, 0), near = !b.bush && dB < (tight > 3 ? -1 : tight > 2 ? TREE_NEAR2 : tight > 1 ? TREE_NEAR1 : TREE_NEAR) + (b.near ? slack : 0), far = tight > 2 && dB > (b.far ? 4.5 : 6);
+        const b = treeBands[i], dB = Math.max(b.z0 - vz, vz - b.z1, 0), near = !b.bush && dB < (tight > 3 ? -1 : tight > 2 ? TREE_NEAR2 : tight > 1 ? TREE_NEAR1 : tNear) + (b.near ? slack : 0), far = tight > 2 && dB > (b.far ? 4.5 : 6);
         if (near === b.near && far === b.far) continue;
         const swap = near !== b.near && tight === tightS;   // 刚省下来 / 刚放回来的那一下不重画影子（那一帧本来就重；旧影子和新的几乎一样，走几格就重画了）
         b.near = near; b.far = far; b.fine.forEach(o => { o.visible = near; }); b.coarse.forEach(o => { o.visible = !near && !(far && o.material === leafMat); });   // far：紧到第 3 级的时候，远处的树不画那层零碎的叶片
@@ -4239,7 +4257,7 @@
         if (AR) { arena.fx(cu); cu.uBloom.value = (Q.bloom ? .32 : 0) * (bt ? cu.bloomK : 1); }
         const sh = renderer.shadowMap.needsUpdate;
         renderer.setRenderTarget(rt);
-        renderer.render(scene, camera);
+        if (bt) arena.keep(() => renderer.render(scene, camera)); else renderer.render(scene, camera);
         if (!sh && !bt) budget(renderer.info.render.triangles);
         if (bt) arena.paintB(rt);   // 战斗：画到同一个缓冲、同一份深度上
         if (post.a) {
@@ -4256,7 +4274,7 @@
     // 三角形的上限：这一帧画得多了就把草收近一点，宽裕了再慢慢放回来（中间留一段不动，不来回跳）；草是一簇簇缩回地里的，看不出跳。重画影子的那一帧不算数
     const TRI_CAP = tier === 'high' ? 900000 : tier === 'mid' ? 265000 : 125000, grassD = [9, 28];
     const LINE_PX = tier === 'mid' ? 44 : 0, LINE_N = tier === 'mid' ? 5 : 0, LINE_T = 28000;   // LINE_T：这几层外壳加起来最多多少个三角形——走到跟前的人换成细的（2.6 万），那一刻只有 TA 描边，远处几个先不描（守路的 Hugo 重做以后，站在 TA 旁边往镇里看要 37 万，超预算）。标准档：人在画面上不到这么高（CSS 像素）就不画描边外壳（省电档根本没有外壳，见 people3d.js）
-    let grassK = 1, tight = 0, tightN = 0, tightS = 0, tightAt = null, fineN = null;
+    let grassK = 1, grassB = 1, tight = 0, tightN = 0, tightS = 0, tightAt = null, fineN = null;
     // 紧一紧（只有标准档，2026-12-23）：草收到头了、这一眼还是超过 TIGHT_HI，就再省一级，先省最看不出来的——
     //   1：外壳只给最近的两个人画（LINE_T1），草再收近一点（.42）；2：树在南北 TREE_NEAR1 格、草在 GRASS_NEAR1 格以外就换省的，三叶草那一层不画；
     //   3（还超过 TIGHT_TOP：丛林小径、丛林岛、派对岛、小镇几处树密、人也多的地方）：细的树只留 TREE_NEAR2 格以内的、再远的不画零碎的叶片，站着的怪兽只有最近那只会动；
@@ -4273,7 +4291,7 @@
       }
       const lo = tight ? .42 : .55, k = grassK < lo ? Math.min(lo, grassK + .004) : n > TRI_CAP ? Math.max(lo, grassK - .012 * fast) : n < TRI_CAP * .9 ? Math.min(1, grassK + .004) : grassK;
       if (k === grassK) return;
-      grassK = k; U.uGrassD.value.x = grassD[0] * k; U.uGrassD.value.y = grassD[1] * k;
+      grassK = k; grassSet();
     }
     const GRASS_D = tier === 'high' ? [9, 28] : tier === 'mid' ? [6, 21] : [4, 13];   // 草：离主角多远以内是满的、多远以外没有
     const GRASS_NEAR = tier === 'high' ? 7 : tier === 'mid' ? 4 : 0;

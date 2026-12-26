@@ -1025,10 +1025,17 @@
       if (!isPlayer) world.add(root);
       return s;
     }
+    function dropPaper(s) {
+      if (!s.mesh) return;
+      s.root.remove(s.mesh); s.mesh.geometry.dispose();
+      const mat = s.mesh.material, tex = mat.userData && mat.userData.tex;
+      mat.dispose(); if (tex) tex.dispose();
+      s.mesh = null;
+    }
     function setLook(s, look) {
       const key = JSON.stringify(look);
       if (s.key === key) return;
-      if (s.mesh) { s.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
+      dropPaper(s);
       s.mesh = sheet(atlas(look), 1.35);
       s.mesh.rotation.x = -pitch * .8;
       s.root.add(s.mesh);
@@ -1050,7 +1057,7 @@
       const c = document.createElement('canvas'); c.width = c.height = Q.cell;
       c.getContext('2d').drawImage(im, 0, 0, Q.cell, Q.cell);
       const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace;
-      if (s.mesh) { s.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
+      dropPaper(s);
       s.base = iconFace(c);
       s.mesh = sheet(t, 1.05); s.mesh.rotation.x = -pitch * .8; s.mesh.material.userData.tex = t;
       s.root.add(s.mesh);
@@ -1264,7 +1271,7 @@
         let s = sprites.find(x => x.n === q.n);
         if (!s) { s = person(q.n); sprites.push(s); }   // 剧情里临时出现的人
         seen.add(s);
-        if (q.home) monProp(s, q.prop); if (q.mon) setMonOn(s, q.mon); else if (q.bare) { if (s.key) { if (s.mesh) { s.root.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); s.mesh = null; } s.key = ''; } } else setLook(s, q.look);
+        if (q.home) monProp(s, q.prop); if (q.mon) setMonOn(s, q.mon); else if (q.bare) { if (s.key) { dropPaper(s); s.key = ''; } } else setLook(s, q.look);
         const k = 1 - Math.exp(-dt * 14);
         s.rx += (q.x - s.rx) * k; s.ry += (q.y - s.ry) * k;
         const walking = Math.abs(q.x - s.rx) + Math.abs(q.y - s.ry) > .05;

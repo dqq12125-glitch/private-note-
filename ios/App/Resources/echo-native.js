@@ -116,6 +116,39 @@
   Object.keys(SPEC).forEach(function (name) { N[name] = make(name, SPEC[name]); });
   W.EchoNative = N;
 
+  // WebKit 把整个网站存储清掉时，课程标记也会一起没掉；原生 Documents 里的每天备份还在。
+  // 先从唯一的主存档键、再从最新且内容对得上的原生备份找回课程，后面的 packs.js / game.js 才会读对那门课的存档。
+  // 只认当前确实有课程内容的四门；已有标记永远不改。
+  function restoreCourse() {
+    try {
+      if (W.localStorage.getItem('echo-course')) return;
+      var one = '';
+      for (var i = 0; i < W.localStorage.length; i++) {
+        var m = /^echo-island-v1(?:@(es|ja|zh))?$/.exec(String(W.localStorage.key(i) || ''));
+        if (!m) continue;
+        var l = m[1] || 'en';
+        if (one && one !== l) { one = '*'; break; }
+        one = l;
+      }
+      if (one && one !== '*') {
+        if (one !== 'en') W.localStorage.setItem('echo-course', one);
+        return;
+      }
+      var all = JSON.parse(N.backupListAll() || '[]');
+      if (!Array.isArray(all)) return;
+      for (var j = 0; j < all.length; j++) {
+        var b = all[j] || {}, lang = b.lang || (/^echo-save-([a-z]{2,3})-\d/.exec(b.name || '') || [])[1] || 'en';
+        if (!/^(en|es|ja|zh)$/.test(lang) || !b.name) continue;
+        var txt = N.backupRead(b.name), o = null;
+        try { o = txt && JSON.parse(txt); } catch (e) { continue; }
+        if (!o || typeof o !== 'object' || Array.isArray(o) || (lang === 'en' ? !!o.course : o.course !== lang)) continue;
+        if (lang !== 'en') W.localStorage.setItem('echo-course', lang);
+        return;
+      }
+    } catch (e) { /* 没存储 / 备份坏了：照原来的英语新档启动，不在 document start 卡住 */ }
+  }
+  restoreCourse();
+
   // 和安卓一样：页面一开始原生告诉游戏「在 App 里」、中转服务的地址和家庭口令（只有家庭版可能有）。ECHO_IOS 是 iPhone 版独有的
   W.ECHO_APP = 1;
   W.ECHO_IOS = 1;
@@ -281,6 +314,9 @@
               (s.remic ? ' re' + s.remic : '') + (s.stale ? ' st' + s.stale : '') + (s.lack ? ' w' + s.lack : '') +
               (s.nalt ? ' a' + s.nalt + (s.pick ? ':' + s.pick : '') : '') + (s.fin != null ? ' f' + s.fin : '');
           }
+          // 2026-12-26 加：上一场对战画得动不动（world3d-battle.js 的 pace）——b58/320/3 .85h：动着的时候平均每秒 58 帧、最长一帧停了 320 毫秒、停过 0.1 秒以上的 3 次、画面缩到 .85、精美档；末尾有 s = 已经改成稳 30 帧
+          var b = W.EchoArena && W.EchoArena.last;
+          if (b && b.n > 30) t += ' · b' + Math.round(1000 * b.n / b.sum) + '/' + Math.round(b.max) + '/' + b.jank + ' ' + b.k + String(b.tier).charAt(0) + (b.slow ? 's' : '');
           if (d.textContent !== t) d.textContent = t;
         } catch (e) { /* 只是给人看的一行字 */ }
       }, 1000);
