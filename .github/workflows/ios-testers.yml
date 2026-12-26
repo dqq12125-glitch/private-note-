@@ -3,6 +3,7 @@
 #   asc-status-<随便什么>   只看现在的状态，不改任何东西
 #   asc-wait-<随便什么>     苹果一次只审一个包：等在审的那个审完，再把最新的包放进组、送审，等它通过（一个任务最多等约 5 个半小时）
 #   asc-link-<随便什么>     建外部测试组「Friends」+ 公开链接，把最新的包加进去，送测试版审核（要老板点头才推这个标签）
+# 上面的标签改用 build-<包号>-<前缀> 作后缀时，只认指定包号。
 # 用的仓库密钥：ASC_KEY_ID、ASC_ISSUER_ID、ASC_KEY_P8（和上传 TestFlight 是同一把）；
 # 可选 ASC_REVIEW_FIRST / ASC_REVIEW_LAST / ASC_REVIEW_PHONE / ASC_REVIEW_EMAIL / ASC_FEEDBACK_EMAIL（苹果审核要的联系人，后台已经填过就不用）。
 # 这个仓库是公开的，日志谁都看得到：脚本不打印联系人、邮箱、公开链接的原文（公开链接加密成 SEALED 一行，只有老板电脑上解得开）。
@@ -41,4 +42,9 @@ jobs:
             asc-wait-*) act=wait ;;
             *) act=status ;;
           esac
+          if [[ "$GITHUB_REF_NAME" =~ ^asc-(status|wait|link)-build- ]]; then
+            build="${GITHUB_REF_NAME#*-build-}"
+            export ASC_BUILD="${build%%-*}"
+            [[ "$ASC_BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Invalid build number"; exit 1; }
+          fi
           node ios/scripts/asc-beta.mjs "$act"

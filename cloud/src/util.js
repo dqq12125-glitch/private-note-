@@ -112,7 +112,10 @@ export function normEmail(v) {
 export const maskEmail = e => (e ? String(e).replace(/^(.)[^@]*(@.*)$/, '$1***$2') : null);
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 // fetch 带超时
-export async function fetchT(url, init, ms) {
+export async function fetchT(url, init, ms, read) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || 12000);
-  try { return await fetch(url, Object.assign({}, init, { signal: ctl.signal })); } finally { clearTimeout(tm); }
+  try {
+    const r = await fetch(url, Object.assign({}, init, { signal: ctl.signal }));
+    return read ? [r, await read(r)] : r;
+  } finally { clearTimeout(tm); }
 }

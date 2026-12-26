@@ -20,6 +20,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     // 回到前台 / 声音打断结束：把被打断的声音接上（echo-native.js 的 wake）
     static let wakeJS = "(function(){try{if(window.__echoIOS&&window.__echoIOS.wake)return window.__echoIOS.wake()}catch(e){}return 0})()"
 
+    // iPad：只有横屏（和手机上选的屏幕方向无关）；整页放大由网页的 ipad.js 做，这里只告诉它画面多大（bootScript 的 pad、fitPad）
+    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    private var padSize = CGSize.zero
+
     private(set) var gen = 0                         // 第几个网页：旧网页的回调不发给新网页
     private var web: WKWebView?
     private let assets = WebAssetHandler()
@@ -77,6 +81,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
 
     // 屏幕方向：portrait 竖屏 / landscape 横屏（两个横向都行）/ auto 跟着手机转
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        if GameViewController.isPad { return .landscape }
         return orient == "landscape" ? .landscape : orient == "auto" ? .allButUpsideDown : .portrait
     }
 
@@ -85,6 +90,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     }
 
     func applyOrientation(_ mode: String) {
+        if GameViewController.isPad { return }       // iPad 一直横着：网页一打开会按存的设置要一次竖屏，不听
         var m = mode
         #if DEBUG
         // 测试的启动参数说了用哪个方向，就一直用它：网页一打开会按自己存的设置调一次 setOrientation（默认竖屏），不能把测试要的横屏改回去
@@ -95,6 +101,19 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         if let scene = view.window?.windowScene {
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: supportedInterfaceOrientations)) { _ in }
         }
+    }
+
+    // iPad：画面大小变了（系统不认「只要全屏」、窗口被拖小的时候）告诉网页重新算放大几倍；网页重新打开以后也说一次。一样大的网页自己不理
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if GameViewController.isPad && view.bounds.size != padSize { fitPad() }
+    }
+
+    private func fitPad() {
+        let b = view.bounds.size
+        if b.width < 1 || b.height < 1 { return }
+        padSize = b
+        runJS("window.EchoPad&&EchoPad.fit(\(Double(b.width)),\(Double(b.height)))")
     }
 
     // 最上面的那个画面（已经弹着分享面板时，新的弹窗要从它上面弹）
@@ -119,7 +138,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         // beta：测试版（TestFlight 的工作流给了 ECHO_BETA）屏幕最下面那一行很小的版本号，空 = 不显示（echo-native.js 的 addBeta）
         // packsUrl：课程包放在网上的地址（make-config.mjs 的 ECHO_PACKS_URL）；不是空的 = 配音不在包里、要学哪门语言再下载（网页的 packs.js 读它）
         let beta = BuildConfig.beta ? BuildConfig.versionName + " (" + String(BuildConfig.versionCode) + ")" : ""
-        let boot: [String: Any] = ["talkUrl": BuildConfig.talkUrl, "talkCode": BuildConfig.talkCode, "cloudUrl": BuildConfig.cloudUrl, "packsUrl": BuildConfig.packsUrl, "beta": beta]
+        var boot: [String: Any] = ["talkUrl": BuildConfig.talkUrl, "talkCode": BuildConfig.talkCode, "cloudUrl": BuildConfig.cloudUrl, "packsUrl": BuildConfig.packsUrl, "beta": beta]
+        // pad：只在 iPad 上有（echo-native.js 见到它就立 window.ECHO_IPAD）。这时候窗口可能还没转成横的：按长边是宽算
+        if GameViewController.isPad {
+            let b = view.bounds.size
+            boot["pad"] = ["w": Double(max(b.width, b.height)), "h": Double(min(b.width, b.height))]
+        }
         var shim = ""
         if let u = Bundle.main.url(forResource: "echo-native", withExtension: "js"), let s = try? String(contentsOf: u, encoding: .utf8) { shim = s }
         return "window.__ECHO_BOOT=" + Bridge.json(boot) + ";\n" + shim
@@ -134,6 +158,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         cfg.mediaTypesRequiringUserActionForPlayback = []            // 配音自动播放
         cfg.applicationNameForUserAgent = "Mobile/15E148 EchoIslandApp/" + BuildConfig.versionName
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // iPad 上 WKWebView 默认按「电脑版网页」来：不认 viewport（整页放大就没了）、UA 写成 Mac。要手机版的
+        if GameViewController.isPad { cfg.defaultWebpagePreferences.preferredContentMode = .mobile }
         let ucc = WKUserContentController()
         ucc.addUserScript(WKUserScript(source: bootScript(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         ucc.add(bridge, name: Bridge.handlerName)
@@ -163,6 +189,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     private func loadHome() {
         var url = WebAssets.home
         #if DEBUG
+        // 单元测试住在这个 App 里跑，用不着游戏网页：不开它。第一次打开时网页会问系统的朗读声音，主线程最长卡过 47 秒，
+        // 排在最前面的测试（StoreKitTests 的「请求购买」）就跟着等，看上去像卡死。UI 测试（带 -EchoUITest）照常打开
+        if GameViewController.launchArg("-EchoUITest") == nil && ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         // 自动化测试：打开原生桥自测页（ios/www-test/selftest.html，只有调试包里有）。值是要跑的那一组：all / mic / share / pick / store
         if let mode = GameViewController.launchArg("-EchoSelfTest"),
            let t = URL(string: WebAssets.origin + WebAssets.testPrefix + "selftest.html?run=" + (mode.isEmpty ? "all" : mode)) { url = t }
@@ -176,6 +205,29 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     // 在网页里执行一段 JS（不要结果）。一定在主线程上
     func runJS(_ js: String) {
         web?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    static let signedJS = "!!(window.EchoAccount && EchoAccount.signed())"
+
+    // 网页里现在登没登录（补查退款以前问一下）。网页没开好、5 秒没回话的当没登录：它打开、登录时自己会来问 iapPending
+    func signedIn() async -> Bool {
+        guard let w = web else { return false }
+        return await withCheckedContinuation { c in
+            let once = Once(c)
+            w.evaluateJavaScript(GameViewController.signedJS) { v, _ in once.end(v as? Bool ?? false) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { once.end(false) }
+        }
+    }
+
+    // 先到的那一个算数
+    @MainActor
+    private final class Once {
+        private var c: CheckedContinuation<Bool, Never>?
+        init(_ c: CheckedContinuation<Bool, Never>) { self.c = c }
+        func end(_ ok: Bool) {
+            c?.resume(returning: ok)
+            c = nil
+        }
     }
 
     func takeRecovered() -> Bool {
@@ -339,6 +391,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         }
         // 写信的链接（隐私政策里的邮箱）：人点的才交给系统的邮件 App
         if scheme == "mailto" && navigationAction.navigationType == .linkActivated { openOutside(url) }
+        // 求助电话（美国的 988）：人点的、只有数字的才交给系统，系统自己会再问一句要不要拨（echo-native.js 的 ECHO_DIAL）
+        if scheme == "tel" && navigationAction.navigationType == .linkActivated && isPlainNumber(url) { openOutside(url) }
         if (scheme == "https" || scheme == "http") && navigationAction.targetFrame?.isMainFrame != false { openOutside(url) }
         decisionHandler(.cancel)
     }
@@ -350,8 +404,18 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         return nil
     }
 
+    // tel: 后面只许是 3 到 15 位数字：* 和 # 能改手机的设置，不放行
+    private func isPlainNumber(_ url: URL) -> Bool {
+        let n = url.absoluteString.dropFirst(4)
+        return (3...15).contains(n.count) && n.allSatisfy { $0.isASCII && $0.isNumber }
+    }
+
     private func openOutside(_ url: URL) {
         UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if GameViewController.isPad && webView === web { fitPad() }
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
@@ -377,7 +441,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
     func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
                  initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
                  decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) {
-        decisionHandler(type == .microphone && Bridge.trusted(origin) ? .grant : .deny)
+        decisionHandler(frame.isMainFrame && type == .microphone && Bridge.trusted(origin) ? .grant : .deny)
     }
 
     // ---------- prompt / alert / confirm ----------
@@ -436,12 +500,13 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
               media: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
               native: !!window.EchoNative, ios: window.ECHO_IOS === 1, app: window.ECHO_APP === 1,
               game: !!window.EchoGame, home: !!(h && !h.hidden), wizard: !!document.querySelector('.su'),
-              place: !!document.querySelector('.pl'),
+              place: !!document.querySelector('.pl'), start: !!document.getElementById('teach-start'),
               edition: (window.EchoNative ? String(EchoNative.edition()) : ''),
               errs: (window.EchoErr && EchoErr.count ? EchoErr.count(1) : -1),
               lastErr: (function () { try { var l = window.EchoErr && EchoErr.list ? EchoErr.list() : []; var e = l && l.length ? l[l.length - 1] : null; return e ? String(e.msg || e.m || JSON.stringify(e)).slice(0, 160) : ''; } catch (e) { return ''; } })(),
               ogg: (function () { try { return new Audio().canPlayType('audio/ogg; codecs="opus"'); } catch (e) { return 'err'; } })(),
               vw: window.innerWidth, vh: window.innerHeight,
+              pad: window.EchoPad ? { z: EchoPad.now.z, land: matchMedia('(orientation: landscape) and (max-height: 600px)').matches, tier: EchoPad.tier(), dpr: window.devicePixelRatio } : null,
               world: (function () {
                 try {
                   var el = document.getElementById('world'), v = document.getElementById('w-view');
@@ -476,7 +541,9 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
               window.__echoWT = (window.__echoWT || 0) + 1;
               if (window.__echoWT % 8 !== 1) return;
               var go = document.querySelector('[data-act=wEnter]');
-              if (go) go.click(); else window.__echoWT = 0;
+              // 新教学的首页上没有老的「去冒险」按钮：那儿的「去冒险」调的就是 EchoTeach.E.play
+              var et = window.EchoTeach && EchoTeach.E;
+              if (go) go.click(); else if (et && et.play && EchoTeach.S && EchoTeach.S.teach && EchoTeach.S.teach.step === 'done') et.play(); else window.__echoWT = 0;
               return;
             }
             var d = EchoWorld._debug();
@@ -526,7 +593,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKUIDele
         let presented = top() === self ? "" : String(describing: type(of: top()))
         let o: [String: Any] = [
             "web": web != nil, "crash": crashLabel != nil, "gen": gen, "presented": presented,
-            "w": Int(view.bounds.width), "h": Int(view.bounds.height), "orient": orient,
+            "w": Int(view.bounds.width), "h": Int(view.bounds.height), "orient": orient, "pad": GameViewController.isPad,
             "mic": Bridge.micState(), "sockets": bridge.net.openCount,
         ]
         return Bridge.json(o)

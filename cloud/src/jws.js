@@ -21,7 +21,7 @@ export async function verifyAppleSigned(jws, trust, now) {
   const x = split(jws);
   if (x.header.alg !== 'ES256' || !Array.isArray(x.header.x5c)) throw new JwsError('format', 'expected ES256 with x5c');
   let leaf;
-  const at = +x.payload.signedDate || now;   // 证书在签名那一刻有效就行（续订通知可能是很久以前买的那条链签的）
+  const at = +x.payload.signedDate || +x.payload.receiptCreationDate || now;   // 证书在签名那一刻有效就行（续订通知可能是很久以前买的那条链签的）；App 的收据没有 signedDate，写的是 receiptCreationDate
   try { leaf = await verifyChain(x.header.x5c.map(s => unb64(s)), at, trust); }
   catch (e) { throw new JwsError(e instanceof CertError ? e.reason : 'chain', e.message); }
   const { key } = await publicKey(leaf);

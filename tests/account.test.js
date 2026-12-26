@@ -5,9 +5,10 @@
 // 再用 Playwright 打开**真的游戏页**（?cloud=<Worker 地址>）+ 假原生桥（tests/fake-native.js，platform 'ios' 时有订阅和通过 Apple 登录）：
 //   首次设置向导没有「粘贴 AI 密钥」、不登录照样玩、第一次用 AI 弹「登录送 AI」、邮箱验证码登录、通过 Apple 登录、额度显示、
 //   一段走服务器的聊天（举报一句、提醒、到点收尾）、额度用完 + 会员按钮、买月度（服务器存好才 iapFinish）、恢复、续费和退款事件、
-//   下次打开补交没 finish 的、孩子模式买东西要家长密码、13 岁以下没同意 → 请家长 → 同意 → 能聊、举报、删号、退出、安卓没有买的按钮、
-//   不是云端模式时一切照旧；中英文、竖屏横屏截图 tests/screenshots/account-*.png（要看图）。
-// 运行：node tests/account.test.js（先 cd cloud && npm ci；大约 2–3 分钟）
+//   下次打开补交没 finish 的、举报、删号、退出、安卓没有买的按钮、不是云端模式时一切照旧；中英文、竖屏横屏截图 tests/screenshots/account-*.png（要看图）。
+//   2026-12-25 美国上架：13 岁以下（全世界）没有聊天、没有登录的门、没有买的门；13–17 岁、纽约、得州、在美国没确认成年的，服务器说开什么就开什么（第 17 节）。
+// 运行：node tests/account.test.js（先 cd cloud && npm ci；大约 4–6 分钟）。--only=3,8 只跑几节。
+//   服务器的代码默认用这个仓库的 cloud/；ECHO_CLOUD_DIR=<别处的 cloud 文件夹> 用那一份（两边分开做、还没合到一起的时候）。
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -17,8 +18,12 @@ const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 const FN = require('./fake-native');
+const WHO = require('./who-kit.js');
 const ROOT = path.join(__dirname, '..');
-const CLOUD = path.join(ROOT, 'cloud');
+const CLOUD = process.env.ECHO_CLOUD_DIR ? path.resolve(process.env.ECHO_CLOUD_DIR) : path.join(ROOT, 'cloud');
+if (process.env.ECHO_CLOUD_DIR) process.chdir(CLOUD);   // Miniflare 拿「从现在这个文件夹到脚本」的路径当模块名，带 ../ 的起不来
+// 依赖装在 cloud/node_modules；另一份服务器放在它下面的文件夹里时往上找
+const dep = n => { for (let d = CLOUD; ; d = path.dirname(d)) { const f = path.join(d, 'node_modules', n); if (fs.existsSync(f)) return f; if (d === path.dirname(d)) return ''; } };
 const out = path.join(__dirname, 'screenshots');
 fs.mkdirSync(out, { recursive: true });
 let fails = 0;
@@ -28,7 +33,7 @@ const ONLY = ((process.argv.find(a => a.startsWith('--only=')) || '').slice(7)).
 const want = n => !ONLY.length || ONLY.includes(n);
 const MONTHLY = 'com.echoisland.app.premium.monthly', YEARLY = 'com.echoisland.app.premium.yearly', TIME60 = 'com.echoisland.app.time60', TIME200 = 'com.echoisland.app.time200';
 
-if (!fs.existsSync(path.join(CLOUD, 'node_modules', 'wrangler')) || !fs.existsSync(path.join(CLOUD, 'node_modules', 'miniflare'))) {
+if (!dep('wrangler') || !dep('miniflare')) {
   console.log('✗ cloud/ 的依赖没装：cd cloud && npm ci（装在 cloud/node_modules，不进仓库）');
   process.exit(1);
 }
@@ -54,12 +59,13 @@ function serve() {
 
   // ---------- 1. 打包服务器（和部署的是同一份）：输出到 cloud/node_modules/.cache 下面自己的目录——不和 cloud.test.js 抢 cloud/dist；
   //      也不放系统临时目录（Windows 上 workerd 读不了 Temp 下的脚本，启动报 internal error）；node_modules 不进仓库、check-banned 不查 ----------
-  const cacheDir = path.join(CLOUD, 'node_modules', '.cache');
+  // 这台电脑忙的时候打包要一两分钟：ECHO_CLOUD_JS=<打包好的 index.js> 直接用那一份（只跑几节、反复改测试的时候）
+  const cacheDir = path.join(path.dirname(dep('wrangler')), '.cache');
   fs.mkdirSync(cacheDir, { recursive: true });
   const dist = fs.mkdtempSync(path.join(cacheDir, 'echo-account-'));
-  execFileSync(process.execPath, [path.join(CLOUD, 'node_modules', 'wrangler', 'bin', 'wrangler.js'), 'deploy', '--dry-run', '--outdir', dist],
+  if (!process.env.ECHO_CLOUD_JS) execFileSync(process.execPath, [path.join(dep('wrangler'), 'bin', 'wrangler.js'), 'deploy', '--dry-run', '--outdir', dist],
     { cwd: CLOUD, stdio: 'pipe', env: Object.assign({}, process.env, { WRANGLER_SEND_METRICS: 'false', CI: '1', NO_UPDATE_NOTIFIER: '1' }) });
-  const script = path.join(dist, 'index.js');
+  const script = process.env.ECHO_CLOUD_JS ? path.resolve(process.env.ECHO_CLOUD_JS) : path.join(dist, 'index.js');
   check(fs.existsSync(script), '服务器打包好了（wrangler，和 cloud.test.js 同一份源码）');
 
   const web = await serve();
@@ -69,7 +75,7 @@ function serve() {
   const K = appleIdKeys();
   const F = await startFakes({ jwks: K.jwks, asrModel: 'qwen3-asr-flash', asrRtModel: 'qwen3-asr-flash-realtime' });
   const base = {
-    ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', ALLOWED_ORIGINS: HOST,
+    ENVIRONMENT: 'test', TEST_HOOKS: '1', FORCE_REGION: 'AU', AUTH_PEPPER: 'test-pepper', ALLOWED_ORIGINS: HOST,
     DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'),
     EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_fake_key', RESEND_API_URL: F.url + '/resend/emails', EMAIL_FROM: 'Echo Island <noreply@example.test>',
     PUBLIC_URL: 'http://cloud.example.test',
@@ -81,64 +87,88 @@ function serve() {
   const rl = { RL_AI_USER: 100000, RL_AI_IP: 100000, RL_WS_USER: 100000 };
   const A = await startWorker(script, Object.assign({}, base, { TALK_WARN_SEC: '60', TALK_MIN_START_SEC: '5' }), rl);
   const B = await startWorker(script, Object.assign({}, base, { PLANS: JSON.stringify({ free: { talkMin: 0.4 } }), TALK_WARN_SEC: '8', TALK_MIN_START_SEC: '3' }), rl);
-  check(true, '两个本机 Worker 起来了（A 正常额度、B 免费每天 24 秒）');
+  check(true, '两个本机 Worker 起来了（A 正常额度、B 免费每天 24 秒；都当在澳大利亚）');
+  if (!((await A.api('GET', '/v1/health')).json || {}).here) {
+    console.log('✗ 这份服务器还不会说「这里开了什么」（/v1/health 没有 here）：先合上 2026-12-25 的服务器，或者用 ECHO_CLOUD_DIR 指到有它的那一份');
+    process.exit(1);
+  }
 
-  // 服务器这边（Node）注册一个账号：发码 → 从假邮箱读码 → 验证 → 设年龄段。返回 { token, me, email }
+  // 服务器这边（Node）注册一个账号：发码 → 从假邮箱读码 → 验证（手机上是谁一起交，建账号时就写上）。返回 { token, me, email }
+  // age：'adult' / 'teen'；'child' 和 null（年龄段空着）是以前留下的老账号——现在建不出来，直接改数据库造
   let uid = 0;
   const uniq = tag => (tag || 'u') + (++uid) + '-' + Date.now().toString(36) + '@example.test';
   async function signup(X, age, tag) {
-    const email = uniq(tag), n0 = F.mails.length;
-    await X.api('POST', '/v1/auth/email/start', { body: { email } });
+    const email = uniq(tag), n0 = F.mails.length, old = age !== 'adult' && age !== 'teen', who = old ? 'adult' : age;
+    // 得州、纽约那几个 Worker 上：建账号不是这里要测的，当在外面建好
+    const more = { body: { email, who }, headers: { 'x-test-region': 'AU' } };
+    await X.api('POST', '/v1/auth/email/start', more);
     const mail = F.mails.slice(n0).reverse().find(m => m.to && m.to[0] === email);
     const code = /\b(\d{6})\b/.exec(mail.text)[1];
-    const v = await X.api('POST', '/v1/auth/email/verify', { body: { email, code, tzOffsetMin: -new Date().getTimezoneOffset() } });
-    if (age) await X.api('PATCH', '/v1/me', { token: v.json.token, body: { ageGroup: age } });
-    return { token: v.json.token, me: (await X.api('GET', '/v1/me', { token: v.json.token })).json, email };
+    const v = await X.api('POST', '/v1/auth/email/verify', { body: { email, code, who, tzOffsetMin: -new Date().getTimezoneOffset() }, headers: more.headers });
+    if (old) await X.run('UPDATE users SET age_group = ?2 WHERE id = ?1', v.json.me.id, age || null);
+    X.whoOf.set(v.json.token, old ? 'child' : who);   // 以后 Node 这边问的时候替它带上 who
+    return { token: v.json.token, me: old ? v.json.me : (await X.api('GET', '/v1/me', { token: v.json.token })).json, email };
   }
+  // 直接在数据库里让他成为月度会员（买的流程在第 8 节测）
+  const paid = (X, U) => X.run("INSERT INTO entitlements (otid, user_id, product_id, plan, state, expires_at, env, signed_at, updated_at) VALUES (?1, ?2, ?3, 'monthly', 'active', ?4, 'Production', ?5, ?5)", 'paid-' + U.me.id, U.me.id, MONTHLY, Date.now() + 20 * 864e5, Date.now());
   const codeFor = email => { const m = F.mails.slice().reverse().find(x => x.to && x.to[0] === email); const r = m && /\b(\d{6})\b/.exec(m.text); return r ? r[1] : ''; };
 
   // ---------- 浏览器 ----------
   const b = await chromium.launch(Object.assign({ args: ['--use-fake-ui-for-media-stream', '--disable-audio-output', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] },
     process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}));
   const VIEW = { port: { width: 390, height: 844 }, land: { width: 844, height: 390 }, tall: { width: 390, height: 1500 } };   // tall：整个会员页一张图看完（第 16 节）
+  // 公开版（云端模式 = 销售版）首次设置早就做完了；13 岁以上是「自己学」，孩子是「给孩子用」
+  const FAM = who => ({ v: 1, done: '2026-12-08', step: 'done', who: WHO.flags(who).family, consent: null, avatar: {}, starters: [], members: [] });
   const SAVE = o => JSON.stringify({ seenIntro: true, micCheck: 'skip', homeTab: o.tab || 'talk', coins: 321, book: { at: 2 },
     mon: { v: 2, box: [{ uid: 'u0', sp: 'tidalfin', lv: 8, xp: 0 }], team: ['u0'], dex: {}, balls: 5, potions: 5, bag: {}, badges: {} },
-    settings: Object.assign({ tts: 'online', mode: 'auto', sfx: false, music: 'off', gate: false, learner: 'open', ui: o.ui || 'zh', gfx: '2d' }, o.settings || {}) });
-  // 一个页面：o = { X（哪个 Worker）, native（假原生桥的设置，null = 网页版）, token, ui, view, save（false = 全新）, edition, cloud（false = 不是云端模式） }
+    settings: Object.assign({ tts: 'online', mode: 'auto', sfx: false, music: 'off', gate: false, learner: WHO.flags(o.who).learner, ui: o.ui || 'zh', gfx: '2d' }, o.cloud ? { family: FAM(o.who) } : {}, o.settings || {}) });
+  // 一个页面：o = { X（哪个 Worker）, native（假原生桥的设置，null = 网页版）, token, ui, view, save（false = 全新）, who（手机上答的是谁，默认 'adult'；null = 没答过）, me（上次记下的账号）,
+  //   edition（云端模式默认就是销售版）, cloud（false = 不是云端模式） }
   async function open(o) {
-    o = Object.assign({ X: A, native: { platform: 'ios' }, ui: 'zh', view: 'port', save: true, cloud: true }, o);
+    o = Object.assign({ X: A, native: { platform: 'ios' }, ui: 'zh', view: 'port', save: true, cloud: true, who: 'adult' }, o);
+    if (o.cloud && !o.edition) o.edition = 'sales';
+    if (o.native && o.edition === 'sales') o.native = Object.assign({ edition: 'sales' }, o.native);   // 安装包里是原生说的算
     // 手机的语言：公开版第一次打开时界面语言跟着它（game.js devUi）。这里的检查大多对着中文，所以默认当成中文手机；o.locale 另给
     const ctx = await b.newContext({ viewport: VIEW[o.view], locale: o.locale || 'zh-CN' });
     const outside = [];
     // 外面的网址一律挡掉、记下来；家庭版打开时查新版本（version.json）是老功能、/v1/tts 回的是阿里云的音频地址（假的），回 404 就好
-    await ctx.route(u => !u.href.startsWith(HOST) && !u.href.startsWith(A.url) && !u.href.startsWith(B.url), r => { if (/\/version\.json|dashscope-result\.example/.test(r.request().url())) return r.fulfill({ status: 404, body: '' }); outside.push(r.request().url()); r.abort(); });
+    await ctx.route(u => !u.href.startsWith(HOST) && !u.href.startsWith(o.X.url), r => { if (/\/version\.json|dashscope-result\.example/.test(r.request().url())) return r.fulfill({ status: 404, body: '' }); outside.push(r.request().url()); r.abort(); });
     await ctx.exposeFunction('__mintJws', pay => signJws(pay, P.good));
     await ctx.exposeFunction('__appleToken', nonce => idToken(K, { iss: 'https://appleid.apple.com', aud: 'com.echoisland.app', sub: 'apple-sub-' + nonce.slice(0, 10), exp: Math.floor(Date.now() / 1000) + 600, iat: Math.floor(Date.now() / 1000), nonce: sha256hex(nonce), email: 'apple-' + nonce.slice(0, 6) + '@privaterelay.example', email_verified: 'true' }));
-    // o.aiGm：服务器说声音交给谷歌处理（/v1/health 的 ai 改成 gemini，别的照服务器的）
-    if (o.aiGm) await ctx.route(u => u.href.startsWith(o.X.url) && /\/v1\/health$/.test(u.pathname), async r => { const resp = await r.fetch(); const j = await resp.json(); j.ai = 'gemini'; await r.fulfill({ response: resp, json: j }); });
+    // 记下发给服务器的每一个：看孩子有没有发出去过什么
+    const sent = []; ctx.on('request', q => { if (q.url().startsWith(o.X.url)) sent.push(q.method() + ' ' + new URL(q.url()).pathname + new URL(q.url()).search); });
+    if (o.noNet) await ctx.route(u => u.href.startsWith(o.X.url), r => r.abort());   // 手机没网（页面自己的文件在安装包里，照样读得到）
     if (o.native) await ctx.addInitScript(FN.install, Object.assign({ key: '', pin: '1234', net: 'ok', mic: 'granted' }, o.native));
     if (o.ios) await ctx.addInitScript(() => { window.ECHO_IOS = 1; });   // 真的 iPhone App 里 echo-native.js 设的：备份在「文件」App、没有「清除数据」这些说法看它
     // 假原生的订阅状态跨刷新保留（真手机上没 finish 的交易在 StoreKit 里，App 重开还在）
     await ctx.addInitScript(() => {
       const F = window.__fakeNative; if (!F || !F.iap) return;
+      F.iap.env = 'Production';
       try { const k = JSON.parse(localStorage.getItem('__iapKeep') || 'null'); if (k) Object.assign(F.iap, k); } catch (e) { /* 忽略 */ }
       try { const st = localStorage.getItem('__appleState'); if (st) F.apple.state = st; } catch (e) { /* 忽略 */ }
       setInterval(() => { try { localStorage.setItem('__iapKeep', JSON.stringify({ unfinished: F.iap.unfinished, entitlements: F.iap.entitlements, finished: F.iap.finished, buy: F.iap.buy })); } catch (e) { /* 忽略 */ } }, 200);
     });
     const p = await ctx.newPage();
-    p.setDefaultTimeout(8000);
+    p.setDefaultTimeout(30000); p.setDefaultNavigationTimeout(90000);   // 机器忙的时候打开一页要半分钟
     const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|404/.test(m.text())) errs.push('console: ' + m.text()); });
     const url = HOST + '/index.html?art=proc' + (o.cloud ? '&cloud=' + encodeURIComponent(o.X.url) : '&cloud=off') + (o.edition === 'sales' ? '&edition=sales' : '');
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await p.evaluate(([s, tok]) => { localStorage.clear(); if (s) localStorage.setItem('echo-island-v1', s); if (tok) localStorage.setItem('echo-cloud-token', tok); }, [o.save === false ? '' : typeof o.save === 'string' ? o.save : SAVE(o), o.token || '']);
+    // 同意过现在这一版说明（EchoSetup.docV）；全新的（save: false）什么都没有
+    await p.evaluate(([s, tok, who, me]) => {
+      localStorage.clear(); if (s) localStorage.setItem('echo-island-v1', s); if (tok) localStorage.setItem('echo-cloud-token', tok); if (me) localStorage.setItem('echo-cloud-me', me);
+      if (who) localStorage.setItem('echo-who', who.replace('@V@', EchoSetup.docV()));
+    }, [o.save === false ? '' : typeof o.save === 'string' ? o.save : SAVE(o), o.token || '', o.cloud && o.save !== false && o.who ? WHO.box(o.who, { agreed: '@V@' }) : '', o.me ? JSON.stringify(o.me) : '']);
     await p.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await p.waitForFunction(() => window.EchoGame && window.EchoAccount && (document.querySelector('#setup') || !document.querySelector('#home').hidden), null, { timeout: 30000 });
     await p.evaluate(() => { EchoAccount.cfg.poll = 300; EchoTalk.cfg.evalWait = 8000; });
+    // 「这里开了什么」问到了再往下走（问的那一下很短；第一次打开就没网的在第 17 节）
+    if (o.cloud && !o.noNet) await p.waitForFunction(() => EchoWho.child() || EchoAccount.shut('asr') !== 'ask', null, { timeout: 20000 }).catch(() => {});
     await p.waitForTimeout(600);
     const T = {
-      ctx, p, errs, outside,
+      ctx, p, errs, outside, sent,
+      act: (a, d) => p.evaluate(([a, d]) => { const x = document.createElement('button'); x.dataset.act = a; Object.assign(x.dataset, d || {}); document.body.appendChild(x); x.click(); x.remove(); }, [a, d]),   // 像点了一个按钮
       E: (f, a) => p.evaluate(f, a), W: ms => p.waitForTimeout(ms),
       until: async (fn, ms) => { const t1 = Date.now(); for (;;) { let v; try { v = await fn(); } catch (e) { v = null; } if (v) return v; if (Date.now() - t1 > (ms || 6000)) return v; await p.waitForTimeout(120); } },
       sheet: () => p.evaluate(() => { const s = document.querySelector('#modal:not([hidden]) #sheet'); return s ? s.innerText : ''; }),
@@ -162,7 +192,7 @@ function serve() {
     return T.until(async () => (await T.tok()) || '');
   }
   const openChat = async (T, id) => { await T.E(i => EchoTalk.open(i), id || 't0-anna'); };
-  const NPC = require(path.join(ROOT, 'talk-npcs.js')).list[0].id;
+  const NPC = require(path.join(ROOT, 'talk-npcs.js')).list.find(n => n.for === 'all').id;   // 大人、青少年都能聊的那几位
   const speak = async T => {
     const n0 = await T.E(() => document.querySelectorAll('#tk-log .tk-b.you:not(.wait)').length);
     await T.p.locator('#tk-mic').dispatchEvent('pointerdown'); await T.W(700); await T.p.locator('#tk-mic').dispatchEvent('pointerup');
@@ -184,15 +214,17 @@ function serve() {
   }
 
   // =====================================================================================================
-  console.log('\n— 3. 首次设置向导（销售版、iPhone、云端模式）：没有「粘贴 AI 密钥」那一页');
+  console.log('\n— 3. 首次设置向导（销售版、iPhone、云端模式）：给孩子用的没有「AI 和账号」那一页；自己学的有，也不用粘贴密钥');
   if (want(3)) {
-    const T = await open({ edition: 'sales', save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null } });
+    const T = await open({ save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null } });
     check(await T.until(() => T.E(() => !!document.querySelector('#setup'))), '全新打开：家长首次设置向导');
     check(await T.E(() => EchoCloud.on && EchoCloud.url.startsWith('http://127.0.0.1')), '?cloud= 打开了云端模式');
     const welcome = await T.p.textContent('#su-box');
-    check(!/您自己的阿里云账号/.test(welcome) && /经过回声岛的服务器/.test(welcome) && /使用条款/.test(welcome), '欢迎页的隐私要点换成「经过回声岛的服务器」，有《使用条款》链接', welcome.slice(0, 300));
+    check(/孩子说的话只留在这台手机里/.test(welcome) && !/经过回声岛的服务器|谷歌|阿里云/.test(welcome) && /使用条款/.test(welcome), '给孩子用：隐私要点写「孩子说的话只留在这台手机里」，不说交给谁处理（没有交）；有《使用条款》链接', welcome.slice(0, 400));
     const top = await T.p.textContent('#setup');
-    check(/AI 账号、家庭定制/.test(top) && !/密钥/.test(top) && /练外语听说/.test(top) && !/练英语|说英语|英语聊天/.test(top), '欢迎页：公开版不提「AI 密钥」（是 AI 账号），有四门课、不写「练英语」', top.slice(0, 400));
+    check(!/AI 账号|AI 和账号|密钥|聊天|登录|账号/.test(top) && /练外语听说/.test(top) && !/练英语|说英语|英语聊天/.test(top), '给孩子用：步骤里没有「AI 账号」，不提聊天、登录、密钥（都没有）；有四门课、不写「练英语」', top.slice(0, 400));
+    check(await T.E(() => document.querySelectorAll('.su-tabs li').length === 5), '步骤条五格（少了「AI 账号」那一格）', await T.E(() => [...document.querySelectorAll('.su-tabs li')].map(x => x.textContent)));
+    await T.shot('wizard-kid-zh-port');
     await T.p.click('#su-consent'); await T.W(150);
     await T.p.click('#su-next'); await T.W(400);   // → 设备检查
     await T.until(() => T.E(() => !document.querySelector('#su-next[disabled]') && !/检查中/.test(document.querySelector('#su-box').innerText)), 8000);
@@ -205,67 +237,54 @@ function serve() {
     for (const d of '1357') await T.p.click('#su-box [data-act=suPin][data-k="' + d + '"]');
     await T.W(400);
     const pin2 = await T.p.textContent('#su-box');
-    check(/买会员/.test(pin1) && !/密钥/.test(pin1) && /买会员/.test(pin2) && !/密钥/.test(pin2), '家长密码那一页：公开版不提「换 AI 密钥」', [pin1.slice(0, 120), pin2.slice(0, 200)]);
+    check(/从备份恢复/.test(pin1) && !/密钥|买会员|聊天/.test(pin1) && /从备份恢复/.test(pin2) && !/密钥|买会员|聊天/.test(pin2), '家长密码那一页：不提换密钥、买会员、看聊天（孩子的手机上都没有）', [pin1.slice(0, 120), pin2.slice(0, 200)]);
     check(/删掉这个 App 再重新安装/.test(pin2) && !/清除这个 App 的数据/.test(pin2), 'iPhone 上忘了密码：是「删掉这个 App 再重新安装」，没有「清除这个 App 的数据」', pin2.slice(-200));
-    await T.p.click('#su-next'); await T.W(400);   // → 原来的「AI 密钥」
-    const step = await T.E(() => document.querySelector('#su-box .su-step').dataset.step);
-    const box = await T.p.textContent('#su-box');
-    check(step === 'key' && !(await T.p.$('#su-key')) && !(await T.p.$('[data-doc=guide]')) && !/粘贴|百炼|API Key/.test(box) && !/密钥/.test(box) && /买会员/.test(box), '这一步没有粘贴密钥的输入框、没有百炼开通指南（只说「不用自己准备任何密钥」）', box.slice(0, 300));
-    check(/AI 和账号/.test(box) && /每天免费用 5 分钟/.test(box) && /以后再登录都可以/.test(box) && !!(await T.p.$('#su-box [data-act=ac_signin]')), '换成「AI 和账号」：AI 是什么、登录送 5 分钟、现在或以后登录');
-    check(await T.E(() => [...document.querySelectorAll('.su-tabs li span')].map(x => x.textContent)[3] === 'AI 账号'), '步骤条上那一格叫「AI 账号」');
-    await T.shot('wizard-zh-port');
-    // 现在登录：登录页弹在向导上面
-    await T.p.click('#su-box [data-act=ac_signin]'); await T.W(300);
-    check(await T.E(() => { const m = document.querySelector('#modal'); return !m.hidden && +getComputedStyle(m).zIndex > +getComputedStyle(document.querySelector('#setup')).zIndex; }), '登录页弹在向导上面（看得见、点得到）');
-    const email = uniq('wiz');
-    check(!!(await emailIn(T, email)), '在向导里用邮箱登录成功');
-    await T.until(() => T.sheetId().then(id => id === 'ac-age'));
-    await T.p.click('#sheet [data-act=ac_age][data-v=adult]');
-    await T.until(() => T.E(() => document.querySelector('#modal').hidden && /已登录/.test(document.querySelector('#su-box').innerText)));
-    check(await T.E(() => document.querySelector('#modal').hidden && /已登录：/.test(document.querySelector('#su-box').innerText)), '登录好、选了年龄段：回到向导这一页，显示「已登录」',
-      await T.E(() => ({ modal: document.querySelector('#modal').hidden, sheet: document.querySelector('#sheet').innerText.slice(0, 200), box: document.querySelector('#su-box').innerText.slice(-200) })));
-    await T.p.click('#su-next'); await T.W(300);
-    check(await T.E(() => document.querySelector('#su-box .su-step').dataset.step === 'nick'), '往下照旧是家庭定制（向导别的步骤没变）');
+    await T.p.click('#su-next'); await T.W(400);
+    check(await T.E(() => document.querySelector('#su-box .su-step').dataset.step === 'nick' && !document.querySelector('#su-box [data-act=ac_signin]')), '家长密码以后直接是家庭定制：没有「AI 和账号」、没有登录的门', await T.E(() => document.querySelector('#su-box .su-step').dataset.step));
+    check(T.sent.length > 0 && T.sent.every(x => x === 'GET /v1/health'), '一路上只问过服务器「这里开了什么」（什么都不带）', T.sent);
     await T.close();
-    // 「我自己学」那条路：AI 那一步一样
-    const T2 = await open({ edition: 'sales', save: JSON.stringify({ settings: { ui: 'en', family: { v: 1, step: 'key', done: '', consent: { at: Date.now(), v: '2026-10-08' }, who: 'open', avatar: {}, starters: [], members: [] } } }), native: { platform: 'ios', edition: 'sales', pin: null } });
+    // 「我自己学」那条路：第一页写着交给谁处理，第 3 步是 AI 和账号，能登录
+    const T2 = await open({ save: JSON.stringify({ settings: { ui: 'en', family: { v: 1, step: 'key', done: '', consent: { at: Date.now(), v: '2026-10-08' }, who: 'open', avatar: {}, starters: [], members: [] } } }), native: { platform: 'ios', edition: 'sales', pin: null } });
     const b2 = await T2.p.textContent('#su-box').catch(() => '');
-    check(/AI and your account/.test(b2) && /5 minutes of AI chat free/.test(b2) && !/paste|Bailian|API key/i.test(b2), '「我自己学」、英语界面：同样是 AI 和账号那一页（没有粘贴密钥）', b2.slice(0, 300));
+    check(/AI and your account/.test(b2) && /5 minutes of AI chat free/.test(b2) && !/paste|Bailian|API key/i.test(b2) && !(await T2.p.$('#su-key')) && !(await T2.p.$('[data-doc=guide]')), '「我自己学」、英语界面：AI 和账号那一页（没有粘贴密钥、没有开通指南）', b2.slice(0, 300));
     check(await T2.E(() => [...document.querySelectorAll('.su-tabs li span')].map(x => x.textContent)[2] === 'AI account'), '「我自己学」的步骤条第 3 格叫 AI account');
     await T2.shot('wizard-en-port');
+    // 现在登录：登录页弹在向导上面
+    await T2.p.click('#su-box [data-act=ac_signin]'); await T2.until(() => T2.p.$('#ac-signin'));
+    check(await T2.E(() => { const m = document.querySelector('#modal'); return !m.hidden && +getComputedStyle(m).zIndex > +getComputedStyle(document.querySelector('#setup')).zIndex; }), '登录页弹在向导上面（看得见、点得到）');
+    check(!!(await emailIn(T2, uniq('wiz'))), '在向导里用邮箱登录成功');
+    await T2.until(() => T2.E(() => document.querySelector('#modal').hidden && /Signed in/.test(document.querySelector('#su-box').innerText)));
+    check(await T2.E(() => document.querySelector('#modal').hidden && /Signed in: /.test(document.querySelector('#su-box').innerText)), '登录好：不再问年龄段，回到向导这一页，显示「Signed in」',
+      await T2.E(() => ({ modal: document.querySelector('#modal').hidden, sheet: document.querySelector('#sheet').innerText.slice(0, 200), box: document.querySelector('#su-box').innerText.slice(-200) })));
     await T2.p.setViewportSize(VIEW.land); await T2.W(300);
     await T2.shot('wizard-en-land');
     await T2.close();
-    // 服务器说声音交给谷歌（2026-12-09）：隐私要点第 2 条写谷歌、不提阿里云；同意记下的版本多一截 +gm（在阿里云那一版上同意的要重新勾）
-    const T3 = await open({ edition: 'sales', save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null }, aiGm: true });
-    const gmTxt = await T3.until(async () => { const t = await T3.p.textContent('#su-box').catch(() => ''); return /谷歌（Gemini API）/.test(t) ? t : ''; }, 8000);
-    check(!!gmTxt && !/阿里云/.test(gmTxt) && /不拿来训练模型/.test(gmTxt), '服务器的 ai 是 gemini：欢迎页的隐私要点写「交给谷歌（Gemini API）」，不提阿里云', (gmTxt || await T3.p.textContent('#su-box')).slice(0, 400));
-    check(/13 岁以下的还有家长的邮箱/.test(gmTxt) && /保留 90 天/.test(gmTxt) && !/只记账号/.test(gmTxt), '隐私要点写全服务器记什么：账号信息（13 岁以下的还有家长的邮箱）、用了多少 AI、举报的那几句留 90 天', gmTxt.slice(0, 600));
-    const dv = await T3.E(() => [EchoSetup.DOC_V, EchoSetup.docV(), EchoAccount.aiProv()]);
-    check(dv[1] === dv[0] + '+gm' && dv[2] === 'gemini', '同意的文书版本跟着处理方：DOC_V + "+gm"', dv);
+    // 自己学的第一页：声音交给谷歌（留多久、拿去做什么），不提阿里云；同意记下的就是现在这一版
+    const T3 = await open({ save: false, ios: true, native: { platform: 'ios', edition: 'sales', pin: null } });
+    await T3.E(() => { const x = document.querySelector('[data-act=suWho][data-m=open]'); if (x) x.click(); }); await T3.W(300);
+    const gmTxt = await T3.p.textContent('#su-box');
+    check(/谷歌（Gemini API）/.test(gmTxt) && !/阿里云/.test(gmTxt) && /55 天/.test(gmTxt) && /不拿去训练它别的 AI 模型/.test(gmTxt), '自己学：隐私要点写「交给谷歌（Gemini API）」、最多两天、55 天、不拿去训练它别的模型；不提阿里云', gmTxt.slice(0, 600));
+    const dv = await T3.E(() => [EchoSetup.DOC_V, EchoSetup.docV()]);
+    check(dv[0] === dv[1] && dv[0] >= '2026-12-25' && !/gm/.test(dv[0]), '文书版本往上加了一（所有人重新看一遍），不再跟着服务器说的处理方变', dv);
     await T3.p.click('#su-consent'); await T3.W(150);
-    check(await T3.E(() => { const f = EchoGame.S.settings.family; return !!(f && f.consent && f.consent.v === EchoSetup.docV()); }) && !(await T3.p.$('#su-next[disabled]')), '勾了同意：记下的是谷歌那一版，可以往下走');
-    await T3.shot('wizard-zh-gemini');
+    check(await T3.E(() => { const c = EchoWho.consent(), f = EchoGame.S.settings.family, x = (c && c.v) || (f && f.consent && f.consent.v); return x === EchoSetup.docV(); }) && !(await T3.p.$('#su-next[disabled]')), '勾了同意：记下的是现在这一版，可以往下走', await T3.E(() => ({ c: EchoWho.consent(), f: EchoGame.S.settings.family })));
+    await T3.shot('wizard-self-zh-port');
     await T3.close();
   }
 
   // =====================================================================================================
-  console.log('\n— 4. 不登录也能玩；第一次用 AI → 「登录送 AI」；学习锁不因为没人登录把孩子关在外面');
+  console.log('\n— 4. 大人不登录也能玩；第一次用 AI →「登录送 AI」');
   if (want(4)) {
-    const T = await open({ settings: { learner: 'kid', gate: true }, tab: 'talk' });
+    const T = await open({ tab: 'talk' });
     check(await T.E(() => EchoCloud.on && !EchoAccount.signed()), '云端模式、没登录');
+    await T.until(() => T.E(() => /登录，每天免费用 5 分钟 AI 聊天/.test((document.querySelector('.ac-strip') || {}).innerText || '')));
     check(await T.E(() => /登录，每天免费用 5 分钟 AI 聊天/.test(document.querySelector('.ac-strip').innerText) && !document.querySelector('[data-act=talk_cfg]')), '聊天页最上面：「登录，每天免费用 5 分钟 AI 聊天」，没有「设置服务」');
     check(await T.E(() => !EchoGame.A.bar()), '没用到 AI 之前首页不挂「还没登录」的红条');
-    const g = await T.E(() => { const g = EchoGame.gate(); return { open: g.open, ex: g.exWhy, chatOk: g.chatOk }; });
-    check(g.open && g.ex === 'nosign' && g.chatOk, '学习锁：没登录 → 聊天这一项今天免（nosign），复习做完就能去冒险', g);
-    await T.E(() => { EchoGame.S.homeTab = 'mon'; EchoGame.goHome(); });
-    await T.W(300);
-    check(await T.E(() => /还没登录 AI 账号/.test(document.querySelector('.gate-card').innerText) && !!document.querySelector('.gate-card [data-act=ac_signin]')), '学习锁卡片写明「还没登录 AI 账号，今天先跳过」，旁边有「登录」');
     // 口语题：没登录 → 第一次弹「登录送 AI」，结果走「AI 用不了」（nokey → 先跳过）
     const r1 = await T.E(() => EchoGame.speech.recognize(null, ['Hello']));
     check(r1.fail === 'nokey' && r1.why === 'signin', '口语题没登录：不开麦克风，fail = nokey（走先跳过、放进复习）', r1);
     check((await T.sheetId()) === 'ac-signin' && /每天免费用 5 分钟 AI/.test(await T.sheet()), '第一次碰到 AI：弹「登录，每天免费用 5 分钟 AI」（不是报错）');
-    check(/请让爸爸妈妈来登录/.test(await T.sheet()), '孩子模式：登录页提醒请家长来登录');
+    check(!/爸爸|妈妈|家长/.test(await T.sheet()), '登录页是对大人说的：不提家长');
     check(!!(await T.p.$('#sheet [data-act=ac_apple]')), 'iPhone（这个包带登录权限）：有「通过 Apple 登录」');
     await T.p.click('#sheet [data-act=close]'); await T.W(200);
     await T.E(() => EchoGame.speech.recognize(null, ['Hello']));
@@ -279,53 +298,50 @@ function serve() {
     check((await T.sheetId()) === 'ac-signin' && !(await T.p.$('#tk-ov')), '没登录点岛民：弹登录页，不开聊天、不报错');
     await T.shot('signin-zh-port');
     check(await T.fits(), '登录页竖屏不挤出屏幕');
-    // 邮箱登录 → 年龄段 → 自动接着开聊天
-    const email = uniq('kid-parent');
+    // 邮箱登录 → 不再问年龄段 → 自动接着开聊天
+    const email = uniq('grown');
+    const bodies = []; T.p.on('request', q => { if (/\/v1\/auth\/email\//.test(q.url()) && q.method() === 'POST') bodies.push(JSON.parse(q.postData() || '{}')); });
     check(!!(await emailIn(T, email)), '邮箱验证码登录：拿到令牌，存在 localStorage（不在存档里）');
+    check(bodies.length === 2 && bodies.every(x => x.who === 'adult' && x.sf === 'AUS') && String(bodies[1].appTx || '').split('.').length === 3, '两次都带着手机上是谁（who）和 App Store 的国家（sf）；登录那一次还带苹果签的安装凭证（appTx）', bodies.map(x => ({ who: x.who, sf: x.sf, tx: !!x.appTx })));
     check(await T.E(() => !JSON.stringify(EchoGame.S).includes('eis_')), '令牌不进存档（存档会导出、分享）');
-    await T.until(() => T.sheetId().then(id => id === 'ac-age'));
-    check((await T.sheetId()) === 'ac-age' && /13 岁以下/.test(await T.sheet()) && !(await T.p.$('#sheet [data-act=ac_age].on')), '登录以后问年龄段（三个按钮，不预选）');
-    await T.shot('age-zh-port');
-    await T.p.click('#sheet [data-act=ac_age][data-v=adult]');
-    check(!!(await T.until(() => T.p.$('#tk-ov'))), '选好以后自动接着开刚才那段聊天');
+    check(!!(await T.until(() => T.p.$('#tk-ov'), 8000)) && !(await T.p.$('#ac-age')), '登录以后不问年龄段（建账号时服务器就按手机上答过的写好了），自动接着开刚才那段聊天');
+    const row = await A.one('SELECT age_group FROM users WHERE email = ?1', email);
+    check(row && row.age_group === 'adult', '服务器上这个账号写的是 18 岁以上', row);
     await T.until(() => T.E(() => !document.querySelector('#tk-mic').disabled), 8000);
     check(await T.E(() => /AI 今天还剩 5 分钟/.test(document.querySelector('#tk-min').textContent)), '聊天顶上：「AI 今天还剩 5 分钟」（服务器 ready 里的 leftSec）');
     // 别的语言的课：服务器认哪些识别 / 合成的语言（GET /v1/me 的 speechLangs），account.js 记下、talk.js 照着决定走不走服务器
     const sl = await T.E(() => ({ me: (EchoAccount.me() || {}).speechLangs, es: EchoAccount.speechLang('es'), fr: EchoAccount.speechLang('fr'), talkEs: EchoTalk.speechLang('Spanish', 'tts'), talkEn: EchoTalk.speechLang('en', 'asr') }));
     check(JSON.stringify(sl.me) === '["en","es","ja","zh"]' && sl.es && !sl.fr && sl.talkEs && sl.talkEn, '登录后账号信息里有服务器的 speechLangs：西语能走服务器、不认得的不能', sl);
     await T.E(() => EchoTalk.endIfOpen()); await T.W(300);
-    await T.E(() => document.querySelector('[data-act=talk_close]') && document.querySelector('[data-act=talk_close]').click());
-    await T.W(400);
-    const g2 = await T.E(() => EchoGame.gate().exWhy);
-    check(g2 === 'nosign', '今天已经免过的这一项当天不再锁回去（gateEx 记下了）', g2);
     await T.close();
   }
 
   // =====================================================================================================
   console.log('\n— 5. 通过 Apple 登录（iPhone）；安卓、网页没有这个按钮');
   if (want(5)) {
-    const T = await open({});
+    const T = await open({ who: 'teen' });
+    await T.until(() => T.E(() => EchoAccount.shut('asr') === ''));
     await T.E(() => EchoAccount.signInSheet());
+    await T.until(() => T.p.$('#sheet [data-act=ac_apple]'));
     await T.p.click('#sheet [data-act=ac_apple]');
     const tok = await T.until(() => T.tok());
     check(/^eis_/.test(tok || ''), '通过 Apple 登录：原生给身份令牌 + nonce 原文 → 服务器 → 令牌');
-    const me = (await A.api('GET', '/v1/me', { token: tok })).json;
+    const me = (await A.api('GET', '/v1/me?who=teen', { token: tok })).json;
     check(me && me.apple === true && /privaterelay/.test(me.email || ''), '服务器上是 Apple 账号（nonce 的 SHA-256 对得上）', me && { apple: me.apple, email: me.email });
+    check(me && me.ageGroup === 'teen' && !(await T.p.$('#ac-age')), '手机上是 13–17 岁：账号当场写成 13–17，不另外问', me && me.ageGroup);
     check(await T.E(() => !!localStorage.getItem('echo-cloud-apple')), '记下 Apple 的用户编号（下次打开查授权还在不在）');
-    await T.until(() => T.sheetId().then(id => id === 'ac-age'));
-    await T.p.click('#sheet [data-act=ac_age][data-v=teen]'); await T.W(300);
     // 用户在 iPhone「设置」里停用了通过 Apple 登录：下次打开时查到（appleCredentialState），退出登录
     await T.E(() => localStorage.setItem('__appleState', 'revoked'));
     await T.p.reload(); await T.p.waitForFunction(() => window.EchoAccount);
-    check(!!(await T.until(async () => !(await T.tok()), 5000)) && (await T.fake()).calls.includes('appleCredentialState'), 'Apple 授权被停用：重新打开时查到，退出登录');
+    check(!!(await T.until(async () => !(await T.tok()), 8000)) && (await T.fake()).calls.includes('appleCredentialState'), 'Apple 授权被停用：重新打开时查到，退出登录');
     await T.close();
     const Ta = await open({ native: { platform: 'android' } });
-    await Ta.E(() => EchoAccount.signInSheet());
-    check(!(await Ta.p.$('#sheet [data-act=ac_apple]')), '安卓：登录页没有「通过 Apple 登录」');
+    await Ta.E(() => EchoAccount.signInSheet()); await Ta.until(() => Ta.p.$('#ac-signin'));
+    check(!!(await Ta.p.$('#ac-signin')) && !(await Ta.p.$('#sheet [data-act=ac_apple]')), '安卓：登录页没有「通过 Apple 登录」');
     await Ta.close();
     const Tn = await open({ native: { platform: 'ios', apple: { on: false } } });
-    await Tn.E(() => EchoAccount.signInSheet());
-    check(!(await Tn.p.$('#sheet [data-act=ac_apple]')), 'iPhone 但这个包没有登录权限（diag().appleSignIn = false）：也没有这个按钮');
+    await Tn.E(() => EchoAccount.signInSheet()); await Tn.until(() => Tn.p.$('#ac-signin'));
+    check(!!(await Tn.p.$('#ac-signin')) && !(await Tn.p.$('#sheet [data-act=ac_apple]')), 'iPhone 但这个包没有登录权限（diag().appleSignIn = false）：也没有这个按钮');
     await Tn.close();
   }
 
@@ -339,7 +355,7 @@ function serve() {
     await openChat(T, NPC);
     await T.until(() => T.E(() => !document.querySelector('#tk-mic').disabled), 8000);
     const up = F.ws[ws0];
-    check(up && !/sk-|token|eis_/.test(up.url) && up.auth === 'Bearer sk-fake-cloud-key', '服务器替手机连阿里云（密钥在服务器）；手机发的网址里没有令牌');
+    check(up && !/sk-|token|eis_/.test(up.url) && up.auth === 'Bearer sk-fake-cloud-key', '服务器替手机连阿里云（密钥在服务器）；手机发的网址里没有令牌', { n: F.ws.length - ws0, up: up && { url: up.url, auth: up.auth } });
     await speak(T);
     check(await T.until(() => T.E(() => /I like apples/.test(document.querySelector('#tk-log').innerText))), '说一句 → 服务器转写回来（you）');
     await T.until(() => T.E(() => document.querySelectorAll('#tk-log .tk-b.npc .tk-rep').length >= 1));
@@ -400,12 +416,13 @@ function serve() {
     // 本机的缓存说还有（比如别的设备用完了）：服务器回 quota → 状态行写明、下面一个「会员」按钮
     await T.p.click('#sheet [data-act=close]');
     await T.E(() => { const m = JSON.parse(localStorage.getItem('echo-cloud-me')); m.quota.talk.leftSec = 999; m.quota.resetsAt = new Date(Date.now() + 864e5).toISOString(); localStorage.setItem('echo-cloud-me', JSON.stringify(m)); });
-    await T.p.route('**/v1/me', r => r.abort());   // 打开时更新不了账号信息：本机的缓存还说有时间
+    const meUrl = u => /\/v1\/me$/.test(u.pathname);   // 后面带着 ?who=…&sf=…
+    await T.p.route(meUrl, r => r.abort());   // 打开时更新不了账号信息：本机的缓存还说有时间
     await T.p.reload(); await T.p.waitForFunction(() => window.EchoAccount && window.EchoGame); await T.W(800);
     await openChat(T, NPC);
     const fixed = await T.until(() => T.p.$('#tk-fix [data-act=talk_fix][data-w=quota]'), 8000);
     check(!!fixed && /今天的聊天时间用完了/.test(await T.p.textContent('#tk-status')) && /加时/.test(await T.p.textContent('#tk-fix')), '服务器回 402 quota：状态行「今天的聊天时间用完了」+「⏱️ 加时」按钮');
-    await T.p.unroute('**/v1/me');
+    await T.p.unroute(meUrl);
     await T.p.click('#tk-fix [data-act=talk_fix]'); await T.W(400);
     check((await T.sheetId()) === 'ac-member' && !(await T.p.$('#tk-ov')), '点它：关掉聊天、打开会员页（加时包那一块）');
     await T.close();
@@ -498,51 +515,87 @@ function serve() {
     await T.p.click('#sheet .ac-prod[data-kind=monthly] [data-act=ac_buy]'); await T.W(800);
     check(posts === n0, '在苹果的确认框里点了取消：不交服务器、不 finish');
     await T.close();
+    // App 一直没关、会员到期了、苹果那声续费通知没来：回到前台自己核对（iapCurrent）；10 分钟最多一次；退了款的不查
+    const V = await signup(A, 'adult');
+    const T2 = await open({ token: V.token });
+    await T2.until(async () => (await T2.fake()).iap.log.indexOf('iapCurrent') >= 0, 8000); await T2.W(500);
+    await T2.E(async o => {
+      const F = window.__fakeNative, old = await F.newTx(o.p, { token: o.tok, expires: Date.now() + 2500 });
+      F.iap.entitlements = [old]; await EchoAccount.reconcile(); F.iap.entitlements = []; window.__old = old;
+    }, { p: MONTHLY, tok: V.me.iapToken });
+    check((await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', '先是月度会员（两秒半后到期）');
+    await T2.W(3000);
+    const curN = async () => (await T2.fake()).iap.log.filter(m => m === 'iapCurrent').length;
+    const front = () => T2.E(() => document.dispatchEvent(new Event('visibilitychange')));
+    await T2.E(async o => { const F = window.__fakeNative; F.iap.entitlements = [await F.newTx(o.p, { kind: 'renewal', original: window.__old.originalId, token: o.tok })]; }, { p: MONTHLY, tok: V.me.iapToken });
+    const c0 = await curN(); await front();
+    await T2.until(async () => (await A.api('GET', '/v1/me', { token: V.token })).json.plan === 'monthly', 6000);
+    const back = (await A.api('GET', '/v1/me', { token: V.token })).json;
+    check(back.plan === 'monthly' && Date.parse(back.subscription.expiresAt) > Date.now() + 20 * 864e5 && (await curN()) === c0 + 1, '续费通知没来：回到前台核对一次，会员接上了', { sub: back.subscription, n: (await curN()) - c0 });
+    await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '没到期：再回到前台不查');
+    await T2.E(() => { EchoAccount.me().subscription = { state: 'expired', expiresAt: new Date(Date.now() - 1000).toISOString() }; }); await front(); await T2.W(600);
+    check((await curN()) === c0 + 1, '到期了，可是 10 分钟以内查过：不再查');
+    await T2.close();
   }
 
   // =====================================================================================================
-  console.log('\n— 9. 孩子模式：会员页对家长说话，买要家长密码');
+  console.log('\n— 9. 孩子的手机上留着大人以前登录、付过钱的账号：不卖任何东西，「恢复」「管理」「退出」「删号」还在');
   if (want(9)) {
-    const U = await signup(A, 'adult');
-    const T = await open({ token: U.token, settings: { learner: 'kid' } });
-    await T.E(() => EchoAccount.memberSheet());
-    await T.until(() => T.p.$('#sheet .ac-prod'));
-    check(/会员（请家长来看）/.test(await T.sheet()) && /家长您好/.test(await T.sheet()), '孩子模式：标题「请家长来看」、对家长说「购买要输入家长密码」');
-    await T.p.click('#sheet .ac-prod[data-kind=monthly] [data-act=ac_buy]'); await T.W(400);
-    check(!!(await T.p.$('#pin-pad')) && !(await T.fake()).iap.log.includes('iapBuy'), '点「订阅」：先要家长密码，还没 iapBuy');
-    for (const d of '1234') await T.p.click('#sheet [data-act=pinKey][data-k="' + d + '"]');
-    await T.until(async () => (await T.fake()).iap.finished.length === 1, 8000);
-    check((await T.fake()).iap.log.includes('iapBuy') && (await A.api('GET', '/v1/me', { token: U.token })).json.plan === 'monthly', '输对家长密码：才买、交服务器、开通');
+    const U = await signup(A, 'adult'); await paid(A, U);
+    const me = (await A.api('GET', '/v1/me', { token: U.token })).json;
+    check(me.plan === 'monthly', '（准备）这个账号是月度会员', me.plan);
+    const T = await open({ token: U.token, me, who: 'kid', settings: { gate: false } });
+    await T.W(1200);
+    await T.E(() => EchoAccount.memberSheet()); await T.W(700);
+    const s = await T.sheet();
+    check((await T.sheetId()) === 'ac-member' && !(await T.p.$('#sheet [data-act=ac_buy], #sheet [data-act=ac_pack]')) && !/\$\d|加时包 \d/.test(s), '会员页：没有买的按钮、没有价格', s.slice(0, 400));
+    check(!!(await T.p.$('#sheet [data-act=ac_manage]')) && !!(await T.p.$('#sheet [data-act=ac_restore]')) && /月度会员/.test(s), '「管理订阅」「恢复购买」还在，写着是月度会员');
+    await T.shot('member-kid-paid-zh');
+    await T.E(() => EchoAccount.accountSheet()); await T.W(400);
+    check(!!(await T.p.$('#sheet [data-act=ac_signout]')) && !!(await T.p.$('#sheet [data-act=ac_delete]')), '账号页：能退出、能删号');
+    await T.E(() => EchoGame.closeModal());
+    await openChat(T, NPC); await T.W(500);
+    check(!(await T.p.$('#tk-ov')) && !(await T.p.$('#ac-signin')), '点岛民：不开聊天、不弹登录');
+    check(!T.sent.some(x => /\/v1\/(talk|asr|tts|tip|gen|steps|place|zh|consent)/.test(x)), '拿着大人的账号也没有发出去过一个 AI 请求', T.sent);
+    // 他自己点「恢复」：这一下可以发（付过钱的人要的）
+    await T.E(() => EchoAccount.memberSheet()); await T.W(400);
+    await T.p.click('#sheet [data-act=ac_restore]');
+    check(!!(await T.until(async () => (await T.fake()).iap.log.includes('iapRestore') || (await T.fake()).iap.log.includes('iapCurrent'), 6000)), '点「恢复购买」：真的去问 App Store', (await T.fake()).iap.log);
     await T.close();
   }
 
   // =====================================================================================================
-  console.log('\n— 10. 13 岁以下没有家长同意：请家长 → 邮件 → 同意 → 能聊');
+  console.log('\n— 10. 13 岁以下：没有登录、没有请家长同意的邮件；以前留下的孩子账号、年龄段空着的账号');
   if (want(10)) {
+    // 孩子，手机上还登着以前的孩子账号
     const U = await signup(A, 'child');
-    const T = await open({ token: U.token, settings: { learner: 'kid', gate: true } });
-    check(await T.E(() => /和岛民语音聊天要先请家长同意/.test(document.querySelector('.ac-strip').innerText)), '聊天页那一栏：「和岛民语音聊天要先请家长同意」');
-    check(await T.E(() => EchoGame.gate().exWhy === 'consent'), '学习锁：还等家长同意 → 聊天这一项今天免（consent）');
-    await openChat(T, NPC); await T.W(400);
-    check((await T.sheetId()) === 'ac-consent' && !(await T.p.$('#tk-ov')), '点岛民：「先请家长同意」，不开聊天');
-    await T.shot('consent-zh-port');
-    const parent = uniq('parent');
-    await T.p.fill('#ac-parent', parent);
-    await T.p.click('#sheet [data-act=ac_consent_send]');
-    await T.until(() => T.E(() => /已经发到/.test(document.querySelector('#sheet').innerText)));
-    check(/已经发到 .\*\*\*@example\.test/.test(await T.sheet()) && /自动更新/.test(await T.sheet()), '发出去了：显示家长邮箱（只露一部分），说「同意以后这里会自动更新」');
-    await T.p.click('#sheet [data-act=ac_consent_check]'); await T.W(400);
-    check(/还没收到同意/.test(await T.sheet()), '家长还没点：「还没收到同意」');
-    const mail = F.mails.slice().reverse().find(m => m.to && m.to[0] === parent);
-    const link = mail && /(https?:\/\/\S+\/v1\/consent\/c\/[A-Za-z0-9_-]{43})/.exec(mail.text)[1];
-    check(!!link, '家长收到同意邮件');
-    await A.api('POST', new URL(link).pathname, { raw: '', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    const opened = await T.until(() => T.p.$('#tk-ov'), 8000);
-    check(!!opened, '家长在邮件里按了同意：这里自己查到、接着开聊天');
-    await T.until(() => T.E(() => !document.querySelector('#tk-mic').disabled), 8000);
-    check(await T.E(() => !document.querySelector('#tk-mic').disabled), '孩子能和岛民聊了（服务器放行）');
-    await T.E(() => EchoTalk.endIfOpen()); await T.W(300);
+    const T = await open({ token: U.token, me: U.me, who: 'kid', settings: { gate: true } });
+    await T.W(1500);
+    const g = await T.E(() => { const g = EchoGame.gate(); return { ex: g.exWhy, chatOk: g.chatOk }; });
+    check(g.chatOk, '学习锁：孩子没有聊天，这一项不用做', g);
+    await openChat(T, NPC); await T.W(500);
+    check(!(await T.p.$('#tk-ov')) && !(await T.p.$('#ac-consent, #ac-signin, #ac-email, #ac-parent')), '点岛民：不开聊天，也不弹「请家长同意」、不弹登录', await T.sheetId());
+    await T.E(() => { EchoAccount.signInSheet(); }); await T.W(400);
+    check(!(await T.p.$('#ac-signin')), '叫登录页也叫不出来');
+    check(!T.sent.some(x => !/^(GET|OPTIONS) \/v1\/health$/.test(x)), '孩子账号的令牌没有拿去用过（只问过「这里开了什么」）', T.sent);
+    check(!(await A.all('SELECT * FROM consents WHERE user_id = ?1', U.me.id)).length, '服务器上没有收过家长的邮箱');
     await T.close();
+    // 手机上改答 18 岁以上，账号还写着 13 岁以下：最小的算，聊天不开、说清楚
+    const U2 = await signup(A, 'child');
+    const T2 = await open({ token: U2.token, me: U2.me, who: 'adult' });
+    await T2.until(() => T2.E(() => EchoWho.mix() !== ''), 6000);
+    check(await T2.E(() => EchoWho.child() && EchoAccount.shut('talk') === 'age'), '手机上答 18 岁以上、账号写着 13 岁以下：按孩子算，聊天关着', await T2.E(() => ({ aud: EchoWho.aud(), mix: EchoWho.mix(), shut: EchoAccount.shut('talk') })));
+    await openChat(T2, NPC); await T2.W(600);
+    check(!(await T2.p.$('#tk-ov')), '点岛民：不开聊天');
+    await T2.close();
+    // 年龄段空着的老账号：服务器按孩子算；手机上当没登录，大人重新登录建新的
+    const U3 = await signup(A, null);
+    const T3 = await open({ token: U3.token, who: 'adult' });
+    check(!!(await T3.until(async () => !(await T3.tok()), 8000)), '年龄段空着的老账号：打开就退出登录');
+    await T3.E(() => EchoAccount.signInSheet()); await T3.until(() => T3.p.$('#ac-signin'));
+    check(!!(await emailIn(T3, uniq('fresh'))) && await T3.E(() => EchoAccount.me().ageGroup === 'adult'), '重新登录：新账号当场写成 18 岁以上，不问年龄段');
+    await T3.close();
   }
 
   // =====================================================================================================
@@ -574,14 +627,14 @@ function serve() {
     // 删号：确认两次；手机里的进度留着
     const email = uniq('del');
     await emailIn(T, email);
-    await T.until(() => T.sheetId().then(id => id === 'ac-age'));
-    await T.p.click('#sheet [data-act=ac_age][data-v=adult]'); await T.W(300);
+    await T.until(() => T.E(() => !!EchoAccount.me())); await T.W(400);
+    check(!(await T.p.$('#ac-age')), '重新登录：不问年龄段');
     const tok = await T.tok();
     const meDel = (await A.api('GET', '/v1/me', { token: tok })).json;
     await T.E(() => EchoAccount.accountSheet()); await T.W(300);
     await T.p.click('#sheet [data-act=ac_delete]'); await T.W(300);
     const d1 = await T.sheet();
-    check((await T.sheetId()) === 'ac-delete' && /马上全部删掉/.test(d1) && /游戏进度不会删/.test(d1) && /订阅不会自动取消/.test(d1), '删号第一步：说清楚删什么、进度留在设备上、订阅要自己去取消', d1.slice(0, 300));
+    check((await T.sheetId()) === 'ac-delete' && /马上删掉/.test(d1) && /30 天/.test(d1) && /游戏进度不会删/.test(d1) && /订阅不会自动取消/.test(d1), '删号第一步：说清楚删什么、进度留在设备上、订阅要自己去取消', d1.slice(0, 300));
     await T.shot('delete-zh-port');
     await T.p.click('#sheet [data-act=ac_delete_next]'); await T.W(300);
     check((await T.sheetId()) === 'ac-delete2' && (await A.api('GET', '/v1/me', { token: tok })).status === 200, '第二步再确认一次（这时还没删）');
@@ -643,7 +696,7 @@ function serve() {
   // =====================================================================================================
   console.log('\n— 14. 公开版（销售版 + 云端模式）：课本单元全部开放，没有打不开的锁；不是云端模式的销售版照旧只开放七上、七下');
   if (want(14)) {
-    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: { at: Date.now(), v: '2026-12-22.1' }, avatar: {}, starters: [], members: [] };
+    const fam = { v: 1, done: '2026-12-08', step: 'done', who: 'open', consent: null, avatar: {}, starters: [], members: [] };
     const books = async T => {
       await T.E(() => window.EchoGame.closeModal()); await T.W(150);
       await T.E(() => { const x = document.querySelector('[data-act=tab][data-t=quiz]'); if (x) x.click(); }); await T.W(250);
@@ -664,13 +717,16 @@ function serve() {
     // 2026-12-08 按「App Store 上一个陌生人」把设置页整页看了一遍：下面这些是家庭版 / 上门安装 / 安卓的说法，公开版的 iPhone 上不该有
     check(!ps.push && !/微信|WeChat|PushPlus/.test(ps.txt), '云端模式：没有「学习日报发到微信」那一行，整页不提微信', (ps.txt.match(/.{0,30}(微信|WeChat|PushPlus).{0,30}/) || [''])[0]);
     check(!/帮你装游戏|密钥/.test(ps.txt), '云端模式：设置页不提「帮你装游戏的人」「密钥」（出错记录、撤回同意那两处）', (ps.txt.match(/.{0,40}(帮你装游戏|密钥).{0,30}/) || [''])[0]);
-    check(/「文件」App 的「回声岛」文件夹里留 7 份（删掉 App 会一起删掉）/.test(ps.txt) && !/下载\/EchoIsland|卸载 App 也不会删|清除这个 App 的数据/.test(ps.txt), 'iPhone：备份写的是「文件」App（删 App 会一起删），没有「下载/EchoIsland」「清除这个 App 的数据」', (ps.txt.match(/每天第一次打开.{0,160}/) || [''])[0]);
-    check(ps.mix.length === 3 && ps.mix[2] === '只用岛上话题', '「冒险里的英语题」第三个选项是「只用岛上话题」（以前和别的课的标题撞了键，显示成「冒险里的{lang}题」）', ps.mix);
-    // 2026-12-21 家长页最上面「这一周」（任务单 B4）：云端模式下面有「⏱️ 加时」「会员」两个按钮（家长那一关后面）
-    const wk = await T.E(() => { const e = document.querySelector('#sheet #set-week'); return e ? { t: e.innerText, packs: !!e.querySelector('[data-act=ac_packs]'), member: !!e.querySelector('[data-act=ac_member]'), inParent: !!e.closest('#set-parent') } : null; });
-    check(wk && wk.inParent && /这一周/.test(wk.t) && /和岛民聊了/.test(wk.t) && wk.packs && wk.member, '家长页「这一周」：在家长那一关里面，下面有「⏱️ 加时」「会员」', wk);
-    await T.E(() => { const e = document.querySelector('#sheet #set-week'); if (e) e.scrollIntoView({ block: 'start' }); }); await T.W(200);
-    await T.p.screenshot({ path: path.join(out, 'account-week-zh.png') });
+    check(/「文件」App 的「回声岛」文件夹里留 7 份英语的（删掉 App 会一起删掉）/.test(ps.txt) && !/下载\/EchoIsland|卸载 App 也不会删|清除这个 App 的数据/.test(ps.txt), 'iPhone：备份写的是「文件」App（删 App 会一起删），没有「下载/EchoIsland」「清除这个 App 的数据」', (ps.txt.match(/每天第一次打开.{0,160}/) || [''])[0]);
+    check(!ps.mix.length && !(await T.p.$('#sheet #set-week')), '大人的设置里没有「冒险里的英语题」和给家长看的「这一周」', ps.mix);
+    // 这两样只有孩子的家长页里有。2026-12-25 起孩子那边哪儿都没有买东西的门：「这一周」下面不再有「⏱️ 加时」「会员」
+    const K = await open({ who: 'kid', native: { platform: 'ios', edition: 'sales', pin: null }, settings: { family: fam }, tab: 'quiz' }), pk = await pset(K);
+    check(pk.mix.length === 3 && pk.mix[2] === '只用岛上话题', '「冒险里的英语题」第三个选项是「只用岛上话题」（以前和别的课的标题撞了键，显示成「冒险里的{lang}题」）', pk.mix);
+    const wk = await K.E(() => { const e = document.querySelector('#sheet #set-week'); return e ? { t: e.innerText, buy: e.querySelectorAll('[data-act^=ac_]').length, inParent: !!e.closest('#set-parent') } : null; });
+    check(wk && wk.inParent && /这一周/.test(wk.t) && !wk.buy && !/聊了/.test(wk.t), '孩子的家长页「这一周」：在家长那一关里面，没有买东西的按钮，没聊过天就不提聊天', wk);
+    await K.E(() => { const e = document.querySelector('#sheet #set-week'); if (e) e.scrollIntoView({ block: 'start' }); }); await K.W(200);
+    await K.p.screenshot({ path: path.join(out, 'account-week-zh.png') });
+    await K.close();
     await T.E(() => window.EchoGame.closeModal()); await T.W(150);
     await T.E(() => { const b = document.createElement('button'); b.dataset.act = 'report'; document.body.appendChild(b); b.click(); b.remove(); }); await T.W(500);
     const rp = await T.sheet();
@@ -695,7 +751,7 @@ function serve() {
     const nat = { platform: 'ios', edition: 'sales', pin: null };
     const first = async o => { const T = await open(Object.assign({ edition: 'sales', save: false, native: nat }, o)); await T.until(() => T.E(() => !!document.querySelector('#setup'))); const r = await T.E(() => ({ ui: EchoGame.S.settings.ui || '', html: document.documentElement.lang, txt: (document.querySelector('#setup') || document.body).innerText.slice(0, 400) })); await T.close(); return r; };
     const en = await first({ locale: 'en-US' });
-    check(en.ui === 'en' && /First-time setup/.test(en.txt) && /Welcome to Echo Island/.test(en.txt) && /AI account/.test(en.txt) && !/AI key/.test(en.txt), '英语手机第一次打开公开版：向导是英文的（不提 AI key）', en);
+    check(en.ui === 'en' && /First-time setup/.test(en.txt) && /Welcome to Echo Island/.test(en.txt) && !/AI key/.test(en.txt), '英语手机第一次打开公开版：向导是英文的（不提 AI key）', en);
     const fr = await first({ locale: 'fr-FR' });
     check(fr.ui === 'en' && /Welcome to Echo Island/.test(fr.txt), '别的语言的手机（法语）：English', fr.ui);
     const zh = await first({ locale: 'zh-CN' });
@@ -711,7 +767,7 @@ function serve() {
   }
 
   // =====================================================================================================
-  console.log('\n— 16. AI 加时包（2026-12-21）：买（服务器加好才 iapFinish）、用完当天的接着用；孩子只看到一句温和的话，家长密码以后才看到加时那一块');
+  console.log('\n— 16. AI 加时包（2026-12-21）：买（服务器加好才 iapFinish）、用完当天的接着用；13–17 岁只看到一句温和的话');
   if (want(16)) {
     const SHOT = n => path.join(out, 'account-pack-' + n + '.png');
     const usedUp = async (X, U) => { const d = (await X.api('GET', '/v1/me', { token: U.token })).json.quota; await X.run('INSERT INTO usage (user_id, day, talk_sec) VALUES (?1, ?2, ?3) ON CONFLICT(user_id, day) DO UPDATE SET talk_sec = excluded.talk_sec', U.me.id, d.day, d.talk.limitSec); };
@@ -762,7 +818,63 @@ function serve() {
     await T.E(() => EchoAccount.reconcile());
     await T.until(async () => (await T.fake()).iap.finished.length > f0, 6000);
     check((await bankOf(B, O)) === 12000 && (await T.fake()).iap.finished.length > f0 && !(await T.fake()).iap.unfinished.length, '别的账号买的加时包：记给那个账号（200 分钟），这边 409 iap_owned 也 finish');
+    // 自己那 60 分钟退了款（原生补查到、发来的事件）：服务器整包扣回（聊掉的几秒变成欠着的）→ 当天又不能聊了 → 提示 → 才 finish；同一笔再来一次不重复扣
+    const mine = (await T.fake()).iap.finished[0].id, f1 = (await T.fake()).iap.finished.length, bk = await bankOf(B, U);
+    const back = () => T.E(async o => { const F = window.__fakeNative; F.fireIap(await F.newTx(o.p, { id: o.id, kind: 'revoked', revoked: true, token: o.tok })); }, { p: TIME60, id: mine, tok: U.me.iapToken });
+    await back();
+    await T.until(async () => (await T.fake()).iap.finished.length > f1, 6000);
+    const b2 = await bankOf(B, U);
+    check(Math.abs(bk - b2 - 3600) < 1 && (await T.fake()).iap.finished.length > f1, '加时包退款事件：服务器扣回 60 分钟（余额 ' + Math.round(b2) + ' 秒）、存好再 finish', [bk, b2]);
+    check(await T.E(() => EchoAccount.bankLeft() === 0 && EchoAccount.need('talk') === 'quota'), '扣回以后手机上马上没有加时包了');
+    await T.until(() => T.E(() => /退/.test(document.querySelector('.toasts').innerText)), 4000);
+    check(/退/.test(await T.E(() => document.querySelector('.toasts').innerText)), '提示加时包退款了');
+    await back(); await T.W(1500);
+    check((await bankOf(B, U)) === b2, '同一笔退款再来一次：不重复扣');
     await T.close();
+
+    // ---- 退款没交成的：下次补查再交；没登录时先不交，登录以后才交 ----
+    const Q = await signup(B, 'adult'), QT = await open({ X: B, token: Q.token });
+    let posts = 0;
+    QT.p.on('request', q => { if (/\/v1\/iap\/apple$/.test(q.url())) posts++; });
+    const fk = () => QT.fake().then(f => f.iap), left = async () => (await fk()).unfinished.length;
+    const give = async () => {      // 买好、交好的一包，回它的编号
+      const n = (await fk()).finished.length;
+      await QT.E(async o => { const F = window.__fakeNative; F.iap.unfinished.push(await F.newTx(o.p, { token: o.tok })); }, { p: TIME60, tok: Q.me.iapToken });
+      await QT.E(() => EchoAccount.reconcile());
+      await QT.until(async () => (await fk()).finished.length > n, 6000);
+      return (await fk()).finished[n].id;
+    };
+    const refundOf = id => QT.E(async o => { const F = window.__fakeNative; F.fireIap(await F.newTx(o.p, { id: o.id, kind: 'revoked', revoked: true, token: o.tok })); }, { p: TIME60, id, tok: Q.me.iapToken });
+    const sweep = () => QT.E(() => window.__fakeNative.sweepIap());
+    const ASK = (fs.readFileSync(path.join(ROOT, 'ios/App/Sources/GameViewController.swift'), 'utf8').match(/static let signedJS = "(.+)"/) || [])[1];   // 原生补查以前问网页的那一句
+    const asked = () => QT.p.evaluate(ASK);
+    check(!!ASK && (await asked()) === true, '原生问「登没登录」：登录着回 true', ASK);
+    const p1 = await give();
+    check((await bankOf(B, Q)) === 3600, '（准备）加时包 60 分钟记好了');
+    await QT.p.route('**/v1/iap/apple', r => r.abort());
+    posts = 0; await refundOf(p1); await QT.until(() => posts > 0, 4000); await QT.W(800);
+    check(posts > 0 && (await left()) === 1 && (await bankOf(B, Q)) === 3600, '没网：退款交不上去，不 iapFinish', { posts, left: await left() });
+    await QT.p.unroute('**/v1/iap/apple');
+    await QT.p.route('**/v1/iap/apple', r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"server"}' }));
+    posts = 0; await sweep(); await QT.until(() => posts > 0, 4000); await QT.W(800);
+    check(posts > 0 && (await left()) === 1, '再查到：又交了一次；服务器出错，还是不 iapFinish', { posts, left: await left() });
+    await QT.p.unroute('**/v1/iap/apple');
+    posts = 0; await sweep(); await QT.until(async () => !(await left()), 6000);
+    check(posts === 1 && !(await left()) && (await bankOf(B, Q)) === 0, '网好了、下次再查到：交上去、扣回 60 分钟、才 iapFinish', { posts, left: await left(), bank: await bankOf(B, Q) });
+    posts = 0; await sweep(); await QT.W(800);
+    check(posts === 0, '交好了的：再查也不再交', posts);
+    const p2 = await give();
+    check((await bankOf(B, Q)) === 3600, '（准备）又买了一包');
+    await QT.E(() => EchoAccount.accountSheet()); await QT.W(300);
+    await QT.p.click('#sheet [data-act=ac_signout]'); await QT.until(async () => !(await QT.tok()), 6000);
+    posts = 0; await refundOf(p2); await sweep(); await QT.W(1000);
+    check((await asked()) === false, '原生问「登没登录」：退出以后回 false（不去查）');
+    check(posts === 0 && (await left()) === 1 && (await bankOf(B, Q)) === 3600, '没登录：退款来了也不交、不 iapFinish', { posts, left: await left() });
+    await QT.E(() => EchoAccount.signInSheet()); await QT.W(300);
+    check(!!(await emailIn(QT, Q.email)), '再登录');
+    await QT.until(async () => !(await left()), 8000);
+    check(posts === 1 && !(await left()) && (await bankOf(B, Q)) === 0, '登录以后：马上交上去、扣回、iapFinish', { posts, left: await left(), bank: await bankOf(B, Q) });
+    await QT.close();
 
     // ---- 会员页整页（中文、英语）：截图给老板看 ----
     for (const ui of ['zh', 'en']) {
@@ -780,30 +892,149 @@ function serve() {
       await Tm.close();
     }
 
-    // ---- 孩子模式：时间用完了只有一句温和的话；「🔒 家长」→ 家长密码 → 加时那一块 ----
-    const Kd = await signup(B, 'adult');
+    // ---- 13–17 岁：时间用完了只有一句温和的话，不提加时包、会员、价格；大人以前买的加时包也用不了 ----
+    const Kd = await signup(B, 'teen');
     await usedUp(B, Kd);
-    const Tk = await open({ X: B, token: Kd.token, settings: { learner: 'kid' } });
-    await Tk.E(() => EchoAccount.refresh()); await Tk.W(200);
-    await openChat(Tk, NPC); await Tk.W(400);
+    await B.run('INSERT INTO talk_bank (user_id, sec, updated_at) VALUES (?1, 3600, ?2)', Kd.me.id, Date.now());
+    const Tk = await open({ X: B, token: Kd.token, who: 'teen' });
+    await Tk.E(() => EchoAccount.refresh()); await Tk.W(300);
+    await openChat(Tk, NPC); await Tk.W(500);
     const ks = await Tk.sheet();
-    check((await Tk.sheetId()) === 'ac-quota' && /今天的聊天时间用完了，明天再来吧/.test(ks) && !/加时包|会员|重置|又有了|\$/.test(ks) && !(await Tk.p.$('#sheet [data-act=ac_member]')) && !(await Tk.p.$('#sheet [data-act=ac_pack]')),
-      '孩子：只有一句「今天的聊天时间用完了，明天再来吧」，不提加时包、会员、价格，没有买的按钮', ks);
-    check(!!(await Tk.p.$('#sheet .ac-parent[data-act=ac_packs]')) && /家长/.test(await Tk.p.textContent('#sheet .ac-parent')), '下面一个小小的「🔒 家长」');
-    await Tk.W(300); await Tk.p.screenshot({ path: SHOT('kid-out') });
+    check((await Tk.sheetId()) === 'ac-quota' && !/加时|会员|重置|又有了|\$|家长/.test(ks) && !(await Tk.p.$('#sheet [data-act=ac_member], #sheet [data-act=ac_packs], #sheet [data-act=ac_pack]')) && !(await Tk.p.$('#tk-ov')),
+      '13–17 岁：只有一句话，不提加时包、会员、价格、家长，没有买的按钮；不开聊天', ks);
+    await Tk.W(300); await Tk.p.screenshot({ path: SHOT('teen-out') });
     const kb = await Tk.E(() => EchoAccount.outBlock(false));
-    check(/今天的聊天时间用完了，明天再来吧/.test(kb) && /ac_packs/.test(kb) && !/加时包|会员/.test(kb.replace(/<[^>]+>/g, '')), '聊天评语页上（孩子）：同样一句 +「🔒 家长」', kb);
-    await Tk.p.click('#sheet .ac-parent');
-    await Tk.until(() => Tk.p.$('#pin-pad'));
-    check(!!(await Tk.p.$('#pin-pad')) && (await Tk.sheetId()) !== 'ac-member', '点「🔒 家长」：先要家长密码');
-    for (const d of '1234') await Tk.p.click('#sheet [data-act=pinKey][data-k="' + d + '"]');
-    await Tk.until(() => Tk.p.$('#sheet .ac-pack [data-act=ac_pack]'));
-    check((await Tk.sheetId()) === 'ac-member' && !!(await Tk.p.$('#sheet #ac-packs.ac-focus')), '输对家长密码：会员页、滚到加时包那一块');
-    await Tk.W(500); await Tk.p.screenshot({ path: SHOT('kid-parent-packs') });
-    await Tk.p.click('#sheet .ac-pack[data-id="' + TIME60 + '"] [data-act=ac_pack]');
-    await Tk.until(async () => (await Tk.fake()).iap.finished.length === 1, 8000);
-    check(!(await Tk.p.$('#pin-pad')) && (await bankOf(B, Kd)) === 3600, '刚输过家长密码、会员页没关：买的时候不用再输一次，加好 60 分钟');
+    check(!/ac_packs|ac_member/.test(kb) && !/加时包|会员/.test(kb.replace(/<[^>]+>/g, '')), '聊天评语页上（13–17 岁）：同样一句，没有按钮', kb);
+    await Tk.E(() => { EchoGame.closeModal(); EchoAccount.memberSheet('packs'); }); await Tk.W(900);
+    check(!(await Tk.p.$('#sheet [data-act=ac_pack]')), '会员页上没有加时包那一块（只卖给 18 岁以上）', (await Tk.sheet()).slice(0, 300));
     await Tk.close();
+  }
+
+  // =====================================================================================================
+  console.log('\n— 17. 美国和别的地方（2026-12-25）：纽约没付过钱的 / 付过钱的大人、得州 15 岁、在美国没确认成年的大人、日本的大人、孩子把每个按钮点一遍、第一次打开没有网');
+  if (want(17)) {
+    const at = {}, place = async reg => (at[reg] = at[reg] || await startWorker(script, Object.assign({}, base, { FORCE_REGION: reg, TALK_WARN_SEC: '60', TALK_MIN_START_SEC: '5' }), rl));
+    const US = (cls, o) => Object.assign({ platform: 'ios', storefront: 'USA', age: { cls, checked: cls !== 'none' }, owner: { ok: true } }, o);
+    const asked = T => T.E(() => window.__fakeNative.age.log.filter(x => x.how === 'ask').length);
+    const buys = T => T.E(() => document.querySelectorAll('#sheet [data-act=ac_buy], #sheet [data-act=ac_pack]').length);
+    const AI = /\/v1\/(talk|asr|tts|tip|gen|steps|place|zh)/;
+
+    // ---- 纽约，大人，苹果确认过，没付过钱 ----
+    const NY = await place('US-NY');
+    let T = await open({ X: NY, native: US('adult') });
+    check(!!(await T.until(() => T.E(() => EchoAccount.shut('talk') === 'ny'), 8000)), '纽约的大人：聊天关着，原因是纽约（ny）');
+    check(await T.E(() => ['talk', 'steps', 'place', 'tip', 'gen'].every(f => EchoAccount.shut(f) === 'ny') && !EchoAccount.shut('asr') && !EchoAccount.shut('tts')), '关的是聊天、打勾、检测、点评、出题五样；识别和朗读开着');
+    await T.E(() => EchoAccount.ask('talk')); await T.until(() => T.p.$('#ac-shut'));
+    const ny = await T.sheet();
+    check(/纽约州现在还不能用 AI 聊天。课程、对战、冒险都能玩。/.test(ny) && !(await T.p.$('#ac-shut [data-act=ac_signin], #ac-shut [data-act=ac_member]')) && !(await T.p.$('#ac-signin')), '一句话说清楚，不推登录、不推会员', ny);
+    await T.shot('us-ny-zh');
+    await T.E(() => EchoGame.closeModal()); await openChat(T, NPC); await T.W(500);
+    check(!(await T.p.$('#tk-ov')) && !(await T.p.$('#ac-signin')), '点岛民：不开聊天、不弹登录');
+    await T.E(() => { EchoGame.closeModal(); EchoAccount.signInSheet(); }); await T.until(() => T.p.$('#ac-signin'));
+    check(!/免费|分钟/.test(await T.sheet()), '他自己去登录（口语识别要用）：登录页不说「送 5 分钟」', await T.sheet());
+    check(!!(await emailIn(T, uniq('ny'))), '能登录');
+    await T.W(500); await T.E(() => EchoAccount.memberSheet()); await T.W(900);
+    check((await buys(T)) === 0 && !!(await T.p.$('#sheet [data-act=ac_restore]')) && !(await T.p.$('#sheet [data-act=ac_manage]')) && /纽约州/.test(await T.sheet()), '会员页：没有买的按钮，有「恢复购买」，写着纽约州现在不能用', (await T.sheet()).slice(0, 300));
+    await T.shot('us-ny-member-zh');
+    check(!T.sent.some(x => /\/v1\/talk/.test(x)), '没有连过聊天');
+    await T.close();
+    // ---- 纽约，付过钱的 ----
+    const P1 = await signup(NY, 'adult'); await paid(NY, P1);
+    T = await open({ X: NY, native: US('adult'), token: P1.token });
+    await T.until(() => T.E(() => EchoAccount.shut('talk') === 'ny' && EchoAccount.me() && EchoAccount.me().plan === 'monthly'), 8000);
+    await T.E(() => EchoAccount.memberSheet()); await T.W(700);
+    const pp = await T.sheet();
+    check((await buys(T)) === 0 && !!(await T.p.$('#sheet [data-act=ac_restore]')) && !!(await T.p.$('#sheet [data-act=ac_manage]')) && /月度会员/.test(pp), '纽约付过钱的：「管理订阅」「恢复购买」都在，没有再买的按钮', pp.slice(0, 400));
+    await T.shot('us-ny-paid-zh');
+    await T.close();
+
+    // ---- 得州，15 岁 ----
+    const TX = await place('US-TX');
+    T = await open({ X: TX, native: US('teen'), who: 'teen' });
+    await T.until(() => T.E(() => EchoAccount.shut('talk') === ''), 8000);
+    check(await T.E(() => EchoAccount.shut('talk') === '' && !EchoAccount.adultOk()), '得州 15 岁：聊天开着');
+    await openChat(T, NPC); await T.until(() => T.p.$('#ac-signin'));
+    check(!!(await emailIn(T, uniq('tx15'))), '登录（通过邮箱）');
+    check(!!(await T.until(() => T.p.$('#tk-ov'), 8000)) && await T.E(() => EchoAccount.me().ageGroup === 'teen'), '账号写成 13–17，接着开聊天', await T.E(() => (EchoAccount.me() || {}).ageGroup));
+    await T.E(() => EchoTalk.endIfOpen()); await T.W(400);
+    await T.E(() => { const x = document.querySelector('[data-act=talk_close]'); if (x) x.click(); EchoAccount.memberSheet('packs'); }); await T.W(900);
+    check(!(await T.p.$('#sheet [data-act=ac_pack]')), '会员页没有加时包（只卖给 18 岁以上）');
+    // 自己改成 18 岁以上：苹果说是青少年 → 改不了
+    await T.E(() => EchoGame.closeModal());
+    check(await T.E(() => !EchoWho.set('adult', { how: 'apple' }) || EchoWho.phone() === 'teen'), '苹果说是 13–17：改不成 18 岁以上', await T.E(() => EchoWho.phone()));
+    await T.close();
+
+    // ---- 在美国，说自己 18 岁以上，苹果没确认 ----
+    T = await open({ X: TX, native: US('none') });
+    await T.until(() => T.E(() => EchoAccount.shut('talk') !== 'ask'), 8000);
+    check(await T.E(() => EchoWho.phone() === 'adult' && !EchoAccount.adultOk() && EchoAccount.whoBody().who === 'teen' && EchoAccount.whoBody().sf === 'USA'), '美国、苹果没确认：发给服务器的写「13–17」，手机上照旧是他自己选的', await T.E(() => EchoAccount.whoBody()));
+    await openChat(T, NPC); await T.until(() => T.p.$('#ac-signin'));
+    await emailIn(T, uniq('usno')); await T.until(() => T.p.$('#tk-ov'), 8000);
+    check(await T.E(() => EchoAccount.me().ageGroup === 'teen' && !!document.querySelector('#tk-ov')), '能聊（按青少年的规矩），账号写成 13–17', await T.E(() => (EchoAccount.me() || {}).ageGroup));
+    await T.E(() => EchoTalk.endIfOpen()); await T.W(400);
+    await T.E(() => { const x = document.querySelector('[data-act=talk_close]'); if (x) x.click(); EchoAccount.memberSheet('packs'); }); await T.W(900);
+    check(!(await T.p.$('#sheet [data-act=ac_pack]')), '没有加时包卖');
+    // 后来苹果确认了：账号跟着改成 18 岁以上，加时包出来了
+    await T.E(() => { EchoGame.closeModal(); window.__fakeNative.age.cls = 'adult'; window.__fakeNative.age.checked = true; });
+    await T.E(() => EchoAccount.askAge && EchoAccount.askAge());
+    const up = await T.until(async () => { const r = await TX.one('SELECT age_group FROM users ORDER BY created_at DESC LIMIT 1'); return r && r.age_group === 'adult'; }, 8000);
+    check(!!up && await T.E(() => EchoAccount.adultOk()), '后来苹果确认是成年人：账号跟着改成 18 岁以上');
+    await T.close();
+
+    // ---- 日本的大人 ----
+    const JP = await place('JP');
+    T = await open({ X: JP, native: US('none', { storefront: 'JPN' }), ui: 'ja', locale: 'ja-JP' });
+    await T.until(() => T.E(() => EchoAccount.shut('talk') === ''), 8000);
+    check(await T.E(() => EchoAccount.shut('talk') === '' && EchoAccount.adultOk() && EchoAccount.whoBody().who === 'adult') && (await asked(T)) === 0, '日本的大人：什么都开着，自己说的算数，没弹过苹果的年龄面板', await T.E(() => EchoAccount.whoBody()));
+    await openChat(T, NPC); await T.until(() => T.p.$('#ac-signin'));
+    await emailIn(T, uniq('jp')); check(!!(await T.until(() => T.p.$('#tk-ov'), 8000)), '登录、能聊');
+    await T.E(() => EchoTalk.endIfOpen()); await T.W(400);
+    await T.E(() => { const x = document.querySelector('[data-act=talk_close]'); if (x) x.click(); EchoAccount.memberSheet('packs'); });
+    check(!!(await T.until(() => T.p.$('#sheet [data-act=ac_pack]'), 6000)) && (await buys(T)) >= 4, '会员、加时包都能买');
+    await T.shot('jp-member');
+    await T.close();
+
+    // ---- 8 岁的孩子把看得见的按钮点一遍（得州） ----
+    T = await open({ X: TX, native: US('child'), who: 'small', settings: { gate: false } });
+    await T.W(1200);
+    const seen = new Set(), bad = [];
+    const doors = () => T.E(() => ({ in: !!document.querySelector('#ac-signin, #ac-email, #ac-code, #ac-parent'), buy: !!document.querySelector('[data-act=ac_buy], [data-act=ac_pack], [data-act=ac_member], [data-act=ac_packs], [data-act=ac_signin]'), talk: !!document.querySelector('#tk-ov') }));
+    for (const where of ['mon', 'quiz', 'talk', 'settings']) {
+      for (let k = 0; k < 40; k++) {
+        await T.E(w => { EchoGame.closeModal(); if (EchoTalk.endIfOpen) EchoTalk.endIfOpen(); if (w !== 'settings') { EchoGame.S.homeTab = w; EchoGame.goHome(); } else { EchoGame.goHome(); EchoGame.T.settings(); } }, where);
+        await T.W(150);
+        const d0 = await doors(); if (d0.in || d0.buy) { bad.push([where, '摆着', d0]); break; }
+        const hit = await T.E(([w, done]) => {
+          const box = w === 'settings' ? document.querySelector('#sheet') : document.querySelector('#home');
+          for (const b of (box || document).querySelectorAll('[data-act]')) {
+            const id = w + ':' + b.dataset.act + ':' + (b.dataset.t || b.dataset.v || b.dataset.m || '');
+            if (done.includes(id) || !b.getClientRects().length || b.disabled || /^(close|tab|wipe|setUi|plUi|goWorld|reset)/.test(b.dataset.act)) continue;
+            b.click(); return id;
+          }
+          return '';
+        }, [where, [...seen]]);
+        if (!hit) break;
+        seen.add(hit); await T.W(250);
+        const d = await doors(); if (d.in || d.buy || d.talk) bad.push([hit, d]);
+      }
+    }
+    check(seen.size > 15 && !bad.length, '8 岁的孩子点了 ' + seen.size + ' 个不同的按钮：没有登录、买东西、聊天的门', bad.slice(0, 6));
+    check(!T.sent.some(x => !/^(GET|OPTIONS) \/v1\/health$/.test(x)), '发给服务器的只有「这里开了什么」', [...new Set(T.sent)]);
+    await T.close();
+
+    // ---- 第一次打开就没有网 ----
+    T = await open({ X: TX, native: US('adult'), noNet: true });
+    await T.W(1500);
+    check(await T.E(() => EchoAccount.shut('talk') === 'ask'), '没网：还没问到（ask），当关着');
+    await openChat(T, NPC); await T.W(800);
+    check(!(await T.p.$('#tk-ov')) && !(await T.p.$('#ac-signin')), '点岛民：不开聊天，也不弹登录');
+    await T.E(() => { EchoGame.closeModal(); EchoAccount.signInSheet(); }); await T.until(() => T.p.$('#ac-shut'), 6000);
+    check(!!(await T.p.$('#ac-shut')) && /联网以后/.test(await T.sheet()) && !!(await T.p.$('#ac-shut [data-act=ac_again]')), '说「联网以后，再看聊天开没开」，有「再查一次」', await T.sheet());
+    await T.ctx.unroute(() => true).catch(() => {}); await T.ctx.unrouteAll({ behavior: 'ignoreErrors' });
+    await T.p.click('#ac-shut [data-act=ac_again]');
+    check(!!(await T.until(() => T.E(() => EchoAccount.shut('talk') === ''), 8000)), '连上网点「再查一次」：开了');
+    await T.ctx.close();
+    await Promise.all(Object.values(at).map(x => x.dispose()));
   }
 
   await b.close();

@@ -1,6 +1,7 @@
 # 雾灵灵：雾气聚成的小熊幽灵。灰色大圆脑袋，耳朵里面是紫的，嘴巴一圈浅色，鼻子小椭圆，嘴是个小「o」；
 # 身子比头窄，浅蓝的肚子往下收成一缕雾，像逗号一样甩到一边变成尾巴，尾巴尖是一朵小云；一只手举起来，手心紫色肉垫朝前
 from kit import *
+from kit.anim import _ClipWriter
 import numpy as np
 
 GREY, GREY_D, PALE, PALE_B, PURPLE, PURPLE_D = '#aeb8c9', '#8a93ae', '#d2e6f3', '#9fb7d1', '#8768bb', '#6a4f9e'
@@ -76,4 +77,33 @@ def build():
     face(m, body, style='bead', at=(0, -.23, .738), size=(.064, .084), gap=.124, iris='#a8d4ec', pupil='#4c5872', rim=INK,
          mouth=None, cheek=None, skin_col=GREY)
     m.add(face_draw(body, (0, -.262, .598), [('oval', (0, 0, .017, .021), INK), ('oval', (0, -.002, .009, .012), '#8d97ab')]))
-    return m
+    return clip_tweak(m, flight)
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+
+
+def turn(a, f, bone, *rots, **kw):
+    """第 f 帧把 bone 按几个（世界轴, 角度）依次转"""
+    a.set(f, bone, rot=[(ax, np.radians(d)) for ax, d in rots], **kw)
+
+
+def flight(cw):
+    if cw.name != 'happy':
+        return
+    a = _ClipWriter(cw.info, 'fly', 30, loop=True)
+    for f in range(1, 32):
+        p = (f-1) * np.pi / 15
+        a.set(f, 'root', loc=(0, 0, .2 + .045*np.sin(p)))
+        turn(a, f, 'body', (X, 40 + 5*np.sin(p-.9)))
+        turn(a, f, 'head', (X, -29 - 5*np.sin(p-1.3)))
+        # 雾尾巴转到身后，像游一样一节节摆
+        turn(a, f, 'tail1', (Z, 34 + 13*np.sin(p-1.0)), (X, -24 + 9*np.sin(p-.8)))
+        turn(a, f, 'tail2', (Z, 8 + 19*np.sin(p-1.9)), (X, -8))
+        turn(a, f, 'tail3', (Z, 4 + 24*np.sin(p-2.8)))
+        # 两只手一上一下划雾
+        turn(a, f, 'arm.L', (X, 8 + 14*np.sin(p)), (Y, -(34 + 22*np.sin(p))))
+        turn(a, f, 'arm.R', (X, 10 + 14*np.sin(p-.5)), (Y, -10 + 20*np.sin(p-.5)))
+        for s, k in [(1, 'L'), (-1, 'R')]:
+            turn(a, f, 'ear.'+k, (X, -18 + 8*np.sin(p-1.5)), (Y, s*(6 + 6*np.sin(p-1.2))))
+    a.commit()

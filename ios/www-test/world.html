@@ -26,7 +26,9 @@
       tts: 'online', mode: 'self', gfx: 'mid', sfx: false, gate: false, music: 'off', ctl: 'joy', orient: 'auto', learner: 'open',
       family: { done: today, step: 'done', who: 'open', consent: { at: Date.now(), v: 'test' } }
     },
-    player: { gender: 'girl', name: 'Coco' },
+    player: { gender: 'girl', name: 'Coco', fig: 'tr3' },   // fig：成年人选过样子了，不然进大地图以前先问「哪一个是你？」
+    place: { who: 'adult' },
+    teach: { v: 1, step: 'done', who: 'adult', own: { name: 'Coco' } },   // 新教学的开头走完了：不写的话会停在「欢迎回来，从哪儿开始？」
     mon: { v: 2, box: [{ uid: 'm1', sp: 'emberpup', lv: 14, xp: 0 }, { uid: 'm2', sp: 'bubbly', lv: 12, xp: 0 }], team: ['m1', 'm2'], dex: { emberpup: 'caught', bubbly: 'caught' }, balls: 10, potions: 10, bag: {}, badges: {} },
     world: { v: 3, started: true, map: 't0', x: 14, y: 9, dir: 'up', visited: { 0: 1 }, flags: { 's:intro': 1, 's:mom': 1, 's:starter': 1, 's:rival1': 1, 's:expshare': 1, qtip: 1 }, daily: {}, repel: 99999 },
     book: { view: 'isle', at: 0, mix: 0 }, rev: { v: 1, items: {} }
@@ -34,6 +36,8 @@
   try {
     localStorage.setItem('echo-island-v1', JSON.stringify(save));
     localStorage.setItem('echo-look', 'new');
+    // 公开版（带服务器地址）第一次打开先问「谁来学」：当他答过「18 岁或以上」了（格式见 tests/who-kit.js 的 box）
+    localStorage.setItem('echo-who', JSON.stringify({ v: 1, band: 'adult', at: Date.now(), acc: null, store: null, consent: { self: null, parent: null }, gate: { miss: 0, until: 0 }, log: [] }));
     document.getElementById('msg').textContent = '存档放好了，打开游戏……';
     location.replace('/index.html');
   } catch (e) {

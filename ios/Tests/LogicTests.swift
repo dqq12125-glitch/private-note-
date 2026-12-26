@@ -170,6 +170,41 @@ final class BackupNamesTests: XCTestCase {
         XCTAssertEqual(BackupNames.day("echo-save-20261007 (1).json"), "20261007")
     }
 
+    // 一门语言一套（2026-12-25）：英语还是老名字，别的带语言。和 tests/native.test.js 测 Java 的那几条一样
+    func testLanguages() {
+        XCTAssertEqual(BackupNames.forDay("en", "20261007"), "echo-save-20261007.json")
+        XCTAssertEqual(BackupNames.forDay("es", "20261007"), "echo-save-es-20261007.json")
+        XCTAssertEqual(BackupNames.lang("echo-save-20261007.json"), "en")
+        XCTAssertEqual(BackupNames.lang("echo-save-20261007 (1).json"), "en")
+        XCTAssertEqual(BackupNames.lang("echo-save-es-20261007.json"), "es")
+        XCTAssertEqual(BackupNames.lang("echo-save-zh-20261007 (2).json"), "zh")
+        XCTAssertEqual(BackupNames.lang("echo-save-en-20261007.json"), "en")
+        XCTAssertNil(BackupNames.lang("notes.json"))
+        XCTAssertEqual(BackupNames.day("echo-save-ja-20261007.json"), "20261007")
+        for n in ["echo-save-ES-20261007.json", "echo-save-e-20261007.json", "echo-save-espa-20261007.json", "echo-save--20261007.json", "echo-save-es20261007.json",
+                  "echo-save-es-2026107.json", "../echo-save-es-20261007.json", "echo-save-es-20261007.json.tmp", "echo-save-es-es-20261007.json", "echo-save-es-20261007-1.json"] {
+            XCTAssertFalse(BackupNames.valid(n), n)
+        }
+        XCTAssertTrue(BackupNames.okLang("es")); XCTAssertTrue(BackupNames.okLang("en"))
+        XCTAssertFalse(BackupNames.okLang("ES")); XCTAssertFalse(BackupNames.okLang("../x")); XCTAssertFalse(BackupNames.okLang(""))
+    }
+
+    func testKeepSevenEachLanguage() {
+        var mix: [BackupNames.Item] = []
+        for d in 1...10 { mix.append(BackupNames.Item(id: Int64(d), name: String(format: "echo-save-202610%02d.json", d), size: 5, time: Int64(d) * 1000)) }
+        for d in 1...9 { mix.append(BackupNames.Item(id: Int64(100 + d), name: String(format: "echo-save-es-202610%02d.json", d), size: 5, time: Int64(d) * 1000)) }
+        for d in 1...2 { mix.append(BackupNames.Item(id: Int64(200 + d), name: String(format: "echo-save-ja-202610%02d.json", d), size: 5, time: Int64(d) * 1000)) }
+        XCTAssertEqual(BackupNames.toDelete(mix, keepName: "echo-save-es-20261009.json").map { $0.id }, [102, 101])
+        XCTAssertEqual(BackupNames.toDelete(mix, keepName: "echo-save-20261010.json").map { $0.id }, [3, 2, 1])
+        XCTAssertEqual(BackupNames.toDelete(mix, keepName: "echo-save-ja-20261002.json").count, 0)
+        XCTAssertEqual(BackupNames.toDelete(mix, keepName: "notes.json").count, 0)
+        XCTAssertEqual([BackupNames.only(mix, "en").count, BackupNames.only(mix, "es").count, BackupNames.only(mix, "ja").count, BackupNames.only(mix, "zh").count], [10, 9, 2, 0])
+        let ja = (try? JSONSerialization.jsonObject(with: Data(BackupNames.listJson(BackupNames.only(mix, "ja")).utf8))) as? [[String: Any]] ?? []
+        XCTAssertEqual(ja.count, 2)
+        XCTAssertEqual(ja.first?["lang"] as? String, "ja")
+        XCTAssertEqual(ja.first?["date"] as? String, "2026-10-02")
+    }
+
     func testKeepSeven() {
         var ten: [BackupNames.Item] = []
         for d in 1...10 { ten.append(BackupNames.Item(id: Int64(d), name: String(format: "echo-save-202610%02d.json", d), size: Int64(100 + d), time: Int64(d) * 1000)) }
@@ -204,7 +239,12 @@ final class BackupNamesTests: XCTestCase {
         XCTAssertTrue(store.list().contains { $0.name == name && $0.size == 10 })
         XCTAssertEqual(store.read("../x"), "")
         XCTAssertEqual(BackupStore.today().count, 8)
-        try? FileManager.default.removeItem(at: store.dir.appendingPathComponent(name))
+        // 同一天写西语的：另一个文件，英语的那份不动
+        let es = BackupNames.forDay("es", BackupStore.today())
+        XCTAssertTrue(store.write("{\"unit\":2}", lang: "es", excludeFromBackup: true))
+        XCTAssertEqual(store.read(es), "{\"unit\":2}")
+        XCTAssertEqual(store.read(name), "{\"unit\":1}")
+        for n in [name, es] { try? FileManager.default.removeItem(at: store.dir.appendingPathComponent(n)) }
     }
 }
 
@@ -322,12 +362,12 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertEqual(Bridge.int([7.0, "8"], 0), 7); XCTAssertEqual(Bridge.int([7.0, "8"], 1), 8)
     }
 
-    // 方法表：和安卓一样的同步 22 个、异步 4 个，另有 iPhone 才有的异步 9 个（订阅、通过 Apple 登录）；名字由 tests/ios.test.js 在电脑上逐个核对
+    // 方法表：和安卓一样的同步 24 个、异步 4 个，另有 iPhone 才有的异步 17 个（订阅、通过 Apple 登录、口语题的本机识别、年龄和地方）；名字由 tests/ios.test.js 在电脑上逐个核对
     @MainActor
     func testBridgeMethodTables() {
-        XCTAssertEqual(Bridge.syncMethods.count, 22)
-        XCTAssertEqual(Bridge.asyncMethods.count, 4 + 13)
-        XCTAssertEqual(Bridge.iosOnlyMethods.count, 13, "订阅、登录 9 个 + 口语题的本机识别 4 个")
+        XCTAssertEqual(Bridge.syncMethods.count, 24)
+        XCTAssertEqual(Bridge.asyncMethods.count, 4 + 17)
+        XCTAssertEqual(Bridge.iosOnlyMethods.count, 17, "订阅、登录 9 个 + 口语题的本机识别 4 个 + 年龄和地方 4 个")
         XCTAssertTrue(Set(Bridge.iosOnlyMethods).isSubset(of: Bridge.asyncMethods), "iPhone 才有的都是异步的")
         XCTAssertTrue(Set(Bridge.syncMethods).isDisjoint(with: Bridge.asyncMethods))
         let b = Bridge()
@@ -342,12 +382,15 @@ final class ShellLogicTests: XCTestCase {
         XCTAssertEqual(b.handlePrompt(Bridge.tag + "{\"m\":\"checkPin\",\"a\":[\"\"]}"), "false", "空密码不算、不放行")
         XCTAssertEqual(b.handlePrompt(Bridge.tag + "{\"m\":\"noSuchMethod\",\"a\":[]}"), "null")
         XCTAssertEqual(b.callSync("backupWrite", ["not json"]) as? Bool, false)
+        XCTAssertEqual(b.callSync("backupWriteFor", ["es", "not json"]) as? Bool, false)
+        XCTAssertEqual(b.callSync("backupWriteFor", ["../x", "{}"]) as? Bool, false, "语言代码不对不写")
         XCTAssertEqual(b.callSync("shareFile", ["t", "../x.json", "{}"]) as? Bool, false, "文件名不对不分享")
         XCTAssertEqual(b.callSync("shareText", ["t", ""]) as? Bool, false)
         let d = (try? JSONSerialization.jsonObject(with: Data(((b.callSync("diag", []) as? String) ?? "").utf8))) as? [String: Any]
         XCTAssertEqual(d?["appleSignIn"] as? Bool, BuildConfig.appleSignIn, "diag() 说这个包能不能通过 Apple 登录")
         XCTAssertEqual(d?["iapProducts"] as? [String], [BuildConfig.iapMonthly, BuildConfig.iapYearly])
         XCTAssertEqual(d?["iapPacks"] as? [String], Store.list(BuildConfig.iapPacks), "AI 加时包的商品编号")
+        XCTAssertEqual(d?["ageRange"] as? Bool, AgeCheck.available, "diag() 说能不能用苹果确认年龄")
     }
 
     // 这个包是哪个版本：销售版（公开发的）里一定没有密钥、家长密码的哈希、中转服务

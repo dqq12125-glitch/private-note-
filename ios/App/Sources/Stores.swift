@@ -52,7 +52,7 @@ enum KeyStore {
 }
 
 // 存档备份：App 的「文稿」文件夹（在手机的「文件」App →「我的 iPhone」→「回声岛」里看得到、拷得走），
-// echo-save-YYYYMMDD.json，同一天覆盖同一份，只留最新的 7 份（规则在 BackupNames）。
+// echo-save-YYYYMMDD.json（别的语言 echo-save-es-YYYYMMDD.json），同一天同一门语言覆盖同一份，每门各留最新的 7 份（规则在 BackupNames）。
 // 和安卓不一样的地方：安卓写在公共的「下载/EchoIsland」，卸载也不删；iPhone 上删掉 App 这个文件夹跟着没了
 // （所以家长设置里的「导出存档」更要紧）。
 final class BackupStore {
@@ -90,9 +90,9 @@ final class BackupStore {
         return out
     }
 
-    // 写今天这一份（先写到临时文件再换上去，写到一半被杀也不会留下半份），再把多出来的旧备份删掉
-    func write(_ json: String, excludeFromBackup: Bool) -> Bool {
-        let name = BackupNames.forDay(BackupStore.today())
+    // 写这门语言今天这一份（先写到临时文件再换上去，写到一半被杀也不会留下半份），再把这门语言多出来的旧备份删掉
+    func write(_ json: String, lang: String = "en", excludeFromBackup: Bool) -> Bool {
+        let name = BackupNames.forDay(lang, BackupStore.today())
         var file = dir.appendingPathComponent(name, isDirectory: false)
         do {
             try Data(json.utf8).write(to: file, options: [.atomic])

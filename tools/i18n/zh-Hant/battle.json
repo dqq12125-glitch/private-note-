@@ -1,0 +1,17 @@
+{
+  "b.menu.say": "用{lang}唸出來，讓 <b>{name}</b> 出招！",
+  "b.menu.hear": "聽{lang}，選對意思就能讓 <b>{name}</b> 出招！",
+  "b.menu.move": "幫 <b>{name}</b> 選招式！",
+  "b.read.mean": "看原文，選出意思",
+  "b.read.same": "看原文，選出相同的句子",
+  "b.read.answer": "看問題，選出回答",
+  "b.read.block": "答對就能擋下攻擊！",
+  "b.read.ok": "答對了！",
+  "b.read.wrong": "差一點，看看正確答案",
+  "b.pick.byEar": "聽一聽，選出聽到的句子",
+  "b.pick.reply": "聽問題，選出回答",
+  "b.read.say": "看問題，說出回答",
+  "b.read.retry": "看看原文，再說一次",
+  "b.pick.short": "聽完再選",
+  "b.pick.read": "看原文選"
+}

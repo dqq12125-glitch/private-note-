@@ -2,6 +2,7 @@
 // <目录> 可以是一个版本（里面有 manifest.json）、一门语言、或者整个 dist/packs（有 catalog.json 时也核对目录写的版本、大小）。
 // 每个版本照 manifest 核对：文件都在、大小和 crc 对、配音包的格式对（EPK1、头读得出来、items 加起来等于文件长度）、
 // 每个包的段数 = n、key 不重复（同一个声音里）、声音只有 f / m、manifest 的 voice.n 和实际的段数一样、core 的文件都在前面。
+// 怪兽台词包（kind 'mon'）：不能是 core、声音都是 mon、每只怪兽先是录音、最后一条是它的 JSON，JSON 里的每一句都有录音、有这门语言的字。
 // 有问题退出码 1，一条条列出来。
 'use strict';
 const fs = require('fs');
@@ -19,7 +20,8 @@ function checkVersion(dir) {
   const files = Array.isArray(man.files) ? man.files : [];
   if (!files.length) bad.push('files 是空的');
   const seen = { f: new Set(), m: new Set() }, names = new Set();
-  let clips = 0, bytes = 0, coreEnded = false, course = null;
+  let clips = 0, bytes = 0, coreEnded = false, course = null, mons = 0;
+  const mon = new Map();   // 怪兽台词：怪兽 → 这几句录音；JSON 来了就核对、换成 true
   const n = { f: 0, m: 0 };
   for (const f of files) {
     if (names.has(f.name)) bad.push(f.name + ' 重复了');
@@ -36,11 +38,31 @@ function checkVersion(dir) {
       if (!f.core) bad.push(f.name + ' 是课程内容，要标 core（先下它才能开始学）');
       continue;
     }
-    if (f.kind !== 'voice') { bad.push(f.name + ' 的 kind 不认识：' + f.kind); continue; }
+    if (f.kind !== 'voice' && f.kind !== 'mon') { bad.push(f.name + ' 的 kind 不认识：' + f.kind); continue; }
     if (data.length > 16 * 1048576) bad.push(f.name + ' 比 16 MiB 大');
     let r;
     try { r = P.readBundle(data); } catch (e) { bad.push(f.name + '：' + e.message); continue; }
     if (f.n !== r.items.length) bad.push(f.name + ' 有 ' + r.items.length + ' 段，manifest 写的是 ' + f.n);
+    if (f.kind === 'mon') {
+      if (f.core) bad.push(f.name + ' 是怪兽台词，不能标 core');
+      r.items.forEach((it, i) => {
+        const [g, k, len] = it, a = r.at[i], [who, line, more] = k.split('/');
+        if (g !== 'mon' || more !== undefined || !/^[a-z0-9]+$/.test(who)) { bad.push(f.name + ' 第 ' + i + ' 段写法不对：' + g + '/' + k); return; }
+        if (mon.get(who) === true) { bad.push(f.name + '：' + who + ' 重复了'); return; }
+        if (line !== undefined) {
+          if (len < 4 || data.toString('latin1', a, a + 4) !== 'OggS') bad.push(f.name + '：mon/' + k + ' 不是 Ogg');
+          if (!mon.has(who)) mon.set(who, new Set());
+          if (mon.get(who).has(line)) bad.push(f.name + '：mon/' + k + ' 重复了');
+          mon.get(who).add(line); return;
+        }
+        let j = null; try { j = JSON.parse(data.toString('utf8', a, a + len)); } catch (e) { /* 下面报 */ }
+        const have = mon.get(who) || new Set(), want = j && typeof j === 'object' ? Object.keys(j) : [];
+        if (!want.length || want.length !== have.size || !want.every(x => have.has(x) && j[x].ms > 0 && j[x].t && j[x].t[man.lang])) bad.push(f.name + '：' + who + ' 的台词表和录音对不上');
+        mon.set(who, true); mons++;
+      });
+      clips += r.items.length;
+      continue;
+    }
     r.items.forEach((it, i) => {
       const [g, k, len] = it;
       if (g !== 'f' && g !== 'm') { bad.push(f.name + ' 第 ' + i + ' 段的声音是 ' + g); return; }
@@ -51,6 +73,7 @@ function checkVersion(dir) {
     });
     clips += r.items.length;
   }
+  for (const [who, v] of mon) if (v !== true) bad.push('怪兽台词：' + who + ' 有录音、没有台词表');
   const vn = man.voice && man.voice.n;
   if (!vn || vn.f !== n.f || vn.m !== n.m) bad.push('voice.n 写的是 ' + JSON.stringify(vn) + '，实际 ' + JSON.stringify(n));
   if (man.voice && man.voice.fmt !== 'ogg-opus') bad.push('voice.fmt 不是 ogg-opus');
@@ -68,7 +91,7 @@ function checkVersion(dir) {
   }
   const extra = fs.readdirSync(dir).filter(x => x !== 'manifest.json' && !names.has(x));
   if (extra.length) bad.push('目录里多了 manifest 没写的文件：' + extra.join(', '));
-  return { dir, bad, clips, bytes, man };
+  return { dir, bad, clips, bytes, mons, man };
 }
 
 function find(dir, depth) {
@@ -102,7 +125,7 @@ if (require.main === module) {
   if (!fs.existsSync(dir)) { console.error('check: 找不到 ' + dir); process.exit(1); }
   const r = check(dir);
   if (!r.versions.length) { console.error('check: ' + dir + ' 里没有 manifest.json'); process.exit(1); }
-  for (const v of r.versions) console.log((v.bad.length ? '✗ ' : '✓ ') + path.relative(dir, v.dir).replace(/\\/g, '/') + '：' + (v.man ? v.man.files.length : 0) + ' 个文件，' + v.clips + ' 段，' + (v.bytes / 1048576).toFixed(2) + ' MiB');
+  for (const v of r.versions) console.log((v.bad.length ? '✗ ' : '✓ ') + path.relative(dir, v.dir).replace(/\\/g, '/') + '：' + (v.man ? v.man.files.length : 0) + ' 个文件，' + v.clips + ' 段，' + (v.mons ? '怪兽台词 ' + v.mons + ' 只，' : '') + (v.bytes / 1048576).toFixed(2) + ' MiB');
   if (r.bad.length) { console.log(r.bad.slice(0, 50).map(b => '  ✗ ' + b).join('\n') + (r.bad.length > 50 ? '\n  ……还有 ' + (r.bad.length - 50) + ' 条' : '')); process.exit(1); }
   console.log('全部对得上');
 }

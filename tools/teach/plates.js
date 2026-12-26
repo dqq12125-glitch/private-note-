@@ -2,7 +2,7 @@
 // 回声岛 · 教学上半屏的拍图脚本：一条命令从游戏自己的 3D 里重拍全部地方、人物立绘、小道具。
 // 用法：
 //   node tools/teach/plates.js                     全部重拍（人物 + 地方 + 小道具）
-//   node tools/teach/plates.js people [hugo,costa] 只拍人物（可指定名单，不写则全拍 14 人）
+//   node tools/teach/plates.js people [hugo,costa] 只拍人物（可指定名单，不写则全拍，现在 39 人；一次七八个人分几回拍，一个人三秒多）
 //   node tools/teach/plates.js places [gate,sea]   只拍地方（可指定名单，不写则全拍 11 处 + 傍晚）
 //   node tools/teach/plates.js props [shell,tea]   只拍小道具（任务里出现的东西）
 //   node tools/teach/plates.js meta                不拍，只把 plates-meta.json 写进 teach/stage.js
@@ -32,14 +32,42 @@ const CAST_LIST = [
   { who: 'tom',   model: 'fisher',  role: 'npc' },
   { who: 'sam',   model: 'kid',     role: 'npc' },
   { who: 'costa', model: 'grandpa', role: 'npc' },
-  { who: 'polly', model: 'leader',  role: 'npc' },
+  { who: 'polly', model: 'polly',   role: 'npc' },
   { who: 'rick',  model: 'student', role: 'npc' },
   { who: 'pen',   model: 'msli',    role: 'npc' },
   { who: 'lucy',  model: 'kidF',    role: 'npc' },
   { who: 'clerk', model: 'clerk',   role: 'npc' },
   { who: 'brush', model: 'teacher', role: 'npc' },
+  // 第 2–12 岛的课里说话的人（tools/teach/spine.json 的 cast）：who = 哪一课都是这个长相的那个名字，同一个长相的别人在 teach/stage.js 的 WHO_ALIAS 里指过来
+  { who: 'may',    model: 'grannyB',   role: 'npc' },
+  { who: 'joe',    model: 'farmer',    role: 'npc' },
+  { who: 'bell',   model: 'aunt',      role: 'npc' },
+  { who: 'coach',  model: 'dadB',      role: 'npc' },
+  { who: 'lily',   model: 'studentF',  role: 'npc' },
+  { who: 'cook',   model: 'chef',      role: 'npc' },
+  { who: 'gale',   model: 'gale',      role: 'npc' },
+  { who: 'orion',  model: 'orion',     role: 'npc' },
+  { who: 'amy',    model: 'studentF2', role: 'npc' },
+  { who: 'clown',  model: 'clown',     role: 'npc' },
+  { who: 'swim',   model: 'swimmer',   role: 'npc' },
+  { who: 'hal',    model: 'hiker',     role: 'npc' },
+  { who: 'zootom', model: 'ranger',    role: 'npc' },
+  { who: 'ranger', model: 'rangerF',   role: 'npc' },
+  { who: 'kim',    model: 'policeF',   role: 'npc' },
+  { who: 'park',   model: 'mom',       role: 'npc' },
+  { who: 'jay',    model: 'police',    role: 'npc' },
+  { who: 'mei',    model: 'chefmei',   role: 'npc' },
+  { who: 'ctom',   model: 'athlete',   role: 'npc' },
+  { who: 'skier',  model: 'skierF',    role: 'npc' },
+  { who: 'skye',   model: 'weather',   role: 'npc' },
+  { who: 'wken',   model: 'scientist', role: 'npc' },
+  { who: 'monk',   model: 'monk',      role: 'npc' },
+  { who: 'green',  model: 'momC',      role: 'npc' },
+  { who: 'ivy',    model: 'scientistF2', role: 'npc' },
   { who: 'boy',   model: 'boy',     role: 'player' },
   { who: 'girl',  model: 'girl',    role: 'player' },
+  { who: 'tr2',   model: 'tr2',     role: 'player' },   // 成年人的样子（people.js 的 hero）
+  { who: 'tr3',   model: 'tr3',     role: 'player' },
 ];
 
 // 脸部量好的位置（嘴 x,y,宽、双眼、眼半径、中线、耳朵距离）
@@ -48,30 +76,63 @@ const CAST_LIST = [
 //   眼睛 = 和周围皮肤颜色差得多的那一块的外框中心，er = 外框半宽 ×1.12、半高 ×1.10（不算眉毛、皱纹、鱼尾纹）；
 //   嘴 = 那条嘴线每一列最暗那一点的平均高度，宽 = 嘴线两头的距离；fx = 两眼中心的中点；
 //   ear = 眼睛那一行从外眼角往外、皮肤断开的地方再加 .004；留胡子的（stache）y 取胡子下面露出来的上嘴唇。
+//   第 2 座岛以后的 23 个人（2026-12-23）：同一张正面图上放一把尺子、放大了用眼睛读的（有皱纹、眼镜、刘海的人自动框会框错），再印上嘴和闭眼看对不对。
+// 别的几项：front 两手叠在身前时往前多少（肚子大、衣服厚）；bare 光着小臂（手和小臂抹成一个肤色，手腕收细）；cape 披肩往前让多少；
+//   smile 嘴角比嘴线高多少（翘得高的，两头要另外盖掉）；pose 个别动作单独改（写法见 posesFor）。
 const CAST_FACE = {
-  prof:    { mouth: [.0012, .8273, .031], eyes: [[-.0288, .8702], [.0292, .8702]], er: [.0155, .0092], fx: .0002, ear: .056 },
-  guard:   { mouth: [.0004, .8389, .036], eyes: [[-.0316, .8899], [.0284, .8899]], er: [.017, .0125], fx: -.0006, ear: .062 },
-  granny:  { mouth: [0, .8223, .049], eyes: [[-.0338, .8756], [.0336, .8756]], er: [.0169, .0073], fx: -.0001, ear: .064 },
-  fisher:  { mouth: [.0001, .8548, .04], eyes: [[-.0299, .9078], [.0291, .9078]], er: [.017, .0115], fx: .0001, ear: .068 },
+  prof:    { mouth: [.0012, .8175, .0306], eyes: [[-.0285, .8598], [.0289, .8598]], er: [.0153, .0091], fx: .0002, ear: .0553 },   // 2026-12-25 发髻抬高、人高了一点：整张脸按 .9881 往下挪
+  guard:   { mouth: [.0005, .8330, .034], eyes: [[-.0302, .8777], [.0289, .8777]], er: [.0149, .0091], fx: -.0006, ear: .067 },
+  granny:  { mouth: [0, .8223, .049], eyes: [[-.0338, .8756], [.0336, .8756]], er: [.0169, .0073], fx: -.0001, ear: .064, front: .045, cape: 1.6,
+    pose: { listen: { R: { to: [.068, .046, .055], el: [.5, -1, .05], fd: [-.40, .92, 0] } }, wait: { R: { el: [.6, -1, -.6] }, L: { el: [.6, -1, -.6] } }, hold: { R: { to: [.092, -.052, .078] } } } },
+  fisher:  { mouth: [0, .8351, .039], eyes: [[-.0273, .8840], [.0270, .8840]], er: [.0135, .0083], fx: -.0002, ear: .067, front: .035, bare: 1 },
   kid:     { mouth: [.0002, .7921, .044], eyes: [[-.0400, .8421], [.0402, .8421]], er: [.0198, .0188], fx: .0001, ear: .070 },
   grandpa: { mouth: [.0008, .8426, .024], eyes: [[-.0289, .9066], [.0289, .9066]], er: [.0153, .0064], fx: 0, ear: .057, stache: 1 },
-  leader:  { mouth: [.0005, .8578, .026], eyes: [[-.0295, .9143], [.0275, .9143]], er: [.0155, .0085], fx: -.0005, ear: .062, stache: 1 },
+  // 波利船长的模型自带五种画好的表情（形态键 calm / talk / laugh / surprise / sorry，tools/blender/people/polly.py）：嘴和眼睛用她自己的，不印图。
+  // own：哪个动作用哪种（没写的 = 平常那个露牙的笑）；jaw：talk1 的嘴合上一半——[上唇, 下唇, 下巴尖] 的高度、下唇抬多少、嘴的半宽
+  polly:   { mouth: [.0003, .8185, .044], eyes: [[-.0269, .8581], [.0271, .8581]], er: [.0171, .0103], fx: .0001, ear: .063, pose: { listen: { R: { to: [.078, .030, .062], fd: [-.34, .94, 0] } } },
+    own: { talk1: 'talk', talk2: 'talk', listen: 'calm', wait: 'calm', ask: 'surprise', happy: 'laugh' }, jaw: { talk1: [.8255, .8060, .7900, .0075, .024] } },
   student: { mouth: [0, .8298, .032], eyes: [[-.0330, .8725], [.0326, .8725]], er: [.0170, .0135], fx: 0, ear: .062 },
-  msli:    { mouth: [.0002, .8504, .032], eyes: [[-.0328, .8974], [.0332, .8974]], er: [.019, .0150], fx: .0002, ear: .070 },
-  kidF:    { mouth: [0, .8067, .037], eyes: [[-.0424, .8592], [.0420, .8592]], er: [.0220, .0185], fx: -.0002, ear: .071 },
-  clerk:   { mouth: [.0008, .838, .04], eyes: [[-.0322, .884], [.0328, .884]], er: [.019, .0165], fx: .0008, ear: .068 },
-  teacher: { mouth: [.0014, .8477, .042], eyes: [[-.0296, .9037], [.0324, .9037]], er: [.0165, .0105], fx: .0004, ear: .066 },
+  msli:    { mouth: [.0005, .8436, .027], eyes: [[-.0337, .8880], [.0334, .8880]], er: [.0185, .0126], fx: -.0002, ear: .084 },
+  kidF:    { mouth: [0, .8067, .037], eyes: [[-.0424, .8592], [.0420, .8592]], er: [.0220, .0185], fx: -.0002, ear: .071, front: .022 },
+  clerk:   { mouth: [.0004, .8346, .038], eyes: [[-.0324, .8810], [.0316, .8810]], er: [.0155, .0138], fx: -.0004, ear: .073, bare: 1 },
+  teacher: { mouth: [.0003, .8411, .038], eyes: [[-.0291, .8909], [.0289, .8909]], er: [.0141, .0089], fx: -.0001, ear: .071 },
+  grannyB:  { mouth: [-.0001, .8408, .038], eyes: [[-.0308, .8876], [.0304, .8876]], er: [.0149, .0066], fx: -.0002, ear: .068 },
+  farmer:   { mouth: [-.0003, .8404, .045], eyes: [[-.0278, .887], [.0267, .887]], er: [.0145, .0064], fx: -.0005, ear: .068, bare: 1, pose: { talk2: { L: { to: [.118, -.086, .030] } }, ask: { R: { to: [.134, -.100, .024] }, L: { to: [.134, -.092, .010], el: [.45, -1, .14] } } } },
+  aunt:     { mouth: [.0001, .8344, .034], eyes: [[-.0293, .8786], [.0295, .8786]], er: [.0158, .0079], fx: .0001, ear: .067 },
+  dadB:     { mouth: [0, .8512, .037], eyes: [[-.0274, .8987], [.0267, .8987]], er: [.0139, .0065], fx: -.0003, ear: .064 },
+  studentF: { mouth: [-.0001, .8228, .029], eyes: [[-.0343, .8667], [.0337, .8667]], er: [.0187, .0144], fx: -.0003, ear: .068 },
+  chef:     { mouth: [0, .7944, .034], eyes: [[-.0284, .8418], [.0278, .8418]], er: [.0125, .0106], fx: -.0003, ear: .077, stache: 1, front: .055, bare: 1 },
+  gale:     { mouth: [0, .834, .024], eyes: [[-.0258, .8898], [.027, .8898]], er: [.0127, .0057], fx: .0006, ear: .075, stache: 1, front: .030 },
+  orion:    { mouth: [.0004, .856, .03], eyes: [[-.0248, .9031], [.024, .9031]], er: [.0137, .0047], fx: -.0004, ear: .064, stache: 1 },
+  studentF2: { mouth: [-.0001, .8228, .029], eyes: [[-.0343, .8667], [.0337, .8667]], er: [.0187, .0144], fx: -.0003, ear: .068 },
+  clown:    { mouth: [0, .8166, .038], eyes: [[-.028, .8631], [.0279, .8631]], er: [.0127, .014], fx: 0, ear: .064, smile: .0072 },
+  swimmer:  { mouth: [.0004, .8342, .034], eyes: [[-.032, .8774], [.0312, .8774]], er: [.0162, .0123], fx: -.0004, ear: .075 },
+  hiker:    { mouth: [0, .8444, .036], eyes: [[-.0265, .8892], [.0256, .8892]], er: [.0137, .0062], fx: -.0004, ear: .067, stache: 1, bare: 1 },
+  ranger:   { mouth: [.0003, .8404, .041], eyes: [[-.027, .8885], [.0276, .8885]], er: [.0141, .0074], fx: .0003, ear: .067, bare: 1 },
+  rangerF:  { mouth: [0, .8492, .031], eyes: [[-.0278, .8913], [.027, .8913]], er: [.0159, .0074], fx: -.0004, ear: .062, bare: 1 },
+  policeF:  { mouth: [-.0003, .8392, .03], eyes: [[-.0304, .8812], [.0293, .8812]], er: [.0165, .0103], fx: -.0005, ear: .065 },
+  mom:      { mouth: [.0004, .8456, .029], eyes: [[-.0307, .89], [.0293, .89]], er: [.0161, .0099], fx: -.0007, ear: .067, bare: 1 },
+  police:   { mouth: [0, .8376, .036], eyes: [[-.027, .8837], [.0263, .8837]], er: [.0134, .0091], fx: -.0003, ear: .064, pose: { listen: { R: { to: [.052, .040, .036] } } } },
+  chefmei:  { mouth: [-.0002, .8332, .031], eyes: [[-.0321, .877], [.0318, .877]], er: [.0166, .0123], fx: -.0001, ear: .068, bare: 1 },
+  athlete:  { mouth: [.0003, .8446, .037], eyes: [[-.0294, .8869], [.0282, .8869]], er: [.0157, .0113], fx: -.0006, ear: .068, bare: 1 },
+  skierF:   { mouth: [.0001, .8172, .03], eyes: [[-.0299, .8566], [.0294, .8566]], er: [.0163, .0117], fx: -.0002, ear: .062 },
+  weather:  { mouth: [.0004, .842, .028], eyes: [[-.0329, .8866], [.0321, .8866]], er: [.0174, .013], fx: -.0004, ear: .066 },
+  scientist: { mouth: [.0005, .842, .036], eyes: [[-.0287, .89], [.028, .89]], er: [.0133, .0084], fx: -.0003, ear: .068, pose: { listen: { R: { to: [.052, .044, .036] } } } },
+  monk:     { mouth: [.0004, .8536, .046], eyes: [[-.029, .9078], [.0294, .9078]], er: [.0148, .0048], fx: .0002, ear: .0755, pose: { talk1: { R: { to: [.098, -.024, .050], el: [.50, -1, .16] } }, talk2: { R: { to: [.108, -.040, .046], el: [.55, -1, .16] }, L: { to: [.098, -.052, .050], el: [.55, -1, .16] } }, ask: { R: { to: [.122, -.056, .042], el: [.50, -1, .18] }, L: { to: [.122, -.056, .042], el: [.50, -1, .18] } }, hold: { R: { to: [.070, -.022, .056], el: [.50, -1, .16] } } } },
+  momC:     { mouth: [0, .8536, .029], eyes: [[-.0315, .8975], [.0309, .8975]], er: [.0170, .0105], fx: -.0003, ear: .067, bare: 1, side: .046 },   // side：两边的头发垂到眼角，眯眼时补的皮肤只到这里
+  scientistF2: { mouth: [.0008, .8568, .030], eyes: [[-.0285, .8999], [.0289, .8999]], er: [.0158, .0097], fx: .0002, ear: .067 },
   boy:     { mouth: [0, .8328, .034], eyes: [[-.0325, .8790], [.0320, .8790]], er: [.0170, .0135], fx: 0, ear: .060 },
   girl:    { mouth: [0, .8072, .031], eyes: [[-.0335, .8490], [.0330, .8490]], er: [.0180, .0145], fx: 0, ear: .062 },
+  tr2:     { mouth: [0, .8444, .032], eyes: [[-.0290, .8886], [.0280, .8886]], er: [.0158, .0081], fx: 0, ear: .066 },
+  tr3:     { mouth: [0, .8493, .028], eyes: [[-.0315, .8896], [.0315, .8896]], er: [.0170, .0120], fx: 0, ear: .060 },
 };
 
 // 需要修手臂粘连权重（衣摆、背心、外套、背包）的模型；未列出的原本就很干净
-// （prof、grandpa 换成 Blender 第三版以后不用修了：修了反而把外套、袖子剪出碎片，2026-12-21 拍了修 / 不修对比）
-const RIG_FIX = {
-  leader:  { cutDrop: 0.118, innerCut: 0.036, coreK: 0.78, wristPad: 0.025, maxRad: 0.072, snip: true },
-  fisher:  { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.068, snip: true },
-  clerk:   { cutDrop: 0.095, innerCut: 0.030, coreK: 0.84, wristPad: 0.030, maxRad: 0.070, snip: true },
-};
+// （换成 Blender 第三版的人都不用修了：修了反而把外套、袖子剪出碎片——prof、grandpa 2026-12-21，fisher、clerk 2026-12-22 拍了修 / 不修对比。
+//   现在名单是空的；再有老做法的模型要拍，写成 { cutDrop: .095, innerCut: .030, coreK: .84, wristPad: .030, maxRad: .070, snip: true }）
+const RIG_FIX = {};
+// 试拍：PREVIEW=目录 POSES=wait,listen node tools/teach/plates.js people tom ——只把 png 放进那个目录，不压图、不改 META
+const PREVIEW = process.env.PREVIEW || '', ONLY_POSES = (process.env.POSES || '').split(',').filter(Boolean);
 
 // -------------------- 地方列表（第 0、1 岛：竖屏 / 平板 / 横屏，早晨 + 傍晚） --------------------
 const SKY_DAY = ['#5d9ee8', '#88c5f2', '#cae7f8'];
@@ -104,6 +165,7 @@ const SIZES = [
 const PROPS = ['shell', 'shell-open', 'tea', 'rod', 'honey', 'books', 'stall', 'coins', 'paints', 'potion'];
 
 // -------------------- Python WebP 压图工具（一次批量，省进程开销） --------------------
+const LATER = [];   // 人物图等浏览器关了再压（压图慢，别一直占着浏览器）
 function encodeBatch(jobs) {
   if (!jobs.length) return;
   const tmpJson = path.join(ROOT, 'assets', 'teach', '_enc_jobs.json');
@@ -179,14 +241,17 @@ window.PG = (async function () {
 
   function mat(kind, p) {
     const m = new T.MeshToonMaterial({ gradientMap: ramp, map: p.map, side: T.DoubleSide, transparent: false });
-    m.userData.u = { uPart: { value: 0 }, uFace: { value: blank }, uFB: { value: new T.Vector4(0, 0, 1, 1) } };
+    m.userData.u = { uPart: { value: 0 }, uFace: { value: blank }, uFB: { value: new T.Vector4(0, 0, 1, 1) }, uJaw: { value: new T.Vector4(0, 0, 0, 0) }, uJawX: { value: new T.Vector2(0, 1) }, uPalm: { value: new T.Vector3(1, 1, 1) }, uTint: { value: new T.Vector3(1, 1, 1) }, uArm: { value: new T.Vector3(1, 1, 1) } };
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, m.userData.u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aRest; attribute vec3 aPart; varying vec3 vRest; varying vec3 vPart;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\\nvRest = aRest; vPart = aPart;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vRest; varying vec3 vPart; uniform float uPart; uniform sampler2D uFace; uniform vec4 uFB;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aRest; attribute vec3 aPart; attribute vec3 aHand; varying vec3 vRest; varying vec3 vPart; varying vec3 vHand; uniform vec4 uJaw; uniform vec2 uJawX;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\\nvRest = aRest; vPart = aPart; vHand = aHand;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\\ngl_Position.z += .0012 * min(aPart.z, 0.) * gl_Position.w;')   // 披肩往前让一点（rigHands 里写的负数）：胳膊抬到身前时袖子不会从披肩里戳出来
+        // 嘴合上一半：上唇不动、下唇抬 uJaw.w、到下巴尖又回到 0；出了嘴角就不动——再往外是脸的轮廓，动了下巴会凹进去两块
+        .replace('#include <skinning_vertex>', '#include <skinning_vertex>\\nif (uJaw.w > 0. && aPart.x > .5) { float jy = aRest.y > uJaw.y ? 1. - smoothstep(uJaw.y, uJaw.x, aRest.y) : smoothstep(uJaw.z, uJaw.y, aRest.y); transformed.y += uJaw.w * jy * (1. - smoothstep(uJawX.y * .4, uJawX.y * .9, abs(aRest.x - uJawX.x))); }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vRest; varying vec3 vPart; varying vec3 vHand; uniform float uPart; uniform sampler2D uFace; uniform vec4 uFB; uniform vec3 uPalm; uniform vec3 uTint; uniform vec3 uArm;')
         .replace('#include <map_fragment>', \`#include <map_fragment>
-          if (vPart.y > .5) discard;
+          diffuseColor.rgb = mix(diffuseColor.rgb, uPalm, clamp(vHand.y, 0., 1.)) * mix(vec3(1.), uTint, clamp(vHand.x, 0., 1.)); diffuseColor.rgb = mix(diffuseColor.rgb, uArm, clamp(vHand.z, 0., 1.));
           if (uPart > 1.5 && vPart.x < .5) discard;
           if (uPart > .5 && uPart < 1.5 && vPart.x > .8) discard;
           if (vRest.z > uFB.z && vPart.x > .5) { vec2 fu = (vRest.xy - uFB.xy) / uFB.w + .5; if (fu.x > 0. && fu.x < 1. && fu.y > 0. && fu.y < 1.) { vec4 fc = texture2D(uFace, fu); if (fc.a > .003) { fc.rgb /= fc.a; fc.rgb = pow(fc.rgb, vec3(2.2)); diffuseColor.rgb = mix(diffuseColor.rgb, fc.rgb, fc.a); } } }\`);
@@ -198,8 +263,9 @@ window.PG = (async function () {
     const m = base.clone(), pv = base.onBeforeCompile; m.userData = { pLine: true };
     m.onBeforeCompile = s => {
       pv.call(m, s); s.uniforms.uPart = u.uPart;
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aPart; varying vec3 vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\\nvPart = aPart;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vPart; uniform float uPart;').replace('void main() {', 'void main() {\\n  if (vPart.y > .5 || (uPart > 1.5 && vPart.x < .5) || (uPart > .5 && uPart < 1.5 && vPart.x > .8)) discard;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\\nattribute vec3 aPart; varying vec3 vPart;').replace('#include <begin_vertex>', '#include <begin_vertex>\\nvPart = aPart;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\\ngl_Position.z += .0012 * max(aPart.z, 0.) * gl_Position.w;');   // 胳膊肘那一圈的描边往后退一点：弯得厉害时里面那一层会从袖子里戳出来，像个黑洞
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\\nvarying vec3 vPart; uniform float uPart;').replace('void main() {', 'void main() {\\n  if ((uPart > 1.5 && vPart.x < .5) || (uPart > .5 && uPart < 1.5 && vPart.x > .8)) discard;');
     };
     m.customProgramCacheKey = () => 'plates-line'; return m;
   }
@@ -311,7 +377,7 @@ window.PG = (async function () {
   }
 
   const cache = new Map();
-  async function model(id, rigOpt) {
+  async function model(id, rigOpt, C) {
     if (cache.has(id)) return cache.get(id);
     const inst = P3.create(EchoPeople.MODELS[id] || { id }, { mat }); await inst.ready;
     const mesh = inst.body, sk = mesh.skeleton, B = inst.bones, rest = {};
@@ -320,12 +386,12 @@ window.PG = (async function () {
     inst.root.scale.setScalar(1 / inst.height); inst.pivot.rotation.y = 0; scene.add(inst.root); scene.updateMatrixWorld(true); sk.update();
     sk.bones.forEach(b => { rest[b.name] = V3().setFromMatrixPosition(b.matrixWorld); });
     const g = mesh.geometry = mesh.geometry.clone(), n = g.attributes.position.count, aR = new Float32Array(n * 3), aP = new Float32Array(n * 3), v = V3(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
-    const ix = nm => sk.bones.findIndex(b => b.name === nm), iH = ix('head'), hL = ix('handL'), hR = ix('handR');
+    const ix = nm => sk.bones.findIndex(b => b.name === nm), iH = ix('head');
     let maxHeadY = 0.96;
     for (let i = 0; i < n; i++) {
       mesh.getVertexPosition(i, v); v.applyMatrix4(mesh.matrixWorld); v.toArray(aR, i * 3);
       if (v.y > maxHeadY) maxHeadY = v.y;
-      for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (j === iH) aP[i * 3] += w; if (j === hL || j === hR) aP[i * 3 + 1] += w; }
+      for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (j === iH) aP[i * 3] += w; }
     }
     g.setAttribute('aRest', new T.BufferAttribute(aR, 3)); g.setAttribute('aPart', new T.BufferAttribute(aP, 3));
     mesh.frustumCulled = false;
@@ -344,64 +410,115 @@ window.PG = (async function () {
       }
       return best;
     };
+    for (const nm of ['farmR', 'farmL']) if (rest[nm]) for (let i = 0; i < n; i++) if (Math.hypot(aR[i * 3] - rest[nm].x, aR[i * 3 + 1] - rest[nm].y, aR[i * 3 + 2] - rest[nm].z) < .062) aP[i * 3 + 2] = 1;   // 胳膊肘一圈，见 lineFor
     if (inst.line) { inst.line.geometry = g; inst.line.frustumCulled = false; inst.line.material = lineFor(inst.line.material, o.u); }   // Blender 做的人自带描边：手换成捏的，手的描边也不要
     if (rigOpt) fixModelRig(o, rigOpt);
+    // 手要重新弯：位置、法线换成能写的浮点数；inv 把量好的坐标（身高 = 1）换回蒙皮之前；每条小臂多一根管拧的骨头 tw（和小臂同一个地方）
+    const fl = nm => { const a = g.attributes[nm], f = new Float32Array(n * 3); for (let i = 0; i < n; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } g.setAttribute(nm, new T.BufferAttribute(f, 3)); return f; };
+    fl('position'); o.nR = fl('normal'); { const hb = ix('handR'); o.inv = mesh.matrixWorld.clone().multiply(mesh.bindMatrixInverse).multiply(sk.bones[hb].matrixWorld).multiply(sk.boneInverses[hb]).multiply(mesh.bindMatrix).invert(); }
+    const bones = sk.bones.slice(), bi = sk.boneInverses.map(x => x.clone()); for (const s of ['R', 'L']) { const t = new T.Bone(); t.name = 'tw' + s; B['farm' + s].add(t); B[t.name] = t; bones.push(t); bi.push(sk.boneInverses[ix('farm' + s)].clone()); }
+    const sk2 = new T.Skeleton(bones, bi); mesh.skeleton = sk2; if (inst.line) inst.line.skeleton = sk2; scene.updateMatrixWorld(true); sk2.update();
+    rigHands(o, C);
     scene.remove(inst.root);
     cache.set(id, o); return o;
   }
 
-  // ---- 捏出来的手（五种手形） ----
-  const HANDS = {
-    relax: { c: [.34, .42, .52, .62], s: .05, th: [.55, .80, .34], tb: .25 },
-    open:  { c: [.06, .03, .05, .10], s: .15, th: [.86, .50, .10], tb: .10 },
-    flat:  { c: [.14, .16, .20, .26], s: .07, th: [.78, .56, .22], tb: .15 },
-    cup:   { c: [.30, .30, .32, .36], s: .015, th: [.50, .84, .26], tb: .22 },
-    hold:  { c: [1.16, 1.22, 1.26, 1.30], s: .0, th: [.46, .62, .72], tb: .75 },
+  // ---- 手：用模型自己的（2026-12-23；以前另外捏一双盖上去，手掌厚、手指短、描边细，像戴了面团手套，袖口也接不上） ----
+  // tools/blender/kit/tailor.py 的 hand()：一只手正好六块——手掌、四根手指、大拇指，都只跟着手的骨头。这里给每根手指量出一条中线，
+  // 要什么手形就把中线重新弯一遍，皮肤、指甲、描边都贴着中线走；手套、指甲、肤色也就都是他自己的
+  const HANDS = {   // c：食指 → 小指各弯多少（弧度，三个关节加起来约 2.75 倍）；s：张开多少；th：大拇指朝哪（拇指那边, 指尖那边, 手心那边）；tb：大拇指第二节往回弯多少
+    relax: { c: [.20, .26, .32, .38], s: .05, th: [.52, .82, .22], tb: .12 },
+    open:  { c: [.03, .02, .04, .08], s: .16, th: [.88, .55, .05], tb: .10 },
+    flat:  { c: [.09, .12, .17, .23], s: .075, th: [.70, .70, .12], tb: .10 },
+    cup:   { c: [.22, .23, .25, .28], s: .02, th: [.42, .88, .26], tb: .14 },
+    hold:  { c: [1.08, 1.12, 1.15, 1.17], s: -.01, th: [.10, .62, .80], tb: 1.25 },
   };
-  function handGeo(name) {
-    const H = HANDS[name], R3 = Math.hypot;
-    const bx = [.0165, .0056, -.0054, -.0158], by = [.0425, .0455, .0435, .0385], len = [.0335, .0375, .0345, .0270], r0 = [.0071, .0073, .0070, .0062];
-    const palm = [], fing = [];
-    for (let i = 0; i < 4; i++) {
-      palm.push([[bx[i] * .62, .004, 0], [bx[i], by[i] - .003, 0], .0098, .0086]);
-      let p = [bx[i], by[i] - .002, 0], a = 0; const sp = H.s * (1.5 - i) * .9, seg = [.46, .30, .24], chain = [];
-      for (let k = 0; k < 3; k++) { a += H.c[i] * [.95, 1.05, .75][k]; const d = [Math.sin(sp) * Math.cos(a), Math.cos(sp) * Math.cos(a), Math.sin(a)], l = len[i] * seg[k], q = p.map((x, j) => x + d[j] * l); chain.push([p, q, r0[i] * (1 - .06 * k), r0[i] * (1 - .06 * (k + 1)) * (k === 2 ? .94 : 1)]); p = q; }
-      fing.push(chain);
-    }
-    palm.push([[0, -.004, 0], [0, .008, 0], .0128, .0125]);
-    { let d = H.th.slice(), l = R3(...d); d = d.map(x => x / l); const p0 = [.0120, .0090, .0035], p1 = p0.map((x, j) => x + d[j] * .0215), d2 = [d[0] - H.tb, d[1] + H.tb * .8, d[2] + H.tb * .25], l2 = R3(...d2), p2 = p1.map((x, j) => x + d2[j] / l2 * .0190); fing.push([[p0, p1, .0098, .0080], [p1, p2, .0080, .0066]]); }
-    const cone = (p, s) => { const [a, b, ra, rb] = s, bax = b[0] - a[0], bay = b[1] - a[1], baz = b[2] - a[2], pax = p[0] - a[0], pay = p[1] - a[1], paz = p[2] - a[2], t = Math.max(0, Math.min(1, (pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz))); return R3(pax - bax * t, pay - bay * t, paz - baz * t) - (ra + (rb - ra) * t); };
-    const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
-    const sd = (x, y, z) => { const p = [x, y, z * 1.12]; let d = 9; for (const s of palm) d = smin(d, cone(p, s), .010); let f = 9; for (const ch of fing) { let e = 9; for (const s of ch) e = smin(e, cone(p, s), .0035); f = Math.min(f, e); } return smin(d, f, .0042); };
-    const st = .00115, lo = [-.036, -.022, -.026], hi = [.048, .096, .060], N = lo.map((a, i) => Math.ceil((hi[i] - a) / st) + 1), [nx, ny, nz] = N, F = new Float32Array(nx * ny * nz);
-    let q = 0; for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[q++] = sd(lo[0] + i * st, lo[1] + j * st, lo[2] + k * st);
-    const id = new Int32Array(F.length).fill(-1), pos = [], idx = [], C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], at = (i, j, k) => k * nx * ny + j * nx + i;
-    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-      const f = C.map(c => F[at(i + c[0], j + c[1], k + c[2])]); let m = 0; for (let e = 0; e < 8; e++) if (f[e] < 0) m |= 1 << e; if (!m || m === 255) continue;
-      let x = 0, y = 0, z = 0, n = 0; for (const [a, b] of E) if ((f[a] < 0) !== (f[b] < 0)) { const t = f[a] / (f[a] - f[b]); x += C[a][0] + (C[b][0] - C[a][0]) * t; y += C[a][1] + (C[b][1] - C[a][1]) * t; z += C[a][2] + (C[b][2] - C[a][2]) * t; n++; }
-      id[at(i, j, k)] = pos.length / 3; pos.push(lo[0] + (i + x / n) * st, lo[1] + (j + y / n) * st, lo[2] + (k + z / n) * st);
-    }
-    const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
-    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[at(i, j, k)] < 0;
-      if (a !== F[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !a);
-      if (a !== F[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !a);
-      if (a !== F[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !a); }
-    const g = new T.BufferGeometry(), nor = new Float32Array(pos.length), e = .0006;
-    for (let i = 0; i < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2], a = sd(x + e, y, z) - sd(x - e, y, z), b = sd(x, y + e, z) - sd(x, y - e, z), c = sd(x, y, z + e) - sd(x, y, z - e), l = R3(a, b, c) || 1; nor[i] = a / l; nor[i + 1] = b / l; nor[i + 2] = c / l; }
-    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+  const lerp = (a, b, t) => a + (b - a) * t, V = a => V3(a[0], a[1], a[2]);
+  // 一串点拟合成一条平滑的中线（三次曲线，来回对两遍），头是手掌里那一端；返回 33 个点、每点的坐标架、长度
+  function midline(P, from) {
+    const c = V3(); P.forEach(p => c.addScaledVector(p, 1 / P.length)); let ax = V3(.3, 1, .2);
+    for (let k = 0; k < 24; k++) { const q = V3(); P.forEach(p => { const d = p.clone().sub(c); q.addScaledVector(d, d.dot(ax)); }); ax = q.normalize(); }
+    let t = P.map(p => p.clone().sub(c).dot(ax)), lo = Math.min(...t), hi = Math.max(...t);
+    if (from.clone().sub(c).dot(ax) > 0) { ax.negate(); t = t.map(x => -x); [lo, hi] = [-hi, -lo]; }
+    t = t.map(x => (x - lo) / (hi - lo)); let C = null;
+    const solve = () => {   // 4×4 最小二乘，x y z 三列一起解
+      const A = [0, 1, 2, 3].map(() => new Array(7).fill(0)); P.forEach((p, i) => { const b = [1, t[i], t[i] * t[i], t[i] * t[i] * t[i]]; for (let r = 0; r < 4; r++) { for (let q = 0; q < 4; q++) A[r][q] += b[r] * b[q]; A[r][4] += b[r] * p.x; A[r][5] += b[r] * p.y; A[r][6] += b[r] * p.z; } }); for (let r = 0; r < 4; r++) A[r][r] += 1e-6;
+      for (let r = 0; r < 4; r++) { let k = r; for (let q = r + 1; q < 4; q++) if (Math.abs(A[q][r]) > Math.abs(A[k][r])) k = q; [A[r], A[k]] = [A[k], A[r]]; for (let q = 0; q < 4; q++) if (q !== r) { const f = A[q][r] / A[r][r]; for (let j = r; j < 7; j++) A[q][j] -= f * A[r][j]; } }
+      const K = A.map((r, i) => [4, 5, 6].map(j => r[j] / r[i])); return x => V3(...[0, 1, 2].map(j => K[0][j] + x * (K[1][j] + x * (K[2][j] + x * K[3][j]))));
+    };
+    for (let k = 0; k < 3; k++) { C = solve(); if (k === 2) break; const S = []; for (let i = 0; i <= 64; i++) S.push(C(i / 64)); t = P.map(p => { let b = 0, bd = 9; S.forEach((s, i) => { const d = s.distanceToSquared(p); if (d < bd) { bd = d; b = i; } }); return b / 64; }); }
+    const pts = []; for (let i = 0; i <= 32; i++) pts.push(C(i / 32)); return line3(pts);
   }
-  const HG = {};
-  function hand(m, name, left, col) {
-    const g = HG[name] || (HG[name] = handGeo(name)), k = m.hk || 1;
-    const G = new T.Group(), skin = new T.MeshToonMaterial({ gradientMap: ramp, color: new T.Color().setRGB(col[0] / 255, col[1] / 255, col[2] / 255, T.SRGBColorSpace), side: T.DoubleSide });
-    const line = new T.MeshBasicMaterial({ color: new T.Color('#7a4a33'), side: T.BackSide });
-    line.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * .00085;'); };
-    const a = new T.Mesh(g, skin), b = new T.Mesh(g, line); a.frustumCulled = b.frustumCulled = false; G.add(a, b); G.userData = { k, left }; G.scale.set(left ? -k : k, k, k); return G;
+  // 坐标架顺着线滚过去（不打转）；q0 给了就从它开始
+  function line3(pts, q0) {
+    const N = pts.length, T_ = pts.map((p, i) => pts[Math.min(N - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize()), s = [0], Qs = [q0 || Q().setFromUnitVectors(V3(0, 1, 0), T_[0])];
+    for (let i = 1; i < N; i++) { s.push(s[i - 1] + pts[i].distanceTo(pts[i - 1])); Qs.push(Q().setFromUnitVectors(T_[i - 1], T_[i]).multiply(Qs[i - 1])); }
+    return { p: pts, q: Qs, t: T_, s, L: s[N - 1] };
   }
-  let SG = null;
-  function stub(h) {
-    if (!SG) { const p = [], n = [], ix = [], N = 28, R = [[-.034, .0122], [-.012, .0124], [-.002, .0126], [.004, .0118], [.0085, .0090], [.0112, .0050], [.0122, .0002]]; R.forEach(([y, r], j) => { for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2; p.push(Math.sin(a) * r, y, Math.cos(a) * r * .92); const ny = j < 3 ? 0 : (j - 2) / 4, q = Math.sqrt(1 - Math.min(1, ny * ny)); n.push(Math.sin(a) * q, ny, Math.cos(a) * q); } }); for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); } SG = new T.BufferGeometry(); SG.setAttribute('position', new T.Float32BufferAttribute(p, 3)); SG.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); SG.setIndex(ix); }
-    const G = new T.Group(); G.add(new T.Mesh(SG, h.children[0].material.clone()), new T.Mesh(SG, h.children[1].material.clone())); G.children[1].material.onBeforeCompile = h.children[1].material.onBeforeCompile; G.children.forEach(x => { x.frustumCulled = false; }); return G;
+  // 量一个人的两只手：W 手腕，f 指尖方向、n 手心朝哪、x = f × n；每根手指的中线和每个顶点贴在中线的哪里
+  function rigHands(m, C) {
+    const g = m.mesh.geometry, n = g.attributes.position.count, ind = g.index.array, { aR, nR } = m, sk = m.mesh.skeleton, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ix = nm => sk.bones.findIndex(b => b.name === nm);
+    const id = new Map(), W = new Int32Array(n), f = []; for (let i = 0; i < n; i++) { const k = [0, 1, 2].map(q => Math.round(aR[i * 3 + q] * 2e4)).join(); if (!id.has(k)) { id.set(k, f.length); f.push(f.length); } W[i] = id.get(k); }
+    const top = a => { while (f[a] !== a) a = f[a] = f[f[a]]; return a; }; for (let t = 0; t < ind.length; t += 3) { const a = top(W[ind[t]]); f[top(W[ind[t + 1]])] = a; f[top(W[ind[t + 2]])] = a; }
+    const wt = (i, b) => { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === b) w += sw.getComponent(i, k); return w; }, at = i => V3(aR[i * 3], aR[i * 3 + 1], aR[i * 3 + 2]);
+    m.H = {};
+    for (const s of ['R', 'L']) {
+      const bh = ix('hand' + s), bf = ix('farm' + s), all = {}; for (let i = 0; i < n; i++) { const c = top(W[i]), o = all[c] || (all[c] = { v: [], h: 0 }); o.v.push(i); if (wt(i, bh) > .5) o.h++; }
+      const own = Object.values(all).filter(o => o.h === o.v.length); if (own.length !== 6) throw new Error(m.id + ' 的手（' + s + '）不是六块，是 ' + own.length + ' 块');
+      const wr = m.rest['hand' + s], cen = o => { const c = V3(); o.v.forEach(i => c.add(at(i))); return c.multiplyScalar(1 / o.v.length); };
+      own.sort((a, b) => b.v.length - a.v.length); const palm = own[0], pc = cen(palm), F = own.slice(1).map(o => ({ v: o.v, l: midline(o.v.map(at), wr) }));
+      F.sort((a, b) => a.l.p[4].distanceTo(wr) - b.l.p[4].distanceTo(wr)); const th = F.shift();   // 大拇指的根离手腕最近
+      F.sort((a, b) => b.l.p[2].z - a.l.p[2].z);   // 站着垂手时食指在前、小指在后
+      const kn = V3(), fd = V3(); F.forEach(o => { kn.addScaledVector(o.l.p[4], .25); fd.add(o.l.p[10].clone().sub(o.l.p[0]).normalize()); }); const sx = F[0].l.p[2].clone().sub(F[3].l.p[2]).normalize(); fd.addScaledVector(sx, -fd.dot(sx)).normalize();   // 指尖方向和指根那条线垂直（波利的手掌是斜着接上去的）
+      const pn = sx.clone().cross(fd); if (pn.dot(th.l.p[20].clone().sub(pc)) < 0) pn.negate();   // 大拇指长在手心这一边
+      const H = m.H[s] = { W: wr, fd, pn, sx, F, th, palm: palm.v, mid: kn }, own6 = new Set(own.flatMap(o => o.v));
+      for (const o of F.concat(th)) o.at = o.v.map(i => { const p = at(i), l = o.l; let b = 0, bd = 9; for (let k = 0; k < 33; k++) { const d = l.p[k].distanceToSquared(p); if (d < bd) { bd = d; b = k; } } const q = l.q[b].clone().invert(); return { i, k: b, o: p.sub(l.p[b]).applyQuaternion(q), n: V3(nR[i * 3], nR[i * 3 + 1], nR[i * 3 + 2]).applyQuaternion(q) }; });
+      { let r = 0, c = 0; for (const o of F) for (const a of o.at) if (a.k > 8 && a.k < 26) { r += Math.hypot(a.o.x, a.o.z); c++; } H.gap = Math.max(0, r / c * 1.86 - F[0].l.p[2].distanceTo(F[3].l.p[2]) / 3); }   // 手指比指根的间隔粗（天生张开的手），并拢时往两边匀一匀，不然叠在一起
+      // 手腕弯的地方摊开在前后一小段：手掌根跟着小臂，过了手腕才全跟着手（袖口、小臂照原来的，最多不超过这个）；小臂那一份从胳膊肘到手腕慢慢交给 tw
+      const bt = ix('tw' + s), E = m.rest['farm' + s], ax = wr.clone().sub(E), fl = ax.length(); ax.normalize();
+      for (let i = 0; i < n; i++) {
+        const wh = wt(i, bh), wf = wt(i, bf), sum = wh + wf; if (sum < .001) continue; const p = at(i), e = sst(-.012, .014, p.clone().sub(wr).dot(fd)), a = own6.has(i) ? e : Math.min(wh / sum, e), t = sst(.12, .92, p.sub(E).dot(ax) / fl);
+        const I = [0, 1, 2, 3].map(q => [si.getComponent(i, q), sw.getComponent(i, q)]).filter(q => q[0] !== bh && q[0] !== bf && q[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 1).concat([[bh, sum * a], [bt, sum * (1 - a) * t], [bf, sum * (1 - a) * (1 - t)]]), tot = I.reduce((q, r) => q + r[1], 0) || 1;
+        for (let k = 0; k < 4; k++) { const q = I[k] || [bh, 0]; si.setComponent(i, k, q[0]); sw.setComponent(i, k, q[1] / tot); }
+      }
+    }
+    si.needsUpdate = true; sw.needsUpdate = true;
+    if (C && C.cape) { const all = {}, ap = g.attributes.aPart; for (let i = 0; i < n; i++) { const c = top(W[i]); (all[c] || (all[c] = [])).push(i); } for (const v of Object.values(all)) if (v.reduce((a, i) => a + wt(i, ix('chest')), 0) > v.length * .9 && Math.max(...v.map(i => aR[i * 3])) > .15) v.forEach(i => ap.setZ(i, -C.cape * sst(-.01, .02, aR[i * 3 + 2]))); ap.needsUpdate = true; }   // 披肩：一整块跟着胸口、又比肩膀宽的那一件；只让前面那半，后面那半往前让会盖住脖子
+    // 手的颜色：① 手心原来贴着大拇指的地方画了一圈影子，大拇指挪开就剩一道疤——手心换成干净的一色（aHand.y）；② 光着小臂的人（CAST_FACE 里写 bare），手和小臂不是一个色的，手跟着小臂走（aHand.x）；
+    const uv = g.attributes.uv, tx = m.tex, px = i => { const x = Math.max(0, Math.min(tx.width - 1, Math.round(uv.getX(i) * tx.width))), y = Math.max(0, Math.min(tx.height - 1, Math.round(uv.getY(i) * tx.height))), k = (y * tx.width + x) * 4; return [tx.data[k], tx.data[k + 1], tx.data[k + 2]]; }, lum = c => c[0] * .3 + c[1] * .6 + c[2] * .1, mid = (L, q) => L.sort((a, b) => lum(a) - lum(b))[Math.floor(L.length * q)], lin = c => c.map(v => Math.pow(v / 255, 2.2)), aH = new Float32Array(n * 3), pal = [], hnd = [], skn = [];
+    for (const s of ['R', 'L']) {
+      const H = m.H[s], own = new Set([...H.palm, ...H.F.concat(H.th).flatMap(o => o.v)]), bh = ix('hand' + s), bt = ix('tw' + s);
+      for (const i of own) aH[i * 3] = 1;
+      for (const i of H.palm) { const d = nR[i * 3] * H.pn.x + nR[i * 3 + 1] * H.pn.y + nR[i * 3 + 2] * H.pn.z; aH[i * 3 + 1] = Math.max(sst(.05, .5, d) * .8, .62 * (1 - sst(.010, .034, at(i).sub(H.W).dot(H.fd))));   // 手背靠手腕那一截画着袖口的影子，手伸出来就成了一块橘红的斑，也淡一淡
+        if (d > .5) pal.push(px(i)); else if (d < -.3) hnd.push(px(i)); }
+      if (C && C.bare) for (let i = 0; i < n; i++) if (!own.has(i) && (wt(i, bh) + wt(i, bt)) > .6 && at(i).distanceTo(H.W) < .045) skn.push(px(i));
+    }
+    const P_ = mid(pal, .62), B_ = mid(hnd, .5), like = (c, q, d) => Math.abs((c[0] - c[1]) - (q[0] - q[1])) + Math.abs((c[0] - c[2]) - (q[0] - q[2])) < d, near_ = skn.filter(c => like(c, B_, 46)), A_ = near_.length > 12 ? mid(near_, .6) : null;
+    m.u.uPalm.value.set(...lin(P_)); if (A_) { const a = lin(A_), b = lin(B_); m.u.uTint.value.set(a[0] / b[0], a[1] / b[1], a[2] / b[2]); } m.bare = !!A_;
+    // 小臂朝身子的那一面画的是背光的深色，手抬起来翻到前面就成了一道棕：光着的小臂淡掉六成（aHand.z）
+    // 光着的小臂到手腕那一头比手掌根粗的人（农夫），接口一圈台阶：最后一段慢慢收到和手掌根一样粗，管口再收成一个尖藏进手掌里（不然手腕一弯能看进管子里去）
+    const taper = v => { const s = at(v[0]).x < 0 ? 'R' : 'L', H = m.H[s], ax = H.W.clone().sub(m.rest['farm' + s]).normalize(), T_ = i => at(i).sub(H.W).dot(ax), cen = L => L.reduce((c, i) => c.addScaledVector(at(i), 1 / L.length), V3()), rad = (L, c) => L.reduce((a, i) => { const d = at(i).sub(c); return Math.max(a, d.addScaledVector(ax, -d.dot(ax)).length()); }, 0);
+      const far = v.filter(i => T_(i) > -.075 && T_(i) < -.035), base = H.palm.filter(i => Math.abs(T_(i)) < .010); if (far.length < 6 || base.length < 6 || Math.max(...v.map(T_)) < -.03) return;
+      const P = g.attributes.position, q = V3(), flat = d => d.addScaledVector(ax, -d.dot(ax)), X = flat(H.sx.clone()).normalize(), Y = ax.clone().cross(X), S = base.map(i => at(i).sub(H.W)), xs = S.map(d => d.dot(X)), ys = S.map(d => d.dot(Y)), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), ca = cen(far), cb = H.W.clone().addScaledVector(X, (x0 + x1) / 2).addScaledVector(Y, (y0 + y1) / 2), ta = ca.clone().sub(H.W).dot(ax);   // 手掌根是扁的：量出宽和厚，小臂头上收成同样的椭圆
+      for (const i of v) { const t = T_(i); if (t < -.060) continue; const p = at(i), c = ca.clone().lerp(cb, Math.min(1, (t - ta) / -ta)), d = flat(p.clone().sub(c)), r = d.length(); if (r < .001) continue; const u = d.clone().divideScalar(r), b = .98 / Math.hypot(u.dot(X) / ((x1 - x0) / 2), u.dot(Y) / ((y1 - y0) / 2)) * (1 - .8 * sst(-.004, .008, t)); if (b >= r) continue; p.addScaledVector(d, (b / r - 1) * sst(-.060, -.014, t)); q.copy(p).applyMatrix4(m.inv); P.setXYZ(i, q.x, q.y, q.z); } P.needsUpdate = true; };
+    if (A_) { const all = {}; for (let i = 0; i < n; i++) { const c = top(W[i]); (all[c] || (all[c] = [])).push(i); } for (const v of Object.values(all)) { const w = v.filter(i => wt(i, ix('farmR')) + wt(i, ix('farmL')) + wt(i, ix('twR')) + wt(i, ix('twL')) + wt(i, ix('handR')) + wt(i, ix('handL')) > .5); if (w.length < v.length * .5 || aH[v[0] * 3]) continue; const c = mid(v.map(px), .5); if (like(c, A_, 30)) v.forEach(i => { aH[i * 3 + 2] = .6; }); if (like(c, A_, 70)) { v.forEach(i => { const S = at(i).x < 0 ? 'R' : 'L'; aH[i * 3 + 2] = Math.max(aH[i * 3 + 2], .01, .95 * sst(-.055, -.030, at(i).sub(m.H[S].W).dot(m.H[S].fd))); }); taper(v); } } m.u.uArm.value.set(...lin(A_)); }
+    if (A_) for (const S of ['R', 'L']) for (const i of m.H[S].palm) aH[i * 3 + 2] = .95 * (1 - sst(.004, .028, at(i).sub(m.H[S].W).dot(m.H[S].fd)));   // 手腕接口两边抹成同一个肤色，不然贴图在这里有一圈碎斑
+    g.setAttribute('aHand', new T.BufferAttribute(aH, 3));
+  }
+  // 换手形：算好的记着；写的是蒙皮之前的位置（m.inv 把「身高 = 1」的坐标换回去）
+  function shapeHand(m, s, name) {
+    const H = m.H[s]; if (H.now === name) return; H.now = name; H.C = H.C || {};
+    const g = m.mesh.geometry, P = g.attributes.position, Nn = g.attributes.normal, put = (i, p, nn) => { const q = p.clone().applyMatrix4(m.inv); P.setXYZ(i, q.x, q.y, q.z); Nn.setXYZ(i, nn.x, nn.y, nn.z); };
+    if (!H.C[name]) {
+      const S = HANDS[name], out = H.C[name] = [];
+      const bend = (o, T0, tan, side) => { const L = o.l.L, pts = [o.l.p[0].clone()]; for (let k = 1; k < 33; k++) pts.push(pts[k - 1].clone().addScaledVector(tan((k - .5) / 32), L / 32)); if (side) pts.forEach((p, k) => p.addScaledVector(H.sx, side * sst(.02, .34, k / 32))); const l = line3(pts, Q().setFromUnitVectors(o.l.t[0], T0).multiply(o.l.q[0])); for (const a of o.at) out.push([a.i, a.o.clone().applyQuaternion(l.q[a.k]).add(l.p[a.k]), a.n.clone().applyQuaternion(l.q[a.k])]); };
+      if (!S) for (const o of H.F.concat(H.th)) for (const a of o.at) out.push([a.i, a.o.clone().applyQuaternion(o.l.q[a.k]).add(o.l.p[a.k]), a.n.clone().applyQuaternion(o.l.q[a.k])]);
+      else {
+        H.F.forEach((o, i) => { const sp = S.s * (1.5 - i) * .9, d = H.fd.clone().multiplyScalar(Math.cos(sp)).addScaledVector(H.sx, Math.sin(sp)), J = u => S.c[i] * (.95 * sst(.10, .32, u) + 1.05 * sst(.40, .62, u) + .75 * sst(.66, .86, u)), tan = u => d.clone().multiplyScalar(Math.cos(J(u))).addScaledVector(H.pn, Math.sin(J(u))); bend(o, tan(0), tan, H.gap * (1.5 - i)); });
+        const w = a => H.sx.clone().multiplyScalar(a[0]).addScaledVector(H.fd, a[1]).addScaledVector(H.pn, a[2]).normalize(), d1 = w(S.th), l = Math.hypot(...S.th), u1 = S.th.map(x => x / l), d2 = w([u1[0] - S.tb, u1[1] + S.tb * .5, u1[2] + S.tb * .25]); bend(H.th, d1, u => d1.clone().lerp(d2, sst(.42, .72, u)).normalize());
+      }
+    }
+    for (const [i, p, nn] of H.C[name]) put(i, p, nn); P.needsUpdate = true; Nn.needsUpdate = true;
   }
 
   // ---- 脸部表情印图 ----
@@ -416,6 +533,7 @@ window.PG = (async function () {
       const st = C.stache, sk = avg([at(mx - mw * .75, my + .001), at(mx + mw * .75, my + .001), at(mx - mw * .3, my + (st ? -.001 : .008)), at(mx + mw * .3, my - .008)]), base = st ? m.skin : sk;
       const S = { a: [.52, .0105, .12], b: [.68, .0185, .18], o: [.42, .0150, .02], s: [.98, .0165, .30] }[o.mouth], w = mw * S[0] * (st ? 1.12 : 1), h = S[1] * (st ? .72 : 1) * Math.min(1.25, mw / .036) * (C.er[1] > .02 ? 1.08 : 1), sm = S[2] * mw * .22;
       if (!st) soft(mx, my - h * .10, mw * .80, Math.max(.0085, h * .74), base, .70);
+      if (C.smile) for (const d of [-1, 1]) soft(mx + d * mw * .48, my + C.smile, .0062, .0052, base, .70);   // 嘴角翘得高的人（小丑）：两头原来的线也盖掉
       const x0 = X(mx - w / 2), x1 = X(mx + w / 2), yt = Y(my + (st ? .0005 : h * .42)), yb = Y(my + (st ? .0005 : h * .42) - h), dy = sm * k, c = X(mx), shape = new Path2D();
       if (o.mouth === 'o') shape.ellipse(c, (yt + yb) / 2, (x1 - x0) / 2, (yb - yt) / 2, 0, 0, 7); else { shape.moveTo(x0, yt - dy); shape.quadraticCurveTo(c, yt + dy * .9, x1, yt - dy); shape.bezierCurveTo(x1 - (x1 - c) * .10, yb - (yb - yt) * .10, c + (x1 - c) * .55, yb, c, yb); shape.bezierCurveTo(c - (x1 - c) * .55, yb, x0 + (c - x0) * .10, yb - (yb - yt) * .10, x0, yt - dy); shape.closePath(); }
       g.save(); g.clip(shape); g.fillStyle = '#8e3b39'; g.fillRect(0, 0, FP, FP); g.fillStyle = '#e58079'; g.beginPath(); g.ellipse(c, yb + (yb - yt) * .10, (x1 - x0) * .34, (yb - yt) * .46, 0, 0, 7); g.fill();
@@ -424,35 +542,55 @@ window.PG = (async function () {
     }
     if (o.eyes) for (const [ex, ey] of C.eyes) {
       const [rx, ry] = C.er, out = ex < C.fx ? -1 : 1, sk = avg([at(ex, ey - ry * 1.45), at(ex - out * rx * 1.35, ey - ry * .2), at(ex + out * rx * .6, ey - ry * 1.4)].filter(c => Math.abs(c[0] - m.skin[0]) + Math.abs(c[1] - m.skin[1]) + Math.abs(c[2] - m.skin[2]) < 46).concat([m.skin]));
-      soft(ex, ey, rx * 1.16, ry * 1.20, sk, .80);
+      if (C.side) { g.save(); g.beginPath(); g.rect(X(C.fx - C.side), 0, C.side * 2 * k, FP); g.clip(); }
+      soft(ex, ey, rx * 1.16, ry * 1.20, sk, .80); if (C.side) g.restore();
       g.strokeStyle = css(mix(m.lash || [58, 40, 36], sk, .06)); g.lineCap = 'round'; g.lineWidth = Math.max(.0021, ry * .17) * k; g.beginPath();
       const yy = ey - ry * (o.eyes === 'happy' ? .22 : .38), b = ry * (o.eyes === 'happy' ? -1.0 : .62) * k; g.moveTo(X(ex - rx * .86), Y(yy)); g.quadraticCurveTo(X(ex), Y(yy) + b, X(ex + rx * .86), Y(yy)); g.stroke();
     }
     const t = new T.CanvasTexture(cv); t.premultiplyAlpha = true; t.generateMipmaps = true; return m.faces[key] = { t, box: [C.fx, cy, -.02, FS] };
   }
   function skinOf(m, C) { const my = C.mouth[1], ey = C.eyes[0][1], L = []; for (const e of C.eyes) for (const t of [.45, .55, .65]) for (const d of [-.006, 0, .006]) { const q = m.texAt(e[0] * .85 + d, ey + (my - ey) * t); if (q) L.push(q.c); } L.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])); return L[Math.floor(L.length * .6)] || [235, 198, 170]; }
+  // 模型自带的表情：开一种、别的关掉；jaw 见 CAST_FACE.polly
+  function own(m, C, pn) {
+    const D = m.mesh.morphTargetDictionary, I = m.mesh.morphTargetInfluences; if (!D || !I) return false;
+    const k = C.own && pn ? C.own[pn] : '', J = C.jaw && pn && C.jaw[pn]; I.fill(0); if (k) { if (!(k in D)) throw new Error(m.id + ' 没有表情 ' + k); I[D[k]] = 1; }
+    if (J) { m.u.uJaw.value.set(J[0], J[1], J[2], J[3] / m.mesh.getWorldScale(V3()).y); m.u.uJawX.value.set(C.mouth[0], J[4]); } else m.u.uJaw.value.w = 0;
+    return !!C.own;
+  }
   function face(m, C, o) { const u = m.u; if (!o || (!o.mouth && !o.eyes)) { u.uFace.value = blank; return; } const f = faceTex(m, C, o); u.uFace.value = f.t; u.uFB.value.set(...f.box); }
 
-  const hands = new T.Group(); scene.add(hands);
   const ft = (a, b) => Q().setFromUnitVectors(a.clone().normalize(), b.clone().normalize());
+  const basis = (f, p) => { const n = p.clone().addScaledVector(f, -p.dot(f)).normalize(); return Q().setFromRotationMatrix(new T.Matrix4().makeBasis(f.clone().cross(n), f, n)); };
 
+  // 手垂着的时候离身子多远：裙摆、大衣把手吃进去的人，胳膊往外多放一点
+  function hangOf(m) {
+    if (m.hang != null) return m.hang;
+    const r = m.rest, sk = m.mesh.skeleton, g = m.mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, arm = new Set(sk.bones.map((b, i) => /arm|hand|tw/.test(b.name) ? i : -1)), a = r.uarmR.distanceTo(r.farmR), b = r.farmR.distanceTo(r.handR), sx = Math.abs(r.uarmR.x), y1 = r.uarmR.y - (a + b) * .93, y0 = y1 - .085;
+    let bw = 0; for (let i = 0; i < g.attributes.position.count; i++) { const y = m.aR[i * 3 + 1], z = m.aR[i * 3 + 2]; if (y < y0 || y > y1 || z < -.06 || z > .10) continue; let w = 0; for (let k = 0; k < 4; k++) if (arm.has(si.getComponent(i, k))) w += sw.getComponent(i, k); if (w < .05) bw = Math.max(bw, Math.abs(m.aR[i * 3])); }
+    const x = q => sx + a * Math.sin(Math.atan(.17 + .20 * q)) + b * Math.sin(Math.atan(.08 + .34 * q)); let q = 0; while (q < 1 && x(q) < bw + .020) q += .05; return (m.hang = q);
+  }
+
+  // 九个动作。at：手腕放哪（x 往外、y 往上、z 往镜头，都从肩膀量，按胳膊长短缩放）；el：胳膊肘朝哪；fd：指尖朝哪；pn：手心朝哪；h：手形
+  // 小臂尽量摊在画面里，别冲着镜头：冲着镜头时袖口是一个圆洞，手像贴在洞口上（2026-12-23 改；手腕最多弯 38°，见 pose）
   function posesFor(m, C) {
-    const r = m.rest, sx = Math.abs(r.uarmR.x), sy = r.uarmR.y, arm = r.uarmR.distanceTo(r.farmR) + r.farmR.distanceTo(r.handR), k = arm / .305, ey = (C.mouth[1] + C.eyes[0][1]) / 2, ex = C.ear;
+    const r = m.rest, sx = Math.abs(r.uarmR.x), sy = r.uarmR.y, arm = r.uarmR.distanceTo(r.farmR) + r.farmR.distanceTo(r.handR), k = arm / .305, fz = C.front || 0, q = hangOf(m);   // front：衣服厚（马甲口袋、围裙）的人，两手叠在身前时往前多少
     const at = (x, y, z) => [sx + x * k, sy + y * k, z * k];
-    const down = { u: [.17, -1, -.02], f: [.08, -1, .14], fd: [.02, -1, .10], pn: [-1, .02, .12], h: 'relax' };
-    const near = [.35, -1, -.15];
-    return {
+    const down = { u: [.17 + .20 * q, -1, -.02], f: [.08 + .34 * q, -1, .12], fd: [.05 + .30 * q, -1, .10], pn: [-1, 0, -.22], h: 'relax' };
+    const near = [.40, -1, .02];
+    const P = {
       idle:     { R: down, L: down },
-      talk1:    { R: { at: at(.078, -.108, .085), el: near, fd: [.24, 1, .05], pn: [-.55, .12, .85], h: 'flat' }, L: down },
-      talk2:    { R: { at: at(.098, -.140, .075), el: near, fd: [.62, .80, .10], pn: [-.35, .30, .85], h: 'flat' }, L: { at: at(.092, -.150, .085), el: near, fd: [.55, .85, .10], pn: [-.35, .28, .85], h: 'flat' } },
-      listen:   { R: { at: [Math.max(ex + .022, sx + .012), ey - .052, .012], el: [.42, -1, .75], fd: [-.06, 1, -.05], pn: [-.50, 0, .85], h: 'cup' }, L: down },
-      wait:     { R: { at: [.034, sy - .262 * k, .112], el: [1, -.6, -.2], fd: [-.95, -.42, .10], pn: [.05, -.25, -1], h: 'relax' }, L: { at: [.026, sy - .255 * k, .092], el: [1, -.6, -.2], fd: [-.95, -.40, .05], pn: [.05, -.25, -1], h: 'relax' } },
-      ask:      { R: { at: at(.120, -.165, .060), el: near, fd: [.95, .34, .12], pn: [-.20, .60, .80], h: 'flat' }, L: { at: at(.120, -.165, .060), el: near, fd: [.95, .34, .12], pn: [-.20, .60, .80], h: 'flat' } },
-      wave:     { R: { at: [Math.max(ex + .062, sx + .092), sy + .006 * k, .062], el: [.45, -1, -.05], fd: [.30, 1, 0], pn: [-.10, 0, 1], h: 'open' }, L: down },
-      hold:     { R: { at: at(.058, -.062, .090), el: near, fd: [-.05, 1, .10], pn: [-.70, 0, .70], h: 'hold' }, L: down },
+      talk1:    { R: { at: at(.098, -.066, .062), el: near, fd: [.10, 1, .12], pn: [-.62, .10, .78], h: 'flat' }, L: down },
+      talk2:    { R: { at: at(.118, -.098, .055), el: near, fd: [.42, .90, .12], pn: [-.40, .30, .85], h: 'flat' }, L: { at: at(.108, -.110, .062), el: near, fd: [.36, .92, .12], pn: [-.42, .28, .85], h: 'flat' } },
+      listen:   { R: { at: [Math.max(sx + .036 * k, C.ear + .058), sy + .056 * k, .034 * k], el: [.86, -.42, .42], fd: [-.42, .90, -.02], pn: [-.62, -.05, .78], h: 'cup' }, L: down, head: [0, 0, .075] },
+      wait:     { R: { at: [.052, sy - .222 * k, .118 + fz], el: [1, -.35, -.35], fd: [-.92, -.34, .06], pn: [.05, -.12, -1], h: 'relax' }, L: { at: [.050, sy - .206 * k, .100 + fz], el: [1, -.35, -.35], fd: [-.92, -.34, .02], pn: [.05, -.12, -1], h: 'relax' } },
+      ask:      { R: { at: at(.128, -.128, .050), el: near, fd: [.72, .62, .16], pn: [-.28, .52, .80], h: 'flat' }, L: { at: at(.128, -.128, .050), el: near, fd: [.72, .62, .16], pn: [-.28, .52, .80], h: 'flat' } },
+      wave:     { R: { at: at(.098, .016, .055), el: [.50, -1, .02], fd: [.16, 1, 0], pn: [-.12, 0, 1], h: 'open' }, L: down },
+      hold:     { R: { at: at(.066, -.052, .078), el: near, fd: [-.02, 1, .10], pn: [-.72, 0, .70], h: 'hold' }, L: down },
       holdBack: { R: { at: at(.125, -.018, .048), el: [.58, -1, -.12], fd: [.22, 1, .08], pn: [-.55, 0, .82], h: 'hold' }, L: down },
-      happy:    { R: { at: at(.072, -.020, .070), el: near, fd: [-.05, 1, .06], pn: [-.35, 0, .95], h: 'hold' }, L: { at: at(.072, -.020, .070), el: near, fd: [-.05, 1, .06], pn: [-.35, 0, .95], h: 'hold' } },
+      happy:    { R: { at: at(.078, -.012, .060), el: near, fd: [-.02, 1, .06], pn: [-.40, 0, .92], h: 'hold' }, L: { at: at(.078, -.012, .060), el: near, fd: [-.02, 1, .06], pn: [-.40, 0, .92], h: 'hold' } },
     };
+    for (const n in C.pose || {}) for (const s of ['R', 'L']) if (C.pose[n][s]) { P[n] = Object.assign({}, P[n], { [s]: Object.assign({}, P[n][s], C.pose[n][s]) }); if (C.pose[n][s].to) P[n][s].at = at(...C.pose[n][s].to); }   // 个别人单独改：to 和上面的 at() 一个写法
+    return P;
   }
 
   function pose(m, P) {
@@ -460,32 +598,29 @@ window.PG = (async function () {
     for (const n in B) B[n].quaternion.identity();
     eul('hips', P.hips); eul('chest', P.chest); eul('head', P.head);
     m.inst.pivot.rotation.y = (P.yaw || 0) * Math.PI / 180; m.inst.root.scale.setScalar(1 / m.h);
-    while (hands.children.length) { const c = hands.children.pop(); c.children.forEach(x => x.material.dispose()); }
     const K = [];
     for (const s of ['R', 'L']) {
-      const A = P[s]; if (!A) continue; const sg = s === 'R' ? -1 : 1;
+      const A = P[s]; if (!A) continue; const sg = s === 'R' ? -1 : 1, H = m.H[s], M = a => V3(a[0] * sg, a[1], a[2]);
       const S = r['uarm' + s], Lu = r['farm' + s].clone().sub(S), Lf = r['hand' + s].clone().sub(r['farm' + s]), a = Lu.length(), b = Lf.length();
       let dU, dF;
       if (A.at) {
-        const X = V3(A.at[0] * sg, A.at[1], A.at[2]), D = X.clone().sub(S); let d = Math.min(D.length(), (a + b) * .995); d = Math.max(d, Math.abs(a - b) + .02); const u = D.clone().normalize(), pole = V3(A.el[0] * sg, A.el[1], A.el[2]), w = pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
+        const D = M(A.at).sub(S); let d = Math.min(D.length(), (a + b) * .995); d = Math.max(d, Math.abs(a - b) + .02); const u = D.clone().normalize(), pole = M(A.el), w = pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
         const ca = (a * a + d * d - b * b) / (2 * a * d), h = Math.sqrt(Math.max(0, 1 - ca * ca)); dU = u.clone().multiplyScalar(ca).add(w.multiplyScalar(h)); dF = S.clone().add(u.multiplyScalar(d)).sub(S.clone().add(dU.clone().multiplyScalar(a))).normalize();
-      } else { dU = V3(A.u[0] * sg, A.u[1], A.u[2]).normalize(); dF = V3(A.f[0] * sg, A.f[1], A.f[2]).normalize(); }
-      const qU = ft(Lu, dU), wF = ft(Lf.clone().applyQuaternion(qU), dF).multiply(qU);
+      } else { dU = M(A.u).normalize(); dF = M(A.f).normalize(); }
+      const qU = ft(Lu, dU), wF = ft(Lf.clone().applyQuaternion(qU), dF).multiply(qU); let hq = wF.clone();
       B['uarm' + s].quaternion.copy(qU); B['farm' + s].quaternion.copy(qU.clone().invert().multiply(wF));
-      K.push({ s, sg, A, dF });
+      if (A.fd) {
+        const fd = M(A.fd).normalize(), an = fd.angleTo(dF), mx = (A.max || 38) * Math.PI / 180; if (an > mx) fd.copy(dF.clone().applyAxisAngle(dF.clone().cross(fd).normalize(), mx));   // 手腕弯得太过就往小臂那边收
+        hq = basis(fd, M(A.pn)).multiply(basis(H.fd, H.pn).invert());
+        // 手心翻过来是整条小臂一起拧的，不是手腕一处拧：拧多少交给 tw 那根骨头，从胳膊肘到手腕慢慢加上去
+        const loc = wF.clone().invert().multiply(hq), ax = Lf.clone().normalize(), p = V3(loc.x, loc.y, loc.z).dot(ax); let tw = 2 * Math.atan2(p, loc.w); if (tw > Math.PI) tw -= 2 * Math.PI; if (tw < -Math.PI) tw += 2 * Math.PI; B['tw' + s].quaternion.setFromAxisAngle(ax, tw);
+        B['hand' + s].quaternion.copy(loc);
+      }
+      shapeHand(m, s, A.h || 'rest'); K.push({ s, H, hq });
     }
     m.inst.root.updateMatrixWorld(true); m.mesh.skeleton.update();
-    const handPos = {};
-    for (const k of K) {
-      const W = V3().setFromMatrixPosition(m.B['hand' + k.s].matrixWorld), cq = Q(); m.B.chest.getWorldQuaternion(cq);
-      const fd = k.A.fd ? V3(k.A.fd[0] * k.sg, k.A.fd[1], k.A.fd[2]).normalize() : k.dF.clone(), pn = V3(k.A.pn[0] * k.sg, k.A.pn[1], k.A.pn[2]); pn.sub(fd.clone().multiplyScalar(pn.dot(fd))).normalize();
-      const xx = fd.clone().cross(pn).normalize(), mx = new T.Matrix4().makeBasis(xx, fd, pn), h = hand(m, k.A.h || 'relax', k.s === 'L', m.skin || [240, 200, 170]);
-      h.quaternion.setFromRotationMatrix(mx).premultiply(cq); h.position.copy(W); h.name = k.s; hands.add(h);
-      const grip = V3(0, 0.042, 0.012).applyQuaternion(h.quaternion).add(h.position);
-      handPos[k.s] = grip;
-      const st = stub(h), dw = k.dF.clone().applyQuaternion(cq); st.quaternion.setFromUnitVectors(V3(0, 1, 0), dw); st.position.copy(h.position); st.scale.setScalar(m.hk || 1); hands.add(st);
-    }
-    scene.updateMatrixWorld(true);
+    const handPos = {}, cq = Q(); m.B.chest.getWorldQuaternion(cq);
+    for (const k of K) handPos[k.s] = k.H.mid.clone().sub(k.H.W).addScaledVector(k.H.pn, .012).applyQuaternion(k.hq).applyQuaternion(cq).add(V3().setFromMatrixPosition(m.B['hand' + k.s].matrixWorld));   // 手心正中：线拴在这里
     return handPos;
   }
 
@@ -501,7 +636,7 @@ window.PG = (async function () {
     cam.aspect = W / H; cam.near = .2;
     cam.position.set(o.cx, o.cy, o.half / Math.tan(cam.fov * Math.PI / 360));
     cam.rotation.set(0, 0, 0); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
-    m.u.uPart.value = 0; hands.visible = true;
+    m.u.uPart.value = 0;
     renderer.render(scene, cam);
     // 投影真实 3D 坐标到图上的 0..1 比例，给 mouthPoint / handPoint / faceBox 用
     const yr = (yawDeg || 0) * Math.PI / 180;
@@ -615,14 +750,13 @@ window.PG = (async function () {
     pcam.position.set(cen.x, cen.y + rad * 0.42, cen.z + dist * 1.08);
     pcam.lookAt(cen.x, cen.y, cen.z);
     pcam.updateProjectionMatrix();
-    hands.visible = false;
     renderer.render(scene, pcam);
     const png = renderer.domElement.toDataURL('image/png');
     scene.remove(g);
     return png;
   }
 
-  return window.PGx = { skinOf, face, model, posesFor, pose, shot, shotProp };
+  return window.PGx = { skinOf, face, own, model, posesFor, pose, shot, shotProp };
 })();
 `;
 
@@ -693,7 +827,7 @@ async function shootPeople(browser, base, filter) {
   for (const item of list) {
     const C = CAST_FACE[item.model];
     const rigOpt = RIG_FIX[item.model] || null;
-    meta[item.who] = meta[item.who] || { model: item.model, role: item.role, f: {}, q: {}, b: {} };
+    meta[item.who] = meta[item.who] || { model: item.model, role: item.role, f: {}, q: {}, b: {} }; meta[item.who].model = item.model;   // 换了模型，旧的名字别留着
     const views = item.role === 'npc'
       ? [
           { key: 'f', yaw: 0,   w: 460, h: 600, ss: 2, poses: NPC_POSES, prefix: item.who + '-' },
@@ -704,20 +838,22 @@ async function shootPeople(browser, base, filter) {
           { key: 'b', yaw: 180, w: 420, h: 550, ss: 2, poses: PLAYER_POSES, prefix: item.who + '-b-' },
         ];
 
+    if (PREVIEW && ONLY_POSES.length) views.forEach(v => { v.poses = v.poses.filter(q => ONLY_POSES.includes(q[0])); });
     for (const v of views) {
       const out = await p.evaluate(async ([modelId, faceCfg, rig, view]) => {
         const G = window.PGx;
-        const m = await G.model(modelId, rig);
+        const m = await G.model(modelId, rig, faceCfg);
         if (!m.skin) m.skin = G.skinOf(m, faceCfg);
         const P = G.posesFor(m, faceCfg);
         const res = [];
         for (const [pn, expr] of view.poses) {
           const poseKey = (view.key === 'b' && pn === 'hold') ? 'holdBack' : pn;
-          G.face(m, faceCfg, view.key === 'b' ? null : expr);
+          G.face(m, faceCfg, view.key === 'b' || G.own(m, faceCfg, pn) ? null : expr);
           let s = null;
           for (let k = 0; k < 14; k++) {   // 手碰到图边：手往身子这边收、手指往上竖一点，再拍一次（最多收十几回）
             const q = Object.assign({ yaw: view.yaw }, P[poseKey]), f = 1 - k * .045;
-            if (k) for (const sd of ['R', 'L']) if (q[sd] && q[sd].at) q[sd] = Object.assign({}, q[sd], { at: [q[sd].at[0] * f, q[sd].at[1], q[sd].at[2] + k * .003], fd: [q[sd].fd[0] * f, q[sd].fd[1] + k * .04, q[sd].fd[2]] });
+            if (k) for (const sd of ['R', 'L']) if (q[sd] && q[sd].at) q[sd] = pn === 'listen' ? Object.assign({}, q[sd], { at: [q[sd].at[0] * (1 - k * .006), q[sd].at[1], q[sd].at[2] + k * .002], el: [q[sd].el[0] - k * .065, q[sd].el[1] - k * .05, q[sd].el[2] + k * .05] }) :   // 听的时候碰图边的是胳膊肘：肘往前往下放，手还在耳朵边上，别收到脸上去
+              Object.assign({}, q[sd], { at: [q[sd].at[0] * f, q[sd].at[1], q[sd].at[2] + k * .003], fd: [q[sd].fd[0] * f, q[sd].fd[1] + k * .04, q[sd].fd[2]] });
             const handPos = G.pose(m, q);
             s = G.shot(m, faceCfg, { w: view.w, h: view.h, ss: view.ss, cx: 0, cy: 0.70, half: 0.33 }, handPos, view.yaw);
             if (!s.cut) break;
@@ -728,6 +864,7 @@ async function shootPeople(browser, base, filter) {
       }, [item.model, C, rigOpt, v]);
 
       for (const r of out) {
+        if (PREVIEW) { fs.mkdirSync(PREVIEW, { recursive: true }); fs.writeFileSync(path.join(PREVIEW, v.prefix + r.pn + '.png'), Buffer.from(r.png.split(',')[1], 'base64')); continue; }
         const tmpPng = path.join(OUT_PEOPLE, '_' + v.prefix + r.pn + '.png');
         const dstWebp = path.join(OUT_PEOPLE, v.prefix + r.pn + '.webp');
         fs.writeFileSync(tmpPng, Buffer.from(r.png.split(',')[1], 'base64'));
@@ -737,8 +874,7 @@ async function shootPeople(browser, base, filter) {
     }
     console.log('  [people]', item.who, '(' + item.model + ') ok');
   }
-  encodeBatch(encJobs);
-  fs.writeFileSync(META_FN, JSON.stringify(meta, null, 2));
+  if (!PREVIEW) { LATER.push(...encJobs); fs.writeFileSync(META_FN, JSON.stringify(meta, null, 2)); }
   await ctx.close();
 }
 
@@ -921,7 +1057,7 @@ function writeMeta() {
   const fn = path.join(ROOT, 'teach', 'stage.js'), src = fs.readFileSync(fn, 'utf8');
   const re = /(\/\*__META_START__\*\/)[\s\S]*?(\/\*__META_END__\*\/)/;
   if (!re.test(src)) throw new Error('teach/stage.js 找不到 META 的位置');
-  fs.writeFileSync(fn, src.replace(re, (m, a, b) => a + '\n  const META = {\n' + rows.join('\n') + '\n  };\n  ' + b));
+  fs.writeFileSync(fn, src.replace(re, (m, a, b) => a + ['', '  const META = {', ...rows, '  };', '  '].join(src.includes('\r\n') ? '\r\n' : '\n') + b));   // 换行跟着文件走
   console.log('teach/stage.js 的 META：' + rows.length + ' 个人');
 }
 
@@ -933,13 +1069,14 @@ function writeMeta() {
   const { s, base } = await startServer();
   const browser = await launchBrowser();
   try {
-    if (mode === 'all' || mode === 'people') { await shootPeople(browser, base, filter); writeMeta(); }
+    if (mode === 'all' || mode === 'people') { await shootPeople(browser, base, filter); if (!PREVIEW) writeMeta(); }
     if (mode === 'all' || mode === 'props')  await shootProps(browser, base, filter);
     if (mode === 'all' || mode === 'places') await shootPlaces(browser, base, filter);
   } finally {
     await browser.close();
     s.close();
   }
+  encodeBatch(LATER);
 
   // 统计体积
   const sumDir = dir => {

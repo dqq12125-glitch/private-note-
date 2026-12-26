@@ -1,5 +1,6 @@
 # 梦境鲸，云团从头侧、肩后和腰侧冒起，腹部一颗粉色海星
 from kit import *
+from mons._swim44 import *
 
 LILAC, DARK, SKY, FROST = '#8896c0', '#626f9c', '#c9e4f5', '#e7edff'
 INK, ROSE = '#492c24', '#f39bb2'
@@ -19,6 +20,12 @@ def cloud(m,at,axis,scale,bone,name,both=False):
     part = c.build(name,sk,tris=290 if not both else 218,face=False,voxel=.009)
     part.line=.64
     m.add(part,both=both)
+
+
+def moves(m):
+    # 游 / 驮人 / 蹲下：整只趴平，脸抬回来朝前，尾巴左右摆、胸鳍在身子下面划
+    t = upright(m, 68, (0, .03, .42), wag=(12, 24), bend=(30, 20), extra=paddle('fin', 18, hold=22))
+    return clips(m, t(.085))
 
 
 def build():
@@ -69,4 +76,5 @@ def build():
     cloud(m,(.19,-.13,.874),(.84,.55,0),1.05,'head','cloud')
     cloud(m,(.335,.122,.527),(.47,.88,0),.92,'body','mist.L',True)
     cloud(m,(.309,.101,.195),(.44,.9,0),1.025,'body','foam.L',True)
-    return tex_dense(m,{'foam*':.65,'mist*':.66,'cloud':.72})
+    tex_dense(m,{'foam*':.65,'mist*':.66,'cloud':.72})
+    return moves(m)

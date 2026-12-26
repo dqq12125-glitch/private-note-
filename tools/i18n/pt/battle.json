@@ -1,0 +1,17 @@
+{
+  "b.menu.say": "Diga a frase em {lang} para <b>{name}</b> atacar!",
+  "b.menu.hear": "Ouça a frase em {lang} e escolha o significado para que <b>{name}</b> ataque!",
+  "b.menu.move": "Escolha um golpe para <b>{name}</b>!",
+  "b.read.mean": "Leia e escolha o significado",
+  "b.read.same": "Leia e escolha a frase igual",
+  "b.read.answer": "Leia e escolha a resposta",
+  "b.read.block": "Acerte para se defender!",
+  "b.read.ok": "Acertou!",
+  "b.read.wrong": "Quase! Veja a resposta certa.",
+  "b.pick.byEar": "Ouça e escolha o que ouviu",
+  "b.pick.reply": "Ouça e escolha a resposta",
+  "b.read.say": "Leia a pergunta e responda em voz alta",
+  "b.read.retry": "Leia e tente de novo",
+  "b.pick.short": "Ouça e escolha",
+  "b.pick.read": "Leia e escolha"
+}

@@ -33,9 +33,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Echo Island listens for scoring and chatting.</string>
+	<string>Score speech, chat, record and replay practice locally.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Speech becomes text on this phone for scoring, and the audio is not uploaded.</string>
+	<string>Speech becomes text on this device for scoring. Online checks need sign-in and consent.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Checks that the device’s owner is changing who is playing.</string>
+	<key>SKIncludeConsumableInAppPurchaseHistory</key>
+	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIFileSharingEnabled</key>
@@ -57,6 +61,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

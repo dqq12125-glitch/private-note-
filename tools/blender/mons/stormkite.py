@@ -1,6 +1,80 @@
 # 暴风筝鱼：风筝鱼的分叉尾、层叠羽翼和绕在身侧的云
+import math
+
 from kit import *
+from mons.songlet import moves, lean, ss, Wings, X, Y, Z
 from mons.kitefish import fish, BLUE, DEEP, ICE, RAY, INK
+
+
+# 张开后翅膀在世界里的朝向（+X 那边的长轴、面法线）
+OUT, UP = (1, .28, .12), (0, -.14, 1)
+# 身子放平时前倾多少：背脊（肩后到尾根）正好朝上
+LEVEL = 1.0
+WING = None
+
+
+def flat(turn, z, pitch, t1=-.62, t2=-.20, yaw1=0., yaw2=0.):
+    """身子放平的共同部分：整只前倾、头抬回来、尾巴顺到身后。前爪不单开轨道，跟着身子"""
+    lean(turn, pitch, z)
+    turn('head', (X, -pitch * .86))
+    turn('tail1', (X, t1), (Z, yaw1))
+    if t2 is not None:
+        turn('tail2', (X, t2), (Z, yaw2))
+
+
+def fly(turn, u):
+    # 一圈扑一下：下扑快、翅尖慢半拍，身子和尾巴跟着起伏
+    t = 2 * math.pi * u
+    pitch = LEVEL + .05 * math.sin(t)
+    flat(turn, .10 - .030 * math.sin(t - .5), pitch,
+         t1=-.62 + .20 * math.sin(t - 1.3), t2=-.20 + .28 * math.sin(t - 2.4),
+         yaw1=.07 * math.sin(t - 1.1))
+    WING.pose(turn, OUT, UP, flap=.10 + .58 * math.sin(t), tip=.40 * math.sin(t - 1.1),
+              pitch=pitch)
+
+
+def glide(turn, u):
+    t = 2 * math.pi * u
+    flat(turn, .10 + .014 * math.sin(t - 1.2), LEVEL, yaw1=.05 * math.sin(t - 1.1),
+         yaw2=.08 * math.sin(t - 2.2))
+    WING.pose(turn, OUT, UP, flap=.20 + .045 * math.sin(t - .6), tip=None, pitch=LEVEL)
+
+
+def swim(turn, u):
+    # 贴着水面滑：背稳稳的，翅膀半张着扬起来像两片帆，尾巴左右摆
+    t = 2 * math.pi * u
+    flat(turn, -.127 + .008 * math.sin(2 * t), LEVEL, t1=-.82, t2=-.26,
+         yaw1=.36 * math.sin(t), yaw2=.46 * math.sin(t - 1.1))
+    WING.pose(turn, (.80, .46, .38), (-.30, -.10, .95), flap=.05 * math.sin(2 * t - .8),
+              tip=None, pitch=LEVEL)
+
+
+# 蹲下让人上来时翅膀摊开、尖往下垂一点，让出背
+LOW_OUT, LOW_UP = (1, .42, -.06), (.05, -.12, 1)
+KNEEL_Z = -.130
+
+
+def kneel(turn, u):
+    # 0.8 秒：从站姿俯下去，肚皮贴地停住（不回弹）
+    q = ss(u / .92)
+    pitch = LEVEL * q
+    flat(turn, .088 + (KNEEL_Z - .088) * q, pitch, t1=-.62 * q, t2=None)
+    WING.pose(turn, LOW_OUT, LOW_UP, tip=None, open_=q, pitch=pitch)
+
+
+def carry(turn, u):
+    # 背着人停在半空：背放平，只有呼吸似的浮沉，翅膀慢慢扇
+    t = 2 * math.pi * u
+    flat(turn, -.03 + .012 * math.sin(t), LEVEL, t2=None)
+    WING.pose(turn, OUT, UP, flap=.02 + .14 * math.sin(t), tip=None, pitch=LEVEL)
+
+
+def tuck(turn, u):
+    # 收翅：翅膀往后收平，叠在尾巴上方，让开身侧两朵云；走路和过窄处用
+    t = 2 * math.pi * u
+    turn('root', loc=(0, 0, .088 + .012 * math.sin(t)))
+    turn('tail1', (Z, .10 * math.sin(t)))
+    WING.pose(turn, (.24, .80, .10), (1, -.35, .20), flap=.03 * math.sin(t), tip=None)
 
 
 def build():
@@ -36,7 +110,16 @@ def build():
                 for x,y in [(.35,.221),(.313,.124),(.25,.024),(.19,-.039)]],
               w.fill(BLUE,cover),w.line(RAY,[p[:2] for p in cover[2:]],.0055),
               w.line(DEEP,[(0,-.015),(.147,.033),(.206,.105),(.264,.215),(.352,.331)],.008))
-    m.add(w.part('wing.L',sk,bone='wing.L',tris=534,voxel=.007,line=.86),both=True)
+    # 翅膀分两节：腕子在翅长三成五处，外节带着长飞羽。站姿和老动作看不出差别
+    r0,tp = np.array(w.at(0,0)),np.array(w.at(.45,.413))
+    wrist = np.array(w.at(.165,.15))
+    m.bone('wing.tipL','wing.L',wrist,tp)
+    m.bone('wing.tipR','wing.R',wrist*(-1,1,1),tp*(-1,1,1))
+    part = w.part('wing.L',sk,bone='wing.L',tris=534,voxel=.007,line=.86)
+    t = (part.v-r0) @ (tp-r0) / float((tp-r0) @ (tp-r0))
+    f = smoothstep(.24,.52,t).astype(np.float32)
+    part.w = {'wing.L':1-f,'wing.tipL':f}
+    add_lr(m,part)
     for i,(x,y,z,s) in enumerate([(.215,.088,.373,1.18),(.244,.12,.223,.92),(-.253,-.003,.227,1.02)]):
         c = Clay(k=.009)
         for dx,dz,r in [(-.061,-.011,.025),(-.035,.009,.029),(.004,.027,.041),(.052,.008,.027)]:
@@ -44,4 +127,10 @@ def build():
         c.ell((x,y,z-.012),(.103*s,.029*s,.022*s),rot=(0,0,40),bone='body')
         m.add(one_island(c.build(f'cloud{i}',Skin('#f4fdff',gradient('#a2d0e2',axis=(0,0,-1),lo=-z-.01,hi=-z+.03)),
                       tris=115,voxel=.006,face=False),ang=53))
-    return tex_dense(m,{'cloud*':.58,'wing*':1.07})
+    global WING
+    WING = Wings(tp-r0,(.31,-1,0))
+    tex_dense(m,{'cloud*':.58,'wing*':1.07})
+    return moves(m,{'fly':(28,True,fly),'glide':(40,True,glide),'swim':(32,True,swim),
+                    'kneel':(24,False,kneel),'carry':(60,True,carry),'tuck':(30,True,tuck)},
+                 new=('wing.tipL','wing.tipR'),
+                 step={'fly':4,'glide':5,'swim':4,'kneel':4,'carry':5,'tuck':6})

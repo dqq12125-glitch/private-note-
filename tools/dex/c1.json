@@ -243,7 +243,9 @@
  {
   "no": 258,
   "id": "puddlenewt",
-  "en": "Puddlenewt",
+  "keepId": true,
+  "en": "Puddletail",
+  "was": "Puddlenewt",
   "zh": "水洼螈",
   "types": [
    "water"
@@ -275,9 +277,9 @@
   "rarity": 5,
   "words": [
    "puddle",
-   "newt"
+   "tail"
   ],
-  "dexEn": "Puddlenewt plays in puddles after rain. It can breathe under water.",
+  "dexEn": "Puddletail plays in puddles after rain. It can breathe under water.",
   "dexZh": "水洼螈下雨后在水坑里玩。它能在水下呼吸。"
  },
  {
@@ -401,7 +403,7 @@
    "worm"
   ],
   "dexEn": "Starworm has yellow stars on its back. They glow at night.",
-  "dexZh": "星星虫背上有黄色的星星，晚上会发光。"
+  "dexZh": "星尘虫背上有黄色的星星，晚上会发光。"
  },
  {
   "no": 262,
@@ -879,7 +881,9 @@
  {
   "no": 274,
   "id": "knightcrab",
-  "en": "Knightcrab",
+  "keepId": true,
+  "en": "Shieldclaw",
+  "was": "Knightcrab",
   "zh": "骑士蟹",
   "types": [
    "water"
@@ -907,10 +911,10 @@
   ],
   "rarity": 2,
   "words": [
-   "knight",
-   "crab"
+   "shield",
+   "claw"
   ],
-  "dexEn": "Knightcrab uses its claws like a sword and shield. It is very brave.",
+  "dexEn": "Shieldclaw uses its claws like a sword and shield. It is very brave.",
   "dexZh": "骑士蟹把大钳子当作剑和盾。它非常勇敢。"
  },
  {
@@ -1303,7 +1307,9 @@
  {
   "no": 285,
   "id": "jetfalcon",
-  "en": "Jetfalcon",
+  "keepId": true,
+  "en": "Jetbird",
+  "was": "Jetfalcon",
   "zh": "喷气隼",
   "types": [
    "flying",
@@ -1331,9 +1337,9 @@
   "rarity": 3,
   "words": [
    "jet",
-   "falcon"
+   "bird"
   ],
-  "dexEn": "Jetfalcon flies faster than a plane. You can hear it before you see it.",
+  "dexEn": "Jetbird flies faster than a plane. You can hear it before you see it.",
   "dexZh": "喷气隼飞得比飞机还快。你先听到它的声音，才看到它。"
  },
  {
@@ -1811,7 +1817,9 @@
  {
   "no": 298,
   "id": "ashtoad",
-  "en": "Ashtoad",
+  "keepId": true,
+  "en": "Embertoad",
+  "was": "Ashtoad",
   "zh": "灰烬蟾",
   "types": [
    "fire"
@@ -1841,10 +1849,10 @@
   ],
   "rarity": 3,
   "words": [
-   "ash",
+   "ember",
    "toad"
   ],
-  "dexEn": "Ashtoad sits in warm ashes near volcanoes. It blows small rings of smoke.",
+  "dexEn": "Embertoad sits in warm ashes near volcanoes. It blows small rings of smoke.",
   "dexZh": "灰烬蟾坐在火山附近温暖的灰里。它会吹出小小的烟圈。"
  },
  {

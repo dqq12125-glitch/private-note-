@@ -1,5 +1,6 @@
 # 海藻龙，颈后长叶一直铺到盘曲的脊背，金色尾扇被回钩的尾尖抱住
 from kit import *
+from mons._swim44 import *
 
 JADE, DEEP, MINT, INK = '#2a9d8e', '#176e6c', '#b5ebdc', '#153e40'
 SUN, AMBER, SEED = '#ffca50', '#a4681b', '#45261b'
@@ -15,7 +16,7 @@ COIL = [(0,-.046,.133,.127),(-.154,-.081,.126,.111),(-.318,-.136,.124,.105),
 MASK = [(0,.568),(.111,.614),(.174,.672),(.162,.775),(.12,.83),(.075,.812),(.04,.739),(0,.716)]
 
 
-def leaves(m,p,q,tails,starts):
+def leaves(m,p,q,coil):
     # 叶柄埋进管面，按同一段中线分配骨头，盘身起伏时保持连接
     def sprig(pos,axis,normal,length,bone,i):
         m.add(leaf_part(pos,axis,normal,length=length,width=length*.54,thick=.026,
@@ -30,8 +31,8 @@ def leaves(m,p,q,tails,starts):
         axis = q.tan(f)*(1.09+.24*np.sin(i*1.39))+n*.89
         front = np.cross(q.tan(f),n)+(0,-.27,.23)
         length = [.077,.083,.102,.114,.118,.093,.094,.098,.129,.163,.177,.179,.148,.125,.112,.094,.079][i]
-        bn = next((b for t,b in reversed(list(zip(starts,tails))) if f>=t),'body')
-        sprig(at,axis,front,length,bn,i+6)
+        sprig(at,axis,front,length,'body',i+6)
+        coil.rigid(m.parts[-1],at)
 
 
 def build():
@@ -41,10 +42,10 @@ def build():
     m.bone('neck','spine2',(0,-.069,.427),(0,-.056,.613))
     m.bone('head','neck',(0,-.056,.613),(0,-.091,.843))
     p,q = Path(NECK,n=68),Path(COIL,n=160)
-    tails,starts = q.pegs(m,'tail',.105,1,4,h=.096)
+    coil_bones = Coil(m,q,n=10)
     c = Clay(k=.03)
     p.tube(c,bones=p.split([(0,'head'),(.174,'neck'),(.4,'spine2'),(.666,'body')]),name='neck')
-    q.tube(c,bones=q.split([(0,'body')]+list(zip(starts,tails)),65),n=54,name='coil')
+    q.tube(c,bone='body',n=54,name='coil')
     c.ell((0,-.099,.735),(.198,.178,.173),bone='head',name='head')
     c.ell((0,-.179,.665),(.182,.148,.104),bone='head',name='cheek')
     c.ell((0,-.251,.651),(.107,.08,.071),bone='head',name='snout')
@@ -57,6 +58,14 @@ def build():
               patch(MINT,shape='front',c=(0,-.063,0),depth=.022,prim=face_ids,poly=smooth_poly(MASK,sym=True)),
               spots('#54c5b1',[(-.049,-.176,.881,.024)],stretch=(1.48,1,.8),both=False))
     body = m.add(c.build('body',sk,tris=1940,face=False,voxel=.01))
+    # 身子上靠盘圈中线比靠脖子中线近的点，按弧长分给各节
+    V = np.asarray(body.v,float)
+    def near_d(path):
+        C, R = path.C, path.R
+        d = np.linalg.norm(V[:,None,:]-C[None],axis=2)
+        k = d.argmin(1)
+        return d[np.arange(len(V)),k]/R[k]
+    coil_bones.weigh(body, mask=smoothstep(-.25,.25,near_d(p)-near_d(q)) * (1-smoothstep(.43,.5,V[:,2])))
     # 眼尾靠近脸侧，压低贴片，避免从斜后方看到边缘
     eye = dict(at=(0,-.266,.742),size=(.095,.12),gap=.099,tilt=-4)
     for part in face_eyes(body,**eye,style='bead',iris='#885a42',pupil=SEED,rim=SEED,offset=.00155):
@@ -82,11 +91,14 @@ def build():
              dir=(-.49,-.16,-1),face=(.28,-1,0),thick=.057,rim=.011,cup=.153)
     m.add(t.part('fluke',Skin(SUN,t.edge(AMBER,.009),
           *[t.line(AMBER,[(0,-.008),(x,.09),(x-.017,.179)],.0055) for x in (-.063,-.025,.017,.063)]),
-          bone=tails[-1],tris=202))
+          bone='body',tris=202))
+    coil_bones.rigid(m.parts[-1],t.at(0,0))
     # 两把腮扇外缘探出一对叶尖
     m.add(leaf_part(e.at(.116,.105,-.014),(.75,.08,1),(.41,-1,0),length=.097,width=.054,
                     col='#80ae5c',dark='#56844a',vein='#30582e',veins=0,thick=.024,
                     bone='ear.L',name='bud.L',tris=70,relax=1),both=True)
-    leaves(m,p,q,tails,starts)
+    leaves(m,p,q,coil_bones)
     tex_dense(m,{'leaf*':.8,'fan*':1.22})
-    return coil_anim(m,pegs=tails,side=-1,drop=(92,44,4),ripple=.008)
+    coil_anim(m,pegs=(),side=-1,drop=(92,44,4),
+              clips=('idle','walk','attack','cast','hit','happy'))
+    return dragon_moves(m,coil_bones,dict(lean=16,H=.27,wave=42,seat=.6,tip=.18,uncoil=True))

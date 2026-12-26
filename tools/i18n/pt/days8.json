@@ -1,7 +1,7 @@
 {
   "_": "公开版头 8 天走一遍（tests/teach-days.test.js）找出来的、还没翻的界面字",
-  "g.title.1": "Marinheiro aprendiz",
-  "g.home.streak.off": "Hoje ainda não conta para os seus dias seguidos. Passe qualquer nível e vai contar",
+  "g.title.1": "Aprendiz do mar",
+  "g.home.streak.off": "Hoje ainda não conta para os seus dias seguidos. Passe qualquer fase e vai contar",
   "g.home.streak.on": {
     "one": "Hoje já conta: {n} dia seguido",
     "other": "Hoje já conta: {n} dias seguidos"

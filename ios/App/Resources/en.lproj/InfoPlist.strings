@@ -1,5 +1,6 @@
-/* Echo Island: the app name under the icon and the two permission texts, in English.
+/* Echo Island: the app name under the icon and the three permission texts, in English.
    English is the base language (Info.plist carries the same English text); Chinese is in zh-Hans.lproj. */
 "CFBundleDisplayName" = "Echo Island";
-"NSMicrophoneUsageDescription" = "Echo Island listens for scoring and chatting.";
-"NSSpeechRecognitionUsageDescription" = "Speech becomes text on this phone for scoring, and the audio is not uploaded.";
+"NSMicrophoneUsageDescription" = "Score speech, chat, record and replay practice locally.";
+"NSSpeechRecognitionUsageDescription" = "Speech becomes text on this device for scoring. Online checks need sign-in and consent.";
+"NSFaceIDUsageDescription" = "Checks that the device’s owner is changing who is playing.";

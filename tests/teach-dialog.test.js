@@ -50,7 +50,7 @@ LANGS.forEach(l => {
   const t = l + '.0.2.talk', w = twin(l, t), noise = { en: 'blah', es: 'bla', ja: 'ばぶ', zh: '吧噗' }[l], r1 = w.a.hear([noise]), r2 = w.a.hear([noise]);
   check(!r1.ok && r1.band === 'no' && r1.again && r1.again.id === t + '.a1' && r1.slow && !r1.show && !r2.ok && r2.show && r2.show.length >= 1 && r2.show.length <= 3 && !r2.again, l + '：没听清一次 = 慢慢重说；两次 = 亮出 1–3 句', [r1, r2]);
   const r3 = w.a.hear([]), r4 = w.a.hear([noise]), z = w.a.result().turns[0];
-  check(!r3.ok && r3.show && r4.ok && r4.let && z.ok && !z.alone && !z.ids.length && z.help === 0 && w.a.turn().node === 'b', l + '：亮出来以后不出声就等着，再说什么都往下走（不记成会说的），没有第三次', [r3, r4, z]);
+  check(!r3.ok && r3.show && r4.ok && r4.let && z.let && !z.ok && !z.alone && !z.ids.length && z.help === 0 && w.a.turn().node === 'b', l + '：亮出来以后不出声就等着，再说什么都往下走（不记成会说的），没有第三次', [r3, r4, z]);
   const q = open(l, t); q.hear([noise]); q.hear([noise]); const s = q.show()[0].t, r5 = q.hear([ear(l, s)]), y = q.result().turns[0]; check(r5.ok && !r5.let && y.ids.length === 1 && !y.alone && y.help === 0, l + '：照着亮出来的念对了：算过，不算自己说的', y);
   // 听到了别的话
   const other = { en: 'the weather is really nice today', es: 'hoy hace muy buen tiempo', ja: '今日はとてもいい天気ですね', zh: '今天的天气真的很不错' }[l], d = open(l, t), o1 = d.hear([other]), o2 = d.hear([other]);
@@ -84,7 +84,7 @@ LANGS.forEach(l => {
       const wrong = ok.indexOf(false); if (wrong >= 0) { const r = d.pick(wrong); if (r.ok || !r.wrong || d.turn().node !== t.node) bad.push([id, t.node, '点错', r]); }
       const r = d.pick(ok.indexOf(true)); if (!r.ok) bad.push([id, t.node, '点对', r]);
     }
-    const z = d.result(); if (!z.done || z.alone || z.pass || !z.tap || z.spoken || z.turns.some(x => x.by !== 'tap')) bad.push([id, z.n, z.alone, z.pass, z.tap]);
+    const z = d.result(); if (!z.done || z.alone || z.pass !== (box(l).D.talks[id].kind === 'island') || !z.tap || z.spoken || z.turns.some(x => x.by !== 'tap')) bad.push([id, z.n, z.alone, z.pass, z.tap]);
   }));
   check(!bad.length && few <= n * .1, l + '：不能出声：' + n + ' 步每步三句、正好一句对（错的拿打分试过），点错能再点，点着聊完不算「能说」' + (few ? '（' + few + ' 步凑不满三句）' : ''), bad.slice(0, 3));
   const d = open(l, l + '.0.2.talk'), s = d.show(), r = d.pick(0); check(s.length && r.ok && d.result().turns[0].by === 'tap' && d.turn().node === 'b', l + '：自己点提示，再点一下示范句也能过', r);
@@ -186,8 +186,8 @@ LANGS.forEach(l => {
   // 单个的词、一串数里的一个：记进空格，岛民接得上
   const CL = { N: 'n', THING: 'thing', COLOUR: 'colour' }, lost = []; let m = 0;
   steps(l).forEach(({ id, k, n: N, T }) => {
-    const need = new Set(); (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => need.add(w.slice(1))); Object.keys(Object.assign({}, x.if, x.ifnot)).forEach(w => need.add(w)); });
-    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
+    const need = new Map(), put = (w, v) => { if (!need.has(w)) need.set(w, new Set()); [].concat(v).forEach(y => need.get(w).add(y)); }; (N.react || []).concat(...(N.next || []).map(x => (T.nodes[x] ? T.nodes[x].say.concat(T.nodes[x].react || []) : []))).forEach(x => { (x.t.match(/\{([A-Z]+)/g) || []).forEach(w => put(w.slice(1), '*')); [x.if, x.ifnot].forEach(o => Object.keys(o || {}).forEach(w => put(w, o[w]))); });   // 句子里要填的：说了什么都得记下；只当条件用的（说的是水吗）：只查条件里写的那几样，前一步说「外套」不算漏
+    ['N', 'THING', 'COLOUR'].filter(c => need.has(c)).forEach(c => Object.entries(O[CL[c]]).slice(0, 20).filter(([v]) => need.get(c).has('*') || need.get(c).has(v)).forEach(([v, w]) => { const d = start(l, id, k, { nodes: [k].concat(N.next || []) }), t = d.turn(); if (!t || t.kind !== 'say') return; const r = d.hear([w.t]); if (!r.ok) return; m++; if (r.slots[c] !== v) lost.push(id + '/' + k + ' ' + w.t + ' → ' + JSON.stringify(r.slots)); }));
   });
   check(m > 20 && !lost.length, l + '：只说一个词、一个数，岛民的反应要用的都记下来了（' + m + ' 次，漏 ' + lost.length + '）', lost);
 
@@ -199,6 +199,11 @@ LANGS.forEach(l => {
   const w = Object.keys(D.wish || {}); (D.wish ? [].concat(D.wish) : []).forEach(c => { const x = steps(l).find(({ n: N }) => N.want === c && N.say !== undefined); if (!x) return; const t = start(l, x.id, x.k).turn(); check(t.wish === 'want.' + c + '@' + l, l + '：「' + c + '」用这门语言另写的那一句（' + t.wish + '）', t); });
   if (l === 'ja') check([].concat(D.wish || []).includes('feel.good'), 'ja：feel.good 另有一句「你想说什么」', w);
 });
+LANGS.forEach(l => {
+  // 打电话先报自己的名字：示范句、三选一都用他自己的（以前是课本里的 Ana）；没起过名字才拿样子那一句
+  const nd = { talk: 'a', use: 'b' }, ph = Object.keys(nd).map(q => { const x = G.create(l + '.11.5.' + q, { course: real(l), rng: dice(7), own: { name: 'João' }, nodes: [nd[q]] }), y = G.create(l + '.11.5.' + q, { course: real(l), rng: dice(7), own: {}, nodes: [nd[q]] }); return { show: x.show()[0].t, cards: x.cards().map(z => z.t), none: y.show()[0].t }; });
+  check(ph.every(x => /João/.test(x.show) && x.cards.filter(z => /João/.test(z)).length === 1 && !x.cards.some(z => /\bAna\b|アナ|安娜/.test(z) && /João/.test(x.show) && z.replace(/Ana|アナ|安娜/, '') === x.show.replace('João', '')) && !/[{}]|undefined/.test(x.none)), l + '：打电话说的是自己的名字（' + ph[0].show + '）；没起过名字用样子那一句（' + ph[0].none + '）', ph);
+});
 if (LANGS.includes('zh')) { const a = start('zh', 'zh.1.2.use', 'd'); a.turn(); const y = real('zh').get(real('zh').get('zh.1.2.use').nodes.d.you).t, num = /([一二三四五六七八九十]+)块/.exec(y), S = a.show(); check(num && S[0].t === y && S.every(c => !/块/.test(c.t) || c.t.includes(num[1] + '块')), '摊子上写的是' + (num || [])[0] + '，亮的是「' + S.map(c => c.t).join(' / ') + '」，不是别的价钱', [y, S]); }
 // 句首的空格：英语、西语大写（拿一段真的对话，把岛民那句换成一开头就是颜色的）
 ['en', 'es'].filter(l => LANGS.includes(l)).forEach(l => {
@@ -208,6 +213,67 @@ if (LANGS.includes('zh')) { const a = start('zh', 'zh.1.2.use', 'd'); a.turn(); 
 // 「不是，我不是秘鲁人」：不记成秘鲁；说了自己的就记自己的
 if (LANGS.includes('es')) { const X = steps('es').filter(({ n: N }) => (N.take || []).includes('tell.from') && (N.take || []).includes('say.no')), g = X.map(({ id, k }) => ['No, no soy de Perú.', 'no no soy de perú', 'No soy de Perú.', 'No, no soy de Peru.', 'No, no soy peruano.', 'No, soy de Chile.'].map(h => { const d = start('es', id, k); d.turn(); const r = d.hear([h]); return [h, r.ok, r.slots.COUNTRY, d.result().slots.COUNTRY]; })); check(g.length > 0 && g.every(x => x[0][1] && !x[0][2] && !x[0][3] && x[1][1] && !x[1][3] && x[2][1] && !x[2][3] && x[3][1] && !x[3][3] && x[4][1] && !x[4][3] && x[5][3] === 'country.chile'), 'es：「No, no soy de Perú / No soy de Perú / peruano」算回答，不记成秘鲁人；「No, soy de Chile」记智利', g); }
 if (LANGS.includes('zh')) { const d = start('zh', 'zh.0.4.talk', 'b'); d.turn(); const r = d.hear(['我会说·英语。']); check(r.ok && r.slots.LANG === 'lang.english', 'zh：听写里夹了一个「·」，不出错，照样听出英语', r); }
+
+const J = require('../tools/teach/lib/judge.js');
+check(!!J.expectations && fs.readFileSync(path.join(ROOT, 'teach/dialog.js'), 'utf8').replace(/\r\n/g, '\n').includes(J.expectations()), '对话定值与四门课源文件相同（node tools/teach/lib/judge.js --expect）');
+// 先答错，再在同一轮改口。不能先道谢，也不能把提示后的答案记成独立说出。
+LANGS.forEach(l => {
+  const cases = {
+    en: [
+      ['6.1.talk', 'b', "No, it's half past five.", "No, it's half past six."],
+      ['6.1.talk', 'b', "It's six o'clock.", "It's 6:30."],
+      ['6.1.talk', 'b', "It's five thirty.", "It's six thirty."],
+      ['6.1.talk', 'c', 'In the morning.', 'In the evening.'],
+      ['6.1.talk', 'd', "It's nine thirty.", "It's ten to five."],
+      ['6.1.talk', 'd', "It's four thirty.", "It's four fifty."],
+      ['6.1.use', 'b', "It's half past two.", "It's half past eight."],
+      ['1.2.use', 'b', "It's nine dollars.", "It's three dollars."],
+      ['8.4.talk', 'd', 'Before dinner.', 'After dinner.'],
+      ['8.4.talk', 'd', 'Once a day.', 'Twice a day.'],
+      ['10.1.talk', 'a', 'A table for six, please.', 'A table for two, please.']
+    ],
+    es: [
+      ['6.1.talk', 'c', 'De la mañana.', 'De la tarde.'],
+      ['6.1.talk', 'b', 'Es la una y media.', 'Son las seis y media.'],
+      ['6.1.talk', 'b', 'Son las seis.', 'Son las 6:30.'],
+      ['6.1.talk', 'b', 'No, son las nueve y media.', 'No, son las seis y media.'],
+      ['1.2.use', 'b', 'Cuesta siete monedas.', 'Cuesta cuatro monedas.'],
+      ['8.4.use', 'c', 'Una vez al día.', 'Dos veces al día.'],
+      ['8.4.use', 'c', 'Siete veces al día.', 'Dos veces al día.'],
+      ['10.1.talk', 'a', 'Una mesa para cinco, por favor.', 'Una mesa para dos, por favor.']
+    ],
+    ja: [
+      ['6.1.use', 'a', '朝の7時です。', '夜の7時です。'],
+      ['6.1.use', 'a', '3時です。', '7時です。'], ['6.1.use', 'd', '2時半です。', '6時半です。'],
+      ['6.1.use', 'd', 'ろくじです', 'ろくじはんです'], ['8.4.use', 'c', '一日に4回です。', '一日に2回です。'],
+      ['10.1.talk', 'a', '5人です。', '2人です。']
+    ],
+    zh: [
+      ['6.1.talk', 'd', '现在五点半。', '現在六點半。'], ['6.1.use', 'b', '早上。', '晚上。'],
+      ['6.1.talk', 'd', '现在五点。', '现在6:30。'],
+      ['8.4.use', 'd', '吃饭以前。', '吃饭以后。'], ['8.4.talk', 'e', '饭后', '吃饭以前。'],
+      ['8.4.talk', 'e', '吃饭以后。', '吃饭以前。'],
+      ['8.4.talk', 'e', '一天三次，吃饭以后。', '一天三次，吃饭以前。'],
+      ['8.4.talk', 'e', '一天一次，吃饭以前。', '一天三次。'], ['8.4.use', 'd', '一天三次。', '一天两次。'],
+      ['10.1.talk', 'a', '六位。', '两位。']
+    ]
+  }, bad = [];
+  cases[l].forEach(([id, k, h, yes]) => {
+    const d = start(l, l + '.' + id, k), r = d.hear([h]);
+    if ((h === '朝の7時です。' && r.diff?.[0]?.t !== '夜') || (h === "It's four thirty." && r.diff?.[0]?.said !== 'thirty') || (/^(Before dinner|吃饭以前)/.test(h) && !/after|以后/i.test(r.show?.[0]?.t)) || r.ok || r.band !== 'near' || !r.diff?.length || r.react.length || !(r.again || r.show) || r.show?.some(x => x.t === '7時半です。') || d.turn()?.node !== k || d.result().turns.length) bad.push([id, k, h, r.band, r.ok, r.react.map(x => x.t)]);
+    else if (!d.hear([yes]).ok || d.result().turns[0]?.alone) bad.push([id, k, yes, '再说一次']);
+  });
+  check(!bad.length, l + '：钟面、药、价格、人数有定值，先纠正，再听一次', bad);
+  if (l === 'en') check(['我是学生', '我是中国人', 'Bonjour', 'temanku'].every(h => !start(l, 'en.0.1.talk', 'c').hear([h]).ok), '自报姓名不收别的语言整句');
+});
+
+if (LANGS.includes('zh')) {
+  const d = start('zh', 'zh.1.5.talk', '', { nodes: ['b', 'c', 'd', 'e', 'f', 'g', 'h'] });
+  d.hear(['我要红色的。']);
+  for (let i = 0; i < 5; i++) { d.show(); d.pick(0); }
+  const r = d.hear(['十二块。']);
+  check(!r.ok && r.show?.[0]?.t === '十六块。' && d.hear(['十六块。']).ok, '选了红色，报成蓝色的价格要亮十六块', [r.band, r.show, d.result().slots]);
+}
 
 console.log((fails ? 'FAIL ' + fails : 'PASS') + '（' + total + ' 项）');
 if (fails) process.exitCode = 1;

@@ -14,8 +14,8 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 // ws：根目录没装，借 server/ 或 cloud/ 的（cd server && npm install，或 cd cloud && npm ci）
 const WSMOD = ['server', 'cloud'].map(d => path.join(ROOT, d, 'node_modules', 'ws')).find(d => fs.existsSync(path.join(d, 'package.json')));
-if (!WSMOD) { console.log('✗ 没有 ws：先 cd server && npm install（或 cd cloud && npm ci）'); process.exit(1); }
-const { WebSocketServer } = require(WSMOD);
+// 离线工作树可能只装了根目录依赖，借用 Playwright 已带的 WebSocket 服务端。
+const WebSocketServer = WSMOD ? require(WSMOD).WebSocketServer : require('../node_modules/playwright-core/lib/utilsBundle.js').wsServer;
 const CB = require(path.join(ROOT, 'tools', 'course', 'build.js'));
 const PK = require(path.join(ROOT, 'packs.js'))._;
 const { key } = require(path.join(ROOT, 'tools', 'voice', 'key.js'));
@@ -58,6 +58,7 @@ const ME = () => Object.assign({
   quota: { day: '2026-11-20', tzOffsetMin: 600, resetsAt: new Date(Date.now() + 864e5).toISOString(), talk: { limitSec: 300, usedSec: 0, leftSec: 300 }, asr: { limit: 400, used: 0, left: 400 }, aux: { limit: 300, used: 0, left: 300 } },
 }, CL.adv ? { speechLangs: ['en', 'es', 'ja', 'zh'] } : {});
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css', json: 'application/json', ogg: 'audio/ogg', glb: 'model/gltf-binary', webp: 'image/webp', woff2: 'font/woff2', png: 'image/png', jpg: 'image/jpeg', bin: 'application/octet-stream', svg: 'image/svg+xml', txt: 'text/plain' };
+const OPEN = { shut: { child: ['*'], teen: [], adult: [] }, why: { teen: '', adult: '' }, adult: 'self', ask: false };
 const server = http.createServer((req, res) => {
   res.on('error', () => {});
   const u = decodeURIComponent(req.url.split('?')[0]);
@@ -69,6 +70,7 @@ const server = http.createServer((req, res) => {
       let body = null; try { body = JSON.parse(raw); } catch (e) { body = null; }
       CL.http.push({ method: req.method, path: u, auth: req.headers.authorization || '', body, raw });
       const j = (code, o) => send(code, JSON.stringify(o), MIME.json);
+      if (u === '/v1/health') return j(200, { ok: true, here: OPEN, us: Object.assign({}, OPEN, { adult: 'apple' }) });   // 这里开了什么：没有这个回答就当全关着
       if (u === '/v1/me' && req.method === 'GET') return j(200, ME());
       if (u === '/v1/asr' && req.method === 'POST') return j(200, { text: CL.say, quota: { meter: 'asr', left: 399 } });
       if (u === '/v1/tts' && req.method === 'POST') return j(200, { url: 'http://127.0.0.1:' + server.address().port + '/tts-test.ogg', quota: { meter: 'aux', left: 299 } });
@@ -139,6 +141,7 @@ const SAVE = () => ({
   const until = async (p, fn, arg, ms) => { const t0 = Date.now(); for (;;) { let v; try { v = await p.evaluate(fn, arg); } catch (e) { v = null; } if (v) return v; if (Date.now() - t0 > (ms || 6000)) return v; await W(p, 100); } };
   async function newPage(query, native) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(require('./open-kit').install, {});   // 「这里开没开」：这里测的是听写和朗读走哪条路，当全开着
     await ctx.route(u => !u.href.startsWith(BASE), r => r.abort());   // 外面的网址一律挡掉
     // iPhone：假原生桥（tests/fake-native.js 的 platform 'ios'）+ window.ECHO_IOS（真 App 里 echo-native.js 设的）
     if (native) { await ctx.addInitScript(FN.install, Object.assign({ key: '', pin: '1234', net: 'ok', mic: 'granted' }, native)); await ctx.addInitScript(() => { window.ECHO_IOS = 1; }); }
@@ -167,7 +170,7 @@ const SAVE = () => ({
     await W(p, 300);
     CL.refuseRt = false;
     const st = await p.evaluate(() => ({ answered: !!EchoGame.P().answered, hint: (document.querySelector('#mic-hint') || {}).textContent || '', skip: !!document.querySelector('#p-skip') && !document.querySelector('#p-skip').hidden, last: EchoTalk.lastSpeech && EchoTalk.lastSpeech() }));
-    return Object.assign(st, { target, http: CL.http.slice(h0).filter(r => r.path !== '/v1/me'), ws: CL.ws.slice(w0) });
+    return Object.assign(st, { target, http: CL.http.slice(h0).filter(r => r.path !== '/v1/me' && r.path !== '/v1/health'), ws: CL.ws.slice(w0) });
   }
   const sayIt = async (p, text) => { const h0 = CL.http.length; await p.evaluate(t => EchoGame.say(t), text); await W(p, 400); return CL.http.slice(h0).filter(r => r.path === '/v1/tts'); };
 
@@ -197,13 +200,13 @@ const SAVE = () => ({
     // 实时识别连不上：整段识别带 lang
     r = await speakQ(p, ['sr_w', 0, 1], { fallback: true });
     const whole = r.http.filter(x => x.path === '/v1/asr');
-    check(r.ws.length && r.ws.every(x => x.refused && /lang=es/.test(x.url)) && whole.length === 1 && whole[0].body && whole[0].body.lang === 'es' && JSON.stringify(Object.keys(whole[0].body)) === '["audio","lang"]' && /^Bearer eis_/.test(whole[0].auth),
-      '实时识别连不上：录好的整段交给 POST /v1/asr，请求体 { audio, lang: "es" }', { ws: r.ws.map(x => x.url), whole: whole.map(x => Object.keys(x.body || {})) });
+    check(r.ws.length && r.ws.every(x => x.refused && /lang=es/.test(x.url)) && whole.length === 1 && whole[0].body && whole[0].body.lang === 'es' && JSON.stringify(Object.keys(whole[0].body)) === '["audio","lang","who"]' && /^Bearer eis_/.test(whole[0].auth),
+      '实时识别连不上：录好的整段交给 POST /v1/asr，请求体 { audio, lang: "es", who }', { ws: r.ws.map(x => x.url), whole: whole.map(x => Object.keys(x.body || {})) });
     check(r.answered, '整段识别出来的西语照样打分、过了', { hint: r.hint, last: r.last });
     // 没有配音的西语词：现场合成带 lang
     const word = course.WORLDS[0].words[2][0];
     let tts = await sayIt(p, word);
-    check(tts.length === 1 && tts[0].body.text === word && tts[0].body.lang === 'es' && JSON.stringify(Object.keys(tts[0].body).filter(k => k !== 'g')) === '["text","lang"]', '没有配音的西语词「' + word + '」：POST /v1/tts 带 lang: "es"', tts.map(x => x.body));
+    check(tts.length === 1 && tts[0].body.text === word && tts[0].body.lang === 'es' && JSON.stringify(Object.keys(tts[0].body).filter(k => k !== 'g')) === '["text","lang","who"]', '没有配音的西语词「' + word + '」：POST /v1/tts 带 lang: "es"', tts.map(x => x.body));
     check(await p.evaluate(() => (window.EchoGame.T && EchoGame.T.RT ? !EchoGame.T.RT.cloudTTSBroken : true)), '合成没被当成坏了');
     await ctx.close();
 
@@ -270,10 +273,10 @@ const SAVE = () => ({
     check(r.answered, '英语照旧打分、过了', { hint: r.hint });
     r = await speakQ(p, ['sr_w', 0, 1], { fallback: true });
     const w2 = r.http.filter(x => x.path === '/v1/asr');
-    check(w2.length === 1 && JSON.stringify(Object.keys(w2[0].body)) === '["audio"]' && r.ws.every(x => x.url === '/v1/asr-rt'), '英语整段识别：请求体只有 audio（和以前一样）', w2.map(x => Object.keys(x.body || {})));
+    check(w2.length === 1 && JSON.stringify(Object.keys(w2[0].body)) === '["audio","who"]' && r.ws.every(x => x.url === '/v1/asr-rt'), '英语整段识别：请求体是 audio 和「谁在说」，没有 lang', w2.map(x => Object.keys(x.body || {})));
     const line = 'Zebra quiz number seven for Coco';
     tts = await sayIt(p, line);
-    check(tts.length === 1 && tts[0].raw === JSON.stringify({ text: line }), '英语没有配音的句子：合成的请求体和以前一字不差（{ text, g }，没有 lang）', tts.map(x => x.raw));
+    check(tts.length === 1 && tts[0].raw === JSON.stringify({ text: line, who: 'teen' }), '英语没有配音的句子：合成的请求体是那句话和「谁在说」，没有 lang', tts.map(x => x.raw));
     await ctx.close();
   } catch (e) {
     console.log('✗ 出错：' + (e && e.stack || e));

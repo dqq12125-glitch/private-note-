@@ -1,5 +1,6 @@
 # 风筝鱼与暴风筝鱼共用的水滴身、鳍和红色鞍纹
 from kit import *
+from mons.buzzbee import X, Y, Z, air_hooks, follow
 
 BLUE, ICE, DEEP, RAY, INK = '#3ab4e6', '#d7f2fd', '#2e86ba', '#235777', '#421c15'
 MASK = [(0, .133), (.094, .165), (.148, .263), (.129, .434), (.11, .482),
@@ -106,5 +107,34 @@ def fish(storm=False):
     return tex_dense(m,{'ear*':1.05,'tail':1.18,'crest':.84,'fluke':.93})
 
 
+def airborne(turn, t, kind):
+    """风筝鱼没有翅膀：身子放平往前飘，身子和尾巴一节节起伏，两只大耳鳍当翅膀扑（滑翔时张着不动）"""
+    flap, swim = kind == 'fly', kind == 'swim'
+    pitch = (1.02 if swim else .88) + (.085 if flap else .02) * math.sin(t)
+    base = .14 if swim else .28
+    turn('root', loc=(0, .20, base + (.045 if flap else .015) * math.sin(t - 1.2)))
+    turn('body', (X, pitch))
+    turn('head', (X, -pitch * .86 - (.05 * math.sin(t) if flap else 0)),
+         (Z, .08 * math.sin(t + .8) if swim else 0))
+    wave = .30 if flap else (.05 if not swim else 0)
+    yaw = .42 if swim else (.10 if flap else .03)
+    turn('tail1', (X, -.62 + wave * math.sin(t - 1.3)), (Z, yaw * math.sin(t - 1.1)))
+    turn('tail2', (X, -.20 + wave * 1.25 * math.sin(t - 2.4)), (Z, yaw * 1.25 * math.sin(t - 2.2)))
+    off = follow((.122, .012, .269), (0, 0, .151), pitch)
+    for side, s in (('L', 1), ('R', -1)):
+        if flap:
+            ear = ((X, .55), (Y, -s * (.16 + .50 * math.sin(t))), (Z, s * (.06 + .12 * math.cos(t))))
+        elif swim:
+            ear = ((Z, s * (.50 + .14 * math.sin(t - .6))),)
+        else:
+            ear = ((X, .55), (Y, -s * (.20 + .03 * math.sin(t))), (Z, s * .06))
+        turn('ear.' + side, *ear, scale=None if swim else (1.3, 1.3, 1.3))
+        turn('arm.' + side, (X, .55 + (.30 * s * math.sin(t) if swim else .08 * math.sin(t - 1))))
+        turn('leg.' + side, (X, pitch + .30 + (.16 if swim else .08) * s * math.sin(t - 1.4) * (1 if swim else s)), loc=off)
+
+
 def build():
-    return fish()
+    m = fish()
+    return air_hooks(m, {'fly': (30, lambda turn, t: airborne(turn, t, 'fly')),
+                         'glide': (36, lambda turn, t: airborne(turn, t, 'glide')),
+                         'swim': (30, lambda turn, t: airborne(turn, t, 'swim'))})

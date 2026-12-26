@@ -16,10 +16,10 @@ const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
 const hash = (zh, en) => fnv(JSON.stringify([zh == null ? '' : zh, en == null ? '' : en]));
 
-// 有字表的源文件：根目录和 isles/ 里写了 I18N.add( 的都算（别的分支并进来的新文件自动算上）；teach/ 里的字七种语言写在一起，不归这里
+// 有字表的源文件：根目录和 isles/ 里写了 I18N.add( 的都算（别的分支并进来的新文件自动算上）；教学里新加的中英字表也一起抽
 function files() {
   const list = fs.readdirSync(ROOT).filter(f => f.endsWith('.js') && f !== 'i18n.js').concat(fs.readdirSync(path.join(ROOT, 'isles')).filter(f => f.endsWith('.js')).map(f => 'isles/' + f));
-  return list.filter(f => /(?:I18N|EchoI18n)\.add\(/.test(read(f)));
+  return list.concat('teach/strings.js').filter(f => /(?:I18N|EchoI18n)\.add\(/.test(read(f)));
 }
 
 // 从 src 的第 i 个字（一个 {）起，找到和它配对的 }

@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
     private String micLast = "";
     // 存档备份
     private final Object backupLock = new Object();
-    private String pendingBackup;
+    private String pendingBackup, pendingLang;
     private boolean storageAsked;
 
     // 直连阿里云：带密钥的 WebSocket（实时语音）和 HTTPS（聊完打分）。只许连 dashscope.aliyuncs.com
@@ -334,25 +334,25 @@ public class MainActivity extends Activity {
             pendingMic.clear();
             notifyMic();
         } else if (code == REQ_STORAGE) {
-            final String p;
-            synchronized (backupLock) { p = pendingBackup; pendingBackup = null; }
-            if (ok && p != null) new Thread(() -> writeBackup(p)).start();
+            final String p, pl;
+            synchronized (backupLock) { p = pendingBackup; pl = pendingLang; pendingBackup = null; }
+            if (ok && p != null) new Thread(() -> writeBackup(pl, p)).start();
         }
     }
 
-    // ---------- 存档备份（下载/EchoIsland/echo-save-YYYYMMDD.json，留最新 7 份，卸载 App 也不会删） ----------
+    // ---------- 存档备份（下载/EchoIsland/echo-save-YYYYMMDD.json，别的语言 echo-save-es-YYYYMMDD.json，每门各留最新 7 份，卸载 App 也不会删） ----------
 
     private static String today() { return new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date()); }
 
-    private boolean writeBackup(String json) {
+    private boolean writeBackup(String lang, String json) {
         synchronized (backupLock) {
             try {
-                String name = BackupNames.forDay(today());
+                String name = BackupNames.forDay(lang, today());
                 byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
                 if (Build.VERSION.SDK_INT >= 29) return writeBackupQ(name, bytes);
                 // 安卓 9 及以下：要「存储」权限才能写公共的下载目录。第一次先问，问完补写这一份
                 if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                    pendingBackup = json;
+                    pendingBackup = json; pendingLang = lang;
                     if (!storageAsked) {
                         storageAsked = true;
                         runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE));
@@ -396,8 +396,8 @@ public class MainActivity extends Activity {
     private boolean writeBackupQ(String name, byte[] bytes) throws IOException {
         ContentResolver cr = getContentResolver();
         String day = BackupNames.day(name);
-        BackupNames.Item same = null;   // 今天已经写过的那份（可能被系统起名「… (1).json」）
-        for (BackupNames.Item it : BackupNames.sorted(listQ())) if (day.equals(BackupNames.day(it.name))) { same = it; break; }
+        BackupNames.Item same = null;   // 这门语言今天已经写过的那份（可能被系统起名「… (1).json」）
+        for (BackupNames.Item it : BackupNames.sorted(BackupNames.only(listQ(), BackupNames.lang(name)))) if (day.equals(BackupNames.day(it.name))) { same = it; break; }
         Uri u;
         if (same != null) u = ContentUris.withAppendedId(downloads(), same.id);
         else {
@@ -638,11 +638,17 @@ public class MainActivity extends Activity {
         }
 
         // ---- 存档备份和导出 ----
-        @JavascriptInterface public boolean backupWrite(String json) {
-            if (json == null || !json.trim().startsWith("{")) return false;
-            return writeBackup(json);
-        }
+        // backupWrite / backupList 只管英语的，和以前一模一样：老的网页（不知道有别的语言）拿到的还是它认得的那些。
+        // 新的网页用下面两个带语言的；老的壳没有它们，网页就知道别的语言写不了
+        @JavascriptInterface public boolean backupWrite(String json) { return backupWriteFor("en", json); }
         @JavascriptInterface public String backupList() {
+            synchronized (backupLock) { return BackupNames.listJson(BackupNames.only(listBackups(), "en")); }
+        }
+        @JavascriptInterface public boolean backupWriteFor(String lang, String json) {
+            if (!BackupNames.okLang(lang) || json == null || !json.trim().startsWith("{")) return false;
+            return writeBackup(lang, json);
+        }
+        @JavascriptInterface public String backupListAll() {
             synchronized (backupLock) { return BackupNames.listJson(listBackups()); }
         }
         @JavascriptInterface public String backupRead(String name) {

@@ -20,8 +20,8 @@ const BUNDLE = process.env.ECHO_BUNDLE_ID || 'com.echoisland.app';
 const GROUP = process.env.ASC_GROUP || 'Friends';
 const LINK_LIMIT = +(process.env.ASC_LINK_LIMIT || 30);   // 公开链接最多让多少人装（每个测试员登录后每天有免费的 AI 额度，是老板出钱，先别放太开）
 const DESC = 'Echo Island is a listening-and-speaking adventure game for learning languages. Explore the islands, collect original monsters and win battles by speaking. This beta has courses in English, Spanish, Japanese and Mandarin Chinese; the voice pack for a course is downloaded inside the app the first time you choose it.';
-const WHAT = 'New in this build: run freely in any direction, a new look outdoors and indoors, new characters, small things to pick up on the road, footprints that show the way, and better speech recognition (Settings has a microphone test). Play the first island in any course. Speaking tasks are scored on the device when the phone supports that language; otherwise sign in with Apple in Settings to use our server. Voice chat with islanders also needs sign-in and has a small free allowance each day. Please tell us about anything that looks wrong or feels slow.';
-const NOTES = 'No account is needed to start playing. AI features (voice chat with islanders, server-side speech scoring) need Sign in with Apple inside the app and have a small free daily allowance. Microphone and speech recognition permissions are requested when the first speaking task starts. Course voice packs (60-100 MB) are downloaded from our own server when a course is chosen.';
+const WHAT = 'Try the first island and the microphone test in Settings. Speech scoring runs on the device when supported. Where available, Google Gemini handles online scoring and AI voice chat. AI chat is off for players under 13. To try online features, sign in from Settings with an email code or use Sign in with Apple if shown. Please tell us if anything looks wrong or feels slow.';
+const NOTES = 'You can play without an account. Players under 13 cannot use AI chat. Where available, online scoring and voice chat use Google Gemini and require sign-in and consent. In Settings, enter your email address and the code sent to you, or use Sign in with Apple if shown. The app asks for microphone access for speaking practice and speech recognition access for on-device scoring. Course audio may download when you choose a course.';
 
 const KID = process.env.ASC_KEY_ID, ISS = process.env.ASC_ISSUER_ID, P8 = process.env.ASC_KEY_P8;
 if (!KID || !ISS || !P8) { console.log('✗ 缺仓库密钥 ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8'); process.exit(2); }
@@ -55,7 +55,13 @@ async function appOf() {
   return a;
 }
 async function buildsOf(appId) {
-  const bs = (await get('/v1/builds?filter[app]=' + appId + '&sort=-uploadedDate&limit=6&fields[builds]=version,uploadedDate,processingState,expired,usesNonExemptEncryption')).data;
+  const url = '/v1/builds?filter[app]=' + appId + '&sort=-uploadedDate&limit=6&fields[builds]=version,uploadedDate,processingState,expired,usesNonExemptEncryption';
+  const bs = (await get(url)).data, wanted = process.env.ASC_BUILD;
+  // 等前一包审完时，指定包可能已经排到最近六包以外。
+  if (wanted && !bs.some(b => b.attributes.version === wanted)) {
+    const found = (await get(url + '&filter[version]=' + encodeURIComponent(wanted))).data;
+    bs.push(...found.filter(b => b.attributes.version === wanted));
+  }
   for (const b of bs) { try { b.beta = (await get('/v1/builds/' + b.id + '/buildBetaDetail')).data.attributes; } catch (e) { b.beta = { err: e.message }; } }
   return bs;
 }
@@ -79,17 +85,30 @@ async function status(app) {
   return { groups, bs, locs, rd };
 }
 
-async function link(app) {
-  const S = await status(app);
+function choose(bs, wanted) {
+  const b = bs.find(x => x.attributes.processingState === 'VALID' && !x.attributes.expired && (!wanted || x.attributes.version === wanted));
+  if (!b) throw new Error('没有可用的包' + (wanted ? '（要的是 ' + wanted + '）' : ''));
+  checkState(b.beta.externalBuildState);
+  return b;
+}
+
+function checkState(st) {
+  if (st !== 'READY_FOR_BETA_SUBMISSION' && !IN_REVIEW.includes(st) && st !== 'BETA_APPROVED' && st !== 'IN_BETA_TESTING') {
+    throw new Error('不能送测，外部审核状态：' + (st || '未知'));
+  }
+}
+
+async function link(app, wanted = process.env.ASC_BUILD) {
+  const S = await status(app), b = choose(S.bs, wanted);
   console.log('—— 开始办 ——');
   // 1) 审核联系人：苹果要名、姓、电话、邮箱。没填的从环境变量补（仓库密钥 ASC_REVIEW_*），补不齐就停，不送审
-  const rd = S.rd, ra = (rd && rd.attributes) || {};
+  if (!S.rd) throw new Error('读不到审核联系人，停止送测');
+  const rd = S.rd, ra = rd.attributes;
   const want = { contactFirstName: process.env.ASC_REVIEW_FIRST, contactLastName: process.env.ASC_REVIEW_LAST, contactPhone: process.env.ASC_REVIEW_PHONE, contactEmail: process.env.ASC_REVIEW_EMAIL };
   const patch = {}; const missing = [];
   for (const k of Object.keys(want)) { if (!ra[k]) { if (want[k]) patch[k] = want[k]; else missing.push(k); } }
   if (!ra.notes) patch.notes = NOTES;
-  if (ra.demoAccountRequired !== false) patch.demoAccountRequired = false;
-  if (rd && Object.keys(patch).length) { await api('PATCH', '/v1/betaAppReviewDetails/' + rd.id, { data: { type: 'betaAppReviewDetails', id: rd.id, attributes: patch } }); console.log('审核联系人 / 备注：补了 ' + Object.keys(patch).join('、')); }
+  if (Object.keys(patch).length) { await api('PATCH', '/v1/betaAppReviewDetails/' + rd.id, { data: { type: 'betaAppReviewDetails', id: rd.id, attributes: patch } }); console.log('审核联系人 / 备注：补了 ' + Object.keys(patch).join('、')); }
   // 2) 给测试员看的说明和反馈邮箱
   const fb = process.env.ASC_FEEDBACK_EMAIL || ra.contactEmail || want.contactEmail || '';
   let loc = S.locs.find(l => l.attributes.locale === 'en-US') || S.locs[0];
@@ -110,59 +129,63 @@ async function link(app) {
     g = (await api('PATCH', '/v1/betaGroups/' + g.id, { data: { type: 'betaGroups', id: g.id, attributes: { publicLinkEnabled: true, publicLinkLimitEnabled: true, publicLinkLimit: LINK_LIMIT } } })).data;
     console.log('「' + GROUP + '」打开了公开链接');
   }
-  // 4) 最新的、处理好的、没过期的包
-  const want_v = process.env.ASC_BUILD || '';
-  const b = S.bs.find(x => x.attributes.processingState === 'VALID' && !x.attributes.expired && (!want_v || x.attributes.version === want_v));
-  if (!b) { console.log('✗ 没有可用的包' + (want_v ? '（要的是 ' + want_v + '）' : '')); process.exit(1); }
+  // 4) 核对这次选中的包
   console.log('用的包：' + b.attributes.version + '（外部状态 ' + b.beta.externalBuildState + '）');
   // 5) 这个包的「测试什么」
   const bl = (await get('/v1/builds/' + b.id + '/betaBuildLocalizations?limit=20')).data;
   const en = bl.find(l => l.attributes.locale === 'en-US') || bl[0];
   if (!en) await api('POST', '/v1/betaBuildLocalizations', { data: { type: 'betaBuildLocalizations', attributes: { locale: 'en-US', whatsNew: WHAT }, relationships: { build: { data: { type: 'builds', id: b.id } } } } });
   else if (!en.attributes.whatsNew) await api('PATCH', '/v1/betaBuildLocalizations/' + en.id, { data: { type: 'betaBuildLocalizations', id: en.id, attributes: { whatsNew: WHAT } } });
-  // 6) 把包加进组
-  try { await api('POST', '/v1/betaGroups/' + g.id + '/relationships/builds', { data: [{ type: 'builds', id: b.id }] }); console.log('包已加进「' + GROUP + '」'); }
-  catch (e) { console.log('把包加进组：' + e.message); }
-  // 组里只留这一个包：更早的包拿出去（比如 466560 连的是老网址，国内打不开——别让朋友装到它）。它们在内部测试组里照旧
-  try {
-    const old = (await get('/v1/betaGroups/' + g.id + '/builds?limit=50&fields[builds]=version')).data.filter(x => x.id !== b.id);
-    if (old.length) { await api('DELETE', '/v1/betaGroups/' + g.id + '/relationships/builds', { data: old.map(x => ({ type: 'builds', id: x.id })) }); console.log('从「' + GROUP + '」拿掉了更早的包：' + old.map(x => x.attributes.version).join('、')); }
-  } catch (e) { console.log('拿掉更早的包：' + e.message); }
+  // 6) 加完再查一次，避免失败或尚未生效时把组清空。
+  const members = async () => (await get('/v1/betaGroups/' + g.id + '/builds?limit=50&fields[builds]=version')).data;
+  let inGroup = await members();
+  if (!inGroup.some(x => x.id === b.id)) {
+    await api('POST', '/v1/betaGroups/' + g.id + '/relationships/builds', { data: [{ type: 'builds', id: b.id }] });
+    inGroup = await members();
+    if (!inGroup.some(x => x.id === b.id)) throw new Error('组里还没看到新包，保留原来的包');
+  }
+  console.log('包已加进「' + GROUP + '」');
+  const old = inGroup.filter(x => x.id !== b.id);
+  if (old.length) { await api('DELETE', '/v1/betaGroups/' + g.id + '/relationships/builds', { data: old.map(x => ({ type: 'builds', id: x.id })) }); console.log('从「' + GROUP + '」拿掉了更早的包：' + old.map(x => x.attributes.version).join('、')); }
   // 7) 送测试版审核（已经在审 / 已通过的不重复送）
   const st = b.beta.externalBuildState;
-  if (st === 'READY_FOR_BETA_SUBMISSION' || st === 'BETA_REJECTED') {
-    try { await api('POST', '/v1/betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: b.id } } } } }); console.log('已送测试版审核'); }
-    catch (e) { console.log('送审没成：' + e.message); }
+  if (st === 'READY_FOR_BETA_SUBMISSION') {
+    await api('POST', '/v1/betaAppReviewSubmissions', { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: b.id } } } } });
+    console.log('已送测试版审核');
   } else console.log('不用送审（现在是 ' + st + '）');
   const after = (await get('/v1/builds/' + b.id + '/buildBetaDetail')).data.attributes;
+  checkState(after.externalBuildState);
   console.log('现在：内部 ' + after.internalBuildState + '，外部 ' + after.externalBuildState);
   g = (await get('/v1/betaGroups/' + g.id)).data;
   if (g.attributes.publicLink) seal('link ' + GROUP, g.attributes.publicLink); else console.log('公开链接还没生成（一般要等包通过测试版审核）');
 }
 
 // wait：苹果一次只审一个包。有包在审就等（5 分钟看一次，最多约 5 个半小时——GitHub 一个任务最长 6 小时）；
-// 没有包在审了就照 link 办（把最新的包放进组、送审），再等它审完；通过了要是还没开始测试就通知一下测试组。
+// 没有包在审了就照 link 办（把选中的包放进组、送审），再等它审完；通过了要是还没开始测试就通知一下测试组。
 const IN_REVIEW = ['WAITING_FOR_BETA_REVIEW', 'IN_BETA_REVIEW'];
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function wait(app) {
-  const t0 = Date.now(), MAX = 5.5 * 3600000; let sent = false, last = '';
+  const t0 = Date.now(), MAX = 5.5 * 3600000; let sent = false, last = '', wanted = process.env.ASC_BUILD;
   for (;;) {
     const bs = await buildsOf(app.id), busy = bs.filter(b => IN_REVIEW.includes(b.beta.externalBuildState));
     const line = bs.slice(0, 4).map(b => b.attributes.version + ' ' + b.beta.externalBuildState).join('；');
     if (line !== last) { console.log(new Date().toISOString().slice(11, 16) + '  ' + line); last = line; }
     if (!busy.length) {
-      const newest = bs.find(b => b.attributes.processingState === 'VALID' && !b.attributes.expired);
-      const st = newest && newest.beta.externalBuildState;
+      const target = choose(bs, wanted), st = target.beta.externalBuildState;
+      wanted = target.attributes.version;
       if (st === 'BETA_APPROVED' || st === 'IN_BETA_TESTING') {
-        if (st === 'BETA_APPROVED') { try { await api('POST', '/v1/buildBetaNotifications', { data: { type: 'buildBetaNotifications', relationships: { build: { data: { type: 'builds', id: newest.id } } } } }); console.log('已通知测试组开始测试'); } catch (e) { console.log('通知测试组：' + e.message); } }
-        console.log('✓ 最新的包 ' + newest.attributes.version + ' 已经通过测试版审核（' + st + '），公开链接现在能用了');
-        await link(app);   // 再核对一遍组里是不是只有它，顺带把公开链接打出来（加密的）
+        await link(app, wanted);
+        if (st === 'BETA_APPROVED') {
+          await api('POST', '/v1/buildBetaNotifications', { data: { type: 'buildBetaNotifications', relationships: { build: { data: { type: 'builds', id: target.id } } } } });
+          console.log('已通知测试组开始测试');
+        }
+        console.log('✓ 包 ' + wanted + ' 已经通过测试版审核（' + st + '）');
         return;
       }
-      if (sent) { console.log('送审以后状态是 ' + st + '，不是在审也不是通过：停下来让人看'); return; }
-      await link(app); sent = true;
+      if (sent) throw new Error('送审后未进入审核，当前状态：' + st);
+      await link(app, wanted); sent = true;
     }
-    if (Date.now() - t0 > MAX) { console.log('等了 5 个半小时还没审完：这个任务先结束，再推一个 asc-wait-<n> 标签接着等'); return; }
+    if (Date.now() - t0 >= MAX) throw new Error('等了 5 个半小时还没审完，请核对指定包的审核进度');
     await pause(300000);
   }
 }

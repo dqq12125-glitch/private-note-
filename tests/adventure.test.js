@@ -33,7 +33,7 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   const pressA = () => p.evaluate(() => document.querySelector('#world [data-act=wA].ba').click());
   const step = async (key, n = 1) => { for (let i = 0; i < n; i++) { await p.keyboard.down(key); await p.waitForTimeout(40); await p.keyboard.up(key); await p.waitForTimeout(300); } };
   const tp = (x, y, dir) => p.evaluate(([x, y, dir]) => { const d = EchoWorld._debug(); d.PL.x = d.PL.fx = x; d.PL.y = d.PL.fy = y; d.PL.dir = dir || d.PL.dir; d.FL.x = d.FL.fx = x; d.FL.y = d.FL.fy = y + 1; }, [x, y, dir]);
-  const waitMap = async id => { for (let i = 0; i < 30; i++) { const s = await dbg(); if (s.map === id && !s.busy) return true; await p.waitForTimeout(100); } return false; };
+  const waitMap = async id => { for (let i = 0; i < 90; i++) { const s = await dbg(); if (s.map === id && !s.busy) return true; await p.waitForTimeout(100); } return false; };
   const typed = async () => { for (let i = 0; i < 40; i++) { const t = await p.evaluate(() => { const d = EchoWorld._debug().dlg; return !!(d && d.typing); }); if (!t) return; await p.waitForTimeout(100); } };
   const closeDlg = async () => { for (let i = 0; i < 12 && (await dbg()).dlg; i++) await A(); };
 
@@ -64,6 +64,7 @@ const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!o
   await p.screenshot({ path: out + '/w3-center.png' });
   await step('ArrowLeft', 3); await step('ArrowDown'); await step('ArrowLeft');
   await A();
+  await p.waitForSelector('#sheet .pc-h').catch(() => {});   // 机器忙的时候晚一点才出来
   check(await p.isVisible('#sheet .pc-h'), '电脑打开怪兽箱子');
   await p.screenshot({ path: out + '/w4-pc.png' });
   await p.click('#sheet [data-act=close]');

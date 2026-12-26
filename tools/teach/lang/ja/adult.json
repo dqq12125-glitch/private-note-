@@ -1,0 +1,95 @@
+{
+ "lang": "ja",
+ "lines": [
+  {"id":"ja.2.1.ad1","lesson":1,"role":"extra","t":"父です。こちらは娘です。","p":[["父","ja.chichi","ちち"],["です。","ja.g.desu","です"],["こちら","ja.g.kochira","こちら"],["は","ja.g.wa","は"],["娘","kin.daughter","むすめ"],["です。","ja.g.desu","です"]],"uses":["ja.chichi"],"g":"That's my father. And this is my daughter."},
+  {"id":"ja.2.1.ad2","lesson":1,"role":"talk","t":"母と息子がいます。","p":[["母","ja.haha","はは"],["と","ja.g.to","と"],["息子","kin.son","むすこ"],["が","ja.g.ga","が"],["います。","ja.g.imasu","います"]],"uses":["ja.haha","ja.x_ga_imasu"],"g":"There's my mother and my son."},
+  {"id":"ja.2.1.ad3","lesson":1,"role":"talk","t":"家族は4人です。","p":[["家族","ja.g.kazoku","かぞく"],["は","ja.g.wa","は"],["4人","n.4","よにん"],["です。","ja.g.desu","です"]],"uses":["ja.kazoku_n"],"g":"There are four of us in my family."},
+  {"id":"ja.2.5.ad1","lesson":5,"role":"extra","t":"わたしは会社員です。","p":[["わたし","ja.g.watashi","わたし"],["は","ja.g.wa","は"],["会社員","job.office-worker","かいしゃいん"],["です。","ja.g.desu","です"]],"uses":["ja.x_job"],"g":"I work for a company.","note":"what most people with an office job say about themselves"},
+  {"id":"ja.4.3.ad1","lesson":3,"role":"extra","t":"明日は仕事です。","p":[["明日","ja.ashita","あした"],["は","ja.g.wa","は"],["仕事","ja.g.shigoto","しごと"],["です。","ja.g.desu","です"]],"uses":["ja.ashita"],"g":"I work tomorrow."},
+  {"id":"ja.6.2.ad1","lesson":2,"role":"extra","t":"会社に行きます。","p":[["会社","ja.kaisha","かいしゃ"],["に","ja.g.ni","に"],["行きます。","ja.g.ikimasu","いきます"]],"uses":["ja.x_ni_ikimasu","ja.kaisha"],"g":"I go to the office."},
+  {"id":"ja.6.2.ad2","lesson":2,"role":"new","t":"何時に会社に行きますか？","p":[["何時","ja.g.nanji","なんじ"],["に","ja.g.ni","に"],["会社","ja.kaisha","かいしゃ"],["に","ja.g.ni","に"],["行きます","ja.g.ikimasu","いきます"],["か？","ja.g.ka","か"]],"uses":["ja.nanji_ni_x","ja.x_ni_ikimasu","ja.kaisha"],"g":"What time do you go to the office?"},
+  {"id":"ja.6.3.ad1","lesson":3,"role":"look","t":"仕事のあとで、公園に行きます。","p":[["仕事","ja.g.shigoto","しごと"],["の","ja.g.no","の"],["あと","ja.g.ato","あと"],["で、","ja.g.de_after","で"],["公園","ja.kouen","こうえん"],["に","ja.g.ni","に"],["行きます。","ja.g.ikimasu","いきます"]],"uses":["ja.x_ato_de","ja.x_ni_ikimasu","ja.kouen"],"g":"After work I go to the park."},
+  {"id":"ja.6.3.ad2","lesson":3,"role":"new","t":"仕事のあとで、スポーツのクラブに行きます。","p":[["仕事","ja.g.shigoto","しごと"],["の","ja.g.no","の"],["あと","ja.g.ato","あと"],["で、","ja.g.de_after","で"],["スポーツ","ja.supootsu","スポーツ"],["の","ja.g.no","の"],["クラブ","ja.g.kurabu","クラブ"],["に","ja.g.ni","に"],["行きます。","ja.g.ikimasu","いきます"]],"uses":["ja.x_ato_de","ja.x_ni_ikimasu","ja.supootsu"],"g":"After work I go to the sports club."},
+  {"id":"ja.7.1.ad1","lesson":1,"role":"extra","t":"妹の誕生日は9月9日です。","p":[["妹","kin.younger-sister","いもうと"],["の","ja.g.no","の"],["誕生日","ja.g.tanjoubi","たんじょうび"],["は","ja.g.wa","は"],["9月","month.sep","くがつ"],["9日","n.9","ここのか"],["です。","ja.g.desu","です"]],"uses":["ja.x_gatsu_x_nichi"],"g":"My little sister's birthday is on the ninth of September."},
+  {"id":"ja.7.3.ad1","lesson":3,"role":"look","t":"すみません、木曜日はちょっと…。仕事があります。","p":[["すみません、","ja.sumimasen","すみません"],["木曜日","day.thu","もくようび"],["は","ja.g.wa","は"],["ちょっと…。","ja.g.chotto","ちょっと"],["仕事","ja.g.shigoto","しごと"],["が","ja.g.ga","が"],["あります。","ja.g.arimasu","あります"]],"uses":["ja.sono_hi_wa_chotto","ja.sumimasen"],"g":"I'm sorry, Thursday is a bit ... I have to work."},
+  {"id":"ja.8.5.ad1","lesson":5,"role":"swap","t":"助けて！友だちを呼んでください！","p":[["助けて！","ja.tasukete","たすけて"],["友だち","ja.g.tomodachi","ともだち"],["を","ja.g.wo","を"],["呼んでください！","ja.g.yonde","よんでください"]],"uses":["ja.x_wo_yonde","ja.tasukete"],"g":"Help! Call my friend!"},
+  {"id":"ja.8.5.ad2","lesson":5,"role":"look","t":"息子を呼んでください！","p":[["息子","kin.son","むすこ"],["を","ja.g.wo","を"],["呼んでください！","ja.g.yonde","よんでください"]],"uses":["ja.x_wo_yonde"],"g":"Call my son!"},
+  {"id":"ja.12.1.ad1","lesson":1,"role":"swap","t":"会社にいました。","p":[["会社","ja.kaisha","かいしゃ"],["に","ja.g.ni","に"],["いました。","ja.g.imashita","いました"]],"uses":["ja.x_ni_imashita","ja.kaisha"],"g":"I was at the office."},
+  {"id":"ja.12.2.ad1","lesson":2,"role":"look","t":"会社に行きました。","p":[["会社","ja.kaisha","かいしゃ"],["に","ja.g.ni","に"],["行きました。","ja.g.ikimashita","いきました"]],"uses":["ja.kaisha","ja.x_ni_ikimashita"],"g":"I went to the office."},
+  {"id":"ja.12.5.ad1","lesson":5,"role":"extra","t":"会社の話を聞かせてください。","p":[["会社","ja.kaisha","かいしゃ"],["の","ja.g.no","の"],["話","ja.g.hanashi","はなし"],["を","ja.g.wo","を"],["聞かせてください。","ja.g.kikasete","きかせてください"]],"uses":["ja.kaisha","ja.x_no_hanashi"],"g":"Tell me about your office."}
+ ],
+ "swap": {
+  "ja.2.1.j": "ja.2.1.ad1",
+  "ja.2.1.mum": "ja.2.1.ad2",
+  "ja.2.1.three": "ja.2.1.ad3",
+  "ja.2.5.l": "ja.2.5.ad1",
+  "ja.4.3.n": "ja.4.3.ad1",
+  "ja.6.2.g": "ja.6.2.ad1",
+  "ja.6.2.school830": "ja.6.2.v",
+  "ja.6.2.k": "ja.6.2.ad2",
+  "ja.6.3.e": "ja.6.3.ad1",
+  "ja.6.3.g": "ja.6.3.ad2",
+  "ja.7.1.n": "ja.7.1.ad1",
+  "ja.7.3.d": "ja.7.3.ad1",
+  "ja.8.5.c": "ja.8.5.ad1",
+  "ja.8.5.d": "ja.8.5.ad2",
+  "ja.12.1.b": "ja.12.1.ad1",
+  "ja.12.2.d": "ja.12.2.ad1",
+  "ja.12.5.j": "ja.12.5.ad1"
+ },
+ "you": {
+  "ja.4.1.talk/b": "ja.hataraite_imasu",
+  "ja.4.1.talk/c": "ja.4.1.busy"
+ },
+ "want": {
+  "ja.2.1.talk/a": "this.is",
+  "ja.2.1.use/b": "have.kin",
+  "ja.4.1.talk/b": "do.work",
+  "ja.4.1.talk/c": "state.busy"
+ },
+ "take": {
+  "ja.2.1.talk/a": ["this.is"],
+  "ja.4.1.talk/c": ["state.busy"]
+ },
+ "look": {
+  "ja.6.3.look": {"wrong":["あとで仕事の、公園に行きます。","仕事あとの、公園で行きます。"]},
+  "ja.7.3.look": {"wrong":["すみません、ちょっとは木曜日…。仕事があります。","すみません、仕事が木曜日…。ちょっとあります。"]},
+  "ja.8.5.look": {"wrong":["息子が呼んでください！","呼んでくださいを息子！"]},
+  "ja.12.2.look": {"wrong":["会社に行きますでした。","会社を行きました。"]}
+ },
+ "hide": [
+  "ja.2.5.e",
+  "ja.4.1.o",
+  "ja.4.3.i",
+  "ja.9.2.n",
+  "ja.12.1.i"
+ ],
+ "who": {
+  "ja.0.1.talk": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"こんにちは！","p":[["こんにちは！","ja.konnichiwa","こんにちは"]],"g":"Hello! (a neighbour calls from the beach path)"},
+   "d8": {"id":"d8a","t":"{NAME}さん、はじめまして！ローザです。","p":[["{NAME}","{NAME}"],["さん、","ja.g.san","さん"],["はじめまして！","ja.hajimemashite","はじめまして"],["ローザ","who.rosa","ローザ"],["です。","ja.g.desu","です"]],"g":"Nice to meet you, {NAME}! I'm Rosa.","v":"はじめまして！ローザです。"},
+   "d9": {"id":"d9a","t":"{NAME}さん！ローザです！","p":[["{NAME}","{NAME}"],["さん！","ja.g.san","さん"],["ローザ","who.rosa","ローザ"],["です！","ja.g.desu","です"]],"g":"{NAME}! I'm Rosa!","v":"ローザです！"}
+  }},
+  "ja.0.3.use": {"say": {
+   "c9": {"id":"c9a","t":"ええ、ええ！はい！","p":[["ええ、","ja.g.ee","ええ"],["ええ！","ja.g.ee","ええ"],["はい！","ja.hai","はい"]],"g":"Yes, yes! Here! (she pours a cup of mint tea and puts it in front of you)"}
+  }},
+  "ja.0.4.use": {"say": {
+   "q1": {"id":"q1a","t":"わあ！だれですか？","p":[["わあ！","new","わあ"],["だれですか？","new","だれですか"]],"g":"Wow! Who is that?","who":"rosa"}
+  }},
+  "ja.0.5.talk": {"say": {
+   "e1": {"id":"e1a","t":"日本語ができます！","p":[["日本語","lang.japanese","にほんご"],["が","ja.g.ga","が"],["できます！","ja.g.dekimasu","できます"]],"g":"I can speak Japanese! (Sam, a boy who lives near the beach, has come closer and wants to be noticed too)","who":"sam"}
+  }},
+  "ja.0.5.use": {"who": "rosa", "say": {
+   "a1": {"id":"a1a","t":"わあ！だれですか？","p":[["わあ！","ja.g.waa","わあ"],["だれ","ja.g.dare","だれ"],["です","ja.g.desu","です"],["か？","ja.g.ka","か"]],"g":"Wow! Who is that? (she stops short and points at your monster)"},
+   "b9": {"id":"b9a","t":"友だちですか…。こんにちは…。","p":[["友だち","ja.g.tomodachi","ともだち"],["です","ja.g.desu","です"],["か…。","ja.g.ka","か"],["こんにちは…。","ja.konnichiwa","こんにちは"]],"g":"A friend ... Hello ... (she takes one small step closer)"},
+   "c1": {"id":"c1a","t":"ええと、日本語ができますか？","p":[["ええと、","ja.g.eeto","ええと"],["日本語","lang.japanese","にほんご"],["が","ja.g.ga","が"],["できます","ja.g.dekimasu","できます"],["か？","ja.g.ka","か"]],"g":"Um, can you speak Japanese? (she is asking the monster, and the monster looks at you)"},
+   "c9": {"id":"c9a","t":"へえ！わたしも友だちです！","p":[["へえ！","ja.g.hee","へえ"],["わたし","ja.g.watashi","わたし"],["も","ja.g.mo","も"],["友だち","ja.g.tomodachi","ともだち"],["です！","ja.g.desu","です"]],"g":"Oh! I'm a friend too! (she laughs, is not afraid any more and puts down a jar of honey for your monster)"}
+  }},
+  "ja.2.1.use": {"say": {
+   "b9": {"id":"b9a","t":"ああ、はい。","p":[["ああ、","ja.g.aa","ああ"],["はい。","ja.hai","はい"]],"g":"Ah, yes. (two faces and a lot of hair)"}
+  }}
+ },
+ "both": {
+  "ja.mou_yotei": ["ja.7.3.ad1"]
+ }
+}

@@ -9,13 +9,13 @@ export default async function (C) {
   const { A, P } = C;
   const now = Date.now();
   const NPCS = (await import('../../talk-npcs.js')).default;
-  const q = 'npc=' + encodeURIComponent(NPCS.list[0].id) + '&g=1&ui=en&name=Kai';
+  const q = 'npc=' + encodeURIComponent(NPCS.byId.chef.id) + '&g=1&ui=en&name=Kai';
   // 一笔加时包交易（StoreKit 2 的样子：消耗型，transactionId = originalTransactionId，没有到期时间）
   const mkPack = (U, o) => {
     const id = 'ptx' + crypto.randomBytes(6).toString('hex');
     return Object.assign({
       transactionId: id, originalTransactionId: id, bundleId: 'com.example.echoisland', productId: 'test.time60', purchaseDate: now, originalPurchaseDate: now,
-      quantity: 1, type: 'Consumable', inAppOwnershipType: 'PURCHASED', signedDate: now, environment: 'Sandbox',
+      quantity: 1, type: 'Consumable', inAppOwnershipType: 'PURCHASED', signedDate: now, environment: 'Production',
       appAccountToken: U ? U.me.iapToken : undefined, transactionReason: 'PURCHASE', storefront: 'AUS', price: 4990, currency: 'USD',
     }, o);
   };
@@ -140,7 +140,7 @@ export default async function (C) {
   eq((await me(E)).quota.bank.leftSec, 0, 'me：加时包剩 0');
   // 会员 + 加时包：先用会员每天的 15 分钟
   const V = await C.signup(A, { age: 'adult' });
-  const sub = { transactionId: 'stx' + now, originalTransactionId: 'sotid' + now + Math.random().toString(36).slice(2, 6), bundleId: 'com.example.echoisland', productId: 'test.premium.monthly', purchaseDate: now, expiresDate: now + 30 * 864e5, type: 'Auto-Renewable Subscription', signedDate: now, environment: 'Sandbox', appAccountToken: V.me.iapToken };
+  const sub = { transactionId: 'stx' + now, originalTransactionId: 'sotid' + now + Math.random().toString(36).slice(2, 6), bundleId: 'com.example.echoisland', productId: 'test.premium.monthly', purchaseDate: now, expiresDate: now + 30 * 864e5, type: 'Auto-Renewable Subscription', signedDate: now, environment: 'Production', appAccountToken: V.me.iapToken };
   await post(V, sub); await post(V, mkPack(V, { productId: 'test.time200' }));
   const mv = await me(V);
   eq([mv.plan, mv.quota.talk.leftSec, mv.quota.bank.leftMin], ['monthly', 900, 200], '月付 + 200 分钟的加时包：每天 15 分钟照旧，加时包另算');
@@ -179,6 +179,21 @@ export default async function (C) {
   eq((await A.one('SELECT state FROM bank_tx WHERE tx_id = ?1', t60.transactionId)).state, 'refunded', '那一笔记成 refunded');
   await notify(note('REFUND_REVERSED', t60));
   eq(before - await raw(M), 0, '通知 REFUND_REVERSED：再加回来');
+  // 撤销以后，手机（或者迟到的通知）又拿那次旧的退款来：不再扣；真的又退了一次才扣（migrations/0003）
+  const RV = await C.signup(A, { age: 'adult' }), rvx = mkPack(RV), at = Date.now(), gone = (o, w) => Object.assign({}, rvx, { revocationDate: w, revocationReason: 0, signedDate: at }, o);
+  await post(RV, rvx); await notify(note('REFUND', gone({}, at)));
+  const v0 = await raw(RV);
+  await notify(note('REFUND_REVERSED', gone({}, at), { signedDate: at + 5000 }));
+  const s1 = await post(RV, gone({}, at)), s2 = await post(RV, gone({ signedDate: at + 9000 }, at));
+  await notify(note('REFUND', gone({}, at)));
+  eq([v0, s1.status, s1.json.pack.state, s2.status, await raw(RV)], [0, 200, 'credited', 200, 3600], '撤销退款以后手机又交上那次旧的退款（签得早、签得晚）、退款的通知也又来一次：200 credited，分钟不再扣');
+  await post(RV, gone({ signedDate: at + 20000 }, at + 20000));
+  eq(await raw(RV), 0, '撤销以后又退了一次（退款时间更晚）：扣一次');
+  // 撤销的通知比退款的通知先到
+  const RW = await C.signup(A, { age: 'adult' }), rwx = mkPack(RW);
+  await notify(note('REFUND_REVERSED', rwx, { signedDate: at + 5000 }));
+  await notify(note('REFUND', Object.assign({}, rwx, { revocationDate: at })));
+  eq([(await post(RW, rwx)).status, await raw(RW)], [200, 3600], '撤销的通知先到、退款的通知后到：分钟在，只加一次');
   // 余额不够扣：记成负数，聊不了；下次买先抵
   const N = await C.signup(A, { age: 'adult' });
   const dn = await dayOf(N);

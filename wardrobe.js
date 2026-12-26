@@ -106,26 +106,32 @@
     const c = course(), w = word(id, c), r = E.lang && E.lang.script !== 'latin' && E.S.settings.ruby !== false;
     return '<b class="fd-w ft-w" lang="' + (c === 'zh' ? 'zh-CN' : c) + '">' + (r ? w.seg.map(([t, y]) => (y ? '<ruby>' + E.esc(t) + '<rt>' + E.esc(y) + '</rt></ruby>' : E.esc(t))).join('') : E.esc(w.t)) + '</b>';
   }
-  const base = () => H.look(), idOf = () => (root.EchoPeople ? root.EchoPeople.modelOf(base()) : 'boy');
+  const base = () => H.look(), idOf = () => root.EchoPeople.modelOf(base());
+  // 成年人在这里换样子（people.js 的 hero）：两个大人的头像。孩子没有这一行：男孩女孩在开场选，家长在家庭定制里改
+  const hero = () => (root.EchoPeople && root.EchoPeople.hero) || null;
+  const faces = () => (hero() && hero().grown() ? '<div class="ft-faces" role="group" aria-label="' + hx('su.av.pick') + '" style="display:flex;gap:8px">' + hero().ids().map((id, i) => {
+    const on = id === hero().id(E.S);
+    return '<button data-act="ftFace" data-k="' + id + '" aria-pressed="' + on + '" aria-label="' + hx('su.av.n', { n: i + 1 }) + '" style="width:50px;height:50px;padding:0;border-radius:50%;background:var(--foam);border:3px solid ' + (on ? 'var(--lagoon)' : 'transparent') + '"><img alt="" src="' + B() + 'people2d/' + id + '_p.webp" style="display:block;width:44px;height:44px;border-radius:50%"></button>';
+  }).join('') + '</div>' : '');
   const pic = (id, cls) => '<img class="' + cls + '" data-ft="' + id + '" alt="" decoding="async" src="' + E.esc(pic2d(idOf(), id, false) || B() + 'people2d/' + idOf() + '.webp') + '">';
   function panel() {
     const s = stateOf(E.S, sel), mean = sel ? meanOf(sel, course(), ui()) : null, [price, get] = sel ? LIST[sel] : [0];
     const act = s === 'on' ? '<button class="btn wide" disabled>' + hx('ft.on') + '</button>' : s === 'own' ? '<button class="btn wide" data-act="ftWear">' + hx('ft.wear') + '</button>' : s === 'buy' ? '<button class="btn sun wide" data-act="ftBuy">' + hx('ft.buy', { n: price }) + '</button>'
       : s === 'poor' ? '<button class="btn wide" disabled>' + hx('ft.poor', { n: price, m: price - E.S.coins }) + '</button>' : '<button class="btn wide" disabled>' + hx('ft.get.' + get) + '</button>';
-    return '<div class="ft-me">' + pic(sel, 'ft-big') + '</div><div class="ft-info">' + (sel ? '<button class="ft-say" data-act="ftSay" aria-label="' + hx('ft.hear', { w: word(sel, course()).t }) + '">' + wordHTML(sel) + ' <span aria-hidden="true">🔊</span></button>' + (mean ? '<small>' + E.esc(mean) + '</small>' : '') : '<b class="ft-w">' + hx('ft.own') + '</b>') + act + '<small class="ft-have">' + hx('ft.have', { n: E.S.coins }) + '</small></div>';
+    return '<div class="ft-me">' + pic(sel, 'ft-big') + '</div><div class="ft-info">' + (sel ? '<button class="ft-say" data-act="ftSay" aria-label="' + hx('ft.hear', { w: word(sel, course()).t }) + '">' + wordHTML(sel) + ' <span aria-hidden="true">🔊</span></button>' + (mean ? '<small>' + E.esc(mean) + '</small>' : '') : '<b class="ft-w">' + hx('ft.own') + '</b>') + act + '<small class="ft-have">' + hx('ft.have', { n: E.S.coins }) + '</small>' + faces() + '</div>';
   }
   const tile = id => { const s = stateOf(E.S, id); return '<button class="ft-i' + (id === sel ? ' sel' : '') + (s === 'on' || s === 'own' ? '' : ' no') + '" data-act="ftPick" data-k="' + id + '" aria-pressed="' + (id === sel) + '" aria-label="' + (id ? hx('ft.pick', { w: word(id, course()).t }) : hx('ft.own')) + '">' + pic(id, 'ft-pic') + '<em>' + (s === 'on' ? '✓' : s === 'own' ? '' : s === 'lock' ? '🏆' : '💰' + LIST[id][0]) + '</em></button>'; };
   function sheet() {
     const first = !recOf(E.S).v, got = settle(E.S); if (sel == null || first) sel = first ? GIFT1 : recOf(E.S).on; if (got.length) H.save();
-    E.openModal('<h2>' + hx('ft.title') + '</h2><div class="ft-top" id="ft-top">' + panel() + '</div><div class="ft-grid" id="ft-grid">' + [''].concat(IDS).map(tile).join('') + '</div><button class="btn wide ghost" data-act="wMenu">' + hx('ft.back') + '</button>');
-    got.forEach(k => E.toast(tx('ft.gift', { w: word(k, course()).t }), 'gold'));
+    E.openModal('<h2>' + hx('ft.title') + got.map(k => '<small class="ft-gift">' + hx('ft.gift', { w: word(k, course()).t }) + '</small>').join('') + '</h2><div class="ft-top" id="ft-top">' + panel() + '</div><div class="ft-grid" id="ft-grid">' + [''].concat(IDS).map(tile).join('') + '</div><button class="btn wide ghost" data-act="wMenu">' + hx('ft.back') + '</button>');
   }
   function refresh() { const a = document.getElementById('ft-top'), b = document.getElementById('ft-grid'); if (!a || !b) return; const y = b.scrollTop; a.innerHTML = panel(); b.innerHTML = [''].concat(IDS).map(tile).join(''); b.scrollTop = y; }
   const changed = () => { H.save(); if (E.renderTop) E.renderTop(); refresh(); };
   const actions = {
     ftOpen: () => { sel = null; sheet(); }, ftSay: () => { if (sel) speak(sel); },
     ftPick: t => { sel = t.dataset.k || ''; refresh(); if (sel) speak(sel); },
-    ftWear: () => { if (wear(E.S, sel)) { E.SFX.ok ? E.SFX.ok() : E.SFX.coin(); changed(); } },
+    ftFace: t => { if (hero() && hero().grown() && hero().set(E.S, t.dataset.k)) changed(); },
+    ftWear: () => { if (wear(E.S, sel)) { E.SFX.ok ? E.SFX.ok(0) : E.SFX.coin(); changed(); } },
     ftBuy: () => { if (buy(E.S, sel)) { E.SFX.coin(); changed(); } },
   };
   Object.assign(API, {

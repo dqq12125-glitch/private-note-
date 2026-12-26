@@ -103,10 +103,10 @@
    "lesson": 2,
    "n": 3,
    "kind": "frame",
-   "t": "Cuesta {N} monedas.",
-   "p": [["Cuesta", "es.g.cuesta"], ["{N}", "{N}"], ["monedas.", "es.g.monedas"]],
+   "t": "Cuesta {N:f} monedas.",
+   "p": [["Cuesta", "es.g.cuesta"], ["{N:f}", "{N}"], ["monedas.", "es.g.monedas"]],
    "g": "It costs {N} coins.",
-   "ok": ["Cuesta {N}.", "{N} monedas.", "Son {N} monedas.", "Vale {N} monedas."],
+   "ok": ["Cuesta {N}.", "{N:f} monedas.", "Son {N:f} monedas.", "Vale {N:f} monedas."],
    "ex": "es.1.2.b"
   },
   {
@@ -342,7 +342,7 @@
    "t": "¿Cuánto es en total?",
    "p": [["¿Cuánto", "es.g.cuanto"], ["es", "es.g.es"], ["en", "es.g.en"], ["total?", "es.g.total"]],
    "g": "How much is it all together?",
-   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?"],
+   "ok": ["¿Cuánto es?", "¿Cuánto es todo?", "¿Cuánto sería?", "¿Cuánto te debo?", "¿Cuánto le debo?", "¿Cuánto es el total?"],
    "note": "the whole bill; ¿Cuánto cuesta? asks about one thing"
   },
   {
@@ -1653,7 +1653,7 @@
      "want": "tell.price",
      "take": ["tell.price"],
      "plus": ["{N}.", "Son {N}.", "Es {N}.", "¿{N}?"],
-     "you": "es.1.2.b",
+     "you": "es.1.2.b", "_expect": {"n":4,"retry":"b8"},
      "show": ["es.cuesta_x"],
      "react": [
       {
@@ -1711,7 +1711,7 @@
      "want": "tell.price",
      "take": ["tell.price"],
      "plus": ["{N}.", "Son {N}.", "Es {N}.", "No, {N}."],
-     "you": "es.1.2.c",
+     "you": "es.1.2.c", "_expect": {"n":5,"retry":"d8"},
      "show": ["es.cuesta_x"],
      "react": [
       {
@@ -1992,7 +1992,7 @@
      "want": "want.x",
      "take": ["want.x", "thing.bag"],
      "plus": ["Bolsas, por favor.", "Y bolsas, por favor.", "Quiero bolsas, por favor.", "{N} bolsas, por favor.", "¿Tienes bolsas?"],
-     "you": "es.1.3.t1",
+     "you": "es.1.3.t1", "_expect": 2,
      "show": ["es.una_bolsa"],
      "next": ["c", "c2"]
     },
@@ -2011,7 +2011,7 @@
      "want": "want.n",
      "take": ["want.n"],
      "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
-     "you": "es.1.3.t2",
+     "you": "es.1.3.t2", "_expect": 2,
      "show": ["es.n_por_favor"],
      "react": [
       {
@@ -2058,7 +2058,7 @@
      "want": "want.n",
      "take": ["want.n", "say.yes"],
      "plus": ["{N}.", "{N} bolsas, por favor.", "{N} bolsas."],
-     "you": "es.1.3.t2",
+     "you": "es.1.3.t2", "_expect": 2,
      "show": ["es.n_por_favor"],
      "react": [
       {
@@ -2520,7 +2520,7 @@
      "want": "price.high",
      "take": ["price.high", "say.no"],
      "plus": ["No, {N}.", "No, {N} monedas.", "No, son {N}.", "¡Es demasiado!", "{N} no.", "No, {N} no."],
-     "you": "es.es_mucho",
+     "you": "es.es_mucho", "_expect": {"red":16,"blue":12},
      "show": ["es.es_mucho"],
      "react": [
       {
@@ -2562,7 +2562,7 @@
      "want": "tell.price",
      "take": ["tell.price"],
      "plus": ["No, {N} monedas.", "No, {N}.", "{N} monedas.", "{N}.", "No, son {N} monedas.", "No, son {N}.", "Son {N} monedas."],
-     "you": "es.1.5.t2",
+     "you": "es.1.5.t2", "_expect": {"red":16,"blue":12},
      "show": ["es.cuesta_x"],
      "react": [
       {
@@ -2613,7 +2613,7 @@
      "want": "tell.price",
      "take": ["tell.price"],
      "plus": ["No, {N} monedas.", "No, {N}.", "{N} monedas.", "{N}.", "No, son {N} monedas.", "No, son {N}.", "Son {N} monedas."],
-     "you": "es.1.5.t3",
+     "you": "es.1.5.t3", "_expect": {"red":16,"blue":12},
      "show": ["es.cuesta_x"],
      "react": [
       {

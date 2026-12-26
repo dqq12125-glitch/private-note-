@@ -25,6 +25,8 @@
       'ib.n3.lab': '🔬 实验室在二楼，音乐教室旁边（走廊尽头有楼梯）', 'ib.n3.c5': '❓ 问问二楼的同学：五班在哪儿？', 'ib.n3.c52': '🏫 五班在实验室旁边，快去堵住低语！',
       'ib.n3g.now': '🧑‍🏫 教室换座：对着黑板按 A 答题，答对开门（{n}/3）', 'ib.n3g.done': '🦉 三间教室都过了！去见猫头鹰校长',
       'ib.n4.hall': '🐙 八爪博士在挑战馆等你', 'ib.n4.lab': '🧪 去八爪博士的实验室（镇子中间的玻璃圆顶）', 'ib.n4.dish': '📡 嘘声团在东边的卫星天线旁',
+      'ib.n2g.colour': '🌳 听描述，找到站在那个颜色上的人，走过去按 A · {list}<br><small>对着墙上的全家福按 A，可以再听一遍</small>',
+      'ib.n4g.days': '📅 按听到的顺序踩星期 · {k}（{n}/4）<br><small>对着喇叭按 A 重听</small>',
       'ib.n4g.done': '🐙 两张课程表都对了！去见八爪博士', 'ib.n4g.now': '📅 按广播的顺序踩学科开关：第 {k} 张课程表（{n}/4）<br><small>对着墙角的喇叭按 A 可以再听一遍</small>',
       // 别的课（.c）：按钮上的英语词换成这门语言的（{w}，台词翻译表的 terms.ui）
       'ib.opt.sure.c': '⚔️ 好呀 {w}', 'ib.opt.next.c': '下次吧 {w}',
@@ -39,6 +41,8 @@
       'ib.n3.lab': '🔬 The lab is upstairs, next to the music room (the stairs are at the end of the hall)', 'ib.n3.c5': '❓ Ask a student upstairs: where is Class Five?', 'ib.n3.c52': '🏫 Class Five is next to the lab. Go and stop Whisper!',
       'ib.n3g.now': '🧑‍🏫 Seat swap: press A at the blackboard and answer. A right answer opens the door ({n}/3)', 'ib.n3g.done': '🦉 You passed all three classrooms! Go and see Principal Owl',
       'ib.n4.hall': '🐙 Doctor Octo is waiting in the Challenge Hall', 'ib.n4.lab': '🧪 Go to Doctor Octo\'s lab (the glass dome in the middle of town)', 'ib.n4.dish': '📡 Hush Crew is by the satellite dish in the east',
+      'ib.n2g.colour': '🌳 Listen, find the person on that colour and press A · {list}<br><small>Press A at the family photo on the wall to hear it again</small>',
+      'ib.n4g.days': '📅 Step on the days in the order you hear · {k} ({n}/4)<br><small>Press A at the speaker to listen again</small>',
       'ib.n4g.done': '🐙 Both timetables are right! Go and see Doctor Octo', 'ib.n4g.now': '📅 Step on the subject switches in the order you hear: timetable {k} ({n}/4)<br><small>Press A at the speaker in the corner to hear it again</small>',
       'ib.opt.sure.c': '⚔️ {w}', 'ib.opt.next.c': '{w}',
       'ib.opt.sure': '⚔️ Sure!', 'ib.opt.next': 'Next time', 'ib.toast.items': '🧪 Big Potion +2   ✨ Energy Fruit +1',
@@ -167,7 +171,7 @@
       { id: 'gran', fam: 'gran', real: true, x: 22, y: 27, face: 'down', name: 'Old Lady', g: 'f', look: LK.gran2, role: 'story', hideIf: 'f2gran',
         say: [['These flowers are so pretty. Where is my grandson?', '这些花真好看。我的小孙子去哪儿了？']] },
       { id: 'granB', fam: 'gran', x: 13, y: 21, face: 'down', name: 'Granny May', g: 'f', look: LK.granB, role: 'story',
-        no: ['No, dear. I have white hair, but I love cats, not flowers.', '不是哦，孩子。我头发是白的，可我喜欢猫，不喜欢花。'],
+        no: ['No, dear. I have white hair, but I love cats, not flowers.', '不是哦。我头发是白的，可我喜欢猫，不喜欢花。'],
         say: [['These are my grandchildren in the photo.', '照片里这些是我的孙子孙女。']], speak: 'These are my grandchildren.', speakZh: '这些是我的孙子孙女。' },
       { id: 'granC', fam: 'gran', x: 24, y: 28, face: 'left', name: 'Grandpa Joe', g: 'm', look: LK.grandpa2, role: 'story',
         no: ['Ha ha! I love flowers, but I\'m a grandpa, not a grandma!', '哈哈！我是喜欢花，可我是爷爷，不是奶奶！'],
@@ -180,6 +184,9 @@
       { id: 'quiz', x: 11, y: 13, face: 'down', role: 'quiz' },
       { id: 'kid', x: 29, y: 32, face: 'up', name: 'Little Lucy', g: 'f', look: 'kidF', role: 'talk',
         say: [['I have a little brother. He is a baby!', '我有一个弟弟，他还是个小宝宝！'], ['Do you have a brother?', '你有兄弟吗？']], speak: 'I have a little brother.', speakZh: '我有一个弟弟。' },
+      // 给每家拍全家福的人（没有委托：每座小镇至少留一个平常的人，finds.js 每天才挑得出谁想要东西；tests/basket.test.js）
+      { id: 'photo', role: 'talk', x: 20, y: 23, look: 'brown', name: 'Photographer Theo', g: 'm', face: 'down',
+        say: [['I take family photos. Everybody, smile!', '我给大家拍全家福。来，笑一笑！'], ['How many people are there in your family?', '你家有几口人？']], speak: 'There are four people in my family.', speakZh: '我家有四口人。' },
     ],
   });
   // 树医生的小木屋（送开路）
@@ -209,6 +216,28 @@
 
   // 挑战馆「家族树迷宫」：三间花盆迷宫，按描述找到奶奶、爸爸、妹妹，对应的机关门才开
   // 机关门从上往下编号：0 通岛主（妹妹），1 通第三间（爸爸），2 通第二间（奶奶）
+  // 公开课用脚下的色块区分相似造型，和人物的衣服、身高比例无关。
+  // @i18n-content 四门课的听力题和示范句，按课程语言选
+  const hallWord = (C, a) => a[({ es: 1, ja: 2, zh: 3 })[C.E.course] || 0];
+  const family2 = {
+    gran: [['The woman is on red.', 'La mujer está en el rojo.', '女の人は赤の上です。', '那位女士站在红色上。'], ['red', 'rojo', '赤', '红色']],
+    dad: [['The father is tall. He is on blue.', 'El padre es alto. Está en el azul.', 'お父さんはせが高いです。青の上です。', '爸爸个子很高。他站在蓝色上。'], ['blue', 'azul', '青', '蓝色']],
+    sis: [['She has long hair. She is on yellow.', 'Tiene el pelo largo. Está en el amarillo.', '女の子はかみが長いです。黄色の上です。', '她有长头发。她站在黄色上。'], ['yellow', 'amarillo', '黄色', '黄色']],
+  };
+  // 三座门厅（第 2、3、4 岛）里日语、中文每一句的读音（写法见 story.js 的 reads）
+  const READ_B = {
+    ja: ['女の人は[おんなのひとは]|赤の[あかの]|上です。[うえです]', 'お父さんは[おとうさんは]|せが|高いです。[たかいです]|青の[あおの]|上です。[うえです]',
+      '女の子は[おんなのこは]|かみが|長いです。[ながいです]|黄色の[きいろの]|上です。[うえです]', '赤[あか]', '青[あお]', '黄色[きいろ]',
+      '学校は[がっこうは]|いくつ|ありますか。', '一つです。[ひとつです]', '二つです。[ふたつです]', '三つです。[みっつです]', '店は[みせは]|どこですか。', '学校は[がっこうは]|どこですか。',
+      '学校の[がっこうの]|前です。[まえです]', '店の[みせの]|となりです。', '学生です。[がくせいです]',
+      '月曜日[げつようび]', '火曜日[かようび]', '水曜日[すいようび]', '木曜日[もくようび]', '金曜日[きんようび]', '土曜日[どようび]', '日曜日[にちようび]'],
+    zh: ['那位[nà wèi]|女士[nǚ shì]|站在[zhàn zài]|红色[hóng sè]|上。[shang]', '爸爸[bà ba]|个子[gè zi]|很高。[hěn gāo]|他[tā]|站在[zhàn zài]|蓝色[lán sè]|上。[shang]',
+      '她[tā]|有[yǒu]|长[cháng]|头发。[tóu fa]|她[tā]|站在[zhàn zài]|黄色[huáng sè]|上。[shang]', '红色[hóng sè]', '蓝色[lán sè]', '黄色[huáng sè]',
+      '有[yǒu]|几个[jǐ gè]|学校？[xué xiào]', '一个。[yí gè]', '两个。[liǎng gè]', '三个。[sān gè]', '商店[shāng diàn]|在[zài]|哪儿？[nǎr]', '学校[xué xiào]|在[zài]|哪儿？[nǎr]',
+      '在[zài]|学校[xué xiào]|前面。[qián miàn]', '在[zài]|商店[shāng diàn]|旁边。[páng biān]', '谢谢。[xiè xie]', '不是。[bú shì]', '我[wǒ]|是[shì]|学生。[xué sheng]',
+      '星期一[xīng qī yī]', '星期二[xīng qī èr]', '星期三[xīng qī sān]', '星期四[xīng qī sì]', '星期五[xīng qī wǔ]', '星期六[xīng qī liù]', '星期天[xīng qī tiān]'],
+  };
+  // @i18n-content-end
   EM.define('i2G', { markKinds: ['statue', 'statue', 'photo', 'photo', 'photo'],  // @i18n-content 地图名、副标题是数据：英语界面用 en 字段和通用的岛名（world.js placeName）
     kind: 'inside', z: 2, room: 'G', name: '温馨家庭岛挑战馆', en: 'Family Hall', sub: '家族树迷宫',
     rows: [  // @i18n-content-end
@@ -238,6 +267,7 @@
       'WWWWWWWWeWWWWWWWW',
     ],
     links: { e: 't2' },
+    paint: { r: '#ef4444', b: '#2563eb', y: '#ffdc35' },
     people: [
       { id: 'leader', role: 'leader', x: 8, y: 2, face: 'down', name: 'Granny Turtle', g: 'f', look: { id: 'grannyT', skin: '#f6d5bd', hair: '#f5f5f5', style: 'bun', eye: '#2e7d32', shirt: '#a5d6a7', coat: '#2e7d32', bottom: '#1b5e20', skirt: true, glasses: true, shoes: '#5d4037' } },
       // 第一间：找奶奶（白头发、戴眼镜）
@@ -1128,7 +1158,7 @@
     await C.talk([
       nar("Tim's family is together again!", '蒂姆一家终于团聚了！', { onShow: () => { C.E.SFX.win(); C.E.confetti(100); } }),
       T('Mom! Dad! Grandma!', '妈妈！爸爸！奶奶！'),
-      D('Thank you, young trainer!', '谢谢你，小训练师！'),
+      D('Thank you, trainer!', '谢谢你，训练师！'),
       G('Oh! Look at the windmill field. That scarecrow is moving!', '哎呀！看风车田，那个稻草人在动！'),
       D('That is not our scarecrow. It must be Team Hush!', '那不是我们家的稻草人，肯定是嘘声团！'),
     ]);
@@ -1175,19 +1205,40 @@
   const PHOTO2 = { '2,20': 'gran', '2,14': 'dad', '14,8': 'sis' };
   const cur2 = C => ORDER2.find(k => !C.gateOpen(G2[k].gate));
   const turtle = C => { const n = C.npc(q => q.role === 'leader'); return L.sayer('Granny Turtle', n ? n.look : 'granny', 'f'); };
-  const hint2 = (C, k) => { const T = turtle(C), f = G2[k]; return [T(f.desc[0], '（仔细听广播：要找的' + f.zh + '长什么样？）', { hideEn: true }), L.ask(T, f.q[0], f.q[1], f.right, f.wrong), T(f.desc[0], f.desc[1])]; };
+  const hint2 = (C, k) => {
+    const T = turtle(C), f = G2[k];
+    if (C.E.teach) {
+      const [desc, colour] = family2[k], line = hallWord(C, desc);
+      const wrong = ORDER2.filter(id => id !== k).map(id => hallWord(C, family2[id][1]));
+      return [T(line, '', L.ownHear('st.hall.listen')),
+        L.ask(T, line, '', hallWord(C, colour), wrong, L.ownHear('st.hall.pick')),
+        T(line, desc[3], L.own(C, desc[0], desc[3]))];
+    }
+    return [T(f.desc[0], '（仔细听广播：要找的' + f.zh + '长什么样？）', { hideEn: true }), L.ask(T, f.q[0], f.q[1], f.right, f.wrong), T(f.desc[0], f.desc[1])];
+  };
   function note2g(C) {
     const k = cur2(C);
-    C.note(k ? hx('ib.n2g.tree', { list: ORDER2.map(q => (C.gateOpen(G2[q].gate) ? '✅' : q === k ? '👉' : '⬜') + lb(G2[q])).join(' → ') }) : tx('ib.n2g.done'));
+    // 公开课没有海龟奶奶开头那几句说明：该做什么（听、找站在那个颜色上的人、按 A）写在这里
+    C.note(k ? hx(C.E.teach ? 'ib.n2g.colour' : 'ib.n2g.tree', { list: ORDER2.map(q => (C.gateOpen(G2[q].gate) ? '✅' : q === k ? '👉' : '⬜') + lb(G2[q])).join(' → ') }) : tx('ib.n2g.done'));
   }
   async function gym2Enter(C) {
+    if (C.E.teach) {
+      L.reads(C, READ_B);
+      const m = C.map;
+      m.over = m.grid.map(row => Array(row.length).fill('.'));
+      for (const n of m.npcs) {
+        const colour = { g1: 'r', g1b: 'b', g2: 'b', g2b: 'y', g3: 'y', g3b: 'r' }[n.id];
+        if (colour) C.setOver(n.x, n.y, colour);
+      }
+      C.refresh();
+    }
     const k = cur2(C), T = turtle(C);
     if (k && !C.flag('g2hi')) {
-      await C.talk([
-        T('Welcome to my Family Tree, dear!', '欢迎来到我的家族树，孩子！'),
+      await C.talk((C.E.teach ? [] : [
+        T('Welcome to my Family Tree, dear!', '欢迎来到我的家族树！'),
         T('Find my family: the grandma, the dad and the little sister.', '找到我的家人：奶奶、爸爸和妹妹。'),
         T('Ask them: "Are you the grandma?" If you ask the wrong one... back you go!', '问他们：“您是奶奶吗？”问错了人……就回到这间屋子的起点！'),
-      ].concat(hint2(C, k)));
+      ]).concat(hint2(C, k)));
       C.set('g2hi');
     }
     note2g(C);
@@ -1195,17 +1246,19 @@
   async function gym2Talk(C, n) {
     const S = say(n), f = G2[n.fam], T = turtle(C);
     C.faceEach(n);
-    if (C.gateOpen(f.gate)) { await C.talk([S(n.ok ? 'Go on, dear! Granny is waiting.' : 'Good luck!', n.ok ? '去吧，孩子！奶奶在等你。' : '加油！')]); return; }
-    const q = L.speak(C, 'Are you the ' + f.en + '?', '问一问：您是' + f.zh + '吗？');
+    if (C.gateOpen(f.gate)) { await C.talk([S(n.ok ? 'Go on, dear! Granny is waiting.' : 'Good luck!', n.ok ? '去吧！奶奶在等你。' : '加油！')]); return; }
+    const q = C.E.teach ? L.speak(C, hallWord(C, family2[n.fam][1]), family2[n.fam][1][3], L.own(C, family2[n.fam][1][0], family2[n.fam][1][3])) : L.speak(C, 'Are you the ' + f.en + '?', '问一问：您是' + f.zh + '吗？');
     if (n.ok) {
       await C.talk([q, S('Yes, I am! You found me!', '是的，就是我！你找到我了！', { onShow: () => C.E.SFX.win() })]);
       C.openGate(f.gate, true);
       const k = cur2(C);
-      await C.talk(k ? [T('Well done! The next door is open.', '真棒！下一扇门打开了。')].concat(hint2(C, k)) : [T('You found my whole family! Come and see me, dear.', '你把我的家人都找齐了！来见我吧，孩子。')]);
+      await C.talk(k ? [T('Well done! The next door is open.', '真棒！下一扇门打开了。')].concat(hint2(C, k)) : [T('You found my whole family! Come and see me, dear.', '你把我的家人都找齐了！来见我吧。')]);
       note2g(C);
       return;
     }
-    await C.talk([q, S(n.no[0], n.no[1]), nar('Wrong person! Back to the start of this room.', '找错人啦！回到这间屋子的起点。', { onShow: () => C.E.SFX.bad && C.E.SFX.bad() })]);
+    const desc = family2[n.fam][0];
+    const retry = C.E.teach ? T(hallWord(C, desc), desc[3], L.own(C, desc[0], desc[3])) : S(n.no[0], n.no[1]);
+    await C.talk([q, retry, nar('Wrong person! Back to the start of this room.', '找错人啦！回到这间屋子的起点。', { onShow: () => C.E.SFX.bad && C.E.SFX.bad() })]);
     C.teleport(f.start[0], f.start[1], 'up');
   }
 
@@ -1221,15 +1274,15 @@
       S('Cool! Now let\'s battle! I got stronger!', '酷！现在来对战吧！我变强了！'),
     ]);
     const res = await L.rivalFight(C, 2);
-    if (res === 'win') await C.talk([S('Wow! Your monsters love you like a family!', '哇！你的怪兽像家人一样爱你！'), S('I\'m going to Campus Island. See you at school!', '我要去校园岛了，学校见！')]);
-    else await C.talk([S('See you at school on Campus Island!', '校园岛的学校见！')]);
+    if (res === 'win') await C.talk([S('Wow! Your monsters love you like a family!', '哇！你的怪兽像家人一样爱你！'), S('I will train harder. See you on the next island!', '我也要更努力地训练。下个岛见！')]);
+    else await C.talk([S('See you on Campus Island!', '校园岛见！')]);
     C.set('rival2');
     await C.walk(r, 'up', 6, 140);
     C.remove(r);
   }
 
   ST.isle(2, {
-    busy: ['The Family Crystal is gone, dear. I can\'t think about battles now.', '孩子，家庭水晶不见了，我现在没心思对战。'],
+    busy: ['The Family Crystal is gone, dear. I can\'t think about battles now.', '家庭水晶不见了，我现在没心思对战。'],
     enter(C) {
       const id = C.map.id;
       if (id === 't2') return C.flag('f2call') ? () => note2(C) : () => momCall(C);
@@ -1290,7 +1343,7 @@
     await Promise.all([C.walk(t, 'down', 3, 170), C.walk(r, 'down', 3, 170)]);
     C.facePlayer('up');
     await C.talk([
-      B('Oh, hello! Are you a new student?', '哦，你好！你是新同学吗？'),
+      B('Oh, hello! Are you new here?', '哦，你好！你是新来的吗？'),
       B('Team Hush is in our school! They want to stop our English class!', '嘘声团闯进我们学校了！他们要取消我们的英语课！'),
       RS('{name}! I saw a woman in a purple coat. She ran into the school building!', '{name}！我看见一个穿紫色外套的女人，她跑进教学楼了！'),
       B('That is Whisper, a leader of Team Hush. She took our School Crystal!', '她是嘘声团的干部低语，她偷走了我们的校园水晶！'),
@@ -1373,7 +1426,7 @@
     C.set('f3grunt');
     const r = C.npc(q => q.id === 'rv3');
     // @i18n-content 台词的中文意思（藏在条件表达式里），英语界面用 gloss 不显示
-    if (r) await C.talk([rivalS(C)('Class Five? Where is it? Let\'s ask Sam in the hall!', '五班？在哪儿呢？我们问问走廊里的萨姆吧！')]);
+    const RV = rivalS(C); if (r) await C.talk([RV('Class Five? Where is it? Let\'s ask Sam in the hall!', '五班？在哪儿呢？我们问问走廊里的萨姆吧！')]);
     // @i18n-content-end
     note3(C);
   }
@@ -1398,7 +1451,7 @@
     const W = say(n), RS = rivalS(C);
     C.faceEach(n);
     await C.talk([
-      W('Shh... You found me, little trainer.', '嘘……你找到我了，小训练师。'),
+      W('Shh... You found me, trainer.', '嘘……你找到我了，训练师。'),
       W('English class is so noisy. I will erase every word on this blackboard.', '英语课太吵了。我要把黑板上的每个词都擦掉。'),
       RS('No way! We love English class!', '休想！我们最喜欢英语课了！'),
       L.speak(C, 'Give back the School Crystal!', '大声说：把校园水晶还回来！'),
@@ -1428,8 +1481,8 @@
     let fight = false;
     await C.talk([
       K('{name}! Hi! It\'s me, Kai!', '{name}！嗨！是我，小凯！'),
-      K('I came to see your school. It\'s so big!', '我来看看你的学校，好大呀！'),
-      L.ask(K, 'Is there a library in your school?', '你们学校有图书馆吗？', 'Yes, there is.', ['Yes, it is.', 'Yes, I am.']),
+      K('I came to see this school. It\'s so big!', '我来看看这所学校，好大呀！'),
+      L.ask(K, 'Is there a library in this school?', '这所学校有图书馆吗？', 'Yes, there is.', ['Yes, it is.', 'Yes, I am.']),
       K('Cool! I\'m training hard, too. My monsters are getting stronger.', '真棒！我也在努力训练，我的怪兽越来越强了。'),
       K('Can we have a small battle? Just a little one...', '我们可以来一场小小的对战吗？就一小场……', { kind: 'choice', opts: [{ html: tx('ib.opt.sure', { w: uiW('Sure!') }), cls: 'sun' }, { html: tx('ib.opt.next', { w: uiW('Next time') }) }], pick: i => { fight = !i; return []; } }),
     ]);
@@ -1458,6 +1511,16 @@
     '3,6': { gate: 0, seat: [3, 11], intro: [['Classroom 3. The blackboard says: "Our classroom is on the third floor."', '第三间教室。黑板上写着：“我们的教室在三楼。”']],
       q: ['Which floor is our classroom on?', '我们的教室在几楼？'], right: 'The third floor.', wrong: ['Room three.', "It's clean."] },
   };
+  // @i18n-content 公开课黑板题。前两题从回答的含义判断，最后一题数图片。
+  const school3 = [
+    [['How many schools are there?', '¿Cuántas escuelas hay?', '学校はいくつありますか。', '有几个学校？'],
+      ['Two.', 'Dos.', '二つです。', '两个。'], ['One.', 'Una.', '一つです。', '一个。'], ['Three.', 'Tres.', '三つです。', '三个。']],
+    [['Where is the shop?', '¿Dónde está la tienda?', '店はどこですか。', '商店在哪儿？'],
+      ["It's in front of the school.", 'Está delante de la escuela.', '学校の前です。', '在学校前面。'], ['Thank you.', 'Gracias.', 'ありがとう。', '谢谢。'], ['Two.', 'Dos.', '二つです。', '两个。']],
+    [['Where is the school?', '¿Dónde está la escuela?', '学校はどこですか。', '学校在哪儿？'],
+      ["It's next to the shop.", 'Está al lado de la tienda.', '店のとなりです。', '在商店旁边。'], ['No.', 'No.', 'いいえ。', '不是。'], ['I am a student.', 'Soy estudiante.', '学生です。', '我是学生。']],
+  ];
+  // @i18n-content-end
   const board = (en, zh, x) => Object.assign({ who: 'Blackboard', emo: '🧑‍🏫', en, zh }, x || {});
   function note3g(C) {
     const n = [2, 1, 0].filter(g => C.gateOpen(g)).length;
@@ -1478,6 +1541,11 @@
   async function board3(C, b) {
     if (C.gateOpen(b.gate)) { await C.talk([board('The door is open. Go to the next classroom!', '门已经开了，去下一间教室吧！')]); return; }
     let ok = false;
+    if (C.E.teach) {
+      L.reads(C, READ_B);
+      const rows = school3[b.gate], [question, right, ...wrong] = rows.map(a => hallWord(C, a));
+      b = { ...b, intro: [], q: [question, rows[0][3]], right, wrong, x: { ...L.own(C, rows[0][0], rows[0][3]), pic: b.gate === 0 ? '🏫 🏫' : undefined } };
+    }
     await C.talk(b.intro.map(([en, zh]) => board(en, zh)).concat([L.ask(board, b.q[0], b.q[1], b.right, b.wrong, Object.assign({
       pass: () => { ok = true; return [board('Correct! The door is open.', '答对了！门开了。')]; },
       fail: () => [board('Wrong answer! Please go back to your seat.', '答错了！请回到座位上。')],
@@ -1494,7 +1562,7 @@
       if (id === 'i3A') return () => school1(C);
       if (id === 'i3A2') return () => school2(C);
       if (id === 'i3G') return () => gym3Enter(C);
-      if (id === 'r3m' && C.flag('ch3') && !C.flag('leg:mindra') && !C.npc(n => n.mon === 'mindra')) return () => { C.spawn({ mon: 'mindra', role: 'legend', x: 6, y: 3, face: 'down' }); };
+      if (id === 'r3m' && C.flag('ch3') && !ST.legGone(C, 'mindra') && !C.npc(n => n.mon === 'mindra')) return () => { C.spawn({ mon: 'mindra', role: 'legend', x: 6, y: 3, face: 'down' }); };
       return null;
     },
     talk(C, n) {
@@ -1503,13 +1571,13 @@
       if (id === 'i3A' && n.id === 'amy') return () => amyTalk(C, n);
       if (id === 'i3A' && n.id === 'libr') return () => librTalk(C, n);
       // @i18n-content 台词的中文意思（藏在条件表达式里），英语界面用 gloss 不显示
-      if (id === 'i3A' && n.id === 'rv3') return () => C.talk([rivalS(C)(C.flag('f3lib') ? 'The library is next to the dining hall. Let\'s go!' : 'Let\'s ask Amy. She is in the hall.', C.flag('f3lib') ? '图书馆在食堂旁边，走吧！' : '我们问问走廊里的艾米吧。')]);
+      if (id === 'i3A' && n.id === 'rv3') return () => { const RV = rivalS(C); return C.talk([RV(C.flag('f3lib') ? 'The library is next to the dining hall. Let\'s go!' : 'Let\'s ask Amy. She is in the hall.', C.flag('f3lib') ? '图书馆在食堂旁边，走吧！' : '我们问问走廊里的艾米吧。')]); };
       // @i18n-content-end
       if (id === 'i3A2' && n.id === 'sam') return () => samTalk(C, n);
       if (id === 'i3A2' && n.id === 'g3') return () => grunt3Talk(C, n);
       if (id === 'i3A2' && n.id === 'wh3') return () => whisperTalk(C, n);
       // @i18n-content 台词的中文意思（藏在条件表达式里），英语界面用 gloss 不显示
-      if (id === 'i3A2' && n.id === 'rv3') return () => C.talk([rivalS(C)(C.flag('f3c5') ? 'Whisper is in Class Five! Talk to her!' : 'The lab is next to the music room!', C.flag('f3c5') ? '低语就在五班！去和她对峙！' : '实验室就在音乐教室旁边！')]);
+      if (id === 'i3A2' && n.id === 'rv3') return () => { const RV = rivalS(C); return C.talk([RV(C.flag('f3c5') ? 'Whisper is in Class Five! Talk to her!' : 'The lab is next to the music room!', C.flag('f3c5') ? '低语就在五班！去和她对峙！' : '实验室就在音乐教室旁边！')]); };
       // @i18n-content-end
       return null;
     },
@@ -1525,6 +1593,12 @@
   // ======================================================================
   const ICON = { m: '➗', e: '🔤', s: '🧪', u: '🎵', a: '🎨', p: '🏃', c: '🀄', h: '🏺', g: '🌏' };
   const BOOKS = ['m', 'e', 's', 'c', 'u', 'p'];
+  // 书名按在学的语言写（和地上的学科名同一份译文，广播念的是「español」，书上就不能是「English」）；html：日语、中文带读音。门牌上全大写的（MÚSICA）只留第一个大写
+  const bookW = (b, html) => {
+    const G = window.EchoGame, en = SUBJ[b][0], t = G && G.termOf ? G.termOf('sign', en) : en;
+    if (t !== en && t === t.toUpperCase() && t !== t.toLowerCase()) return t[0] + t.slice(1).toLowerCase();
+    return html && t !== en ? G.termHTML('sign', en) : t;
+  };
   const DAYS = [
     { en: 'On Monday we have maths, English and science.', zh: '星期一我们有数学、英语和科学。', list: ['m', 'e', 's'] },
     { en: 'On Tuesday we have Chinese, music and PE.', zh: '星期二我们有语文、音乐和体育。', list: ['c', 'u', 'p'] },
@@ -1565,9 +1639,9 @@
       for (let k = 0; k < day.list.length && ok; k++) {
         let got = null;
         await C.talk([O('Which book is ' + ORD[k][0] + '?', '哪一本书放在' + ORD[k][1] + '个？', {
-          kind: 'choice', opts: BOOKS.map(b => ({ html: '<span class="bk" data-b="' + b + '">' + ICON[b] + ' ' + SUBJ[b][0] + '</span>' })), pick: i => { got = BOOKS[i]; return []; },
+          kind: 'choice', opts: BOOKS.map(b => ({ html: '<span class="bk" data-b="' + b + '">' + ICON[b] + ' ' + bookW(b, true) + '</span>' })), pick: i => { got = BOOKS[i]; return []; },
         })]);
-        if (got === day.list[k]) { C.E.say(SUBJ[got][0]); C.E.toast('📗 ' + SUBJ[got][0] + ' ✓'); }
+        if (got === day.list[k]) { C.E.say(bookW(got)); C.E.toast('📗 ' + bookW(got) + ' ✓'); }
         else ok = false;
       }
       if (ok) { await C.talk([O(day.en, day.zh, { onShow: () => C.E.SFX.ok(2) })]); return; }
@@ -1639,11 +1713,10 @@
       O('The words were kept in thirteen crystals, one on each island.', '这些词语被收进了十三颗水晶，每座岛一颗。'),
       O('Team Hush is stealing the crystals. They want to wake the Hush King!', '嘘声团在偷水晶，他们想唤醒寂静之王！'),
       L.ask(O, 'What do you think of history?', '你觉得历史课怎么样？', "It's interesting.", ["It's on Friday.", 'I think so.']),
-      O('Yes! History is full of stories. Take these for your journey.', '没错！历史里全是故事。这些拿着，路上用得到。', { onShow: () => { C.MG.addItem('superpotion', 2); C.MG.addItem('revive', 1); C.E.save(); C.E.SFX.win(); C.E.toast(tx('ib.toast.items'), 'gold'); } }),
+      O('Yes! History is full of stories. Take these for your journey.', '没错！历史里全是故事。这些拿着，路上用得到。', { onShow: () => { C.MG.addItem('superpotion', 2); C.MG.addItem('revive', 1); C.set('orion4'); C.E.SFX.win(); C.E.toast(tx('ib.toast.items'), 'gold'); } }),
       L.speak(C, 'Thank you, Orion!', '对欧瑞说：谢谢你，欧瑞！'),
       O('We will meet again. The stars will guide you.', '我们还会再见的。星星会为你指路。'),
     ]);
-    C.set('orion4');
   }
 
   // ---------- 挑战馆「课程表开关」 ----------
@@ -1653,15 +1726,40 @@
     { gate: 0, y0: 5, y1: 11, start: [8, 11], list: ['h', 'g', 'a', 'c'], en: 'First history, then geography, then art, then Chinese.', zh: '先历史，再地理，然后美术，最后语文。',
       q: ['Which subject is last?', '最后一门是什么课？'], right: 'Chinese is last.', wrong: ['History is last.', 'Art is last.'] },
   ];
+  // 公开课把两间教室的开关换成星期。相同的星期共用同一格码，踩哪一块都算。
+  // @i18n-content 星期、问句和选项是课程内容
+  const days4 = {
+    m: ['Monday', 'lunes', '月曜日', '星期一'], e: ['Tuesday', 'martes', '火曜日', '星期二'],
+    s: ['Wednesday', 'miércoles', '水曜日', '星期三'], u: ['Thursday', 'jueves', '木曜日', '星期四'],
+    p: ['Friday', 'viernes', '金曜日', '星期五'], a: ['Saturday', 'sábado', '土曜日', '星期六'],
+    c: ['Sunday', 'domingo', '日曜日', '星期天'],
+  };
+  const cjk4 = C => C.E.course === 'ja' || C.E.course === 'zh', sepOf = C => (cjk4(C) ? '、' : ', ');
+  const schedule4 = (C, k) => {
+    const s = SEQ4[k];
+    if (!C.E.teach) return s;
+    L.reads(C, READ_B);
+    const list = k ? ['p', 'm', 'a', 'c'] : s.list;
+    const words = list.map(o => hallWord(C, days4[o])), sep = sepOf(C), zh = list.map(o => days4[o][3]);
+    // 「第一个、最后」这时候还没教：把前两天念出来，接着说下一个
+    return { ...s, list, en: L.readRow(C, words, sep), mean: [list.map(o => days4[o][0]).join(', '), zh.join('、')],
+      q: L.readRow(C, words.slice(0, 2), sep, sep + (cjk4(C) ? '……？' : '…?')), right: words[2], wrong: [words[0], words[3]] };
+  };
+  // @i18n-content-end
   const prog4 = [0, 0];   // 每段已经按对了几个（离开挑战馆就清零）
   const stage4 = C => SEQ4.findIndex(s => !C.gateOpen(s.gate));
   const bc = (en, zh, x) => Object.assign({ who: 'Hall Speaker', emo: '📢', en, zh }, x || {});
-  const cast4 = k => { const s = SEQ4[k]; return [bc(s.en, '（仔细听课程表！按顺序踩地上的学科开关）', { hideEn: true }), L.ask(bc, s.q[0], s.q[1], s.right, s.wrong), bc(s.en, s.zh)]; };
+  const cast4 = (C, k) => {
+    const s = schedule4(C, k);
+    if (C.E.teach) return [bc(s.en, '', L.ownHear('st.hall.order')),
+      L.ask(bc, s.q, '', s.right, s.wrong, { lang: true, own: true, ui: tx('st.hall.next') }), bc(s.en, s.mean[1], L.own(C, ...s.mean))];
+    return [bc(s.en, '（仔细听课程表！按顺序踩地上的学科开关）', { hideEn: true }), L.ask(bc, s.q[0], s.q[1], s.right, s.wrong), bc(s.en, s.zh)];
+  };
   // 某一段的开关恢复原样（done：解开过的段，把要踩的开关都点亮）
   function paintStage(C, k, done) {
-    const s = SEQ4[k];
+    const s = schedule4(C, k);
     for (let y = s.y0; y <= s.y1; y++) for (let x = 0; x < OVER4[y].length; x++) {
-      const o = OVER4[y][x];
+      const ch = OVER4[y][x], o = C.E.teach ? ({ h: 'p', g: 'm' }[ch] || ch) : ch;
       if (o !== '.') C.setOver(x, y, done && s.list.includes(o) ? o.toUpperCase() : o);
     }
     prog4[k] = 0;
@@ -1669,36 +1767,45 @@
   function note4g(C) {
     const k = stage4(C);
     if (k < 0) { C.note(tx('ib.n4g.done')); return; }
-    C.note(tx('ib.n4g.now', { k: k + 1, n: prog4[k] }));
+    C.note(tx(C.E.teach ? 'ib.n4g.days' : 'ib.n4g.now', { k: k + 1, n: prog4[k] }));
   }
   async function gym4Enter(C) {
+    if (C.E.teach) {
+      for (const [o, day] of Object.entries(days4)) {
+        // 小屏上地砖只容得下三个字母，踩中时仍读完整的星期。
+        const text = hallWord(C, day).slice(0, 3);
+        paint4[o].t = text;
+        paint4[o.toUpperCase()].t = '✓' + text;
+      }
+    }
     SEQ4.forEach((s, k) => paintStage(C, k, C.gateOpen(s.gate)));
     C.refresh();
     const k = stage4(C);
     if (k >= 0) {
-      const pre = C.flag('g4hi') ? [] : [bc('Welcome to the Timetable Hall!', '欢迎来到课程表挑战馆！'), bc('Listen to the timetable. Step on the subjects in the right order.', '听课程表，按正确的顺序踩地上的学科开关。'), bc('Wrong order? Everything goes back to the start!', '顺序错了？一切从头再来！')];
+      const pre = C.E.teach || C.flag('g4hi') ? [] : [bc('Welcome to the Timetable Hall!', '欢迎来到课程表挑战馆！'), bc('Listen to the timetable. Step on the subjects in the right order.', '听课程表，按正确的顺序踩地上的学科开关。'), bc('Wrong order? Everything goes back to the start!', '顺序错了？一切从头再来！')];
       C.set('g4hi');
-      await C.talk(pre.concat(cast4(k)));
+      await C.talk(pre.concat(cast4(C, k)));
     }
     note4g(C);
   }
   async function step4(C, k, o) {
-    const s = SEQ4[k], want = s.list[prog4[k]];
+    const s = schedule4(C, k), want = s.list[prog4[k]];
     if (o === want) {
       C.setOver(C.pl.x, C.pl.y, o.toUpperCase());
       C.refresh();
       prog4[k]++;
-      C.E.say(SUBJ[o][0]);
+      if (C.E.teach) C.E.say(hallWord(C, days4[o]), undefined, undefined, true);
+      else C.E.say(SUBJ[o][0]);
       C.E.SFX.ok(1);
       note4g(C);
       if (prog4[k] < s.list.length) return;
       C.openGate(s.gate, true);
       const nx = stage4(C);
-      await C.talk([bc('Well done! The door is open!', '太棒了！门开了！', { onShow: () => C.E.SFX.win() })].concat(nx >= 0 ? [bc('Here is the next timetable. Listen carefully!', '下一张课程表来了，仔细听！')].concat(cast4(nx)) : [bc('Doctor Octo is waiting for you!', '八爪博士在等你！')]));
+      await C.talk([bc('Well done! The door is open!', '太棒了！门开了！', { onShow: () => C.E.SFX.win() })].concat(nx >= 0 ? [bc('Here is the next timetable. Listen carefully!', '下一张课程表来了，仔细听！')].concat(cast4(C, nx)) : [bc('Doctor Octo is waiting for you!', '八爪博士在等你！')]));
       note4g(C);
       return;
     }
-    await C.talk([bc('Beep! Wrong order! Back to the start.', '哔——顺序错了！回到起点。', { onShow: () => C.E.SFX.bad && C.E.SFX.bad() }), bc(s.en, '（再听一遍课程表）', { hideEn: true })]);
+    await C.talk([bc('Beep! Wrong order! Back to the start.', '哔——顺序错了！回到起点。', { onShow: () => C.E.SFX.bad && C.E.SFX.bad() }), bc(s.en, '（再听一遍课程表）', C.E.teach ? L.ownHear('st.hall.order') : { hideEn: true })]);
     paintStage(C, k, false);
     C.refresh();
     C.teleport(s.start[0], s.start[1], 'up');
@@ -1728,14 +1835,14 @@
       if (id === 'i4A2' && n.id === 'orion') return () => orionTalk(C, n);
       if (id === 't4' && (n.id === 'g4a' || n.id === 'g4b')) return () => dishTalk(C, n);
       // @i18n-content 台词的中文意思（藏在条件表达式里），英语界面用 gloss 不显示
-      if (id === 't4' && n.id === 'nova') return () => C.talk([say(n)(C.flag('f4books') ? 'Team Hush is at the satellite dish in the east!' : "Doctor Octo's lab is the glass dome. Please help him!", C.flag('f4books') ? '嘘声团在东边的卫星天线那儿！' : '八爪博士的实验室是那座玻璃圆顶，请帮帮他！')]);
+      if (id === 't4' && n.id === 'nova') return () => { const NV = say(n); return C.talk([NV(C.flag('f4books') ? 'Team Hush is at the satellite dish in the east!' : "Doctor Octo's lab is the glass dome. Please help him!", C.flag('f4books') ? '嘘声团在东边的卫星天线那儿！' : '八爪博士的实验室是那座玻璃圆顶，请帮帮他！')]); };
       // @i18n-content-end
       return null;
     },
     tile(C, f) {
       if (C.map.id === 'i4G' && f.statue) {
         const k = stage4(C);
-        return () => C.talk(k >= 0 ? cast4(k) : [bc('The timetable is done. Good job!', '课程表都完成了，干得好！')]);
+        return () => C.talk(k >= 0 ? cast4(C, k) : [bc('The timetable is done. Good job!', '课程表都完成了，干得好！')]);
       }
       return null;
     },

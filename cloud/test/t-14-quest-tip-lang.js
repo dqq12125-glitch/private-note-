@@ -12,10 +12,11 @@ const NAME = { es: 'Spanish', ja: 'Japanese', zh: 'Mandarin Chinese' };
 const VOICE = { es: ['Sonrisa'], ja: ['Ono Anna'], zh: ['Serena', 'Maia', 'Momo'] };   // q0-cap 的委托人是女的
 
 export default async function (C) {
-  const { A, F } = C;
+  // 没带 who 的提示词（和 server/relay.js 一字不差的那一份）：公开版平常不收没带 who 的，用孩子那一栏打开的服务器；成年人、13–17 岁那两份在 t-05、t-19 比
+  const { KID: A, F } = C;
   const CORE = (await import('../../talk-core.js')).default, QUESTS = (await import('../../quests.js')).default, COURSES = (await import('../../talk-courses.js')).default;
   const q0 = QUESTS.byId['q0-cap'], PL = l => C.testQuests[l]['q0-cap'];   // 小样（run.js 给 Worker 的 TEST_QUESTS 就是它；日语的那条带名字表）
-  const U = await C.signup(A, { age: 'adult' });
+  const U = await C.signup(A, { age: 'adult', bare: true });
   const tk = U.token;
   const me = (await A.api('GET', '/v1/me', { token: tk })).json;
   eq([me.questLangs, me.tipLangs, me.talkLangs], [ALL, ALL, ALL], 'GET /v1/me：questLangs（服务器上有委托译文的语言）、tipLangs（会点评的语言），英语打头');
@@ -103,7 +104,7 @@ export default async function (C) {
   ok(r.first && r.first.type === 'error' && r.first.field === 'npc' && r.close.code === 4400 && r.ups === 0, '没有这条委托（带着 lang）：照旧是「没有这个岛民」（field npc）', r.first);
 
   // ---------- POST /v1/steps：q + lang ----------
-  const V = await C.signup(A, { age: 'adult' });
+  const V = await C.signup(A, { age: 'adult', bare: true });
   const aux = async () => ((await A.one('SELECT aux_n FROM usage WHERE user_id = ?1', V.me.id)) || { aux_n: 0 }).aux_n;
   const post = async (path, body) => { const h0 = F.http.length, n0 = await aux(); const x = await A.api('POST', path, { token: V.token, body }); return { r: x, ups: F.http.slice(h0), dn: (await aux()) - n0 }; };
   const locJa = PL('ja'), turnsJa = [{ who: 'npc', text: locJa.opener }, { who: 'you', text: locJa.steps[0] }];
@@ -143,7 +144,7 @@ export default async function (C) {
   // ---------- 配置：QUEST_LANGS / TIP_LANGS；没有译文的语言不在 questLangs 里；测试钩子没开、正式环境都不认 TEST_QUESTS ----------
   const real = l => !!(COURSES.quests && COURSES.quests[l] && Object.keys(COURSES.quests[l]).length);
   const boot = async (env, id) => {
-    const W = await C.startWorker(C.script, Object.assign({ ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console', TALK_MIN_START_SEC: '2' }, env), C.rl);
+    const W = await C.startWorker(C.script, Object.assign({ ENVIRONMENT: 'test', TEST_HOOKS: '1', AUTH_PEPPER: 'test-pepper', DASHSCOPE_API_KEY: 'sk-fake-cloud-key', DS_HTTP_BASE: F.url, DS_WS_BASE: F.url.replace(/^http/, 'ws'), EMAIL_PROVIDER: 'console', FORCE_REGION: 'AU', ...C.kidsOpen, TALK_MIN_START_SEC: '2' }, env), C.rl);
     const token = 'eis_' + crypto.randomBytes(32).toString('base64url'), now = Date.now();
     await W.run('INSERT INTO users (id, email, age_group, tz_min, tz_at, iap_token, created_at) VALUES (?1, ?2, ?3, 0, 0, ?4, ?5)', id, id + '@example.test', 'adult', crypto.randomUUID(), now);
     await W.run('INSERT INTO sessions (hash, user_id, kind, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)', crypto.createHash('sha256').update(token).digest('hex'), id, 'email', now, now + 86400000);

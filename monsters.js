@@ -22,7 +22,7 @@
       'b.sk.worn.toast': '{name} 换上了 {skin}', 'b.sk.off.toast': '{name} 换回了原色',
       'b.sk.drop.t': '✨ 掉落幻彩！', 'b.sk.drop.p': '{fam} 一家有了新颜色：{name}', 'b.sk.drop.keep': '收下', 'b.sk.drop.wear': '给 TA 换上',
       'b.sk.full': '「{fam}」一家的幻彩已经收齐了，送你 {n} 金币！',
-      'b.md.line': '📖 这一片：已收服 {n}/{m}', 'b.md.line.left': '📖 这一片：已收服 {n}/{m}，还差 {k} 种', 'b.md.line.done': '📖 这一片：已收服 {n}/{m}，收齐了！去领奖励',
+      'b.md.line': '📖 {hab}：已收服 {n}/{m}', 'b.md.line.left': '📖 {hab}：已收服 {n}/{m}，还差 {k} 种', 'b.md.line.done': '📖 {hab}：已收服 {n}/{m}，收齐了！去领奖励',
       'b.md.reward.t': '📖 收齐啦！', 'b.md.reward.coins': '🪙 +{n} 金币',
       'b.zhName': '（{zh}）', 'b.q': '？', 'b.sep.list': '、', 'b.sep.comma': '，', 'b.sep.semi': '；',
       'b.task': ['🗣 说单词', '📜 念句子', '💬 对话大招'], 'b.tier': ['小招', '中招', '大招'],
@@ -72,10 +72,25 @@
       'b.bbag.t': '🎒 背包', 'b.bbag.p': '给 <b>{name}</b> 用道具（体力 {hp} / {max}{st}）。用道具会用掉这一回合。',
       'b.hpOf': '体力 {hp} / {max}', 'b.sw.go': '换它上场', 'b.sw.t': '🔄 换哪只上场？', 'b.sw.p': '换怪兽会用掉这一回合。',
       'b.why.listen': '没听出来', 'b.why.unheard': '没听清', 'b.why.wrong': '说成了错误的回答', 'b.why.pick': '选错了回答', 'b.why.miss': '没念准', 'b.why.unclear': '念得不够清楚',
+      'b.pick.short': '听完再选', 'b.pick.read': '看原文选',
+      'b.menu.say': '用{lang}说出来，让 <b>{name}</b> 出招！',
+      'b.menu.hear': '听{lang}，选出意思，让 <b>{name}</b> 出招！',
+      'b.menu.move': '给 <b>{name}</b> 选一招！',
+      'b.read.mean': '看原文，选意思',
+      'b.read.same': '看原文，选相同的',
+      'b.read.answer': '看问题，选回答',
+      'b.read.block': '选对就能挡住！',
+      'b.read.ok': '答对了！',
+      'b.read.wrong': '差一点，看看正确答案',
+      'b.pick.byEar': '听一听，选出听到的',
+      'b.pick.reply': '听问题，选回答',
+      'b.read.say': '看问题，说出回答',
+      'b.read.retry': '看看原文，再说一次',
       'b.l.right': '👂 听对了！（这回合不能暴击）', 'b.l.wrong': '没听出来，听一下正确的 👂',
       'b.noBalls': '回声球用完了！去「闯关练习」通关就能拿到，或者去商店买',
       'b.ball.t': '用哪种球？', 'b.ball.n': '🔮 回声球 ×{n}', 'b.ball.s': '💠 金回声球 ×{n}',
       // 招式面板
+      'b.l.eng': '📱 手机的语音识别出了点问题，不怪你：', 'b.l.owe.eng': '这一句已放进复习，过一会儿再说',
       'b.l.down': '📶 AI 打分暂时用不了：', 'b.l.ult': '听对手的问题，点出正确的回答', 'b.l.word': '听一听，点出你听到的词', 'b.l.sent': '听一听，点出你听到的咒语', 'b.l.use': '，发动 <b>{mv}</b>（这回合不能暴击）',
       'b.l.owe': '联网以后这一句要在复习里补说', 'b.l.catch': '<b>{name}</b> 已经很虚弱了，听准收服咒语！', 'b.l.hit': '听准了才能打中！', 'b.l.toast': '📶 AI 打分暂时用不了：这回合听一听、点出来',
       'b.back.move': '换个技能',
@@ -140,19 +155,20 @@
       // 进化、详情
       'b.evo.t': '看！{name} 在长大……', 'b.evo.p': '{name} 正在长大！', 'b.evo.ok': '太棒了！', 'b.evo.done': '太棒了！<b>{from}</b> 长成了 <b>{to}</b>{zh}！',
       // 别的课（.c）：按钮上的英语词换成这门语言的（{w}，台词翻译表的 terms.ui）
-      'b.egg.c': '蛋 {w}', 'b.pc.box.c': '箱子 {n} {w} {n}（{have} / {cap}）', 'b.day.thanks.c': '谢谢 {w}',
+      'b.egg.c': '蛋 {w}', 'b.pc.box.c': '箱子 {n} {w} {n}', 'b.day.thanks.c': '谢谢 {w}',
       // 选伙伴没念准：别的课给要说的那一句（{w}）
       'b.st.retry.c': '再试一次：{w}',
       // 起昵称：昵称暂时还只能用拉丁字母，不说「英文名」
       'b.nick.t.c': '给 {name} 起个名字吧！', 'b.nick.ph.c': '自己输入名字（拉丁字母）', 'b.nick.tip.c': '名字暂时只能用拉丁字母 A–Z，最多 10 个', 'b.nick.bad.c': '名字暂时只能用拉丁字母 A–Z，比如 Kiki',
       'b.egg': '蛋 Egg', 'b.egg.tip': '带着它一起走路，它就会慢慢长大、孵出来。',
       'b.egg.far': '它好像还要很久才会孵出来。', 'b.egg.mid': '里面有动静了！', 'b.egg.near': '快孵出来了！它在里面动来动去。',
-      'b.sum.evoLv': 'Lv {lv} 进化成 {name}', 'b.sum.xp': '经验 {a} / {b}', 'b.sum.hp': '体力 HP', 'b.sum.atk': '攻击 ATK', 'b.sum.def': '防御 DEF', 'b.sum.spd': '速度 SPD',
+      'b.sum.evoLv': 'Lv {lv} 进化成 {name}', 'b.sum.xp': '经验 {a} / {b}', 'b.sum.max': '满级', 'b.sum.hp': '体力 HP', 'b.sum.atk': '攻击 ATK', 'b.sum.def': '防御 DEF', 'b.sum.spd': '速度 SPD',
       'b.sum.moves': '招式', 'b.sum.next': '以后还能学：{list}', 'b.sum.evo': '进化：{list}',
       'b.talk.done': '💬 今天聊过了', 'b.talk.go': '💬 和它说说话', 'b.nick.btn': '✏️ 起名字',
       // 起名字、说说话
       'b.nick.t': '给 {name} 起个英文名字吧！', 'b.nick.p': '选一个，也可以自己输入。', 'b.nick.ph': '自己输入英文名', 'b.nick.tip': '只能用英文字母，最多 10 个',
       'b.nick.keep': '不改了', 'b.nick.use': '就叫 {name}', 'b.nick.clear': '用回原名 {name}', 'b.nick.say': '大声告诉它新名字：', 'b.nick.back': '换一个名字',
+      'b.nick.miss': '名字没听清，再试一次',
       'b.nick.done': '它现在叫 {name} 了！', 'b.nick.orig': '用回了原来的名字', 'b.nick.ai': '📶 AI 打分暂时用不了，名字先起好了', 'b.nick.bad': '要用英文字母写哦，比如 Kiki',
       'b.score.again': '{n} 分，再清楚一点！',
       'b.mood': ['它有点害羞地看着你。', '它歪着头听你说话。', '它开心地转了一圈。', '它蹭了蹭你的手。', '它高兴得跳了起来！', '它紧紧地贴着你，最喜欢你了！💖'],
@@ -166,15 +182,15 @@
       'b.day.back': '🏡 {name} 回来了！', 'b.day.backLv': '🏡 {name} 回来了，长到了 Lv {lv}！', 'b.day.gotEgg': '🥚 得到了一个蛋！放在队伍里走路就会孵出来',
       // 手册的出没地点
       'b.hab.weed': '海草', 'b.hab.cave': '洞穴', 'b.hab.grass': '草丛', 'b.hab.water': '水上 / 钓鱼',
-      'b.hab.one': '<b>{name}</b>（{how}）', 'b.hab.more': ' 等 {n} 个地方', 'b.hab.legend': '传说中的怪兽，只在特别的地方出现。', 'b.hab.starter': '回声博士的研究所。',
+      'b.hab.one': '<b>{name}</b>（{how}）', 'b.hab.more': ' 等 {n} 个地方', 'b.hab.legend': '传说中的怪兽，只在特别的地方出现。', 'b.hab.starter': '在{isle}找回声博士。',
       'b.hab.from': '由 <b>{from}</b> 进化而来。', 'b.hab.fromAt': '由 <b>{from}</b> 进化而来；{base} 在 <b>{place}</b> 出没。',
       'b.hab.sight': '平时在野外很难遇到，偶尔会出现在回声博士告示板的「🔎 今日目击」里。', 'b.hab.none': '在第一年的群岛上还没有发现它。', 'b.hab.t': '📍 出没地点：',
       // 队伍、电脑箱子、背包
       'b.inTeam': '队伍中', 'b.tiredOut': ' · 累倒了', 'b.more': '详情', 'b.lead': '⭐ 主力', 'b.setLead': '设为主力',
       'b.team.t': '我的队伍 {n} / {max}', 'b.team.p': '主力先出场，倒下后队友自动接上。', 'b.team.box': '💻 电脑箱子里还有 {n} 只怪兽，去休息站的电脑可以换进队伍。',
-      'b.pc.bench': '存进箱子', 'b.pc.join': '放进队伍', 'b.pc.move': '搬到…', 'b.pc.sort': '排序：', 'b.pc.lv': '等级', 'b.pc.no': '编号', 'b.pc.name': '名字',
-      'b.pc.t': '💻 怪兽箱子', 'b.pc.p': '队伍最多 {team} 只；{boxes} 个箱子，每个放 {cap} 只。', 'b.pc.full': '队伍满了，先存一只进箱子再取。', 'b.pc.team': '队伍 {n} / {max}',
-      'b.pc.box': '箱子 {n} Box {n}（{have} / {cap}）', 'b.pc.empty': '这个箱子是空的。', 'b.pc.close': '关闭电脑', 'b.pc.moveT': '把 {name} 搬到哪个箱子？', 'b.pc.boxN': '箱子 {n}',
+      'b.pc.bench': '存进箱子', 'b.pc.join': '放进队伍', 'b.pc.move': '搬到…', 'b.pc.sort': '排序：', 'b.pc.lv': '等级', 'b.pc.no': '编号', 'b.pc.name': '名字', 'b.pc.new': '新来的',
+      'b.pc.t': '💻 怪兽箱子', 'b.pc.tap': '点一下小图看看它。', 'b.pc.find': '找一找', 'b.pc.back': '箱子', 'b.pc.two': '不止一只', 'b.pc.swap': '和队伍里的谁换一换？', 'b.pc.keep': '不换了', 'b.pc.grown': '{mon}长大了！', 'b.pc.team': '队伍 {n} / {max}',
+      'b.pc.box': '箱子 {n} Box {n}', 'b.pc.empty': '这个箱子是空的。', 'b.pc.close': '关闭电脑', 'b.pc.moveT': '把 {name} 搬到哪个箱子？', 'b.pc.boxN': '箱子 {n}',
       'b.on': '开着', 'b.off': '关着', 'b.ride': '骑', 'b.bag.t': '🎒 背包', 'b.bag.p': '💰 {n} 金币 · 道具可以在商店买，也可以在路上捡', 'b.bag.back': '返回背包',
       'b.useOn.t': '{icon} {item} 给谁用？', 'b.item.st': '{icon} {name} 恢复正常了', 'b.item.hp': '{icon} {name} 恢复了体力',
       // 怪兽手册、回声球
@@ -191,7 +207,7 @@
       'b.sk.worn.toast': '{name} is wearing {skin}', 'b.sk.off.toast': '{name} is back to its own colours',
       'b.sk.drop.t': '✨ A colour skin dropped!', 'b.sk.drop.p': 'A new colour for the {fam} family: {name}', 'b.sk.drop.keep': 'Keep it', 'b.sk.drop.wear': 'Put it on now',
       'b.sk.full': 'You have every colour of the {fam} family. Here are {n} coins!',
-      'b.md.line': '📖 This area: {n}/{m} caught', 'b.md.line.left': '📖 This area: {n}/{m} caught, {k} to go', 'b.md.line.done': '📖 This area: {n}/{m} caught. All done! Go and claim your reward',
+      'b.md.line': '📖 {hab}: {n}/{m} caught', 'b.md.line.left': '📖 {hab}: {n}/{m} caught, {k} to go', 'b.md.line.done': '📖 {hab}: {n}/{m} caught. All done! Go and claim your reward',
       'b.md.reward.t': '📖 Area complete!', 'b.md.reward.coins': '🪙 +{n} coins',
       'b.zhName': ' ({zh})', 'b.q': '?', 'b.sep.list': ', ', 'b.sep.comma': ', ', 'b.sep.semi': '; ',
       'b.task': ['🗣 Say a word', '📜 Say a sentence', '💬 Answer it'], 'b.tier': ['Small move', 'Medium move', 'Big move'],
@@ -237,9 +253,24 @@
       'b.bbag.t': '🎒 Bag', 'b.bbag.p': 'Use an item on <b>{name}</b> (HP {hp} / {max}{st}). Using an item takes this turn.',
       'b.hpOf': 'HP {hp} / {max}', 'b.sw.go': 'Send it in', 'b.sw.t': '🔄 Which one goes in?', 'b.sw.p': 'Switching takes this turn.',
       'b.why.listen': 'not heard right', 'b.why.unheard': 'not heard clearly', 'b.why.wrong': 'the wrong answer', 'b.why.pick': 'the wrong choice', 'b.why.miss': 'not said right', 'b.why.unclear': 'not clear enough',
+      'b.pick.short': 'Listen and pick', 'b.pick.read': 'Read and pick',
+      'b.menu.say': 'Say the phrase in {lang} to have <b>{name}</b> attack!',
+      'b.menu.hear': 'Listen to the {lang} phrase and pick its meaning so <b>{name}</b> can attack!',
+      'b.menu.move': 'Choose a move for <b>{name}</b>!',
+      'b.read.mean': 'Read and choose the meaning',
+      'b.read.same': 'Read and find the match',
+      'b.read.answer': 'Read and choose a reply',
+      'b.read.block': 'Choose correctly to block!',
+      'b.read.ok': 'Correct!',
+      'b.read.wrong': 'Not quite. Check the correct answer.',
+      'b.pick.byEar': 'Listen and choose what you hear',
+      'b.pick.reply': 'Listen and choose a reply',
+      'b.read.say': 'Read the question and answer aloud',
+      'b.read.retry': 'Read it and try again',
       'b.l.right': '👂 You heard it right! (No power hit this turn)', 'b.l.wrong': 'Not quite. Listen to the right one 👂',
       'b.noBalls': 'No Echo Balls left! Clear levels in "Practice" to get more, or buy some at the shop',
       'b.ball.t': 'Which ball?', 'b.ball.n': '🔮 Echo Ball ×{n}', 'b.ball.s': '💠 Gold Echo Ball ×{n}',
+      'b.l.eng': '📱 The phone\'s speech recognition had a problem. It was not you: ', 'b.l.owe.eng': 'This one is saved to review. Say it again in a while',
       'b.l.down': '📶 AI scoring is not working right now: ', 'b.l.ult': "listen to the opponent's question and tap the right answer", 'b.l.word': 'listen and tap the word you hear', 'b.l.sent': 'listen and tap the spell you hear', 'b.l.use': ' to use <b>{mv}</b> (no power hit this turn)',
       'b.l.owe': 'When you are online, say this one again in review', 'b.l.catch': '<b>{name}</b> is very weak. Listen for the catch spell!', 'b.l.hit': 'Listen carefully to hit!', 'b.l.toast': '📶 AI scoring is not working right now: this turn, listen and tap',
       'b.back.move': 'Choose another move',
@@ -298,15 +329,16 @@
       'b.lose.p': 'A Rest Stop brings back HP and cures status problems.<br>Tip: battle wild monsters in the grass to level up,<br>use moves that are <b>strong against</b> your opponent, or use a support move first to lower its attack.', 'b.lose.go': 'Go to the Rest Stop',
       'b.potion.hp': 'You used {item}! <b>{name}</b> got its HP back.', 'b.potion.st': 'You used {item}! <b>{name}</b> is back to normal.',
       'b.evo.t': 'Look! {name} is growing up…', 'b.evo.p': '{name} is growing!', 'b.evo.ok': 'Great!', 'b.evo.done': 'Great! <b>{from}</b> grew into <b>{to}</b>{zh}!',
-      'b.egg.c': '{w}', 'b.pc.box.c': '{w} {n} ({have} / {cap})', 'b.day.thanks.c': '{w}', 'b.st.retry.c': 'Try again: {w}',
+      'b.egg.c': '{w}', 'b.pc.box.c': '{w} {n}', 'b.day.thanks.c': '{w}', 'b.st.retry.c': 'Try again: {w}',
       'b.nick.t.c': 'Give {name} a name!', 'b.nick.ph.c': 'Type a name (Latin letters)', 'b.nick.tip.c': 'For now names use Latin letters A–Z only, up to 10', 'b.nick.bad.c': 'For now please use Latin letters A–Z, like Kiki',
       'b.egg': 'Egg', 'b.egg.tip': 'Walk with it and it will slowly grow and hatch.',
       'b.egg.far': 'It looks like it will take a long time to hatch.', 'b.egg.mid': 'Something is moving inside!', 'b.egg.near': 'It will hatch soon! It is moving around inside.',
-      'b.sum.evoLv': 'Lv {lv}: grows into {name}', 'b.sum.xp': 'XP {a} / {b}', 'b.sum.hp': 'HP', 'b.sum.atk': 'ATK', 'b.sum.def': 'DEF', 'b.sum.spd': 'SPD',
+      'b.sum.evoLv': 'Lv {lv}: grows into {name}', 'b.sum.xp': 'XP {a} / {b}', 'b.sum.max': 'Max level', 'b.sum.hp': 'HP', 'b.sum.atk': 'ATK', 'b.sum.def': 'DEF', 'b.sum.spd': 'SPD',
       'b.sum.moves': 'Moves', 'b.sum.next': 'Can learn later: {list}', 'b.sum.evo': 'Grows: {list}',
       'b.talk.done': '💬 Talked today', 'b.talk.go': '💬 Talk to it', 'b.nick.btn': '✏️ Name it',
       'b.nick.t': 'Give {name} an English name!', 'b.nick.p': 'Pick one, or type your own.', 'b.nick.ph': 'Type an English name', 'b.nick.tip': 'English letters only, up to 10',
       'b.nick.keep': 'No change', 'b.nick.use': 'Keep the name {name}', 'b.nick.clear': 'Go back to {name}', 'b.nick.say': 'Tell it its new name aloud:', 'b.nick.back': 'Choose another name',
+      'b.nick.miss': 'I missed the name. Try once more.',
       'b.nick.done': 'Its name is now {name}!', 'b.nick.orig': 'It has its old name again', 'b.nick.ai': '📶 AI scoring is not working right now. The name is saved anyway', 'b.nick.bad': 'Please use English letters, like Kiki',
       'b.score.again': { one: '{n} point. A bit more clearly!', other: '{n} points. A bit more clearly!' },
       'b.mood': ['It looks at you a little shyly.', 'It tilts its head and listens to you.', 'It happily turns around.', 'It rubs against your hand.', 'It jumps for joy!', 'It stays close to you. It loves you most!💖'],
@@ -318,15 +350,15 @@
       'b.day.pick': 'Choose one from your team', 'b.day.keep': 'Keep at least one monster in your team that can battle.', 'b.day.thanks': 'Thank you!',
       'b.day.back': '🏡 {name} is back!', 'b.day.backLv': '🏡 {name} is back and reached Lv {lv}!', 'b.day.gotEgg': '🥚 You got an egg! Keep it in your team and walk, and it will hatch',
       'b.hab.weed': 'seaweed', 'b.hab.cave': 'cave', 'b.hab.grass': 'tall grass', 'b.hab.water': 'on the water / fishing',
-      'b.hab.one': '<b>{name}</b> ({how})', 'b.hab.more': ' and more ({n} places)', 'b.hab.legend': 'A legendary monster. It only appears in special places.', 'b.hab.starter': "Professor Echo's lab.",
+      'b.hab.one': '<b>{name}</b> ({how})', 'b.hab.more': ' and more ({n} places)', 'b.hab.legend': 'A legendary monster. It only appears in special places.', 'b.hab.starter': 'See Professor Echo on {isle}.',
       'b.hab.from': 'Grows from <b>{from}</b>.', 'b.hab.fromAt': 'Grows from <b>{from}</b>. {base} lives in <b>{place}</b>.',
       'b.hab.sight': 'Hard to meet in the wild. It sometimes shows up in "🔎 Today\'s Sighting" on Professor Echo\'s notice board.', 'b.hab.none': 'Nobody has found it on the first-year islands yet.', 'b.hab.t': '📍 Where to find it: ',
       'b.inTeam': 'In team', 'b.tiredOut': ' · too tired', 'b.more': 'Details', 'b.lead': '⭐ Lead', 'b.setLead': 'Make lead',
       'b.team.t': 'My team {n} / {max}', 'b.team.p': 'Your lead goes first. When it is too tired, the next one comes in.',
       'b.team.box': { one: '💻 There is {n} more monster in the Monster Box. Use the computer at a Rest Stop to swap it in.', other: '💻 There are {n} more monsters in the Monster Box. Use the computer at a Rest Stop to swap them in.' },
-      'b.pc.bench': 'Put in box', 'b.pc.join': 'Add to team', 'b.pc.move': 'Move to…', 'b.pc.sort': 'Sort: ', 'b.pc.lv': 'Level', 'b.pc.no': 'Number', 'b.pc.name': 'Name',
-      'b.pc.t': '💻 Monster Box', 'b.pc.p': 'Your team holds up to {team} monsters. There are {boxes} boxes with {cap} spaces each.', 'b.pc.full': ' Your team is full. Put one in a box first.', 'b.pc.team': 'Team {n} / {max}',
-      'b.pc.box': 'Box {n} ({have} / {cap})', 'b.pc.empty': 'This box is empty.', 'b.pc.close': 'Turn off the computer', 'b.pc.moveT': 'Move {name} to which box?', 'b.pc.boxN': 'Box {n}',
+      'b.pc.bench': 'Put in box', 'b.pc.join': 'Add to team', 'b.pc.move': 'Move to…', 'b.pc.sort': 'Sort: ', 'b.pc.lv': 'Level', 'b.pc.no': 'Number', 'b.pc.name': 'Name', 'b.pc.new': 'Newest',
+      'b.pc.t': '💻 Monster Box', 'b.pc.tap': 'Tap a picture to see more.', 'b.pc.find': 'Find', 'b.pc.back': 'Boxes', 'b.pc.two': 'More than one', 'b.pc.swap': 'Who in your team will trade places?', 'b.pc.keep': 'Not now', 'b.pc.grown': '{mon} has grown!', 'b.pc.team': 'Team {n} / {max}',
+      'b.pc.box': 'Box {n}', 'b.pc.empty': 'This box is empty.', 'b.pc.close': 'Turn off the computer', 'b.pc.moveT': 'Move {name} to which box?', 'b.pc.boxN': 'Box {n}',
       'b.on': 'On', 'b.off': 'Off', 'b.ride': 'Ride', 'b.bag.t': '🎒 Bag', 'b.bag.p': '💰 {n} coins · Buy items at the shop or find them on the road', 'b.bag.back': 'Back to Bag',
       'b.useOn.t': '{icon} Use {item} on which monster?', 'b.item.st': '{icon} {name} is back to normal', 'b.item.hp': '{icon} {name} got its HP back',
       'b.dex.page': 'Page {p} / {n}', 'b.dex.t': 'Monster Book {a} / {b}', 'b.dex.p': 'Catch or grow a monster to fill in its page. Monsters you have seen show as a shadow. Tap one to read about it.',
@@ -340,7 +372,7 @@
   // 小岛的名字：中文界面用 data.js 的名字（和以前一样），别的语言用小镇地图的英文名（Hello Island……）
   const isleName = z => { if (isZh() || !window.EchoMaps) return E.W[z].name; const m = EchoMaps.get('t' + z); return label({ zh: E.W[z].name, en: (m && m.en) || undefined }); };
   // 「先跳过」：中文界面照旧用 game.js 的那句（phase B 以后 game.js 自己换语言）
-  const skipTxt = () => (isZh() ? E.SKIP_TXT || tx('b.skip') : tx('b.skipAi'));
+  const skipTxt = () => (E.engDown && E.engDown() ? tx('w.skip') : isZh() ? E.SKIP_TXT || tx('b.skip') : tx('b.skipAi'));
 
   // ---------- 怪兽手册（数据在 dex.js：全部原创怪兽、17 种属性、招式、进化曲） ----------
   const D = window.DEX;
@@ -407,7 +439,7 @@
   function ensureMoves(mon) { if (mon && (!mon.moves || !mon.moves.length)) mon.moves = defaultMoves(mon.sp, mon.lv); return mon; }
   const movesOf = mon => ensureMoves(mon).moves.map(parseMove);
   // 进化：等级到了（lv）或者听了进化曲（item）
-  const lvEvo = mon => (SPECIES[mon.sp].evo || []).find(e => e.lv && mon.lv >= e.lv);
+  const evoReady = mon => (SPECIES[mon.sp].evo || []).find(e => e.lv && mon.lv >= e.lv), lvEvo = mon => { const e = evoReady(mon); return e && e.to !== mon.noEvo ? e : undefined; };   // noEvo：说过「先不长大」（ride-learn.js）
   const itemEvo = (mon, item) => (SPECIES[mon.sp].evo || []).find(e => e.item === item);
   const CATCH_LINES = ['Come with me!', "Let's be friends!", 'Welcome to my team!', 'You are my new friend!'];
   const TEAM_MAX = 6;
@@ -443,10 +475,11 @@
     ITEMS['hm_' + k] = { zh: '回声贝 · ' + zh, en: 'Echo Shell: ' + en, icon: '🐚', price: 0, skill: { zh, en, icon }, key: true, hm: true };
   });
   // @i18n-content-end
+  ITEMS.ride_run = { zh: '回声贝 · 大步跑', en: 'Echo Shell: Land Ride', icon: '🐚', price: 0, key: true, ride: true };   // 教怪兽背你（ride-learn.js）；省电的 2D 画面里不出来
   ITEMS.ticket = { zh: '船票', en: 'Ferry Ticket', icon: '🎫', price: 0, key: true };
   // 道具说明（desc）按界面语言现取（world.js 的商店也读 it.desc）：进化曲一句、回声贝带技能名、其余字表 b.item.<id>
   Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; Object.defineProperty(it, 'desc', { get: () => (it.stone ? tx('b.item.stone') : it.hm ? tx('b.item.hm', { skill: label(it.skill), icon: it.skill.icon }) : tx('b.item.' + id)), enumerable: true }); });
-  const BAG_ORDER = ['expshare', 'hm_cut', 'hm_flash', 'hm_smash', 'hm_strength', 'hm_surf', 'hm_fly', 'hm_dive', 'hm_falls', 'ticket', 'bike', 'rod', 'dowsing','ball', 'superball', 'potion', 'superpotion', 'revive', 'antidote', 'burnheal', 'paraheal', 'awakening', 'iceheal', 'fullheal', 'repel', 'rope'].concat(Object.keys(D.STONES));
+  const BAG_ORDER = ['expshare', 'hm_cut', 'hm_flash', 'hm_smash', 'hm_strength', 'hm_surf', 'hm_fly', 'hm_dive', 'hm_falls', 'ride_run', 'ticket', 'bike', 'rod', 'dowsing','ball', 'superball', 'potion', 'superpotion', 'revive', 'antidote', 'burnheal', 'paraheal', 'awakening', 'iceheal', 'fullheal', 'repel', 'rope'].concat(Object.keys(D.STONES));
   function itemCount(id) { const m = M(); return id === 'ball' ? m.balls : id === 'potion' ? (m.potions || 0) : ((m.bag || {})[id] || 0); }
   function addItem(id, n) {
     const m = M();
@@ -740,13 +773,13 @@
   // 学习锁锁着时是两个小任务 + 锁着的按钮）；body 是怪兽卡片和别的。homeHTML() 照旧给拼在一起的（别处用）
   function homeHTML() { const p = homeParts(); return p.top + p.body; }
   function homeParts() {
-    const m = M(), esc = E.esc;
-    if (!m.box.length) {
+    const m = M(), esc = E.esc, L = lead();
+    if (!L) {
       return { top: '', body: '<section class="mon-card starter-pick new-game"><div class="ng-mons">' + STARTERS.map(id => '<span class="st-svg">' + svg(id) + '</span>').join('') + '</div>' +
         '<h2>' + hx('b.home.new.t') + '</h2><p>' + hx('b.home.new.p') + '</p>' +
         '<button class="btn sun wide world-go" data-act="wEnter">' + hx('b.home.start') + '</button></section>' };
     }
-    const L = lead(), s = SPECIES[L.sp], st = stats(L);
+    const s = SPECIES[L.sp], st = stats(L);
     // 学习锁：锁着时两个小任务和锁着的按钮放在最上面，一眼就看到；开了「继续冒险」也在最上面（top），做完的学习锁卡片在怪兽卡片下面
     const g = E.gate ? E.gate() : { open: true }, lock = E.gateCard ? E.gateCard() : '';
     const lockedBtn = '<button class="btn wide world-go locked" data-act="wEnter">🔒 ' + (g.back ? hx('b.home.clock') : hx('b.home.steps', { n: g.steps || 1 })) + '</button>';
@@ -799,7 +832,7 @@
   // en：英语原文（台词翻译表里有就用翻好的那句，tools/course/SPEC.md §8）；key：没翻的时候按它的哈希挑课程句子（同一个地方每次同一句）
   // zh：这句的中文意思（有的话，中文界面显示在下面；是内容，不进字表）
   // @i18n-content-calls learnL:3
-  const learnL =(key, z, en, zh) => ((E.lang || E.teach) && E.learnLine ? E.learnLine(en || key, z == null ? ((E.S.world && E.S.world.z) | 0) : z, 'sent', key, zh) : null);
+  const learnL =(key, z, en, zh) => ((E.lang || E.teach) && E.learnLine ? E.learnLine(en || key, z == null ? ((E.S.world && E.S.world.z) | 0) : z, 'sent', key, zh) || (E.lang && en && E.lineOf ? E.lineOf(en, { zh }) : null) : null);   // 公开版：课里一句都还没教过时上面给 null，用翻好的那句，不念英语
   const meanHTML = ln => (ln && ln.mean ? '<div class="say-zh">' + E.esc(ln.mean) + '</div>' : '');
   // 手册介绍（dexEn）：英语课照旧（英文 + 下面的中文意思）；别的课有翻好的（台词翻译表，SPEC §8）显示那句（标读音）+ 界面语言的意思，
   // 没翻的只显示界面语言那份（中文界面中文、英语界面英文，不朗读，ENGINE.md §5）。spk：跟在句子后面的 🔊 按钮
@@ -834,7 +867,7 @@
     if (!$('st-mic')) return;
     m.classList.remove('on'); m.innerHTML = E.MIC;
     if (res.err && E.FATAL.includes(res.err)) { E.RT.srBroken = true; takeStarter(id); return; }
-    const skip = () => { const sk = $('st-skip'); if (sk) sk.hidden = false; };
+    const skip = () => { const sk = $('st-skip'); if (sk) { sk.textContent = skipTxt(); sk.hidden = false; } };
     if (!res.alts.length) {
       if (res.fail === 'unheard' || !E.failHint) starterTries++;
       $('st-hint').textContent = E.failHint ? E.failHint(res) : tx('b.mic.again');
@@ -904,10 +937,11 @@
   const foe = () => B.foes[B.fi];
   const monOf = side => side === 'me' ? me() : foe();
   const hpOf = side => side === 'me' ? B.hp[me().uid] : B.foeHp;
-  const addHp = (side, v) => { if (side === 'me') B.hp[me().uid] = Math.max(0, Math.min(stats(me()).hp, B.hp[me().uid] + v)); else B.foeHp = Math.max(0, Math.min(stats(foe()).hp, B.foeHp + v)); };
+  const addHp = (side, v) => { if (side === 'me') B.hp[me().uid] = Math.max(0, Math.min(stats(me()).hp, B.hp[me().uid] + v)); else { const mx = stats(foe()).hp, G = B.leg; B.foeHp = Math.max(G ? G.floor(mx) : 0, Math.min(G ? G.top(mx) : mx, B.foeHp + v)); } };   // B.leg：神兽的体力停在盾那条线上（中毒、烧伤、混乱也一样），也不会补回开过的那一截
 
   const curHp = mon => { const max = stats(mon).hp; return mon.hp == null ? max : Math.max(0, Math.min(max, mon.hp)); };
-  const anyAlive = () => M().team.some(u => { const m = byUid(u); return m && !m.egg && curHp(m) > 0; });
+  const able = m => m && !m.egg && curHp(m) > 0;
+  const anyAlive = except => M().team.some(u => u !== except && able(byUid(u)));
   // 休息站：体力回满，异常状态全好
   function healAll() { M().box.forEach(m => { m.hp = stats(m).hp; m.st = null; }); E.save(); }
   // 训练师的怪兽：按区域和编号固定，等级够了自动是进化形态
@@ -919,6 +953,7 @@
   function writeBack() {
     if (!B) return;
     B.team.forEach(u => { const m = byUid(u); if (m) m.hp = Math.max(0, Math.min(stats(m).hp, Math.round(B.hp[u]))); });
+    if (B.leg) B.leg.save(B);   // 神兽剩多少体力、开了几道盾，走到哪记到哪
     E.save();
   }
 
@@ -941,18 +976,20 @@
     const ti = team.findIndex(u => curHp(byUid(u)) > 0);
     B = {
       kind, z, foes, fi: 0, team, ti, hp: {}, energy: 0, fen: 0, turn: 'intro', over: false, used: new Set([team[ti]]), task: null, tries: 0, usedQ: new Set(),   // usedQ：这一场出过的英语题（不重复）
-      onEnd: opts.onEnd, trainer: opts.trainer, look: opts.look || null, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes,   // rand：随机遇到的（不是剧情 / 目击指定的）
+      onEnd: opts.onEnd, trainer: opts.trainer, look: opts.look || null, result: '', noCatch: !!opts.noCatch, hab: opts.hab, rand: !opts.foes || !!opts.rand,   // rand：随机遇到的（不是剧情 / 目击指定的；homes.js 数着来的老面孔也算）
+      onAsk: opts.onAsk || null,   // 答过第一题的时候叫一下（homes.js：答过一题，这一次才算数）
       theme: arenaTheme(z, opts.hab, opts.arena, opts.rules), combo: 0, x0: {},   // theme：2D 背景用；combo：连着说对几次；x0：开战时的等级和经验（结算的经验条从这里长出来）
       stg: { me: newStages(), foe: newStages() }, conf: { me: 0, foe: 0 },
       fpot: kind === 'leader' ? 2 : kind === 'trainer' ? 1 : 0,
       rules: opts.rules || null,
-      tag: opts.tag || null,   // 特别的野外对战（今日目击，sighting.js）：{ title 顶上的标题, sub 标题下面的小字, msg 开场那句话前面加的一段 }
+      tag: opts.tag || null,   // 特别的野外对战（今日目击，sighting.js）：{ title 顶上的标题, sub 标题下面的小字, msg 开场那句话前面加的一段, open 开场那句话整句换掉（homes.js 的友好比一场）}
+      leg: opts.leg || null,   // 神兽的三道盾、三声呼唤（legend-fight.js）；平常是空的
       turns: opts.turns || 0, moves: 0,   // 新教学的开场（teach/errand.js）：和博士的小怪兽练几下就收（只陪练、输不了，说满就收）；平常是 0
     };
     if (rule('talk')) B.energy = 3;
-    if (B.rules) setTimeout(() => { if (B && B.rules) E.toast(ruleText(ruleNow()), 'gold'); }, 1500);
+    if (B.rules) { const b = B; setTimeout(() => { if (live(b)) E.toast(ruleText(ruleNow()), 'gold'); }, 1500); }
     team.forEach(u => { const x = byUid(u); B.hp[u] = curHp(x); B.x0[u] = { lv: x.lv, p: Math.min(1, x.xp / xpNeed(x.lv)) }; });
-    B.foeHp = stats(foes[0]).hp;
+    B.foeHp = stats(foes[0]).hp; if (B.leg) B.foeHp = B.leg.start(B.foeHp, legTools(B));   // 接着上次的体力打
     B.enter = 'both';
     B.pre = prep(foes.concat(team.map(byUid)).map(spOf));
     foes.forEach(f => { if (M().dex[f.sp] !== 'caught') M().dex[f.sp] = 'seen'; });
@@ -985,6 +1022,7 @@
     if (isLive()) $('battle').classList.add('b-out');   // 世界还在动：界面自己淡掉，镜头飞回主角背后（world.js 的 H.end）
     if (B3) { B3.destroy(); B3 = null; }
     document.querySelectorAll('#battle .b-open, #battle .b-ghost, #battle .b-shout, #battle .b-pop').forEach(x => x.remove());
+    window.MonTalk?.hush('battle');
     if (!B) return;
     B.over = true;
     clearTimeout(B.defTimer);
@@ -1053,8 +1091,8 @@
   }
   // ---------- 场边的人（3D 的 B3.setTrainer；2D 画面用立绘） ----------
   const heroLook = () => { const P = window.EchoPeople, l = P && P.LOOKS ? (E.S.player && E.S.player.gender === 'girl' ? P.LOOKS.girl : P.LOOKS.boy) : null; return l && window.EchoFit && EchoFit.dress ? EchoFit.dress(l) : l; };   // 换了衣服，对战里也穿着
-  // 岛主长什么样：地图上写了造型的照写的；没写的按岛的先后（和 world.js 的 LEADER_LOOK 一样；那边给了 EchoWorld.leaderLook 就用那边的）
-  const LEADER_ID = ['leader', 'strong', 'grannyT', '', 'octo', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
+  // 岛主长什么样：地图上写了造型的照写的；没写的按岛的先后（和 world.js 的 LEADER_LOOK 一样；那边给了 EchoWorld.leaderLook 就用那边的）。先看地图：leaderLook 对 2 / 3 / 4 岛只给得出最后那位（从菜单直接约战时三位都变成他）
+  const LEADER_ID = ['polly', 'strong', 'grannyT', '', 'octo', 'tr2', 'farmer', 'clown', 'hiker', 'guard', 'swimmer', 'fisher', 'leader'];
   function foeLook(b) {
     const P = window.EchoPeople; if (!P || !P.LOOKS || !b || b.kind === 'wild') return null;
     const by = k => (P.MODELS && P.MODELS[k]) || P.LOOKS[k] || null;
@@ -1062,9 +1100,9 @@
     if (own) return typeof own === 'string' ? by(own) : own;
     if (b.kind === 'trainer') { const m = /people2d\/([\w-]+)_p\.webp/.exec((b.trainer && b.trainer.img) || ''); return m ? by(m[1]) : null; }   // 只给了头像：按文件名认出是谁
     try {
-      if (window.EchoWorld && EchoWorld.leaderLook) return EchoWorld.leaderLook(b.z);
       const g = window.EchoMaps && EchoMaps.get('i' + b.z + 'G'), n = g && g.npcs && g.npcs.find(q => q.role === 'leader');
       if (n && n.look) return typeof n.look === 'string' ? by(n.look) : n.look;
+      if (window.EchoWorld && EchoWorld.leaderLook) return EchoWorld.leaderLook(b.z);
     } catch (e) { /* 地图读不到就按编号 */ }
     return by(LEADER_ID[b.z]) || by('leader');
   }
@@ -1198,7 +1236,7 @@
     const mon2D = s => { const x = s === 'me' ? m : f, sp = s === 'me' ? sm : sf; return '<div class="pad ' + s + '" style="--rc:' + TYPES[sp.types[0]].color + '"></div><div class="mon ' + s + (en(s) ? ' enter' : '') + '" id="b-' + s + '">' + svgMon(x) + '</div>'; };
     const energy = '<span class="b-energy" id="b-energy" title="' + hx('b.energy') + '">' + [0, 1, 2].map(() => '<span class="off">' + UICO.gem + '</span>').join('') + '</span>';
     const balls = B.kind !== 'wild' ? '<div class="balls" title="' + hx('b.foeLeft') + '">' + B.foes.map((x, i) => '<span class="' + (i < B.fi ? 'down' : i === B.fi ? 'now' : '') + '"></span>').join('') + '</div>' : '';
-    const cards = { me: () => plate('me', m, E.lang ? (m.nick ? E.esc(m.nick) : spH(SPECIES[m.sp])) : nm(m), energy), foe: () => plate('foe', f, E.lang ? spH(sf) : sf.en, balls) };
+    const cards = { me: () => plate('me', m, E.lang ? (m.nick ? E.esc(m.nick) : spH(SPECIES[m.sp])) : nm(m), energy), foe: () => plate('foe', f, E.lang ? spH(sf) : sf.en, B.leg ? B.leg.plate() : balls) };
     const old = $('b-arena');
     if (both || !old) {
       const face = B.kind === 'trainer' ? (B.trainer.img ? '<img src="' + B.trainer.img + '" alt="">' : '') : B.kind === 'leader' ? (() => { const l = foeLook(B), P = window.EchoPeople; return l && P.portrait ? '<img src="' + P.portrait(l) + '" alt="">' : '<span>' + w.boss.emoji + '</span>'; })() : '';
@@ -1253,6 +1291,7 @@
     school: { sky1: '#86c5f0', sky2: '#eef8ff', ground: '#f4d089', hill: '#b5543c', pad: '#e8e2d4', rim: '#6d4c41', backdrop: 'assets/arena/school.jpg', bdFloor: .66 },
     lab: { sky1: '#8fd3f4', sky2: '#f2fbff', ground: '#f5cf83', hill: '#9fb4c0', pad: '#ffffff', rim: '#5c6bc0', backdrop: 'assets/arena/lab.jpg', bdFloor: .65 },
     circus: { sky1: '#ffb74d', sky2: '#fff3d6', ground: '#f6ce7e', hill: '#e53935', pad: '#fff6e0', rim: '#e53935', backdrop: 'assets/arena/circus.jpg', bdFloor: .66 },
+    spring: { sky1: '#4aa0e0', sky2: '#ffe9cf', ground: '#e8c98f', hill: '#b9583c', pad: '#fff3dc', rim: '#5fd3cf', backdrop: 'assets/arena/spring.jpg', bdFloor: .66 },   // 暖泉岛：狮头石、白汽、海（不能在原地打、流畅模式的时候用）
     clock: { sky1: '#9fb7c9', sky2: '#f0ebe0', ground: '#c19f78', hill: '#6b4f45', pad: '#cfc6b6', rim: '#4f9e8a', backdrop: 'assets/arena/clock.jpg', bdFloor: .67 },
     party: { sky1: '#ffc1d9', sky2: '#fff8ec', ground: '#f1cd93', hill: '#ff8fb1', pad: '#fff4e0', rim: '#ff80ab', backdrop: 'assets/arena/party.jpg', bdFloor: .66 },
     jungle: { sky1: '#79c7a0', sky2: '#e8f7e0', ground: '#f2cb8d', hill: '#1f6f2f', pad: '#fbeccb', rim: '#6d4121', backdrop: 'assets/arena/jungle.jpg', bdFloor: .70 },
@@ -1303,6 +1342,7 @@
   function panel(h, kind) {
     const e = $('b-panel'); if (!e || !B) return;
     $('battle').dataset.p = h ? kind || 'task' : '';
+    if (h && kind !== 'menu' && kind !== 'res') window.MonTalk?.hush();   // 要玩家开口了：怪兽当场闭嘴
     if (!h) {
       if (e.childElementCount && !E.reduced) {
         const g = e.cloneNode(true);
@@ -1324,10 +1364,12 @@
   async function intro(b) {
     const f = foe(), sf = SPECIES[f.sp], wild = b.kind === 'wild';
     // 模型要下载（最多等 2.5 秒）。在原地打：镜头已经在往侧面绕了，先说话，怪兽下好了再跳进来；自己的画布：过场盖着，划开时对手正好出场
-    const ready = async () => { if (B3 && b.pre) { await b.pre; if (live(b)) upgrade3D(); } await openDone(b); };
+    const ready = async () => { if (B3 && b.pre) { await b.pre; if (!live(b)) return; upgrade3D(); } await openDone(b); };
+    if (window.MonTalk && !b.turns) { MonTalk.warm(f.sp, 'greet'); MonTalk.warm(me().sp, 'greet').then(() => live(b) && MonTalk.warm(me().sp, 'hurt')); }
     const hello = () => {
       if (wild) {
-        msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) }));
+        if (b.leg) { msg(b.leg.hello()); return Promise.resolve(); }   // 神兽认得你，不是跳出来的野怪
+        msg((b.tag && b.tag.msg ? b.tag.msg : '') + (f.shiny ? hx('b.in.shiny') : '') + (b.tag && b.tag.open ? b.tag.open : hx('b.in.wild', { name: spN(sf), zh: zhOfL(sf) })));
         if (f.shiny) { E.SFX.win(); E.toast(tx('b.in.shinyToast', { name: spN(sf) }), 'gold'); }
         return E.say('Look out! Here comes ' + sf.en + '!');
       }
@@ -1342,19 +1384,23 @@
     if (!wild) cue('foe', 'throw');
     if (B3) B3.enter('foe', !wild);
     await (said || hello());
-    // 下一句会立刻开始朗读。只给有声音的对手留一个回应的空当，下载慢时照常走。
+    // 对手应一声。有录音的开口打招呼（头上冒字）：自己这只同时跳出来，落地就能选招，不等它说完（旁白那句「该你了」这时不念，不然会把它盖掉，字还在）。
+    // 没有录音的照旧叫一声、叫完再走；下一句会立刻开始朗读，所以只留这么大一个空当，下载慢时照常走。
+    // 开场练三下（b.turns）不说：那是课里的一步，紧接着就要玩家开口
     if (!live(b)) return;
+    let hi = { ms: 0, spoken: false };
     if (window.MonCry) {
-      const ms = await Promise.race([MonCry.play(f.sp, 'cry'), sleep(300).then(() => 0)]);
-      if (ms) await sleep(ms);
+      let late = false;
+      hi = await Promise.race([b.turns ? MonCry.play(f.sp, 'cry').then(ms => ({ ms })) : mouth(b, 'foe', 'greet', { ok: () => !late }), sleep(300)]) || hi; late = !hi.ms;
+      if (hi.ms && !hi.spoken) await sleep(hi.ms);
     }
     if (!live(b)) return;
     msg(hx('b.go', { name: nm(me()) }));
     cue('me', 'throw');
     if (B3) B3.enter('me', true);
-    await E.say(nm(me()) + ', your turn!');
+    if (hi.spoken) await sleep(MonTalk.RULE.LAND); else await E.say(nm(me()) + ', your turn!');
     if (!live(b)) return;
-    window.MonCry?.play(me().sp, 'cry');
+    if (b.turns) window.MonCry?.play(me().sp, 'cry'); else mouth(b, 'me', 'greet', { wait: hi.spoken ? MonTalk.RULE.WAIT : 0 });   // 对手还在说：排在它后面；玩家先点了招式就不说了
     menu();
   }
 
@@ -1362,6 +1408,7 @@
   function menu() {
     if (!B) return;
     if (B.turns && B.moves >= B.turns) { win(B, false); return; }   // 练够了（只有新教学的开场给 turns）
+    if (B.leg) { B.leg.save(B); if (B.leg.due(B)) { B.leg.go(B); return; } }   // 打到一条线了：先开盾 / 呼唤它，做完再回来选招
     B.turn = 'me'; B.task = null; B.mv = null; glowTurn('me');
     const m = me(), sm = SPECIES[m.sp], f = foe();
     // 睡着 / 冻住：这一回合要先叫醒它
@@ -1380,9 +1427,13 @@
       const mv = movesOf(m)[k];
       if (mv && !(mv.tier === 2 && B.energy < 3)) { onMove(k); return; }
     }
-    msg(hx('b.menu', { name: nm(m) }));
-    // 新教学：这一回合一定改成听（还没同意、手机没有本机识别……E.aiDown）——招式上就写「听一听，点出意思」，不写「说单词」
-    const teachHear = !!(E.teach && E.speakMode() === 'sr' && E.aiDown && E.aiDown());
+    // 进度决定的听选只抽一次，底栏和选招后用同一结果。大招也能选时，先不猜要做哪种题。
+    B.byEar = !!(E.teach && E.speakMode() === 'sr' && !mustPick() && E.lvListen && E.lvListen());
+    const teachHear = E.teach && (mustPick() || B.byEar), read = teachHear && teMode().deaf;
+    if (E.teach) {
+      const name = m.nick || label(sm), lang = tx('pk.name.' + (EchoTeach.lang || 'en'));
+      msg(hx(B.energy >= 3 || read ? 'b.menu.move' : teachHear ? 'b.menu.hear' : 'b.menu.say', { name, lang }));
+    } else msg(hx('b.menu', { name: nm(m) }));
     panel('<div class="moves">' + movesOf(m).map((mv, i) => {
       const lock = mv.tier === 2 && B.energy < 3, nm = mvName(mv), e = mv.sup ? 1 : eff(mv.type, f.sp);
       // 技能卡：属性图标 | 招式名（大）、中文名 · 属性 / 辅助说明、要做什么 | 威力点；角上的牌子：克制 / 较弱；大招金边，没攒够能量是锁着的
@@ -1391,7 +1442,7 @@
       const mark = e > 1 ? '<em class="mv-eff up">' + hx('b.mv.strong') + '</em>' : e < 1 ? '<em class="mv-eff low">' + hx('b.mv.low') + '</em>' : '';
       return '<button class="move' + (mv.tier === 2 ? ' ult' : '') + (mv.sup ? ' sup' : '') + (lock ? ' lock' : '') + (LIGHT[mv.type] ? ' lt' : '') + (mark ? ' eff' : '') + '" style="' + tcs(mv.type) + ';--i:' + i + (lock ? ';--en:' + (B.energy / 3).toFixed(2) : '') + '" data-act="bMove" data-i="' + i + '"' + (lock ? ' disabled' : '') + '>' +
         '<span class="mv-bg" aria-hidden="true">' + TICON[mv.type] + '</span><span class="mv-ico">' + TICON[mv.type] + '</span>' +
-        '<span class="mv-tx"><span class="mv-top"><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + small + '</small><small class="mv-do">' + (lock ? UICO.lock + '<span>' + hx('b.mv.lock') + '</span>' : doHTML(teachHear ? '👂 ' + E.teach.t('br.pick') : TASK(mv.sup ? 1 : mv.tier))) + '</small></span>' +
+        '<span class="mv-tx"><span class="mv-top"><b>' + (E.lang ? mvH(nm) : nm[0]) + '</b></span><small>' + small + '</small><small class="mv-do">' + (lock ? UICO.lock + '<span>' + hx('b.mv.lock') + '</span>' : doHTML(read ? tx('b.pick.read') : teachHear ? '👂 ' + tx('b.pick.short') : TASK(mv.sup || (mv.tier === 2 && E.teach && E.teach.canAsk && !E.teach.canAsk()) ? 1 : mv.tier))) + '</small></span>' +
         (mv.sup ? '' : '<span class="mv-pow" aria-hidden="true">' + [0, 1, 2].map(k => '<i' + (k <= mv.tier ? ' class="on"' : '') + '></i>').join('') + '</span>') + mark + '</button>';
     }).join('') + '</div>' +
       '<div class="b-items">' +
@@ -1418,16 +1469,16 @@
     B.task.g = gentle();
     listenIfDown(B.task);
     taskPanel();
-    msg(hx(slp ? 'b.wake.slp' : 'b.wake.frz', { name: nm(m) }));
+    if (!B.task.listen || !E.teach) msg(hx(slp ? 'b.wake.slp' : 'b.wake.frz', { name: nm(m) }));
   }
   // 战斗里的背包：回复体力、治异常状态，用掉这一回合
   const STATUS_HEAL = { antidote: ['psn'], burnheal: ['brn'], paraheal: ['par'], awakening: ['slp'], iceheal: ['frz'], fullheal: ['psn', 'brn', 'par', 'slp', 'frz'] };
   function battleBag() {
     if (!B || B.turn !== 'me') return;
-    const m = me(), full = B.hp[m.uid] >= stats(m).hp;
+    const m = me(), canHeal = B.hp[m.uid] > 0 && B.hp[m.uid] < stats(m).hp;
     const ids = ['potion', 'superpotion'].concat(Object.keys(STATUS_HEAL).filter(id => itemCount(id) > 0));
     const rows = ids.map(id => {
-      const it = ITEMS[id], n = itemCount(id), ok = n > 0 && (it.heal ? !full : STATUS_HEAL[id].includes(m.st));
+      const it = ITEMS[id], n = itemCount(id), ok = n > 0 && (it.heal ? canHeal : STATUS_HEAL[id].includes(m.st));
       return '<div class="ach"><span class="ae">' + it.icon + '</span><div style="flex:1"><b>' + E.esc(label(it)) + (it.key ? '' : ' ×' + n) + '</b><small>' + E.esc(it.desc) + '</small></div><button class="btn small sun" data-act="bUse" data-id="' + id + '"' + (ok ? '' : ' disabled') + '>' + hx('b.use') + '</button></div>';
     }).join('');
     E.openModal('<h2>' + hx('b.bbag.t') + '</h2><p>' + hx('b.bbag.p', { name: nm(m), hp: Math.max(0, Math.round(B.hp[m.uid])), max: stats(m).hp, st: m.st ? ' · ' + label(STATUS[m.st]) : '' }) + '</p>' + rows + '<button class="btn ghost wide" data-act="close">' + hx('b.back') + '</button>');
@@ -1454,6 +1505,7 @@
       msg(hx('b.rest', { name: spN(old) }));
       E.say(old.en + ', take a rest!');
       await Promise.all([sleep(700), prep([spOf(byUid(B.team[k]))])]);
+      if (!live(b)) return;
       B.ti = k; B.used.add(B.team[k]); B.stg.me = newStages(); B.conf.me = 0;
       B.enter = 'me';
       renderBattle();
@@ -1474,8 +1526,13 @@
   // 先教再考（game.js 同名的那一段；新手照顾开着时也算开）：没学过的（题目带 fresh → t.nw）先亮着教一遍
   const meet = () => !!(E.meet && E.meet());
   const SOFT = { soft: true };   // 防守出题：有学过的先考学过的
+  // 新教学：这几个字有没有录音（E.teach.sounds）。藏着字、只靠听的题没有录音就把字亮出来，也不把要说的换成听
+  const teMode = () => E.teach && window.EchoTeach && EchoTeach.mode ? EchoTeach.mode() : {};
+  const heard = s => !teMode().deaf && (!E.teach || !E.teach.sounds || E.teach.sounds(s));
+  const muted = () => !!(E.teach && E.teach.mute && E.teach.mute());   // 玩家选了「现在不能说」：自评和识别都直接听选
+  const mustPick = () => muted() || E.speakMode() === 'sr' && ((E.aiDown && E.aiDown()) || (E.teach && navigator.onLine === false && !(E.localSR && E.localSR())));
   function pickQ(kind, opt) {
-    if (E.revPick) return E.revPick(kind, B.z, B.usedQ, opt);
+    if (E.revPick) return E.revPick(kind, B.z, B.usedQ, opt || (E.teach && (mustPick() || B.byEar) ? { ear: true } : undefined));   // 新教学、这会儿打不了分（一定会改成听）：只出有录音的
     const sr = E.src ? E.src(B.z) : { w: B.z, d: E.W[B.z] }, L = kind === 'word' ? sr.d.words : kind === 'sent' ? sr.d.sents : sr.d.dlgs, k = rnd(L.length);
     return { q: { kind, w: sr.w, i: k }, it: L[k], d: sr.d };
   }
@@ -1489,11 +1546,14 @@
     sfxCue('select');
     if (B.turns) { B.moves++; B.lastMv = i; B.pickMv = false; }
     B.mv = mv; B.move = mv.tier; B.tries = 0; B.hinted = false; B.blind = false; B.turn = 'task';
-    if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
-    else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, target: it[0], zh: it[1], nw: !!p.fresh }; }
-    else { const p = pickQ('dlg'), it = p.it; B.task = { kind: 'ult', q: p.q, prompt: it[0], target: it[1], opts: shuffle([{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]) }; }
+    if (mv.tier === 0 && !mv.sup) { const p = pickQ('word'), it = p.it; B.task = { kind: 'word', q: p.q, d: p.d, it, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh }; }
+    else if (mv.tier === 1 || mv.sup) { const p = pickQ('sent'), it = p.it; B.task = { kind: 'sent', q: p.q, d: p.d, it, target: it[0], zh: it[1], nw: !!p.fresh }; }
+    else {   // 新教学：教过的里还没有一句能单独问的，桥给的是一句要说的（q.kind 不是 'dlg'），大招就念它；不拿没教过的来问
+      const p = pickQ('dlg'), it = p.it, k = p.q.kind;
+      B.task = k === 'sent' || k === 'word' ? { kind: k, q: p.q, d: p.d, it, target: it[0], zh: it[1], em: it[2], nw: !!p.fresh } : { kind: 'ult', q: p.q, prompt: it[0], target: it[1], opts: shuffle([{ c: true, t: it[1] }, ...it[2].map(t => ({ t }))]) };
+    }
     const t = B.task;
-    if ((E.lang || E.teach) && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.meanText(t.target);   // 别的课、新教学（E.teach）：咒语下面的意思（英语界面给英文意思）
+    if ((E.lang || E.teach) && (t.kind === 'word' || t.kind === 'sent')) t.mean = E.teach && t.it ? E.meanOf(t.it) : E.meanText(t.target);   // 别的课、新教学（E.teach）：咒语下面的意思（英语界面给英文意思）；新教学跟着这一题自己带的意思走
     // 新手照顾（t.g）：单词小招也按学过几次撤提示——没学过 / 刚学的整个词亮着跟着念（0）、只给首字母（1）、看图凭记忆说（2）；不开的一律是 2
     // 先教再考（t.mt，不开新手照顾的人）：没学过的词第一次出来也是亮着跟着念（0），学过了就是 2
     t.g = gentle(); t.mt = t.g || meet();
@@ -1503,7 +1563,7 @@
     t.hid = t.kind === 'ult' && t.fade >= 1 && E.speakMode() === 'sr';
     // 按能力走的入门 / 初级（game.js 的 lvListen，levels.js 的 kinds）：单词、句子的招式有几成换成「听一听、点出来」，点对了照常出招
     // 新手照顾：还没学过的那条不换成听音选（先亮着教一遍、跟着念）
-    if (!listenIfDown(t) && E.speakMode() === 'sr' && (t.kind === 'word' || t.kind === 'sent') && !(t.nw || (t.g && E.metN && !E.metN(t.q))) && E.lvListen && E.lvListen()) {
+    if (!listenIfDown(t) && E.speakMode() === 'sr' && (t.kind === 'word' || t.kind === 'sent') && !(t.nw || (t.g && E.metN && !E.metN(t.q))) && (E.teach && !B.turns ? B.byEar : heard(t.target) && E.lvListen && E.lvListen())) {
       t.listen = true; t.lv = true; B.blind = false; B.hinted = true; t.lopts = listenOpts(t);
     }
     taskPanel();
@@ -1522,8 +1582,10 @@
   // 没网 / 额度用完 / 没密钥（E.aiDown）：放一遍读音（大招放对手的问题），从 4 个里点出听到的那句（大招点出正确的回答）。
   // 点对了照常出招，但不能暴击（算带提示）；点错了这一招落空。复习本里不升格
   function listenIfDown(t) {
-    if (E.speakMode() !== 'sr' || !(E.aiDown && E.aiDown())) return false;
+    if (!mustPick()) return false;
+    if (muted()) t.mute = t.lv = true;   // 玩家选了不能说：按听力练习记
     t.listen = true; B.blind = false; B.hinted = true;
+    t.eng = !!(E.engDown && E.engDown());   // 手机的识别引擎出错换来的：说法不一样（不说「AI」「联网」）
     t.lopts = t.kind === 'ult' ? t.opts : listenOpts(t);
     return true;
   }
@@ -1548,14 +1610,15 @@
   function listenPick(i) {
     if (!B || B.turn !== 'task' || !B.task || !B.task.listen) return;
     const t = B.task, o = t.lopts[i]; if (!o) return;
-    if (E.teach && t.q) t.q.skill = 'hear';   // 新教学：改成听的这一题按「听懂」记
+    const read = E.teach && t.seen;
+    if (E.teach && t.q) t.q.skill = read ? 'read' : 'hear';
     const ci = t.lopts.findIndex(x => x.c);
     document.querySelectorAll('#b-panel .opt').forEach((b, k) => b.classList.add(k === ci ? 'right' : k === i ? 'wrong' : 'dim'));
-    const L = E.dayLog && E.dayLog(); if (L) L.aiListen = (L.aiListen || 0) + 1;
+    const L = E.dayLog && E.dayLog(); if (L && !read) L.aiListen = (L.aiListen || 0) + 1;
     if (o.c) reveal(70, '', () => finishTask(70, false));
-    else reveal(0, t.target, () => finishTask(0, false, tx('b.why.listen')));
+    else reveal(0, read ? '' : t.target, () => finishTask(0, false, tx(read ? 'b.why.pick' : 'b.why.listen')));
     // 开场练三下：「这回合不能暴击」是老对战的规则，刚开始的人看不懂，只说听对了
-    const h = $('b-hint'); if (h) h.textContent = o.c ? (B && B.turns && E.teach ? E.teach.t('br.l.ok') : tx('b.l.right')) : tx('b.l.wrong');
+    const h = $('b-hint'); if (h) h.textContent = read ? tx(o.c ? 'b.read.ok' : 'b.read.wrong') : o.c ? (B && B.turns && E.teach ? E.teach.t('br.l.ok') : tx('b.l.right')) : tx('b.l.wrong');
   }
   // 「🔥 不看字念」只给攻击的中招（辅助招式没有伤害）
   const canBlind = () => !E.teach && !!(B && B.mv && !B.mv.sup && B.mv.tier === 1);   // 新教学没有这个按钮：力量跟着提示走（myAttack）
@@ -1577,6 +1640,39 @@
     listenIfDown(B.task);
     taskPanel();
   }
+  // 要听的那句字是藏着的（大招的问题、听音选招、对手的咒语）：念一遍；一点声音都放不出来就把字亮出来（game.js 的 orShow），别让人看不见也听不见
+  const hearOr = (text, rate, g, show) => {
+    const play = E.orShow ? E.orShow(() => E.say(text, rate, g), show) : E.say(text, rate, g);
+    if (!E.teach) return play;
+    // 第一遍响完或亮出原文以后再让人选。重播时只认最后一次，别让上一遍提前解锁。
+    const opts = document.querySelectorAll('#b-panel .t-listen .opt, #b-panel .def .opt');
+    opts.forEach(b => { if (!b._ready) { b._play = play; b.disabled = true; } });
+    return Promise.resolve(play).finally(() => opts.forEach(b => { if (b._play === play) { b.disabled = false; b._ready = true; } }));
+  };
+  const askSay = (text, rate, g) => { const t = B.task; return hearOr(text, rate, g, () => askShow(t)); };
+  const askLine = t => (t.kind === 'ult' ? '<div class="say-row t-q"><span class="hidden-line" id="b-q">' : '<div class="say-text" id="b-say">') + (E.lang ? E.ruby(t.kind === 'ult' ? t.prompt : t.target) : E.esc(t.kind === 'ult' ? t.prompt : t.target)) + (t.kind === 'ult' ? '</span></div>' : '</div>');
+  function askShow(t) {
+    if (!B || B.task !== t || !(t.listen || t.kind === 'ult')) return;
+    t.seen = true;   // 面板重画（大招改成听一听、点出来）也亮着
+    const q = $('b-q'), m = document.querySelector('#b-panel .t-main');
+    if (q) q.classList.remove('blur');
+    else if (m && !$('b-say')) m.insertAdjacentHTML('afterbegin', askLine(t));
+    if (!E.teach || !m || B.turn !== 'task') return;
+    const h = document.querySelector('#b-panel .task-h'), sp = document.querySelector('#b-panel .spk');
+    if (sp) sp.remove();
+    if (h) h.textContent = tx(!t.listen ? 'b.read.say' : t.kind === 'ult' ? 'b.read.answer' : t.lopts.some(o => o.m) ? 'b.read.mean' : 'b.read.same');
+    if (t.listen) msg(hx(t.kind === 'catch' ? 'b.tip.catch' : 'b.g.fb.foot', { name: spN(SPECIES[foe().sp]) }));
+  }
+  function defShow(d) {
+    if (!B || B.def !== d || d.done) return;
+    if (E.teach) {
+      d.read = true;
+      document.querySelector('#b-panel .def .task-h').textContent = tx(d.byEn ? 'b.read.same' : 'b.read.mean');
+      msg(hx('b.read.block'));
+    }
+    const o = !$('b-defw') && document.querySelector('#b-panel .def .opts');
+    if (o) o.insertAdjacentHTML('beforebegin', '<div class="def-word"><div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : E.esc(d.spell)) + '</div></div>');
+  }
   // 面板的样子（从上到下）：做什么 .task-h → 图 + 词 / 句子 + 意思 .t-main → 一排三个圆按钮 .t-ctl（换个技能 | 话筒 | 听示范 / 提示）→ 提示 .mic-hint、听到的 .heard
   // .t-main 放不下时自己滚（最后的办法），话筒那一排一直在
   const capBtn = (cls, act, ico, cap, aria, extra) => '<button class="t-btn ' + cls + '" data-act="' + act + '"' + (extra || '') + (aria ? ' aria-label="' + aria + '" title="' + aria + '"' : '') + '><i>' + ico + '</i><span>' + cap + '</span></button>';
@@ -1595,16 +1691,19 @@
       const ult = t.kind === 'ult';
       const I = window.EchoI18n;
       head = E.teach && !ult && t.lopts.some(o => o.m) ? esc(E.teach.t('br.l', { mv: E.lang ? mvN(mv) : mv[0] }))   // 新教学：听一听，点出意思（招式名和招式按钮上一样，用这门课的写法）
+        : E.teach ? hx(ult ? 'b.pick.reply' : 'b.pick.byEar')
         : t.fb ? hx(ult ? 'b.g.fb.ult' : 'b.g.fb')   // 新手照顾：两次没念准，这一招改成听
         : t.lv && I ? I.h('place.b.listen.' + t.kind, { mv: mv[0] })   // 按能力换成听音选的回合：不是 AI 出了问题，说法不一样
-        : hx('b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
+        : hx(t.eng ? 'b.l.eng' : 'b.l.down') + (ult ? hx('b.l.ult') : hx(t.kind === 'word' ? 'b.l.word' : 'b.l.sent')) + (B.mv && !B.mv.sup && t.kind !== 'catch' && t.kind !== 'wake' ? hx('b.l.use', { mv: mv[0] }) : '');
       body = (t.em ? '<div class="say-emoji">' + t.em + '</div>' : '') +
         '<div class="opts list b-listen">' + t.lopts.map((o, k) => '<button class="opt' + (o.m ? '' : ' en') + '" data-act="bLOpt" data-i="' + k + '"><span class="o-t">' + (o.m ? esc(o.t) : rb(o.t)) + '</span></button>').join('') + '</div>';
       panel('<div class="task t-listen cols"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot"><div class="t-ctl">' + back +
         '<button class="spk" data-act="' + (ult ? 'bHearQ' : 'bHear') + '" aria-label="' + hx(ult ? 'b.hearQ' : 'b.hearAgain') + '">' + E.SPK + '</button><span class="t-gap"></span></div>' +
-        '<div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : E.teach ? '' : hx('b.l.owe')) + '</div></div></div>', 'task');   // 新教学：不提联网、不提复习（改成听多半是还没同意、手机没有本机识别，不是没网）
-      if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.l.catch', { name: spN(SPECIES[foe().sp]) }) : hx('b.l.hit'));
-      if (ult) E.say(t.prompt, undefined, 'm'); else E.say(t.target, 0.9);
+        '<div class="mic-hint" id="b-hint">' + (t.fb ? hx('b.g.fb.foot') : t.lv && I ? I.h('place.b.listen.foot') : E.teach ? '' : hx(t.eng ? 'b.l.owe.eng' : 'b.l.owe')) + '</div></div></div>', 'task');   // 新教学：不提联网、不提复习（改成听多半是还没同意、手机没有本机识别，不是没网）
+      if (E.teach && (t.seen || !heard(ult ? t.prompt : t.target))) { askShow(t); return; }
+      if (t.kind !== 'wake' || E.teach) msg(t.kind === 'catch' ? hx('b.l.catch', { name: spN(SPECIES[foe().sp]) }) : hx('b.l.hit'));
+      if (t.seen) askShow(t);
+      if (ult) askSay(t.prompt, undefined, 'm'); else askSay(t.target, 0.9);
       return;
     }
     // 英文下面的中文意思（中文界面才有；英语界面英文本身就是要学的内容）。别的课：t.mean 是课程内容在界面语言里的意思（英语界面也有）
@@ -1636,7 +1735,7 @@
     } else if (t.kind === 'ult') {
       const hid = t.hid && sr && !t.shown;   // 自评模式要点选项：不藏
       head = hx(hid ? 'b.t.ult.mem' : sr ? 'b.t.ult.sr' : 'b.t.ult.self', { mv: mv[0] });
-      body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line blur" id="b-q">' + rb(t.prompt) + '</span></div>' +
+      body = '<div class="say-row t-q"><button class="spk mini" data-act="bHearQ" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span class="hidden-line' + (heard(t.prompt) ? ' blur' : '') + '" id="b-q">' + rb(t.prompt) + '</span></div>' +
         '<div class="opts list" id="b-opts"' + (hid ? ' hidden' : '') + '>' + t.opts.map((o, k) => '<button class="opt en" data-act="bOpt" data-i="' + k + '"><span class="o-t">' + rb(o.t) + '</span></button>').join('') + '</div>';
       cols = hid ? '' : ' cols';
       side = hid ? capBtn('hint', 'bShowOpts', '👀', hx('b.opts.s') + nocrit, noEmo(noTag(hx('b.showOpts'))), ' id="b-show"') : sr ? '<small class="tip t-gap">' + hx('b.optHear') + '</small>' : '<span class="t-gap"></span>';
@@ -1650,20 +1749,22 @@
       side = hear('bHear', 'b.hearModel');
     }
     if (t.g && (t.kind === 'catch' || t.kind === 'wake')) teach = true;
+    if (E.teach && teach && (t.kind === 'word' || t.kind === 'sent')) head = esc(E.teach.t('br.t.say', { mv: mvN(mv) }));
+    if (E.teach && t.kind !== 'ult' && !heard(t.target) && side.includes('bHear')) side = '<span class="t-gap"></span>';
     const rate = '<div class="rate"><button class="btn coral" data-act="bRate" data-v="0">' + hx('b.rate.0') + '</button><button class="btn sun" data-act="bRate" data-v="1">' + hx('b.rate.1') + '</button><button class="btn leaf" data-act="bRate" data-v="2">' + hx('b.rate.2') + '</button></div>';
     // 字越长越小一号（句子要在小手机上一眼看完）；日文、中文一个字算两个字母宽
     const n = t.kind === 'ult' ? 0 : [...t.target].reduce((a, c) => a + (c > '\u2e80' ? 1.9 : 1), 0), len = n > 60 ? ' xl' : n > 34 ? ' lg' : n > 16 ? ' md' : '';
     // 话筒 / 提示 / 打分按钮放在一起（task-foot）：题目再长也看得见
     panel('<div class="task t-' + t.kind + (teach ? ' teach' : '') + len + cols + '"' + tint + '>' + wm + '<div class="task-h">' + head + '</div><div class="t-main">' + body + '</div><div class="task-foot">' +
-      (sr ? '<div class="t-ctl">' + back + '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button>' + side + '</div><div class="mic-hint" id="b-hint">' + hx(teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
+      (sr ? '<div class="t-ctl">' + back + '<button class="mic" id="b-mic" data-act="bMic" aria-label="' + hx('b.mic.start') + '">' + E.MIC + '</button>' + side + '</div><div class="mic-hint" id="b-hint">' + hx(teach && !E.teach ? 'b.g.read' : 'b.mic.read') + '</div><div class="heard" id="b-heard"></div>'
         : '<div class="mic-hint" id="b-hint">' + hx(t.kind === 'ult' ? 'b.self.ult' : 'b.self.rate') + '</div><div id="b-rate"' + (t.kind === 'ult' ? ' hidden' : '') + '>' + rate + '</div><div class="t-ctl two">' + back + side + '</div>') +
       '</div></div>', 'task');
     const mk = t.kind === 'word' && document.querySelector('#b-panel .say-text.mask');   // 单词的空格横线尽量排在一行里
     if (mk) { mk.classList.add('one'); if (!fitText(mk, 13)) { mk.classList.remove('one'); mk.style.fontSize = '18px'; mk.style.letterSpacing = ''; } }
     if (t.kind !== 'wake') msg(t.kind === 'catch' ? hx('b.tip.catch', { name: spN(SPECIES[foe().sp]) }) : B.mv && B.mv.sup ? hx('b.tip.sup') : hx('b.tip.hit'));
-    if (t.kind === 'ult') E.say(t.prompt, undefined, 'm');
+    if (t.kind === 'ult') { if (t.seen || !heard(t.prompt)) askShow(t); else askSay(t.prompt, undefined, 'm'); }
     // 新手照顾：亮着教的那一题先念一遍示范（只念一次，面板重画不再念；一点话筒朗读就停，recognize 管）
-    else if (teach && sr && !t.said) { t.said = true; E.say(t.target, 0.9); }
+    else if (teach && sr && !t.said && heard(t.target)) { t.said = true; E.say(t.target, 0.9); }
   }
   async function onMic() {
     if (!B || B.turn !== 'task') return;
@@ -1671,7 +1772,7 @@
     const b = B, t = B.task, m = $('b-mic');
     m.classList.add('on'); m.innerHTML = E.STOP;
     $('b-hint').textContent = tx('b.mic.listen');
-    const res = await E.recognize(x => { const h = $('b-heard'); if (h) h.textContent = x; }, t.kind === 'ult' ? t.opts.map(o => o.t) : [t.target]);
+    const res = await E.recognize(x => { if (!live(b) || b.task !== t) return; const h = $('b-heard'); if (h) h.textContent = x; }, t.kind === 'ult' ? t.opts.map(o => o.t) : [t.target]);
     if (!live(b) || b.task !== t) return;
     m.classList.remove('on'); m.innerHTML = E.MIC;
     if (res.err && E.FATAL.includes(res.err)) {
@@ -1691,10 +1792,11 @@
         return;
       }
       // 没网 / 额度 / 没密钥：连着用不了就把这一回合改成听音选招
-      if (listenIfDown(t)) { taskPanel(); E.toast(tx('b.l.toast')); return; }
+      if (listenIfDown(t)) { taskPanel(); if (!E.teach) E.toast(res.fail === 'engine' ? E.failHint(res) : tx('b.l.toast')); return; }
       const h = E.failHint(res); if (h) $('b-hint').textContent = h;
       return;
     }
+    if (E.practiceLine) E.practiceLine();
     if (t.kind === 'ult') {
       const sc = t.opts.map(o => E.bestScore(o.t, res.alts));
       let bi = 0; sc.forEach((s, k) => { if (s.score > sc[bi].score) bi = k; });
@@ -1723,8 +1825,8 @@
     // 新手照顾（t.g）：不到 55 分（打不中 / 只擦过）都再给一次，示范再念一遍；第二次还不到，这一招改成听一听、点出来（toListen）
     if (r.score < (t.g ? 55 : 30) && B.tries < 1) {
       B.tries++; B.hinted = true;
-      $('b-hint').textContent = tx(t.g ? 'b.g.retry' : 'b.retry', { n: r.score, nc: B.mv && !B.mv.sup && t.kind !== 'catch' ? tx('b.retry.nc') : '' });
-      if (t.kind === 'word' || t.g) E.say(t.target, t.g ? 0.9 : undefined);
+      $('b-hint').textContent = tx(E.teach ? 'b.read.retry' : t.g ? 'b.g.retry' : 'b.retry', { n: r.score, nc: B.mv && !B.mv.sup && t.kind !== 'catch' ? tx('b.retry.nc') : '' });
+      if ((t.kind === 'word' || t.g) && heard(t.target)) E.say(t.target, t.g ? 0.9 : undefined);
       return;
     }
     if (r.score < 55 && toListen(t)) return;
@@ -1737,8 +1839,8 @@
     B.turn = 'show';
     shout(t, score, E.speakMode() === 'sr');
     document.querySelectorAll('#b-panel [data-act=bHint], #b-panel [data-act=bBack], #b-panel [data-act=bBlind], #b-panel [data-act=bShowOpts]').forEach(x => { x.style.visibility = 'hidden'; });
-    if (h) h.textContent = tx(score >= 85 ? 'b.rev.good' : 'b.rev.hear');
-    if (score < 85 && target) { await Promise.race([E.say(target), sleep(5000)]); await sleep(400); }
+    if (h && !t.listen) h.textContent = tx(score >= 85 ? 'b.rev.good' : E.teach ? score >= 55 ? 'b.fx.good' : 'b.read.wrong' : 'b.rev.hear');
+    if (score < 85 && target && heard(target)) { await Promise.race([E.say(target), sleep(5000)]); await sleep(400); }
     await sleep(Math.max(0, (score >= 85 ? 700 : 1500) - (Date.now() - t0)));
     if (live(b) && B.task === t && B.turn === 'show') done();
   }
@@ -1785,6 +1887,7 @@
   function finishTask(score, measured, why) {
     const t = B.task, b = B;
     B.turn = 'busy';
+    if (B.onAsk) { const f = B.onAsk; B.onAsk = null; f(); }
     shout(t, score, measured);
     // 新手照顾：这一条答对了记一次（下次少给一点提示）；没对、或者是念不准才改成听的，退回「刚学」（下次整个亮着重新教）
     if ((t.g || t.mt) && t.q && E.metMark && (t.kind === 'word' || t.kind === 'sent')) E.metMark(t.q, score >= 55 && !t.fb);
@@ -1822,6 +1925,7 @@
       if (who === 'me') { if (mine) { const r = await mine(); if (r === 'end') return; } }
       else if (B.foeHp > 0 && B.hp[me().uid] > 0) await foeAct(b);
       if (!live(b)) return;
+      if (B.leg && B.leg.due(B) && B.hp[me().uid] > 0) { menu(); return; }   // 盾张开了：它这一回合不再出手
       if (B.foeHp <= 0) { await foeFaint(b); return; }
       if (B.hp[me().uid] <= 0) { await myFaint(b); return; }
     }
@@ -1840,12 +1944,12 @@
       updHp();
       msg(hx(mon.st ? (mon.st === 'slp' ? 'b.ca.slp' : 'b.ca.frz') : 'b.ca.woke', { name }));
       await rest(900);
-      if (mon.st) return false;
+      if (!live(b) || mon.st) return false;
     }
     if (mon.st === 'par' && Math.random() < .25) { msg(hx('b.ca.par', { name })); if (B3) B3.status(side, 'par'); await rest(1000); return false; }
     if (B.conf[side] > 0) {
       B.conf[side]--;
-      if (!B.conf[side]) { msg(hx('b.ca.confEnd', { name })); updHp(); await rest(700); }
+      if (!B.conf[side]) { msg(hx('b.ca.confEnd', { name })); updHp(); await rest(700); if (!live(b)) return false; }
       else if (Math.random() < .33) {
         const s = stats(mon), dmg = Math.max(1, Math.round(s.atk * .5 * Math.sqrt((s.atk + 20) / (s.def + 20))));
         msg(hx('b.ca.confHit', { name }));
@@ -1924,10 +2028,15 @@
   }
   // 辅助招式的效果
   async function supEffect(att, def, sup) {
-    if (sup.status) { if (!(await inflict(def, sup.status))) { msg(hx('b.noEffect')); await rest(800); } }
+    const b = B;
+    if (sup.status) {
+      const ok = await inflict(def, sup.status);
+      if (!live(b)) return;
+      if (!ok) { msg(hx('b.noEffect')); await rest(800); if (!live(b)) return; }
+    }
     if (sup.fx) {
-      for (const [stat, n] of Object.entries(sup.fx.self || {})) await stage(att, stat, n);
-      for (const [stat, n] of Object.entries(sup.fx.foe || {})) await stage(def, stat, n);
+      for (const [stat, n] of Object.entries(sup.fx.self || {})) { await stage(att, stat, n); if (!live(b)) return; }
+      for (const [stat, n] of Object.entries(sup.fx.foe || {})) { await stage(def, stat, n); if (!live(b)) return; }
     }
     if (sup.heal) {
       const mon = monOf(att), max = stats(mon).hp, v = Math.round(max * sup.heal);
@@ -1946,6 +2055,25 @@
     const a = $('b-arena').getBoundingClientRect(), r = $(id).getBoundingClientRect();
     return [r.left - a.left + r.width / 2, r.top - a.top + r.height / 2];
   }
+  // 对战里怪兽开口（mon-talk.js）：气泡挂在它头上，跟着它走。收场了、换了一只 → null，气泡就收掉
+  const onPage = q => { const a = $('b-arena'), r = a && a.getBoundingClientRect(); return r ? { x: r.left + q.x, y: r.top + q.y, box: q.box && [r.left + q.box[0], r.top + q.box[1], r.left + q.box[2], r.top + q.box[3]] } : null; };
+  const headOf = (b, side, id) => () => {
+    const m = live(b) && $('b-' + side) ? side === 'me' ? me() : foe() : null; if (!m || m.sp !== id) return null;
+    let x = null; try { x = B3 && B3.screenBox ? B3.screenBox(side) : null; } catch (e) { /* 正在收摊 */ }
+    if (x) return onPage({ x: (x[0] + x[2]) / 2, y: x[1], box: x });
+    if (B3) { const c = center('b-' + side, true); return onPage({ x: c[0], y: c[1] }); }
+    const r = $('b-' + side).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * .1, box: [r.left, r.top, r.right, r.bottom] };
+  };
+  // 开口：mood 是 greet / hurt / happy。没有录音就照旧叫一声（o.fallback）→ { ms, spoken }
+  function mouth(b, side, mood, o) {
+    const id = (side === 'me' ? me() : foe()).sp;
+    if (window.MonTalk) return MonTalk.say(id, mood, Object.assign({ where: 'battle', key: side, at: headOf(b, side, id) }, o));
+    const kind = o && o.fallback !== undefined ? o.fallback : 'cry';
+    return window.MonCry && kind ? MonCry.play(id, kind, { wait: o && o.wait }).then(ms => ({ ms, spoken: false })) : Promise.resolve({ ms: 0, spoken: false });
+  }
+  // 弹窗、结算页里的那张图：气泡挂在图上面。图没了 → null
+  const picAt = sel => () => { const e = document.querySelector(sel), r = e && e.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top, box: [r.left, r.top, r.right, r.bottom] } : null; };
+  const petTalk = (mon, mood, o) => { if (window.MonTalk) MonTalk.say(mon.sp, mood, Object.assign({ where: 'modal', at: picAt('#modal .sum-top .sum-pic'), wait: MonTalk.RULE.WAIT }, o)); else if (window.MonCry) MonCry.play(mon.sp, mood === 'happy' ? 'happy' : 'cry', { wait: true }); };
   async function projectile(from, to, type) {
     const arena = $('b-arena'); if (!arena) return;
     const [x1, y1] = center(from), [x2, y2] = center(to);
@@ -2014,16 +2142,19 @@
   function glowTurn(side) { if (B3 && B3.turn) { try { B3.turn(side); } catch (e) { /* 忽略 */ } } }
   // info = { name, zh, sp }：招式英文名、中文名、出招的物种（3D 战斗的大招过场 / 中招横幅显示）
   async function strike(fromId, toId, type, dmg, labels, tier, info) {
-    const crit = labels.includes(tx('b.crit')), to = toId === 'b-me' ? 'me' : 'foe', from = to === 'me' ? 'foe' : 'me';
+    const b = B, crit = labels.includes(tx('b.crit')), to = toId === 'b-me' ? 'me' : 'foe', from = to === 'me' ? 'foe' : 'me';
     const jolt = () => {
       // 只有自己的怪兽叫疼：对手挨打时「某某，用某某招！」还没念完，等念完再叫已经晚了快两秒，它那边有受击音效就够了
-      if (B && to === 'me') window.MonCry?.play(me().sp, 'hurt', { wait: 1100 });
+      // 一下掉了四分之一以上、还站得住：说一句（一场最多两句），别的照旧叫一声
+      const b0 = B, m0 = B && to === 'me' ? me() : null, R = window.MonTalk && MonTalk.RULE;
+      if (m0 && R && dmg >= stats(m0).hp * R.HURT && dmg < B.hp[m0.uid] && (B.ouch | 0) < R.HURT_MAX) mouth(B, 'me', 'hurt', { wait: 1100, fallback: 'hurt' }).then(r => { if (r.spoken) b0.ouch = (b0.ouch | 0) + 1; });
+      else if (m0) window.MonCry?.play(m0.sp, 'hurt', { wait: 1100 });
       const c = document.querySelector('#b-arena .hpcard.' + to); if (c) { c.classList.remove('jolt'); void c.offsetWidth; c.classList.add('jolt'); }
     };   // 挨打的那块名牌抖一下
     cue(from, 'command');
     if (B3) {
       await B3.attack(from, type, tier || 0, false, info);
-      if (!B || !$(toId)) return;
+      if (!live(b) || !B3 || !$(toId)) return;
       if (dmg > 0) {
         // 受击音效：有战斗合成音效（battle-sfx.js，带儿童安全的滤波和限幅）就用它的「hit」，不再叠一层老的方波 / 锯齿波音效
         if (window.BattleSFX && BattleSFX.enabled) { if (E.S.settings.sfx !== false) BattleSFX.play(type, 'hit', tier || 0, { side: to }); } else E.SFX.hit();
@@ -2038,8 +2169,10 @@
     const f = $(fromId);
     f.classList.add('lunge', 'attack');
     await sleep(200);
+    if (!live(b)) return;
     f.classList.remove('lunge');
     await projectile(fromId, toId, type);
+    if (!live(b)) return;
     f.classList.remove('attack');
     const t = $(toId); if (!t) return;
     if (dmg > 0) {
@@ -2063,7 +2196,7 @@
 
   // ---------- 我方出手 ----------
   async function myAttack(score, why, b) {
-    if (!(await canAct('me', b))) return;
+    if (!(await canAct('me', b)) || !live(b)) return;
     const m = me(), sm = SPECIES[m.sp], mvo = B.mv, mv = mvName(mvo);
     let mult = score >= 85 ? 1.3 : score >= 55 ? 1 : score >= 30 ? 0.6 : 0;
     if (rule('clear')) mult = score >= 85 ? 1.6 : score >= 55 ? 0.8 : score >= 30 ? 0.4 : 0;
@@ -2093,6 +2226,7 @@
     let { dmg, e } = damage('me', 'foe', mvo, mult);
     // 开场练三下：博士的小怪兽要挨满三下（不然念对一两句它就累倒了，练不够三句）——每下最多打掉三分之一
     if (B.turns && dmg) dmg = Math.min(dmg, Math.max(1, Math.floor((stats(foe()).hp - 1) / B.turns)));
+    if (B.leg && dmg) dmg = Math.min(dmg, Math.max(1, B.foeHp - B.leg.floor(stats(foe()).hp)));   // 神兽：这一下最多打到盾那条线，数字也写真的掉了多少
     if (mvo.tier === 2) B.energy = 0; else if (mult) addEnergy(1);
     const labels = [];
     if (crit && dmg) labels.push(tx('b.crit'));
@@ -2116,7 +2250,7 @@
       m.st = null; updHp();
       msg(hx(slp ? 'b.wk.slp' : 'b.wk.frz', { name }));
       E.SFX.ok(2);
-    } else msg(hx(slp ? 'b.wk.no.slp' : 'b.wk.no.frz', { name, tip: tx(score < 55 ? 'b.wk.tip.clear' : 'b.wk.tip.next') }));
+    } else msg(hx(slp ? 'b.wk.no.slp' : 'b.wk.no.frz', { name, tip: tx(score < 55 && !(E.teach && b.task.listen) ? 'b.wk.tip.clear' : 'b.wk.tip.next') }));
     await rest(1100);
   }
 
@@ -2142,11 +2276,11 @@
       if (B3) B3.heal('foe');
       pop('b-foe', '+' + v, 'heal');
       msg(hx('b.foePotion', { who: B.kind === 'leader' ? bossName(B.z) : trWho(B.trainer), name: spN(sf) }));
-      E.say('Here, take this potion!', undefined, 'm');
+      E.say('Here, take this potion!', undefined, B.kind === 'leader' && window.EchoWorld && EchoWorld.leaderG ? EchoWorld.leaderG(B.z) : 'm');
       await rest(1300);
       return;
     }
-    if (!(await canAct('foe', b))) return;
+    if (!(await canAct('foe', b)) || !live(b)) return;
     B.fen++;
     const mvo = foeMoveChoice(f);
     await new Promise(res => { B.defDone = res; foeTurn(b, mvo); });
@@ -2181,18 +2315,36 @@
     const nm = mvName(mvo);
     msg(hx(mvo.tier === 2 ? 'b.def.msgUlt' : 'b.def.msg', { name: spN(sf), mv: mvN(nm), zh: zhOfL({ zh: nm[1], en: nm[0], c: 'move' }) }));
     panel('<div class="task def' + (teach ? ' teach' : '') + (mv === 0 ? ' d-word' : '') + '"><div class="b-timer"' + (teach ? ' hidden' : '') + '><i id="b-timer"></i></div><div class="task-h"><button class="spk mini" data-act="bDefHear" aria-label="' + hx('b.hearAgain') + '">' + E.SPK + '</button><span>' + hx(teach ? ((E.lang || E.teach ? d.byEn : byEn) ? 'b.def.teachEn' : 'b.def.teach') : (E.lang || E.teach ? d.byEn : byEn) ? 'b.def.hEn' : 'b.def.h') + '</span></div>' +
-      '<div class="t-main">' + (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
+      '<div class="t-main">' + (!teach && !d.byEn && !heard(d.spell) ? '<div class="def-word"><div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') + (teach ? '<div class="def-word">' + (d.em ? '<span class="say-emoji">' + d.em + '</span>' : '') + '<div class="say-text" id="b-defw">' + (E.lang ? E.ruby(d.spell) : esc(d.spell)) + '</div></div>' : '') +
       '<div class="opts' + (mv === 0 ? '' : ' list') + '">' + d.opts.map((o, k) => '<button class="opt" data-act="bDef" data-i="' + k + '">' + (o.e ? '<span class="o-e">' + o.e + '</span>' : '') + '<span class="o-t">' + (E.lang && d.byEn ? E.ruby(o.t) : esc(o.t)) + '</span></button>').join('') + '</div></div></div>', 'def');   // 选项是意思时不标读音（中文意思「家」碰巧也是日语词，以前被标上了 いえ）
     $('b-foe').classList.add('attack');
-    await E.say(d.spell, undefined, 'm');
+    if (!heard(d.spell)) defShow(d); else await hearOr(d.spell, undefined, 'm', () => defShow(d));
     if (!live(b) || B.def !== d || d.done) return;
     $('b-foe').classList.remove('attack');
-    const bar = $('b-timer');
     if (teach) return;   // 教的那一回合不计时
-    const dt = rule('listen') ? 8 : G ? 20 : 12;   // 新手照顾：20 秒
-    if (bar) { bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width ' + dt + 's linear'; bar.style.width = '0%'; }
-    B.defTimer = setTimeout(() => { if (live(b) && B.def === d) defend(-1); }, dt * 1000);
+    d.left = d.total = (rule('listen') ? 8 : G ? 20 : 12) * 1000;
+    defClock();
   }
+  // 只计看得见题目的时间。切后台也可能发生在第一遍朗读结束前。
+  function defClock() {
+    const b = B, d = b && b.def;
+    if (!d || d.done || !d.total) return;
+    const now = performance.now(), bar = $('b-timer');
+    if (document.hidden) {
+      if (d.end == null) return;
+      clearTimeout(b.defTimer);
+      d.left = Math.max(0, d.end - now); d.end = null;
+    } else {
+      if (d.end != null) return;
+      d.left = Math.max(5000, d.left); d.end = now + d.left;
+      b.defTimer = setTimeout(() => { if (live(b) && b.def === d && !document.hidden) defend(-1); }, d.left);
+    }
+    if (bar) {
+      bar.style.transition = 'none'; bar.style.width = d.left / d.total * 100 + '%';
+      if (!document.hidden) { void bar.offsetWidth; bar.style.transition = 'width ' + d.left + 'ms linear'; bar.style.width = '0%'; }
+    }
+  }
+  document.addEventListener('visibilitychange', defClock);
   // 别的语言的课：对手念的咒语（课程里的词 / 句子），选它的意思；有一个选项没有意思（比如中文界面学中文）就选听到的原文
   function langDef(mv, pre) {
     const p = pre || pickQ(mv === 0 ? 'word' : 'sent', SOFT), it = p.it, L = mv === 0 ? p.d.words : p.d.sents, m = x => E.meanOf(x);
@@ -2206,13 +2358,14 @@
     if (!d || d.done) return;
     d.done = true;
     clearTimeout(B.defTimer);
-    const b = B, ok = i >= 0 && d.opts[i].c, finish = () => { const r = B && B.defDone; if (B) B.defDone = null; if (r) r(); };
+    const b = B, ok = i >= 0 && d.opts[i].c, finish = () => { const r = b.defDone; b.defDone = null; if (r) r(); };
     document.querySelectorAll('#b-panel .opt').forEach((btn, k) => btn.classList.add(d.opts[k].c ? 'right' : k === i ? 'wrong' : 'dim'));
     const bar = $('b-timer'); if (bar) { bar.style.transition = 'none'; }
     if (d.g && E.metMark) E.metMark(d.q, ok);   // 新手照顾：听对了记一次，没听懂的退回「刚学」
-    if (ok) { addEnergy(1); E.S.stats.listen++; E.qProg('listen', 1); E.SFX.ok(2); if (E.revRight) E.revRight(d.q); }
+    if (d.read && d.q) d.q.skill = 'read';
+    if (ok) { addEnergy(1); if (!d.read) { E.S.stats.listen++; E.qProg('listen', 1); } E.SFX.ok(2); if (E.revRight) E.revRight(d.q); }
     else { (E.revMiss || E.addWrong)(d.q); E.SFX.bad(); }   // 没听懂：复习本里只降一格
-    msg(ok ? hx('b.def.ok') + hx(d.mvo.sup ? 'b.def.okSup' : 'b.def.okHit') : hx(i < 0 ? 'b.def.late' : 'b.def.wrong') + hx('b.def.ans', { ans: d.ans }));
+    msg(ok ? hx('b.def.ok') + hx(d.mvo.sup ? 'b.def.okSup' : 'b.def.okHit') : d.read ? hx(i < 0 ? 'b.def.late' : 'b.read.wrong') : hx(i < 0 ? 'b.def.late' : 'b.def.wrong') + hx('b.def.ans', { ans: d.ans }));
     await sleep(700);
     if (!live(b)) return finish();
     panel('');
@@ -2233,6 +2386,7 @@
     if (!live(b)) return finish();
     addHp('me', -dmg);
     if (hold) { msg(hx('b.hold', { name: nm(me()) })); E.say(nm(me()) + ' did not give up!'); await rest(1300); }
+    if (!live(b)) return finish();
     if (me().st === 'frz' && d.type === 'fire') me().st = null;
     updHp();
     await rest(500);
@@ -2254,6 +2408,7 @@
       if (lvEvo(mon) && !pend.includes(mon.uid)) pend.push(mon.uid);
       learnAt(mon, mon.lv);
     }
+    if (mon.lv >= 100) mon.xp = xpNeed(100);
     // 对战里场上这只升了级：身上放一次升级的光（连升几级也只放一次）
     if (mon.lv > lv0 && B && B3 && B3.levelUp && monOf('me') === mon) { try { B3.levelUp('me'); } catch (e) { /* 忽略 */ } }
   }
@@ -2310,7 +2465,7 @@
     if (res.err && E.FATAL.includes(res.err)) { E.RT.srBroken = true; learnDone(k); return; }
     if (!res.alts.length) {
       // AI 打分用不了（没网 / 额度 / 没密钥）：招式先学会，不卡在这里
-      if (res.fail !== 'unheard' && E.aiDown && E.aiDown()) { E.toast(tx('b.learn.ai')); learnDone(k); return; }
+      if (res.fail !== 'unheard' && E.aiDown && E.aiDown()) { E.toast(res.fail === 'engine' ? E.failHint(res) : tx('b.learn.ai')); learnDone(k); return; }
       $('lr-hint').textContent = E.failHint ? E.failHint(res) : tx('b.mic.again'); return;
     }
     if (E.bestScore(line, res.alts).score >= 45) learnDone(k); else $('lr-hint').textContent = tx('b.learn.again');
@@ -2340,6 +2495,11 @@
     E.say(sf.en + ' is too tired to go on.');
     await sleep(1400);
     if (!live(b)) return;
+    // 同一回合中毒或烧伤倒下，先换我方。没有替补时即使对手也全倒了仍算输。
+    if (B.hp[me().uid] <= 0) {
+      await myFaint(b, true);
+      if (!live(b) || b.result) return;
+    }
     if (B.fi + 1 < B.foes.length) {
       B.fi++;
       B.foeHp = stats(foe()).hp; B.stg.foe = newStages(); B.conf.foe = 0; B.fen = 0;
@@ -2365,7 +2525,7 @@
     B.used.forEach(u => { const mm = byUid(u); if (mm && B.hp[u] > 0) gainMonXp(mm, xp); });
     if (itemCount('expshare') > 0 && M().expShareOn !== false) B.team.forEach(u => { if (!B.used.has(u)) { const mm = byUid(u); if (mm && B.hp[u] > 0) gainMonXp(mm, Math.round(xp / 2), true); } });
   }
-  async function myFaint(b) {
+  async function myFaint(b, both) {
     const m = me();
     $('b-me').classList.add('faint');
     if (B3) B3.faint('me');
@@ -2391,11 +2551,41 @@
       await E.say(nm(me()) + ', your turn!');
       if (!live(b)) return;
       window.MonCry?.play(me().sp, 'cry');
-      menu();
+      if (!both) menu();
     } else lose(b);
   }
 
   // ---------- 收服 ----------
+  // 真的收进来：给经验、进队伍（满了进箱子）、手册点亮、排队起名字、彩纸。扔回声球收服和神兽的三声呼唤共用
+  async function keepFoe(b) {
+    const f = foe(), sf = SPECIES[f.sp];
+    shareXp(10 + f.lv * 8);
+    const mon = newMon(f.sp, f.lv);
+    mon.moves = f.moves.slice();
+    if (f.shiny) { mon.shiny = true; (M().shinyDex = M().shinyDex || {})[f.sp] = 1; }
+    mon.fr = 70;
+    addMon(mon);
+    B.caughtUid = mon.uid;
+    if (!M().team.includes(mon.uid)) B.toBox = true;
+    M().dex[f.sp] = 'caught';
+    (M().pendingNick = M().pendingNick || []).push(mon.uid);
+    M().caught = (M().caught || 0) + 1;
+    E.qProg('catch', 1);
+    E.jingle('catch', E.SFX.win); E.confetti(140);
+    msg(hx('b.caught', { name: spN(sf), zh: zhOfL(sf) }));
+    const said = E.say('Yes! ' + sf.en + ' is your new friend!'), res = picAt('#b-panel .b-result .big'), at0 = headOf(b, 'foe', f.sp);
+    // 念完了它自己说一句（结算页出来了就挂在那张图上）
+    if (window.MonTalk) Promise.resolve(said).then(() => { if (live(b)) mouth(b, 'foe', 'happy', { wait: MonTalk.RULE.WAIT, fallback: 'happy', at: () => (live(b) ? res() || at0() : null) }); });
+    else window.MonCry?.play(f.sp, 'happy', { wait: true });
+    E.save();
+    await sleep(1200);
+    return live(b);
+  }
+  // 给 legend-fight.js 用的：面板、说明条、出招这些都在这个文件里
+  const legTools = b => ({
+    $, E, panel, msg, menu, updHp, rest, center, cue, stats, me, foe, live: () => live(b), box: s => (B3 && B3.screenBox ? B3.screenBox(s) : null), sealed: () => { if (B3) B3.sealed(); }, glow: s => glowTurn(s), turn: t => { if (B) B.turn = t; },
+    keep: () => keepFoe(b), win: () => win(b, true), leave: () => actions.bEnd(),
+  });
   async function resolveCatch(score, b) {
     const f = foe(), sf = SPECIES[f.sp], max = stats(f).hp, sup = B.ball === 'superball';
     addItem(sup ? 'superball' : 'ball', -1);
@@ -2421,25 +2611,7 @@
     if (ok) {
       ball.classList.remove('wobble'); ball.classList.add('sealed');
       if (B3) B3.sealed();
-      shareXp(10 + f.lv * 8);
-      const mon = newMon(f.sp, f.lv);
-      mon.moves = f.moves.slice();
-      if (f.shiny) { mon.shiny = true; (M().shinyDex = M().shinyDex || {})[f.sp] = 1; }
-      mon.fr = 70;
-      addMon(mon);
-      B.caughtUid = mon.uid;
-      if (!M().team.includes(mon.uid)) B.toBox = true;
-      M().dex[f.sp] = 'caught';
-      (M().pendingNick = M().pendingNick || []).push(mon.uid);
-      M().caught = (M().caught || 0) + 1;
-      E.qProg('catch', 1);
-      E.jingle('catch', E.SFX.win); E.confetti(140);
-      msg(hx('b.caught', { name: spN(sf), zh: zhOfL(sf) }));
-      E.say('Yes! ' + sf.en + ' is your new friend!');
-      window.MonCry?.play(f.sp, 'happy', { wait: true });
-      E.save();
-      await sleep(1200);
-      if (!live(b)) return 'end';
+      if (!(await keepFoe(b)) || !live(b)) return 'end';
       win(b, true);
       return 'end';
     }
@@ -2447,7 +2619,7 @@
     $('b-foe').classList.remove('caught-in');
     if (B3) B3.breakOut();
     E.SFX.bad();
-    msg(hx('b.free', { name: spN(sf) }) + hx(score < 55 ? 'b.free.say' : 'b.free.weak'));
+    msg(hx('b.free', { name: spN(sf) }) + hx(score < 55 && !b.task.mute ? 'b.free.say' : 'b.free.weak'));
     cue('me', 'sad');
     E.save();
     await rest(1200);
@@ -2479,8 +2651,12 @@
     }
     // 野生对战：这一片收服了几种；掉不掉幻彩（训练师、岛主、联赛不掉）
     if (B.kind === 'wild') {
-      if (B.rand && B.hab) { const ad = areaDex(z, [B.hab]).sections[0], left = ad.total - ad.n; lines.push(left > 0 ? hx('b.md.line.left', { n: ad.n, m: ad.total, k: left }) : ad.claimed ? hx('b.md.line', { n: ad.n, m: ad.total }) : hx('b.md.line.done', { n: ad.n, m: ad.total })); }
-      skinDrop(foe(), caught ? B.caughtUid : null);
+      if (B.rand && B.hab) {
+        const ad = areaDex(z, [B.hab]).sections[0], left = ad.total - ad.n;
+        const hab = noEmo(tx('w.md.hab.' + (ad.hab === 'cave' || ad.hab === 'water' ? ad.hab : 'grass')));
+        lines.push(hx(left > 0 ? 'b.md.line.left' : ad.claimed ? 'b.md.line' : 'b.md.line.done', { hab, n: ad.n, m: ad.total, k: left }));
+      }
+      if (!B.leg) skinDrop(foe(), caught ? B.caughtUid : null);   // 神兽一定收服，不再另外掷幻彩
     }
     E.gainXp(15 + topLv);
     B.used.forEach(u => befriend(byUid(u), B.kind === 'wild' ? 1 : 3));
@@ -2493,6 +2669,8 @@
     if (B3 && B3.finale) B3.finale('me');   // 镜头转到自己的怪兽身上（不然它在面板外面，画面里只有一块空地）
     msg(caught ? hx(B.toBox ? 'b.win.box' : 'b.win.team') : B.kind === 'leader' ? hx('b.win.leader', { who: bossName(z) }) : B.kind === 'trainer' ? (B.turns && E.teach ? E.esc(E.teach.t('br.win', { who: trWho(B.trainer) })) : hx('b.win.trainer', { who: trWho(B.trainer) })) : '');   // 野外打赢：大字已经写着「胜利」，说明条不再说一遍；开场练三下：博士夸一句（新教学的字，不分男女）
     cue('me', 'cheer'); cue('foe', 'sad');
+    // 打赢了：镜头转到自己这只身上，它说一句（收服的那次是刚收下的那只说，见 keepFoe；以前这里没有叫声，没录音就照旧没有）
+    if (!caught && !drill && window.MonTalk) setTimeout(() => { if (live(b)) mouth(b, 'me', 'happy', { wait: MonTalk.RULE.WAIT, fallback: null }); }, MonTalk.RULE.WIN);
     // 开场练三下：不出结算页（没有金币、经验，「胜利」和「继续冒险」也不用点）——博士夸一句、撒彩纸，2.2 秒后自己接着往岛门口走
     if (drill && B.onEnd) {
       panel('');
@@ -2535,16 +2713,17 @@
     if (B3 && B3.finale) B3.finale('foe');
     writeBack();
     E.jingle('lose'); E.music(null);
+    if (B.leg) B.leg.lost(B);
     msg(hx('b.lose'));
     cue('me', 'sad'); cue('foe', 'cheer');
-    panel(resHTML('lose', hx('b.lose.t'), [hx('b.lose.p')], B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + hx('b.lose.go') + '</button>' : '<button class="btn" data-act="bHome">' + hx('b.res.home') + '</button>'), 'res');
+    panel(resHTML('lose', B.leg ? B.leg.txt('lose.t') : hx('b.lose.t'), [B.leg ? B.leg.txt('lose.p') : hx('b.lose.p')], B.onEnd ? '<button class="btn" data-act="bEnd" data-focus>' + (B.leg ? B.leg.txt('lose.go') : hx('b.lose.go')) + '</button>' : '<button class="btn" data-act="bHome">' + hx('b.res.home') + '</button>'), 'res');
   }
   // 战斗里用道具：回复体力或治异常状态，用掉这一回合
   function usePotion(id) {
     id = id || 'potion';
     if (!B || B.turn !== 'me' || itemCount(id) <= 0) return;
     const b = B, m = me(), max = stats(m).hp, it = ITEMS[id];
-    if (it.heal ? B.hp[m.uid] >= max : !(STATUS_HEAL[id] || []).includes(m.st)) return;
+    if (it.heal ? B.hp[m.uid] <= 0 || B.hp[m.uid] >= max : !(STATUS_HEAL[id] || []).includes(m.st)) return;
     E.closeModal();
     B.turn = 'busy';
     round(b, Object.assign(async () => {
@@ -2558,7 +2737,7 @@
       } else { m.st = null; msg(hx('b.potion.st', { item: label(it), name: nm(m) })); }
       E.SFX.coin();
       if (B3) B3.heal('me');
-      updHp(); E.save();
+      updHp(); writeBack();
       await rest(1100);
     }, { priority: true }));
   }
@@ -2569,16 +2748,18 @@
     const u = pend.shift(); E.save();
     const mon = byUid(u), ev = mon && lvEvo(mon);
     if (!ev) { evolveNext(); return; }
+    if (window.EchoRideLearn && EchoRideLearn.evoAsk(mon, ev.to, () => evolveTo(mon, ev.to), () => { mon.noEvo = ev.to; E.save(); afterBattleQueue(); })) return;   // 长大了就背不动人的：先问一声
     evolveTo(mon, ev.to);
   }
   function evolveTo(mon, toId) {
     const from = SPECIES[mon.sp], to = SPECIES[toId];
+    if (window.EchoRide) EchoRide.force('evo');   // 正骑着的那只要长大：先下地
     if (window.Mon3D && Mon3D.preload) Mon3D.preload([toId]);
     E.openModal('<h2>' + hx('b.evo.t', { name: spN(from) }) + '</h2><div class="evo-stage"><div class="evo-old">' + svg(mon.sp) + '</div><div class="evo-new">' + svg(toId) + '</div></div>' +
       '<p id="evo-t">' + hx('b.evo.p', { name: label(from) }) + '</p><button class="btn sun wide" data-act="mEvoOk" id="evo-ok" hidden>' + hx('b.evo.ok') + '</button>', { locked: true });
     E.say('Look! ' + from.en + ' is growing up!');
     E.music('evolve');
-    mon.sp = toId;
+    mon.sp = toId; delete mon.noEvo;
     M().dex[toId] = 'caught';
     M().evolved = (M().evolved || 0) + 1;
     E.save();
@@ -2586,8 +2767,9 @@
       const st = document.querySelector('.evo-stage'); if (st) st.classList.add('done');
       const t = $('evo-t'); if (t) t.innerHTML = hx('b.evo.done', { from: spN(from), to: spN(to), zh: zhOfL(to) });
       const ok = $('evo-ok'); if (ok) ok.hidden = false;
-      E.jingle('levelup', E.SFX.win); E.confetti(180);
-      E.say(from.en + ' has grown up! Say hello to ' + to.en + '!');
+      E.jingle('levelup', E.SFX.win); E.confetti(180); if (window.EchoRideLearn) EchoRideLearn.grew(mon);
+      const said = E.say(from.en + ' has grown up! Say hello to ' + to.en + '!');
+      if (window.MonTalk) Promise.resolve(said).then(() => MonTalk.say(toId, 'greet', { where: 'modal', at: picAt('#modal .evo-stage.done .evo-new'), wait: MonTalk.RULE.WAIT, fallback: null }));   // 它自己应一声
       E.checkAch();
     }, 2600);
   }
@@ -2633,9 +2815,9 @@
     const talked = (M().talked || {})[mon.uid] === E.dayStr(), dz = gloss({ zh: s.dexZh, en: s.dexEn });
     E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + (mon.shiny ? '✨' : '') + nm(mon) + ' <small>' + subName(mon) + '</small></h2>' +
       '<div class="sum-fr">' + hx('b.fr') + ' ' + heartsHTML(mon) + ' <button class="btn small ' + (talked ? 'ghost' : 'sun') + '" data-act="mTalk" data-u="' + mon.uid + '">' + hx(talked ? 'b.talk.done' : 'b.talk.go') + '</button> <button class="btn small ghost" data-act="mNick" data-u="' + mon.uid + '">' + hx('b.nick.btn') + '</button></div><div class="chips">' + chips(mon.sp) + '<span class="lvchip">Lv ' + mon.lv + '</span>' + (mon.st ? '<span class="st-chip" style="--sc:' + STATUS[mon.st].color + '">' + esc(label(STATUS[mon.st])) + '</span>' : '') + '</div>' +
-      '<small>' + hx('b.sum.xp', { a: mon.xp, b: xpNeed(mon.lv) }) + '</small><div class="xpbar"><i style="width:' + (mon.xp / xpNeed(mon.lv) * 100) + '%"></i></div></div></div>' +
+      '<small>' + (mon.lv >= 100 ? hx('b.sum.max') : hx('b.sum.xp', { a: mon.xp, b: xpNeed(mon.lv) })) + '</small><div class="xpbar"><i style="width:' + (mon.xp / xpNeed(mon.lv) * 100) + '%"></i></div></div></div>' +
       '<div class="sum-stats">' + bar(hx('b.sum.hp'), hp + '/' + st.hp, st.hp) + bar(hx('b.sum.atk'), st.atk, 250) + bar(hx('b.sum.def'), st.def, 250) + bar(hx('b.sum.spd'), st.spd, 250) + '</div>' +
-      skinRow(mon, back) +
+      skinRow(mon, back) + (window.EchoRideLearn ? EchoRideLearn.cardHTML(mon) : '') +
       '<h3 class="pc-h">' + hx('b.sum.moves') + '</h3><div class="sum-moves">' + mon.moves.map(id => moveCard(parseMove(id))).join('') + '</div>' +
       (nextMoves ? '<p class="tip">' + hx('b.sum.next', { list: nextMoves }) + '</p>' : '') + (nextEvo ? '<p class="tip">' + hx('b.sum.evo', { list: nextEvo }) + '</p>' : '') +
       dexText(s, '') +
@@ -2643,7 +2825,7 @@
   }
 
   // ---------- 英文昵称 ----------
-  // 按属性推荐几个英文名字，也可以自己输入；起好以后要对它说 "Your name is ...!"
+  // 按属性推荐几个英文名字，也可以自己输入
   const NICKS = {
     fire: ['Blaze', 'Sunny', 'Ember', 'Chilli'], water: ['Bubbles', 'Splash', 'Ocean', 'Wave'], grass: ['Leafy', 'Mint', 'Clover', 'Bean'], spark: ['Zippy', 'Flash', 'Bolt', 'Buzz'],
     ice: ['Snowy', 'Frosty', 'Icy', 'Crystal'], rock: ['Rocky', 'Pebble', 'Stone', 'Boulder'], ground: ['Sandy', 'Dusty', 'Digger', 'Muddy'], flying: ['Sky', 'Feather', 'Breezy', 'Wings'],
@@ -2655,7 +2837,7 @@
     const mon = byUid(u); if (!mon) { if (then === 'queue') afterBattleQueue(); return; }
     const s = SPECIES[mon.sp], pool = [...new Set((NICKS[s.type] || []).concat(NICKS.normal, ['Momo', 'Pepper', 'Cookie', 'Max']))].slice(0, 8);
     nickCtx = { u, then, name: '' };
-    E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + hx('b.nick.t', { name: nm(mon) }) + '</h2><p>' + hx('b.nick.p') + '</p></div></div>' +
+    E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + hx('b.nick.t', { name: '\u0001' }).replace('\u0001', () => '<span style="white-space:nowrap">' + E.esc(nm(mon)) + '</span>') + '</h2><p>' + hx('b.nick.p') + '</p></div></div>' +
       '<div class="nm-grid">' + pool.map(n => '<button class="btn ghost nm" data-act="mNickPick" data-n="' + n + '">' + n + '</button>').join('') + '</div>' +
       '<div class="nm-own"><input id="nick-in" maxlength="10" placeholder="' + hx('b.nick.ph') + '" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="btn sun" data-act="mNickOwn">' + hx('b.ok') + '</button></div><small class="tip" id="nick-tip">' + hx('b.nick.tip') + '</small>' +
       '<div class="row"><button class="btn ghost" data-act="mNickSkip">' + (mon.nick ? hx('b.nick.keep') : hx('b.nick.use', { name: spN(s) })) + '</button>' + (mon.nick ? '<button class="btn ghost" data-act="mNickClear">' + hx('b.nick.clear', { name: s.en }) + '</button>' : '') + '</div>', { locked: true });
@@ -2666,7 +2848,12 @@
     if (!nickCtx) return;
     const mon = byUid(nickCtx.u); if (!mon) return;
     nickCtx.name = name;
-    const ln = learnL('your name is', null, 'Your name is ' + name + '!'), line = ln ? ln.t : 'Your name is ' + name + '!', sr = E.speakMode() === 'sr';   // 别的课：翻好的那句，没有就换成这座岛课程里的一句
+    if (E.teach && E.teach.mute()) return nickDone(true);
+    // 介绍新伙伴要填刚选的名字，不能让 learnLine 从学过的句子里另挑一句。
+    const C = E.teach && EchoTeach.course, id = C && C.concept('this.is')[0];
+    if (E.teach && !id) return nickDone(true);
+    const ln = id ? { t: C.get(id).t.replace('{NAME}', name), mean: TeachMean.gap(TeachMean.trim(EchoTeach.mean.of(id)).replace('{NAME}', name)) } : learnL('your name is', null, 'Your name is ' + name + '!');
+    const line = ln ? ln.t : 'Your name is ' + name + '!', sr = E.speakMode() === 'sr';
     nickCtx.line = line;
     E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + name + '</h2><p>' + hx('b.nick.say') + '</p></div></div><div class="say-text" id="nick-say">' + E.wordsHTML(line) + '</div>' + meanHTML(ln) +
       '<button class="spk mini" data-act="mNickHear" aria-label="' + hx('b.hear') + '">' + E.SPK + '</button>' +
@@ -2674,13 +2861,13 @@
       '<button class="link" data-act="mNickBack">' + hx('b.nick.back') + '</button>', { locked: true });
     E.say(line);
   }
-  function nickDone(ok) {
+  function nickDone(ok, spoken) {
     const c = nickCtx; nickCtx = null;
     const mon = c && byUid(c.u);
     if (mon && ok && c.name) {
       mon.nick = c.name === SPECIES[mon.sp].en ? undefined : c.name;
       befriend(mon, 5);
-      E.S.stats.spoken = (E.S.stats.spoken || 0) + 1;
+      if (!E.teach || spoken) E.S.stats.spoken = (E.S.stats.spoken || 0) + 1;
       E.save(); E.SFX.win();
       E.toast('💖 ' + (mon.nick ? tx('b.nick.done', { name: mon.nick }) : tx('b.nick.orig')), 'gold');
       E.say(nm(mon) + '!');
@@ -2693,14 +2880,25 @@
   async function nickMic() {
     if (!nickCtx) return;
     if (E.RT.listening) { E.stopListening(); return; }
-    const line = E.lang && nickCtx.line ? nickCtx.line : 'Your name is ' + nickCtx.name + '!', m = $('nick-mic'); m.classList.add('on');
+    const c = nickCtx, line = c.line, m = $('nick-mic'); m.classList.add('on');
     const res = await E.recognize(() => {}, [line]);
     m.classList.remove('on');
+    if (nickCtx !== c) return;
+    const r = res.alts.length && E.bestScore(line, res.alts);
+    if (E.teach && (r || !res.fail || res.fail === 'unheard')) {
+      // 只念句型也可能带 Is、Es 这样的名字。中日文夹着拉丁字母，整句完全对上也可能分数很低。
+      const words = s => s.normalize('NFKC').toLowerCase().match(/[\p{sc=Latin}\d]+|\p{L}/gu) || [];
+      const heard = words(r && r.heard || ''), target = words(line), count = a => a.filter(w => w === c.name.toLowerCase()).length;
+      const named = count(heard) >= count(target);
+      if (named && (r.score >= 45 || heard.join(' ') === target.join(' '))) return nickDone(true, true);
+      if (c.retry) return nickDone(true);
+      c.retry = true;
+      $('nick-hint').textContent = named ? tx('b.score.again', { n: r.score }) : tx('b.nick.miss'); return;
+    }
     if (!res.alts.length) {
-      if (res.fail !== 'unheard' && E.aiDown && E.aiDown()) { E.toast(tx('b.nick.ai')); nickDone(true); return; }
+      if (res.fail !== 'unheard' && E.aiDown && E.aiDown()) { E.toast(res.fail === 'engine' ? E.failHint(res) : tx('b.nick.ai')); nickDone(true); return; }
       $('nick-hint').textContent = E.failHint ? E.failHint(res) : tx('b.mic.again'); return;
     }
-    const r = E.bestScore(line, res.alts);
     if (r.score >= 45) nickDone(true); else $('nick-hint').textContent = tx('b.score.again', { n: r.score });
   }
 
@@ -2714,7 +2912,7 @@
   function talkSheet(u, then) {
     const mon = byUid(u); if (!mon || mon.egg) return;
     const today = E.dayStr(), done = (M().talked || {})[u] === today;
-    if (done) { E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + nm(mon) + '</h2><p>' + E.esc(MOOD(hearts(mon))) + '</p><p>' + hx('b.fr') + ' ' + heartsHTML(mon) + '</p><p class="tip">' + hx('b.talk.later') + '</p></div></div><button class="btn ghost wide" data-act="' + (then ? 'mTalkBack' : 'close') + '" data-u="' + u + '">' + hx('b.okay') + '</button>'); talkCtx = { u, then }; return; }
+    if (done) { E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + nm(mon) + '</h2><p>' + E.esc(MOOD(hearts(mon))) + '</p><p>' + hx('b.fr') + ' ' + heartsHTML(mon) + '</p><p class="tip">' + hx('b.talk.later') + '</p></div></div><button class="btn ghost wide" data-act="' + (then ? 'mTalkBack' : 'close') + '" data-u="' + u + '">' + hx('b.okay') + '</button>'); talkCtx = { u, then }; petTalk(mon, 'greet'); return; }
     const k = (new Date().getDate() + (SPECIES[mon.sp].sd || 0)) % TALKS.length, ln = learnL('talk:' + k, null, TALKS[k](nm(mon)));   // 别的课：翻好的那句，没有就换成这座岛课程里的一句
     const line = ln ? ln.t : TALKS[k](nm(mon)), sr = E.speakMode() === 'sr';
     talkCtx = { u, then, line };
@@ -2732,11 +2930,11 @@
     befriend(mon, 12);
     E.S.stats.spoken = (E.S.stats.spoken || 0) + 1; E.qProg('spoken', 1);
     E.save(); E.SFX.ok(3);
-    E.say(nm(mon) + '!');
+    Promise.resolve(E.say(nm(mon) + '!')).then(() => petTalk(mon, 'happy', { fallback: 'happy' }));
     E.openModal('<div class="sum-top"><span class="sum-pic">' + svgMon(mon) + '</span><div><h2>' + nm(mon) + '</h2><p>' + E.esc(MOOD(hearts(mon))) + '</p><p>' + hx('b.fr') + ' ' + heartsHTML(mon) + (hearts(mon) > before ? ' <b>+1 ♥</b>' : '') + '</p>' +
       (hearts(mon) >= 4 ? '<p class="tip">' + hx('b.talk.close') + '</p>' : '') + '</div></div><button class="btn wide" data-act="' + (c.then ? 'mTalkBack' : 'close') + '" data-u="' + c.u + '">' + hx('b.talk.ok') + '</button>');
   }
-  async function talkMic() {
+  async function talkMic() {   // 它应的那句在 talkDone：要玩家开口的这一步，它一声不出
     const c = talkCtx; if (!c) return;
     if (E.RT.listening) { E.stopListening(); return; }
     const m = $('talk-mic'); m.classList.add('on');
@@ -2755,12 +2953,15 @@
   function giveEgg(id) { const egg = makeEgg(id); addMon(egg); E.save(); return egg; }
   const day = () => (M().day = M().day || { mons: [], steps: 0, egg: false });
   const canBreed = (a, b) => a && b && !SPECIES[a.sp].legend && !SPECIES[b.sp].legend && SPECIES[a.sp].types.some(t => SPECIES[b.sp].types.includes(t));
+  // 旧档的亲本可能都被接走了，空园用奶奶首次送的蛋。
+  const eggFamily = d => d.mons.length ? baseOf(d.mons[rnd(d.mons.length)].sp) : 'moonbunny';
+  const dayGrowth = (d, mon) => Math.floor(Math.max(0, d.steps - mon.dayStart) / 100);
   function daycareSheet() {
-    const d = day(), gained = mon => Math.floor(d.steps / 100);
+    const d = day(), gained = mon => dayGrowth(d, mon);
     const slots = d.mons.map((mon, i) => '<div class="mrow"><span class="mrow-svg">' + svgMon(mon) + '</span><div class="mrow-i"><b>' + nm(mon) + '</b> <small>Lv ' + mon.lv + (gained(mon) ? ' → Lv ' + Math.min(100, mon.lv + gained(mon)) : '') + '</small> ' + heartsHTML(mon) + '</div><div class="mrow-b"><button class="btn small" data-act="mDayTake" data-i="' + i + '">' + hx('b.day.take') + '</button></div></div>').join('');
     const pair = d.mons.length === 2 ? '<p class="tip">' + hx(canBreed(d.mons[0], d.mons[1]) ? 'b.day.good' : 'b.day.bad') + '</p>' : '';
-    const room = d.mons.length < 2, can = M().team.filter(u => byUid(u) && !byUid(u).egg).length > 1;
-    const pick = room ? teamMons().filter(x => !x.egg).map(mon => monRow(mon, '<button class="btn small sun" data-act="mDayLeave" data-u="' + mon.uid + '"' + (can ? '' : ' disabled') + '>' + hx('b.day.leave') + '</button>', true)).join('') : '';
+    const room = d.mons.length < 2, can = teamMons().filter(able).length > 1;
+    const pick = room ? teamMons().filter(x => !x.egg).map(mon => monRow(mon, '<button class="btn small sun" data-act="mDayLeave" data-u="' + mon.uid + '"' + (anyAlive(mon.uid) ? '' : ' disabled') + '>' + hx('b.day.leave') + '</button>', true)).join('') : '';
     E.openModal('<h2>' + hx('b.day.t') + '</h2><p>' + hx('b.day.p') + '</p>' +
       (d.egg ? '<div class="ach"><span class="ae">🥚</span><div style="flex:1"><b>' + hx('b.day.egg') + '</b><small>' + hx('b.day.egg.s') + '</small></div><button class="btn small sun" data-act="mDayEgg">' + hx('b.day.eggTake') + '</button></div>' : '') +
       '<h3 class="pc-h">' + hx('b.day.in', { n: d.mons.length }) + '</h3>' + (slots || '<p class="tip">' + hx('b.day.none') + '</p>') + pair +
@@ -2769,25 +2970,33 @@
   }
   function dayLeave(u) {
     const m = M(), d = day(), mon = byUid(u);
-    if (!mon || mon.egg || d.mons.length >= 2 || m.team.filter(x => byUid(x) && !byUid(x).egg).length <= 1) return;
+    if (!mon || mon.egg || d.mons.length >= 2 || !m.team.includes(u) || !anyAlive(u)) return;
     m.team = m.team.filter(x => x !== u); m.box = m.box.filter(x => x.uid !== u);
-    d.mons.push(mon); if (d.mons.length === 1) d.steps = 0;
+    if (!d.mons.length) d.steps = 0;
+    mon.dayStart = d.steps; d.mons.push(mon);
     E.save(); E.SFX.tap(); E.say('Please take care of ' + nm(mon) + '!');
     daycareSheet();
   }
   function dayTake(i) {
     const d = day(), mon = d.mons[i]; if (!mon) return;
-    const up = Math.floor(d.steps / 100);
-    if (up) { mon.lv = Math.min(100, mon.lv + up); mon.hp = null; learnAt(mon, mon.lv); }
+    const up = dayGrowth(d, mon), was = nm(mon);
+    delete mon.dayStart;
+    let grew = 0;
+    if (up) { mon.lv = Math.min(100, mon.lv + up); if (mon.lv === 100) mon.xp = xpNeed(100); mon.hp = null; }
+    // 等级到了就在幼儿园里长大（2026-12-22）：接回来的就是长大的样子，一次可能长两段，路过的那一种手册也点亮。送去的时候等级就够的，没涨级也长
+    for (let ev; (ev = lvEvo(mon)) && SPECIES[ev.to] && grew < 3; grew++) { mon.sp = ev.to; mon.hp = null; M().dex[ev.to] = 'caught'; M().evolved = (M().evolved || 0) + 1; }
+    if (up || grew) learnAt(mon, mon.lv);
     d.mons.splice(i, 1); if (!d.mons.length) d.steps = 0;
     addMon(mon); E.save(); E.SFX.coin();
     E.toast(up ? tx('b.day.backLv', { name: nm(mon), lv: mon.lv }) : tx('b.day.back', { name: nm(mon) }), 'gold');
+    if (grew) { E.toast('🎉 ' + tx('b.pc.grown', { mon: was }), 'gold'); E.confetti(120); E.checkAch(); }
     daycareSheet();
   }
   function dayEgg() {
-    const d = day(); if (!d.egg || !d.mons.length) return;
-    d.egg = false;
-    giveEgg(d.mons[rnd(d.mons.length)].sp);
+    const d = day(); if (!d.egg) return;
+    const sp = d.eggSp || eggFamily(d);
+    d.egg = false; delete d.eggSp;
+    giveEgg(sp);
     E.SFX.win(); E.toast(tx('b.day.gotEgg'), 'gold');
     daycareSheet();
   }
@@ -2797,7 +3006,13 @@
     m.walk = (m.walk || 0) + 1;
     if (m.walk % 60 === 0) befriend(lead(), 1);
     const d = m.day;
-    if (d && d.mons.length) { d.steps++; if (d.mons.length === 2 && !d.egg && d.steps % 180 === 0 && canBreed(d.mons[0], d.mons[1])) d.egg = true; }
+    if (d && d.mons.length) {
+      d.steps++;
+      if (d.mons.length === 2 && !d.egg && d.steps % 180 === 0 && canBreed(d.mons[0], d.mons[1])) {
+        d.egg = true; d.eggSp = eggFamily(d);
+        E.save();   // 位置记录只带步数，产蛋这一步要把蛋一起存好
+      }
+    }
     const egg = m.team.map(byUid).find(x => x && x.egg && --x.steps <= 0);
     return egg ? { hatch: egg.uid, sp: egg.sp } : null;
   }
@@ -2819,7 +3034,7 @@
     HAB_INDEX = {};
     const EM = window.EchoMaps; if (!EM) return HAB_INDEX;
     EM.all().forEach(id => {
-      const mp = EM.get(id); if (!mp || mp.kind === 'inside' || mp.kind === 'town') return;
+      const mp = EM.get(id); if (!mp || mp.kind === 'inside' || mp.kind === 'town' || (mp.def && mp.def.calm)) return;
       const flat = mp.grid.map(r => r.join('')).join(''), habs = [];
       // how 存字表的键（显示时按界面语言取）；地图名按界面语言取（中文名 / 英文名）
       if (flat.includes(',')) habs.push([mp.kind === 'under' ? 'water' : mp.hab || (mp.kind === 'cave' ? 'cave' : 'grass'), mp.kind === 'under' ? 'b.hab.weed' : mp.kind === 'cave' ? 'b.hab.cave' : 'b.hab.grass']);
@@ -2831,13 +3046,15 @@
   }
   // 出没地点（按界面语言）：[{ name 地图名, how 怎么遇到 }]
   const habitatsOf = id => (habitatIndex()[id] || []).map(x => ({ name: label(x), how: tx(x.hk) }));
+  // 老名单里没有、住在自己家里的（homes.js 的 21 家）
+  const homesOf = id => (window.EchoHomes && window.EchoMaps ? EchoHomes.where(id) : []).map(w => { const mp = EchoMaps.get(w.map) || {}; return { name: label({ zh: mp.name || w.map, en: mp.en || w.map }), how: tx(w.how || (mp.kind === 'under' ? 'b.hab.weed' : 'b.hab.' + w.hab)) }; });
   function habitatHTML(id) {
-    const s = SPECIES[id], L = habitatsOf(id);
+    const s = SPECIES[id], L = habitatsOf(id).concat(homesOf(id));
     let txt;
     if (L && L.length) txt = L.slice(0, 5).map(x => hx('b.hab.one', { name: x.name, how: x.how })).join(hx('b.sep.list')) + (L.length > 5 ? hx('b.hab.more', { n: L.length }) : '');
     else if (s.legend) txt = hx('b.hab.legend');
-    else if (s.starter) txt = hx('b.hab.starter');
-    else if (s.from && SPECIES[s.from]) { const b = habitatsOf(baseOf(id)); txt = b.length ? hx('b.hab.fromAt', { from: spN(SPECIES[s.from]), base: SPECIES[baseOf(id)].en, place: b[0].name }) : hx('b.hab.from', { from: SPECIES[s.from].en }); }
+    else if (s.starter) txt = hx('b.hab.starter', { isle: isleName(0) });
+    else if (s.from && SPECIES[s.from]) { const b = habitatsOf(baseOf(id)).concat(homesOf(baseOf(id))); txt = b.length ? hx('b.hab.fromAt', { from: spN(SPECIES[s.from]), base: spN(SPECIES[baseOf(id)]), place: b[0].name }) : hx('b.hab.from', { from: spN(SPECIES[s.from]) }); }
     else if (window.EchoSight && !E.lang && EchoSight.may(id)) txt = hx('b.hab.sight');
     else txt = hx('b.hab.none');
     return '<p class="dex-hab">' + hx('b.hab.t') + txt + '</p>';
@@ -2854,15 +3071,30 @@
   }
   const teamMons = () => M().team.map(byUid).filter(Boolean);
   const boxMons = () => M().box.filter(x => !M().team.includes(x.uid)).sort((a, b) => b.lv - a.lv);
-  // 电脑箱子：10 个箱子，每个 24 只（老存档里一个箱子超过 24 只的照样留着，只是不再往里放）
-  const BOXES = 10, BOX_CAP = 24;
-  const inBox = k => M().box.filter(x => !M().team.includes(x.uid) && (x.bx || 0) === k);
-  const freeBox = () => { for (let k = 0; k < BOXES; k++) if (inBox(k).length < BOX_CAP) return k; return BOXES - 1; };
+  // 电脑箱子：10 个箱子，每个 48 只（2026-12-22 从 24 只加大；箱子个数、存档的样子都没变，老存档不用搬，退回旧版也一只不少）
+  const BOXES = 10, BOX_CAP = 48;
+  const boxNo = x => Math.max(0, Math.min(BOXES - 1, x.bx | 0));
+  const inBox = k => M().box.filter(x => !M().team.includes(x.uid) && boxNo(x) === k);
+  // 第一个有空位的；十个都有 48 只了就放进最少的那一个（一只都不会丢，也不用说什么）
+  const freeBox = () => { const n = Array(BOXES).fill(0), m = M(), t = new Set(m.team); m.box.forEach(x => { if (!t.has(x.uid)) n[boxNo(x)]++; }); const k = n.findIndex(c => c < BOX_CAP); return k >= 0 ? k : n.indexOf(Math.min(...n)); };
   // 新怪兽（收服的、孵出来的、蛋）：队伍没满放队伍，满了放第一个有空位的箱子
   function addMon(mon) {
     const m = M();
     m.box.push(mon);
     if (m.team.length < TEAM_MAX) m.team.push(mon.uid); else mon.bx = freeBox();
+  }
+  // 说了三句就跟来的（homes.js）：和收服一样记（手册、回声球、起名字、今天的任务），只是没打
+  function join(id, lv, shiny) {
+    const m = M(), mon = newMon(id, lv);
+    ensureMoves(mon);
+    if (shiny) { mon.shiny = true; (m.shinyDex = m.shinyDex || {})[id] = 1; }
+    mon.fr = 70;
+    addMon(mon);
+    m.dex[id] = 'caught';
+    (m.pendingNick = m.pendingNick || []).push(mon.uid);
+    m.caught = (m.caught || 0) + 1;
+    E.qProg('catch', 1);
+    return mon;
   }
   // 队伍：看状态、换主力。存进箱子 / 从箱子取出要去休息站的电脑
   function teamSheet() {
@@ -2872,25 +3104,89 @@
       (nb ? '<p class="tip">' + hx('b.team.box', { n: nb }) + '</p>' : '') +
       '<button class="btn ghost wide" data-act="close">' + hx('b.close') + '</button>');
   }
-  // 休息站的电脑：队伍和箱子互相换
+  // 休息站的电脑：队伍和箱子互相换。一只一张小图（2026-12-22：一箱 48 只，一行一只要滑很久），点一下小图，下面才出来它的名字和按钮。
+  // 只画正在看的那一箱，图滚到了才读；「找一找」按属性从十个箱子里挑，那时一次先画 48 张，往下滑再接着画
+  const PCV = { u: '', find: false, type: '', swap: false }, PC_STEP = 48;   // 现在点着哪一只；找一找开着没有、挑的哪一种；正在问和谁换
+  const PC_SORT = { lv: '💪', new: '🆕', no: '🔢', name: '🔤' };
+  const lazyPic = mon => svgMon(mon).replace('<img ', '<img loading="lazy" decoding="async" ');
+  const pcTile = (mon, tag) => '<button class="pc-i' + (mon.uid === PCV.u ? ' on' : '') + '" data-act="mPick" data-u="' + mon.uid + '" aria-label="' + (mon.egg ? hx('b.egg', { w: T_('ui', 'Egg') }) : E.esc((mon.shiny ? '✨' : '') + nm(mon)) + ', Lv ' + mon.lv) + '">' + lazyPic(mon) + '<small>' + (mon.egg ? '🥚' : (mon.shiny ? '✨' : '') + 'Lv ' + mon.lv) + '</small>' + (tag || '') + '</button>';
+  // 换进来以后队伍里还有没有能对战的（蛋不算）
+  const canSwap = (inn, out) => !!inn && !!out && (able(inn) || anyAlive(out.uid));
+  // 「找一找」里能挑的：手里有的属性（按手册的顺序），还有「不止一只」
+  function pcKinds(list) {
+    const n = {}, all = {};
+    M().box.forEach(x => { if (!x.egg) all[x.sp] = (all[x.sp] || 0) + 1; });
+    list.forEach(x => { if (!x.egg) SPECIES[x.sp].types.forEach(t => { n[t] = 1; }); });
+    return { types: D.ORDER.filter(t => n[t]), two: x => !x.egg && all[x.sp] > 1 };
+  }
+  function pcList() {
+    const m = M(), by = m.pcSort || 'lv', at = new Map(m.box.map((x, i) => [x.uid, i])), no = x => SPECIES[x.sp].dexNo || 9999;
+    const sorter = { lv: (a, b) => b.lv - a.lv, no: (a, b) => no(a) - no(b), name: (a, b) => nm(a).localeCompare(nm(b)), new: (a, b) => at.get(b.uid) - at.get(a.uid) }[by] || ((a, b) => b.lv - a.lv);
+    if (!PCV.find) return inBox(m.pcBox || 0).sort(sorter);
+    const t = new Set(m.team), all = m.box.filter(x => !t.has(x.uid)), K = pcKinds(all);
+    if (PCV.type === 'two') return all.filter(K.two).sort((a, b) => no(a) - no(b) || b.lv - a.lv);   // 一样的排在一起
+    return all.filter(x => !PCV.type || (!x.egg && SPECIES[x.sp].types.includes(PCV.type))).sort(sorter);
+  }
+  let pcIO = null;
   function pcSheet(k) {
     const m = M();
-    if (k != null) m.pcBox = Math.max(0, Math.min(BOXES - 1, k));
-    const cur = m.pcBox || 0, sortBy = m.pcSort || 'lv';
-    const full = m.team.length >= TEAM_MAX, one = m.team.filter(u => byUid(u) && !byUid(u).egg).length <= 1;
-    const team = teamMons().map((mon, i) => monRow(mon, (i ? '<button class="btn small" data-act="mLead" data-u="' + mon.uid + '" data-pc="1">' + hx('b.setLead') + '</button>' : '<span class="lead-tag">' + hx('b.lead') + '</span>') +
-      '<button class="btn small ghost" data-act="mBench" data-u="' + mon.uid + '" data-pc="1"' + (one && !mon.egg ? ' disabled' : '') + '>' + hx('b.pc.bench') + '</button>', true)).join('');
-    const sorter = { lv: (a, b) => b.lv - a.lv, no: (a, b) => (SPECIES[a.sp].dexNo || 9999) - (SPECIES[b.sp].dexNo || 9999), name: (a, b) => nm(a).localeCompare(nm(b)) }[sortBy];
-    const list = inBox(cur).sort(sorter).map(mon => monRow(mon, '<button class="btn small sun" data-act="mJoin" data-u="' + mon.uid + '" data-pc="1"' + (full ? ' disabled' : '') + '>' + hx('b.pc.join') + '</button><button class="btn small ghost" data-act="mMoveAsk" data-u="' + mon.uid + '">' + hx('b.pc.move') + '</button>', false)).join('');
-    const tabs = '<div class="pc-tabs">' + Array.from({ length: BOXES }, (_, i) => '<button class="btn small ' + (i === cur ? 'sun' : 'ghost') + '" data-act="mBox" data-b="' + i + '">' + (i + 1) + '<small>' + inBox(i).length + '</small></button>').join('') + '</div>';
-    const sorts = '<div class="pc-sort">' + hx('b.pc.sort') + ['lv', 'no', 'name'].map(k2 => '<button class="link' + (k2 === sortBy ? ' on' : '') + '" data-act="mPcSort" data-k="' + k2 + '">' + hx('b.pc.' + k2) + '</button>').join(' · ') + '</div>';
-    E.openModal('<h2>' + hx('b.pc.t') + '</h2><p>' + hx('b.pc.p', { team: TEAM_MAX, boxes: BOXES, cap: BOX_CAP }) + (full ? hx('b.pc.full') : '') + '</p><h3 class="pc-h">' + hx('b.pc.team', { n: m.team.length, max: TEAM_MAX }) + '</h3>' + team +
-      '<h3 class="pc-h">' + hx('b.pc.box', { w: T_('ui', 'Box'), n: cur + 1, have: inBox(cur).length, cap: BOX_CAP }) + '</h3>' + tabs + sorts + (list || '<p class="tip">' + hx('b.pc.empty') + '</p>') +
-      '<button class="btn ghost wide" data-act="close">' + hx('b.pc.close') + '</button>');
+    if ($('modal').hidden) Object.assign(PCV, { u: '', find: false, type: '' });
+    PCV.swap = false;
+    if (k != null) { m.pcBox = Math.max(0, Math.min(BOXES - 1, k)); PCV.find = false; }
+    const cur = m.pcBox || 0, by = m.pcSort || 'lv', list = pcList(), tag = x => PCV.find ? '<i class="pc-no">' + (boxNo(x) + 1) + '</i>' : '';
+    if (PCV.u && !byUid(PCV.u)) PCV.u = '';
+    let head;
+    if (PCV.find) {
+      const K = pcKinds(m.box.filter(x => !m.team.includes(x.uid)));
+      head = '<div class="pc-kind">' + K.types.map(t => '<button class="pc-k' + (PCV.type === t ? ' on' : '') + '" data-act="mPcType" data-k="' + t + '" aria-pressed="' + (PCV.type === t) + '" style="--tc:' + TYPES[t].color + '"><i>' + TICON[t] + '</i><small>' + E.esc(label(TYPES[t])) + '</small></button>').join('') +
+        (m.box.some(x => K.two(x) && !m.team.includes(x.uid)) ? '<button class="pc-k' + (PCV.type === 'two' ? ' on' : '') + '" data-act="mPcType" data-k="two" aria-pressed="' + (PCV.type === 'two') + '"><i>👯</i><small>' + hx('b.pc.two') + '</small></button>' : '') + '</div>';
+    } else head = '<h3 class="pc-h">' + hx('b.pc.box', { w: T_('ui', 'Box'), n: cur + 1 }) + '</h3><div class="pc-tabs">' + Array.from({ length: BOXES }, (_, i) => '<button class="btn small ' + (i === cur ? 'sun' : 'ghost') + '" data-act="mBox" data-b="' + i + '">' + (i + 1) + '<small>' + inBox(i).length + '</small></button>').join('') + '</div>';
+    const sorts = '<div class="pc-sort" role="group" aria-label="' + hx('b.pc.sort') + '"><button class="pc-s find' + (PCV.find ? ' on' : '') + '" data-act="mPcFind" data-on="' + (PCV.find ? 0 : 1) + '">' + (PCV.find ? '<i>📦</i>' + hx('b.pc.back') : '<i>🔍</i>' + hx('b.pc.find')) + '</button>' +
+      Object.keys(PC_SORT).map(s => '<button class="pc-s' + (s === by ? ' on' : '') + '" data-act="mPcSort" data-k="' + s + '" aria-pressed="' + (s === by) + '"' + (PCV.type === 'two' ? ' disabled' : '') + '><i>' + PC_SORT[s] + '</i>' + hx('b.pc.' + s) + '</button>').join('') + '</div>';
+    if (pcIO) { pcIO.disconnect(); pcIO = null; }
+    E.openModal('<div class="pc"><div class="pc-top"><h2>' + hx('b.pc.t') + '</h2><h3 class="pc-h">' + hx('b.pc.team', { n: m.team.length, max: TEAM_MAX }) + '</h3><div class="pc-grid pc-team">' + teamMons().map((mon, i) => pcTile(mon, i ? '' : '<i class="pc-no">⭐</i>')).join('') + '</div></div>' +
+      '<div class="pc-box">' + head + sorts + '<div class="pc-grid" id="pc-grid">' + list.slice(0, PC_STEP).map(x => pcTile(x, tag(x))).join('') + '</div>' + (list.length ? '' : '<p class="tip">' + hx('b.pc.empty') + '</p>') + '</div>' +
+      '<div class="pc-foot"><div class="pc-pick" id="pc-pick"></div><button class="btn ghost wide" data-act="close">' + hx('b.pc.close') + '</button></div></div>');
+    pcPick(PCV.u, true);
+    // 超过 48 张的（老存档堆在一个箱子里的、找一找）：滑到最后几排再接着画
+    let i = PC_STEP;
+    if (list.length > i) {
+      const g = $('pc-grid'), more = () => { g.insertAdjacentHTML('beforeend', list.slice(i, i += PC_STEP).map(x => pcTile(x, tag(x))).join('')); };
+      if (!window.IntersectionObserver) { while (i < list.length) more(); return; }
+      const io = pcIO = new IntersectionObserver(es => { if (!g.isConnected) { io.disconnect(); return; } if (!es.some(e => e.isIntersecting)) return; io.disconnect(); more(); if (i < list.length) io.observe(g.lastElementChild); }, { root: $('sheet'), rootMargin: '300px' });
+      io.observe(g.lastElementChild);
+    }
+  }
+  // 点了一只小图：下面那一条写它是谁、能做什么。再点一下收起来；整页不重画，箱子留在滑到的地方
+  function pcPick(u, keep) {
+    const box = $('pc-pick'), m = M(); if (!box) return;
+    if (!keep) { u = PCV.u === u ? '' : u; PCV.swap = false; E.SFX.tap(); }
+    const ask = keep && PCV.swap; PCV.swap = false;
+    const mon = u && byUid(u); PCV.u = mon ? u : '';
+    let on = null; document.querySelectorAll('#sheet .pc-i').forEach(b => { const is = b.dataset.u === PCV.u; b.classList.toggle('on', is); if (is) on = b; });
+    if (on && !keep) setTimeout(() => { if (on.isConnected) on.scrollIntoView({ block: 'nearest' }); }, 0);   // 下面那一条变高了，别把点的这一只盖住
+    box.classList.toggle('none', !mon);
+    if (!mon) { box.innerHTML = '<p class="tip">' + hx('b.pc.tap') + '</p>'; return; }
+    const s = SPECIES[mon.sp], at = m.team.indexOf(u), B_ = (act, cls, key, x) => '<button class="btn small ' + cls + '" data-act="' + act + '" data-u="' + u + '" data-pc="1"' + (x || '') + '>' + hx(key) + '</button>';
+    const who = '<div class="pc-who"><span class="pc-big">' + svgMon(mon) + '</span><div>' + (mon.egg ? '<b>' + hx('b.egg', { w: T_('ui', 'Egg') }) + '</b><small>' + hx(eggHint(mon)) + '</small>'
+      : '<b>' + (mon.shiny ? '✨' : '') + nm(mon) + ' <small>' + subName(mon) + '</small></b><div class="chips">' + chips(mon.sp) + '<span class="lvchip">Lv ' + mon.lv + '</span>' + heartsHTML(mon) + '</div>') + '</div></div>';
+    if (ask) {
+      box.innerHTML = who + '<p class="pc-ask">' + hx('b.pc.swap') + '</p><div class="pc-grid pc-team">' + teamMons().map(x => pcTile(x).replace('data-act="mPick" data-u="' + x.uid + '"', 'data-act="mSwap" data-u="' + u + '" data-w="' + x.uid + '"' + (canSwap(mon, x) ? '' : ' disabled'))).join('') + '</div><div class="pc-do">' + B_('mSwapNo', 'ghost', 'b.pc.keep') + '</div>';
+      return;
+    }
+    box.innerHTML = who + '<div class="pc-do">' + (at > 0 ? B_('mLead', 'sun', 'b.setLead') : at === 0 ? '<span class="lead-tag">' + hx('b.lead') + '</span>' : B_('mJoin', 'sun', 'b.pc.join')) +
+      (at >= 0 ? B_('mBench', 'ghost', 'b.pc.bench', !anyAlive(u) ? ' disabled' : '') : B_('mMoveAsk', 'ghost', 'b.pc.move')) + B_('mSum', 'ghost', 'b.more', ' data-back="mPc"') + '</div>';
+  }
+  // 队伍里已经有六只：和其中一只换位置，换出来的那只去它原来的箱子
+  function pcSwap(u, w) {
+    const m = M(), a = byUid(u), b = byUid(w), i = m.team.indexOf(w);
+    if (i < 0 || m.team.includes(u) || !canSwap(a, b)) return;
+    m.team[i] = u; b.bx = boxNo(a); PCV.u = u;
+    E.save(); E.SFX.tap(); pcSheet(); E.renderHome();
   }
   function moveAsk(u) {
     const mon = byUid(u); if (!mon) return;
-    E.openModal('<h2>' + hx('b.pc.moveT', { name: nm(mon) }) + '</h2><div class="pc-tabs">' + Array.from({ length: BOXES }, (_, i) => '<button class="btn ' + ((mon.bx || 0) === i ? 'sun' : 'ghost') + '" data-act="mMoveTo" data-u="' + u + '" data-b="' + i + '"' + (inBox(i).length >= BOX_CAP ? ' disabled' : '') + '>' + hx('b.pc.boxN', { n: i + 1 }) + '<small>' + inBox(i).length + '/' + BOX_CAP + '</small></button>').join('') + '</div><button class="btn ghost wide" data-act="mPc">' + hx('b.back') + '</button>');
+    E.openModal('<h2>' + hx('b.pc.moveT', { name: nm(mon) }) + '</h2><div class="pc-tabs pc-move">' + Array.from({ length: BOXES }, (_, i) => '<button class="btn ' + (boxNo(mon) === i ? 'sun' : 'ghost') + '" data-act="mMoveTo" data-u="' + u + '" data-b="' + i + '"' + (inBox(i).length >= BOX_CAP ? ' disabled' : '') + '>' + hx('b.pc.boxN', { n: i + 1 }) + '<small>' + inBox(i).length + '</small></button>').join('') + '</div><button class="btn ghost wide" data-act="mPc">' + hx('b.back') + '</button>');
   }
 
   // 背包：在大地图上用回复道具、悄悄喷雾、回程绳
@@ -2903,6 +3199,7 @@
       if (id === 'expshare') use = '<button class="btn small ' + (M().expShareOn !== false ? 'sun' : 'ghost') + '" data-act="mExpShare">' + onOff(M().expShareOn !== false) + '</button>';
       else if (id === 'dowsing') use = '<button class="btn small ' + (M().dowseOn !== false ? 'sun' : 'ghost') + '" data-act="mDowse">' + onOff(M().dowseOn !== false) + '</button>';
       else if (id === 'bike') use = '<button class="btn small" data-act="mUse" data-id="bike"' + (FH && FH.inWorld() ? '' : ' disabled') + '>' + hx('b.ride') + '</button>';
+      else if (it.ride) { use = window.EchoRideLearn ? EchoRideLearn.bagBtn() : false; if (use === false) return ''; }
       else if (it.key) use = '';
       else if (STATUS_HEAL[id]) use = '<button class="btn small" data-act="mUse" data-id="' + id + '"' + (n ? '' : ' disabled') + '>' + useBtn + '</button>';
       else if (it.stone) use = '<button class="btn small" data-act="mUse" data-id="' + id + '"' + (n ? '' : ' disabled') + '>' + useBtn + '</button>';
@@ -2911,7 +3208,7 @@
       else if (id === 'rope') use = '<button class="btn small" data-act="mUse" data-id="rope"' + (n && FH && FH.canRope() ? '' : ' disabled') + '>' + useBtn + '</button>';
       // 名字按界面语言；小字里的英文名只在名字不是英文时才写（中文界面：说明 · Echo Ball）
       const name = label(it);
-      return '<div class="ach"><span class="ae">' + it.icon + '</span><div style="flex:1"><b>' + E.esc(name) + ' ×' + n + '</b><small>' + E.esc(it.desc) + (name !== T_('item', it.en) ? ' · ' + TH_('item', it.en) : '') + '</small></div>' + use + '</div>';
+      return '<div class="ach"><span class="ae">' + it.icon + '</span><div style="flex:1"><b>' + E.esc(name) + ' ×' + n + '</b><small>' + E.esc(it.desc) + (!it.ride && name !== T_('item', it.en) ? ' · ' + TH_('item', it.en) : '') + '</small></div>' + use + '</div>';
     }).join('');
     E.openModal('<h2>' + hx('b.bag.t') + '</h2><p>' + hx('b.bag.p', { n: E.S.coins }) + '</p>' + rows + '<button class="btn ghost wide" data-act="close">' + hx('b.close') + '</button>');
   }
@@ -2933,7 +3230,7 @@
     if (!mon || itemCount(id) <= 0) return;
     const max = stats(mon).hp, hp = curHp(mon);
     if (STATUS_HEAL[id]) { if (!STATUS_HEAL[id].includes(mon.st)) return; mon.st = null; addItem(id, -1); E.save(); E.SFX.coin(); E.toast(tx('b.item.st', { icon: it.icon, name: nm(mon) }), 'gold'); if (itemCount(id) > 0) useItem(id); else bagSheet(); return; }
-    if (it.stone) { const ev = itemEvo(mon, id); if (!ev) return; addItem(id, -1); E.closeModal(); evolveTo(mon, ev.to); return; }
+    if (it.stone) { const ev = itemEvo(mon, id); if (!ev) return; const go = () => { addItem(id, -1); E.closeModal(); evolveTo(mon, ev.to); }; if (!window.EchoRideLearn || !EchoRideLearn.evoAsk(mon, ev.to, go, () => bagSheet())) go(); return; }
     if (id === 'revive') { if (hp > 0) return; mon.hp = Math.round(max / 2); }
     else { if (hp === 0 || hp >= max) return; mon.hp = Math.min(max, hp + Math.max(20, Math.round(max * it.heal))); }
     addItem(id, -1);
@@ -2969,7 +3266,7 @@
     E.openModal('<div class="dex-big">' + svg(id) + '</div><h2>' + (s.dexNo ? 'No.' + s.dexNo : hx('b.dex.extra')) + ' ' + spH(s) + E.esc(zp) + '</h2><div class="chips" style="justify-content:center">' + chips(id) + (s.legend ? '<span class="lvchip">' + hx('b.legend') + '</span>' : '') + '</div>' +
       (st === 'caught' ? dexText(s, ' <button class="spk mini" data-act="mSayDex" data-sp="' + id + '" aria-label="' + hx('b.hear') + '">' + E.SPK + '</button>') +
         (s.words && s.words.length && !E.lang ? '<p class="tip">' + hx('b.dex.words') + s.words.map(w => '<b>' + esc(w) + '</b>').join(' + ') + '</p>' : '') : '<p class="tip">' + hx('b.dex.lock') + '</p>') +
-      habitatHTML(id) +
+      habitatHTML(id) + (window.EchoRideLearn ? EchoRideLearn.dexHTML(id) : '') +
       (chain.length > 1 ? '<div class="dex-chain">' + chain.map(c => { const k = M().dex[c.x.id]; return '<span class="dc' + (c.x.id === id ? ' on' : '') + '">' + (c.depth ? '<i>' + how(c.x) + ' →</i>' : '') + '<span class="dc-svg">' + (k ? svg(c.x.id) : '') + '</span><small>' + (k ? spH(c.x) : '???') + '</small></span>'; }).join('') + '</div>' : '') +
       '<div class="row"><button class="btn ghost" data-act="mDex">' + hx('b.dex.back') + '</button><button class="btn ghost" data-act="close">' + hx('b.close') + '</button></div>');
     if (st === 'caught') E.say(s.en);
@@ -2997,13 +3294,19 @@
     mBalls: ballSheet,
     mBuyBalls: () => { if (E.S.coins < 30) return; E.S.coins -= 30; M().balls += 3; E.save(); E.SFX.coin(); E.renderTop(); E.renderHome(); ballSheet(); },
     mLead: t => { const m = M(); m.team = [t.dataset.u, ...m.team.filter(u => u !== t.dataset.u)]; E.save(); t.dataset.pc ? pcSheet() : teamSheet(); E.renderHome(); },
-    mJoin: t => { const m = M(); if (m.team.length < TEAM_MAX && !m.team.includes(t.dataset.u)) m.team.push(t.dataset.u); E.save(); E.SFX.tap(); pcSheet(); },
-    mBench: t => { const m = M(), mon = byUid(t.dataset.u); if (mon && (mon.egg || m.team.filter(u => byUid(u) && !byUid(u).egg).length > 1)) { m.team = m.team.filter(u => u !== t.dataset.u); mon.bx = inBox(m.pcBox || 0).length < BOX_CAP ? (m.pcBox || 0) : freeBox(); } E.save(); E.SFX.tap(); pcSheet(); E.renderHome(); },
+    mJoin: t => { const m = M(); if (m.team.length < TEAM_MAX && !m.team.includes(t.dataset.u)) m.team.push(t.dataset.u); else if (!m.team.includes(t.dataset.u)) { PCV.swap = true; E.SFX.tap(); pcPick(t.dataset.u, true); return; } E.save(); E.SFX.tap(); pcSheet(); },
+    mSwap: t => pcSwap(t.dataset.u, t.dataset.w),
+    mSwapNo: t => pcPick(t.dataset.u, true),
+    mPick: t => pcPick(t.dataset.u),
+    mPcFind: t => { PCV.find = t.dataset.on === '1'; PCV.type = ''; PCV.u = ''; E.SFX.tap(); pcSheet(); },
+    mPcType: t => { PCV.type = PCV.type === t.dataset.k ? '' : t.dataset.k; PCV.u = ''; E.SFX.tap(); pcSheet(); },
+    mBench: t => { const m = M(), mon = byUid(t.dataset.u); if (mon && anyAlive(mon.uid)) { m.team = m.team.filter(u => u !== t.dataset.u); mon.bx = inBox(m.pcBox || 0).length < BOX_CAP ? (m.pcBox || 0) : freeBox(); } E.save(); E.SFX.tap(); pcSheet(); E.renderHome(); },
     mBag: bagSheet,
     mUse: t => useItem(t.dataset.id),
     mUseOn: t => useItemOn(t.dataset.id, t.dataset.u),
     bBag: battleBag,
     bUse: t => usePotion(t.dataset.id),
+    mEvoNow: t => { const m = byUid(t.dataset.u), e = m && evoReady(m); if (!e) return; delete m.noEvo; E.closeModal(); evolveTo(m, e.to); },
     mEvoOk: () => { E.closeModal(); E.renderHome(); E.sceneMusic(); afterBattleQueue(); },
     mSum: t => summarySheet(t.dataset.u, t.dataset.back),
     mSkin: t => skinTap(t.dataset.u, t.dataset.k, t.dataset.back),
@@ -3011,8 +3314,8 @@
     mSkinOk: () => skinClose(false),
     mSkinWear: () => skinClose(true),
     mPc: () => pcSheet(),
-    mBox: t => pcSheet(+t.dataset.b),
-    mPcSort: t => { M().pcSort = t.dataset.k; E.save(); pcSheet(); },
+    mBox: t => { PCV.u = ''; pcSheet(+t.dataset.b); },
+    mPcSort: t => { M().pcSort = t.dataset.k; E.save(); E.SFX.tap(); pcSheet(); },
     mMoveAsk: t => moveAsk(t.dataset.u),
     mMoveTo: t => { const mon = byUid(t.dataset.u); if (mon && inBox(+t.dataset.b).length < BOX_CAP) { mon.bx = +t.dataset.b; E.save(); E.SFX.tap(); } pcSheet(); },
     mNick: t => nickSheet(t.dataset.u, 'sum'),
@@ -3020,7 +3323,7 @@
     mNickOwn: () => { const v = (($('nick-in') || {}).value || '').trim(); if (!/^[A-Za-z][A-Za-z]{0,9}$/.test(v)) { const tip = $('nick-tip'); if (tip) tip.textContent = tx('b.nick.bad'); return; } nickSay(v[0].toUpperCase() + v.slice(1).toLowerCase()); },
     mNickGo: () => nickDone(true),
     mNickMic: () => nickMic(),
-    mNickHear: () => nickCtx && E.say(E.lang && nickCtx.line ? nickCtx.line : 'Your name is ' + nickCtx.name + '!', .8),
+    mNickHear: () => nickCtx && E.say(nickCtx.line, .8),
     mNickBack: () => nickCtx && nickSheet(nickCtx.u, nickCtx.then),
     mNickSkip: () => nickDone(false),
     mNickClear: () => { if (nickCtx) { nickCtx.name = SPECIES[byUid(nickCtx.u).sp].en; nickDone(true); } },
@@ -3051,27 +3354,34 @@
     bBlind: () => { if (!B || B.turn !== 'task' || !B.task || B.task.kind !== 'sent' || !canBlind() || B.hinted) return; B.blind = true; taskPanel(); },
     // 大招：自己先看选项（这次就不能暴击了）
     bShowOpts: () => { if (!B || B.turn !== 'task' || !B.task || B.task.kind !== 'ult') return; B.hinted = true; showOpts(true); },
-    bHear: () => B && B.task && E.say(B.task.target, 0.8),
-    bHearQ: () => B && B.task && E.say(B.task.prompt, undefined, 'm'),
+    bHear: () => B && B.task && askSay(B.task.target, 0.8),
+    bHearQ: () => B && B.task && askSay(B.task.prompt, undefined, 'm'),
     bBack: () => { if (B && B.turn === 'task') { E.stopListening(); if (B.turns) { B.moves--; B.pickMv = true; } menu(); } },   // 开场练三下：按了「换个技能」就真的出挑招式那一屏
     bDef: t => defend(num(t, 'i')),
-    bDefHear: () => B && B.def && E.say(B.def.spell, 0.8, 'm'),
+    bDefHear: () => { const d = B && B.def; if (d) hearOr(d.spell, 0.8, 'm', () => defShow(d)); },
     bPotion: () => usePotion('potion'),
     bEnd: () => { if (!B) return; const cb = B.onEnd, res = B.result || 'flee'; E.closeModal(); writeBack(); stopBattle(); if (cb) cb(res); setTimeout(afterBattleQueue, 500); },
     bFlee: () => {
       if (!B || B.turn === 'done') { B && B.onEnd ? actions.bEnd() : actions.bHome(); return; }
-      E.openModal('<h2>' + hx(B.kind === 'wild' ? 'b.flee.wild' : 'b.flee.t') + '</h2><p>' + hx('b.flee.p') + '</p><div class="row"><button class="btn ghost" data-act="' + (B.onEnd ? 'bEnd' : 'bHome') + '">' + hx('b.flee.go') + '</button><button class="btn" data-act="close" data-focus>' + hx('b.flee.stay') + '</button></div>');
+      E.openModal('<h2>' + (B.leg ? B.leg.txt('flee') : hx(B.kind === 'wild' ? 'b.flee.wild' : 'b.flee.t')) + '</h2><p>' + (B.leg ? B.leg.txt('flee.p') : hx('b.flee.p')) + '</p><div class="row"><button class="btn ghost" data-act="' + (B.onEnd ? 'bEnd' : 'bHome') + '">' + hx('b.flee.go') + '</button><button class="btn" data-act="close" data-focus>' + hx('b.flee.stay') + '</button></div>');
     },
     bHome: () => { E.closeModal(); writeBack(); stopBattle(); E.goHome('mon'); },
   };
 
   window.MonsterGame = {
-    init(api) { E = api; return actions; },
+    init(api) { E = api; window.MonTalk?.init(api); return actions; },
     fresh: () => ({ box: [], team: [], dex: {}, badges: {}, balls: 5, potions: 2, bag: {}, wins: 0, caught: 0, evolved: 0 }),
     // 老存档：队伍从 3 只扩到 6 只，把箱子里等级最高的先补进队伍
     migrate() {
       const m = M();
       (m.box || []).forEach(ensureMoves);
+      for (const x of m.box.concat(m.day?.mons || [])) if (x.lv >= 100) x.xp = xpNeed(100);
+      const d = m.day;
+      if (d && ((d.egg && !d.eggSp) || d.mons.some(x => x.dayStart == null))) {
+        if (d.egg && !d.eggSp) d.eggSp = eggFamily(d);
+        d.mons.forEach(x => { if (x.dayStart == null) x.dayStart = d.steps; });
+        E.save();
+      }
       m.skins = m.skins || {}; m.skinDry = m.skinDry | 0;   // 幻彩：每一家有的、连着没掉的场数
       // 箱子里稀有色怪兽的 2D 图标先转好色（菜单、手册、队伍打开时就是稀有色）
       if (window.Mon3D && Mon3D.prepIcons) Mon3D.prepIcons((m.box || []).filter(x => (x.shiny || (x.skin && SKINS[x.skin])) && !x.egg && SPECIES[x.sp]).map(spOf));   // 稀有色、穿着幻彩的：图标要先转色，提前做好
@@ -3101,12 +3411,14 @@
       E.save();
       return mon;
     },
-    ITEMS, itemCount, addItem, pcSheet, bagSheet, learnset, parseMove, stats,
+    ITEMS, itemCount, addItem, evoReady, pcSheet, bagSheet, learnset, parseMove, stats,
     homeHTML, homeParts,
     stop: () => { writeBack(); stopBattle(); },
     battle: startBattle,
     rehost,   // 大地图的 3D 画面重建以后接着打（world.js 叫，见 tools/battle/BATTLE.md §3.4）
+    _queue: () => afterBattleQueue(),   // 测试用：打完以后排着的（起名、新招、长大）
     _b: () => B,   // 测试用：当前战斗
+    _strike: part => strike('b-foe', 'b-me', 'normal', Math.ceil(stats(me()).hp * part), [], 0),   // 测试用：对手打一下，掉这么几成（只演，不扣血）
     _b3: () => B3,   // 测试用：3D 战斗画面（画面丢了能不能重建，tests/apk.test.js）
     trainerFoes,
     healAll,
@@ -3119,6 +3431,7 @@
     habitats: id => habitatsOf(id),
     _pickSkin: pickSkin,   // 测试用：抽一套这一家还没有的幻彩
     SKINS, skinsOf, famOf, areaDex, claimArea, wearSkin, buySkin,
+    RW, SHINY_RATE, areaState, svg, spN, join,   // 给 homes.js：数着来的遇怪、说三句就跟来
     wildTable,   // 一个区域某种栖息地平时会出的怪兽（今日目击用它来挑「平时在这里遇不到的」）
     zoneLv,
     afterHome: () => setTimeout(afterBattleQueue, 400),

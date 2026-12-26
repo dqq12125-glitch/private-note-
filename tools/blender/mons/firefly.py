@@ -1,6 +1,7 @@
 ﻿# 萤火虫，蜜色分节尾沿右后方挑起，末梢嵌入带白焰心的灯火。
 from kit import *
 from kit.parts import _tube_mesh, _wrap_part
+from mons.buzzbee import X, Y, Z, air_hooks, follow, spread, split_wing, both_wings, tip_bone
 
 GOLD, AMBER, CREAM, INK, RED = '#ffba49', '#d97829', '#fff0c9', '#78371c', '#fa5939'
 MASK = [(0, .454), (.103, .469), (.172, .51), (.184, .563), (.161, .583, 1),
@@ -29,9 +30,40 @@ def wings(m):
                            veins=veins, col='#fffaf0', edge='#ad6429', edge_w=.011,
                            vein='#cb803c', vein_w=.0065, thick=.026, rim=.007,
                            bend=-7 if bn == 'wing.L' else 0, bone='wing.L', name=bn, tris=180 if bn == 'wing.L' else 112)
+        x, y, _ = w.local(wing.v)
         if bn == 'wing.L':
             m.bone(bn, 'body', pos, w.at(.23, .155), both=True)
-        m.add(pair_parts([wing, wing.mirrored()]))
+            # 前翅沿斜向分两节
+            tip = 'wing.tipL'
+            split_wing(wing, (x * .87 + y * .49) / .46, tip, wrist=.5, soft=.18)
+            tip_bone(m, tip, w.at(.19, .11), w.at(.39, .22))
+        else:
+            tip = 'wing.hindtipL'
+            split_wing(wing, x / .28, tip, wrist=.52, soft=.2)
+            tip_bone(m, tip, w.at(.14, -.02), w.at(.27, -.025))
+        m.add(pair_parts(both_wings(wing)))
+
+
+def fly_firefly(turn, t):
+    """身子前倾、翅膀往后放平扇两下，灯笼尾巴拖在后面慢半拍晃，手抱在胸前"""
+    b = 2 * t
+    pitch = .72 + .05 * math.sin(t - .6)
+    turn('root', loc=(0, .15, .25 + .036 * math.sin(t) + .008 * math.sin(b + 2)))
+    turn('body', (X, pitch))
+    turn('head', (X, -pitch * .85))
+    turn('tail1', (X, -.50 + .13 * math.sin(t - 1)), (Z, .09 * math.sin(t - .5)))
+    turn('tail2', (X, -.12 + .16 * math.sin(t - 1.9)))
+    off = follow((.112, -.004, .157), (0, 0, .12), pitch)
+    for side, s in (('L', 1), ('R', -1)):
+        axis, ang = spread((s * .886, 0, .464), (s * .17, -1, 0), (s, .14, .08), (s * .05, -.24, 1))   # 翅面放平、往两边张开
+        turn('wing.' + side, (axis, ang), (Z, s * (.04 + .09 * math.cos(b))), (Y, -s * (.20 + .52 * math.sin(b))),
+             (X, -pitch), scale=(1.18, 1.18, 1.18))
+        turn('wing.tip' + side, (Y, -s * .40 * math.sin(b - 1.05)))
+        turn('wing.hindtip' + side, (Y, -s * .34 * math.sin(b - 1.6)))
+        turn('leg.' + side, (X, pitch + .55 + .09 * math.sin(t - 1.2)), loc=off)
+        turn('arm.' + side, (X, -.20 + .06 * math.sin(t - .9)))
+        turn('arm.b' + side.lower(), (X, .25 + .08 * math.sin(t - 1.2)))
+        turn('ear.' + side, (X, -.45 + .10 * math.sin(b - 1.4)))
 
 
 def lantern(m):
@@ -107,4 +139,4 @@ def build():
     wings(m)
     lantern(m)
     tex_dense(m, {'flame': .72, 'tail': .71})
-    return m
+    return air_hooks(m, {'fly': (24, fly_firefly)}, new=('wing.tipL', 'wing.hindtipL'))

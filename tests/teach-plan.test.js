@@ -305,7 +305,7 @@ function months(lang) {
     if (name === '每天一节，四题里错一题') check(note.less <= 12 && note.lesson >= 42 && note.late < 5, `  四题里错一题的人：要少学的 ${note.less} 天（最多 12 天），最晚 ${note.late.toFixed(1)} 倍`, note);
     if (o.field) check(note.less <= 1 && note.lesson >= 48, '  去冒险的人：几乎没有一天要少学', note);
     if (name === '中间走了 21 天') check(note.back === 1, '  回来只有一次「捡回来」，当天就能接着上');
-    if (name === '一直不能说') check(st.say === 0 && p.K.owed().length === 60 && note.lesson >= 30, '  一句没说过：照样往前走，「能说的」是 0，等开口的最多记 60 个');
+    if (name === '一直不能说') check(st.say === 0 && p.K.owed().length >= note.lesson * 6 && note.lesson >= 30, '  一句没说过：照样往前走，「能说的」是 0，等开口的保留每节的 6 个');
   }
 }
 

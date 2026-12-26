@@ -69,7 +69,20 @@ APPLE_SIGNIN_KEY_ID = ""
 EMAIL_PROVIDER = "resend"
 EMAIL_FROM = "Echo Island <hello@restaurantweb.com.au>"
 # 每天的额度（分钟、次数）：改这里就行，不用改代码。月付每天聊天 2026-12-21 老板定 30 → 15 分钟（多聊的买 AI 加时包）
-PLANS = '{"free":{"talkMin":5,"asrN":400,"auxN":300},"monthly":{"talkMin":15,"asrN":1500,"auxN":1500},"yearly":{"talkMin":20,"asrN":1500,"auxN":1500}}'
+# 识别（asrN）和别的调用（auxN）三档一样多（2026-12-25）：会员页写「会员只多聊天时间」，以前会员的次数也多，和那句话对不上
+PLANS = '{"free":{"talkMin":5,"asrN":600,"auxN":600},"monthly":{"talkMin":15,"asrN":600,"auxN":600},"yearly":{"talkMin":20,"asrN":600,"auxN":600}}'
+# 哪里、几岁、关掉哪样 AI（2026-12-25，美国上架；格式和每个字的意思在 src/config.js 的 DEF_CLOSED，来由在 API.md §8）。
+# 关掉或打开一个地方：改这里、重新部署就行，不用改代码、不用发新包。写错了服务器会整个停着（503 config），发完先看一眼 /v1/health
+#   talk 聊天、steps 聊天打勾、place 检测判分、tip 点评、gen 出题、asr 听写、tts 朗读、zh 翻译、report 举报；* = 全关
+CLOSED = """{
+  "out":   { "child": ["*"], "teen": [], "adult": [], "need": "self" },
+  "us":    { "child": ["*"], "teen": [], "adult": [], "need": "apple" },
+  "CA":    { "teen": ["talk","steps"], "ask": true },
+  "CT":    { "teen": ["talk","steps"] },
+  "CO":    { "teen": ["talk","steps"], "need": "checked" },
+  "NY":    { "teen": ["talk","steps","place","tip","gen"], "adult": ["talk","steps","place","tip","gen"], "why": "ny" },
+  "state": { "teen": ["talk","steps","place","tip","gen"], "adult": ["talk","steps","place","tip","gen"], "why": "state" }
+}"""
 # 阿里云百炼。老板 2026-11-20 定：先用现有那把钥匙（北京区）把流程跑通；正式对外发之前换成国际版（新加坡）：
 #   DS_HTTP_BASE = "https://dashscope-intl.aliyuncs.com"、DS_WS_BASE = "wss://dashscope-intl.aliyuncs.com"，模型名对着控制台核对（README「阿里云」一节）
 DS_HTTP_BASE = "https://dashscope.aliyuncs.com"
@@ -80,17 +93,16 @@ ASR_RT_MODEL = "qwen3-asr-flash-realtime"
 ASR_MODEL = "qwen3-asr-flash"
 EVAL_MODEL = "qwen-plus"
 TTS_MODEL = "qwen3-tts-flash"
-# 用哪家 AI（2026-12-08 老板：「发海外，用 Gemini 吧」）：dashscope（阿里云，现在用的）/ gemini（谷歌）。App 不用改，服务器这一行说了算。
-# 换成 gemini 之前（README「Gemini」一节）：GEMINI_API_KEY 放好（tools/cloud-secrets-dialog.ps1 第 ⑤ 栏）、scripts/live-gemini.mjs 实测过、
-# 上面的 [placement] 重新量（谷歌不在北京）、隐私说明 / 同意书里「声音交给谁处理」改成谷歌并发新包（setup.js 的 DOC_V）。
+# 用哪家 AI（2026-12-08 老板：「发海外，用 Gemini 吧」）：gemini（谷歌，2026-12-25 起线上用的）/ dashscope（阿里云，以前用的）。App 不用改，服务器这一行说了算。
+# **别改回 dashscope 再部署**：隐私说明写的是谷歌（README「Gemini」一节）。上面的 [placement] 是给阿里云量的，谷歌的还要重新量
 # AI_PROVIDER_UNDER18：儿童 / 青少年账号另走哪家（空 = 和 AI_PROVIDER 一样）
-AI_PROVIDER = "dashscope"
+AI_PROVIDER = "gemini"
 AI_PROVIDER_UNDER18 = ""
 # Gemini 的模型名（上线前对着 AI Studio 的模型表核对）。音色、语言代码有默认的表（src/config.js 的 DEF_GM_VOICES / DEF_GM_LANGS），
 # 要改就写 GM_VOICES / GM_LANGS（JSON，只写要改的那几个）
 GM_TALK_MODEL = "gemini-4-live"
-GM_ASR_MODEL = "gemini-3.5-transcribe"
-GM_ASR_RT_MODEL = "gemini-3.5-transcribe-live"
+GM_ASR_MODEL = "gemini-transcribe-1"
+GM_ASR_RT_MODEL = "gemini-transcribe-live-1"
 GM_EVAL_MODEL = "gemini-3.5-flash-lite"
 GM_TTS_MODEL = "gemini-3.8-flash-lite-tts"
 # 孩子年龄段是 child、还没得到家长同意时不能用的功能
@@ -98,3 +110,6 @@ CONSENT_GATED = "talk,place,steps"
 ALLOWED_ORIGINS = "echoisland://localhost,https://appassets.androidplatform.net"
 TALK_SESSION_MAX_SEC = "600"
 TALK_WARN_SEC = "60"
+TALK_SETUP_SEC = "12"
+TALK_BEAT_FAILURES = "2"
+TRANSLATE_MS = "8000"

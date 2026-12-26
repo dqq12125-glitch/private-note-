@@ -63,8 +63,10 @@ function keepFake() {
   const F = window.__fakeNative; if (!F) return;
   try { Object.assign(F.backups, JSON.parse(localStorage.getItem('__fakeBackups') || '{}')); } catch (e) { /* 忽略 */ }
   try { Object.assign(F, JSON.parse(localStorage.getItem('__fakeOpts') || '{}')); } catch (e) { /* 忽略 */ }
-  const w = window.EchoNative.backupWrite;
-  window.EchoNative.backupWrite = j => { const r = w(j); try { localStorage.setItem('__fakeBackups', JSON.stringify(F.backups)); } catch (e) { /* 忽略 */ } return r; };
+  ['backupWrite', 'backupWriteFor'].forEach(k => {
+    const w = window.EchoNative[k]; if (!w) return;
+    window.EchoNative[k] = (...a) => { const r = w(...a); try { localStorage.setItem('__fakeBackups', JSON.stringify(F.backups)); } catch (e) { /* 忽略 */ } return r; };
+  });
 }
 
 (async () => {
@@ -355,6 +357,101 @@ function keepFake() {
   a = await E(() => ({ name: window.EchoGame.S.player.name, xp: window.EchoGame.S.xp, pre: JSON.parse(localStorage.getItem('echo-island-v1-pre') || '{}').player, restore: window.EchoGame.dayLog().restore }));
   check(a.name === 'Restored' && a.xp === 2468 && a.pre && a.pre.name === 'Export' && a.restore === 1, '恢复好了：重新打开就是备份的进度，原来的进度另存着，周报记一笔', a);
 
+  // ---------- 8b. 学别的语言时的手机备份（2026-12-25）：一门语言一套文件；恢复时各回各的，在学的这门不动 ----------
+  {
+    const WHO = require('./who-kit.js'), D8 = TODAY.replace(/-/g, ''), day = n => { const d = new Date(Date.now() - n * 864e5); return ymd(d).replace(/-/g, ''); };
+    const key = l => 'echo-island-v1' + (l === 'en' ? '' : '@' + l), nm = (l, d) => 'echo-save-' + (l === 'en' ? '' : l + '-') + d + '.json';
+    const SV = (l, xp, name, who) => { const s = BASE({ xp, player: { gender: 'boy', name }, teach: { v: 1, know: 'none', step: 'done', own: { name }, done: {} } }); s.settings = Object.assign({}, s.settings, { ui: 'zh' }); if (l !== 'en') s.course = l; return WHO.save(s, who || 'adult'); };
+    // o：{ course, native 假桥的选项, who, saves: { 语言: 存档 }, files: { 文件名: 存档 }, ls, pub }
+    const phone = async o => {
+      const cx = await b.newContext({ viewport: { width: 412, height: 915 } }), q = await cx.newPage(); q.setDefaultTimeout(30000);
+      await cx.route(u => !/^http:\/\/echo\.localhost:/.test(u.href), r => r.abort());
+      q.on('pageerror', e => errs.push(e.message));
+      await q.addInitScript(FN.install, Object.assign({ key: 'sk-fake', net: 'offline', mic: 'granted', pin: '1234' }, o.native)); await q.addInitScript(keepFake);
+      if (o.native && o.native.platform === 'ios') await q.addInitScript(() => { window.ECHO_IOS = 1; });
+      await q.goto(PAGE.replace('index.html', 'tools/perf/blank.html'));
+      await q.evaluate(([sv, files, c, w, ls]) => {
+        localStorage.clear(); localStorage.setItem('echo-who', w); localStorage.setItem('echo-teach', 'on'); if (c !== 'en') localStorage.setItem('echo-course', c);
+        Object.keys(sv).forEach(k => localStorage.setItem(k, typeof sv[k] === 'string' ? sv[k] : JSON.stringify(sv[k])));
+        const F = {}; let n = 0; Object.keys(files).forEach(k => { F[k] = { text: JSON.stringify(files[k]), time: Date.now() - (++n) * 6e4 }; }); localStorage.setItem('__fakeBackups', JSON.stringify(F));
+        Object.keys(ls).forEach(k => localStorage.setItem(k, ls[k]));
+      }, [Object.fromEntries(Object.keys(o.saves).map(l => [key(l), o.saves[l]])), o.files || {}, o.course, WHO.box(o.who || 'adult'), o.ls || {}]);
+      const ready = () => q.waitForFunction(() => window.EchoTeach && EchoTeach.on && EchoTeach.course && EchoTeach.E && EchoTeach.E.teach && window.EchoGame && EchoGame.S, null, { timeout: 90000 });
+      await q.goto(PAGE + '?teach=1&look=old' + (o.pub ? '&edition=sales' : '')); await ready(); await q.waitForTimeout(400);
+      const T = {
+        q, cx, ready, E: (f, a1) => q.evaluate(f, a1), W: ms => q.waitForTimeout(ms),
+        raw: l => q.evaluate(k => localStorage.getItem(k), key(l)), pre: l => q.evaluate(k => { const x = localStorage.getItem(k + '-pre'); return x ? JSON.parse(EchoGame.A.unpack(x)) : null; }, key(l)),
+        files: () => q.evaluate(() => Object.keys(window.__fakeNative.backups).sort()), file: n => q.evaluate(n1 => JSON.parse(window.__fakeNative.backups[n1].text), n),
+        sheet: () => q.evaluate(() => { const m = document.querySelector('#modal'); return m && !m.hidden ? document.querySelector('#sheet').innerText : ''; }),
+        act: a1 => q.evaluate(a2 => { const e = document.createElement('button'); e.dataset.act = a2; document.body.appendChild(e); e.click(); e.remove(); }, a1),
+        async restore() { await T.act('bakRestore'); await T.W(300); if (await q.isVisible('#pin-pad')) { for (const d of '1234') await q.click('#sheet [data-act=pinKey][data-k="' + d + '"]'); await T.W(400); } return q.evaluate(() => [...document.querySelectorAll('#sheet [data-act=bakUse]')].filter(x => x.dataset.src === 'n').map(x => x.dataset.k + ' ' + x.innerText.replace(/\s+/g, ' '))); },
+        async use(n) { await q.click('#sheet [data-act=bakUse][data-k="' + n + '"]'); await T.W(300); return T.sheet(); },
+        toast: () => q.evaluate(() => [...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ')),
+      };
+      return T;
+    };
+    const old2 = { 'echo-island-v1-bakmeta': JSON.stringify({ day: '2000-01-01' }), 'echo-island-v1@es-bakmeta': JSON.stringify({ day: '2000-01-01' }) };
+
+    // 学西班牙语：写自己的那一份，同一天英语的那份不动
+    let t = await phone({ course: 'es', saves: { en: SV('en', 100, 'Ann'), es: SV('es', 200, 'Eva') }, files: Object.assign({ [nm('en', D8)]: SV('en', 90, 'Ann') }, Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(i => [nm('es', day(i)), SV('es', 200 - i, 'Eva')]))), ls: old2 });
+    await t.E(() => EchoGame.A.save()); let f = await t.files();
+    check(f.includes(nm('es', D8)) && (await t.file(nm('es', D8))).course === 'es' && (await t.file(nm('en', D8))).xp === 90, '学西语：手机里写 echo-save-es-日期.json，同一天英语的那份没被盖掉', f);
+    check(f.filter(n => /-es-/.test(n)).length === 7 && !f.includes(nm('es', day(8))) && f.includes(nm('en', D8)), '西语留最新的 7 份，英语的不算在里面', f);
+    await t.E(() => EchoGame.A.settings()); await t.W(300);
+    check(/留 7 份西班牙语的（卸载 App 也不会删）/.test(await t.sheet() + await t.E(() => document.querySelector('#sheet').textContent)), '设置里写的是「留 7 份西班牙语的」');
+    let rows = await t.restore();
+    check(rows.length === 8 && rows.slice(0, 7).every(x => /^echo-save-es-.* 西班牙语 · \d+ KB$/.test(x)) && /英语 · \d+ KB$/.test(rows[7]), '列出来的每一份都写着是哪门语言，在学的排前面', rows);
+    check(/写着别的语言的，只会放回那门语言里，不动现在学的西班牙语/.test(await t.sheet()), '上面说清楚别的语言的会放到哪里', await t.sheet());
+    // 选英语的那份：放进英语的存档，西语一个字不动
+    let x = await t.use(nm('en', D8)), es0 = await t.raw('es');
+    check(/英语 · /.test(x) && /这是英语的存档，只会放回英语里。你现在学的西班牙语不会变/.test(x) && /英语原来的进度（.*）会被换掉，不过会先另存一份/.test(x), '确认页：写明是英语的、放回英语里', x);
+    await t.q.click('#sheet [data-act=bakGo]'); await t.W(500); x = await t.sheet();
+    let en = JSON.parse(await t.raw('en')), esN = JSON.parse(await t.raw('es'));
+    check(en.xp === 90 && !en.course && (await t.pre('en')).xp === 100 && esN.xp === JSON.parse(es0).xp && esN.course === 'es' && await t.E(() => EchoGame.S.course === 'es'), '放回英语的存档，原来的英语另存一份；西语没动，也没有换语言', [en.xp, esN.xp]);
+    check(/英语已经换成这份备份/.test(x) && /去学英语/.test(x), '说清楚放到哪里了，可以直接去学', x);
+    await Promise.all([t.q.waitForNavigation({ timeout: 90000 }), t.q.click('#sheet [data-act=bakTo]')]); await t.ready();
+    check(await t.E(() => !EchoGame.S.course && EchoGame.S.xp === 90 && EchoGame.S.player.name === 'Ann'), '点「去学英语」：打开的就是那份备份');
+    rows = await t.restore(); check(/^echo-save-\d/.test(rows[0]) && /英语 · /.test(rows[0]) && rows.filter(r => /西班牙语/.test(r)).length === 7, '在英语里打开：英语的排前面，西语的也在', rows);
+    await t.cx.close();
+
+    // 文件名和里面写的对不上（自己改过名字）：看里面写的。选到的文件也一样；学不了的语言、不是存档的不收
+    t = await phone({ course: 'en', saves: { en: SV('en', 100, 'Ann'), es: SV('es', 200, 'Eva') }, files: { [nm('en', day(1))]: SV('es', 150, 'Eva') } });
+    await t.restore(); await t.use(nm('en', day(1))); await t.q.click('#sheet [data-act=bakGo]'); await t.W(400);
+    check(JSON.parse(await t.raw('es')).xp === 150 && JSON.parse(await t.raw('en')).xp === 100, '名字是英语、里面是西语的：放回西语，英语没动');
+    const pickF = async txt => { await t.E(v => { EchoGame.closeModal(); window.__fakeNative.picked = { ok: true, name: 'x.json', text: v }; }, txt); await t.restore(); await t.act('bakFile'); await t.W(500); return await t.sheet() + ' ' + await t.toast(); };
+    x = await pickF(JSON.stringify(SV('ja', 77, 'Yui'))); check(/日语 · /.test(x) && /这是日语的存档/.test(x) && !/日语原来的进度/.test(x), '自己选的文件是日语的（还没学过日语）：也能放', x);
+    await t.q.click('#sheet [data-act=bakGo]'); await t.W(400); check(JSON.parse(await t.raw('ja')).xp === 77 && JSON.parse(await t.raw('en')).xp === 100, '放进日语的存档，英语没动');
+    const keys0 = await t.E(() => Object.keys(localStorage).sort().join());
+    x = await pickF(JSON.stringify(SV('fr', 5, 'Zoe'))); check(/这里学不了那门语言/.test(x), '这里没有的语言：说清楚，不收', x);
+    x = await pickF('{"course":"es","xp":1}'); check(!/只会放回/.test(x) && await t.E(() => Object.keys(localStorage).sort().join()) === keys0 && JSON.parse(await t.raw('es')).xp === 150, '不是存档的 JSON：不收，什么都没多', x);
+    await t.cx.close();
+
+    // 存档坏了、本机没有备份：用手机里这门语言的，不拿更新的英语那份
+    t = await phone({ course: 'es', saves: { en: SV('en', 100, 'Ann'), es: '{"xp": 5, "pla' }, files: { [nm('en', D8)]: SV('en', 90, 'Ann'), [nm('es', day(2))]: SV('es', 188, 'Eva') } });
+    check(await t.E(() => EchoGame.S.xp === 188 && EchoGame.S.course === 'es') && JSON.parse(await t.raw('en')).xp === 100, '西语的存档坏了：用手机里西语的那份', await t.E(() => [EchoGame.S.xp, EchoGame.S.course]));
+    await t.cx.close();
+
+    // 老的壳（没有 backupWriteFor）+ 新网页：别的语言不写，绝不盖掉英语的；英语照旧
+    t = await phone({ course: 'es', native: { oldShell: true }, saves: { en: SV('en', 100, 'Ann'), es: SV('es', 200, 'Eva') }, files: { [nm('en', D8)]: SV('en', 90, 'Ann') }, ls: old2 });
+    await t.E(() => EchoGame.A.save()); f = await t.files();
+    check(f.length === 1 && (await t.file(nm('en', D8))).xp === 90, '老的壳：学西语时不往手机写，英语的那份好好的', f);
+    await t.E(() => EchoGame.A.settings()); await t.W(300); check(!/下载\/EchoIsland/.test(await t.E(() => document.querySelector('#sheet').textContent)), '老的壳：设置里也不说手机里留了西语的');
+    rows = await t.restore(); check(rows.length === 1 && /英语 · /.test(rows[0]), '老的壳：英语的照样列出来，写着英语', rows);
+    await t.use(nm('en', D8)); await t.q.click('#sheet [data-act=bakGo]'); await t.W(400); check(JSON.parse(await t.raw('en')).xp === 90 && JSON.parse(await t.raw('es')).xp === 200, '老的壳：英语的放回英语里');
+    await t.cx.close();
+    t = await phone({ course: 'en', native: { oldShell: true }, saves: { en: SV('en', 100, 'Ann') }, ls: old2 });
+    await t.E(() => EchoGame.A.save()); check((await t.files()).join() === nm('en', D8) && (await t.file(nm('en', D8))).xp === 100, '老的壳：英语照旧每天写一份', await t.files());
+    await t.cx.close();
+
+    // iPhone 的字；公开版：放回来的别的语言那份是更小的人的，整台手机跟着改小
+    t = await phone({ course: 'ja', native: { platform: 'ios', edition: 'sales', pin: null }, pub: 1, saves: { en: SV('en', 100, 'Ann'), ja: SV('ja', 200, 'Yui') }, files: { [nm('en', day(1))]: SV('en', 60, 'Bob', 'kid') }, ls: { 'echo-island-v1@ja-bakmeta': JSON.stringify({ day: '2000-01-01' }) } });
+    await t.E(() => EchoGame.A.save()); check((await t.files()).includes(nm('ja', D8)), 'iPhone：日语也写进手机', await t.files());
+    rows = await t.restore(); check(rows.length === 2 && /日语 · /.test(rows[0]) && /英语 · /.test(rows[1]), 'iPhone：每一份也写着语言', rows);
+    const band0 = await t.E(() => EchoWho.phone()); await t.use(nm('en', day(1))); await t.q.click('#sheet [data-act=bakGo]'); await t.W(500);
+    check(band0 === 'adult' && await t.E(() => EchoWho.phone()) === 'kid' && JSON.parse(await t.raw('ja')).xp === 200, '里面写着是孩子的：整台手机按孩子来（和恢复这门语言的一样）', [band0, await t.E(() => EchoWho.phone())]);
+    await t.cx.close();
+  }
+
   // ---------- 9. 新版本：version.json 的 code 比装着的大 → 首页提示「请家长更新」----------
   await load(BASE());
   await E(() => window.EchoGame.A.verCheck()); await W(300);
@@ -383,7 +480,7 @@ function keepFake() {
   // ---------- 11. 3D 画面丢了：大地图、对战都重建，不留黑屏；精美档最多 2 倍像素 ----------
   await load(BASE({ settings: { tts: 'online', mode: 'self', sfx: false, music: 'off', gfx: 'high', gate: false }, homeTab: 'mon' }));
   await E(() => Object.defineProperty(window, 'devicePixelRatio', { get: () => 3, configurable: true }));   // 假装是 3 倍屏的手机
-  await p.click('[data-act=wEnter]');
+  await p.click('[data-act=wEnter]', { timeout: 40000 });   // 精美档用软件画图：慢的电脑上这一下要 5–8 秒（12-26 在 Mac 上量的 7.3 秒），默认的 6 秒不够
   check(await until(() => E(() => { const d = window.EchoWorld && EchoWorld._debug(); return !!(d && d.R && d.R.kind === '3d'); }), 40), '大地图：3D 画面');
   for (let i = 0; i < 30 && await E(() => !!EchoWorld._debug().dlg); i++) { await E(() => { const s = document.querySelector('#w-dlg [data-act=wSkip]:not([hidden])') || document.querySelector('#w-dlg [data-act=wPick]'); if (s) s.click(); else { const a = document.querySelector('#world [data-act=wA]'); if (a) a.click(); } }); await W(150); }
   await W(500);

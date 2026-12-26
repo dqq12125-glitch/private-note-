@@ -25,7 +25,7 @@
 // K.mini({ dye, pat, on, size }) 小风筝（on 上了色没有）   K.look(i) → { dye, pat } 第几个回声长什么样（0–5 六种不重样，往后接着排）
 // K.train([{ dye, pat, on }], { now, label }) 顶上那一排六只    el.on(i, true) 染满    el.now(i) 轮到第几个（那只大一点）
 // K.turns(n, { now, label }) 对话走到第几句的小珠子              el.at(i)
-// K.string([{ dye, pat, on }], { from:[x,y], to:[x,y], size, back }) 天上一串小风筝（x y 是 root 的 0–1），线自己连好   el.kites、el.threads
+// K.string([{ dye, pat, on }], { from:[x,y], to:[x,y], size, back, low }) 天上一串小风筝（x y 是 root 的 0–1），线自己连好   el.kites、el.threads   low：竖屏时沙丘上沿比这个数还高就先收起来
 // K.stack([风筝的 o…], { w, h, stand }) 收尾：2–6 只大小不一的风筝错开摆、一根线串起来                                        el.kites、el.threads
 //
 // 【纸】 K.tag({ t, small 上面一行小字, hole:'top'|'left', big, pic 图的地址或元素, say 右边的小喇叭（函数）, tick, tilt, onTap }) 牛皮纸牌：他自己的语言
@@ -173,10 +173,10 @@
       return out;
     }
     if (l.startsWith('ja')) {
-      if (!RE_HAN.test(t)) return [[t, '']];
+      if (!RE_HAN.test(t) && !/[0-9０-９A-Za-z]/.test(t)) return [[t, '']];
       const rh = toHira(r).replace(/[\s\u3000.,!?;:'"、。，．！？「」『』（）・〜～]/g, '');
       if (!rh) return [[t, '']];
-      // 分成三类段：K 汉字（前面紧挨着的数字也算一块，如 300円）、P 假名、O 标点
+      // 数字和外文（如 3コイン、Wi-Fi）也有读音，和汉字一样需要留出注音。
       const runs = [];
       const cs = Array.from(t);
       for (let i = 0; i < cs.length; i++) {
@@ -184,11 +184,7 @@
         let kind = 'O';
         if (RE_HAN.test(c)) kind = 'K';
         else if (RE_KANA.test(c)) kind = 'P';
-        else if (/[0-9０-９]/.test(c)) {
-          // 后面紧跟汉字（300円、1つ）时和汉字算一块
-          let j = i; while (j < cs.length && /[0-9０-９]/.test(cs[j])) j++;
-          kind = (j < cs.length && RE_HAN.test(cs[j])) ? 'K' : 'O';
-        }
+        else if (/[0-9０-９A-Za-z-]/.test(c)) kind = 'K';
         if (runs.length && runs[runs.length - 1].kind === kind) runs[runs.length - 1].t += c;
         else runs.push({ kind, t: c });
       }
@@ -210,8 +206,9 @@
         for (let j = i + 1; j < runs.length; j++) {
           if (runs[j].kind === 'P') {
             const nextH = toHira(runs[j].t);
-            // 汉字至少占 1 拍，从 pos + 1 往后找
-            const at = rh.indexOf(nextH, Math.min(rh.length, pos + 1));
+            // 送假名也可能在汉字读音中出现（音楽が），词尾从右边对齐。
+            const at = !runs.slice(j + 1).some(x => x.kind === 'K') && rh.endsWith(nextH)
+              ? rh.length - nextH.length : rh.indexOf(nextH, Math.min(rh.length, pos + 1));
             if (at >= pos) { end = at; break; }
           }
         }
@@ -513,6 +510,7 @@
     // 把日语假名转罗马字
     function toRomaji(kana, part) {
       if (cfg.romaji) return String(cfg.romaji(kana, part) || '');
+      const one = String((part && part.t) || '').replace(/[、。！？\s]/g, ''); if ((one === 'は' || one === 'へ') && kana === (part.r || part.t)) return one === 'は' ? 'wa' : 'e';   // 词块里单独一个「は」「へ」是助词：wa、e，不是 ha、he
       const ja = root.EchoLang && root.EchoLang.get && root.EchoLang.get('ja');
       if (ja && typeof ja.romaji === 'function') return ja.romaji(kana, { block: true });
       return jaRomajiFallback(kana);
@@ -570,19 +568,54 @@
     // 本来就要往下滚的长单子（挑国家）自己写 dune.dataset.scroll = '1'，不收
     const FITS = ['fit1', 'fit2', 'fit3'];
     let fitting = false;
+    // 竖着拿、牌子上的意思有四行以上：牌子上的字小一号（.long）。换了字就还原（tag.text）
+    function longTag(d) {
+      const g = !wide && !large && curScr && curScr.dune === d && curScr.sky && curScr.sky.querySelector(':scope > .te-tag');
+      if (!g || !g._paint || g.classList.contains('long') || g.offsetHeight <= (small ? 125 : 140)) return false;
+      g.classList.add('long'); g._paint(); return true;
+    }
     function fitDune() {
       const d = curScr && curScr.dune;
+      const lows = () => rootEl.querySelectorAll('.te-string').forEach(s => { if (s._low) s._low(); });
+      if (large) lows();
       if (fitting || !d || !d.isConnected || large) return;
-      const over = () => d.scrollHeight > d.clientHeight + 1 || (!wide && d.offsetHeight > viewH * .75 + 1);
+      // 竖着拿：天上那块木牌垂下来压着沙丘上第一行字几个像素（首页「今天够了」），也算放不下。量静止的位置（offset*），不算摆动和进场动画
+      const hang = () => { const y = curScr.sky, g = !wide && y && y.querySelector(':scope > .te-tag'), f = g && d.firstElementChild; return f ? Math.max(0, y.offsetTop + g.offsetTop + g.offsetHeight - curScr.duneWrap.offsetTop - d.offsetTop - f.offsetTop) : 0; };
+      const over = () => d.scrollHeight > d.clientHeight + 1 || (!wide && d.offsetHeight > viewH * .75 + 1) || hang() > 0;
       const was = FITS.find(c => d.classList.contains(c)) || '';
       fitting = true;
-      d.classList.remove(...FITS);
-      let now = '';
+      d.classList.remove(...FITS, 'more'); d.style.maxHeight = '';
+      let now = '', names = d.querySelector(':scope > .te-row.names'), more = false;
+      if (names) names.classList.remove('swipe');
+      const kites = curScr.sky ? [...curScr.sky.querySelectorAll(':scope > .te-kite')].filter(k => k._size) : [];
+      kites.forEach(k => k._size());   // 先回到原来的大小再量
+      if (!d.dataset.scroll && over()) more = longTag(d);
       if (!d.dataset.scroll) for (const c of FITS) { if (!over()) break; if (now) d.classList.remove(now); d.classList.add(c); now = c; }
-      if (now !== was) paintables.forEach(fn => { try { fn(); } catch (e) { /* 节点已移除时跳过 */ } });   // 字变了，纸条的底和杆子照新的大小重画
+      const redo = () => paintables.forEach(fn => { try { fn(); } catch (e) { /* 节点已移除时跳过 */ } });
+      if (now !== was || more) redo();   // 字变了，纸条的底和杆子照新的大小重画
+      // 名字卡、数字卡有好几排，还是放不下：排成一行，左右能滑（右边露半张，看得出后面还有）
+      if (names && !d.dataset.scroll && over() && names.lastElementChild.offsetTop > names.firstElementChild.offsetTop + 9) { names.classList.add('swipe'); redo(); }
+      // 横屏拼词块还是放不下：沙丘那一栏加宽，一行多排几块
+      if (wide && d.querySelector('.te-rod') && over() && !curScr.el.classList.contains('broad')) { curScr.el.classList.add('broad'); redo(); }
+      // 横屏：牌子加风筝比天空还高（小屏、日语三行带读音，牌子顶到 ✕ 上、风筝下半截出屏）：风筝收矮，再不行牌子上的字小一号
+      if (wide && kites.length === 1) {
+        const y = curScr.sky, cs = getComputedStyle(y), kids = [...y.children].filter(c => c.offsetHeight && getComputedStyle(c).position !== 'absolute'), kt = kites[0];
+        const room = () => y.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - kids.reduce((s, c) => s + (c === kt ? 0 : c.offsetHeight), 0) - (kids.length - 1) * (parseFloat(cs.rowGap) || 0);
+        const g = y.querySelector(':scope > .te-tag'); if (g && g._paint && g.classList.contains('long')) { g.classList.remove('long'); g._paint(); }
+        if (kt.offsetHeight > room() + 1) { kt._size('', room()); if (kt.offsetHeight > room() + 1 && g && g._paint) { g.classList.add('long'); g._paint(); kt._size('', room()); } }
+      }
+      // 字收到最后一级牌子还压着（小屏、葡语印尼语）：带牌子的那只风筝小一号、再小一号
+      for (const z of ['mid', 'small']) if (hang()) kites.forEach(k => k._size(z));
+      // 首页：还压着就让沙丘矮一截、里面能滚；滚得动的时候（横屏右边那一栏也是）最下面那排按钮钉住，上沿渐隐（teach.css 的 .more）
+      if (curScr.el.classList.contains('te-sh-home')) {
+        const h = hang(); if (h) d.style.maxHeight = Math.max(200, d.offsetHeight - h - 4) + 'px';
+        d.classList.toggle('more', d.scrollHeight > d.clientHeight + 1);
+      }
+      else if (d.querySelector('.te-rod')) d.classList.toggle('more', wide && d.scrollHeight > d.clientHeight + 1);   // 横屏、最长的几句：词块那一栏能滚，三个小按钮钉在底下
       // 竖着拿、句子长：天空不够高，拼词块的时候那只风筝被沙丘和杆子盖住一截 → 先收起来（意思在牌子上，「听一遍」在下面那一排），拼完了再出来
       const rods = !wide && d.querySelector('.te-rod');
       if (!wide && curScr.sky) curScr.sky.querySelectorAll(':scope > .te-kite').forEach(k => k.classList.toggle('sunk', !!(k._icon || rods) && k.offsetTop + k.offsetHeight - curScr.sky.clientHeight > k.offsetHeight * .3));
+      lows();
       dirtyDraw = true; if (!rafId) drawThreads(clockNow());
       fitting = false;
     }
@@ -630,6 +663,7 @@
 
     function touch() {
       refreshBoxes();
+      rootEl.querySelectorAll(':scope > .te-mouth').forEach(m => m.place && m.place());   // 人挪了地方，嘴边的小喇叭跟过去
       dirtyDraw = true;
       drawThreads(clockNow());
     }
@@ -904,6 +938,20 @@
       return [spec.x || 0, spec.y || 0];
     }
 
+    // 横过来：线从风筝斜着拉到右边的线轴、杆子，中间站着人。让线从人身后过去：先画线，再照人的图把压着人的那一截擦掉
+    let figures = null;
+    const isKite = sp => !!(sp && sp.nodeType === 1 && sp.classList.contains('te-kite'));
+    const behind = th => { const o = isKite(th.a) ? th.b : isKite(th.b) ? th.a : null, e = Array.isArray(o) ? o[0] : o; return wide && !th.back && !!figures && !!e && e.nodeType === 1 && /te-(reel|rod)/.test(e.className); };
+    function cutOut(ctx) {
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+      (figures() || []).forEach(f => {
+        if (!f.img || !f.img.complete || !f.img.naturalWidth) return;
+        ctx.save(); ctx.translate(f.x + (f.flip ? f.w : 0), f.y); if (f.flip) ctx.scale(-1, 1);
+        try { ctx.drawImage(f.img, 0, 0, f.w, f.h); } catch (e) { /* 图坏了：线照旧画在上面 */ } ctx.restore();
+      });
+      ctx.restore();
+    }
+    const redraw = () => { dirtyDraw = true; wake(); };
     const gone = sp => { const el = sp && (sp.nodeType === 1 ? sp : Array.isArray(sp) ? sp[0] : null); return !!el && !el.isConnected; };
     function strokeThread(ctx, th, now) {
       if (th.hidden || th.opacity <= 0.005) return;
@@ -997,11 +1045,9 @@
       ctxFront.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctxBack.clearRect(0, 0, viewW, viewH);
       ctxFront.clearRect(0, 0, viewW, viewH);
-      for (let i = 0; i < threads.length; i++) {
-        const th = threads[i];
-        if (isSunk(th.a) || isSunk(th.b)) continue;   // 风筝收起来了（fitDune），拴着它的线也不画
-        strokeThread(th.back ? ctxBack : ctxFront, th, now);
-      }
+      const up = threads.filter(th => !isSunk(th.a) && !isSunk(th.b)), far = up.filter(behind);   // 风筝收起来了（fitDune），拴着它的线也不画
+      far.forEach(th => strokeThread(ctxFront, th, now)); if (far.length) cutOut(ctxFront);
+      up.forEach(th => { if (!far.includes(th)) strokeThread(th.back ? ctxBack : ctxFront, th, now); });
     }
 
     function thread(a, b, o) {
@@ -1154,6 +1200,16 @@
         const q = n._fit || 1;   // K.stack 缩小过的：量缩小以后的（中心在 50% 60%）
         return { x: x + n.offsetWidth * .5 * (1 - q), y: y + n.offsetHeight * .6 * (1 - q), w: n.offsetWidth * q, h: n.offsetHeight * q };
       });
+      // 竖着拿、沙丘高（小屏上亮出三句示范）：说话的人会顶到进度点和那串小风筝后面去，也要让开
+      if (!wide) {
+        const rr = rootEl.getBoundingClientRect(), add = els => {
+          const b = els.map(n => n.getBoundingClientRect()).filter(r => r.width); if (!b.length) return;
+          const x = Math.min(...b.map(r => r.left)), y = Math.min(...b.map(r => r.top));
+          list.push({ x: Math.round(x - rr.left), y: Math.round(y - rr.top), w: Math.round(Math.max(...b.map(r => r.right)) - x), h: Math.round(Math.max(...b.map(r => r.bottom)) - y) });
+        };
+        rootEl.querySelectorAll('.te-turns, .te-train').forEach(n => add([n]));
+        rootEl.querySelectorAll('.te-string').forEach(s => { if (s._low && !s.hidden) add(s.kites); });
+      }
       return list.concat(tails);
     }
 
@@ -1358,7 +1414,7 @@
       }
 
       // 量一组块在指定字号下的行宽并拆成 1–3 行
-      function layoutLines(lang, maxInnerW, idealFs, minFs) {
+      function layoutLines(lang, maxInnerW, idealFs, minFs, flat) {   // flat：不管 br，照平常一到三行排
         const isCjk = lang.startsWith('ja') || lang.startsWith('zh');
         const isJa = lang.startsWith('ja');
         const spaced = !isCjk;
@@ -1368,7 +1424,7 @@
         const groups = [[]];
         parts.forEach((p, idx) => {
           groups[groups.length - 1].push(idx);
-          if (p.br && idx < parts.length - 1) groups.push([]);
+          if (p.br && !flat && idx < parts.length - 1) groups.push([]);
         });
 
         // 测量每个块在字号 fs 下的真实像素宽
@@ -1430,7 +1486,7 @@
         let best = null;
         if (groups.length > 1) {
           // 显式折行：保留用户的换行，缩字号到放得下
-          for (let fs = idealFs; fs >= 22; fs -= 1) {
+          for (let fs = idealFs; fs >= Math.min(22, idealFs, minFs); fs -= 1) {   // 收矮的时候（st.h）给的字号本来就比 22 小：至少排一次
             const r = measureAt(fs, groups);
             best = { fs, lines: groups, w: r.w, h: r.h };
             if (r.w <= maxInnerW) break;
@@ -1467,7 +1523,7 @@
             const start3 = Math.min(idealFs, Math.round(33 * scaleK * cfg.zoom));
             const ws0 = widthsAt(start3);
             const l3 = splitN(all, ws0, 3, gapW(start3));
-            for (let fs = start3; fs >= 22; fs -= 1) {
+            for (let fs = start3; fs >= Math.min(22, start3, minFs); fs -= 1) {
               const r = measureAt(fs, l3);
               best = { fs, lines: l3, w: r.w, h: r.h };
               if (r.w <= maxInnerW) break;
@@ -1475,7 +1531,7 @@
           }
           if (!best) {
             // 兜底：单块超长词直接缩字号（不截断、不出滚动条）
-            for (let fs = idealFs; fs >= 20; fs -= 1) {
+            for (let fs = idealFs; fs >= Math.min(20, idealFs); fs -= 1) {
               const r = measureAt(fs, [all]);
               best = { fs, lines: [all], w: r.w, h: r.h };
               if (r.w <= maxInnerW) break;
@@ -1561,11 +1617,13 @@
           const maxH = Math.max(70, +st.h);
           const maxInnerW = Math.max(120, maxOuter - Math.max(54, maxOuter * .19));
           let curFs = parseFloat(kt.style.fontSize) || idealFs;
-          let tries = 0;
+          let tries = 0, flat = false;
           const least = wide && small ? 16 : 20;   // 横屏手机上三只叠着（看一眼）：带拼音、假名的再小一号
-          while (H > maxH && curFs > least && tries++ < 16) {
-            curFs = Math.max(least, curFs - 2);
-            const res = layoutLines(lang, maxInnerW, curFs, Math.min(minFs, curFs));
+          while (H > maxH && tries++ < 32) {
+            if (curFs > least) curFs = Math.max(least, curFs - 2);
+            else if (!flat && parts.some(p => p.br)) { flat = true; curFs = idealFs; }   // 一个词组一行（日语换个词）叠到五行，字最小也放不下：不硬折了，从大字重新排
+            else break;
+            const res = layoutLines(lang, maxInnerW, curFs, Math.min(minFs, curFs), flat);
             kt.style.fontSize = res.best.fs + 'px';
             kt.innerHTML = res.best.lines.map(ln => '<span class="ln' + (res.spaced ? ' sp' : '') + '">' + ln.map(i => res.partHTMLs[i]).join('') + '</span>').join('');
             applyInked();
@@ -1659,6 +1717,8 @@
       }
 
       paint();
+      const size0 = st.size; let h0 = +st.h || 0;
+      el._size = (z, h) => { const to = z && size0 !== 'small' ? z : size0, hh = h ? Math.round(h) : h0; if (to !== st.size || hh !== (+st.h || 0)) { st.size = to; st.h = hh || undefined; paint(); } };   // fitDune 用：放不下时小一号；h = 最高多少
       paintables.add(paint);
 
       // 挂在风筝元素上的方法
@@ -1699,7 +1759,7 @@
       };
       el.hint = h => { inkedAll = false; inkedSet.clear(); st.hint = h; paint(); dirtyDraw = true; if (!rafId) drawThreads(clockNow()); return el; };
       el.set = next => {
-        Object.assign(st, next || {});
+        Object.assign(st, next || {}); if (next && next.h != null) h0 = +next.h || 0;   // 别人定的高（fitKites），fitDune 不许改回去
         // 换提示的程度（比如拼完以后「不看字说一遍」换成 hint 2）：拼的时候整句点亮过的墨要清掉，不然字又全亮出来（和 el.hint 一样）
         if (next && next.hint != null) { inkedAll = false; inkedSet.clear(); }
         if (next && next.fill != null) curFill = clamp(+next.fill, 0, 1);
@@ -1778,6 +1838,7 @@
         return el;
       };
       el.at(o.now == null ? 0 : o.now);
+      if (small && dots.length > 9) el.style.gap = '8px';   // 窄的手机、话轮多：间距收一点，最右边那颗别出屏
       return el;
     }
 
@@ -1822,6 +1883,8 @@
       el.kites = kites;
       el.threads = ths;
       el._place = place;
+      // low：天空太矮（沙丘的上沿不到 low 像素）就先把这一串收起来，位置让给说话的人；高了再挂出来
+      if (o.low) el._low = () => { const no = !wide && !!curScr && (view().dune.y < o.low || !!curScr.sky.querySelector('.te-strip')); if (no === el.hidden) return; el.hidden = no; ths.forEach(t => t.hide(no)); };
       return el;
     }
 
@@ -1969,7 +2032,7 @@
 
       const paint = makeBg(el, (w, h) => tagSVG(w, h, left));
 
-      el.text = (t, sm, sb) => { setTx(t, sm !== undefined ? sm : o.small, sb !== undefined ? sb : o.sub); paint(); return el; };
+      el.text = (t, sm, sb) => { setTx(t, sm !== undefined ? sm : o.small, sb !== undefined ? sb : o.sub); el.classList.remove('long'); paint(); return el; };
       el.tick = yes => { el.classList.toggle('tick', yes == null ? true : !!yes); paint(); return el; };
       el.fell = yes => { el.classList.toggle('fell', yes == null ? true : !!yes); return el; };
       el.say = fn => { setSay(fn); paint(); return el; };
@@ -2105,6 +2168,7 @@
       let loosePos = [];               // 下面散放每个词块的位置 { x, y, w, h }
       let rodBottomY = 80;
       let rowTight = wide && small;    // 排得紧一点（横屏手机、小屏手机上字已经缩小的时候）
+      let rowMin = false;              // 小屏手机、字已经最小：行距再收一点
 
       // 建词块按钮
       for (let i = 0; i < n; i++) {
@@ -2140,7 +2204,7 @@
         nestEls.forEach(ns => ns.remove()); nestEls.length = 0;
         slotPos = [];
 
-        const rowGap = rowTight ? 12 : 16;
+        const rowGap = rowMin ? 8 : rowTight ? 12 : 16;
         let y = 0;
         rodRows.forEach(row => {
           const totalW = row.reduce((s, idx) => s + tileSizes[idx].w, 0) + gapX * (row.length - 1);
@@ -2179,7 +2243,7 @@
             loosePos[idx] = { x, y, w: tileSizes[idx].w, h: rowH };
             x += tileSizes[idx].w + gapX;
           });
-          y += rowH + (rowTight ? 8 : 12);
+          y += rowH + (rowMin ? 6 : rowTight ? 8 : 12);
         });
         el.style.height = (y + 2) + 'px';
       }
@@ -2210,17 +2274,22 @@
           const pa = el.parentElement; if (!pa || !pa.clientHeight) return 0;
           const cs = getComputedStyle(pa), sib = [...pa.children].filter(c => c !== el && c.offsetHeight && getComputedStyle(c).position !== 'absolute');
           const most = parseFloat(cs.maxHeight);   // 竖着拿：沙丘最高到屏幕的四分之三（teach.css）
-          return (most > 0 ? Math.min(most, viewH) : viewH) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sib.reduce((h, c) => h + c.offsetHeight, 0) - sib.length * (parseFloat(cs.rowGap) || 0);
+          const sky = curScr && curScr.dune === pa ? curScr.sky : null, tag = !wide && sky && sky.querySelector(':scope > .te-tag');   // 竖着拿：牌子下沿以下才是沙丘的，再多就盖住牌子上的字
+          return Math.min(most > 0 ? most : viewH, viewH, tag ? viewH - sky.offsetTop - tag.offsetTop - tag.offsetHeight + parseFloat(cs.paddingTop) : viewH) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - sib.reduce((h, c) => h + c.offsetHeight, 0) - sib.length * (parseFloat(cs.rowGap) || 0);
         };
-        const free = large ? 0 : room();
-        for (const [f, padX, minH] of low ? [[21, 12, 48], [19, 10, 44], [17, 8, 44], [16, 6, 42], [15, 5, 39]] : large ? [[30, 16, 56]] : [[small ? 24 : 27, 16, small ? 50 : 56], [22, 14, 48], [20, 12, 46], [18, 10, 44], [17, 8, 42]]) {
+        let free = large ? 0 : room();
+        const sizes = low ? [[21, 12, 48], [19, 10, 44], [17, 8, 44], [16, 6, 42], [15, 5, 39]] : large ? [[30, 16, 56]] : [[small ? 24 : 27, 16, small ? 50 : 56], [22, 14, 48], [20, 12, 46], [18, 10, 44], [17, 8, 42]].concat(small && !large ? [[16, 6, 41], [15, 5, 39]] : []);
+        for (let k = 0; k < sizes.length; k++) {
+          const [f, padX, minH] = sizes[k];
           fs = Math.round(f * cfg.zoom);
           gapX = !low ? (minH < 48 ? 8 : 10) : (minH < 48 ? 6 : 8);
           measure(fs, padX, minH);
           if (!low && !free) break;
           const rods = packList(all, W).length, loose = packList(mix, W).length;
-          rowTight = low || minH < 46;
-          if (free ? rods * (rowH + 9 + (rowTight ? 12 : 16)) + loose * (rowH + (rowTight ? 8 : 12)) + (rowTight ? 4 : 8) + 2 <= free : rods <= 2) break;   // 和 rebuildSlots 里排的间距一样
+          rowTight = low || minH < 46; rowMin = minH < 42;
+          if (free ? rods * (rowH + 9 + (rowMin ? 8 : rowTight ? 12 : 16)) + loose * (rowH + (rowMin ? 6 : rowTight ? 8 : 12)) + (rowTight ? 4 : 8) + 2 <= free : rods <= 2) break;   // 和 rebuildSlots 里排的间距一样
+          // 竖着拿、最大的字放不下：先把小按钮收成一排、名字卡变小（.fit1），再缩词块上的字
+          const pa = el.parentElement; if (!k && !wide && free && pa.classList.contains('te-in') && !FITS.some(c => pa.classList.contains(c))) { pa.classList.add('fit1'); longTag(pa); free = room(); k = -1; }
         }
         rebuildSlots(W);
 
@@ -2575,7 +2644,7 @@
     function toast(text, o) {
       o = o || {};
       rootEl.querySelectorAll('.te-toast').forEach(n => n.remove());
-      const wrap = mkEl('div', 'te-toast');
+      const wrap = mkEl('div', 'te-toast' + (o.up ? ' up' : ''));   // up：靠到最上面一排（✕ 旁边），不盖住下面刚亮出来的字
       wrap.setAttribute('role', 'status');
       wrap.setAttribute('aria-live', 'polite');
       const card = mkEl('div', 'te-strip');
@@ -3092,7 +3161,7 @@
       : Promise.resolve();
 
     const api = {
-      ready, screen, view, skyRects, onLayout: fn => { paintables.add(fn); }, fit: fitDune, kite, mini, look, train, turns, string: kiteString, stack,
+      ready, screen, view, skyRects, figures: fn => { figures = fn; }, redraw, onLayout: fn => { paintables.add(fn); }, fit: fitDune, kite, mini, look, train, turns, string: kiteString, stack,
       tag, strip, choices, rod, lines, go, plain, side, chip, row, say: sayLine, title, note,
       reel, hand, level, talk, thread, mouth, toast, sheet, fx, move, at, skip, touch, freeze, destroy,
       get busy() { return fxActive.length > 0; },

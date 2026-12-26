@@ -315,6 +315,8 @@
   const BASE = pickUrl(), ON = !!BASE;
   // 新教学（teach/app.js）还没同意：目录、下载都先不去取（什么都不出这台手机），同意以后 wake()
   const held = () => { try { return !!(root.EchoTeach && root.EchoTeach.held && root.EchoTeach.held()); } catch (e) { return false; } };
+  // 公开版的孩子没有「同意」那一步（没有 AI）：他自己点了下载才去取课程，不会自动接着下
+  const locked = () => { try { const w = root.EchoWho; return held() && !(w && w.pub() && w.phone() && w.child()); } catch (e) { return held(); } };
   const course = () => LS('echo-course') || 'en';
 
   let db = null, STORE = '';            // STORE：'' 还没打开 / 'idb' / 'none'（打不开：隐私模式等，配音当作没有）
@@ -363,9 +365,9 @@
     return opening;
   }
   const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-  const txP = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error || new Error('transaction failed')); tx.onabort = () => rej(tx.error || new Error('transaction aborted')); });
+  const txP = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = e => rej(e.target.error || tx.error || new Error('transaction failed')); tx.onabort = () => rej(tx.error || new Error('transaction aborted')); });
   const dbGet = (s, k) => conn().then(d => reqP(d.transaction(s, 'readonly').objectStore(s).get(k)));
-  const dbWrite = (s, fn) => conn().then(d => { const tx = d.transaction(s, 'readwrite'); fn(tx.objectStore(s)); return txP(tx); });
+  const dbWrite = (s, fn) => conn().then(d => { const tx = d.transaction(s, 'readwrite'); try { fn(tx.objectStore(s)); } catch (e) { tx.abort(); throw e; } return txP(tx); });
   const dbPut = (s, k, v) => dbWrite(s, st => st.put(v, k));
   const dbDel = (s, k) => dbWrite(s, st => st.delete(k));
   const KEY_END = String.fromCharCode(0xffff);   // 「这个前缀开头的都算」的上界
@@ -377,9 +379,26 @@
       r.onerror = () => rej(r.error);
     }));
   }
-  // 存 meta：失败（空间满了）不让下载停在半路——下一个文件再存一次
-  const saveMeta = m => dbPut('meta', m.lang, m).catch(e => { throw quota(e) ? errOf('space', { need: 0, free: 0 }) : errOf('store'); });
   const quota = e => !!e && (e.name === 'QuotaExceededError' || /quota/i.test(String(e.message || '')));
+
+  // 旧版和初装沿用原来的键。更新先写另一份，最后用一条 meta 同时切换课程和声音。
+  const prefix = (l, m) => l + '/' + (m && m.staged ? '@' + m.ver + '/' : '');
+  const docKey = (l, m) => prefix(l, m) + 'course';
+  // 切换和清旧在同一事务里。写入或清旧失败，原来的索引和声音都不动。
+  async function saveMeta(m, old) {
+    try {
+      if (!old) return await dbPut('meta', m.lang, m);
+      const d = await conn(), tx = d.transaction(['meta', 'clip', 'doc'], 'readwrite');
+      const pre = prefix(m.lang, old), st = tx.objectStore('clip');
+      try {
+        tx.objectStore('meta').put(m, m.lang);
+        for (const g of (old.staged ? [''] : ['f/', 'm/', 'mon/'])) st.delete(IDBKeyRange.bound(pre + g, pre + g + KEY_END));
+        tx.objectStore('doc').delete(pre + 'course');
+        if (!old.staged) tx.objectStore('doc').delete(pre + 'course@next');
+      } catch (e) { tx.abort(); throw e; }
+      await txP(tx);
+    } catch (e) { throw quota(e) ? errOf('space', { need: 0, free: 0 }) : errOf('store'); }
+  }
 
   // ---------- 状态 ----------
   const isDone = (T, f) => !!T && T.files[f.name] === 'done';
@@ -404,7 +423,7 @@
     const done = T ? T.list.reduce((s, f) => s + (isDone(T, f) ? f.bytes : Math.min(fly(f.name), f.bytes)), 0) : 0;
     return {
       ver: m ? m.ver : c ? c.ver : '', bytes: T ? T.bytes : c ? c.bytes || 0 : 0, done, state: stateOf(m), busy: !!J.busy, err: J.err || null,
-      update: !!(m && c && okVer(c.ver) && verCmp(c.ver, m.ver) > 0), paused: !!(m && m.paused), core, coreDone,
+      update: !!(m && c && okVer(c.ver) && verCmp(c.ver, m.ver) > 0), paused: !!(J.paused || (m && m.paused)), core, coreDone,
       next: m && m.next ? m.next.ver : '', used: m ? sum(m.list, f => isDone(m, f)) + (m.next ? sum(m.next.list, f => isDone(m.next, f)) : 0) : 0,
     };
   }
@@ -434,9 +453,16 @@
   async function boot() {
     try { await conn(); STORE = 'idb'; } catch (e) { STORE = 'none'; emitState(course()); return; }
     try {
-      for (const m of await dbMetas()) if (m && m.lang && Array.isArray(m.list) && m.keys) M[m.lang] = m;
+      for (const m of await dbMetas()) if (m && m.lang && Array.isArray(m.list) && m.keys) {
+        // 老程序若已把新版音频盖在原处，就不能再用旧索引播放。还没写音频的保留旧版。
+        if (m.next && !m.next.staged && m.next.list.some(f => f.kind !== 'course' && isDone(m.next, f))) {
+          m.mixed = true; m.files = {}; m.keys = { f: [], m: [] }; m.done = 0;
+        }
+        M[m.lang] = m;
+        if (job(m.lang).paused && !m.paused) { m.paused = true; await saveMeta(m).catch(() => {}); }
+      }
       setKeys(course());
-      if (course() !== 'en' && M[course()]) CONTENT = (await dbGet('doc', course() + '/course')) || null;
+      if (course() !== 'en' && M[course()] && !M[course()].mixed) CONTENT = (await dbGet('doc', docKey(course(), M[course()]))) || null;
     } catch (e) { /* 读坏了：当作没装 */ }
     emitState(course());
     // 点过下载、没下完、没暂停：接着下（后台，不等它）
@@ -446,21 +472,23 @@
   let resumed = false;
   function resumeOnce() { if (resumed) return; resumed = true; resume(); }
   function resume() {
-    for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
+    for (const l of Object.keys(M)) { const m = M[l]; if (!m.paused && !job(l).paused && (m.next || stateOf(m) !== 'full')) install(l, { auto: true }); }
     catalog().then(() => emitState(course()), () => {});
   }
 
   // ---------- 目录（catalog.json） ----------
   // 内存里缓存；取不到时用上次存的（localStorage['echo-packs-cat']，只有几百字）。force：重新取
-  function catalog(force) {
+  function catalog(force, signal) {
     if (!ON) return Promise.resolve(null);
     if (CAT && CAT_FRESH && !force) return Promise.resolve(CAT);
-    if (held()) return CAT ? Promise.resolve(CAT) : Promise.reject(errOf('net'));
-    if (!catP) {
-      catP = fetch(BASE + '/catalog.json', { cache: 'no-cache' })
+    if (locked()) return CAT ? Promise.resolve(CAT) : Promise.reject(errOf('net'));
+    // 下载任务单独取目录，暂停一门课不影响另一门课或正在打开的列表。
+    if (!catP || signal) {
+      const p = fetch(BASE + '/catalog.json', { cache: 'no-cache', signal })
         .then(r => (r.ok ? r.json() : Promise.reject(errOf('net', { status: r.status }))))
         .then(j => {
           if (!j || j.fmt !== 1 || !j.packs || typeof j.packs !== 'object') throw errOf('bad');
+          if (signal && signal.aborted) throw errOf('stop');
           CAT = j; CAT_FRESH = true; LS('echo-packs-cat', JSON.stringify(j));
           return j;
         })
@@ -469,13 +497,15 @@
           if (CAT) return CAT;
           throw e.code ? e : errOf('net');
         })
-        .then(j => { catP = null; return j; }, e => { catP = null; throw e; });
+        .finally(() => { if (catP === p) catP = null; });
+      if (signal) return p;
+      catP = p;
     }
     return catP;
   }
-  function manifest(l, ver) {
-    if (held()) return Promise.reject(errOf('net'));
-    return fetch(BASE + '/' + l + '/' + ver + '/manifest.json', { cache: 'no-store' })
+  function manifest(l, ver, signal) {
+    if (locked()) return Promise.reject(errOf('net'));
+    return fetch(BASE + '/' + l + '/' + ver + '/manifest.json', { cache: 'no-store', signal })
       .then(r => (r.ok ? r.json() : Promise.reject(errOf('net', { status: r.status }))), e => { throw e.code ? e : errOf('net'); })
       .then(j => {
         if (!j || j.fmt !== 1 || j.lang !== l || j.ver !== ver || !Array.isArray(j.files) || !j.files.length) throw errOf('bad');
@@ -485,7 +515,7 @@
   }
   // 一份新的下载计划（manifest → meta 或 meta.next）。core 的文件排前面
   function plan(l, man) {
-    const list = man.files.map(f => ({ name: f.name, kind: f.kind === 'course' ? 'course' : 'voice', core: !!f.core || f.kind === 'course', bytes: f.bytes, crc: f.crc, n: f.n == null ? null : f.n }));
+    const list = man.files.map(f => ({ name: f.name, kind: f.kind === 'course' || f.kind === 'mon' ? f.kind : 'voice', core: !!f.core || f.kind === 'course', bytes: f.bytes, crc: f.crc, n: f.n == null ? null : f.n }));
     list.sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0));
     return { lang: l, ver: man.ver, state: 'part', list, files: {}, bytes: list.reduce((s, f) => s + f.bytes, 0), done: 0, keys: { f: [], m: [] }, at: Date.now(), paused: false, next: null };
   }
@@ -495,12 +525,22 @@
   async function freeSpace() {
     try {
       const N = root.EchoNative;
-      if (N && typeof N.storage === 'function') { const s = JSON.parse(N.storage() || '{}'); if (s && s.free > 0) return s.free; }
+      if (N && typeof N.storage === 'function') { const s = JSON.parse(N.storage() || '{}'); if (s && Number.isFinite(s.free) && s.free >= 0) return s.free; }
     } catch (e) { /* 读不到就问浏览器 */ }
     try {
-      if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && e.quota > 0) return Math.max(0, e.quota - (e.usage || 0)); }
+      if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); if (e && Number.isFinite(e.quota) && e.quota >= 0) return Math.max(0, e.quota - (e.usage || 0)); }
     } catch (e) { /* 不知道 */ }
     return Infinity;
+  }
+
+  // 暂停也要叫醒等目录、空间估算和重试的任务，不依赖 WebKit 何时返回。
+  async function waiting(J, start) {
+    if (J.paused) throw errOf('stop');
+    const c = new AbortController();
+    J.ctl.add(c);
+    const stop = new Promise((_, reject) => { c.signal.onabort = () => reject(errOf('stop')); });
+    try { return await Promise.race([start(c.signal), stop]); }
+    finally { J.ctl.delete(c); }
   }
 
   // ---------- 下载 ----------
@@ -517,10 +557,11 @@
     const prev = J.runP || Promise.resolve(), want = ++J.seq;
     J.err = null; J.busy = true;
     emitState(l);
-    const p = prev.catch(() => {}).then(() => ready()).then(() => {
+    const p = prev.catch(() => {}).then(async () => {
       if (J.seq !== want) return;
       J.paused = false;
-      return runInstall(l, o);
+      await waiting(J, ready);
+      if (J.seq === want) return runInstall(l, o);
     }).then(() => true, e => {
       if (!J.paused) { J.err = { code: e && e.code ? e.code : 'net', need: (e && e.need) || 0, free: (e && e.free) || 0 }; }
       return false;
@@ -538,33 +579,37 @@
     J.busy = true;
     if (STORE !== 'idb') throw errOf('store');
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* 浏览器不给也没关系 */ }
-    let m = M[l];
+    let m = M[l], replaced = null;
     if (!m || !o.auto) {
       let cat = null;
-      try { cat = await catalog(!m); } catch (e) { if (!m) throw e; }
+      try { cat = await waiting(J, signal => catalog(!m, signal)); } catch (e) { if (!m) throw e; }
       const c = cat && cat.packs && cat.packs[l] && okVer(cat.packs[l].ver) ? cat.packs[l] : null;
       if (!m) {
         if (!c) throw errOf('cat');
-        m = plan(l, await manifest(l, c.ver));
+        m = plan(l, await waiting(J, signal => manifest(l, c.ver, signal)));
       } else if (c && verCmp(c.ver, m.ver) > 0 && !(m.next && m.next.ver === c.ver)) {
-        const n = plan(l, await manifest(l, c.ver));
+        const n = plan(l, await waiting(J, signal => manifest(l, c.ver, signal)));
+        if (m.next && m.next.staged) replaced = m.next;
+        n.staged = true;
         delete n.next; delete n.paused;
-        m.next = n;   // 有新版本：先装新的（换下来以前旧的照样能用）
+        m = Object.assign({}, m, { next: n });   // 有新版本：先装新的（换下来以前旧的照样能用）
       }
     }
     if (J.paused) return;
+    if (m.next && !m.next.staged) m.next = Object.assign(plan(l, { ver: m.next.ver, files: m.next.list }), { staged: true });   // 老版本写到一半的没有独立副本，重新下
     m.paused = false;
     m.state = stateOf(m);
+    await saveMeta(m, replaced);
     M[l] = m;
-    await saveMeta(m);
     await runFiles(l);
   }
   async function runFiles(l) {
     const J = job(l), m = M[l], nx = !!m.next, T = m.next || m;
+    J.commit = Promise.resolve();
     const todo = T.list.filter(f => !isDone(T, f));
     if (todo.length) {
       // 空间：剩下的 ×1.2（数据库的开销）；不够就不下，说清楚差多少
-      const need = Math.round(todo.reduce((s, f) => s + f.bytes, 0) * 1.2), free = await freeSpace();
+      const need = Math.round(todo.reduce((s, f) => s + f.bytes, 0) * 1.2), free = await waiting(J, freeSpace);
       if (free < need) throw errOf('space', { need, free });
       const q = todo.slice();
       let fail = null;
@@ -578,59 +623,57 @@
       if (fail) throw fail;
       if (J.paused) return;
     }
-    if (nx && T.list.every(f => isDone(T, f))) await swapIn(l);
+    if (!J.paused && nx && T.list.every(f => isDone(T, f))) await swapIn(l);
   }
   async function oneFile(l, m, T, nx, f) {
     const J = job(l), url = BASE + '/' + l + '/' + T.ver + '/' + f.name;
     for (let a = 0; ; a++) {
       if (J.paused) return;
       try {
-        const buf = await download(url, f, l);
+        const buf = await waiting(J, signal => download(url, f, l, signal));
         if (J.paused) return;
         if (buf.byteLength !== f.bytes || crcHex(new Uint8Array(buf)) !== f.crc) throw errOf('bad');   // 下坏了、下了一半：这个文件重下
         await ingest(l, m, T, nx, f, buf);
         return;
       } catch (e) {
         J.cur[f.name] = 0;
-        if (J.paused || (e && e.name === 'AbortError')) return;
+        if (J.paused || (e && (e.name === 'AbortError' || e.code === 'stop'))) return;
         if (e && (e.code === 'space' || e.code === 'store')) throw e;   // 存不进去：重下也没用
         if (a >= RETRY.length) throw e && e.code ? e : errOf('net');
-        await sleep(RETRY[a]);
+        await waiting(J, () => sleep(RETRY[a]));
       }
     }
   }
-  async function download(url, f, l) {
-    const J = job(l), ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    if (ctl) J.ctl.add(ctl);
-    try {
-      let r;
-      if (held()) throw errOf('net');
-      // no-store：下下来的已经存进数据库了，不再在浏览器的缓存里多占一份
-      try { r = await fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }); } catch (e) { if (e && e.name === 'AbortError') throw e; throw errOf('net'); }
-      if (!r.ok) throw errOf(r.status === 404 ? 'gone' : 'net', { status: r.status });
-      if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); J.cur[f.name] = b.byteLength; tick(l); return b; }
-      const rd = r.body.getReader(), parts = [];
-      let n = 0;
-      for (;;) {
-        const x = await rd.read();
-        if (x.done) break;
-        parts.push(x.value); n += x.value.length;
-        J.cur[f.name] = n; tick(l);
-        if (n > f.bytes + 65536) { try { rd.cancel(); } catch (e) { /* 忽略 */ } throw errOf('bad'); }
-      }
-      const out = new Uint8Array(n);
-      let o = 0;
-      for (const p of parts) { out.set(p, o); o += p.length; }
-      return out.buffer;
-    } finally { if (ctl) J.ctl.delete(ctl); }
+  async function download(url, f, l, signal) {
+    const J = job(l);
+    let r;
+    if (locked()) throw errOf('net');
+    // no-store：下下来的已经存进数据库了，不再在浏览器的缓存里多占一份
+    try { r = await fetch(url, { cache: 'no-store', signal }); } catch (e) { if (e && e.name === 'AbortError') throw e; throw errOf('net'); }
+    if (signal.aborted) throw errOf('stop');
+    if (!r.ok) throw errOf(r.status === 404 ? 'gone' : 'net', { status: r.status });
+    if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); if (signal.aborted) throw errOf('stop'); J.cur[f.name] = b.byteLength; tick(l); return b; }
+    const rd = r.body.getReader(), parts = [];
+    let n = 0;
+    for (;;) {
+      const x = await rd.read(); if (signal.aborted) throw errOf('stop');
+      if (x.done) break;
+      parts.push(x.value); n += x.value.length;
+      J.cur[f.name] = n; tick(l);
+      if (n > f.bytes + 65536) { try { rd.cancel(); } catch (e) { /* 忽略 */ } throw errOf('bad'); }
+    }
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out.buffer;
   }
   // 拆包、写进数据库（一批几百段一个事务），最后记下这个文件做完了
   async function ingest(l, m, T, nx, f, buf) {
-    const J = job(l), add = { f: [], m: [] };
+    const J = job(l), add = { f: [], m: [] }, mons = [];
     try {
       if (f.kind === 'course') {
         const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buf)));
-        await dbPut('doc', l + (nx ? '/course@next' : '/course'), doc);
+        await dbPut('doc', docKey(l, T), doc);
       } else {
         const { items, at } = readBundle(buf);
         if (f.n != null && items.length !== f.n) throw errOf('bad');
@@ -639,44 +682,48 @@
           await dbWrite('clip', st => {
             for (let j = i; j < Math.min(items.length, i + BATCH); j++) {
               const it = items[j];
-              st.put(buf.slice(at[j], at[j] + it[2]), l + '/' + it[0] + '/' + it[1]);   // 一段一个 ArrayBuffer（slice 是复制，不连着整个包）
+              st.put(buf.slice(at[j], at[j] + it[2]), prefix(l, T) + it[0] + '/' + it[1]);   // 一段一个 ArrayBuffer（slice 是复制，不连着整个包）
               if (add[it[0]]) add[it[0]].push(it[1]);
+              else if (it[0] === 'mon' && !it[1].includes('/')) mons.push(it[1]);
             }
           });
         }
       }
     } catch (e) {
-      if (e && (e.name === 'AbortError' || e.code)) throw e;
       if (quota(e)) throw errOf('space', { need: f.bytes, free: 0 });
+      if (e && (e.name === 'AbortError' || typeof e.code === 'string')) throw e;
       if (e instanceof SyntaxError || /bundle/.test(String(e && e.message))) throw errOf('bad');
       throw errOf('store');
     }
-    if (M[l] !== m || J.removing) return;   // 半路被删掉了
-    const was = stateOf(m);
-    for (const g of ['f', 'm']) if (add[g].length) T.keys[g] = T.keys[g].concat(add[g]);
-    T.files[f.name] = 'done';
-    T.done = T.list.reduce((s, x) => s + (isDone(T, x) ? x.bytes : 0), 0);
-    T.at = Date.now();
-    if (!nx) m.state = stateOf(m);
-    J.cur[f.name] = 0;
-    await saveMeta(m);
-    if (!nx && l === course()) for (const g of ['f', 'm']) for (const k of add[g]) KEYS[g].add(k);
-    tick(l, true);
-    if (stateOf(m) !== was) emitState(l);
+    // 两个下载可能同时完成，按顺序保存副本。写失败不让后一个文件带着错误的完成标记落库。
+    J.commit = J.commit.then(async () => {
+      if (M[l] !== m || J.paused) return;
+      const was = stateOf(m), done = Object.assign({}, T, { keys: {}, files: Object.assign({}, T.files), at: Date.now() });
+      for (const g of ['f', 'm']) done.keys[g] = T.keys[g].concat(add[g]);
+      if (mons.length) done.mon = [...new Set((T.mon || []).concat(mons))];
+      done.files[f.name] = 'done';
+      done.done = T.done + f.bytes;
+      if (!nx) done.state = stateOf(done);
+      await saveMeta(nx ? Object.assign({}, m, { next: done }) : done);
+      Object.assign(T, done);
+      J.cur[f.name] = 0;
+      if (!nx && l === course()) {
+        for (const g of ['f', 'm']) for (const k of add[g]) KEYS[g].add(k);
+        if (mons.length) MONS.clear();
+      }
+      tick(l, true);
+      if (stateOf(m) !== was) emitState(l);
+    });
+    await J.commit;
   }
-  // 更新下完了：换上新版本，再删旧版本里有、新版本里没有的那几段
   async function swapIn(l) {
     const m = M[l], nx = m.next;
     const nm = Object.assign({}, nx, { lang: l, state: 'full', at: Date.now(), paused: false, next: null });
-    if (nx.list.some(f => f.kind === 'course')) { const d = await dbGet('doc', l + '/course@next'); if (d) await dbPut('doc', l + '/course', d); await dbDel('doc', l + '/course@next'); }
-    await saveMeta(nm);
+    const doc = nx.list.some(f => f.kind === 'course') ? await dbGet('doc', docKey(l, nx)) : null;
+    if (job(l).paused) return;
+    await saveMeta(nm, m);
     M[l] = nm;
-    setKeys(l);
-    const keep = { f: new Set(nm.keys.f), m: new Set(nm.keys.m) }, gone = [];
-    for (const g of ['f', 'm']) for (const k of m.keys[g] || []) if (!keep[g].has(k)) gone.push(l + '/' + g + '/' + k);
-    for (let i = 0; i < gone.length; i += BATCH) {
-      await dbWrite('clip', st => gone.slice(i, i + BATCH).forEach(k => st.delete(k)));
-    }
+    if (l === course()) { CONTENT = doc; MONS.clear(); setKeys(l); }
     emitState(l);
   }
   // 暂停：停掉正在下的，记下来（下次打开不自己接着下，等人点）
@@ -685,11 +732,13 @@
     const J = job(l);
     J.paused = true; J.seq++;
     for (const c of J.ctl) { try { c.abort(); } catch (e) { /* 忽略 */ } }
-    const m = M[l];
     const done = () => { emitState(l); return true; };
-    if (!m || STORE !== 'idb') return Promise.resolve(done());
-    m.paused = true;
-    return saveMeta(m).then(done, done);
+    return (J.runP || Promise.resolve()).then(() => {
+      const m = M[l];
+      if (!J.paused || !m || STORE !== 'idb') return done();
+      m.paused = true;
+      return saveMeta(m).then(done, done);
+    });
   }
   // 删除：先停下、等正在写的那一批写完，再删这门课的全部段、meta、course
   async function remove(l) {
@@ -703,10 +752,10 @@
     try {
       await dbDelPrefix('clip', l + '/');
       await dbDel('meta', l);
-      await dbDel('doc', l + '/course');
-      await dbDel('doc', l + '/course@next');
+      await dbDelPrefix('doc', l + '/');
       if (units()) await units().clear(l);   // 教学里后面几座岛的配音（teach/units.js）
     } finally {
+      MONS.clear();
       delete M[l];
       setKeys(l);
       if (l === course()) CONTENT = null;
@@ -719,13 +768,28 @@
   function clip(k, g) {
     if (!ON || STORE !== 'idb' || !hasClip(k, g)) return Promise.resolve(null);
     const l = course();
-    return dbGet('clip', l + '/' + g + '/' + k).then(ab => {
+    return dbGet('clip', prefix(l, M[l]) + g + '/' + k).then(ab => {
       if (lastUrl) { try { URL.revokeObjectURL(lastUrl); } catch (e) { /* 忽略 */ } lastUrl = ''; }
       if (!ab) return null;
       lastUrl = URL.createObjectURL(new Blob([ab], { type: 'audio/ogg' }));
       return lastUrl;
     }, () => null);
   }
+  // 怪兽台词（tools/pack/SPEC.md §8）：mon(怪兽) → { 台词: { ms, t: { 界面语言: 字 } } }，没下到 / 老课程包里没有 = null；
+  // monClip(怪兽, 台词) → 那句录音的 ArrayBuffer（直接解码用，不占放朗读的那个地址）
+  const MONS = new Map();   // 读过的（只记有的：没有的可能过一会儿就下好了）
+  function mon(id) {
+    if (!ON || STORE !== 'idb' || (M[course()] && M[course()].mixed)) return Promise.resolve(null);
+    if (MONS.has(id)) return Promise.resolve(MONS.get(id));
+    const l = course(), m = M[l];
+    return dbGet('clip', prefix(l, m) + 'mon/' + id).then(ab => {
+      if (!ab || M[l] !== m) return null;
+      const j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab)));
+      MONS.set(id, j);
+      return j;
+    }).catch(() => null);
+  }
+  const monClip = (id, line) => (ON && STORE === 'idb' && !(M[course()] && M[course()].mixed) ? dbGet('clip', prefix(course(), M[course()]) + 'mon/' + id + '/' + line).then(ab => ab || null, () => null) : Promise.resolve(null));
   // 能学的课（tools/course/ENGINE.md §1）：英语 + 目录里有、course: true、EchoLang 认得的（中文课在中文界面里不列，正在学的除外）；
   // 没网拿不到目录时，装了 course.json 的也算
   function learnable() {
@@ -1065,7 +1129,7 @@
   const LTAB = { c: null, t: null };   // line() 用的查表结构（course.json 换了重建）
   const api = {
     get on() { return ON; }, get base() { return BASE; }, get store() { return STORE; },
-    LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, setCourse, on_, learnable,
+    LANGS, course, ready, courseReady, state, info, catalog, install, pause, remove, hasClip, clip, mon, monClip, setCourse, on_, learnable,
     freeSpace,   // teach/units.js 下之前也看够不够
     wake: () => { if (ON && STORE === 'idb' && !held()) resumeOnce(); },
     content: () => (course() === 'en' ? null : CONTENT),

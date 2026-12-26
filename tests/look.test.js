@@ -17,9 +17,11 @@
 //     事件没到页面、或者一直在画可是帧数不动，靠每秒一次的体检发现
 // 运行：node tests/look.test.js（自己起一个本机小网站，这样怪兽的模型读得到；无头浏览器用软件渲染，慢，所以大多数检查用标准档）
 //   node tests/look.test.js --only=orbit 只跑第 9 节（转镜头，约 3 分钟）
+//   node tests/look.test.js --only=peak  只跑 9.10 节（重画影子那一帧，约 2 分钟）
 //   node tests/look.test.js --only=lost  只跑第 10 节（画面丢了自己恢复，约 5 分钟）
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const U = require('./until');
 const ROOT = path.join(__dirname, '..'), out = path.join(__dirname, 'screenshots');
 fs.mkdirSync(out, { recursive: true });
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', glb: 'model/gltf-binary', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', ogg: 'audio/ogg', woff2: 'font/woff2' };
@@ -44,7 +46,7 @@ const SAVE = (gfx, extra) => ({
   async function open(query, gfx, o) {
     o = o || {};
     const ctx = await b.newContext({ viewport: o.vp || { width: 390, height: 844 }, hasTouch: !!o.touch }), p = await ctx.newPage(), errs = [];
-    p.setDefaultTimeout(20000);
+    p.setDefaultTimeout(60000);   // 机器忙的时候点一下按钮也要等好几秒（原来 20 秒，处理器放慢 4 倍时在这里就断了）
     p.on('pageerror', e => { errs.push(e.message); allErrs.push(e.message); console.log('  [err]', e.message.slice(0, 200)); });
     if (o.init) await ctx.addInitScript(o.init, o.initArg);
     if (o.block) await ctx.route(o.block, r => r.abort());
@@ -53,13 +55,15 @@ const SAVE = (gfx, extra) => ({
     await p.reload();
     await p.waitForSelector('[data-act=wEnter]');
     await p.click('[data-act=wEnter]');
-    await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && (d.R.kind === '2d' || d.R.info().render.frame > 1); } catch (e) { return false; } }, null, { timeout: 60000 });
+    await p.waitForFunction(() => { try { const d = EchoWorld._debug(); return d.R && d.M && (d.R.kind === '2d' || d.R.info().render.frame > 1); } catch (e) { return false; } }, null, { timeout: 120000 });
     const W = ms => p.waitForTimeout(ms), E = (fn, a) => p.evaluate(fn, a);
     const t = {
       ctx, p, W, E, errs,
       st: () => E(() => { const d = EchoWorld._debug(), R = d.R, i = R.info ? R.info() : null; return { kind: R.kind, look: R.look || '', using: R.using ? R.using() : '', map: d.M.id, calls: i ? i.render.calls : 0, tris: i ? i.render.triangles : 0, mem: i ? i.memory.geometries + i.memory.textures : 0, prog: i && i.programs ? i.programs.length : 0, frame: i ? i.render.frame : 0, canv: document.querySelectorAll('#w-view canvas.w-canvas').length, marks: R.marks ? R.marks() : -1 }; }),
       async closeDlg() { for (let i = 0; i < 40 && await E(() => !!EchoWorld._debug().dlg); i++) { await E(() => { const pk = document.querySelectorAll('#w-dlg [data-act=wPick]'); const a = pk.length ? pk[pk.length - 1] : document.querySelector('#w-dlg [data-act=wSkip]') || document.querySelector('#world [data-act=wA].ba'); if (a) a.click(); }); await W(120); } },   // 要选的时候选最后一个（「以后再说」），不去开聊天
-      async go(id, how) { await E(([id, how]) => EchoWorld._debug().goMap(id, how), [id, how]); await p.waitForFunction(id => EchoWorld._debug().M.id === id, id); await W(700); await t.closeDlg(); await t.frames(2); },
+      async go(id, how) { await E(([id, how]) => EchoWorld._debug().goMap(id, how), [id, how]); await p.waitForFunction(id => EchoWorld._debug().M.id === id, id); await U.landed(p); await t.closeDlg(); await t.frames(2); },
+      // 按条件等的那几样（tests/until.js）：镜头停稳、主角停稳、显存停稳、画面里过了多久、条件成立
+      still: () => U.camStill(p), rest: () => U.heroStill(p), calm: () => U.memStill(p), ran: ms => U.ran(p, ms), till: (fn, arg, max) => U.until(p, fn, arg, max),
       tp: (x, y, dir) => E(([x, y, dir]) => { const d = EchoWorld._debug(), D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir]; d.PL.x = d.PL.fx = x; d.PL.y = d.PL.fy = y; d.PL.dir = dir; d.PL.moving = false; d.FL.x = d.FL.fx = x - D[0]; d.FL.y = d.FL.fy = y - D[1]; }, [x, y, dir]),
       // 等再画 n 帧（软件渲染一帧可能要零点几秒）
       async frames(n) { const f0 = (await t.st()).frame; await p.waitForFunction(([f0, n]) => { const R = EchoWorld._debug().R; return R.kind === '2d' || R.info().render.frame >= f0 + n; }, [f0, n], { timeout: 60000 }).catch(() => {}); },
@@ -71,8 +75,8 @@ const SAVE = (gfx, extra) => ({
   const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7);
   let t, st, pr;
   // 来回切地图用：到这张图，记显存里的东西有多少
-  const memOf = async id => { await t.go(id, id === 'r0' ? 'from:t0' : 'from:r0'); await t.frames(3); const q = await t.st(); return { mem: q.mem, prog: q.prog, using: q.using }; };
-  if (ONLY !== 'orbit' && ONLY !== 'lost') {
+  const memOf = async id => { await t.go(id, id === 'r0' ? 'from:t0' : 'from:r0'); await t.calm(); const q = await t.st(); return { mem: q.mem, prog: q.prog, using: q.using }; };
+  if (!ONLY) {
 
   // ---------- 1. 不带开关：一切照旧 ----------
   t = await open('', 'mid', { file: true });
@@ -84,7 +88,7 @@ const SAVE = (gfx, extra) => ({
   check(st.kind === '3d' && !st.look && st.calls > 3, '不带开关：1 号路也是老渲染器画的');
   // 老画风不能转镜头：按 Q 没反应，右半边屏幕不接手指，没有指北针，「上」还是往北走
   await t.tp(12, 30, 'down'); await t.p.keyboard.press('q'); await t.p.keyboard.press('e');
-  await t.p.keyboard.down('ArrowUp'); await t.W(60); await t.p.keyboard.up('ArrowUp'); await t.W(600);
+  await t.p.keyboard.press('ArrowUp'); await t.rest();
   { const q = await t.E(() => { const d = EchoWorld._debug(), c = document.getElementById('w-compass'), z = document.getElementById('w-orb'); return { api: !!d.R.orbit || !!d.R.quarter, cls: document.getElementById('world').classList.contains('cam-on'), compass: !!c && !c.hidden, zone: !!z && getComputedStyle(z).display !== 'none', dir: d.PL.dir, y: d.PL.y }; });
     check(!q.api && !q.cls && !q.compass && !q.zone && q.dir === 'up' && q.y === 29, '老画风不能转镜头：没有指北针，右半边屏幕不接手指，按「上」还是往北走 ' + JSON.stringify(q)); }
   check(!t.errs.length, '不带开关：没有报错');
@@ -115,7 +119,7 @@ const SAVE = (gfx, extra) => ({
   check(pr.p3.on && pr.p3.player && pr.p3.people >= 6 && pr.p3.paper === 0 && pr.p3.live === pr.p3.people + 1, '主角和镇上 ' + pr.p3.people + ' 个人都是 3D 小人，没有纸片 ' + JSON.stringify(pr.p3));
   check(pr.heads.length >= 6 && pr.heads.every(h => h.top > .95 && h.top < 1.7), '每个人的头顶高度像样（' + pr.heads.map(h => h.top.toFixed(2)).join(' ') + '）');
   // 站到镇子南头往北看（大半个镇子和镇上的人都在画面里）：draw call 和三角形还在预算里
-  await t.tp(12, 19, 'up'); await t.W(900);
+  await t.tp(12, 19, 'up'); await t.still();
   // 量五帧取中间那个：影子隔一阵才重画一次，正好赶上那一帧会多出将近十万个三角形，不是平常的样子
   { const q = []; for (let i = 0; i < 5; i++) { await t.frames(3); q.push(await t.st()); } q.sort((a, b) => a.tris - b.tris); st = q[2]; console.log('  五帧：' + q.map(v => v.calls + '/' + v.tris).join(' ')); }
   check(st.calls > 30 && st.calls < 120 && st.tris < 360000, '标准档、整个镇子连人都在画面里：' + st.calls + ' 次 draw call、' + st.tris + ' 个三角形，在预算里');
@@ -154,19 +158,19 @@ const SAVE = (gfx, extra) => ({
   pr = await t.probe();
   check(pr.alerts >= 1 && pr.heads.filter(h => h.alert != null).every(h => h.alert > h.top + .25 && h.alert < h.top + 1.3), '「!」画出来了，在头顶上面');
   // 面朝北和人说话：镜头抬高（不然主角把对面的人挡住）
-  await t.W(800); await t.frames(12);
+  await t.still();
   // 2026-12-17 镜头放低、放近：平常约 14–16°，对着人抬到约 22°（原来是 18° → 34°）
   check((await t.probe()).pitch > .33, '面朝北对着人：镜头抬高了（俯角 ' + Math.round((await t.probe()).pitch * 57.3) + '°）');
   // 和 3D 小人说话（对话框开着）：镜头绕到主角右后方一点（不然 TA 的脸被主角的头挡住）；说完转回正北
   await t.E(() => document.querySelector('#world [data-act=wA].ba').click());
-  await t.p.waitForFunction(() => !!EchoWorld._debug().dlg, null, { timeout: 8000 }).catch(() => {});
-  await t.W(900); await t.frames(10);
+  await t.p.waitForFunction(() => !!EchoWorld._debug().dlg, null, { timeout: 30000 }).catch(() => {});
+  await t.still();
   const yaw1 = (await t.probe()).yaw;
-  await t.closeDlg(); await t.W(900); await t.frames(60);   // frame 数的是渲染的遍数（新画风一帧要画好几遍），软件渲染每秒只有两三帧：多等几帧再量
+  await t.closeDlg(); await t.still();
   const yaw2 = (await t.probe()).yaw;
   check(yaw1 > .2 && yaw1 < .6 && Math.abs(yaw2) < .05, '说话时镜头绕到旁边（' + Math.round(yaw1 * 57.3) + '°），说完转回正北（' + Math.round(yaw2 * 57.3) + '°）');
-  // 镜头：在主角南边上方、朝北看，俯角比老版小得多（看得到地平线）。镜头是慢半拍跟过来的，多等几帧
-  await t.tp(14, 14, 'up'); await t.W(1200); await t.frames(16);
+  // 镜头：在主角南边上方、朝北看，俯角比老版小得多（看得到地平线）。镜头是慢半拍跟过来的，等它停稳
+  await t.tp(14, 14, 'up'); await t.still();
   pr = await t.probe();
   check(pr.cam[2] > pr.player[2] + 5 && pr.cam[1] > pr.player[1] + 2.5 && pr.pitch > .15 && pr.pitch < .5, '镜头在主角身后上方，俯角 ' + Math.round(pr.pitch * 57.3) + '°（老版约 50°） ' + JSON.stringify({ cam: pr.cam.map(v => +v.toFixed(1)), player: pr.player.map(v => +v.toFixed(1)) }));
   // 草按远近分块：近处那几块用细的零件，远处用省的，再远的簇不画
@@ -177,9 +181,9 @@ const SAVE = (gfx, extra) => ({
   check(vista.near.val > .6 && vista.near.h > 0 && vista.far.h < vista.sea && vista.l.hill > .6 && vista.r.hill > .6 && vista.l.h > 1.5 && vista.r.h > 1.5, '北口外面是山谷，过了垭口落进海里（' + vista.far.h.toFixed(1) + '），两边是山（' + vista.l.h.toFixed(1) + ' / ' + vista.r.h.toFixed(1) + '）');
   check(typeof pr.line === 'boolean' && pr.buildMs > 0 && pr.buildMs < 20000, '描边用的深度图试过了（' + (pr.line ? '能用' : '不能用，不描边') + '）；这张地图建了 ' + pr.buildMs + ' 毫秒');
   // 房子挡在镜头和主角中间：淡出去；走开又回来
-  await t.tp(14, 3, 'up'); await t.W(900); await t.frames(3);
+  await t.tp(14, 3, 'up'); await t.still();
   const f1 = (await t.probe()).faded;
-  await t.tp(14, 14, 'up'); await t.W(900); await t.frames(3);
+  await t.tp(14, 14, 'up'); await t.still();
   const f2 = (await t.probe()).faded;
   check(f1 >= 1 && f2 === 0, '站到大房子后面，房子淡出去（' + f1 + ' 栋）；走开以后恢复');
 
@@ -209,13 +213,13 @@ const SAVE = (gfx, extra) => ({
   const y0 = (await t.probe()).player[1];
   await t.p.keyboard.down('ArrowDown'); await t.W(60); await t.p.keyboard.up('ArrowDown');
   let lowest = 9;
-  for (let i = 0; i < 25; i++) { const q = await t.E(() => { const d = EchoWorld._debug(), pr = d.R.probe(); return { y: d.PL.y, moving: d.PL.moving, gap: pr.player[1] + pr.hop - pr.at(pr.player[0], pr.player[2]) }; }); lowest = Math.min(lowest, q.gap); if (!q.moving && q.y === 14) break; await t.W(60); }
+  for (const end = Date.now() + 20000; Date.now() < end;) { const q = await t.E(() => { const d = EchoWorld._debug(), pr = d.R.probe(); return { y: d.PL.y, moving: d.PL.moving, gap: pr.player[1] + pr.hop - pr.at(pr.player[0], pr.player[2]) }; }); lowest = Math.min(lowest, q.gap); if (!q.moving && q.y === 14) break; await t.W(60); }
   await t.frames(2);
   const land = await t.E(() => ({ y: EchoWorld._debug().PL.y, py: EchoWorld._debug().R.probe().player[1] }));
   check(land.y === 14 && land.py < y0 - .25 && lowest > -.03, '跳下台阶：落在下面那一层（' + y0.toFixed(2) + ' → ' + land.py.toFixed(2) + '），中途没有钻进地里');
   // 走几步：主角、怪兽还贴着地面
   await t.tp(12, 30, 'up');
-  await t.p.keyboard.down('ArrowUp'); await t.W(1500); await t.p.keyboard.up('ArrowUp'); await t.W(500); await t.frames(2);
+  await t.p.keyboard.down('ArrowUp'); await t.till(() => EchoWorld._debug().PL.y <= 26); await t.p.keyboard.up('ArrowUp'); await t.rest();
   const walked = await t.E(() => { const d = EchoWorld._debug(), pr = d.R.probe(); return { y: d.PL.y, gp: Math.abs(pr.player[1] - pr.at(pr.player[0], pr.player[2])), gf: pr.follower ? Math.abs(pr.follower[1] - pr.at(pr.follower[0], pr.follower[2])) : 0 }; });
   check(walked.y < 30 && walked.gp < .02 && walked.gf < .02, '走了 ' + (30 - walked.y) + ' 步，主角和怪兽都贴着地面');
 
@@ -284,7 +288,7 @@ const SAVE = (gfx, extra) => ({
 
   // ---------- 7. 退路：怪兽模型读不到 → 纸片图标；没有 WebGL2 → 2D ----------
   t = await open('?look=new', 'mid', { block: '**/assets/mon3d/**' });
-  await t.tp(14, 14, 'up'); await t.W(1500); await t.frames(3);
+  await t.tp(14, 14, 'up'); await t.till(() => { const q = EchoWorld._debug().R.probe(); return q.icon; }); await t.ran(1500);
   pr = await t.probe();
   check(pr.model === false && pr.icon === true && !!pr.follower && near(pr.follower[1], await t.E(() => { const q = EchoWorld._debug().R.probe(); return q.at(q.follower[0], q.follower[2]); })), '模型读不到：跟着走的怪兽用纸片图标，也贴着地面');
   check(!t.errs.length, '模型读不到：没有报错');
@@ -296,7 +300,7 @@ const SAVE = (gfx, extra) => ({
   t = await open('?look=new', 'mid', { init: () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/i.test(k) ? null : g.apply(this, arguments); }; } });
   st = await t.st();
   check(st.kind === '2d' && st.canv === 1, '没有 WebGL：退回 2D 流畅模式，没有留下多余的画布（' + st.kind + '）');
-  await t.p.keyboard.press('q'); await t.W(200);
+  await t.p.keyboard.press('q'); await t.ran(200);
   check(await t.E(() => { const d = EchoWorld._debug(), c = document.getElementById('w-compass'); return !d.R.orbit && !document.getElementById('world').classList.contains('cam-on') && c.hidden; }), '2D 模式不能转镜头，没有指北针');
   await t.go('r0', 'from:t0');
   check((await t.st()).kind === '2d' && !t.errs.length, '2D 模式照样能切地图，没有报错');
@@ -313,7 +317,7 @@ const SAVE = (gfx, extra) => ({
       const e0 = t.errs.length;
       await t.E(id => EchoWorld._debug().goMap(id, 'start'), id);
       await t.p.waitForFunction(id => EchoWorld._debug().M.id === id, id).catch(() => {});
-      await t.W(300); await t.closeDlg(); await t.frames(2);
+      await U.landed(t.p); await t.closeDlg(); await t.frames(2);
       const q = await t.st(), pr = await t.probe();
       looks[id] = pr && pr.look;
       if (q.using !== 'open' || q.calls < 3 || q.tris < 3000 || t.errs.length > e0) bad.push(id + ' ' + JSON.stringify({ using: q.using, calls: q.calls, tris: q.tris, errs: t.errs.length - e0 }));
@@ -327,7 +331,7 @@ const SAVE = (gfx, extra) => ({
       for (const id of ['j8', 't4', 't10', 't12', 'r2', 'r11']) {
         await t.go(id, 'start');
         for (const a of [0, 90, 180, 270]) {
-          await t.E(a => EchoWorld._debug().R.orbit('set', a * Math.PI / 180), a); await t.W(250); await t.frames(3);
+          await t.E(a => EchoWorld._debug().R.orbit('set', a * Math.PI / 180), a); await t.still();
           const q = await t.st();
           if (q.tris > worst.tris) { worst.tris = q.tris; worst.at = id + '@' + a + '°'; } worst.calls = Math.max(worst.calls, q.calls);
           if (q.tris > LOW.tris || q.calls > LOW.calls || q.tris < 3000) overY.push(id + '@' + a + '° ' + q.tris + '/' + q.calls);
@@ -374,12 +378,12 @@ const SAVE = (gfx, extra) => ({
 
   // ---------- 2½. 最坏的情况：镇上每个人都换成 Blender 新模型（带描边外壳，三角形翻倍）：标准档还在预算里 ----------
   // （现在只有 6 个人是新模型；这里把所有人都指到这 6 个上，看以后全换完会不会超；远处、屏幕上很小的人不画外壳）
-  if (ONLY !== 'orbit' && ONLY !== 'lost') {
+  if (!ONLY) {
     const t = await open('?look=new', 'mid');   // 自己的一页（不动别的节在用的 t）
     // 进来以后把「这个造型用哪个模型」换掉，再重进一次地图（镇上的人重新建）
     await t.E(() => { const f = EchoPeople.modelOf, P = ['granny', 'gale', 'leader', 'prof']; EchoPeople.modelOf = l => { const id = f(l); if (id === 'boy' || id === 'girl') return id; let k = 0; for (const c of id) k = (k * 31 + c.charCodeAt(0)) >>> 0; return P[k % P.length]; }; });
     await t.go('t0', 'from:r0');
-    const tal = async (map, x, y) => { await t.tp(x, y, 'up'); await t.W(1500); const L = []; for (let i = 0; i < 5; i++) { await t.frames(3); L.push(await t.st()); } L.sort((a, b) => a.tris - b.tris); const q = L[2];   // 五帧取中间那个（上面说过：影子重画的那一帧不算平常）
+    const tal = async (map, x, y) => { await t.tp(x, y, 'up'); await t.still(); await t.calm(); const L = []; for (let i = 0; i < 5; i++) { await t.frames(3); L.push(await t.st()); } L.sort((a, b) => a.tris - b.tris); const q = L[2];   // 五帧取中间那个（上面说过：影子重画的那一帧不算平常）
       const n = await t.E(() => { const pr = EchoWorld._debug().R.probe(); return { people: pr.people.length, p3: pr.p3 }; }); return Object.assign({ map, at: [x, y], calls: q.calls, tris: q.tris }, n); };
     const r2 = [await tal('t0', 12, 19)];
     await t.go('t2'); const P2 = await t.E(() => { const d = EchoWorld._debug(); return [Math.round(d.PL.x), Math.round(d.PL.y)]; });
@@ -391,7 +395,7 @@ const SAVE = (gfx, extra) => ({
   }
 
   // ---------- 9. 转镜头（新画风的户外地图才有）----------
-  if (ONLY !== 'lost') {
+  if (!ONLY || ONLY === 'orbit') {
     t = await open('?look=new', 'mid', { touch: true });
     const cdp = await t.ctx.newCDPSession(t.p);
     // 真的触摸事件（CDP 发的）。事件自己带着时间（tc，秒）：软件渲染慢，两次调用之间真的隔了多久说不准，「点了多久」「两下隔了多久」world.js 是按事件的时间算的；gap = 离上一个事件多少毫秒
@@ -401,11 +405,11 @@ const SAVE = (gfx, extra) => ({
     const drag = async (x, y, dx, dy, n) => { await touch('touchStart', [[x, y]], 400); for (let k = 1; k <= n; k++) await touch('touchMove', [[x + dx * k / n, y + dy * k / n]], 40); await touch('touchMove', [[x + dx, y + dy]], 300); await touch('touchEnd', [], 40); };
     const cam = () => t.E(() => { const R = EchoWorld._debug().R, o = R.orbit && R.orbit(), c = document.getElementById('w-compass'), z = document.getElementById('w-orb'); return { on: !!o, yaw: o ? o.yaw : 0, to: o ? o.to : 0, tilt: o ? o.tilt : 0, q: R.quarter ? R.quarter() : 0, cls: document.getElementById('world').classList.contains('cam-on'), zone: getComputedStyle(z).display !== 'none' && z.offsetParent !== null, compass: !c.hidden && c.offsetParent !== null, needle: c.firstChild.style.transform }; });
     const D = r => Math.round(r * 180 / Math.PI), set = (deg, tilt) => t.E(([a, b]) => { EchoWorld._debug().R.orbit('set', a * Math.PI / 180, b); }, [deg, tilt || 0]);
-    // 等镜头转到位（按键 / 回正是慢慢转过去的），再多等一会儿让俯角、房子的淡出也跟上
-    const settle = async () => { await t.p.waitForFunction(() => { const o = EchoWorld._debug().R.orbit(); return !o || o.yaw === o.to; }, null, { timeout: 30000 }).catch(() => {}); await t.W(900); await t.frames(10); };
+    // 等镜头转到位（按键 / 回正是慢慢转过去的），再等它停稳：俯角、远近、房子的淡出也都跟上了
+    const settle = async () => { await t.p.waitForFunction(() => { const o = EchoWorld._debug().R.orbit(); return !o || o.yaw === o.to; }, null, { timeout: 30000 }).catch(() => {}); await t.still(); };
     const K = 5.2 / 390;   // 竖屏 390 宽：拖一个像素转多少弧度（world3d-open.js 的 orbit）
     // 9.1 不转的时候和原来一样
-    await t.tp(14, 14, 'up'); await t.W(900); await t.frames(6);
+    await t.tp(14, 14, 'up'); await t.still();
     let c = await cam(); pr = await t.probe();
     check(c.on && c.cls && c.zone && c.yaw === 0 && c.q === 0 && !c.compass && pr.orb === 0 && pr.tilt === 0 && Math.abs(pr.yaw) < .01 && pr.cam[2] > pr.player[2] + 5 && Math.abs(pr.cam[0] - pr.player[0]) < .5, '不转的时候：镜头还在主角南边朝北看，没有指北针；右半边屏幕等着手指');
     check(pr.glow && near(pr.glow[0], .08, 1e-6) && near(pr.glow[1], 1.06, 1e-6) && pr.glow[2] === 1, '朝北看：太阳那片暖光还在左上角（' + JSON.stringify(pr.glow) + '）');
@@ -416,8 +420,7 @@ const SAVE = (gfx, extra) => ({
     await settle(); c = await cam(); pr = await t.probe();
     check(near(c.yaw, Math.PI / 4, .005) && near(pr.yaw, Math.PI / 4, .02) && pr.cam[0] > pr.player[0] + 3 && pr.cam[2] > pr.player[2] + 3 && c.compass && /rotate\(45/.test(c.needle), '转过去了：镜头在主角东南，指北针亮出来、红尖转了 45°（' + c.needle + '）');
     const stepOnce = async act => {
-      await t.tp(14, 14, 'down'); await t.W(80); await act();
-      for (let i = 0; i < 40 && await t.E(() => EchoWorld._debug().PL.moving); i++) await t.W(50);
+      await t.tp(14, 14, 'down'); await t.frames(1); await act(); await t.rest();
       return t.E(() => { const d = EchoWorld._debug(); return d.PL.dir + ' ' + Math.sign(d.PL.x - 14) + ',' + Math.sign(d.PL.y - 14); });   // 朝哪边、往哪边走了（软件渲染慢，按一下可能走出两三格，只看方向）
     };
     const key = k => async () => { await t.p.keyboard.down(k); await t.W(60); await t.p.keyboard.up(k); };
@@ -452,7 +455,7 @@ const SAVE = (gfx, extra) => ({
     c = await cam();
     check(Math.abs(c.yaw) < .001, '往右拖回 100 像素：回到原来的方向');
     // 电脑上：按住右键在画面上哪里拖都行（在左半边拖，摇杆也不动）
-    await t.tp(14, 14, 'down'); await t.W(80);
+    await t.tp(14, 14, 'down'); await t.frames(1);
     await t.p.mouse.move(100, 400); await t.p.mouse.down({ button: 'right' }); await t.p.mouse.move(40, 400, { steps: 4 }); await t.p.mouse.up({ button: 'right' });
     c = await cam();
     check(near(c.yaw, 60 * K, .02) && await t.E(() => { const d = EchoWorld._debug(); return d.PL.x === 14 && d.PL.y === 14 && !d.PL.moving; }), '按住鼠标右键拖 60 像素（在左半边也行）：镜头转了 ' + D(c.yaw) + '°，摇杆没动');
@@ -467,7 +470,7 @@ const SAVE = (gfx, extra) => ({
     check(Math.abs(holeHi[1] - hole0[1]) < hole0[2] * .5 && Math.abs(pr.hole[1] - hole0[1]) < hole0[2] * .5 && Math.abs(pr.hole[0] - hole0[0]) < hole0[2] * .25 && Math.abs(holeHi[0] - hole0[0]) < hole0[2] * .25, '俯角变了，主角还在画面上原来的地方（上下挪了 ' + Math.round(holeHi[1] - hole0[1]) + ' / ' + Math.round(pr.hole[1] - hole0[1]) + ' 个像素，主角约 ' + Math.round(hole0[2] / .86) + ' 个像素高）');
     // 9.5 双击回到主角身后；点指北针回正北
     await set(0); await t.tp(14, 14, 'left'); await t.frames(2);
-    await touch('touchStart', [[300, 400]], 1000); await touch('touchEnd', [], 60); await t.W(250);
+    await touch('touchStart', [[300, 400]], 1000); await touch('touchEnd', [], 60); await t.ran(250);
     c = await cam();
     check(c.yaw === 0 && c.to === 0, '点一下：什么也不变');
     await touch('touchStart', [[300, 400]], 900); await touch('touchEnd', [], 60);
@@ -493,33 +496,31 @@ const SAVE = (gfx, extra) => ({
       c = await cam();
       check(c.yaw === 0 && !(await t.E(() => !!EchoWorld._debug().dlg)), '从 A 键上开始拖：不转镜头');
       await t.W(400); await t.p.touchscreen.tap(ax, ay); }
-    await t.p.waitForFunction(() => !!EchoWorld._debug().dlg, null, { timeout: 8000 }).catch(() => {});
+    await t.till(() => !!EchoWorld._debug().dlg);
     check(await t.E(() => !!EchoWorld._debug().dlg), '点 A 键（在右半边屏幕里）：照样和面前的人说话');
     await t.p.keyboard.press('q');
     await drag(300, 300, -80, 0, 4);
     c = await cam();
     check(c.to === 0 && !c.zone, '对话框开着：按 Q、拖右半边屏幕都不转（接手指的那一层收起来了）');
-    await t.closeDlg(); await t.W(900); await t.frames(8);
+    await t.closeDlg(); await t.still();   // 电脑忙的时候一秒只有几帧，镜头转回来要的时间不一定
     c = await cam();
-    // 电脑忙的时候一秒只有几帧，镜头转回来要的时间不一定：最多等 3 秒
-    await t.p.waitForFunction(() => { const R = EchoWorld._debug().R, q = R.probe && R.probe(); return q && Math.abs(q.yaw) < .05; }, null, { timeout: 3000 }).catch(() => {});
     { const y = (await t.probe()).yaw; check(c.zone && Math.abs(y) < .05, '说完话：又能转了，镜头还朝北 ' + JSON.stringify({ zone: c.zone, yaw: +y.toFixed(3) })); }
     // 左手推着摇杆走，右手同时转镜头
-    await t.tp(14, 14, 'down'); await t.W(80);
+    await t.tp(14, 14, 'down'); await t.frames(1);
     await touch('touchStart', [[80, 650, 1]], 400); await touch('touchMove', [[80, 625, 1]], 40); await touch('touchMove', [[80, 600, 1]], 40);
     await touch('touchStart', [[80, 600, 1], [300, 400, 2]], 200); for (let k = 1; k <= 3; k++) await touch('touchMove', [[80, 600, 1], [300 - k * 20, 400, 2]], 40);
     // 软件渲染慢的时候，手指挪的这几下要等下一帧才交给页面：等镜头真的转到了再看
-    await t.p.waitForFunction(k => Math.abs(EchoWorld._debug().R.orbit().yaw - k) < .02, 60 * K, { timeout: 15000 }).catch(() => {});
-    await t.W(300);
+    await t.p.waitForFunction(k => Math.abs(EchoWorld._debug().R.orbit().yaw - k) < .02, 60 * K, { timeout: 30000 }).catch(() => {});
+    await t.till(() => EchoWorld._debug().PL.y < 14); await t.ran(300);
     c = await cam();
     const walk2 = await t.E(() => { const d = EchoWorld._debug(); return { y: d.PL.y, dir: d.PL.dir }; });
     await touch('touchMove', [[80, 600, 1], [240, 400, 2]], 300); await touch('touchEnd', [], 40);
     check(near(c.yaw, 60 * K, .01) && walk2.dir === 'up' && walk2.y < 14, '左手推着摇杆往前走，右手同时转镜头：镜头转了 ' + D(c.yaw) + '°，人还在走 ' + JSON.stringify(walk2));
-    for (let i = 0; i < 40 && await t.E(() => EchoWorld._debug().PL.moving); i++) await t.W(50);
+    await t.rest();
     // 9.7 四面转过去主角都不被挡住：房子淡出去、树上开圆窗（seen：主角的头和胸口露在外面的比例；深度图读不了时是 null，只看房子淡没淡）
     const occ = async (x, y, deg) => {
       await set(deg); await t.tp(x, y, 'up'); await t.E(() => { const d = EchoWorld._debug(); d.FL.x = d.FL.fx = d.PL.x; d.FL.y = d.FL.fy = d.PL.y; });
-      await t.W(1000); await t.frames(8);
+      await t.still();
       return t.E(() => { const p = EchoWorld._debug().R.probe(); return { seen: p.seen(), faded: p.faded }; });
     };
     const hs = [], ts = [];
@@ -538,7 +539,7 @@ const SAVE = (gfx, extra) => ({
     // 9.8 预算：镇子南头、北头，镜头转到四面
     { const over = []; let peak = 0, usual = 0;
       for (const [x, y] of [[12, 19], [14, 3]]) for (const a of [0, 90, 180, 270]) {
-        await set(a); await t.tp(x, y, 'up'); await t.W(900);
+        await set(a); await t.tp(x, y, 'up'); await t.still();
         // 五帧取中间那个是平常的样子；最重的那一帧（正好在重画影子）另外管：不能超过 42 万
         const L = []; for (let i = 0; i < 5; i++) { await t.frames(i ? 3 : 4); L.push(await t.st()); } L.sort((m, n) => m.tris - n.tris);
         const q = L[2], top = L[4]; peak = Math.max(peak, top.tris); usual = Math.max(usual, q.tris);
@@ -555,12 +556,12 @@ const SAVE = (gfx, extra) => ({
     await t.go('t0', 'from:r0'); await t.go('i0C', 'mat');
     c = await cam();
     check(c.on && D(c.to) === 135 && c.q === 2 && c.compass, '进屋（新画风的室内）：镜头角度带进来，指北针亮着 ' + JSON.stringify({ to: D(c.to), q: c.q }));
-    await t.p.keyboard.press('q'); await t.W(700); const cq = D((await cam()).to);
-    await t.p.keyboard.press('e'); await t.W(700); c = await cam();
+    await t.p.keyboard.press('q'); await settle(); const cq = D((await cam()).to);
+    await t.p.keyboard.press('e'); await settle(); c = await cam();
     check(cq !== 135 && D(c.to) === 135, '屋里 Q / E 照样转镜头（135° → ' + cq + '° → ' + D(c.to) + '°）');
     await t.tp(5, 5, 'up'); await t.frames(2);
     const inUp = await t.E(() => { const d = EchoWorld._debug(); return { x: d.PL.x, y: d.PL.y }; });
-    await t.p.keyboard.down('ArrowUp'); await t.W(60); await t.p.keyboard.up('ArrowUp'); await t.W(700);
+    await t.p.keyboard.down('ArrowUp'); await t.W(60); await t.p.keyboard.up('ArrowUp'); await t.rest();
     const inUp2 = await t.E(() => { const d = EchoWorld._debug(); return { x: d.PL.x, y: d.PL.y, dir: d.PL.dir }; });
     check(inUp2.dir === 'down' && inUp2.x === inUp.x && inUp2.y >= inUp.y, '屋里镜头朝南时按「上」往南走 ' + JSON.stringify(inUp2));
     await t.go('t0', 'door:C'); await t.frames(3);
@@ -568,7 +569,7 @@ const SAVE = (gfx, extra) => ({
     check(c.on && D(c.to) === 135 && c.compass, '出来：还是进屋之前的角度（' + D(c.to) + '°），指北针亮着');
     // 9.10 夹在两排岩壁中间、横屏：镜头抬高以后离主角不到 2 格（平着量）。「贴着镜头的人淡掉」那条规矩不管主角自己——管了的话主角只剩一个影子
     await t.p.setViewportSize({ width: 852, height: 393 }); await t.go('r3m', 'start'); await set(0); await t.tp(16, 12, 'up');
-    await t.p.waitForFunction(() => { const p = EchoWorld._debug().R.probe(); return Math.hypot(p.cam[0] - p.player[0], p.cam[2] - p.player[2]) < 1.85; }, null, { timeout: 20000 }).catch(() => {}); await t.frames(6);   // 镜头是慢慢收近的，软件渲染慢，等它到位
+    await t.p.waitForFunction(() => { const p = EchoWorld._debug().R.probe(); return Math.hypot(p.cam[0] - p.player[0], p.cam[2] - p.player[2]) < 1.85; }, null, { timeout: 60000 }).catch(() => {}); await t.still();   // 镜头是慢慢收近的，软件渲染慢，等它到位、停稳
     // 看画布上主角背后那一小块：实的背包左右相邻的像素差不多，网点淡掉的一格一格地跳（改坏的那一版约 87%，好的约 20%）
     { const q = await t.E(async () => {
         const p = EchoWorld._debug().R.probe(), c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(q => q.style.display !== 'none'), g = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d', { willReadFrequently: true });
@@ -585,9 +586,30 @@ const SAVE = (gfx, extra) => ({
     await t.ctx.close();
   }
 
+  // ---------- 9.10 重画影子的那一帧 ----------
+  // 最重的那一帧：房子和树的影子每走四格重画一次，这几处原来要 42.5 万～49.7 万（j8 29,25 身边站着一个细的人，最重）。主角横着挪四格再回来，一帧一帧看，比前后两帧都多出来的就是重画影子那一下
+  if (!ONLY || ONLY === 'peak') {
+    const over = [], all = [], t = await open('?look=new', 'mid');
+    for (const [id, x, y, a] of [['t2', 22, 9, 180], ['t2', 17, 21, 270], ['t2', 7, 22, 270], ['t2', 28, 30, 50], ['j8', 9, 15, 180], ['j8', 8, 28, 270], ['j8', 29, 25, 90], ['j8', 5, 25, 270], ['j8', 7, 27, 270], ['r11', 15, 43, 0], ['t0', 1, 15, 270]]) {
+      if ((await t.st()).map !== id) await t.go(id, id === 't0' ? 'from:r0' : 'start');
+      await t.E(() => EchoWorld._debug().M.npcs.forEach(n => { n.sight = 0; }));
+      await t.E(a => EchoWorld._debug().R.orbit('set', a * Math.PI / 180), a); await t.tp(x, y, 'up'); await t.still(); await t.calm(); for (let k = 0; k < 30; k++) { const n = (await t.st()).tris, g = await t.E(() => EchoWorld._debug().R.probe().tight); if (!(g < 3 ? n > 345000 : g < 4 && n > 358000)) break; await t.frames(8); }   // 三角形多了会一帧一帧自己收紧（budget），等它收好
+      const L = []; for (let i = 0; i < 5; i++) { await t.frames(3); L.push(await t.st()); } L.sort((m, n) => m.tris - n.tris);
+      const add = await t.E(async x => {
+        const d = EchoWorld._debug(), I = d.R.info(), q = []; let f = I.render.frame;
+        for (let i = 0; i < 6; i++) { d.PL.x = d.PL.fx = x + (i % 2 ? 0 : 4); for (let n = 0, t0 = performance.now(); n < 5 || performance.now() - t0 < 700;) { await new Promise(requestAnimationFrame); if (I.render.frame !== f) { f = I.render.frame; n++; q.push(I.render.triangles); } } }
+        d.PL.x = d.PL.fx = x; let m = 0; for (let i = 1; i < q.length - 1; i++) m = Math.max(m, q[i] - Math.max(q[i - 1], q[i + 1])); return m;
+      }, x);
+      const q = L[2], s = id + ' ' + x + ',' + y + '@' + a + '° ' + q.tris + '/' + q.calls + ' + ' + add; all.push(s);
+      if (!(add > 5000 && q.tris < 360000 && q.tris + add < 420000 && q.calls < 120)) over.push(s);   // add 太小 = 没量到重画那一下（镜头是按时间跟过去的，电脑快的时候 5 帧不够，所以每次至少等 0.7 秒）
+    }
+    check(!over.length, '重画影子的那一帧也在 42 万以内（平常 / draw call + 重画影子多出来的）：' + (over.length ? '超了 ' + over.join(' | ') : all.join(' | ')));
+    await t.ctx.close();
+  }
+
   // ---------- 10. 画面丢了 / 画不出来以后自己恢复，不卡在一张死画布上 ----------
   // 2026-11-20 iPhone 模拟器里：新画风的画面一建好就丢了，three 编译着色器抛 TypeError，world.js 的循环停了，再也不画、也不退回经典 3D / 2D
-  if (ONLY !== 'orbit') {
+  if (!ONLY || ONLY === 'lost') {
     // 进页面之前注入：给大地图画布的 WebGL 捣乱。plan[n] 管第 n 张大地图画布（按建的先后从 1 数），plan['*'] 管每一张；__sab.made 记着每一张是怎么对付的
     //   'wk'   像 iPhone 那样：第一次编译着色器时画面真的丢了，丢了以后 createShader 给 null，three 接着就抛 TypeError
     //          （电脑上的 Chromium 画面丢了照样给一个空壳、不抛，所以要装一下）
@@ -617,7 +639,7 @@ const SAVE = (gfx, extra) => ({
     const settled = () => t.p.waitForFunction(() => { const g = EchoWorld._debug().gl; return g.good >= 60 && performance.now() - g.born >= 8000; }, null, { timeout: 120000 }).then(() => true, () => false);
     // 把一张画布的画面丢掉（hidden：丢没显示的那张）；swapped：world.js 换了一个新的渲染器
     const lose = hidden => t.E(hidden => { window.__R0 = EchoWorld._debug().R; const c = [...document.querySelectorAll('#w-view canvas.w-canvas')].find(c => (c.style.display === 'none') === hidden); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); }, !!hidden);
-    const swapped = () => t.p.waitForFunction(() => EchoWorld._debug().R !== window.__R0, null, { timeout: 30000 }).then(() => true, () => false);
+    const swapped = () => t.p.waitForFunction(() => EchoWorld._debug().R !== window.__R0, null, { timeout: 60000 }).then(() => true, () => false);
     const sameR = () => t.E(() => EchoWorld._debug().R === window.__R0);
     // 画面上真的有东西：把正在显示的那张画布缩小了读回来，数有多少种颜色（死画布只有一种）。WebGL 的画布画完这一帧才读得到，多试几帧
     const pic = () => t.E(() => new Promise(res => {
@@ -637,15 +659,15 @@ const SAVE = (gfx, extra) => ({
     }));
     // 按一下「上」：主角朝哪边、往哪边走了。走完一步的收尾在 world.js 的循环里，循环停了主角就一直是「在走」
     const stepUp = async () => {
-      await t.tp(14, 14, 'down'); await t.W(80);
+      await t.tp(14, 14, 'down'); await t.frames(1);
       await t.p.keyboard.down('ArrowUp'); await t.W(60); await t.p.keyboard.up('ArrowUp');
-      for (let i = 0; i < 80 && await t.E(() => EchoWorld._debug().PL.moving); i++) await t.W(50);
+      await t.rest();   // 循环停了就等不到：20 秒以后照样往下看，读出来是「还在走」
       return t.E(() => { const d = EchoWorld._debug(); return d.PL.dir + ' ' + Math.sign(d.PL.x - 14) + ',' + Math.sign(d.PL.y - 14) + (d.PL.moving ? '（还在走）' : ''); });
     };
     const camOf = () => t.E(() => { const R = EchoWorld._debug().R, o = R.orbit ? R.orbit() : null, c = document.getElementById('w-compass'); return o ? { to: o.to, tilt: o.tilt, q: R.quarter(), compass: !c.hidden } : null; });
     const noCam = () => t.E(() => { const d = EchoWorld._debug(), c = document.getElementById('w-compass'); return !(d.R.orbit && d.R.orbit()) && !document.getElementById('world').classList.contains('cam-on') && c.hidden; });
     // 回首页再进大地图
-    const reenter = async () => { await t.E(() => document.querySelector('[data-act=wExit]').click()); await t.p.waitForSelector('[data-act=wEnter]'); await t.W(300); await t.p.click('[data-act=wEnter]'); await t.W(600); await t.closeDlg(); };
+    const reenter = async () => { await t.E(() => document.querySelector('[data-act=wExit]').click()); await t.p.waitForSelector('[data-act=wEnter]'); await t.W(300); await t.p.click('[data-act=wEnter]'); await t.till(() => document.body.classList.contains('scr-world')); await U.landed(t.p); await t.closeDlg(); };
     let lg, g, ok;
 
     // 10.1 画着的时候丢了（事件照常来）：重建以后还是新画风，镜头还在原来的角度，摇杆的方向和画面一致
@@ -654,7 +676,7 @@ const SAVE = (gfx, extra) => ({
     // 镜头：俯角多一点，再从正北按一下 Q 转到 45°——这时候摇杆的「上」还算北（过了 45° 再多 12° 才换边），照「set」重新算的话会变成西
     await t.E(() => { EchoWorld._debug().R.orbit('set', 0, .2); }); await t.p.keyboard.press('q');
     await t.p.waitForFunction(() => { const o = EchoWorld._debug().R.orbit(); return o && o.yaw === o.to; }, null, { timeout: 30000 }).catch(() => {});
-    await t.W(600); await t.frames(4);
+    await t.still();
     const c0 = await camOf(), m0 = (await t.st()).mem;
     await lose(false);
     ok = await swapped() && await steady();
@@ -683,7 +705,7 @@ const SAVE = (gfx, extra) => ({
     // 10.3 没显示的那张画布丢了
     // 人在户外，屋里那张丢了：悄悄拆掉，户外照常画、不重建；下次进屋重新建一张
     await lose(true);
-    await t.p.waitForFunction(() => document.querySelectorAll('#w-view canvas.w-canvas').length === 1, null, { timeout: 15000 }).catch(() => {});
+    await t.p.waitForFunction(() => document.querySelectorAll('#w-view canvas.w-canvas').length === 1, null, { timeout: 30000 }).catch(() => {});
     ok = await steady(); st = await t.st(); lg = await logOf();
     check(ok && st.canv === 1 && st.using === 'open' && await sameR() && lg.gl.length === 1 && lg.all.some(x => x.k === 'look' && /indoor canvas lost/.test(x.m)), '人在户外、屋里那张画布丢了：悄悄拆掉，户外照常画，渲染器没重建（' + lg.txt + '）');
     await t.go('i0C', 'mat'); st = await t.st();
@@ -692,9 +714,10 @@ const SAVE = (gfx, extra) => ({
     check(await settled(), '（这个渲染器已经好好画过一阵）');
     g = await glOf();
     await lose(true);
-    // 丢了以后 0.9 秒在页面里记一下（机器忙的时候从外面问会晚）：渲染器还是原来那个、屋里又画了好几帧
-    await t.E(() => { window.__mid = null; setTimeout(() => { const d = EchoWorld._debug(); window.__mid = { same: d.R === window.__R0, good: d.gl.good }; }, 900); });
-    await t.p.waitForFunction(() => !!window.__mid, null, { timeout: 15000 }).catch(() => {});
+    // 丢了 0.9 秒以后、屋里又画成了新的一帧，就在页面里记下来（从外面问会晚）：那时候渲染器还是原来那个。
+    // 机器忙的时候 0.9 秒里可能一帧都没画完，所以每帧看一眼；渲染器先换掉了（2.5 秒到了）也记，那就是没过
+    await t.E(g0 => { window.__mid = null; const t0 = performance.now(), f = () => { const d = EchoWorld._debug(), same = d.R === window.__R0; if (!same || (performance.now() - t0 >= 900 && d.gl.good > g0)) window.__mid = { same, good: d.gl.good }; else requestAnimationFrame(f); }; requestAnimationFrame(f); }, g.good);
+    await t.till(() => !!window.__mid);
     { const mid = await t.E(() => window.__mid) || {}; check(mid.same === true && mid.good > g.good, '人在屋里、户外那张画布丢了：屋里照常画（先不重建） ' + JSON.stringify(mid)); }
     ok = await swapped() && await steady(); st = await t.st();
     check(ok && st.using === 'in' && st.map === 'i0C' && st.calls > 3 && st.canv === 2, '等不到它恢复：整个重建，屋里接着画 ' + JSON.stringify({ using: st.using, calls: st.calls, canv: st.canv }));
@@ -704,7 +727,7 @@ const SAVE = (gfx, extra) => ({
     check(!t.errs.length, '画着的时候丢、没显示的那张丢：没有没接住的错误' + (t.errs.length ? '：' + t.errs.slice(0, 2).join(' | ') : ''));
     // 这一帧的逻辑抛了异常（不是画面的事）：照原样报成没接住的错误，可是循环不停
     await t.E(() => { const s = EchoStory.step; EchoStory.step = function () { EchoStory.step = s; throw new Error('step-boom'); }; });
-    { const mv = await stepUp(); await t.W(300);
+    { const mv = await stepUp(); for (let i = 0; i < 100 && !t.errs.length; i++) await t.W(100);
       ok = t.errs.length === 1 && /step-boom/.test(t.errs[0]);
       check(ok && !/还在走/.test(mv) && await steady() && await stepUp() === 'up 0,-1', '走一步的时候逻辑抛了异常：报了一条没接住的错误，循环没停，接着能走 ' + JSON.stringify(t.errs.map(m => m.slice(0, 40))));
       const i = allErrs.findIndex(m => /step-boom/.test(m)); if (i >= 0) allErrs.splice(i, 1); }
@@ -760,7 +783,7 @@ const SAVE = (gfx, extra) => ({
     {
       const n0 = (await logOf()).all.length;
       await t.E(() => { const R = EchoWorld._debug().R; window.__R0 = R; window.__draw = R.draw; window.__boom = 0; R.draw = () => { window.__boom++; throw new Error('draw-boom'); }; });
-      await t.p.waitForFunction(() => window.__boom >= 30, null, { timeout: 30000 }).catch(() => {});
+      await t.p.waitForFunction(() => window.__boom >= 30, null, { timeout: 90000 }).catch(() => {});
       const mv = await stepUp(); lg = await logOf();
       const boom = await t.E(() => window.__boom);
       check(boom >= 30 && mv === 'up 0,-1' && await sameR() && lg.all.length === n0 + 1 && /draw-boom/.test(lg.all[lg.all.length - 1].m) && !t.errs.length, 'draw 连着抛了 ' + boom + ' 帧：循环没停、还能走路，出错记录只多了一条，没有没接住的错误（' + lg.txt + '）');
@@ -786,11 +809,14 @@ const SAVE = (gfx, extra) => ({
     // 10.8 新画风画着画着 draw 一直抛异常（不是画面丢了），重建了还抛：退到经典 3D；每帧都抛也不刷屏
     t = await open('?look=new', 'mid', { init: () => { let v; Object.defineProperty(window, 'EchoWorldOpen', { configurable: true, get: () => v, set: x => { v = x; if (!x) return; const c = x.create; x.create = function () { const R = c.apply(this, arguments); if (R && window.__boomOn) R.draw = () => { throw new Error('draw-boom'); }; return R; }; } }); } });
     check(await settled(), '（先好好画一阵）');
+    const boomT = Date.now();
     await t.E(() => { window.__boomOn = true; EchoWorld._debug().R.draw = () => { throw new Error('draw-boom'); }; });
     await t.p.waitForFunction(() => { const R = EchoWorld._debug().R; return R.look !== 'new'; }, null, { timeout: 60000 }).catch(() => {});
     ok = await steady(); st = await t.st(); lg = await logOf(); g = await glOf();
     check(ok && st.kind === '3d' && !st.look && st.calls > 3 && st.canv === 1 && g.ban === 1 && await pic() >= 12, '新画风的 draw 一直抛、重建了还抛：退到经典 3D，有画面 ' + JSON.stringify({ kind: st.kind, look: st.look, ban: g.ban }));
-    check(lg.all.length <= 4 && lg.gl.filter(x => /draw-boom/.test(x.m)).length === 1 && !t.errs.length, '出错记录没有刷屏（' + lg.all.length + ' 条：' + lg.txt + '），没有没接住的错误');
+    // 游戏的规矩：同一句 30 秒只记一次（world.js 的 GL.logT）。机器慢、这一段走了不止 30 秒的，该多一条就多一条（中间隔着的「已重建」也跟着拆成两条）
+    const more = Math.floor((Date.now() - boomT) / 30000), booms = lg.gl.filter(x => /draw-boom/.test(x.m)).reduce((k, x) => k + x.n, 0);
+    check(lg.all.length <= 4 + more * 2 && booms >= 1 && booms <= 1 + more && !t.errs.length, '出错记录没有刷屏（' + lg.all.length + ' 条：' + lg.txt + '），没有没接住的错误');
     await t.ctx.close();
 
     // 10.9 每秒一次的体检（world.js 的 glWatch）：事件没来、也不抛异常的时候靠它

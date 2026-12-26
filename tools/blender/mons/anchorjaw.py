@@ -1,5 +1,6 @@
 ﻿# 铁锚鲨：金边口罩托住两只大眼，嘴角露一颗象牙色的小牙
 from kit import *
+from mons._swim44 import *
 
 IRON, SILVER, WARM, DARK = '#677783', '#d3e0e6', '#aa8d75', '#46251e'
 GOLD, CREAM = '#ffaf52', '#ffe1ae'
@@ -49,6 +50,18 @@ def sails(m):
         m.add(k.part(f'keel{i}',Skin(WARM,k.edge('#e8c391',.012)),bone='tail2',tris=90))
 
 
+def moves(m):
+    # 游 / 驮人 / 蹲下：整只往前趴平，头抬回来朝前，尾巴放平左右摆；座位在背上（body）
+    arms = paddle('arm', 16, hold=28)
+    def legs(p, q, ph):
+        for k, o in (('L', 0.), ('R', math.pi)):
+            p('leg.' + k, (X, 14 * q + (13 * math.sin(ph + o) if ph is not None else 0)))
+    def extra(p, q, ph):
+        arms(p, q, ph); legs(p, q, ph)
+    t = upright(m, 66, (0, 0, .4), wag=(13, 26), bend=(32, 16), extra=extra)
+    return clips(m, t(0.))
+
+
 def build():
     m = Mon('anchorjaw',gait='biped',plant=True,energy=.96,ear_soft=.62,tail_wag=.78,habit='look')
     m.bone('body',None,(0,0,.114),(0,-.065,.45))
@@ -91,4 +104,4 @@ def build():
                spots('#f0d7b9',[(.193,.255,.393,.014),(.214,.305,.418,.009)],both=False)),
                name='tail',tris=360,until=.42))
     sails(m)
-    return m
+    return moves(m)

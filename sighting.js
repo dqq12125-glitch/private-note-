@@ -262,6 +262,8 @@
     let pool = fitPool(m);
     const rare = pool.filter(s => (s.rarity || 1) >= 2 && (!table[s.id] || s.rarity >= 3));
     if (rare.length) pool = rare;
+    const at = window.EchoHomes ? EchoHomes.stands(m.id).map(f => f.id) : [], other = pool.filter(s => !at.includes(s.id));   // 自己就站在这张图上的（homes.js）不当目击
+    if (at.length && other.length) pool = other;
     const dex = (S.mon || {}).dex || {}, neu = pool.filter(s => dex[s.id] !== 'caught');
     return (neu.length ? neu : pool).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   }
@@ -487,8 +489,10 @@
     if (terrainOf(M)) E.S.world.been[M.id] = 1;
     clearTimeout(run.tm);
     if (!sg.map || sg.map !== M.id || sg.st === 'caught' || sg.day < E.dayStr() || !dayOn(sg)) return;
-    run.tm = setTimeout(() => {
+    run.tm = setTimeout(function near() {
       if (!WH || WH.map() !== M || !WH.running()) return;
+      const banner = E.teach && document.getElementById('w-banner');
+      if (banner && !banner.hidden) { run.tm = setTimeout(near, 300); return; }
       // 别的课：这句提示有译文就写译文 + 界面语言的意思；没有就只写界面语言那一句（不夹英语）
       if (CL()) {
         const ln = E.lineOf ? E.lineOf(NOTE[0], { zh: NOTE[1] }) : null, own = uiZh() ? NOTE[1] : (I18N && I18N.line(NOTE[0])) || NOTE[0];

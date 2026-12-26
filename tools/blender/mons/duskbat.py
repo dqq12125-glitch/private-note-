@@ -1,5 +1,33 @@
 # 黄昏蝠：圆滚滚的灰色小蝙蝠，浅色的脸连着肚皮，一对尖耳朵，两只张开的大翅膀，咧嘴笑露一颗小尖牙，身上几点橙色斑
 from kit import *
+from mons.buzzbee import X, Y, Z, air_hooks, follow, spread
+
+WING = {}
+
+
+def fly_bat(turn, t):
+    """身子往前趴着飞：翼膜翻平、指骨那条边朝前，大幅扇，翼尖慢半拍"""
+    pitch = .80 + .06 * math.sin(t - .8)
+    turn('root', loc=(0, .18, .25 - .05 * math.cos(t)))
+    turn('body', (X, pitch))
+    turn('head', (X, -pitch * .88))
+    turn('tail1', (X, -.45 + .16 * math.sin(t - 1.2)))
+    off = follow((.12, -.02, .14), (0, 0, .10), pitch)
+    for side, s in (('L', 1), ('R', -1)):
+        d0, n0 = WING['d'], WING['n']
+        axis, ang = spread((s * d0[0], d0[1], d0[2]), (s * n0[0], n0[1], n0[2]), (s, .14, .06), (0, .16, -1))
+        up = .14 + .55 * math.sin(t)
+        # 身子趴下去以后肩膀正好顶在脸颊上，翅根往背后挪 .10、往上 .02（按趴下去的角度折回身子的方向）
+        back = (0, .10 * math.cos(pitch) + .02 * math.sin(pitch), -.10 * math.sin(pitch) + .02 * math.cos(pitch))
+        turn('wing.' + side, (axis, ang), (Z, s * .12 * math.cos(t)), (Y, -s * up), (X, -pitch), loc=back, scale=(1.30, 1.30, 1.30))
+        from mathutils import Vector
+        d = Vector((s * d0[0], d0[1], d0[2])).normalized()
+        cross = tuple(Vector((s * n0[0], n0[1], n0[2])).cross(d).normalized())
+        # 这只翻过来以后羽面朝下，正角度是往背后＝往上弯
+        turn('wing.tip' + side, (cross, .48 * math.sin(t - 1.05)))
+        turn('arm.' + side, (X, .55 + .07 * math.sin(t - 1)))
+        turn('leg.' + side, (X, pitch + .45 + .07 * math.sin(t - 1.3)), loc=off)
+        turn('ear.' + side, (X, -.20 + .10 * math.sin(t - 1.5)))
 
 GRAY, DARK, DEEP, LIGHT, INK = '#56676f', '#3b4854', '#2a343d', '#cdd4da', '#1a2b36'
 LILAC, MEMB, MEMB_L, EAR_IN, SPOT = '#a1a3b4', '#53646c', '#7a8c96', '#a08d9b', '#cb7566'
@@ -77,6 +105,7 @@ def build():
            r=[.014, .022, .024, .022, .016, .012, .006], bones=['wing.L', 'wing.tipL'], name='arm')
     a.ell(tuple(w.at(wrist[0] - .012, wrist[1])), .022, bones=['wing.L', 'wing.tipL'], name='claw')
     ap = a.build('wingbone.L', Skin(DARK, prim_color(a.prim_id('claw'), DEEP)), tris=140, voxel=.005, face=False, sym=False)
+    WING['d'], WING['n'] = tuple(w.M[:, 1]), tuple(w.M[:, 2])
     add_lr(m, one_island(ap, ang=50))                                  # 细骨头整块展开，导出装箱快
 
     # 小手：垂在身体两边
@@ -85,4 +114,4 @@ def build():
     # 小尾巴
     m.add(limb(body, [(0, .21, .17), (.05, .30, .14), (.09, .36, .16)], r=[.05, .036, .02], bone='tail1', skin=Skin(GRAY),
                tris=100, name='tail'))
-    return m
+    return air_hooks(m, {'fly': (24, fly_bat)})
