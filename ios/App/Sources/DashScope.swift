@@ -20,6 +20,7 @@ final class DashScope: NSObject, URLSessionWebSocketDelegate, @unchecked Sendabl
         let id: Int
         let gen: Int
         let task: URLSessionWebSocketTask
+        var opened = false           // 已经握手成功；切后台只收掉还在连接的，已经连上的由网页结束 / 等评语
         var closing = false          // 网页自己要关的
         var done = false             // 已经告诉过网页「关了 / 出错了」
         init(id: Int, gen: Int, task: URLSessionWebSocketTask) { self.id = id; self.gen = gen; self.task = task }
@@ -28,6 +29,7 @@ final class DashScope: NSObject, URLSessionWebSocketDelegate, @unchecked Sendabl
     private var session: URLSession!
     private var socks: [Int: Sock] = [:]            // 网页给的编号 → 连接
     private var byTask: [Int: Sock] = [:]           // URLSession 的任务编号 → 连接
+    private var backgroundClosed: [(gen: Int, id: Int)] = []
     private var pinger: Timer?
     private let onEmit: Emit
 
@@ -111,7 +113,29 @@ final class DashScope: NSObject, URLSessionWebSocketDelegate, @unchecked Sendabl
         for s in byTask.values { s.done = true; s.task.cancel() }
         socks.removeAll()
         byTask.removeAll()
+        backgroundClosed.removeAll()
         updatePinger()
+    }
+
+    // 真进后台时，网页还没连上的那几条不能留给系统悬着：可能回前台以后永远停在「正在连接」，也可能人在外面时才连上。
+    // 已经连上的不在这里动：聊天页会在 visibilitychange 结束，正在等评语的连接还要把结果收完。
+    func appBackground() {
+        for s in Array(byTask.values) where DashScope.closeAtBackground(opened: s.opened, done: s.done) {
+            backgroundClosed.append((s.gen, s.id))
+            drop(s)
+            s.task.cancel()
+        }
+    }
+
+    // 在后台 evaluateJavaScript 可能收不到，所以等页面回到前台再告诉它这次连接已经关了；每条只发一次。
+    func appActive() {
+        let closed = backgroundClosed
+        backgroundClosed.removeAll()
+        for x in closed { emit(x.gen, x.id, "closed", "background") }
+    }
+
+    nonisolated static func closeAtBackground(opened: Bool, done: Bool) -> Bool {
+        return !opened && !done
     }
 
     var openCount: Int { return byTask.count }
@@ -159,6 +183,7 @@ final class DashScope: NSObject, URLSessionWebSocketDelegate, @unchecked Sendabl
 
     func urlSession(_ session: URLSession, webSocketTask: URLSessionWebSocketTask, didOpenWithProtocol proto: String?) {
         guard let s = byTask[webSocketTask.taskIdentifier], !s.done else { return }
+        s.opened = true
         emit(s.gen, s.id, "open", "")
         receive(s)
         updatePinger()

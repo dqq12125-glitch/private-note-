@@ -1950,7 +1950,7 @@
       return s.length === chars ? s : null;
     } catch (e) { return null; }
   }
-  const bakMeta = () => { try { return JSON.parse(lsGet(BAK_META) || '{}') || {}; } catch (e) { return {}; } };
+  const bakMeta = (key = BAK_META) => { try { const m = JSON.parse(lsGet(key) || '{}'); return record(m) ? m : {}; } catch (e) { return {}; } };
   const nat = f => { try { return window.EchoNative && typeof EchoNative[f] === 'function'; } catch (e) { return false; } };
   // 往备份的键里放的：够大的压着放（已经压过的不动）；bakGet 读回原文（没有、解不开 → ''）
   const packBig = t => (t && t.length >= PACK_MIN && t.slice(0, LZ_TAG.length) !== LZ_TAG ? lzPack(t) : t);
@@ -1968,20 +1968,29 @@
     } catch (e) { return []; /* 读不到就算了 */ }
   }
   const natCan = () => nat(LANG ? 'backupWriteFor' : 'backupWrite');   // 这门语言写不写得进手机（老的壳只写英语的）
-  // 最近一份读得出来的备份：{ o 存档, txt 原文, label 哪里的哪天的 }；先看本机的 3 份，再看手机「下载/EchoIsland」里这门语言的
-  function bestBackup() {
-    const meta = bakMeta();
+  // 本机每天留的是上次的进度，手机当天那份通常更新。清空以前的备份只供手动恢复。
+  function bestBackup(gone, lang = COURSE) {
+    const other = lang !== COURSE, key = other ? keyOf(lang) : '', meta = other ? bakMeta(key + '-bakmeta') : bakMeta();
+    const reset = meta.reset || (meta.preWhy === 'reset' && meta.pre) || '';
+    const valid = o => o && (lang === 'en' ? !o.course : o.course === lang) && saveShape(o);
+    let local = null;
     for (let i = 0; i < BAK.length; i++) {
-      const txt = bakGet(BAK[i]), o = parseSave(txt);
-      if (o) return { o, txt, get label() { return tr('g.save.dev', { d: bakDayTxt(meta['d' + (i + 1)]) }); } };
+      const date = meta['d' + (i + 1)] || '';
+      if (reset && date < reset) continue;
+      const txt = bakGet(other ? key + '-bak' + (i + 1) : BAK[i]), o = parseSave(txt);
+      if (valid(o)) { local = { o, txt, date, get label() { return tr('g.save.dev', { d: bakDayTxt(date) }); } }; break; }
     }
-    try {
-      for (const b of natBaks().filter(b => b.lang === COURSE).slice(0, 7)) {
+    // 安卓上「清除数据」是忘了家长密码时的正规做法：要重新走一遍向导、再自己从文件恢复，不能替人接回来
+    if (!window.ECHO_IOS && (gone || local)) return local;
+    for (const b of natBaks().filter(b => b.lang === lang).slice(0, 7)) {
+      if (reset && ((b.date || '') < reset || (b.time && b.time < meta.resetAt))) continue;
+      if (local && local.date && b.date && b.date <= local.date) continue;
+      try {
         const txt = EchoNative.backupRead(b.name), o = parseSave(txt);
-        if (o && mine(o)) return { o, txt, get label() { return tr(window.ECHO_IOS ? 'g.save.phone.ios' : 'g.save.phone', { d: b.date || b.name }); } };
-      }
-    } catch (e) { /* 读不到就算了 */ }
-    return null;
+        if (valid(o)) return { o, txt, get label() { return tr(window.ECHO_IOS ? 'g.save.phone.ios' : 'g.save.phone', { d: b.date || b.name }); } };
+      } catch (e) { /* 这一份读不到，继续看下一份 */ }
+    }
+    return local;
   }
   // 位置记录（KEY-pos）是照着某一份整存档记的：n = 那份存档的字数，b = 那份存档里的位置，p = 后来走到的位置，
   // c = 跟着走路变的几个数（walkCount：喷雾还剩几步、一共走了几步、幼儿园的步数、队伍里的蛋还要走几步）。
@@ -2073,6 +2082,19 @@
       return s;
     }
     lsDel(POS);
+    // WebKit 会在空间紧张时清掉主键，iPhone「文件」里的每天备份却还在；先把它（或本机 bak1–3）接回来，
+    // 不能先开一份空白新档——空白档的第一次保存会把当天同名的手机备份也盖掉。
+    if (!fallback) {
+      const b = bestBackup(true);
+      if (b) {
+        RT.restored = { toString: () => b.label };   // 界面语言定好以后再拼备份名字
+        if (lsSet(KEY, b.txt)) RT.lastTxt = b.txt;
+        else RT.noSave = true;                       // 主键仍写不进：这次不再往手机覆盖备份
+        const s = merge(fresh(), b.o); cleanMons(s);
+        RT.posBase = posOf(s.world);
+        return s;
+      }
+    }
     RT.bornNew = !fallback && !anySave();   // 这台设备上哪门课的存档都没有：真的是第一次打开（start() 里定界面语言用）
     const s = fallback ? merge(fresh(), fallback) : fresh();
     if (fallback) cleanMons(s);
@@ -2147,6 +2169,11 @@
     const w = S.world;
     RT.walkDirty = true;
     if (lsSet(POS, JSON.stringify({ n: RT.lastTxt.length, b: RT.posBase, p: [w.map, w.z, w.x, w.y, w.dir], c: walkCount(S) }))) RT.posKey = true;
+    else {
+      // 空间 / 存储出错时别等停步：连续走会一直推迟定时器，画面进程这时被杀会丢掉好几格。
+      save();
+      if (!RT.walkDirty) return;   // 整份已经存好（save 还会删最老的备份再试一次）
+    }
     clearTimeout(RT.walkTm);
     RT.walkTm = setTimeout(() => { RT.walkTm = 0; flushWalk(true); }, WALK_FOLD_MS);
   }
@@ -2272,8 +2299,12 @@
   // ---------- 音效（WebAudio 合成，无需文件） ----------
   let AC = null;
   function ac() {
+    // iPhone 来电 / Siri 后会是 interrupted，声音服务重启后还可能直接 closed：死掉的重建，其余状态都试着接上。
+    if (AC && AC.state === 'closed') AC = null;
     if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
-    if (AC.state === 'suspended') AC.resume();
+    if (AC.state !== 'running') {
+      try { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* 没在有效点按里会拒绝，下一次出声再试 */ }
+    }
     return AC;
   }
   function tone(f, t0, dur, type, vol) {
@@ -2746,6 +2777,8 @@
       else { RT.meter = false; $$('.mic').forEach(m => m.style.removeProperty('--lv')); }
     })(0);
   }
+  // 一句话大约几个词（日语的假名按六成、中文按字）。只用来定「等多久算说完」，不交给识别
+  const unitsOf = t => { const x = String(t || '').replace(/\{[^}]*\}/g, LANG && LANG.script ? String.fromCharCode(0x4e00) : 'x').trim(); return x ? Math.ceil((LANG ? LANG.countUnits(x) : x.split(/\s+/).length) * (LANG && LANG.script === 'kana' ? 0.6 : 1)) : 0; };
   function recognizeRaw(onInterim, targets, opts) {
     ALTCAP = new Map();
     if (opts && opts.noCloud && !localSR()) return Promise.resolve({ alts: [], err: 'nokey', fail: 'nokey', why: 'noCloud' });   // 上课：只要本机识别，不碰云端也不弹登录
@@ -2769,13 +2802,14 @@
       // units：这句话大约有几个词（几个答案里最短的那个）。只给 talk.js 定「等多久算说完」用（听到的比它少就多等一会儿，别把说到一半想词的人掐断），不交给识别。
       // 日语：识别结果爱把假名写成汉字，字数比课程里写的少，按六成算
       const nu = x => Math.ceil((LANG ? LANG.countUnits(x) : x.trim().split(/\s+/).length) * (LANG && LANG.script === 'kana' ? 0.6 : 1));
-      const units = tg.length ? Math.min.apply(null, tg.map(nu)) : 0, unitsMax = tg.length ? Math.max.apply(null, tg.map(nu)) : 0;
+      // 新教学不给答案，只给一个数（opts.units，teach/lesson.js 用 unitsOf 数好的）：六、七、八……数到一半停一下，别当成说完了（2026-12-26 老板）
+      const units = tg.length ? Math.min.apply(null, tg.map(nu)) : (opts && opts.units) || 0, unitsMax = tg.length ? Math.max.apply(null, tg.map(nu)) : units;
       // 几个答案长短不一样（Boss 战的三句回答）：说的是长的那句时，别拿最短那句的词数当「说够了」——看现在听到的最像哪一句
       const lackOf = tg.length > 1 && unitsMax > units ? { t: '', n: 0 } : null;
       const lack = lackOf ? t => {
         if (lackOf.t !== t) { let b = -1; lackOf.t = t; lackOf.n = units; tg.forEach(x => { const s = bestScore(x, [t]).score; if (s > b) { b = s; lackOf.n = nu(x); } }); }
         return lackOf.n;
-      } : null;
+      } : (!tg.length && opts && opts.lack) || null;
       // patient：零基础（朗读默认放慢的人）、按能力走的入门和初级两档——中间想词的时间更长，talk.js 再多等一半
       const patient = !!(opts && opts.patient) || slowOn() || (!!S.place && S.place.lv === 0) || (PLV() != null && PLV() <= 1);
       // 第二个参数是识别自己给的几种听法（talk.js 的 alts）：和第一种一样有把握的也算「说对了」，当场结束
@@ -7096,13 +7130,17 @@
   }
   // 这份备份该放回哪门语言：看存档里写的（英语的没写），不看文件名。'' = 不是存档，null = 是这里学不了的语言
   const keyOf = l => 'echo-island-v1' + (l === 'en' ? '' : '@' + l);
-  function saveFor(o) {
+  function saveShape(o) {
     // 英语旧档没有课程名，先看进度结构再分课。
-    if (![o.settings, o.mon, o.world, o.stars].every(x => x === undefined || record(x))) return '';
+    if (![o.settings, o.mon, o.world, o.stars, o.book, o.rev, o.rev?.items].every(x => x === undefined || record(x))) return false;
+    if (o.rev?.items && !Object.values(o.rev.items).every(record)) return false;
     const box = Array.isArray(o.mon?.box) && Array.isArray(o.mon.team);
     const world = o.world && ('z' in o.world || 'map' in o.world || 'flags' in o.world);
     const early = typeof o.seenIntro === 'boolean' && (o.settings?.tts || record(o.book) || record(o.wrong));
-    if (!box && !(o.settings && (o.stars || world || early))) return '';
+    return !!(box || (o.settings && (o.stars || world || early)));
+  }
+  function saveFor(o) {
+    if (!saveShape(o)) return '';
     if (mine(o)) return COURSE;
     const l = o.course || 'en';
     return courseList().includes(l) ? l : null;
@@ -7528,13 +7566,15 @@
       if (!i || i.value.trim().toLowerCase() !== tr('g.ev.reset.word').toLowerCase()) { toast(tr('g.ev.reset.need')); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } return; }   // 小屏上那个框可能还在下面：带到眼前
       // 设置和每周的记录（家长看的）留着；今天的记录上标一笔「清空过进度」
       // 清空前先另存一份（和「从备份恢复」之前一样存在 PRE），清错了还能找回来
+      if (RT.noSave) { toast(tr('g.save.full')); return; }
       if (!keepBefore(PRE, JSON.stringify(S))) return;
-      const meta = bakMeta(); meta.pre = dayStr(); meta.preWhy = 'reset';
+      const meta = bakMeta(); meta.reset = meta.pre = dayStr(); meta.resetAt = Date.now(); meta.preWhy = 'reset';
       lsSet(BAK_META, JSON.stringify(meta));
       const keep = S.settings, weekly = S.weekly, maxDay = S.maxDay, was = S.teach, ws = weekStart(dayStr()), wk = k => Object.keys(S.log || {}).reduce((a, d) => a + (d >= ws ? +S.log[d][k] || 0 : 0), 0), ear = wk('earS'), said = wk('saidS');
-      S = fresh(); S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; if (TE) EchoTeach.wiped(S, was); dayLog().reset = 1;
+      S = fresh(); if (LANG) S.course = COURSE; S.settings = keep; S.weekly = weekly; S.maxDay = maxDay; S.seenIntro = true; if (TE) EchoTeach.wiped(S, was); dayLog().reset = 1;
       if (window.TeachLesson && TeachLesson.first && TeachLesson.first.drop) Promise.resolve(TeachLesson.first.drop()).catch(() => {});   // 第一天说的那一句录音也删掉
       addSec('earS', ear); addSec('saidS', said);   // 这一周听了多久、开口多久接着算：每周那行要一直留着，这一周的还没定下来
+      RT.bakDay = '';   // 清空后立刻更新今天的手机备份，即使今天已经存过
       EchoWho.sync();   // 换了一份空存档：谁在用重新写进去（不会因为清空变大）
       if (window.EchoSetup) EchoSetup.apply(false);   // 销售版：家长设好的昵称、形象、伙伴接着用
       save(); closeModal(); renderHome(); toast(tr('g.ev.reset.done'));
@@ -7778,7 +7818,8 @@
     if ((!PK() && !TE) || l === COURSE || !courseList().includes(l)) return false;
     const key = keyOf(l);
     playAdd(0);   // 今天在这门语言里冒险了多久、多学了几样：记进合着算的那份再走
-    if (!lsGet(key)) {
+    // 另一门课也可能只剩备份，留给换课后的 load 接回，别先写空档挡住它。
+    if (!lsGet(key) && !bestBackup(true, l)) {
       const s = fresh(), keep = JSON.parse(JSON.stringify(S.settings || {}));
       delete keep.voice;
       Object.assign(s.settings, keep, { track: l === 'en' ? 'book' : 'level' });
@@ -7825,7 +7866,7 @@
       unitSpan, lvListen, gentle: () => gentleOn(), gentleFade, metN, metMark, meet: () => meetOn(), wordFade, revMeet, autoOff, picOk, kidMode, chatLevel: () => (window.EchoPlace ? EchoPlace.chatLevel() : null), uiLang: () => (I18N ? I18N.server() : S.settings.ui || 'zh'),   // 发给服务器的：还只有 zh / en
       stopSay: () => { if (TTS.ok) speechSynthesis.cancel(); if (RT.audio) RT.audio.pause(); nextSay(); },   // 正在读 / 正在合成的那一句也别再放出来
       sceneMusic,   // 盖在上面的画面（能力检测、首次设置）开 / 关时重新决定放不放音乐
-      save, say, sayFile, orShow, recognize, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
+      save, say, sayFile, orShow, recognize, unitsOf, bestScore, speakMode, stopListening, primeTTS, ac, toast, openModal, closeModal, confetti,
       // savePos：大地图走了一步，只记位置（不整份存）；flush：走路攒下的现在就整份存（开战前这种要紧的时候）
       savePos, flush: () => flushWalk(), walkTouch,
       qProg, checkAch, addWrong, markToday, gainXp, renderTop, renderHome, show, goHome, goUnit, esc, wordsHTML, aiTip, gate, gateCard, gateBlock, dayLog, addSec, parentOk, pinInvite, pinState, pinCheck: pinAsk, music, jingle, sceneMusic,
@@ -8706,9 +8747,9 @@
   function start(data) {
     RT.preStart = false;
     S = load(data && data.S);
+    if (LANG) S.course = COURSE;   // 接上谁在用时可能立刻保存，第一份备份就要认得出是哪门课
     EchoWho.use(() => S, save);   // 谁在用（who.js）：读完存档就接上，里面写着更小的人就改小；恢复备份、换课以后重新打开也走这里
     EchoWho.on('change', whoChanged);
-    if (LANG) S.course = COURSE;   // 别的课的存档带着自己是哪门课（导入、恢复时认）
     if (S.place && S.place.lang !== COURSE) S.place.lang = COURSE;   // 能力检测、分级按在学的这门课（英语的老存档本来就是 en）
     revMigrate();
     revTrim();   // 老存档里攒了很多掌握了的聊天句子：打开时理一次
@@ -8742,13 +8783,19 @@
     renderHome();
     // 存档读不出来（坏了）：告诉孩子用了哪份备份（评估第 7 条）
     let told = false;
-    if (RT.restored) {
+    if (RT.restored && RT.badSave) {
       told = true;
       setTimeout(() => openModal('<div class="big">🛟</div><h2>' + trh('g.boot.bad.h') + '</h2>' +
         (RT.restored === 'none' ? '<p>' + trh('g.boot.bad.none') + '</p>' : '<p>' + trh('g.boot.bad.used', { w: RT.restored }) + '</p>') +
         '<p class="tip">' + trh('g.boot.bad.tip') + (RT.noSave ? trh('g.boot.bad.full') : '') + trh('g.boot.bad.tip2') + '</p>' +
         '<button class="btn wide" data-act="restoredOk" data-focus>' + trh('g.ok') + '</button>'), 400);
-    }
+    } else if (RT.restored && RT.noSave) {
+      told = true;
+      // 备份已经救回内存，但主键仍写不进去：不能只报「恢复成功」，否则孩子会继续玩一场却不知道这场存不下来。
+      setTimeout(() => openModal('<div class="big">💾</div><h2>' + trh('g.save.full.h') + '</h2>' +
+        '<p>' + trh('g.boot.restored', { w: RT.restored }) + '</p><p>' + trh('g.save.full') + '</p>' +
+        '<button class="btn wide" data-act="restoredOk" data-focus>' + trh('g.ok') + '</button>'), 400);
+    } else if (RT.restored) setTimeout(() => toast(tr('g.boot.restored', { w: RT.restored })), 500);
     // 刚从备份恢复（restore 以后重新打开的）
     let rs = ''; try { rs = sessionStorage.getItem('echo-restored') || ''; sessionStorage.removeItem('echo-restored'); } catch (e) { /* 忽略 */ }
     if (rs) { dayLog().restore = 1; save(); setTimeout(() => toast(tr('g.boot.restored', { w: rs })), 500); }

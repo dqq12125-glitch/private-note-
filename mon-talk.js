@@ -151,7 +151,9 @@
     modal: '#modal button,#modal h2,#modal h3,#modal p,#modal .say-text,#modal .hp,.toast',
   };
   // 看不见的不用让：说话框弹出来时，顶上那排按钮是整排变透明（.w-hud 的 opacity 0），还占着地方
-  const clear = e => { for (let q = e; q && q !== document.body; q = q.parentElement) if (+getComputedStyle(q).opacity < .05) return true; return false; };
+  // 同一遍里一个元素只问一次（几十个按钮都在同一层里面，以前每个都一路问到顶）
+  let faint = null;
+  const clear = e => { for (let q = e; q && q !== document.body; q = q.parentElement) { let v = faint && faint.get(q); if (v == null) { v = +getComputedStyle(q).opacity < .05; if (faint) faint.set(q, v); } if (v) return true; } return false; };
   const boxes = sel => [...document.querySelectorAll(sel)].map(e => (seen(e) && !clear(e) ? e.getBoundingClientRect() : null)).filter(Boolean).map(r => [r.left - 3, r.top - 3, r.right + 3, r.bottom + 3]);
   function show(o) {
     const was = BUB.get(o.key); if (was) was.drop();
@@ -202,8 +204,8 @@
     b.lost = 0;
     const smooth = !first && b.px != null && !E.reduced; b.px = smooth ? b.px + (p.x - b.px) * .35 : p.x; b.py = smooth ? b.py + (p.y - b.py) * .35 : p.y;
     const a = { x: b.px, y: b.py }, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    if (now - b.look > 120 || first) {
-      b.look = now;
+    if (now - b.look > (b.where === 'battle' ? 240 : 120) || first) {   // 对战里名牌、面板几乎不动，看稀一点
+      b.look = now; faint = new WeakMap();   // 气泡消失后不留住已经拆掉的面板
       const ar = b.ar = area(), hard = boxes(AVOID[b.where]), soft = [];
       if (p.box) soft.push(p.box);
       if (b.where === 'battle') soft.push(...boxes('#battle .b-pop'));   // 掉血的数字

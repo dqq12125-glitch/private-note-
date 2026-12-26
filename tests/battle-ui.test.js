@@ -66,7 +66,8 @@ const FAKE = () => {
       }, o || {});
     };
     t.menu = () => t.until(() => t.E(() => !!document.querySelector('#b-panel [data-act=bMove]')), 150, 100);
-    t.settled = () => t.W(520);
+    // 等面板停稳再量：电脑忙的时候 0.52 秒不够，差两像素还在滑（一直循环的小动画不算）
+    t.settled = async () => { await t.W(520); await t.p.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.target && a.effect.getComputedTiming().iterations !== Infinity && a.effect.target.closest('#b-panel, .b-panel')), null, { timeout: 5000 }).catch(() => {}); };
     t.move = i => t.E(i => { const b = [...document.querySelectorAll('#b-panel [data-act=bMove]')][i]; b.click(); }, i);
     t.mic = () => t.E(() => document.querySelector('#b-mic').click());
     t.log = () => t.E(() => window.__3d.log.slice());

@@ -28,6 +28,7 @@
   W('mic.say', '跟着说', 'Say it', 'Repite conmigo', 'Fale junto', 'まねして言おう', '跟著說', 'Ikuti dan ucapkan');
   W('mic.tap', '点一下，说出来', 'Tap and say it', 'Toca y dilo', 'Toque e fale', 'タップして言おう', '點一下，說出來', 'Ketuk lalu ucapkan');
   W('mic.on', '听着呢', "I'm listening", 'Te escucho', 'Estou ouvindo', '聞いています', '聽著呢', 'Sedang mendengarkan');
+  W('half', '前面说对了，接着说', 'Good so far. Keep going', 'Vas bien, sigue', 'Até aqui, certo. Continue', 'ここまでOK。続けてどうぞ', '前面說對了，接著說', 'Sejauh ini benar. Lanjutkan');
   W('mic.turn', '该你说了，听着呢', "Your turn, I'm listening", 'Tu turno, te escucho', 'Sua vez, estou ouvindo', 'あなたの番です。どうぞ', '換你說了，聽著呢', 'Giliranmu, silakan bicara');
   W('mic.read', '念一句，或者点一句', 'Say one, or tap one', 'Di una o toca una', 'Fale uma ou toque em uma', '声に出すか、タップ', '念一句，或者點一句', 'Ucapkan satu atau ketuk satu');
   W('mic.busy', '马上好', 'One moment', 'Un momento', 'Um momento', '少し待ってね', '馬上好', 'Sebentar');

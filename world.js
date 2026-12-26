@@ -2502,7 +2502,7 @@
     if (!liveCan()) return null;
     const [hx, hy] = heroAt(performance.now()), p = { x: hx, y: hy }, d = DIRS[PL.dir] || [0, 1], f = o.foe || (kind === 'wild' && !o.fromStory ? null : foeNear(p, kind));
     const dir = f ? [f.x - p.x, f.y - p.y] : FR.on && FR.yaw != null ? [Math.sin(FR.yaw), Math.cos(FR.yaw)] : d;
-    const req = { x: p.x, y: p.y, dir: Math.hypot(dir[0], dir[1]) > .05 ? dir : d, foe: f ? { x: f.x, y: f.y } : null, kind, hab: o.hab || wildHab() };
+    const req = { x: p.x, y: p.y, dir: Math.hypot(dir[0], dir[1]) > .05 ? dir : d, foe: f ? { x: f.x, y: f.y } : null, kind, hab: o.hab || wildHab(), auto: (E.S.settings.gfx || 'auto') === 'auto' };
     let H = null;
     try { H = R.battle(req); } catch (e) { if (window.EchoErr) EchoErr.log('gl', tx('w.err.draw', { msg: (e && e.message) || String(e) }), glSrc()); H = null; }
     if (!H) return null;
@@ -2764,12 +2764,24 @@
     retier();
     return true;
   }
+  // 原地对战每秒画几次。以前等出招、看题时一律 30 帧（省电），从走路的 60 帧一进来就掉一半，看着就是「卡」（老板 2026-12-26，Mac 量到等出招 30、看题 28）。
+  // 现在一直 60；只有这几样才 30：画不动（world3d-battle.js 的 pace 量出来的）、手机烫了 / 低电量模式 / 玩久了、十秒没碰也没东西在动（放下手机了）
+  const LIVE_CALM_MS = 10000; let liveAct = 0;
+  window.addEventListener('pointerdown', () => { liveAct = performance.now(); }, { capture: true, passive: true });
+  window.addEventListener('keydown', () => { liveAct = performance.now(); }, { capture: true, passive: true });
+  function liveCalm(now) {
+    const H = LB && LB.H; if (!H || !H.active) return false;
+    // 降过画质不等于现在还热，否则每回合都会在面板和出招时来回切帧率。
+    H.powerSave = !!(HEAT.low || HEAT.therm === 'serious' || HEAT.therm === 'critical' || (!HEAT.therm && now - HEAT.play0 >= HEAT_PLAY_MS));   // 手机自己报温度的听它的：没烫就一直 60 帧；报不了的（网页、老安卓）才按连着玩了多久算
+    const active = H.active(); if (active) liveAct = now;
+    return H.powerSave || !!(H.slow && H.slow()) || (!active && now - liveAct > LIVE_CALM_MS);
+  }
   // 按 gfxTier() 换一个渲染器：镜头转到哪了、剧情给画面加的滤镜都带过去（和 rebuildGL 一样），不然一换档镜头就跳回正北
   function retier() {
     let cam = null, filter = '';
     try { cam = R && R.camState ? R.camState() : null; } catch (e) { cam = null; }
     try { const c = $('w-view').querySelector('canvas.w-canvas'); filter = (c && c.style.filter) || ''; } catch (e) { filter = ''; }
-    ensureRenderer(); loadR(); resize();
+    ensureRenderer(); loadR(); resize(); warmBattle(2500);   // 换了渲染器：对战要用的也得重新备一遍，不然下一次开打现编
     if (cam && R.camState) { try { R.camState(cam); } catch (e) { /* 留不住就是正北 */ } }
     if (filter) { const c = $('w-view').querySelector('canvas.w-canvas'); if (c) c.style.filter = filter; }
   }
@@ -2927,7 +2939,7 @@
     // 镜头正在转（手指在拖、按键 / 回正还没转到位）：站着不动也按每秒 60 次画，转起来才跟手；停下 0.3 秒以后回到 30 次
     const co = R.orbit ? R.orbit() : null;
     if (co && (co.yaw !== camUi.y0 || co.tilt !== camUi.t0 || co.to !== co.yaw)) { camUi.y0 = co.yaw; camUi.t0 = co.tilt; camUi.until = now + 300; nextDraw = Math.min(nextDraw, lastNow + 1000 / 60); }
-    const gap = 1000 / (LB ? (LB.H && LB.H.active && !LB.H.active() ? 30 : 60) : !PL.moving && !held && !busy && !(window.EchoRide && EchoRide.moving(now)) && !(FR.on && (FR.sp || FR.gsp || Math.abs(angd(FR.yawT, FR.yaw)) > .01 || stick())) && !tuning && now >= camUi.until ? 30 : 60);
+    const gap = 1000 / (LB ? (liveCalm(now) ? 30 : 60) : !PL.moving && !held && !busy && !(window.EchoRide && EchoRide.moving(now)) && !(FR.on && (FR.sp || FR.gsp || Math.abs(angd(FR.yawT, FR.yaw)) > .01 || stick())) && !tuning && now >= camUi.until ? 30 : 60);
     if (now < nextDraw - 2) return;
     nextDraw = Math.max(nextDraw + gap, now + gap - 6);
     const dt = lastNow ? now - lastNow : 16; lastNow = now;
@@ -4101,7 +4113,7 @@
     ctlMode: () => ctlMode(),
     placeLabel: () => { const ws = E.S.world; if (!ws.started || !ws.map || !window.EchoMaps) return null; const m = EchoMaps.get(ws.map); return m ? placeName(m) : null; },
     areaHabs,
-    _debug: () => ({ M, PL, FL, dlg, busy, R, perf, heat: HEAT, gl: GL, live: LB, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
+    _debug: () => ({ M, PL, FL, dlg, busy, R, perf, heat: HEAT, gl: GL, live: LB, liveCalm, goMap: (id, how) => goMap(id, how), battle: (kind, o) => battle(kind, o || {}),
       // 测试用：假装进大地图是在 d 这一天（检查过了零点回首页）；回声技能 / 徽章判断；重赛出题有没有换成课本
       fakeDay: d => { adv.day = d; }, adv, skillOpen: k => skillOpen(k), hasBadge: z => hasBadge(z), recentSrc: () => !!srcBak, debug: DEBUG,
       E, held: () => !!(dlg && dlg.hold), heard: () => HEARD.size,   // 测试用：game.js 给的那一套工具（换掉 say）、这一页是不是还等着听完

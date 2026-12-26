@@ -152,6 +152,18 @@ const KEY = 'echo-island-v1';
   check(await E(k => JSON.parse(localStorage.getItem(k)).coins === 4321, KEY), '走路攒着没存的时候外面改了存档：顺手存的那一下不盖别人刚写的');
   check(await E(() => { EchoGame.flush(); return JSON.parse(localStorage.getItem('echo-island-v1')).coins; }) === 500, 'EchoGame.flush()：现在就整份存（测试直接读 localStorage 前用）');
 
+  // 位置小记录本身写不进去时，不能等到停步：连续走会一直推迟定时器，网页进程骤死会退回好多格。
+  // 走的这一段里小记录每次都写不进（和真的满了一样）：走几格都要当场存整份。只让它失败一次的话，机器忙时一按走两格，第二格又写进了小记录，对不上
+  await hook();
+  await E(k => {
+    const set = window.__posSet = Storage.prototype.setItem; window.__posFail = 0;
+    Storage.prototype.setItem = function (q, v) { if (q === k + '-pos') { window.__posFail++; throw new DOMException('full', 'QuotaExceededError'); } return set.call(this, q, v); };
+  }, KEY);
+  const from = await here();
+  await steps('ArrowRight', 400); at = await here(); w = await writes();
+  const kept = await pos(), failed = await E(() => { Storage.prototype.setItem = window.__posSet; return window.__posFail; });
+  check(failed > 0 && at !== from && w.some(x => x[0] === 'full') && kept === at, '位置小记录写失败：当场改存整份，骤杀也不倒退多格' + (kept === at && at !== from ? '' : '  —— ' + JSON.stringify({ from, at, kept, failed, w: w.map(x => x[0]) })));
+
   // ================= 2. 大存档 =================
   const BIG = BS.build(3, { gfx: '2d' });
   BIG.settings.pin = '1234';

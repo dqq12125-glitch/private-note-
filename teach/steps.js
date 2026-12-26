@@ -386,8 +386,9 @@
           const st = x.K.strip({
             t: op.t, wide: true, small: true, dye: x.lookOf(op.id).dye,
             onTap: async () => {
-              if (settled || x.dead) return;
+              if (settled || won || x.dead) return;
               if (op.right) {
+                won = true; if (busy) x.stopListen('cancel');   // 选完不让上一题的录音跟过去
                 if (kite) { kite.hint(0); kite.ink('all'); await x.fx(() => x.K.fx.heard({ kite, reel, full: 1 })); }
                 finish({ ok: true, band: 'no', help: 0, tapped: true, eng: engOut });
               } else {
@@ -442,7 +443,8 @@
         });
       };
 
-      const triggerMic = async () => {
+      let rest = null, halfQuiet = 0;   // rest：前面说对了，还差的那一截
+      const triggerMic = async again => {
         if (settled || won || x.dead) return;
         if (busy) { x.stopListen(); return; }
         // 每道说的题以前再看一次耳朵状态（模型下好了就立刻切回打分；§2）
@@ -461,28 +463,29 @@
         x.waiting('mic');
         if (thread) thread.mode('voice');
         reel.state('listen', x.t('mic.stop'));
-        hand.say(x.t('mic.on'));
+        hand.say(x.t(again === true ? 'half' : 'mic.on'));
         const t0 = Date.now();
-        const live = !loudOnly && !loose && accepts.length ? x.match.live(accepts, matchOpts) : null;
+        const live = !loudOnly && !loose && accepts.length ? x.match.live(rest ? accepts.concat(rest) : accepts, matchOpts) : null;
         const rec = await x.listen({
           loudOnly,
           live,
+          full: live ? x.match.live(rest || accepts, matchOpts) : null,
           reel,
           kite,
           parts: o.parts,
           dyeFrom: o.dyeFrom || 0.34,
-          expected: modelObj.t,
+          expected: rest ? rest[0].t : modelObj.t,
           step,
           onInterim: txt => { if (o.onInterim) o.onInterim(txt); },
         });
         busy = false;
-        if (settled || x.dead) return;
+        if (settled || won || x.dead) return;
         const waitSec = rec.wait != null ? rec.wait : Math.max(0, (Date.now() - t0) / 1000);
         reel.state('ready', x.t('mic.tap'));
         if (thread) thread.mode('plain');
 
         // 被切后台 / 来电 / 自己点停打断：不算错，回到等说话
-        if (rec.stopped || rec.fail === 'stop' || rec.fail === 'mute') {
+        if (rec.stopped || rec.fail === 'stop') {
           hand.say(x.t('mic.retry'));
           x.view('ready');
           x.waiting('mic');
@@ -490,7 +493,7 @@
         }
         // 话筒权限被拒
         if (rec.fail === 'mic') { x.onMicRefused(); return; }
-        if (rec.fail === 'engine' && !(loose && rec.loud)) { await engTap(); return; }
+        if (rec.fail === 'mute' || (rec.fail === 'engine' && !(loose && rec.loud))) { await engTap(); return; }
         // 没有本机识别且不允许走云端 → 转成听听自己
         if (rec.fail === 'nokey' && rec.why === 'noCloud') {
           const r = await runSelfFlow(x, { dune, reel, hand, modelObj, kite, dyeFrom: o.dyeFrom, sayEl: hand, help: curHelp, step });
@@ -507,6 +510,7 @@
             finish({ ok: true, band: 'clear', help: curHelp, wait: waitSec, free: true });
           } else {
             hand.say(x.t('soft'));
+            if (++unheardTries >= 2) showTapFallback();
             x.view('ready');
             x.waiting('mic');
           }
@@ -529,8 +533,26 @@
 
         // 正式交给 TeachMatch 判四档
         const alts = rec.alts || [];
-        const r = alts.length ? x.match.judge(alts, accepts, matchOpts) : { band: 'no', heard: '', ids: [], slots: {} };
+        let r = alts.length ? x.match.judge(alts, accepts, matchOpts) : { band: 'no', heard: '', ids: [], slots: {} };
         x.markVoice(rec);
+        if (r.band !== 'clear') {
+          // 前半句刚才已经说对了，这次说的正好是后半句：两截都是他自己说的，算说对
+          if (rest && alts.length) { const b = x.match.judge(alts, rest, matchOpts); if (b.band === 'clear' || b.band === 'near') r = Object.assign({}, b, { ids: [mainId], slots: {} }); }
+          // 说到一半停住了（「Do you have a pen?……How much?」、六七八……九十）：说过的都对，就不算错、不亮答案，话筒接着开（2026-12-26 老板）
+          // 少最后一截也可能判成「差一点」；先认完整的前半句，确实说完才往下走。
+          if (r.band !== 'clear') {
+            const more = alts.length ? tailOf(x, alts, rest ? rest[0].t : modelObj.t, matchOpts) : rest && rec.fail === 'unheard' && !halfQuiet++ ? rest[0].t : '';
+            if (more) {
+              rest = [{ t: more }];   // 每次说对都至少少一截，没声音只自动再听一次
+              setBanner(''); hand.say(x.t('half')); x.st.monster(x.monId(), 'wait');
+              x.view('half'); x.waiting('mic');
+              // 立即接上，不能留一个定时任务把孩子刚手动打开的话筒又关掉。
+              if (!document.hidden) triggerMic(true);
+              return;
+            }
+          }
+          rest = null; halfQuiet = 0;
+        }
 
         if (r.band === 'clear' || r.band === 'near') {
           if (curHelp === 2 && r.band === 'clear') x.markRecall();
@@ -609,7 +631,7 @@
         finish({ ok: false, band: r.band || 'no', help: curHelp, heard: initHelp > 0 ? undefined : false, wait: waitSec });
       };
 
-      reel._onTap = triggerMic;
+      reel._onTap = () => triggerMic();
       updateRightSide();
       if (x.needFirstVoice()) setBanner(x.t('mic.allow'));
       x.view('ready');
@@ -622,6 +644,13 @@
         right: () => rightSide && rightSide.click(),
       });
     });
+  }
+
+  // 一句话分几截（逗号、句号、问号隔开的）：听到的正好是前面几截 → 还没说的那几截；不是就是 ''
+  function tailOf(x, alts, text, opt) {
+    const cs = String(text || '').split(/(?<=[,.?!、，。？！…;；:：])\s*/).filter(s => /[\p{L}\p{N}]/u.test(s)), glue = /[\u3040-\u30ff\u3400-\u9fff]/.test(text) ? '' : ' ';
+    for (let k = cs.length - 1; k > 0; k--) if (x.match.judge(alts, [{ t: cs.slice(0, k).join(glue) }], opt).band === 'clear') return cs.slice(k).join(glue);
+    return '';
   }
 
   /* ==================== 0. 问一句（名字、国家、写法、有点吵吗） ==================== */
@@ -1008,7 +1037,7 @@
         if (done || x.dead) return;
         reel.state('ready', x.t('mic.say'));
         th.mode('plain');
-        if (rec.stopped || rec.fail === 'stop' || rec.fail === 'mute') { hand.say(x.t('mic.retry')); return; }
+        if (rec.stopped || rec.fail === 'stop') { hand.say(x.t('mic.retry')); return; }
         if (rec.fail === 'mic') { x.onMicRefused(); return; }
         if (rec.loud || (rec.alts && rec.alts.length)) {
           x.markVoice(rec);
@@ -1021,7 +1050,7 @@
           finish({ ok: true, band: 'clear', help: 0, wait: rec.wait || 0 });
         } else {
           x.view('ready');
-          const eng = rec.fail === 'engine';   // 识别引擎自己出错：不说「没听到」，马上给「往下走」
+          const eng = rec.fail === 'engine' || rec.fail === 'mute';   // 识别引擎自己出错：不说「没听到」，马上给「往下走」
           softTries = eng ? Math.max(2, softTries + 1) : softTries + 1;
           hand.say(x.t(eng ? 'eng' : 'soft'));
           if (softTries >= 2 && !goBtn0) {
@@ -2255,14 +2284,14 @@
           const ways = D.ways();
           const expected = (ways[0] && ways[0].t) || '';
           const rec = await x.listen({
-            loudOnly, live: loudOnly ? null : D.live(), reel, expected, step,
+            loudOnly, live: loudOnly ? null : D.live(), full: loudOnly ? null : D.live(), ways, reel, expected, step,
           });
           busy = false;
           if (settled || x.dead) return;
           reel.state('ready', x.t('mic.turn'));
           line(shownModels ? 'curl' : 'plain');
 
-          if (rec.stopped || rec.fail === 'stop' || rec.fail === 'mute') {
+          if (rec.stopped || rec.fail === 'stop') {
             hand.say(x.t('mic.retry'));
             x.waiting('mic');
             return;
@@ -2270,7 +2299,7 @@
           if (rec.fail === 'mic') { x.onMicRefused(); return; }
           // 音量不能代替回答。只有自己选中的那句才记点选。
           if (!(rec.alts || []).some(a => String(a || '').trim())) {
-            if (rec.fail === 'engine' || ++empty >= 2) {
+            if (rec.fail === 'engine' || rec.fail === 'mute' || ++empty >= 2) {
               x.noText = true;
               banner.text(x.t(rec.fail || rec.loud ? 'eng' : 'sorry'));
               banner.hidden = false;
